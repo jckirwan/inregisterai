@@ -44,18 +44,36 @@ export function readKept(slices: Readonly<Record<string, StateSlice>>, starting:
   return state;
 }
 
-/** A message one tab sends the others: the new value of one slice. */
+/**
+ * A message one tab sends the others. `fields` carries only the fields of a slice that changed, so two tabs that
+ * change different fields do not undo each other. `value` is the whole slice, as older tabs send it.
+ */
 interface Shared {
   readonly name: string;
-  readonly value: unknown;
+  readonly value?: unknown;
+  readonly fields?: Readonly<Record<string, unknown>>;
+}
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isShared(data: unknown): data is Shared {
-  return typeof data === 'object' && data !== null && typeof (data as { name?: unknown }).name === 'string' && 'value' in data;
+  if (!isRecord(data) || typeof data['name'] !== 'string') return false;
+  return 'value' in data || isRecord(data['fields']);
+}
+
+/** What to send for a slice that changed: only the fields that differ, when both values are records with the same fields. */
+function changes(name: string, was: unknown, now: unknown): Shared {
+  if (!isRecord(was) || !isRecord(now)) return { name, value: now };
+  const keys = Object.keys(now);
+  if (Object.keys(was).some(key => !Object.hasOwn(now, key))) return { name, value: now };
+  return { name, fields: Object.fromEntries(keys.filter(key => !Object.is(was[key], now[key])).map(key => [key, now[key]])) };
 }
 
 /**
  * Writes each kept slice when it changes, and keeps slices marked `shareAcrossTabs` the same in every open tab.
+ * A write that storage refuses (it may be full) is said once on the console, and the rest carry on.
  * Returns a function that stops it.
  */
 export function keepAndShare(slices: Readonly<Record<string, StateSlice>>, store: Store<ContractState>, prefix: string): () => void {
@@ -63,13 +81,19 @@ export function keepAndShare(slices: Readonly<Record<string, StateSlice>>, store
   const channel = shared.length > 0 && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(`${prefix}:state`) : undefined;
   let fromOtherTab = false;
   let before = store.get();
+  let said = false;
 
   const stop = store.subscribe(next => {
     for (const [name, slice] of Object.entries(slices)) {
       if (Object.is(before[name], next[name])) continue;
-      storageFor(slice.keep)?.setItem(`${prefix}:${name}`, JSON.stringify(next[name]));
+      try {
+        storageFor(slice.keep)?.setItem(`${prefix}:${name}`, JSON.stringify(next[name]));
+      } catch {
+        if (!said) console.warn(`InRegisterAi: the shared state "${name}" could not be kept, because storage refused it. It stays in this page.`);
+        said = true;
+      }
       // A change that came from another tab is not sent back.
-      if (slice.shareAcrossTabs === true && !fromOtherTab) channel?.postMessage({ name, value: next[name] } satisfies Shared);
+      if (slice.shareAcrossTabs === true && !fromOtherTab) channel?.postMessage(changes(name, before[name], next[name]));
     }
     before = next;
   });
@@ -80,13 +104,17 @@ export function keepAndShare(slices: Readonly<Record<string, StateSlice>>, store
       if (!isShared(data)) return;
       const slice = slices[data.name];
       if (slice?.shareAcrossTabs !== true) return;
-      if (!fits(slice, data.value)) {
+      const current = store.get()[data.name];
+      // Fields are laid over the slice as it is here. A whole slice from an older tab replaces it.
+      const value = data.fields !== undefined && isRecord(current) ? { ...current, ...data.fields } : data.value;
+      if (data.fields !== undefined && !isRecord(current)) return;
+      if (!fits(slice, value)) {
         console.warn(`InRegisterAi: another tab sent a value for the shared state "${data.name}" that does not fit its shape. It was left out.`);
         return;
       }
       fromOtherTab = true;
       try {
-        store.set({ ...store.get(), [data.name]: data.value });
+        store.set({ ...store.get(), [data.name]: value });
       } finally {
         fromOtherTab = false;
       }

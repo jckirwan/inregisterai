@@ -15,6 +15,7 @@ export { defaultDefinition, useDefinition } from './defaults.ts';
 export { contentProblems, drawPage, renderPage, stateReads } from './render/render-page.ts';
 export type { ActionRequest, DrawnPage, RenderPageOptions } from './render/render-page.ts';
 export { IrPage, definePage } from './render/page-element.ts';
+export { cardsReached, pageFingerprint } from './render/uses.ts';
 export { resolveBind, resolveText, resolveValue } from './render/resolve.ts';
 export type { Language, Scope } from './render/resolve.ts';
 

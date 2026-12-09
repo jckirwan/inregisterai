@@ -227,7 +227,7 @@ describe('save order and failure', () => {
           failures -= 1;
           throw new Error('the database is down');
         }
-        saved.push(files[0]?.version ?? -1);
+        saved.push(...files.map(file => file.version));
       },
       async drop() {},
       async close() {},
@@ -245,7 +245,40 @@ describe('save order and failure', () => {
     const second = registry.register({ edits: [{ card: 'home-page', at: '0.1', remove: true }] });
     expect(second.accepted).toBe(true);
     await kept.settled();
-    expect(saved).toEqual([3]);
+    // The change that failed is saved again, ahead of the new one.
+    expect(saved).toEqual([2, 3]);
+    expect(lines.some(line => line.includes('earlier change'))).toBe(true);
+  });
+
+  test('a failed save is tried again with the next one, in order, and a later failure keeps all of it', async () => {
+    const { root } = setup();
+    const batches: string[][] = [];
+    let failures = 2;
+    const flaky: Store = {
+      async load() {
+        return [];
+      },
+      async save(files) {
+        if (failures > 0) {
+          failures -= 1;
+          throw new Error('down');
+        }
+        batches.push(files.map(file => `${file.version}:${file.path}`));
+      },
+      async drop() {},
+      async close() {},
+    };
+    const kept = await restore(root, flaky);
+    const registry = new Registry(root);
+    kept.follow(registry);
+    registry.register(APPEND);
+    registry.register({ edits: [{ card: 'home-page', at: '0.1', remove: true }] });
+    registry.register({ edits: [{ card: 'home-page', at: '0', append: heading('#signup.email') }] });
+    await kept.settled();
+    expect(batches.length).toBe(1);
+    // The first failure's file was replaced by the second's (same path), so the batch is version 3 then 4.
+    expect(batches[0]).toEqual(['3:pages/home.json', '4:pages/home.json']);
+    expect(failures).toBe(0);
   });
 
   test('a save that rejects with something that is not an Error is still said', async () => {
@@ -359,12 +392,39 @@ describe('round trips', () => {
       return { ...result, tmp: join(result.root, '..') };
     })();
     const once = snapshot(root);
+    // This is a container restarted in place: the folder already holds the saved copy. That is not a change to the
+    // repository's file, so the stored copy must stay. Dropping it lost the change at the next fresh start.
     const again = await restore(root, store);
-    expect(again.restored).toEqual([]);
-    // The file now differs from the repository's, so its stored copy is dropped. That is the rule, and nothing is lost: the file is what it was.
-    expect(again.dropped).toEqual(['pages/home.json']);
+    expect(again.restored).toEqual(['pages/home.json']);
+    expect(again.dropped).toEqual([]);
     expect(snapshot(root)).toEqual(once);
+    expect(store.files.has('pages/home.json')).toBe(true);
+    // And a fresh copy of the repository, as a new container has, still gets the change back.
+    const fresh = mkdtempSync(join(tmpdir(), 'inregister-fresh-'));
+    made.push(fresh);
+    pristine(fresh);
+    const third = await restore(join(fresh, 'definition'), store);
+    expect(third.restored).toEqual(['pages/home.json']);
+    expect(read(join(fresh, 'definition'), 'pages/home.json')).toBe(read(root, 'pages/home.json'));
     expect(tmp).toBeDefined();
+  });
+
+  test('a new file, and then its removal, keep their stored copy after a restart in place', async () => {
+    const { root } = setup();
+    const store = new MemoryStore();
+    const kept = await restore(root, store);
+    const registry = new Registry(root);
+    kept.follow(registry);
+    const path = 'compositions/probe-card.json';
+    expect(registry.register({ cards: [{ name: 'probe-card', level: 'molecule', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never] }).accepted).toBe(true);
+    await kept.settled();
+    expect((await restore(root, store)).dropped).toEqual([]);
+    expect(store.files.get(path)?.content).not.toBeNull();
+    expect(registry.register({ removeCards: ['probe-card'] }).accepted).toBe(true);
+    await kept.settled();
+    expect(existsSync(join(root, path))).toBe(false);
+    expect((await restore(root, store)).dropped).toEqual([]);
+    expect(store.files.get(path)?.content).toBeNull();
   });
 
   test('a later change after a restore keeps the original base', async () => {
@@ -409,13 +469,27 @@ describe('restore: stale and unsafe copies', () => {
     writeFileSync(join(root, 'pages', 'home.json'), shipped);
     const lines: string[] = [];
     const kept = await restore(root, store, line => lines.push(line));
-    expect(kept.dropped).toEqual(['pages/home.json']);
-    expect([...kept.restored].sort()).toEqual(['words/en.json', 'words/es.json', 'words/fr.json']);
+    // One change is kept whole or not at all: the words go with the page.
+    expect([...kept.dropped].sort()).toEqual(['pages/home.json', 'words/en.json', 'words/es.json', 'words/fr.json']);
+    expect(kept.restored).toEqual([]);
     expect(read(root, 'pages/home.json')).toBe(shipped);
-    expect(JSON.parse(read(root, 'words/en.json'))).toHaveProperty(['probe.new']);
-    expect(store.files.has('pages/home.json')).toBe(false);
-    expect(store.files.size).toBe(3);
+    expect(JSON.parse(read(root, 'words/en.json'))).not.toHaveProperty(['probe.new']);
+    expect(store.files.size).toBe(0);
     expect(lines.some(line => line.includes('dropped') && line.includes('pages/home.json'))).toBe(true);
+    expect(lines.some(line => line.includes('version 2') && line.includes('whole'))).toBe(true);
+  });
+
+  test('a later change to other files stays when an earlier change is dropped', async () => {
+    const { root } = setup();
+    const store = new MemoryStore();
+    const at = new Date().toISOString();
+    store.files.set('pages/home.json', { path: 'pages/home.json', content: '{"b":2}', base: '', version: 2, at });
+    store.files.set('words/en.json', { path: 'words/en.json', content: '{"x":"y"}', base: sha(read(root, 'words/en.json')), version: 2, at });
+    store.files.set('pages/new.json', { path: 'pages/new.json', content: '{"a":1}', base: '', version: 3, at });
+    const kept = await restore(root, store);
+    expect([...kept.dropped].sort()).toEqual(['pages/home.json', 'words/en.json']);
+    expect(kept.restored).toEqual(['pages/new.json']);
+    expect(read(root, 'words/en.json')).not.toBe('{"x":"y"}');
   });
 
   test('a stored file the repository does not have, with a base, is dropped', async () => {
@@ -430,7 +504,7 @@ describe('restore: stale and unsafe copies', () => {
   test('a stored new file (empty base) is applied only while the repository still has no such file', async () => {
     const { root } = setup();
     const store = new MemoryStore();
-    store.files.set('pages/new.json', { path: 'pages/new.json', content: '{"a":1}', base: '', version: 2, at: new Date().toISOString() });
+    store.files.set('pages/new.json', { path: 'pages/new.json', content: '{"a":1}', base: '', version: 3, at: new Date().toISOString() });
     store.files.set('pages/home.json', { path: 'pages/home.json', content: '{"b":2}', base: '', version: 2, at: new Date().toISOString() });
     const kept = await restore(root, store);
     expect(kept.restored).toEqual(['pages/new.json']);

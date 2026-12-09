@@ -32,7 +32,10 @@ export interface StoredFile {
 
 export interface Store {
   load(): Promise<StoredFile[]>;
-  /** Saves these files, each taking the place of an earlier copy with the same path. */
+  /**
+   * Saves these files, each taking the place of an earlier copy with the same path. If a path repeats, the last one wins.
+   * One call is one accepted change, so it should land whole or not at all. See STORES.md for what each store can promise.
+   */
   save(files: readonly StoredFile[]): Promise<void>;
   /** Forgets these paths. */
   drop(paths: readonly string[]): Promise<void>;
@@ -48,7 +51,9 @@ export class MemoryStore implements Store {
   }
 
   async save(files: readonly StoredFile[]): Promise<void> {
-    for (const file of files) this.files.set(file.path, file);
+    // Copy every file first, so a file that cannot be read fails the save before any of them lands.
+    const copies = files.map(file => ({ ...file }));
+    for (const file of copies) this.files.set(file.path, file);
   }
 
   async drop(paths: readonly string[]): Promise<void> {
@@ -65,7 +70,9 @@ interface FileDocument extends Omit<StoredFile, 'path'> {
 }
 
 /**
- * A store in MongoDB. `uri` is the usual connection string. The database is the one the string names,
+ * A store in MongoDB. One save is an ordered bulk write, not a transaction, so it works without a replica set. If it
+ * fails part way, the files before the failure stay saved. The registry saves the whole change again with the next
+ * save, and `restore` drops a version that came back only in part. `uri` is the usual connection string. The database is the one the string names,
  * and the files are kept in one collection, one document per file, with the file's path as its id.
  */
 export async function mongoStore(uri: string, collectionName = 'definition_files'): Promise<Store> {
@@ -118,20 +125,42 @@ export interface Kept {
 /**
  * Lays a store's files over a definition folder, before the registry reads it.
  * `follow` then saves what each accepted change writes. A save that fails is said in `log` and does not stop the service:
- * the change is still in the running registry, and is lost only if the machine restarts before a later save succeeds.
+ * the change is still in the running registry. Its files are kept in memory and saved again with the next save, before
+ * the new files. They are lost only if the machine restarts before a later save succeeds.
+ * The files of one saved version stand or fall together: if one fails its check, the whole version is dropped.
  */
 export async function restore(root: string, store: Store, log: (line: string) => void = () => undefined): Promise<Kept> {
   const original = fingerprints(root);
   const bases = new Map<string, string>();
   const restored: string[] = [];
   const dropped: string[] = [];
-  for (const file of await store.load()) {
+  // The files of one saved version are one change. Judge each file on its own first, then keep a version only if
+  // every file in it passed, so half of a change never comes back (a page without its words).
+  const stored = await store.load();
+  const failing = new Set<number>();
+  const unusable = (file: StoredFile): boolean => {
     // A path that climbs out of the folder is never written, whatever the store holds.
-    if (file.path.startsWith('/') || file.path.split('/').includes('..')) {
-      dropped.push(file.path);
-      continue;
+    if (file.path.startsWith('/') || file.path.split('/').includes('..')) return true;
+    const onDisk = original.get(file.path);
+    // The folder may already hold the saved copy: a container restarted in place keeps what the registry wrote.
+    // That is not a change to the repository's file, so the stored copy stays, with the base it was saved against.
+    const alreadyThere = file.content === null ? onDisk === undefined : onDisk === fingerprint(file.content);
+    return !alreadyThere && (onDisk ?? '') !== file.base;
+  };
+  const failedFiles = new Map<number, string>();
+  for (const file of stored) {
+    if (unusable(file)) {
+      failing.add(file.version);
+      if (!failedFiles.has(file.version)) failedFiles.set(file.version, file.path);
     }
-    if ((original.get(file.path) ?? '') !== file.base) {
+  }
+  const wholeVersions: string[] = [];
+  for (const [version, path] of failedFiles) {
+    const others = stored.filter(file => file.version === version && !unusable(file)).length;
+    if (others > 0) wholeVersions.push(`version ${version} (${path} could not be applied)`);
+  }
+  for (const file of stored) {
+    if (failing.has(file.version)) {
       dropped.push(file.path);
       continue;
     }
@@ -144,6 +173,7 @@ export async function restore(root: string, store: Store, log: (line: string) =>
     bases.set(file.path, file.base);
     restored.push(file.path);
   }
+  if (wholeVersions.length > 0) log(`store: dropped every saved file of ${wholeVersions.join(', ')}, because one change is kept whole or not at all`);
   if (dropped.length > 0) {
     await store.drop(dropped);
     log(`store: dropped ${dropped.length} saved file(s) because the repository's own copy has changed: ${dropped.join(', ')}`);
@@ -151,6 +181,8 @@ export async function restore(root: string, store: Store, log: (line: string) =>
   if (restored.length > 0) log(`store: laid ${restored.length} saved file(s) back over the definition: ${restored.join(', ')}`);
 
   let saving: Promise<void> = Promise.resolve();
+  // Files of saves that failed. They go first in the next save, so a later success also saves the earlier change.
+  let unsaved: StoredFile[] = [];
   return {
     restored,
     dropped,
@@ -166,10 +198,22 @@ export async function restore(root: string, store: Store, log: (line: string) =>
           bases.set(path, base);
           return { path, content: existsSync(target) ? readFileSync(target, 'utf8') : null, base, version: event.version, ...(event.who === undefined ? {} : { by: event.who }), at };
         });
-        // One save at a time, in the order the changes were accepted.
-        saving = saving
-          .then(() => store.save(files))
-          .catch((problem: unknown) => log(`store: version ${event.version} was NOT saved: ${problem instanceof Error ? problem.message : String(problem)}`));
+        // One save at a time, in the order the changes were accepted. Files that failed earlier go first.
+        saving = saving.then(async () => {
+          const retrying = unsaved.length > 0;
+          const batch = [...unsaved, ...files];
+          if (batch.length === 0) return;
+          try {
+            await store.save(batch);
+            unsaved = [];
+            if (retrying) log(`store: saved version ${event.version}, and the earlier change(s) that had failed to save`);
+          } catch (problem) {
+            // Keep the last copy of each path, in order. The store takes the last one anyway.
+            const last = new Map(batch.map((file, index) => [file.path, index]));
+            unsaved = batch.filter((file, index) => last.get(file.path) === index);
+            log(`store: version ${event.version} was NOT saved, and will be tried again with the next save: ${problem instanceof Error ? problem.message : String(problem)}`);
+          }
+        });
       });
     },
   };
