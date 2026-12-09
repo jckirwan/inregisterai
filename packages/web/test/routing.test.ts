@@ -54,6 +54,8 @@ describe('routes', () => {
     // Links to pages of this site carry `to`. The health report is a file the build writes, so it is an outside link, with `href`.
     const targets = nav.filter(node => node.props?.['to'] !== undefined).map(node => node.props?.['to']);
     expect(targets).toEqual(['/', '/how-it-works', '/atoms']);
+    // The example health report comes last, after the pages of this site.
+    expect(nav.at(-1)?.props?.['href']).toBe('/health-report.html');
     for (const to of targets) expect(inSiteRoute(SAMPLE, String(to), HERE)).toBe(String(to));
     const outside = nav.filter(node => node.props?.['href'] !== undefined).map(node => node.props?.['href']);
     expect(outside).toEqual(['/health-report.html']);
