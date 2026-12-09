@@ -359,12 +359,39 @@ describe('round trips', () => {
       return { ...result, tmp: join(result.root, '..') };
     })();
     const once = snapshot(root);
+    // This is a container restarted in place: the folder already holds the saved copy. That is not a change to the
+    // repository's file, so the stored copy must stay. Dropping it lost the change at the next fresh start.
     const again = await restore(root, store);
-    expect(again.restored).toEqual([]);
-    // The file now differs from the repository's, so its stored copy is dropped. That is the rule, and nothing is lost: the file is what it was.
-    expect(again.dropped).toEqual(['pages/home.json']);
+    expect(again.restored).toEqual(['pages/home.json']);
+    expect(again.dropped).toEqual([]);
     expect(snapshot(root)).toEqual(once);
+    expect(store.files.has('pages/home.json')).toBe(true);
+    // And a fresh copy of the repository, as a new container has, still gets the change back.
+    const fresh = mkdtempSync(join(tmpdir(), 'inregister-fresh-'));
+    made.push(fresh);
+    pristine(fresh);
+    const third = await restore(join(fresh, 'definition'), store);
+    expect(third.restored).toEqual(['pages/home.json']);
+    expect(read(join(fresh, 'definition'), 'pages/home.json')).toBe(read(root, 'pages/home.json'));
     expect(tmp).toBeDefined();
+  });
+
+  test('a new file, and then its removal, keep their stored copy after a restart in place', async () => {
+    const { root } = setup();
+    const store = new MemoryStore();
+    const kept = await restore(root, store);
+    const registry = new Registry(root);
+    kept.follow(registry);
+    const path = 'compositions/probe-card.json';
+    expect(registry.register({ cards: [{ name: 'probe-card', level: 'molecule', kind: 'composition', purpose: 'A probe.', composition: [heading('#signup.name')] } as never] }).accepted).toBe(true);
+    await kept.settled();
+    expect((await restore(root, store)).dropped).toEqual([]);
+    expect(store.files.get(path)?.content).not.toBeNull();
+    expect(registry.register({ removeCards: ['probe-card'] }).accepted).toBe(true);
+    await kept.settled();
+    expect(existsSync(join(root, path))).toBe(false);
+    expect((await restore(root, store)).dropped).toEqual([]);
+    expect(store.files.get(path)?.content).toBeNull();
   });
 
   test('a later change after a restore keeps the original base', async () => {

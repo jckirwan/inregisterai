@@ -6,7 +6,7 @@ A hosted registry changes the files of its definition. Those files live on the m
 
 Two things are kept.
 
-- **Accepted definition changes.** Each time a change is accepted, the registry saves a copy of every file it wrote or removed. When the service starts, those copies are laid back over the files it was started with, and then the registry reads them as usual. Each copy remembers what the file looked like in the repository when it was first changed. If the repository's own file has changed since, the owner has shipped a newer one on purpose, so the repository wins and the copy is dropped.
+- **Accepted definition changes.** Each time a change is accepted, the registry saves a copy of every file it wrote or removed. When the service starts, those copies are laid back over the files it was started with, and then the registry reads them as usual. Each copy remembers what the file looked like in the repository when it was first changed. If the repository's own file has changed since, the owner has shipped a newer one on purpose, so the repository wins and the copy is dropped. A folder that already holds the saved copy, as in a container restarted in place, is not a change by the owner, and the copy stays.
 - **Sign-ins.** The tokens handed out, the tools that registered, and the GitHub id each login was first seen with. They are kept so a restart does not sign everyone out. Expired tokens are cleared out when the store loads.
 
 With no store, changes live in memory only and are lost at the next restart. The registry says so at start-up.
