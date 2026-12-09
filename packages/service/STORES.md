@@ -25,6 +25,24 @@ Set `DATABASE_URL`. Its start picks the store.
 
 `MONGODB_URI` still picks MongoDB, as it always did. Setting both `DATABASE_URL` and `MONGODB_URI` is an error. Setting neither keeps changes in memory, with a warning.
 
+### What one save promises
+
+A change that writes several files, such as a page and its words, is one `save(files)` call. A store should make that call land whole or not at all. What each store can promise:
+
+| Store | One save |
+| --- | --- |
+| Memory | All or nothing. Every file is read before any is kept. |
+| SQLite | One transaction. All or nothing. |
+| PostgreSQL | One insert statement, which is one transaction. All or nothing. |
+| Files | Every file is written to a temporary file first, then all are renamed into place. A failure while writing leaves the folder as it was. A crash during the renames can leave some files new and some old, because a folder cannot rename many files at once. |
+| MongoDB | An ordered bulk write. It is not a transaction, so it works without a replica set. If it fails part way, the files before the failure are saved and the rest are not. |
+| A store module | Whatever it does. Use a transaction if your database has one. The contract tests check that a save which fails leaves none of its files behind. |
+
+The registry covers the gaps that remain, so a partial save does not harm you:
+
+- **A failed save is tried again.** The registry says the failure in its log and keeps the files of that save in memory. The next save writes them first, in order, ahead of its own files, and says so when they finally land. They are lost only if the machine restarts before any save succeeds.
+- **A version comes back whole or not at all.** Each stored file records the registry version that wrote it. At start-up, if any file of one version fails its check against the repository, every stored file of that version is dropped, and the log says so. So a page never comes back without its words.
+
 ### Windows paths
 
 All of these work, and a drive letter is never mistaken for a scheme:
@@ -72,7 +90,7 @@ A module that does not export both is a start-up error. The types `Store`, `Auth
 `Store` keeps definition files, keyed by `path`:
 
 - `load()` gives every stored file.
-- `save(files)` stores each file, replacing an earlier copy with the same path. If a path repeats in one call, the last one wins.
+- `save(files)` stores each file, replacing an earlier copy with the same path. If a path repeats in one call, the last one wins. One call is one accepted change, so write it whole or not at all where the database lets you. See "What one save promises" below.
 - `drop(paths)` forgets those paths. A path that is not there is fine.
 - `close()` lets go of the connection.
 

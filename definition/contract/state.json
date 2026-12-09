@@ -2,7 +2,8 @@
   "session": {
     "purpose": "What this visitor has chosen so far.",
     "shape": { "chosenPlan": "string" },
-    "initial": { "chosenPlan": "" }
+    "initial": { "chosenPlan": "" },
+    "keep": "tab"
   },
   "atoms": {
     "purpose": "What has happened on the atoms page.",

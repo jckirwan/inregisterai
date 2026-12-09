@@ -46,10 +46,13 @@ if (REGISTRY !== '') {
   });
 }
 
-const subscribe = (listener: () => void): (() => void) => {
+/** Hear every definition the registry sends that differs from the one drawn. Listeners run in the order they were added. */
+export const onLiveDefinition = (listener: () => void): (() => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
+
+const subscribe = onLiveDefinition;
 
 /** The definition as it stands now. Outside React, for code that runs when something happens. */
 export const liveDefinition = (): WebDefinition => current;
