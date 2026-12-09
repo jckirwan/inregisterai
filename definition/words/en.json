@@ -20,6 +20,7 @@
   "nav.skip": "Skip to the main content",
   "nav.label": "Site",
   "nav.atoms": "Atoms",
+  "nav.github": "Code on GitHub",
   "sample.toneword": "Note",
   "sample.headline": "A sample screen for a made-up company",
   "sample.body": "Every part of it is drawn from the registry: the blocks, the brand, the words and the backend call. Change the registry and this screen follows it, so it cannot drift.",

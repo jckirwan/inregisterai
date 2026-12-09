@@ -44,9 +44,12 @@ describe('routes', () => {
 
   test('every link in the site navigation leads to a page', () => {
     const nav = SAMPLE.entries['site-nav']?.composition?.[0]?.slots?.['items'] ?? [];
-    const targets = nav.map(node => node.props?.['to']);
+    // Links to pages of this site carry `to`. The link to the code on GitHub is an outside link, with `href`.
+    const targets = nav.filter(node => node.props?.['to'] !== undefined).map(node => node.props?.['to']);
     expect(targets).toEqual(['/', '/how-it-works', '/demo/signup', '/demo/pricing', '/demo/team', '/atoms']);
     for (const to of targets) expect(inSiteRoute(SAMPLE, String(to), HERE)).toBe(String(to));
+    const outside = nav.filter(node => node.props?.['href'] !== undefined).map(node => node.props?.['href']);
+    expect(outside).toEqual(['https://github.com/jckirwan/inregisterai']);
   });
 });
 

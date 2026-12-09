@@ -13,7 +13,8 @@
           { "link": { "to": "/demo/signup", "label": "#nav.signup" } },
           { "link": { "to": "/demo/pricing", "label": "#nav.pricing" } },
           { "link": { "to": "/demo/team", "label": "#nav.team" } },
-          { "link": { "to": "/atoms", "label": "#nav.atoms" } }
+          { "link": { "to": "/atoms", "label": "#nav.atoms" } },
+          { "outside-link": { "href": "https://github.com/jckirwan/inregisterai", "label": "#nav.github" } }
         ]
       }
     }
