@@ -131,7 +131,11 @@ export async function restore(root: string, store: Store, log: (line: string) =>
       dropped.push(file.path);
       continue;
     }
-    if ((original.get(file.path) ?? '') !== file.base) {
+    const onDisk = original.get(file.path);
+    // The folder may already hold the saved copy: a container restarted in place keeps what the registry wrote.
+    // That is not a change to the repository's file, so the stored copy stays, with the base it was saved against.
+    const alreadyThere = file.content === null ? onDisk === undefined : onDisk === fingerprint(file.content);
+    if (!alreadyThere && (onDisk ?? '') !== file.base) {
       dropped.push(file.path);
       continue;
     }
