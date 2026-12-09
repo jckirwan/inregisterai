@@ -1,0 +1,42 @@
+import { IrBlock, reflect } from './base.ts';
+
+const SHOWS = ['date', 'time', 'both'] as const;
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * `ir-date-time`: a date or time, written the way the page's language writes it. Props: `value`, `show`.
+ *
+ * It takes a value, never words. The browser's own `Intl` writes it out for the language of the page.
+ * It draws a real `<time>` that keeps the value in its standard form for other programs to read.
+ * A value that is a date with no time is a calendar day, so it is the same day everywhere.
+ */
+export class IrDateTime extends IrBlock {
+  static readonly observedAttributes = ['value', 'show'] as const;
+
+  declare value: string;
+  declare show: string;
+
+  protected override update(): void {
+    this.paint('inline');
+    const time = this.inner('time');
+    time.className = 'font-ir-body text-ir-ink';
+    const value = this.getAttribute('value') ?? '';
+    const dateOnly = DATE_ONLY.test(value);
+    const show = dateOnly ? 'date' : this.choice('show', SHOWS, 'date');
+    const moment = new Date(value);
+    if (value === '' || Number.isNaN(moment.getTime())) {
+      time.removeAttribute('datetime');
+      time.textContent = '';
+      return;
+    }
+    time.dateTime = value;
+    time.textContent = new Intl.DateTimeFormat(this.language(), {
+      ...(show === 'time' ? {} : { dateStyle: 'long' as const }),
+      ...(show === 'date' ? {} : { timeStyle: 'short' as const }),
+      ...(dateOnly ? { timeZone: 'UTC' } : {}),
+    }).format(moment);
+  }
+}
+
+reflect(IrDateTime);

@@ -1,0 +1,29 @@
+import { reflect } from './base.ts';
+import { FIELD_BASE, IrField } from './field.ts';
+
+/**
+ * `ir-text-area`: several lines of typed input. Props: `field`, `name`, `value`, `required`. Event: `change` with `{ value }`.
+ *
+ * It grows with what is typed where the browser can do that itself. Elsewhere it can be dragged taller.
+ */
+export class IrTextArea extends IrField<HTMLTextAreaElement> {
+  static readonly observedAttributes = ['field', 'name', 'value', 'required'] as const;
+
+  declare field: string;
+  declare name: string;
+  declare value: string;
+  declare required: string;
+
+  protected override make(): HTMLTextAreaElement {
+    return document.createElement('textarea');
+  }
+
+  protected override update(): void {
+    this.paint('block min-w-0');
+    const area = this.control();
+    area.className = `${FIELD_BASE} block min-h-ir-area resize-y py-ir-3 [field-sizing:content] supports-[field-sizing:content]:resize-none`;
+    this.applyValue(area);
+  }
+}
+
+reflect(IrTextArea);

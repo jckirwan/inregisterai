@@ -1,0 +1,55 @@
+{
+  "title": "How it works",
+  "intro": "This page explains the system. The system also drew this page. Every part below is live.",
+  "steps": {
+    "files": {
+      "title": "It starts as files.",
+      "body": "A page is one small file. It names the blocks it uses. It says where its words and its data come from. This is the pricing page, trimmed.",
+      "code": "{\n  \"name\": \"pricing-page\",\n  \"route\": \"/demo/pricing\",\n  \"content\": { \"key\": \"pricing\" },\n  \"data\": { \"plans\": { \"call\": \"plans.list\" } },\n  \"composition\": [\n    { \"use\": \"page-shell\", \"slots\": { \"main\": [\n      { \"use\": \"pricing-table\",\n        \"props\": {\n          \"plans\": { \"$bind\": \"data.plans\" },\n          \"chosenPlan\": { \"$bind\": \"state.session.chosenPlan\" }\n        },\n        \"text\": {\n          \"title\": { \"$bind\": \"content.title\" },\n          \"intro\": { \"$bind\": \"content.intro\" },\n          \"chooseLabel\": { \"$word\": \"plans.choose\" }\n        } }\n    ] } }\n  ]\n}"
+    },
+    "check": {
+      "title": "A check reads the files first.",
+      "body": "The check reads every file before anything is built. Nothing is drawn and no app starts. If a rule is broken, it says what is wrong and what to do. This is what it says when someone rebuilds the pricing table by hand.",
+      "code": "IR402  error  Part of \"plans-page\" arranges blocks nearly the way \"pricing-table\" already does (83% alike). It looks rebuilt from scratch, slightly differently.\n       where: pages/plans.json: composition[0].slots.main[0]\n       fix:   Use \"pricing-table\" here. If it really is a different thing, add \"distinctFrom\" to the card of \"plans-page\", naming \"pricing-table\" and giving the reason."
+    },
+    "drawn": {
+      "title": "A page is drawn from its description.",
+      "body": "Bigger pieces are made of smaller ones. They are opened up until only small blocks are left. This pricing table is live. Press Choose and the card you picked is marked."
+    },
+    "block": {
+      "title": "A block is small and knows nothing.",
+      "body": "A block has no words of its own and no colours of its own. It is given both. These fields and this button are the same blocks you see on the sign-up page."
+    },
+    "brand": {
+      "title": "Brand is one setting.",
+      "body": "Here is the same block three times. Each one sits in a section with a different brand. Nothing in the block changed. Use the brand switch in the bar to change the rest of the page."
+    },
+    "words": {
+      "title": "Every word comes from content.",
+      "body": "Switch the language in the bar. This whole page changes, including this sentence. The count below uses the right form for each language."
+    },
+    "doorway": {
+      "title": "One doorway to the backend.",
+      "body": "A screen asks for a call by its name. It never writes the call itself. Each call is written down once, in one file. This is the entry for the list of plans.",
+      "code": "\"plans.list\": {\n  \"purpose\": \"The plans someone can choose from.\",\n  \"backend\": { \"method\": \"GET\", \"path\": \"/v2/pricing/plans\" },\n  \"returns\": {\n    \"type\": \"array\",\n    \"items\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"id\": { \"type\": \"string\" },\n        \"name\": { \"type\": \"string\" },\n        \"features\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n      },\n      \"required\": [\"id\", \"name\", \"features\"]\n    }\n  }\n}"
+    },
+    "fit": {
+      "title": "Blocks fit their space.",
+      "body": "Drag the page width in the bar. Each block looks at the room it has, not at the screen. These cards sit side by side when there is room and stack when there is not."
+    }
+  },
+  "closing": "Now try the demo pages:",
+  "examples": {
+    "pricing": {
+      "title": "Pick a plan",
+      "intro": "Change or cancel whenever you like."
+    },
+    "signup": {
+      "title": "Start your free trial",
+      "intro": "No card needed."
+    },
+    "team": {
+      "title": "Your team"
+    }
+  }
+}

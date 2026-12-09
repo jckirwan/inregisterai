@@ -1,0 +1,12 @@
+{
+  "name": "suggestions",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox.",
+  "aliases": ["autocomplete", "datalist"],
+  "targets": { "web": "../../packages/web/src/blocks/suggestions.ts" },
+  "props": {
+    "name": { "type": "string", "description": "The name a text-field gives as its \"suggestions\" setting." }
+  },
+  "slots": ["options"]
+}

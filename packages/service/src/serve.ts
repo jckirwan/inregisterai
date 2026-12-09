@@ -1,0 +1,240 @@
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { PageDrawer } from './drawer.ts';
+import { createAuth } from './auth.ts';
+import type { AuthStore } from './store.ts';
+import { startLive } from './live.ts';
+import type { Live } from './live.ts';
+import { mcpServer } from './mcp.ts';
+import { Registry } from './registry.ts';
+import { followBuilds } from './rebuild.ts';
+import { restore } from './store.ts';
+import { SCHEMES, describeDatabase, kindOfAddress, openDatabase } from './stores.ts';
+import type { Database } from './stores.ts';
+
+export type { Database } from './stores.ts';
+
+export { SERVE_USAGE } from './usage.ts';
+
+/** What the live side needs that differs between the product's source and a release. */
+export interface LiveParts {
+  /** The script of the drawing process. */
+  readonly drawerFile: string;
+  /** What to hand that script, such as the generated list of registrations. */
+  readonly drawerArgs?: (registry: Registry, outDir: string | undefined) => readonly string[];
+  /** The blocks' stylesheet, with no brand in it. Asked for again after every change. */
+  readonly blocksCss: (registry: Registry) => string | Promise<string>;
+}
+
+export interface ServeOptions {
+  readonly definitionDir: string;
+  readonly outDir?: string;
+  /** With a port, pages are served as HTML5 and the web socket is opened. 0 takes any free port. */
+  readonly port?: number;
+  /** A hosted service: it answers on every address, over HTTP only, and changes need the write key. */
+  readonly public?: boolean;
+}
+
+export function parseServeArgs(args: readonly string[]): ServeOptions {
+  let definitionDir: string | undefined;
+  let outDir: string | undefined;
+  let port: number | undefined;
+  let open = false;
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index] ?? '';
+    if (arg === '--out') {
+      index += 1;
+      outDir = args[index];
+      if (outDir === undefined) throw new Error('--out needs a folder.');
+    } else if (arg === '--port') {
+      index += 1;
+      port = Number(args[index]);
+      if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--port needs a number from 0 to 65535.');
+    } else if (arg === '--public') open = true;
+    else if (arg.startsWith('--')) throw new Error(`Unknown option ${arg}.`);
+    else definitionDir ??= arg;
+  }
+  return { definitionDir: definitionDir ?? 'definition', ...(outDir === undefined ? {} : { outDir }), ...(port === undefined ? {} : { port }), ...(open ? { public: true } : {}) };
+}
+
+/**
+ * Picks the database from the environment, by the scheme of its address.
+ *
+ * - `DATABASE_URL` with `postgres://` or `postgresql://` is PostgreSQL, `mongodb://` or `mongodb+srv://` is MongoDB,
+ *   `sqlite:<path>` is a SQLite file and `file:<folder>` is plain JSON files.
+ * - `MONGODB_URI` is MongoDB, as before.
+ * - `INREGISTER_STORE_MODULE` names a module of your own that opens the stores. `DATABASE_URL` then goes to it, with any scheme.
+ * - With none of them set, changes are kept in memory only.
+ *
+ * Setting both `DATABASE_URL` and `MONGODB_URI` is a mistake.
+ */
+export function chooseDatabase(env: Readonly<Record<string, string | undefined>>): Database {
+  const address = (env['DATABASE_URL'] ?? '').trim();
+  const mongo = (env['MONGODB_URI'] ?? '').trim();
+  const module = (env['INREGISTER_STORE_MODULE'] ?? '').trim();
+  if (address !== '' && mongo !== '') throw new Error('Both DATABASE_URL and MONGODB_URI are set. Set only one: the registry keeps its changes in one database.');
+  if (module !== '') return { kind: 'module', url: address !== '' ? address : mongo, module };
+  if (address !== '') {
+    const kind = kindOfAddress(address);
+    if (kind === undefined) {
+      if (/^[A-Za-z]:[\\/]/.test(address)) throw new Error(`DATABASE_URL "${address}" starts with a drive letter, not a scheme. Write sqlite:${address} for a SQLite file, or file:${address} for a folder of JSON files.`);
+      throw new Error(
+        `DATABASE_URL "${address.replace(/\/\/[^@/]*@/, '//***@')}" does not start with a known scheme. Use ${SCHEMES}. ` +
+          'For any other database, write a store module and set INREGISTER_STORE_MODULE to its path or package name: see packages/service/STORES.md.',
+      );
+    }
+    return { kind, url: address };
+  }
+  if (mongo !== '') return { kind: 'mongodb', url: mongo };
+  return { kind: 'memory' };
+}
+
+/** What a hosted registry is told: who it answers for, how a script may write, and how a person signs in with GitHub. */
+export interface PublicOptions {
+  readonly hosts: readonly string[];
+  readonly writeKey?: string;
+  readonly github?: {
+    readonly clientId: string;
+    readonly clientSecret: string;
+    readonly writers: () => readonly string[];
+    readonly store?: AuthStore;
+    readonly fetch?: typeof fetch;
+    /** For tests: the clock. */
+    readonly now?: () => number;
+    /** The public address, when it is not https://<the first host>. */
+    readonly baseUrl?: string;
+  };
+}
+
+/** Starts the live side for a registry: the drawing process, the pages, the stylesheet and the web socket. */
+export async function startLiveFor(
+  registry: Registry,
+  parts: LiveParts,
+  options: { port?: number; outDir?: string; log?: (line: string) => void; public?: PublicOptions; version?: string; saved?: boolean },
+): Promise<Live> {
+  const { github, ...hosted } = options.public ?? { hosts: [] };
+  const baseUrl = github?.baseUrl ?? (hosted.hosts[0] === undefined ? undefined : `https://${hosted.hosts[0]}`);
+  if (github !== undefined && baseUrl === undefined) options.log?.('auth: no host name is set, so signing in is off: set INREGISTER_HOSTS.');
+  const auth =
+    github === undefined || baseUrl === undefined
+      ? undefined
+      : await createAuth({ ...github, baseUrl, ...(options.log === undefined ? {} : { log: options.log }) });
+  const drawer = new PageDrawer(parts.drawerFile, parts.drawerArgs?.(registry, options.outDir) ?? []);
+  const live = await startLive(registry, {
+    port: options.port ?? 0,
+    draw: drawOptions => drawer.draw(drawOptions),
+    blocksCss: () => parts.blocksCss(registry),
+    ...(options.log === undefined ? {} : { log: options.log }),
+    ...(options.public === undefined ? {} : { public: { ...hosted, ...(auth === undefined ? {} : { auth }) } }),
+    saved: options.saved === true,
+    release: options.version ?? '0.0.0',
+    mcp: ({ write, signIn, url, who }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(options.log === undefined ? {} : { log: options.log }) }),
+  });
+  return {
+    ...live,
+    async close() {
+      await live.close();
+      drawer.close();
+    },
+  };
+}
+
+/**
+ * Runs the registry as a local service, speaking MCP on standard input and output, until the host closes it.
+ * With `--out`, the generated files are written again after every accepted change.
+ * With `--port`, pages are also served as HTML5 at that port, with a web socket that sends each change as it lands.
+ * With `--public` it is a hosted service: no standard input, every address, the port from `--port` or `PORT`, the host
+ * names from `INREGISTER_HOSTS` (and `RENDER_EXTERNAL_HOSTNAME`), and the write key from `INREGISTER_WRITE_KEY`.
+ * With `DATABASE_URL` (postgres://, mongodb://, sqlite: or file:), `MONGODB_URI` or `INREGISTER_STORE_MODULE` set, every
+ * accepted change is saved there and laid back over the files when the service starts. See `chooseDatabase`.
+ * With `INREGISTER_BUILD_HOOK` set, every accepted change also asks the site to build again, through that hook.
+ * Everything said to a person goes to standard error: standard output carries only the protocol.
+ */
+export async function runServe(args: readonly string[], version: string, parts?: LiveParts): Promise<number> {
+  const options = parseServeArgs(args);
+  const log = (line: string): void => console.error(line);
+  // What was saved is laid back over the files before the registry reads them.
+  const database: Database = options.public === true ? chooseDatabase(process.env) : { kind: 'memory' };
+  const { store, openAuth } = await openDatabase(database);
+  const databaseName = describeDatabase(database);
+  const kept = store === undefined ? undefined : await restore(options.definitionDir, store, log);
+  const registry = new Registry(options.definitionDir, options.outDir === undefined ? {} : { outDir: options.outDir });
+  const failing = registry.problems.filter(problem => problem.severity === 'error').length;
+  console.error(`InRegisterAi registry for ${registry.definition.manifest.name}: ${Object.keys(registry.definition.entries).length} entries${failing === 0 ? '' : `, ${failing} problems to fix`}.`);
+
+  if (options.public === true) {
+    if (parts === undefined) throw new Error('This build cannot serve pages.');
+    const env = process.env;
+    const hosts = [...(env['INREGISTER_HOSTS'] ?? '').split(','), env['RENDER_EXTERNAL_HOSTNAME'] ?? ''].map(host => host.trim()).filter(host => host !== '');
+    const writeKey = env['INREGISTER_WRITE_KEY'];
+    const githubId = env['GITHUB_CLIENT_ID'] ?? '';
+    const githubSecret = env['GITHUB_CLIENT_SECRET'] ?? '';
+    const writers = (env['INREGISTER_WRITERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== '');
+    const signIn = githubId !== '' && githubSecret !== '';
+    const authStore = signIn && openAuth !== undefined ? await openAuth() : undefined;
+    const port = options.port ?? Number(env['PORT'] ?? 0);
+    const hosted = await startLiveFor(registry, parts, {
+      port,
+      version,
+      ...(options.outDir === undefined ? {} : { outDir: options.outDir }),
+      log: line => console.error(line),
+      public: {
+        hosts,
+        ...(writeKey === undefined || writeKey === '' ? {} : { writeKey }),
+        ...(signIn ? { github: { clientId: githubId, clientSecret: githubSecret, writers: () => writers, ...(authStore === undefined ? {} : { store: authStore }) } } : {}),
+      },
+      saved: store !== undefined,
+    });
+    console.error(`Hosted at ${hosted.url}/ on port ${hosted.port}. ${hosts.length === 0 ? 'No host name is set, so only this machine is answered: set INREGISTER_HOSTS.' : `It answers for ${hosts.join(', ')}.`}`);
+    const keyed = writeKey !== undefined && writeKey !== '';
+    console.error(
+      signIn
+        ? `Changes need a GitHub sign-in${keyed ? ' or the write key' : ''}. ${writers.length === 0 ? 'WARNING: INREGISTER_WRITERS is empty, so nobody can sign in to write.' : `${writers.length} login(s) may write.`}${authStore === undefined ? ' Sign-ins are kept in memory only: they are lost when the service restarts, because no database is set: set DATABASE_URL.' : ` Sign-ins are saved to ${databaseName}.`}`
+        : keyed
+          ? 'Changes need the write key. Set GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and INREGISTER_WRITERS to let people sign in with GitHub instead.'
+          : 'No write key and no GitHub sign-in are set, so nothing can be changed.',
+    );
+    const unfollow = kept?.follow(registry);
+    // The site's build is one more subscriber: every accepted change asks it to build again.
+    const hook = env['INREGISTER_BUILD_HOOK'];
+    const builds = hook === undefined || hook === '' ? undefined : followBuilds(registry, hook, { log });
+    console.error(builds === undefined ? 'No INREGISTER_BUILD_HOOK is set, so the site is not asked to build again after a change.' : "Every accepted change asks the site to build again, through its build hook.");
+    console.error(
+      store === undefined
+        ? "WARNING: no database is set (DATABASE_URL), so nothing registered here is saved. On a host that wipes its disk when it restarts, every change is lost at the next restart. Set DATABASE_URL to a postgres://, mongodb://, sqlite: or file: address, or name a store module in INREGISTER_STORE_MODULE."
+        : `Accepted changes are saved to ${databaseName}.${kept === undefined || kept.restored.length === 0 ? '' : ` ${kept.restored.length} saved file(s) were laid back over the definition.`}`,
+    );
+    // A hosted service is reached by strangers. One request that goes wrong is said and the service carries on.
+    process.on('uncaughtException', problem => console.error(`An error was not handled: ${problem.stack ?? problem.message}`));
+    process.on('unhandledRejection', problem => console.error(`A failure was not handled: ${String(problem)}`));
+    return new Promise(resolve => {
+      const stop = (): void => {
+        unfollow?.();
+        // Whatever was accepted is saved, and a waiting build asked for, before the service lets go.
+        void Promise.all([kept?.settled(), builds?.stop()])
+          .then(() => Promise.all([hosted.close(), store?.close(), authStore?.close()]))
+          .then(() => resolve(0));
+      };
+      process.once('SIGINT', stop);
+      process.once('SIGTERM', stop);
+    });
+  }
+
+  let live: Live | undefined;
+  if (options.port !== undefined) {
+    if (parts === undefined) throw new Error('This build cannot serve pages.');
+    live = await startLiveFor(registry, parts, { port: options.port, version, ...(options.outDir === undefined ? {} : { outDir: options.outDir }), log: line => console.error(line) });
+    console.error(`Pages are served at ${live.url}/ and changes are sent on ${live.url.replace('http', 'ws')}/live.`);
+  }
+  const handle = serveStdio(() => mcpServer(registry, version, live?.url));
+  return new Promise(resolve => {
+    let stopping = false;
+    const stop = (): void => {
+      if (stopping) return;
+      stopping = true;
+      void Promise.all([handle.close(), live?.close()]).then(() => resolve(0));
+    };
+    process.on('SIGINT', stop);
+    process.on('SIGTERM', stop);
+    process.stdin.on('end', stop);
+  });
+}

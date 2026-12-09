@@ -1,0 +1,18 @@
+{
+  "name": "text",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A line or paragraph of text.",
+  "aliases": ["paragraph", "body-text"],
+  "targets": { "web": "../../packages/web/src/blocks/text.ts" },
+  "props": {
+    "tone?": "body | muted",
+    "size?": {
+      "enum": ["body", "lede"],
+      "description": "With lede, the text is set a step larger, for the opening lines of a page or a section."
+    }
+  },
+  "text": {
+    "text": { "shape": "with-blanks", "required": true, "purpose": "The words. May have blanks filled from data." }
+  }
+}

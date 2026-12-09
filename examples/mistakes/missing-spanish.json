@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool added a new shared word in English and forgot to add it in Spanish and French.",
+  "words": {
+    "en": { "plans.compare": "Compare plans" }
+  }
+}

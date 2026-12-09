@@ -1,0 +1,54 @@
+import { IrBlock, reflect } from './base.ts';
+import { drawIcon } from './icons.ts';
+
+/** The shape (round, square) is the brand's `--radius-avatar`. */
+const FRAME = 'size-ir-avatar shrink-0 rounded-ir-avatar';
+
+/**
+ * `ir-avatar`: a person's picture, or their initials. Prop: `src`. Text slots: `name` (required), `initials`.
+ *
+ * The name is what a screen reader says. With no name nothing is drawn. With no picture, or a picture that
+ * does not load, the initials are shown. With no initials either, a person symbol is shown.
+ */
+export class IrAvatar extends IrBlock {
+  static readonly observedAttributes = ['name', 'initials', 'src'] as const;
+
+  declare name: string;
+  declare initials: string;
+  declare src: string;
+
+  #standIn(name: string): void {
+    const box = document.createElement('span');
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', name);
+    box.className = `${FRAME} inline-flex items-center justify-center select-none bg-ir-avatar-surface font-ir-body text-ir-size-small font-medium leading-none text-ir-avatar-ink`;
+    const initials = this.getAttribute('initials') ?? '';
+    if (initials === '') box.append(drawIcon('person'));
+    else box.textContent = initials;
+    this.replaceChildren(box);
+  }
+
+  protected override update(): void {
+    const name = this.getAttribute('name') ?? '';
+    if (name === '') {
+      this.replaceChildren();
+      this.dataset.irMissing = 'name';
+      return;
+    }
+    delete this.dataset.irMissing;
+    this.paint('inline-block align-middle');
+    const src = this.getAttribute('src') ?? '';
+    if (src === '') {
+      this.#standIn(name);
+      return;
+    }
+    const picture = document.createElement('img');
+    picture.alt = name;
+    picture.className = `${FRAME} block object-cover`;
+    picture.addEventListener('error', () => this.#standIn(name));
+    picture.src = src;
+    this.replaceChildren(picture);
+  }
+}
+
+reflect(IrAvatar);

@@ -1,0 +1,165 @@
+import { IrBlock } from './base.ts';
+
+/** The look every typed field shares. Each value is a brand setting. */
+export const FIELD_BASE =
+  'ir-focus ir-frame-field min-h-ir-tap w-full min-w-0 rounded-ir-control bg-ir-field-surface px-ir-3 font-ir-body text-ir-size-body text-ir-ink';
+
+/** A one-line field: the shared look with room above and below the words. */
+export const FIELD_CLASSES = `${FIELD_BASE} py-ir-2`;
+
+/** The two kinds of note that can be tied to a field. */
+export type NoteKind = 'hint' | 'error';
+
+/** The id a hint or an error takes, so its field can point at it. */
+export function noteId(field: string, kind: NoteKind): string {
+  return `${field}-${kind}`;
+}
+
+/**
+ * Ties a real control to the notes written for it.
+ *
+ * `field` is the name the page gave the field. The control takes it as its id, so a `field-label`
+ * with the same `for` names it. A `field-hint` and a `field-error` with the same `for` are read out
+ * with the field through `aria-describedby`. A field with an error is marked as not valid.
+ */
+export function wireControl(control: HTMLElement, field: string): void {
+  if (field === '') {
+    control.removeAttribute('id');
+    control.removeAttribute('aria-describedby');
+    control.removeAttribute('aria-invalid');
+    return;
+  }
+  control.id = field;
+  const page = control.ownerDocument;
+  const notes = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
+  if (notes.length > 0) control.setAttribute('aria-describedby', notes.join(' '));
+  else control.removeAttribute('aria-describedby');
+  if ((page.getElementById(noteId(field, 'error'))?.textContent ?? '') !== '') control.setAttribute('aria-invalid', 'true');
+  else control.removeAttribute('aria-invalid');
+}
+
+/** Called by a hint or an error when it arrives, changes or leaves, so its field is tied again. */
+export function rewire(note: HTMLElement, field: string): void {
+  if (field === '') return;
+  const control = note.ownerDocument.getElementById(field);
+  if (control !== null) wireControl(control, field);
+}
+
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/**
+ * The shared base for a field built on one real control.
+ *
+ * Every such field has the settings `field` (its name on the page, for labels and notes to point at),
+ * `name` (the name its value is sent under), `value` and `required`. It raises `change` with its value.
+ * It holds no label of its own. A `field-label` names it, and the check refuses a field without one.
+ */
+export abstract class IrField<C extends Control> extends IrBlock {
+  #control: C | undefined;
+  #applied: string | null = null;
+
+  /** Makes the real control. Called once. */
+  protected abstract make(): C;
+
+  /** What the `change` event carries as `value`. */
+  protected read(control: C): unknown {
+    return control.value;
+  }
+
+  /** Puts a new control into the block. */
+  protected place(control: C): void {
+    this.replaceChildren(control);
+  }
+
+  /** The real control, made once and kept in step with the shared settings. */
+  protected control(): C {
+    let control = this.#control;
+    if (control === undefined || !this.contains(control)) {
+      const made = this.make();
+      made.addEventListener('change', event => {
+        // The browser's own change event carries no value. Stop it here and raise the declared one.
+        event.stopPropagation();
+        const value = this.read(made);
+        // An emptied number field has no number to give.
+        if (typeof value === 'number' && Number.isNaN(value)) return;
+        this.raise('change', { value });
+      });
+      this.place(made);
+      this.#control = made;
+      this.#applied = null;
+      control = made;
+    }
+    control.name = this.getAttribute('name') ?? '';
+    control.required = this.flag('required');
+    wireControl(control, this.getAttribute('field') ?? '');
+    return control;
+  }
+
+  /** Makes the next `applyValue` hand the setting over again. */
+  protected forgetValue(): void {
+    this.#applied = null;
+  }
+
+  /** Hands the `value` setting to the control, but only when the setting itself has changed. What a person typed is kept. */
+  protected applyValue(control: C): void {
+    const value = this.getAttribute('value');
+    if (value === this.#applied) return;
+    this.#applied = value;
+    if (value !== null) control.value = value;
+  }
+}
+
+/**
+ * The shared base for a field built on one real `<input>`. A field says which type of input it is,
+ * how it looks, and which of its settings are handed straight to the input.
+ */
+export abstract class IrInputField extends IrField<HTMLInputElement> {
+  protected abstract readonly type: string;
+  protected readonly look: string = FIELD_CLASSES;
+  protected readonly passed: readonly string[] = [];
+
+  protected override make(): HTMLInputElement {
+    const input = document.createElement('input');
+    input.type = this.type;
+    return input;
+  }
+
+  protected override update(): void {
+    this.paint('block min-w-0');
+    const input = this.control();
+    input.className = this.look;
+    for (const name of this.passed) this.pass(input, name, this.getAttribute(name));
+    this.applyValue(input);
+  }
+}
+
+/**
+ * The shared base for a hint or an error under a field. Prop: `for`. Text slot: `text`.
+ * It draws a real `<p>` and ties itself to the field, so a screen reader reads it out with the field.
+ */
+export abstract class IrNote extends IrBlock {
+  protected abstract readonly kind: NoteKind;
+  protected abstract readonly look: string;
+  #field = '';
+
+  /** Lets a note add a symbol to its words. */
+  protected decorate(_note: HTMLParagraphElement): void {}
+
+  protected override update(): void {
+    this.paint('block min-w-0');
+    const note = this.inner('p');
+    const field = this.getAttribute('for') ?? '';
+    if (field === '') note.removeAttribute('id');
+    else note.id = noteId(field, this.kind);
+    note.className = this.look;
+    note.textContent = this.getAttribute('text') ?? '';
+    this.decorate(note);
+    if (this.#field !== field) rewire(this, this.#field);
+    this.#field = field;
+    rewire(this, field);
+  }
+
+  disconnectedCallback(): void {
+    rewire(this, this.#field);
+  }
+}

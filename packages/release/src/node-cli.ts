@@ -1,0 +1,61 @@
+/**
+ * The command line tool a release carries, as `cli.mjs`. It runs under plain Node: no bun, no product source.
+ *
+ *   inregister check <definitionDir> [--json] [--with <mistakeFile>]...
+ *   inregister generate <definitionDir> <outDir>
+ *   inregister find <words> [--json] [--list <file>]
+ *   inregister format <definitionDir> [--long] [--check]
+ *   inregister serve <definitionDir> [--out <generatedDir>] [--port <number>]   the registry as a local service, speaking MCP.
+ *                                                                               With --port, pages as HTML5 and a web socket too
+ */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CHECK_USAGE, runCheck } from '../../check/src/run.ts';
+import { FIND_USAGE, FORMAT_USAGE, GENERATE_USAGE, runFind, runFormat, runGenerate } from '../../generate/src/run.ts';
+import { SERVE_USAGE } from '../../service/src/usage.ts';
+import { RELEASE } from './library.ts';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const USAGE = ['Usage:', ...[CHECK_USAGE, GENERATE_USAGE, `${FIND_USAGE}   (the list defaults to the library's own shared list)`, FORMAT_USAGE, SERVE_USAGE].map(line => `  inregister ${line}`)].join('\n');
+
+/**
+ * The service is loaded only when it is asked for. It brings an MCP server and a database driver, which need a newer
+ * Node than the rest of the tool. `check`, `generate`, `find` and `format` must keep working where a site is built.
+ */
+async function serve(args: readonly string[]): Promise<number> {
+  const major = Number(process.versions.node.split('.')[0]);
+  if (major < 20) throw new Error(`serve needs Node 20 or later. This is Node ${process.versions.node}. The other commands work as they are.`);
+  const { runServe } = await import('../../service/src/serve.ts');
+  return runServe(args, RELEASE.version, {
+    drawerFile: join(HERE, 'web', 'draw-worker.js'),
+    // A release's blocks are compiled when it is made. Their stylesheet does not change while the service runs.
+    blocksCss: () => readFileSync(join(HERE, 'web', 'blocks.css'), 'utf8'),
+  });
+}
+
+function run(args: readonly string[]): number | Promise<number> {
+  const [command, ...rest] = args;
+  switch (command) {
+    case 'check':
+      return runCheck(rest);
+    case 'generate':
+      return runGenerate(rest);
+    case 'find':
+      return runFind(rest, join(HERE, 'library', 'shared-list.json'));
+    case 'format':
+      return runFormat(rest);
+    case 'serve':
+      return serve(rest);
+    default:
+      throw new Error(command === undefined ? 'Say which command to run.' : `There is no command "${command}".`);
+  }
+}
+
+try {
+  process.exit(await run(process.argv.slice(2)));
+} catch (problem) {
+  console.error(problem instanceof Error ? problem.message : String(problem));
+  console.error(USAGE);
+  process.exit(2);
+}

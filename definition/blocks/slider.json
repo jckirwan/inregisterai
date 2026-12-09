@@ -1,0 +1,20 @@
+{
+  "name": "slider",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A value picked along a line.",
+  "aliases": ["range"],
+  "targets": { "web": "../../packages/web/src/blocks/slider.ts" },
+  "props": {
+    "field": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "value?": "number",
+    "min?": "number",
+    "max?": "number",
+    "step?": "number"
+  },
+  "events": { "change": { "value": "number" } }
+}

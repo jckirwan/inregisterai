@@ -1,0 +1,21 @@
+{
+  "name": "radio",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "One choice out of a few. Radios with the same name work as a set.",
+  "aliases": ["radio-button"],
+  "targets": { "web": "../../packages/web/src/blocks/radio.ts" },
+  "props": {
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "value": { "type": "string", "description": "What is sent when this one is chosen." },
+    "checked?": { "type": "boolean", "description": "Whether it starts chosen." },
+    "field?": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the choice. Pressing the words chooses it too." }
+  },
+  "events": { "change": { "value": "string" } }
+}

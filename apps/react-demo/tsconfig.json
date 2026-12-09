@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "paths": {
+      "@reduxjs/toolkit/*": ["./node_modules/@reduxjs/toolkit/*"]
+    }
+  },
+  "include": ["src", "rspack.config.ts"]
+}

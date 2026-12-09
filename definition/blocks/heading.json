@@ -1,0 +1,16 @@
+{
+  "name": "heading",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections.",
+  "aliases": ["title", "header"],
+  "targets": { "web": "../../packages/web/src/blocks/heading.ts" },
+  "props": {
+    "rank?": "1 | 2 | 3 | 4",
+    "display?": {
+      "type": "boolean",
+      "description": "Sets the heading at the brand's display size, for the one big statement of a page or a section. The rank still says where it sits in the outline."
+    }
+  },
+  "text": { "text": { "shape": "plain", "required": true, "purpose": "The words of the heading." } }
+}

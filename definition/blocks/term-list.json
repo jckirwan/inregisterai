@@ -1,0 +1,9 @@
+{
+  "name": "term-list",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Pairs of a name and its value.",
+  "aliases": ["description-list", "definition-list"],
+  "targets": { "web": "../../packages/web/src/blocks/term-list.ts" },
+  "slots": ["names", "values"]
+}

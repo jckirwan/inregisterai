@@ -1,0 +1,25 @@
+{
+  "name": "team-page",
+  "level": "page",
+  "kind": "composition",
+  "route": "/demo/team",
+  "purpose": "Shows who is in the team.",
+  "content": { "key": "team", "shape": { "title": "string" } },
+  "data": { "people": { "call": "team.list" } },
+  "composition": [
+    {
+      "page-shell": [
+        {
+          "team-list": {
+            "people": "@data.people",
+            "rank": 1,
+            "title": "@content.title",
+            "inviteLabel": "#team.invite.field",
+            "inviteButton": "#team.invite.button"
+          }
+        },
+        { "sample-note": {} }
+      ]
+    }
+  ]
+}

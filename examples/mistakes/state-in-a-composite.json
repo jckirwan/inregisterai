@@ -1,0 +1,18 @@
+{
+  "story": "An AI tool was asked to show which plan was chosen and made a small block that reads shared state itself, when only a page may read shared state and pass it down.",
+  "entries": [
+    {
+      "name": "chosen-plan-note",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "Shows the id of the plan the person chose.",
+      "composition": [
+        {
+          "use": "text",
+          "props": { "tone": "muted" },
+          "text": { "text": { "$bind": "state.session.chosenPlan" } }
+        }
+      ]
+    }
+  ]
+}

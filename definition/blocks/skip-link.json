@@ -1,0 +1,16 @@
+{
+  "name": "skip-link",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Lets a keyboard user jump past the navigation.",
+  "aliases": ["skip-to-content"],
+  "targets": { "web": "../../packages/web/src/blocks/skip-link.ts" },
+  "props": { "to": { "type": "string", "description": "The \"anchor\" setting of the region to jump to." } },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the link says. It shows only when it is reached with the keyboard."
+    }
+  }
+}

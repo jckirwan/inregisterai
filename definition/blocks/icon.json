@@ -1,0 +1,22 @@
+{
+  "name": "icon",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A small symbol.",
+  "aliases": ["glyph", "svg"],
+  "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
+  "props": {
+    "name": "add | close | check | search | menu | next | back | up | down | person | info | warning | star | heart",
+    "framed?": {
+      "type": "boolean",
+      "description": "Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message or an empty page."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says. Give it when the icon carries meaning. Without it the icon is hidden from screen readers."
+    }
+  }
+}

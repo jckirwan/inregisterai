@@ -1,0 +1,31 @@
+{
+  "name": "atom-example",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "Shows one atom: its name, what it is for, and a live example of it.",
+  "text": {
+    "name": { "shape": "plain", "required": true, "purpose": "The atom's name, as it is written in a page." },
+    "what": { "shape": "plain", "required": true, "purpose": "What the atom is for." }
+  },
+  "slots": ["example"],
+  "composition": [
+    {
+      "card": {
+        "emphasis": "plain",
+        "children": [
+          {
+            "stack": {
+              "gap": "small",
+              "children": [
+                { "inline-code": { "code": "@text.name" } },
+                { "text": { "tone": "muted", "text": "@text.what" } },
+                { "divider": {} },
+                { "outlet": "example" }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

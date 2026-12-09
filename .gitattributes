@@ -1,0 +1,47 @@
+# Line endings are LF in the repository and on every checkout, on macOS, Linux and Windows alike.
+# Set `git config --global core.autocrlf false` on Windows so Git does not convert them on its own.
+* text=auto eol=lf
+
+*.ts      text eol=lf
+*.tsx     text eol=lf
+*.js      text eol=lf
+*.mjs     text eol=lf
+*.cjs     text eol=lf
+*.json    text eol=lf
+*.css     text eol=lf
+*.html    text eol=lf
+*.md      text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+*.svg     text eol=lf
+*.sh      text eol=lf
+Dockerfile text eol=lf
+Caddyfile  text eol=lf
+
+# What the generators write for Apple and .NET targets.
+*.swift   text eol=lf
+*.strings text eol=lf
+*.xaml    text eol=lf
+*.resx    text eol=lf
+
+# Windows scripts, if any are added, keep Windows line endings.
+*.cmd     text eol=crlf
+*.bat     text eol=crlf
+*.ps1     text eol=crlf
+
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.ico     binary
+*.webp    binary
+*.avif    binary
+*.woff    binary
+*.woff2   binary
+*.ttf     binary
+*.otf     binary
+*.pdf     binary
+*.zip     binary
+*.gz      binary
+
+bun.lock  -diff linguist-generated=true

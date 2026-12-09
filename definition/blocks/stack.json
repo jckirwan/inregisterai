@@ -1,0 +1,10 @@
+{
+  "name": "stack",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Places blocks one under another.",
+  "aliases": ["vstack", "column"],
+  "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
+  "props": { "gap?": "small | regular | large", "push?": "none | last-down", "align?": "start | center" },
+  "slots": ["items"]
+}

@@ -1,0 +1,35 @@
+{
+  "plans.list": {
+    "purpose": "The plans someone can choose from.",
+    "backend": { "method": "GET", "path": "/v2/pricing/plans" },
+    "returns": [{ "id": "string", "name": "string", "features": ["string"] }]
+  },
+  "team.list": {
+    "purpose": "The people in the current team.",
+    "backend": { "method": "GET", "path": "/v2/team/members" },
+    "returns": [{ "id": "string", "name": "string", "role": "owner | editor | viewer" }]
+  },
+  "team.invite": {
+    "purpose": "Invites someone to the team by email.",
+    "backend": { "method": "POST", "path": "/v2/team/invitations" },
+    "takes": { "email": "string" },
+    "returns": { "ok": "boolean" }
+  },
+  "signup.start": {
+    "purpose": "Starts a free trial.",
+    "backend": { "method": "POST", "path": "/v2/signups" },
+    "takes": { "name": "string", "company": "string", "email": "string" },
+    "returns": { "ok": "boolean" }
+  },
+  "brand.try": {
+    "purpose": "Tries one colour for Brand A, on the registry, for ten minutes. The registry's real check may refuse it.",
+    "backend": { "method": "POST", "path": "/try/brand" },
+    "takes": { "--palette-blue": "string" },
+    "returns": { "accepted": "boolean", "message": "string" }
+  },
+  "brand.reset": {
+    "purpose": "Clears the tried colour.",
+    "backend": { "method": "DELETE", "path": "/try/brand" },
+    "returns": { "accepted": "boolean", "message": "string" }
+  }
+}

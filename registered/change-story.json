@@ -1,0 +1,37 @@
+{
+  "name": "change-story",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view.",
+  "aliases": ["change-transcript", "refusal-story"],
+  "targets": { "web": "change-story.ts" },
+  "madeFrom": [],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What this is, for a screen reader." },
+    "path": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The six stops on the path a change takes, separated by upright bars."
+    },
+    "agent": { "shape": "plain", "required": true, "purpose": "What the one asking is called." },
+    "registry": { "shape": "plain", "required": true, "purpose": "What the one answering is called." },
+    "askone": { "shape": "plain", "required": true, "purpose": "The first thing the agent asks." },
+    "replyone": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The registry's answer. It may open with its verdict and an upright bar."
+    },
+    "asktwo": { "shape": "plain", "required": true, "purpose": "The second thing the agent asks." },
+    "replytwo": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The registry's answer. It may open with its verdict and an upright bar."
+    },
+    "askthree": { "shape": "plain", "required": true, "purpose": "The third thing the agent asks." },
+    "replythree": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The registry's answer. It may open with its verdict and an upright bar."
+    }
+  }
+}

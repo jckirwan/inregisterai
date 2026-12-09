@@ -1,0 +1,10 @@
+{
+  "name": "toggle-button",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A button that stays pressed or not pressed.",
+  "targets": { "web": "../../packages/web/src/blocks/toggle-button.ts" },
+  "props": { "pressed?": { "type": "boolean", "description": "Whether it starts pressed." } },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the button says." } },
+  "events": { "change": { "value": "boolean" } }
+}

@@ -1,0 +1,78 @@
+import type { BlockCard, Definition, PageCard, Schema } from '@inregister/definition';
+import type { OutputFile } from './index.ts';
+
+type JsonSchema = Readonly<Record<string, unknown>>;
+
+const BIND: JsonSchema = { type: 'string', pattern: '^@' };
+const WORD: JsonSchema = { type: 'string', pattern: '^#' };
+/** A bind through a helper, a word with blanks, or either in the long form. */
+const WRITTEN_OUT: JsonSchema = { type: 'object' };
+const CHILDREN: JsonSchema = { type: 'array', items: { $ref: '#/$defs/placed' } };
+
+/** A setting takes a plain value of its own shape, or a bind. */
+function setting(shape: Schema): JsonSchema {
+  return { anyOf: [shape, BIND, WRITTEN_OUT] };
+}
+
+function body(card: BlockCard | PageCard): JsonSchema {
+  const slots = card.slots ?? [];
+  const words = Object.entries(card.text ?? {});
+  const events = Object.keys(card.events ?? {});
+  return {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      ...Object.fromEntries(Object.entries(card.props?.properties ?? {}).map(([name, shape]) => [name, setting(shape)])),
+      ...Object.fromEntries(words.map(([name]) => [name, { anyOf: [BIND, WORD, WRITTEN_OUT] }])),
+      ...(slots.length === 1 ? { children: CHILDREN } : {}),
+      ...Object.fromEntries(slots.map(slot => [slot, CHILDREN])),
+      ...Object.fromEntries(events.map(event => [`on ${event}`, { anyOf: [{ type: 'string' }, { type: 'object', minProperties: 1, maxProperties: 1 }] }])),
+      each: { anyOf: [{ type: 'string', pattern: '^@\\S+( as \\S+)?$' }, WRITTEN_OUT] },
+      as: { type: 'string' },
+      when: { anyOf: [BIND, WRITTEN_OUT] },
+      container: { anyOf: [{ type: 'string' }, { const: true }] },
+    },
+    required: [...(card.props?.required ?? []), ...words.filter(([, slot]) => slot.required).map(([name]) => name)],
+  };
+}
+
+/**
+ * A JSON Schema for a card file written in the shorthand, worked out from the cards in the shared list.
+ * An editor or an AI tool can use it to see a wrong block name, a setting a block does not have, or a missing word
+ * before the check is run. It is a first look only: the check is still what decides.
+ */
+export function cardSchema(definition: Definition): JsonSchema {
+  const cards = Object.values(definition.entries).filter(card => card.level !== 'page').sort((a, b) => a.name.localeCompare(b.name));
+  const placed = cards.map(card => {
+    const written = body(card);
+    const one = (card.slots ?? []).length === 1;
+    return {
+      type: 'object',
+      description: card.purpose,
+      additionalProperties: false,
+      required: [card.name],
+      properties: { [card.name]: one ? { anyOf: [written, CHILDREN] } : written },
+    };
+  });
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    title: `A card of ${definition.manifest.name}, in the shorthand`,
+    type: 'object',
+    required: ['name', 'level', 'kind', 'purpose'],
+    properties: { composition: CHILDREN },
+    $defs: {
+      placed: {
+        anyOf: [
+          ...placed,
+          { type: 'object', additionalProperties: false, required: ['outlet'], properties: { outlet: { type: 'string' } } },
+          // The long form is still allowed.
+          { type: 'object', required: ['use'], properties: { use: { type: 'string' } } },
+        ],
+      },
+    },
+  };
+}
+
+export function schemaFiles(definition: Definition): OutputFile[] {
+  return [{ path: 'registry/card.schema.json', content: `${JSON.stringify(cardSchema(definition), null, 2)}\n` }];
+}

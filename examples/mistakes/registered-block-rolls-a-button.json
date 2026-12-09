@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool registered a cookie banner as a coded block and made its own button inside it, when the shared list already has a button.",
+  "entries": [
+    {
+      "name": "cookie-banner",
+      "level": "molecule",
+      "kind": "coded",
+      "purpose": "Asks a visitor to accept cookies.",
+      "targets": { "web": "cookie-banner.ts" },
+      "madeFrom": ["text"],
+      "text": {
+        "text": { "shape": "plain", "required": true, "purpose": "What the banner says." },
+        "acceptlabel": { "shape": "plain", "required": true, "purpose": "What the button says." }
+      },
+      "events": { "accept": { "type": "object", "properties": {}, "required": [] } }
+    }
+  ],
+  "sources": {
+    "cookie-banner": {
+      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrCookieBanner extends IrBlock {\n  static readonly observedAttributes = ['text', 'acceptlabel'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    const words = document.createElement('ir-text');\n    words.setAttribute('text', this.getAttribute('text') ?? '');\n    const accept = document.createElement('button');\n    accept.className = 'rounded-ir-control bg-ir-button-surface px-ir-3 py-ir-2 text-ir-button-ink';\n    accept.textContent = this.getAttribute('acceptlabel') ?? '';\n    accept.addEventListener('click', () => this.raise('accept', {}));\n    box.replaceChildren(words, accept);\n  }\n}\n\nreflect(IrCookieBanner);\n"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+# Mistake files
+
+Each file here is one realistic mistake an AI coding tool would make. The check refuses every one of them and says what to do instead.
+
+Run one from the repository root:
+
+```sh
+bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-button.json
+```
+
+`--with` can be given more than once. The files in `definition/` are never changed. The mistake is laid on top of the definition in memory, and then the check runs.
+
+| File | The mistake | Code |
+|---|---|---|
+| `hand-rolled-button.json` | A page uses an invented "primary-button" | IR101 |
+| `recomposed-pricing.json` | A page rebuilds the pricing table from small blocks | IR402 |
+| `typed-in-words.json` | A page has words typed straight in | IR201 |
+| `missing-spanish.json` | A new word exists in English only, not in Spanish or French | IR210 |
+| `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
+| `backend-renamed-field.json` | The backend renames a field the pricing page uses | IR602, IR607 |
+| `wrong-level.json` | A molecule uses an organism | IR103 |
+| `state-in-a-composite.json` | A composite reads shared state itself | IR303 |
+| `unknown-helper.json` | A bind is passed through a helper that was made up | IR310 |
+| `link-to-nowhere.json` | A page links to a route no page has | IR114 |
+| `asks-for-a-toast.json` | A page asks for a toast, which is left out on purpose | IR120 |
+| `registered-block-rolls-a-button.json` | A registered coded block makes its own button | IR706 |
+
+## The format
+
+A mistake file is a JSON object. Every field is optional. In every map, a value of `null` removes that item.
+
+| Field | What it does |
+|---|---|
+| `story` | One plain sentence saying what went wrong. Printed at the top of the report |
+| `entries` | A list of cards, written as they would be in `blocks/`, `compositions/` or `pages/`. A card with the name of an existing entry replaces it. Otherwise it is added |
+| `removeEntries` | A list of names to take out of the shared list |
+| `words` | `{ "<language>": { "<key>": "word" } }`. Adds or replaces shared words |
+| `brands` | `{ "<brand>": { "--setting": "value" } }`. Adds or replaces brand settings. Use the brand id `shared` for `brands/shared.css` |
+| `floors` | A list of extra floors, added to the ones in `brands/floors.json` |
+| `content` | `{ "<key>": { "<language>": { ... } } }`. Adds or replaces page content |
+| `helpers` | `{ "<name>": { ... } }`. Adds or replaces named helpers |
+| `sources` | `{ "<entry name>": { "web": "the code, as text" } }`. The code that draws a coded entry. This is how a mistake file carries the code half of a registration |
+| `leftOut` | A list of extra things left out on purpose, added to the ones in `left-out.json` |
+| `contract.calls` | `{ "<name>": { ... } }`. Adds or replaces calls |
+| `contract.actions` | `{ "<name>": { ... } }`. Adds or replaces actions |
+| `contract.state` | `{ "<name>": { ... } }`. Adds or replaces shared state |
+| `contract.backend` | `{ "<path>": { "<method>": { "takes": ..., "returns": ... } } }`. Replaces what the backend says about one method of one path |
+
+Example:
+
+```json
+{
+  "story": "An AI tool added a new shared word in English and forgot the other languages.",
+  "words": { "en": { "plans.compare": "Compare plans" } }
+}
+```
+
+In the report, a card that came from a mistake file shows the mistake file as its place.

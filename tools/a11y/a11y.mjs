@@ -1,0 +1,443 @@
+// WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|all]
+// Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
+import { chromium } from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
+import fs from 'node:fs';
+import { PNG } from 'pngjs';
+
+const BASE = process.env.BASE;
+if (BASE === undefined) throw new Error('Set BASE to the address of the built site, or run `bun run a11y`.');
+const OUT = process.env.OUT ?? 'out';
+const failures = [];
+const fail = (section, text) => failures.push({ section, text });
+const ROUTES = ['/', '/how-it-works', '/demo/signup', '/demo/pricing', '/demo/team', '/atoms'];
+const BRANDS = ['a', 'b', 'c'];
+const LANGS = ['en', 'es', 'fr'];
+const WIDTHS = [1440, 320];
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const mode = process.argv[2] ?? 'all';
+// How long a box takes to finish opening, fading or sliding (the slowest brand motion setting, with room). Colours are measured after it.
+const SETTLE = 500;
+fs.mkdirSync(OUT, { recursive: true });
+
+const browser = await chromium.launch();
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => void browser.close().finally(() => process.exit(130)));
+try {
+
+async function open(route, width, brand = 'a', lang = 'en') {
+  const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 } });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(BASE + route);
+  await page.waitForSelector('select[name=brand]');
+  if (brand !== 'a') await page.selectOption('select[name=brand]', brand);
+  if (lang !== 'en') await page.selectOption('select[name=language]', lang);
+  await page.waitForTimeout(300);
+  await scrollAll(page);
+  return { ctx, page };
+}
+
+async function scrollAll(page) {
+  await page.evaluate(async () => {
+    const h = document.documentElement.scrollHeight;
+    for (let y = 0; y < h; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(200);
+}
+
+const axe = (page) => new AxeBuilder({ page }).withTags(TAGS).analyze();
+
+function collect(store, res, ctxLabel) {
+  for (const kind of ['violations', 'incomplete']) {
+    for (const v of res[kind]) {
+      for (const n of v.nodes) {
+        const key = `${kind}|${v.id}|${n.target.join(' ')}|${ctxLabel.brand}`;
+        const e = (store[key] ??= { kind, rule: v.id, impact: v.impact, help: v.help, tags: v.tags.filter((t) => /^wcag\d+$/.test(t) || t.startsWith('wcag2')), target: n.target.join(' '), html: n.html.slice(0, 200), summary: (n.any[0]?.message ?? n.failureSummary ?? '').slice(0, 220), brand: ctxLabel.brand, seen: new Set() });
+        e.seen.add(`${ctxLabel.route}@${ctxLabel.width}/${ctxLabel.lang}${ctxLabel.state ? '/' + ctxLabel.state : ''}`);
+      }
+    }
+  }
+}
+const dump = (name, store) => fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(Object.values(store).map((e) => ({ ...e, seen: [...e.seen] })), null, 1));
+
+// ---------- 1. axe sweep ----------
+if (mode === 'axe' || mode === 'all') {
+  const store = {};
+  for (const route of ROUTES) for (const width of WIDTHS) for (const brand of BRANDS) for (const lang of LANGS) {
+    const { ctx, page } = await open(route, width, brand, lang);
+    collect(store, await axe(page), { route, width, brand, lang });
+    await ctx.close();
+  }
+  dump('axe', store);
+  for (const e of Object.values(store)) if (e.kind === 'violations') fail('axe', `${e.rule} (${e.impact}) brand ${e.brand} ${e.target} [${[...e.seen].slice(0, 3).join(', ')}] ${e.summary}`);
+  console.log('axe done', Object.keys(store).length);
+}
+
+// ---------- 2. interactive states under axe ----------
+if (mode === 'states' || mode === 'all') {
+  const store = {};
+  const triggers = [
+    ['popover', 'button[aria-expanded=false]:not([aria-haspopup])'],
+    ['menu', 'button[aria-haspopup=menu]'],
+    ['dialog', 'button:text-matches("Open the dialog")'],
+    ['drawer', 'button:text-matches("Open the drawer")'],
+  ];
+  for (const width of WIDTHS) for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', width, brand);
+    const run = async (state) => collect(store, await axe(page), { route: '/atoms', width, brand, lang: 'en', state });
+    for (const [state, sel] of triggers) {
+      const loc = page.locator(sel);
+      const n = await loc.count();
+      for (let i = 0; i < n; i++) {
+        const t = loc.nth(i);
+        if (!(await t.isVisible())) continue;
+        await t.scrollIntoViewIfNeeded();
+        await t.click();
+        await page.waitForTimeout(SETTLE);
+        await run(`${state}${i}`);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(150);
+        // some drawers/dialogs need an explicit close
+        await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+      }
+    }
+    // disclosures
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+    await run('disclosures-open');
+    // tabs
+    const tabs = page.locator('[role=tab]');
+    for (let i = 0; i < (await tabs.count()); i++) { await tabs.nth(i).click(); await page.waitForTimeout(SETTLE); await run(`tab${i}`); }
+    // combobox
+    const cb = page.locator('input[role=combobox]').first();
+    if ((await cb.count()) && (await cb.isVisible())) { await cb.scrollIntoViewIfNeeded(); await cb.focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.type('a'); await page.waitForTimeout(SETTLE); await run('combobox-open'); await page.keyboard.press('Escape'); }
+    // tooltip
+    const tip = page.locator('[aria-describedby^=ir-tooltip]').first();
+    if ((await tip.count()) && (await tip.isVisible())) { await tip.scrollIntoViewIfNeeded(); await tip.focus(); await page.waitForTimeout(300); await run('tooltip-focus'); }
+    // navbar / sidebar toggles (aria-expanded buttons)
+    const ex = page.locator('button[aria-expanded]');
+    for (let i = 0; i < (await ex.count()); i++) {
+      const b = ex.nth(i);
+      if (!(await b.isVisible())) continue;
+      const before = await b.getAttribute('aria-expanded');
+      if (before === 'false') { await b.scrollIntoViewIfNeeded(); await b.click(); await page.waitForTimeout(SETTLE); await run(`expanded-toggle${i}`); }
+    }
+    await ctx.close();
+  }
+  // navbar on other routes at 320 (folded panel)
+  for (const route of ROUTES) for (const brand of BRANDS) {
+    const { ctx, page } = await open(route, 320, brand);
+    const toggles = page.locator('header button[aria-expanded], nav button[aria-expanded]');
+    for (let i = 0; i < (await toggles.count()); i++) {
+      const b = toggles.nth(i);
+      if ((await b.isVisible()) && (await b.getAttribute('aria-expanded')) === 'false') {
+        await b.click(); await page.waitForTimeout(SETTLE);
+        collect(store, await axe(page), { route, width: 320, brand, lang: 'en', state: `navbar-fold${i}` });
+      }
+    }
+    await ctx.close();
+  }
+  dump('states', store);
+  for (const e of Object.values(store)) if (e.kind === 'violations') fail('states', `${e.rule} (${e.impact}) brand ${e.brand} ${e.target} [${[...e.seen].slice(0, 3).join(', ')}] ${e.summary}`);
+  console.log('states done', Object.keys(store).length);
+}
+
+// ---------- 3. scripted checks ----------
+/** Runs in the page: fields, ticks, sliders, icons and marks against the surface behind them (WCAG 1.4.11). */
+const nonText = () => {
+        const bad = [];
+        const check = (e, what, fg, bg) => { const cr = __cr(__over(fg, bg), bg); if (cr < 3) bad.push({ sel: __sel(e), what, ratio: +cr.toFixed(2) }); };
+        for (const e of document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select')) {
+          if (!__vis(e) || e.disabled) continue;
+          const s = getComputedStyle(e); const parent = __bg(e.parentElement);
+          const border = __edge(e, parent);
+          const fill = __cr(__over(__rgba(s.backgroundColor), parent), parent);
+          if (Math.max(border, fill) < 3) bad.push({ sel: __sel(e), what: 'field boundary (border/fill vs surface)', ratio: +Math.max(border, fill).toFixed(2), border: +border.toFixed(2), fill: +fill.toFixed(2) });
+        }
+        for (const e of document.querySelectorAll('input[type=checkbox],input[type=radio]')) {
+          if (!__vis(e) || e.disabled) continue;
+          const s = getComputedStyle(e); const parent = __bg(e.parentElement);
+          if (s.appearance === 'auto' || s.webkitAppearance === 'auto') { continue; }
+          const border = __edge(e, parent);
+          const fill = __cr(__over(__rgba(s.backgroundColor), parent), parent);
+          if (Math.max(border, fill) < 3) bad.push({ sel: __sel(e), what: e.getAttribute('role') === 'switch' ? 'switch boundary' : e.type + ' boundary (unchecked)', ratio: +Math.max(border, fill).toFixed(2), border: +border.toFixed(2), fill: +fill.toFixed(2) });
+        }
+        for (const e of document.querySelectorAll('input[type=range]')) {
+          if (!__vis(e)) continue;
+          const s = getComputedStyle(e); const parent = __bg(e.parentElement);
+          const ac = __cr(__over(__rgba(s.accentColor === 'auto' ? '#0075ff' : s.accentColor), parent), parent);
+          if (ac < 3) bad.push({ sel: __sel(e), what: 'slider accent', ratio: +ac.toFixed(2) });
+        }
+        // icons and marks
+        for (const e of document.querySelectorAll('svg')) {
+          if (!__vis(e) || e.getAttribute('aria-hidden') === 'true' && !e.closest('button,a')) { if (!__vis(e)) continue; }
+          const s = getComputedStyle(e); const parent = __bg(e.parentElement);
+          const paints = [];
+          if (s.stroke && s.stroke !== 'none') paints.push(['stroke', s.stroke]);
+          if (s.fill && s.fill !== 'none') paints.push(['fill', s.fill]);
+          if (!paints.length) paints.push(['color', s.color]);
+          for (const [k, c] of paints) { const f = __rgba(c); if (f[3] === 0) continue; const cr = __cr(__over(f, parent), parent); if (cr < 3) bad.push({ sel: __sel(e), what: 'icon ' + k, ratio: +cr.toFixed(2) }); }
+        }
+        for (const e of document.querySelectorAll('[role=img]')) {
+          // A picture whose meaning is its own words or symbol (an avatar's initials or person icon) needs no visible edge; the words and symbol are held by the brand floors.
+          if (!__vis(e) || e.tagName === 'svg' || e.closest('svg') || e.querySelector('svg')) continue;
+          const s = getComputedStyle(e); const parent = __bg(e.parentElement);
+          const f = __rgba(s.backgroundColor); if (f[3] === 0) continue;
+          const cr = __cr(__over(f, parent), parent);
+          if (cr < 3 && !e.textContent.trim()) bad.push({ sel: __sel(e), what: 'mark/dot/avatar fill vs surface', ratio: +cr.toFixed(2) });
+        }
+        // dividers/hr are decorative; card/tier borders are not required
+        return bad;
+};
+
+const inPage = {
+  helpers: `
+    window.__rgba = (c) => { const cv = document.createElement('canvas'); cv.width = cv.height = 1; const x = cv.getContext('2d', { willReadFrequently: true }); x.clearRect(0,0,1,1); x.fillStyle = '#000'; x.fillStyle = c; x.fillRect(0,0,1,1); const d = x.getImageData(0,0,1,1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+    window.__over = (top, bot) => { const a = top[3]; return [0,1,2].map(i => top[i]*a + bot[i]*(1-a)).concat([1]); };
+    window.__lum = (c) => { const f = v => { v/=255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }; return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2]); };
+    window.__cr = (a, b) => { const l1 = __lum(a), l2 = __lum(b); return (Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05); };
+    window.__bg = (el) => { const chain = []; for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); const c = __rgba(s.backgroundColor); if (c[3] > 0) chain.push(c); if (c[3] >= 1) break; } let r = [255,255,255,1]; for (const c of chain.reverse()) r = __over(c, r); return r; };
+    window.__sel = (e) => { const p = []; for (; e && e.nodeType === 1 && p.length < 4; e = e.parentElement) { let s = e.tagName.toLowerCase(); if (e.id) s += '#' + e.id; else if (e.getAttribute('name')) s += '[name=' + e.getAttribute('name') + ']'; else if (e.getAttribute('role')) s += '[role=' + e.getAttribute('role') + ']'; p.unshift(s); } return p.join(' > '); };
+    // The best contrast of any drawn side of a box's border against what is behind it. A brand may draw only one side (Brand C's fields have a bottom line only).
+    window.__edge = (e, parent) => { const s = getComputedStyle(e); let best = 0; for (const side of ['Top', 'Right', 'Bottom', 'Left']) { if (parseFloat(s['border' + side + 'Width']) > 0 && s['border' + side + 'Style'] !== 'none') best = Math.max(best, __cr(__over(__rgba(s['border' + side + 'Color']), parent), parent)); } return best; };
+    // Text kept for a screen reader only (1px box): it has no visual layout to break.
+    window.__srOnly = (e) => e.clientWidth <= 1 || e.clientHeight <= 1;
+    window.__vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  `,
+};
+
+if (mode === 'checks' || mode === 'all') {
+  const out = [];
+  const add = (r) => out.push(r);
+  for (const route of ROUTES) for (const brand of BRANDS) {
+    // ---- desktop: focus indicator, target size, non-text contrast, text spacing
+    {
+      const { ctx, page } = await open(route, 1440, brand);
+      await page.evaluate(inPage.helpers);
+      const where = { route, brand, width: 1440 };
+
+      // Target size 2.5.8
+      for (const r of await page.evaluate(() => {
+        const sel = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=tab],[role=menuitem],[role=option],[tabindex]:not([tabindex="-1"])';
+        const els = [...document.querySelectorAll(sel)].filter(__vis);
+        const box = (e) => { let r = e.getBoundingClientRect(); const labs = e.labels ? [...e.labels] : []; for (const l of labs) { const lr = l.getBoundingClientRect(); r = { left: Math.min(r.left, lr.left), top: Math.min(r.top, lr.top), right: Math.max(r.right, lr.right), bottom: Math.max(r.bottom, lr.bottom) }; r.width = r.right - r.left; r.height = r.bottom - r.top; } return r; };
+        const boxes = els.map((e) => ({ e, r: box(e) }));
+        const bad = [];
+        for (const { e, r } of boxes) {
+          if (r.width >= 23.99 && r.height >= 23.99) continue;
+          const st = getComputedStyle(e);
+          // inline exception: link inside a running sentence
+          if (e.tagName === 'A' && st.display === 'inline') continue;
+          const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+          const c = { l: cx - 12, r: cx + 12, t: cy - 12, b: cy + 12 };
+          const clash = boxes.some((o) => o.e !== e && !(o.e.contains(e) || e.contains(o.e)) && !(o.r.right < c.l || o.r.left > c.r || o.r.bottom < c.t || o.r.top > c.b));
+          // spacing exception: 24px circle centred on the target must not intersect another target
+          if (!clash && (r.width >= 24 || r.height >= 24 || true) ) { if (Math.min(r.width, r.height) >= 24) continue; if (!clash) continue; }
+          bad.push({ sel: __sel(e), size: `${r.width.toFixed(1)}x${r.height.toFixed(1)}`, clash });
+        }
+        return bad;
+      })) add({ sc: '2.5.8', ...where, ...r });
+
+      // Non-text contrast 1.4.11
+      for (const r of await page.evaluate(nonText)) add({ sc: '1.4.11', ...where, ...r });
+
+      // custom checkbox/radio/switch: pixel-sample the unchecked outline (covers appearance:auto too)
+      for (const r of await page.evaluate(() => [...document.querySelectorAll('input[type=checkbox],input[type=radio]')].filter(__vis).map((e) => { const s = getComputedStyle(e); return { sel: __sel(e), appearance: s.appearance, border: s.borderTopWidth + ' ' + s.borderTopStyle + ' ' + s.borderTopColor, bg: s.backgroundColor, parentBg: __bg(e.parentElement).join(','), outline: s.outlineStyle }; }))) {
+        if (r.appearance === 'auto') add({ sc: '1.4.11', ...where, sel: r.sel, what: 'native-appearance checkbox/radio (browser default border; review)', info: true });
+      }
+
+      // text spacing 1.4.12
+      const before = await page.evaluate(() => { const r = new Set(); for (const e of document.querySelectorAll('*')) { const s = getComputedStyle(e); if (s.overflow !== 'visible' && e.childNodes.length && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) r.add(__sel(e)); } return [...r]; });
+      await page.addStyleTag({ content: '*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p{margin-bottom:2em !important}' });
+      await page.waitForTimeout(200);
+      const after = await page.evaluate(() => { const r = []; for (const e of document.querySelectorAll('*')) { if (!__vis(e) || __srOnly(e)) continue; const s = getComputedStyle(e); const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()); if ((s.overflow !== 'visible' || s.overflowY !== 'visible' || s.overflowX !== 'visible') && !['auto', 'scroll'].includes(s.overflowY) && !['auto','scroll'].includes(s.overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) r.push({ sel: __sel(e), what: `${s.overflow} clip: scroll ${e.scrollWidth}x${e.scrollHeight} > client ${e.clientWidth}x${e.clientHeight}` }); else if (hasText && s.height && s.maxHeight !== 'none' && e.scrollHeight > e.clientHeight + 1 && s.overflow === 'visible') r.push({ sel: __sel(e), what: 'max-height with overflowing text' }); } return r; });
+      for (const r of after) if (!before.includes(r.sel)) add({ sc: '1.4.12', ...where, ...r });
+      // also: fixed-height text containers - text escaping its own box (visible overflow overlapping next sibling)
+      await ctx.close();
+    }
+
+    // ---- focus indicator + obscured, via real Tab presses
+    {
+      const { ctx, page } = await open(route, 1440, brand);
+      await page.evaluate(inPage.helpers);
+      const where = { route, brand, width: 1440 };
+      const seen = new Set();
+      for (let i = 0; i < 160; i++) {
+        await page.keyboard.press('Tab');
+        // Focus may scroll the page smoothly. Measure once the page has stopped moving, or a covered-up test hits whatever is passing.
+        await page.evaluate(() => new Promise((done) => { let last = -1, still = 0; const tick = () => { if (scrollY === last) still += 1; else still = 0; last = scrollY; if (still > 4) done(); else requestAnimationFrame(tick); }; tick(); }));
+        const r = await page.evaluate(() => {
+          const e = document.activeElement; if (!e || e === document.body) return null;
+          const s = getComputedStyle(e);
+          const rect = e.getBoundingClientRect();
+          const outlineOn = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
+          const shadow = s.boxShadow !== 'none' ? s.boxShadow : '';
+          const parent = __bg(e.parentElement);
+          let ring = null, how = 'none';
+          if (outlineOn) { ring = __rgba(s.outlineColor); how = `outline ${s.outlineWidth} ${s.outlineStyle} offset ${s.outlineOffset}`; }
+          else if (shadow) { const m = shadow.match(/(rgba?\([^)]*\)|oklab\([^)]*\)|color\([^)]*\)|oklch\([^)]*\)|#[0-9a-f]+)/i); if (m) { ring = __rgba(m[1]); how = 'box-shadow ' + shadow.slice(0, 60); } }
+          // Obscured: element centre hit-test
+          const cx = Math.min(Math.max(rect.left + rect.width / 2, 0), innerWidth - 1), cy = Math.min(Math.max(rect.top + rect.height / 2, 0), innerHeight - 1);
+          const hit = document.elementFromPoint(cx, cy);
+          const obscured = rect.width > 0 && !(hit === e || e.contains(hit) || (hit && hit.contains(e) === false && e.contains(hit)));
+          const tl = document.elementFromPoint(Math.min(Math.max(rect.left + 1, 0), innerWidth - 1), Math.min(Math.max(rect.top + 1, 0), innerHeight - 1));
+          return { sel: __sel(e), how, ratio: ring ? +__cr(__over(ring, parent), parent).toFixed(2) : 0, hasIndicator: !!ring, obscured: obscured && !(hit && (hit.contains(e))), hitSel: hit ? __sel(hit) : '', key: __sel(e) + rect.top.toFixed(0) };
+        });
+        if (!r) continue;
+        if (seen.has(r.key)) break; seen.add(r.key);
+        if (!r.hasIndicator) add({ sc: '2.4.7/2.4.11', ...where, sel: r.sel, what: 'no outline or box-shadow on focus (check for other cues such as border/bg change)' });
+        else if (r.ratio < 3) add({ sc: '1.4.11 (focus indicator)', ...where, sel: r.sel, what: `focus indicator ${r.how}`, ratio: r.ratio });
+        if (r.obscured) add({ sc: '2.4.11', ...where, sel: r.sel, what: `focused element covered by ${r.hitSel}` });
+      }
+      await ctx.close();
+    }
+
+    // ---- reflow at 320
+    {
+      const { ctx, page } = await open(route, 320, brand);
+      await page.evaluate(inPage.helpers);
+      const r = await page.evaluate(() => {
+        const root = document.scrollingElement; const bad = [];
+        const scrollers = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (['auto', 'scroll'].includes(s.overflowX)) return true; } return false; };
+        for (const e of document.querySelectorAll('body *')) {
+          if (!__vis(e)) continue; const r = e.getBoundingClientRect();
+          if (r.right > 321 && !scrollers(e) && getComputedStyle(e).position !== 'fixed') bad.push({ sel: __sel(e), right: Math.round(r.right) });
+        }
+        return { doc: root.scrollWidth, bad: bad.slice(0, 8) };
+      });
+      if (r.doc > 320) add({ sc: '1.4.10', route, brand, width: 320, what: `document scrollWidth ${r.doc} > 320`, offenders: r.bad });
+      // text spacing at 320 as well
+      await page.addStyleTag({ content: '*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p{margin-bottom:2em !important}' });
+      const clip = await page.evaluate(() => { const r = []; for (const e of document.querySelectorAll('*')) { if (!__vis(e) || __srOnly(e)) continue; const s = getComputedStyle(e); if (!['auto','scroll','visible'].includes(s.overflowY) && e.scrollHeight > e.clientHeight + 1) r.push({ sel: __sel(e), what: `clip y ${e.scrollHeight}>${e.clientHeight}` }); } return r; });
+      for (const c of clip) add({ sc: '1.4.12', route, brand, width: 320, ...c });
+      // target size at 320 (stacked layouts can change spacing)
+      await ctx.close();
+    }
+  }
+
+  // ---- 1.4.13 tooltip on /atoms
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    const trig = page.locator('[aria-describedby^=ir-tooltip]').first();
+    const where = { route: '/atoms', brand, width: 1440 };
+    if (await trig.count()) {
+      const id = await trig.getAttribute('aria-describedby');
+      const tip = page.locator('#' + id);
+      const vis = () => tip.evaluate((e) => e.matches(':popover-open') || (getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0));
+      await trig.scrollIntoViewIfNeeded();
+      await trig.hover(); await page.waitForTimeout(600);
+      const shownHover = await vis();
+      if (!shownHover) add({ sc: '1.4.13', ...where, what: 'tooltip not shown on hover' });
+      else {
+        const tb = await tip.boundingBox();
+        await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 8 }); await page.waitForTimeout(400);
+        if (!(await vis())) add({ sc: '1.4.13', ...where, what: 'tooltip not hoverable (disappears when pointer moves onto it)' });
+        await page.waitForTimeout(4000);
+        if (!(await vis())) add({ sc: '1.4.13', ...where, what: 'tooltip not persistent (hides on its own while hovered)' });
+        await trig.hover(); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+        if (await vis()) add({ sc: '1.4.13', ...where, what: 'tooltip not dismissible with Escape while hovered' });
+      }
+      await page.mouse.move(5, 5); await page.waitForTimeout(400);
+      await trig.focus(); await page.waitForTimeout(400);
+      if (!(await vis())) add({ sc: '1.4.13', ...where, what: 'tooltip not shown on keyboard focus' });
+      else {
+        await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+        if (await vis()) add({ sc: '1.4.13', ...where, what: 'tooltip not dismissible with Escape while focused' });
+      }
+    } else add({ sc: '1.4.13', ...where, what: 'no tooltip trigger found', info: true });
+    await ctx.close();
+  }
+
+  // de-dup
+  const seenK = new Set(); const uniq = [];
+  for (const o of out) { const k = [o.sc, o.sel, o.what, o.brand, o.route].join('|'); if (seenK.has(k)) continue; seenK.add(k); uniq.push(o); }
+  fs.writeFileSync(`${OUT}/checks.json`, JSON.stringify(uniq, null, 1));
+  for (const o of uniq) if (!o.info) fail('checks', `${o.sc} brand ${o.brand} ${o.route}@${o.width} ${o.sel ?? ''} ${o.what ?? ''} ${o.ratio ?? ''}`);
+  console.log('checks done', uniq.length);
+}
+
+// ---------- 4. controls: pixel samples of ticks, switches, sliders and field edges ----------
+if (mode === 'controls' || mode === 'all') {
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const sample = async (page, loc) => {
+    const box = await loc.boundingBox();
+    const pad = 2;
+    const png = PNG.sync.read(await page.screenshot({ clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: box.width + pad * 2, height: box.height + pad * 2 } }));
+    const px = (x, y) => { const i = (png.width * y + x) * 4; return [png.data[i], png.data[i + 1], png.data[i + 2]]; };
+    const bg = px(0, 0);
+    let best = 0;
+    for (let y = 0; y < png.height; y++) for (let x = 0; x < png.width; x++) best = Math.max(best, cr(px(x, y), bg));
+    return { edge: best, centre: cr(px(Math.floor(png.width / 2), Math.floor(png.height / 2)), bg) };
+  };
+  const kinds = [
+    ['checkbox', 'input[type=checkbox]:not([role=switch])', true],
+    ['radio', 'input[type=radio]', true],
+    ['switch', 'input[role=switch]', true],
+    ['slider', 'input[type=range]', false],
+    ['text-field', 'input[type=text], input[type=email]', false],
+    ['select', 'select[name]:not([name=brand]):not([name=language])', false],
+    ['textarea', 'textarea', false],
+  ];
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    for (const [label, selector, toggles] of kinds) {
+      const loc = page.locator(selector).first();
+      if (!(await loc.count()) || !(await loc.isVisible())) { console.log(`controls: no ${label} on /atoms (skipped)`); continue; }
+      await loc.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      if (toggles) await loc.evaluate((e) => { e.checked = false; });
+      await page.waitForTimeout(SETTLE);
+      const off = await sample(page, loc);
+      // A box, an edge or a fill must stand out from what is behind it by 3:1.
+      if (Math.max(off.edge, off.centre) < 3) fail('controls', `${label} in brand ${brand}: unchecked/edge ${off.edge.toFixed(2)}`);
+      if (toggles) {
+        await loc.evaluate((e) => { e.checked = true; });
+        await page.waitForTimeout(SETTLE);
+        const on = await sample(page, loc);
+        if (Math.max(on.edge, on.centre) < 3) fail('controls', `${label} in brand ${brand}: checked ${on.edge.toFixed(2)}`);
+      }
+    }
+    await ctx.close();
+  }
+  console.log('controls done');
+}
+
+// ---------- 5. every block inside the strong and inverse tones of a band ----------
+if (mode === 'bands' || mode === 'all') {
+  const store = {};
+  for (const tone of ['strong', 'inverse']) for (const brand of BRANDS) for (const route of ['/atoms', '/demo/signup']) {
+    const { ctx, page } = await open(route, 1440, brand);
+    const moved = await page.evaluate((tone) => {
+      const root = document.querySelector('[data-ir-page]');
+      if (!root) return false;
+      const band = document.createElement('ir-band');
+      band.setAttribute('tone', tone);
+      band.append(...root.childNodes);
+      root.append(band);
+      return true;
+    }, tone);
+    if (!moved) { fail('bands', `no page root found on ${route}`); await ctx.close(); continue; }
+    await page.waitForTimeout(500);
+    await scrollAll(page);
+    await page.evaluate(inPage.helpers);
+    collect(store, await axe(page), { route, width: 1440, brand, lang: 'en', state: `band-${tone}` });
+    for (const r of await page.evaluate(nonText)) fail('bands', `1.4.11 ${tone} band, brand ${brand}, ${route}: ${r.sel} ${r.what} ${r.ratio}`);
+    await ctx.close();
+  }
+  dump('bands', store);
+  for (const e of Object.values(store)) if (e.kind === 'violations') fail('bands', `${e.rule} brand ${e.brand} ${e.target} [${[...e.seen].join(', ')}] ${e.summary}`);
+  console.log('bands done', Object.keys(store).length);
+}
+} finally {
+  await browser.close();
+}
+
+if (failures.length > 0) {
+  console.log(`\nWCAG 2.2 AA gate FAILED: ${failures.length} failure${failures.length === 1 ? '' : 's'}`);
+  for (const f of failures.slice(0, 60)) console.log(` - [${f.section}] ${f.text}`);
+  fs.writeFileSync(`${OUT}/failures.json`, JSON.stringify(failures, null, 1));
+  process.exit(1);
+}
+console.log('\nWCAG 2.2 AA gate passed: 0 failures');

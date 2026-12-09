@@ -1,0 +1,30 @@
+{
+  "story": "An AI tool needed to compare two values and passed one through a helper called \"isSame\" that it made up, when the helper that exists is \"equals\".",
+  "entries": [
+    {
+      "name": "choice-frame",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "Frames one choice and marks it when it is the chosen one.",
+      "props": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "chosen": { "type": "string" }
+        },
+        "required": ["id"]
+      },
+      "slots": ["body"],
+      "composition": [
+        {
+          "use": "card",
+          "props": {
+            "emphasis": "plain",
+            "picked": { "$bind": "props.id", "via": "isSame", "args": { "as": { "$bind": "props.chosen" } } }
+          },
+          "slots": { "body": [{ "outlet": "body" }] }
+        }
+      ]
+    }
+  ]
+}

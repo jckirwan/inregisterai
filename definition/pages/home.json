@@ -1,0 +1,25 @@
+{
+  "name": "home-page",
+  "level": "page",
+  "kind": "composition",
+  "route": "/demo/signup",
+  "purpose": "The sign-up demo page. It invites people to start a free trial.",
+  "content": { "key": "home", "shape": { "title": "string", "intro": "string" } },
+  "composition": [
+    {
+      "page-shell": [
+        {
+          "signup-panel": {
+            "rank": 1,
+            "title": "@content.title",
+            "intro": "@content.intro",
+            "nameLabel": "#signup.name",
+            "companyLabel": "#signup.company",
+            "emailLabel": "#signup.email",
+            "submitLabel": "#signup.submit"
+          }
+        }
+      ]
+    }
+  ]
+}

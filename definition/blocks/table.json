@@ -1,0 +1,26 @@
+{
+  "name": "table",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen.",
+  "aliases": ["data-table", "grid-table"],
+  "targets": { "web": "../../packages/web/src/blocks/table.ts" },
+  "props": {
+    "numeric?": {
+      "type": "string",
+      "description": "The columns that hold numbers, counted from 1 and written with spaces, such as \"2 3\". Their words sit at the end of the cell."
+    },
+    "rowheader?": {
+      "type": "boolean",
+      "description": "Makes the first cell of every row its header, so a screen reader names the row."
+    }
+  },
+  "text": {
+    "caption": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Says what the table shows. Required, because it also names the scrolling box for a screen reader."
+    }
+  },
+  "slots": ["headers", "cells"]
+}

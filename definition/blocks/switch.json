@@ -1,0 +1,20 @@
+{
+  "name": "switch",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Something that is on or off, and takes effect at once.",
+  "aliases": ["toggle"],
+  "targets": { "web": "../../packages/web/src/blocks/switch.ts" },
+  "props": {
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "checked?": { "type": "boolean", "description": "Whether it starts on." },
+    "field?": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the switch. Pressing the words flips it too." }
+  },
+  "events": { "change": { "value": "boolean" } }
+}

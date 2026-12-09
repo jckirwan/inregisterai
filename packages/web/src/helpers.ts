@@ -1,0 +1,32 @@
+import type { HelperName } from '../../../generated/contract/names.ts';
+
+/** The code behind one named helper: the value it is passed, and its args. It must be pure. */
+export type HelperCode = (value: unknown, args: Readonly<Record<string, unknown>>) => unknown;
+
+/** Plain data only: the same text, number or yes/no, or lists and groups that hold the same things. */
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = a as Readonly<Record<string, unknown>>;
+  const right = b as Readonly<Record<string, unknown>>;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length && keys.every(key => Object.hasOwn(right, key) && same(left[key], right[key]));
+}
+
+/**
+ * The web's code for every helper the definition names.
+ *
+ * The definition holds each helper's name, shapes and worked cases (`helpers.json`).
+ * `satisfies` makes a helper with no code here a type error, and the test runs every worked case against this code.
+ */
+export const HELPERS = {
+  equals: (value, args) => same(value, args['to']),
+} as const satisfies Readonly<Record<HelperName, HelperCode>>;
+
+/** Passes a value through a named helper. A name with no code is a mistake the check should have caught. */
+export function runHelper(name: string, value: unknown, args: Readonly<Record<string, unknown>>): unknown {
+  const code: HelperCode | undefined = Object.hasOwn(HELPERS, name) ? HELPERS[name as HelperName] : undefined;
+  if (code === undefined) throw new Error(`There is no helper named "${name}".`);
+  return code(value, args);
+}

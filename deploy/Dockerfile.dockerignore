@@ -1,0 +1,9 @@
+**/node_modules
+.git
+.claude
+dist
+generated
+.env
+.env.*
+deploy/.env
+experiments

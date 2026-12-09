@@ -1,0 +1,439 @@
+/**
+ * The shorthand: a shorter way to write a card, read by the loader and turned into the long form before anything else
+ * sees it. The check, `generate`, the runtime and the server drawer only ever meet the long form.
+ *
+ * Values
+ *   "@plan.name"                                    { "$bind": "plan.name" }
+ *   "#bio.title"                                    { "$word": "bio.title" }
+ *   { "@plan.id": "equals", "to": "@props.chosen" }   a bind passed through the helper "equals", with its args
+ *   { "#team.count": { "count": "@people.length" } }  a word with its blanks filled; "select" sits beside it
+ *   "\@handle"                                      the plain text "@handle". The same for "#" and "\".
+ *
+ * Placed blocks
+ *   { "heading": { "rank": 2, "text": "#bio.title" } }    settings and words side by side: the card says which is which
+ *   { "stack": [ ... ] }                                  a block with one slot and nothing else takes its children directly
+ *   "children"                                            the one slot of a block; a block with several names each slot
+ *   "each": "@content.shows as show", "when": "@show.link", "on press": "plans.choose",
+ *   "on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }, { "outlet": "body" }
+ *
+ * Shapes
+ *   "string", "number", "integer", "boolean", "object", "array", "string:route"
+ *   "small | regular | large"                             one of these values
+ *   ["string"]                                            a list
+ *   { "title": "string", "coverWidth?": "number" }        an object. "?" marks a field that may be left out
+ *   A field called type, enum, properties, items or required is written with "!" or "?": { "type!": "string" }.
+ *   An object with one of those five words as a bare key is the long form, and is left exactly as it is.
+ *
+ * The long form is still accepted everywhere, and the two can be mixed in one file. `shorten` only writes the short
+ * form where turning it back gives exactly what it started from. Anything else it leaves long.
+ */
+import type { ActionRef, BlockCard, CompositionNode, Schema } from './types.ts';
+import { isBind, isWordRef } from './types.ts';
+
+type Json = unknown;
+type JsonObject = Record<string, Json>;
+
+/** The cards a placed block is read against, by name. Only the names of settings, words and slots are used. */
+export type CardIndex = Readonly<Record<string, Pick<BlockCard, 'props' | 'text' | 'slots'> | undefined>>;
+
+const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array'] as const;
+type TypeName = (typeof TYPES)[number];
+/** A bare key with one of these names marks an object as a long-form shape. */
+const STRUCTURAL = ['type', 'enum', 'properties', 'items', 'required'] as const;
+/** Keys of a placed block that are never a setting, a word or a slot. */
+const RESERVED = ['each', 'as', 'when', 'container', 'children'] as const;
+
+const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
+const isStructural = (key: string): boolean => (STRUCTURAL as readonly string[]).includes(key);
+const isReserved = (key: string): boolean => (RESERVED as readonly string[]).includes(key) || key.startsWith('on ');
+const startsWithSigil = (text: string): boolean => text.startsWith('@') || text.startsWith('#') || text.startsWith('\\');
+
+/** True when two pieces of plain data hold the same things. The order of an object's keys does not matter. */
+export function sameData(one: Json, two: Json): boolean {
+  if (one === two) return true;
+  if (Array.isArray(one) || Array.isArray(two)) {
+    return Array.isArray(one) && Array.isArray(two) && one.length === two.length && one.every((item, index) => sameData(item, two[index]));
+  }
+  if (!isObject(one) || !isObject(two)) return false;
+  const keys = Object.keys(one);
+  return keys.length === Object.keys(two).length && keys.every(key => key in two && sameData(one[key], two[key]));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Values: binds, words and literals
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Turns a short value into the long form. A long-form bind or word is returned exactly as it is. */
+export function expandValue(value: Json): Json {
+  if (typeof value === 'string') {
+    if (value.startsWith('@')) return { $bind: value.slice(1) };
+    if (value.startsWith('#')) return { $word: value.slice(1) };
+    if (value.startsWith('\\')) return value.slice(1);
+    return value;
+  }
+  if (Array.isArray(value)) return value.map(expandValue);
+  if (!isObject(value)) return value;
+  if (isBind(value) || isWordRef(value)) return value;
+
+  const keys = Object.keys(value);
+  const bindKey = keys.find(key => key.startsWith('@'));
+  if (bindKey !== undefined && typeof value[bindKey] === 'string') {
+    const args = Object.fromEntries(keys.filter(key => key !== bindKey).map(key => [key, expandValue(value[key])]));
+    return { $bind: bindKey.slice(1), via: value[bindKey], ...(Object.keys(args).length === 0 ? {} : { args }) };
+  }
+  const wordKey = keys.find(key => key.startsWith('#'));
+  if (wordKey !== undefined && isObject(value[wordKey]) && keys.every(key => key === wordKey || key === 'select')) {
+    const values = Object.fromEntries(Object.entries(value[wordKey]).map(([name, blank]) => [name, expandValue(blank)]));
+    return {
+      $word: wordKey.slice(1),
+      ...('select' in value ? { select: expandValue(value['select']) } : {}),
+      ...(Object.keys(values).length === 0 ? {} : { values }),
+    };
+  }
+  return Object.fromEntries(keys.map(key => [key.startsWith('\\') ? key.slice(1) : key, expandValue(value[key])]));
+}
+
+function shortValue(value: Json): Json {
+  if (typeof value === 'string') return startsWithSigil(value) ? `\\${value}` : value;
+  if (Array.isArray(value)) return value.map(shortenValue);
+  if (!isObject(value)) return value;
+  if (isBind(value)) {
+    const { $bind, via, args, ...rest } = value as JsonObject;
+    if (Object.keys(rest).length > 0) return value;
+    if (via === undefined && args === undefined) return `@${String($bind)}`;
+    if (typeof via !== 'string' || (args !== undefined && !isObject(args))) return value;
+    return { [`@${String($bind)}`]: via, ...Object.fromEntries(Object.entries(args ?? {}).map(([name, arg]) => [name, shortenValue(arg)])) };
+  }
+  if (isWordRef(value)) {
+    const { $word, select, values, ...rest } = value as JsonObject;
+    if (Object.keys(rest).length > 0) return value;
+    if (select === undefined && values === undefined) return `#${String($word)}`;
+    if (values !== undefined && !isObject(values)) return value;
+    return {
+      [`#${String($word)}`]: Object.fromEntries(Object.entries(values ?? {}).map(([name, blank]) => [name, shortenValue(blank)])),
+      ...(select === undefined ? {} : { select: shortenValue(select) }),
+    };
+  }
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [startsWithSigil(key) ? `\\${key}` : key, shortenValue(inner)]));
+}
+
+/** Turns a long value into the short form, where turning it back gives the same value. */
+export function shortenValue(value: Json): Json {
+  const short = shortValue(value);
+  return sameData(expandValue(short), value) ? short : value;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Shapes
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** True for a shape written the long way: an empty object (anything), or one with a bare structural key. */
+function isLongShape(value: JsonObject): boolean {
+  const keys = Object.keys(value);
+  return keys.length === 0 || keys.some(isStructural);
+}
+
+function enumValue(token: string): string | number | boolean {
+  if (/^-?\d+(\.\d+)?$/.test(token)) return Number(token);
+  if (token === 'true') return true;
+  if (token === 'false') return false;
+  return token;
+}
+
+/**
+ * Turns a short shape into the long form. A long-form shape is returned exactly as it is.
+ * A shape that cannot be read is said in `problems` and read as "anything", so the check can carry on.
+ */
+export function expandSchema(shape: Json, problems: string[] = [], where = 'shape'): Schema {
+  if (typeof shape === 'string') {
+    if (isTypeName(shape)) return { type: shape };
+    const [type, format, ...more] = shape.split(':');
+    if (type === 'string' && format !== undefined && format !== '' && more.length === 0 && !shape.includes(' ')) return { type: 'string', format } as Schema;
+    if (shape.includes(' | ')) return { enum: shape.split(' | ').map(enumValue) };
+    problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, or a list of values such as "small | large"`);
+    return {};
+  }
+  if (Array.isArray(shape)) {
+    if (shape.length === 1) return { type: 'array', items: expandSchema(shape[0], problems, `${where}[]`) };
+    problems.push(`${where}: a list is written with one shape inside, such as ["string"]`);
+    return {};
+  }
+  if (!isObject(shape)) {
+    problems.push(`${where}: a shape is a word, a list or an object`);
+    return {};
+  }
+  if (isLongShape(shape)) {
+    // The most likely slip: a field called "type" written bare, which reads as the long form.
+    if (typeof shape['type'] === 'string' && !isTypeName(shape['type'])) {
+      problems.push(`${where}: "type" here reads as the long form, and "${shape['type']}" is not a type. For a field called type, write "type!" or "type?"`);
+    }
+    return shape as Schema;
+  }
+  const properties: Record<string, Schema> = {};
+  const required: string[] = [];
+  for (const [key, inner] of Object.entries(shape)) {
+    const optional = key.endsWith('?');
+    const name = optional || key.endsWith('!') ? key.slice(0, -1) : key;
+    properties[name] = expandSchema(inner, problems, `${where}.${name}`);
+    if (!optional) required.push(name);
+  }
+  return { type: 'object', properties, required };
+}
+
+function shortSchema(schema: Schema): Json {
+  const keys = Object.keys(schema).sort().join(',');
+  if (keys === 'type' && schema.type !== undefined) return schema.type;
+  if (keys === 'format,type' && schema.type === 'string') return `string:${schema.format}`;
+  if (keys === 'enum' && schema.enum !== undefined && schema.enum.length > 1) return schema.enum.map(String).join(' | ');
+  if (keys === 'items,type' && schema.type === 'array' && schema.items !== undefined) return [shortenSchema(schema.items)];
+  if (keys === 'properties,required,type' && schema.type === 'object' && schema.properties !== undefined) {
+    const required = new Set(schema.required ?? []);
+    return Object.fromEntries(
+      Object.entries(schema.properties).map(([name, inner]) => [required.has(name) ? (isStructural(name) ? `${name}!` : name) : `${name}?`, shortenSchema(inner)]),
+    );
+  }
+  return schema;
+}
+
+/** Turns a long shape into the short form, where turning it back gives the same shape. */
+export function shortenSchema(schema: Schema): Json {
+  const short = shortSchema(schema);
+  return sameData(expandSchema(short), schema) ? short : schema;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Placed blocks
+// ---------------------------------------------------------------------------------------------------------------------
+
+function names(card: CardIndex[string]): { settings: Set<string>; words: Set<string>; slots: readonly string[] } {
+  return { settings: new Set(Object.keys(card?.props?.properties ?? {})), words: new Set(Object.keys(card?.text ?? {})), slots: card?.slots ?? [] };
+}
+
+function expandChildren(children: Json, cards: CardIndex, problems: string[], where: string): readonly CompositionNode[] {
+  if (!Array.isArray(children)) {
+    problems.push(`${where}: what goes in a slot is a list of placed blocks`);
+    return [];
+  }
+  return children.map((child, index) => expandNode(child, cards, problems, `${where}[${index}]`));
+}
+
+function expandAction(value: Json, problems: string[], where: string): ActionRef {
+  if (typeof value === 'string') return { action: value };
+  if (isObject(value) && typeof value['action'] === 'string') return value as unknown as ActionRef;
+  const [action, args] = isObject(value) ? (Object.entries(value)[0] ?? []) : [];
+  if (action === undefined || !isObject(args) || !isObject(value) || Object.keys(value).length !== 1) {
+    problems.push(`${where}: an event names an action, as "plans.choose" or { "plans.choose": { "plan": "@plan.id" } }`);
+    return { action: '' };
+  }
+  const expanded = Object.fromEntries(Object.entries(args).map(([name, arg]) => [name, expandValue(arg)]));
+  return { action, ...(Object.keys(expanded).length === 0 ? {} : { args: expanded }) };
+}
+
+/**
+ * Turns one placed block into the long form, with everything inside it.
+ * A block already in the long form keeps its own fields exactly, and the blocks in its slots are still turned.
+ */
+export function expandNode(node: Json, cards: CardIndex, problems: string[] = [], where = 'composition'): CompositionNode {
+  if (!isObject(node)) {
+    problems.push(`${where}: a placed block is written { "name": { ... } }`);
+    return {};
+  }
+  if (typeof node['use'] === 'string') {
+    if (!isObject(node['slots'])) return node as CompositionNode;
+    const slots = Object.fromEntries(Object.entries(node['slots']).map(([slot, children]) => [slot, expandChildren(children, cards, problems, `${where}.${slot}`)]));
+    return { ...(node as CompositionNode), slots };
+  }
+  const keys = Object.keys(node);
+  const use = keys[0];
+  if (use === undefined || keys.length !== 1) {
+    problems.push(`${where}: a placed block has one name, as { "name": { ... } }. This one has ${keys.length === 0 ? 'none' : keys.join(', ')}`);
+    return {};
+  }
+  if (use === 'outlet' && typeof node[use] === 'string') return { outlet: node[use] };
+  const written = node[use];
+  if (!Array.isArray(written) && !isObject(written)) {
+    problems.push(`${where}: after "${use}" comes its settings as an object, or its children as a list`);
+    return { use };
+  }
+  const body: JsonObject = Array.isArray(written) ? { children: written } : written;
+  const known = names(cards[use]);
+  const at = `${where}.${use}`;
+
+  const props: Record<string, Json> = {};
+  const text: Record<string, Json> = {};
+  const slots: Record<string, readonly CompositionNode[]> = {};
+  const on: Record<string, ActionRef> = {};
+  const rest: { each?: Json; as?: string; when?: Json; container?: Json } = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (key === 'each') {
+      const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
+      if (match === null) rest.each = expandValue(value);
+      else {
+        rest.each = expandValue(match[1]);
+        rest.as = match[2] as string;
+      }
+    } else if (key === 'as' && typeof value === 'string') rest.as = value;
+    else if (key === 'when') rest.when = expandValue(value);
+    else if (key === 'container') rest.container = value;
+    else if (key.startsWith('on ')) on[key.slice(3)] = expandAction(value, problems, `${at}.${key}`);
+    else if (key === 'children') {
+      const only = known.slots.length === 1 ? known.slots[0] : undefined;
+      if (only === undefined && cards[use] !== undefined) {
+        problems.push(`${at}: "children" is for a block with one slot. "${use}" has ${known.slots.length === 0 ? 'none' : `${known.slots.join(', ')}. Name the slot`}`);
+      }
+      slots[only ?? 'children'] = expandChildren(value, cards, problems, `${at}.children`);
+    } else if (known.slots.includes(key)) slots[key] = expandChildren(value, cards, problems, `${at}.${key}`);
+    else if (known.words.has(key)) text[key] = expandValue(value);
+    // A name the card does not have is kept as a setting, so the check names it as it does today.
+    else props[key] = expandValue(value);
+  }
+  return {
+    use,
+    ...(Object.keys(props).length === 0 ? {} : { props }),
+    ...(Object.keys(text).length === 0 ? {} : { text }),
+    ...(Object.keys(slots).length === 0 ? {} : { slots }),
+    ...(Object.keys(on).length === 0 ? {} : { on }),
+    ...rest,
+  } as CompositionNode;
+}
+
+function shortNode(node: CompositionNode, cards: CardIndex): Json {
+  if (node.use === undefined) return node;
+  const known = names(cards[node.use]);
+  const body: JsonObject = {};
+  for (const [key, value] of Object.entries({ ...node.props, ...node.text })) body[key] = shortenValue(value);
+  if (node.each !== undefined) {
+    const each = shortenValue(node.each);
+    if (typeof each === 'string' && node.as !== undefined && /^\S+$/.test(each) && /^\S+$/.test(node.as)) body['each'] = `${each} as ${node.as}`;
+    else {
+      body['each'] = each;
+      if (node.as !== undefined) body['as'] = node.as;
+    }
+  } else if (node.as !== undefined) body['as'] = node.as;
+  if (node.when !== undefined) body['when'] = shortenValue(node.when);
+  if (node.container !== undefined) body['container'] = node.container;
+  for (const [event, ref] of Object.entries(node.on ?? {})) {
+    const args = Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, arg]) => [name, shortenValue(arg)]));
+    body[`on ${event}`] = ref.args === undefined ? ref.action : { [ref.action]: args };
+  }
+  for (const [slot, children] of Object.entries(node.slots ?? {})) {
+    body[known.slots.length === 1 && known.slots[0] === slot ? 'children' : slot] = children.map(child => shortenNode(child, cards));
+  }
+  const keys = Object.keys(body);
+  return { [node.use]: keys.length === 1 && keys[0] === 'children' ? body['children'] : body };
+}
+
+/**
+ * Turns one placed block into the short form, with everything inside it.
+ * Where the short form would not turn back into the same block, the block stays long and only its children are shortened.
+ */
+export function shortenNode(node: CompositionNode, cards: CardIndex): Json {
+  if (node.outlet !== undefined || node.use === undefined) return node;
+  const clash =
+    Object.keys(node.props ?? {}).some(key => key in (node.text ?? {}) || key in (node.slots ?? {}) || isReserved(key)) ||
+    Object.keys(node.text ?? {}).some(key => key in (node.slots ?? {}) || isReserved(key)) ||
+    Object.keys(node.slots ?? {}).some(isReserved);
+  const short = clash ? undefined : shortNode(node, cards);
+  if (short !== undefined && sameData(expandNode(short, cards), node)) return short;
+  if (node.slots === undefined) return node;
+  return { ...node, slots: Object.fromEntries(Object.entries(node.slots).map(([slot, children]) => [slot, children.map(child => shortenNode(child, cards))])) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Whole cards and the contract
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** A card as it sits in a file: any of its shapes and placed blocks may be short. */
+export type WrittenCard = JsonObject;
+
+/** The first pass over a card: its shapes. Other cards are not needed for this. */
+export function expandCardShapes(card: WrittenCard, problems: string[] = []): WrittenCard {
+  const at = String(card['name'] ?? 'a card');
+  const result: WrittenCard = { ...card };
+  if ('props' in card) result['props'] = expandSchema(card['props'], problems, `${at}: props`);
+  if (isObject(card['events'])) {
+    result['events'] = Object.fromEntries(Object.entries(card['events']).map(([event, shape]) => [event, expandSchema(shape, problems, `${at}: events.${event}`)]));
+  }
+  if (isObject(card['content']) && 'shape' in card['content']) {
+    result['content'] = { ...card['content'], shape: expandSchema(card['content']['shape'], problems, `${at}: content.shape`) };
+  }
+  return result;
+}
+
+/** The second pass over a card: its placed blocks, read against every card's settings, words and slots. */
+export function expandCardComposition(card: WrittenCard, cards: CardIndex, problems: string[] = []): WrittenCard {
+  if (!Array.isArray(card['composition'])) return card;
+  const at = String(card['name'] ?? 'a card');
+  return { ...card, composition: card['composition'].map((node, index) => expandNode(node, cards, problems, `${at}: composition[${index}]`)) };
+}
+
+/** Turns a long card into the short form: its shapes and its placed blocks. */
+export function shortenCard(card: WrittenCard, cards: CardIndex): WrittenCard {
+  const result: WrittenCard = { ...card };
+  if (isObject(card['props'])) result['props'] = shortenSchema(card['props'] as Schema);
+  if (isObject(card['events'])) result['events'] = Object.fromEntries(Object.entries(card['events']).map(([event, shape]) => [event, shortenSchema(shape as Schema)]));
+  if (isObject(card['content']) && isObject(card['content']['shape'])) result['content'] = { ...card['content'], shape: shortenSchema(card['content']['shape'] as Schema) };
+  if (Array.isArray(card['composition'])) result['composition'] = card['composition'].map(node => shortenNode(node as CompositionNode, cards));
+  return result;
+}
+
+/** The fields of a contract or helper item that hold a shape. */
+const SHAPE_FIELDS = ['takes', 'returns', 'shape'] as const;
+
+/** Turns the shapes of every item in a contract file (calls, actions, state) or the helpers file into the long form. */
+export function expandItems<T>(items: Readonly<Record<string, T>>, file: string, problems: string[] = []): Record<string, T> {
+  return Object.fromEntries(
+    Object.entries(items).map(([name, item]) => {
+      if (!isObject(item)) return [name, item];
+      const result: JsonObject = { ...item };
+      for (const field of SHAPE_FIELDS) if (field in item) result[field] = expandSchema(item[field], problems, `${file}: ${name}.${field}`);
+      return [name, result as T];
+    }),
+  );
+}
+
+/** Turns the shapes of every item in a contract file or the helpers file into the short form. */
+export function shortenItems(items: Readonly<Record<string, Json>>): Record<string, Json> {
+  return Object.fromEntries(
+    Object.entries(items).map(([name, item]) => {
+      if (!isObject(item)) return [name, item];
+      const result: JsonObject = { ...item };
+      for (const field of SHAPE_FIELDS) if (isObject(item[field])) result[field] = shortenSchema(item[field] as Schema);
+      return [name, result];
+    }),
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Writing a file out
+// ---------------------------------------------------------------------------------------------------------------------
+
+const WIDTH = 120;
+
+function onOneLine(value: Json): string {
+  if (Array.isArray(value)) return value.length === 0 ? '[]' : `[${value.map(onOneLine).join(', ')}]`;
+  if (isObject(value)) {
+    const entries = Object.entries(value);
+    return entries.length === 0 ? '{}' : `{ ${entries.map(([key, inner]) => `${JSON.stringify(key)}: ${onOneLine(inner)}`).join(', ')} }`;
+  }
+  return JSON.stringify(value);
+}
+
+function printed(value: Json, indent: number, lead: number): string {
+  const flat = onOneLine(value);
+  if (indent + lead + flat.length <= WIDTH || (!Array.isArray(value) && !isObject(value))) return flat;
+  const pad = ' '.repeat(indent + 2);
+  const end = ' '.repeat(indent);
+  if (Array.isArray(value)) return `[\n${value.map(item => pad + printed(item, indent + 2, 0)).join(',\n')}\n${end}]`;
+  const lines = Object.entries(value as JsonObject).map(([key, inner]) => {
+    const label = `${JSON.stringify(key)}: `;
+    return pad + label + printed(inner, indent + 2, label.length);
+  });
+  return `{\n${lines.join(',\n')}\n${end}}`;
+}
+
+/** Writes plain data as JSON the way a person would: what fits on one line stays on one line. */
+export function print(value: Json): string {
+  return `${printed(value, 0, 0)}\n`;
+}

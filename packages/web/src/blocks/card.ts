@@ -1,0 +1,31 @@
+import { IrBlock, reflect } from './base.ts';
+
+const EMPHASES = ['normal', 'picked', 'plain', 'dashed'] as const;
+
+const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
+  normal: 'ir-frame-card bg-ir-surface',
+  picked: 'ir-frame-pick bg-ir-pick-surface',
+  plain: 'ir-frame-tier bg-ir-surface',
+  dashed: 'ir-frame-dashed bg-ir-surface',
+};
+
+/**
+ * `ir-card`: a framed surface that holds other blocks. Props: `emphasis`, `picked`. Slot: `body` (its children).
+ *
+ * A picked card is the one a person chose. It is drawn with the brand's own pick settings
+ * (`--pick-surface` and `--pick-line`), whatever its emphasis.
+ */
+export class IrCard extends IrBlock {
+  static readonly observedAttributes = ['emphasis', 'picked'] as const;
+
+  declare emphasis: string;
+  declare picked: string;
+
+  protected override update(): void {
+    const picked = this.getAttribute('picked') === 'true';
+    const emphasis = picked ? 'picked' : this.choice('emphasis', EMPHASES, 'normal');
+    this.paint(`flex flex-col gap-ir-3 rounded-ir-card p-ir-5 text-ir-ink ${EMPHASIS_CLASSES[emphasis]}`);
+  }
+}
+
+reflect(IrCard);

@@ -1,0 +1,16 @@
+{
+  "name": "status-dot",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A small mark for online, away or offline. The marks differ in shape, never in colour alone.",
+  "aliases": ["presence", "status-indicator"],
+  "targets": { "web": "../../packages/web/src/blocks/status-dot.ts" },
+  "props": { "state": "online | away | offline" },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says. Required, because nothing else names it."
+    }
+  }
+}

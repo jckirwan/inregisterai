@@ -1,0 +1,38 @@
+# Contributing
+
+Thank you for helping. InRegisterAi is open source under the Apache License 2.0, and so is everything you contribute to it.
+
+## Before you start
+
+- For a bug, open an issue with what you did, what you expected and what happened. A failing `bun run check` or `bun test` output helps most.
+- For a new block, a new brand setting or a change to the definition format, open an issue first and say what problem it solves. The format is a shared standard, so changes to it are agreed before they are written.
+- For a security problem, do not open an issue. See `SECURITY.md`.
+
+## Making a change
+
+```sh
+bun install
+bun run format definition
+bun run check        # 0 errors, 0 warnings
+bun run typecheck
+bun test
+bun run a11y         # the WCAG 2.2 AA gate, for any change a person can see
+```
+
+Every block must meet WCAG 2.2 Level AA, proved by the gate, and look right in all three sample brands. Every colour, size, shadow and motion a block draws comes from a brand setting, never a value written into the block.
+
+Write in plain words and short sentences, in code comments and in docs alike.
+
+## Signing off your commits
+
+This project uses the [Developer Certificate of Origin](https://developercertificate.org) instead of a contributor agreement. By signing off, you say that you wrote the change, or have the right to submit it, under the project's licence. Add the sign-off with:
+
+```sh
+git commit -s
+```
+
+That adds a line such as `Signed-off-by: Your Name <you@example.com>` to the commit message. A pull request whose commits are not all signed off cannot be merged.
+
+## Conduct
+
+Everyone taking part follows `CODE_OF_CONDUCT.md`.

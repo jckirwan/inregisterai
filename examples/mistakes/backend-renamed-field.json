@@ -1,0 +1,25 @@
+{
+  "story": "The backend team renamed \"features\" to \"perks\" on plans, and the pricing page still expects \"features\".",
+  "contract": {
+    "backend": {
+      "/v2/pricing/plans": {
+        "get": {
+          "returns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "perks": { "type": "array", "items": { "type": "string" } },
+                "priceCents": { "type": "integer" },
+                "archived": { "type": "boolean" }
+              },
+              "required": ["id", "name", "perks", "priceCents", "archived"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

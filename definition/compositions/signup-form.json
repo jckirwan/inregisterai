@@ -1,0 +1,39 @@
+{
+  "name": "signup-form",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "Asks for a name, a company and an email, and starts a sign-up.",
+  "text": {
+    "nameLabel": { "shape": "plain", "required": true, "purpose": "Label for the name field." },
+    "companyLabel": { "shape": "plain", "required": true, "purpose": "Label for the company field." },
+    "emailLabel": { "shape": "plain", "required": true, "purpose": "Label for the email field." },
+    "submitLabel": { "shape": "plain", "required": true, "purpose": "What the button says." }
+  },
+  "composition": [
+    {
+      "form": {
+        "on submit": "signup.start",
+        "children": [
+          {
+            "stack": {
+              "gap": "small",
+              "children": [
+                { "text-field": { "name": "name", "autocomplete": "name", "label": "@text.nameLabel" } },
+                { "text-field": { "name": "company", "autocomplete": "organization", "label": "@text.companyLabel" } },
+                {
+                  "row": {
+                    "grow": "first",
+                    "children": [
+                      { "text-field": { "name": "email", "kind": "email", "label": "@text.emailLabel" } },
+                      { "button": { "submits": true, "label": "@text.submitLabel" } }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

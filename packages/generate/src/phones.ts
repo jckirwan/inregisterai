@@ -1,0 +1,109 @@
+import { parseHex } from '@inregister/definition';
+import type { Definition, PluralForms } from '@inregister/definition';
+import { GENERATED_NOTE, type OutputFile } from './index.ts';
+import { resolvedTokens } from './web.ts';
+
+/** `--color-surface` becomes `colorSurface`. */
+function camel(token: string): string {
+  return token.replace(/^--/, '').replace(/-([a-z0-9])/g, (_whole: string, letter: string) => letter.toUpperCase());
+}
+
+function pascal(token: string): string {
+  const text = camel(token);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function pixels(value: string): number | undefined {
+  const match = /^(-?\d+(?:\.\d+)?)px$/.exec(value.trim());
+  return match === null ? undefined : Number(match[1]);
+}
+
+function swiftString(value: string): string {
+  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+function xml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function swiftBrand(id: string, tokens: Record<string, string>): string {
+  const lines = Object.entries(tokens).map(([name, value]) => {
+    const rgb = parseHex(value);
+    if (rgb !== undefined) {
+      const [r, g, b] = rgb.map(channel => (channel / 255).toFixed(4));
+      return `    public static let ${camel(name)} = Color(red: ${r}, green: ${g}, blue: ${b})`;
+    }
+    const size = pixels(value);
+    if (size !== undefined) return `    public static let ${camel(name)}: CGFloat = ${size}`;
+    return `    public static let ${camel(name)} = ${swiftString(value)}`;
+  });
+  return `// ${GENERATED_NOTE}\nimport SwiftUI\n\n/// Brand ${id}.\npublic enum Brand${id.toUpperCase()} {\n${lines.join('\n')}\n}\n`;
+}
+
+function mauiBrand(id: string, tokens: Record<string, string>): string {
+  const lines = Object.entries(tokens).map(([name, value]) => {
+    if (parseHex(value) !== undefined) return `    <Color x:Key="${pascal(name)}">${value.toUpperCase()}</Color>`;
+    const size = pixels(value);
+    if (size !== undefined) return `    <x:Double x:Key="${pascal(name)}">${size}</x:Double>`;
+    return `    <x:String x:Key="${pascal(name)}">${xml(value)}</x:String>`;
+  });
+  return [
+    '<?xml version="1.0" encoding="UTF-8" ?>',
+    `<!-- ${GENERATED_NOTE} Brand ${id}. -->`,
+    '<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">',
+    ...lines,
+    '</ResourceDictionary>',
+    '',
+  ].join('\n');
+}
+
+function isForms(value: string | PluralForms): value is PluralForms {
+  return typeof value !== 'string';
+}
+
+/**
+ * Brand settings and words in the forms iPhone and Android apps read.
+ *
+ * The prototype writes plain words only. Words with number forms need each platform's
+ * own plural file, which is left for later and listed in a note beside the output.
+ */
+export function phoneFiles(definition: Definition): OutputFile[] {
+  const files: OutputFile[] = [];
+  const brands = resolvedTokens(definition);
+  for (const [id, tokens] of Object.entries(brands)) {
+    files.push({ path: `swift/Brand${id.toUpperCase()}.swift`, content: swiftBrand(id, tokens) });
+    files.push({ path: `maui/Brand.${id}.xaml`, content: mauiBrand(id, tokens) });
+  }
+  const skipped = new Set<string>();
+  for (const language of definition.manifest.languages) {
+    const words = definition.words[language] ?? {};
+    const plain: [string, string][] = [];
+    for (const [key, value] of Object.entries(words)) {
+      if (isForms(value)) skipped.add(key);
+      else plain.push([key, value]);
+    }
+    files.push({
+      path: `swift/${language}.lproj/Localizable.strings`,
+      content: `/* ${GENERATED_NOTE} */\n${plain.map(([key, value]) => `${swiftString(key)} = ${swiftString(value)};`).join('\n')}\n`,
+    });
+    files.push({
+      path: `maui/Words.${language}.resx`,
+      content: [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        `<!-- ${GENERATED_NOTE} -->`,
+        '<root>',
+        ...plain.map(([key, value]) => `  <data name="${xml(key)}" xml:space="preserve"><value>${xml(value)}</value></data>`),
+        '</root>',
+        '',
+      ].join('\n'),
+    });
+    files.push({ path: `laravel/lang/${language}.json`, content: `${JSON.stringify(Object.fromEntries(plain), null, 2)}\n` });
+  }
+  if (skipped.size > 0) {
+    files.push({
+      path: 'PHONES-NOTE.txt',
+      content: `Words with number forms were left out of the iPhone, Android and Laravel word files in this prototype:\n${[...skipped].sort().map(key => `  ${key}`).join('\n')}\nEach platform keeps those in its own plural file. The web target handles them already.\n`,
+    });
+  }
+  return files;
+}

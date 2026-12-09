@@ -1,0 +1,29 @@
+{
+  "signup.name": "Tu nombre",
+  "signup.company": "Empresa",
+  "signup.email": "Correo de trabajo",
+  "signup.submit": "Registrarse",
+  "plans.choose": "Elegir",
+  "team.invite.field": "Añadir por correo",
+  "team.invite.button": "Invitar",
+  "team.count": {
+    "one": "{count} persona",
+    "many": "{count} personas",
+    "other": "{count} personas"
+  },
+  "role.owner": "Propietario",
+  "role.editor": "Editor",
+  "role.viewer": "Lector",
+  "nav.how": "Cómo funciona",
+  "nav.signup": "Registro",
+  "nav.pricing": "Precios",
+  "nav.team": "Equipo",
+  "nav.skip": "Saltar al contenido principal",
+  "nav.label": "Sitio",
+  "nav.atoms": "Átomos",
+  "sample.toneword": "Nota",
+  "sample.headline": "Una pantalla de ejemplo para una empresa inventada",
+  "sample.body": "Todo lo que ves sale del registro: los bloques, la marca, las palabras y la llamada al servidor. Si cambias el registro, esta pantalla lo sigue, así que no puede desviarse.",
+  "dialog.close": "Cerrar",
+  "nav.home": "Inicio"
+}

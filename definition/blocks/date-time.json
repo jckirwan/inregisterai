@@ -1,0 +1,15 @@
+{
+  "name": "date-time",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A date or time, written the way the page's language writes it.",
+  "aliases": ["timestamp", "time"],
+  "targets": { "web": "../../packages/web/src/blocks/date-time.ts" },
+  "props": {
+    "value": {
+      "type": "string",
+      "description": "The moment in the standard form, such as 2026-12-07 or 2026-12-07T09:30:00Z."
+    },
+    "show?": "date | time | both"
+  }
+}

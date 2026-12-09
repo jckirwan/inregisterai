@@ -1,0 +1,104 @@
+import { readFileSync } from 'node:fs';
+import { expandCardComposition, expandCardShapes } from '@inregister/definition';
+import type { WrittenCard } from '@inregister/definition';
+import type { Action, BlockCard, Call, Definition, Floor, Helper, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
+
+type Operation = { readonly takes?: Schema; readonly returns: Schema };
+type CardInFile = Omit<BlockCard, 'file'> | Omit<PageCard, 'file'>;
+
+/**
+ * A small set of changes laid on top of a loaded definition before it is checked.
+ * The format is described in examples/mistakes/README.md.
+ * In every map, a value of `null` removes that item.
+ */
+export interface Overlay {
+  /** One plain sentence saying what went wrong. */
+  readonly story?: string;
+  /** Cards to add. A card with the name of an existing entry replaces it. */
+  readonly entries?: readonly CardInFile[];
+  /** Names of entries to take out of the shared list. */
+  readonly removeEntries?: readonly string[];
+  /** words[language][key] */
+  readonly words?: Readonly<Record<string, Readonly<Record<string, string | PluralForms | null>>>>;
+  /** brands[brand][setting]. Use the brand id "shared" for the shared file. */
+  readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** Extra floors, added to the existing ones. */
+  readonly floors?: readonly Floor[];
+  /** content[key][language] */
+  readonly content?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  /** helpers[name] */
+  readonly helpers?: Readonly<Record<string, Helper | null>>;
+  /** sources[entry name][target]: the code that draws a coded entry, as text. */
+  readonly sources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** Extra things left out on purpose, added to the existing ones. */
+  readonly leftOut?: readonly LeftOut[];
+  readonly contract?: {
+    readonly calls?: Readonly<Record<string, Call | null>>;
+    readonly actions?: Readonly<Record<string, Action | null>>;
+    readonly state?: Readonly<Record<string, StateSlice | null>>;
+    /** backend[path][method] */
+    readonly backend?: Readonly<Record<string, Readonly<Record<string, Operation | null>>>>;
+  };
+}
+
+/** Lays `changes` over `base`. A `null` value removes the key. */
+function merged<T>(base: Readonly<Record<string, T>> | undefined, changes: Readonly<Record<string, T | null>> | undefined): Record<string, T> {
+  const result: Record<string, T> = { ...base };
+  for (const [key, value] of Object.entries(changes ?? {})) {
+    if (value === null) delete result[key];
+    else result[key] = value;
+  }
+  return result;
+}
+
+/** Lays changes over each inner map of a two-level map. */
+function mergedDeep<T>(
+  base: Readonly<Record<string, Readonly<Record<string, T>>>>,
+  changes: Readonly<Record<string, Readonly<Record<string, T | null>>>> | undefined,
+): Record<string, Record<string, T>> {
+  const result: Record<string, Record<string, T>> = {};
+  for (const [key, inner] of Object.entries(base)) result[key] = { ...inner };
+  for (const [key, inner] of Object.entries(changes ?? {})) result[key] = merged(result[key], inner);
+  return result;
+}
+
+function overlayEntries(definition: Definition, overlay: Overlay, file: string): Definition['entries'] {
+  const entries: Record<string, BlockCard | PageCard> = { ...definition.entries };
+  for (const name of overlay.removeEntries ?? []) delete entries[name];
+  // A mistake file may be written in the shorthand too.
+  const added: string[] = [];
+  for (const card of overlay.entries ?? []) {
+    entries[card.name] = { ...(expandCardShapes(card as unknown as WrittenCard) as unknown as CardInFile), file };
+    added.push(card.name);
+  }
+  for (const name of added) entries[name] = expandCardComposition(entries[name] as unknown as WrittenCard, entries) as unknown as BlockCard | PageCard;
+  return entries;
+}
+
+/** Returns a new definition with the overlay applied. `file` is shown as the place the overlay's cards came from. */
+export function applyOverlay(definition: Definition, overlay: Overlay, file: string): Definition {
+  const { shared, ...brandChanges } = overlay.brands ?? {};
+  const contract = overlay.contract ?? {};
+  return {
+    ...definition,
+    entries: overlayEntries(definition, overlay, file),
+    words: mergedDeep(definition.words, overlay.words),
+    sharedTokens: merged(definition.sharedTokens, shared),
+    brands: mergedDeep(definition.brands, brandChanges),
+    floors: [...definition.floors, ...(overlay.floors ?? [])],
+    content: mergedDeep(definition.content, overlay.content),
+    helpers: merged(definition.helpers, overlay.helpers),
+    sources: mergedDeep(definition.sources, overlay.sources),
+    leftOut: [...definition.leftOut, ...(overlay.leftOut ?? [])],
+    contract: {
+      calls: merged(definition.contract.calls, contract.calls),
+      actions: merged(definition.contract.actions, contract.actions),
+      state: merged(definition.contract.state, contract.state),
+      backend: { paths: mergedDeep(definition.contract.backend.paths, contract.backend) },
+    },
+  };
+}
+
+export function readOverlay(file: string): Overlay {
+  return JSON.parse(readFileSync(file, 'utf8')) as Overlay;
+}

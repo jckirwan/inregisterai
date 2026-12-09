@@ -1,0 +1,16 @@
+{
+  "name": "scroll-box",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "An area that scrolls inside itself.",
+  "aliases": ["scroll-area"],
+  "targets": { "web": "../../packages/web/src/blocks/scroll-box.ts" },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the area. Required, because the area can be reached with the keyboard."
+    }
+  },
+  "slots": ["body"]
+}

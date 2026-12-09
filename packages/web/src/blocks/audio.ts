@@ -1,0 +1,33 @@
+import { IrBlock, reflect } from './base.ts';
+
+/**
+ * `ir-audio`: a sound recording. Prop: `src`. Text slot: `label` (required).
+ *
+ * It draws the browser's own `<audio>` with its own controls. It never plays by itself.
+ * The label is what a screen reader calls the player. With no label nothing is drawn.
+ */
+export class IrAudio extends IrBlock {
+  static readonly observedAttributes = ['label', 'src'] as const;
+
+  declare label: string;
+  declare src: string;
+
+  protected override update(): void {
+    const label = this.getAttribute('label') ?? '';
+    if (label === '') {
+      this.replaceChildren();
+      this.dataset.irMissing = 'label';
+      return;
+    }
+    delete this.dataset.irMissing;
+    this.paint('block min-w-0');
+    const audio = this.inner('audio');
+    audio.controls = true;
+    audio.preload = 'metadata';
+    audio.className = 'ir-frame-media block w-full max-w-full';
+    audio.setAttribute('aria-label', label);
+    this.pass(audio, 'src', this.getAttribute('src'));
+  }
+}
+
+reflect(IrAudio);

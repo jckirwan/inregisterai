@@ -1,0 +1,147 @@
+import { RELEASE } from './library.ts';
+
+/** The short README a release carries. Plain words, for the person adding it to a site. */
+export function readme(blockCount: number): string {
+  return `# ${RELEASE.name} ${RELEASE.version}
+
+A release of InRegisterAi: the web runtime, ${blockCount} blocks, and the check. It needs no product source, no Tailwind setup and no bun. Node 18 or later runs the tool.
+
+## What is here
+
+| Path | What it is |
+|---|---|
+| \`web/core.js\` | The web runtime with no blocks: the page drawer, shared state, actions. It has no definition of its own: hand it yours. |
+| \`web/blocks/<name>.js\` | One block each. Importing one registers it. \`generate\` writes \`web/blocks.js\`, which imports only the blocks your pages use. |
+| \`web/index.js\` | The runtime and every block, for a site that does not use \`generate\`'s list. |
+| \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same blocks and drawer. Also gives \`fromContentfulRichText\`. |
+| \`web/blocks.css\` | The blocks' stylesheet, as plain CSS. It holds no brand. Your brand comes from your own \`generate\`. |
+| \`cli.mjs\` | The tool: \`check\`, \`generate\`, \`find\`, \`format\` and \`serve\`. |
+| \`library/\` | What your definition is built on: the blocks' cards (locked), the settings every brand must give, the ones it may give, and the shared list. |
+
+## Use it
+
+1. Add it as a dependency, for example \`"${RELEASE.package}": "file:./vendor/inregister"\`.
+2. Write a definition folder whose \`inregister.json\` names the library: \`"library": "../vendor/inregister/library"\`.
+3. Check it and write out what the web needs:
+
+\`\`\`sh
+inregister check definition
+inregister generate definition src/inregister
+inregister find "download link"
+inregister format definition
+\`\`\`
+
+4. In the browser, load \`${RELEASE.package}/blocks.css\` and the brand stylesheet \`generate\` wrote, then draw a page:
+
+\`\`\`js
+const [ir] = await Promise.all([
+  import('vendor/inregister/web/core.js'),
+  import('src/inregister/web/blocks.js'),  // the blocks your pages use, written by generate
+]);
+ir.useDefinition(definition);          // the generated web/definition.json
+ir.definePage();
+const page = document.createElement('ir-page');
+page.setAttribute('page', 'press-kit-page');
+page.contract = ir.createContractLayer({ state: definition.contract.state, actions: definition.contract.actions });
+page.content = content;                // content from your content system, shaped as the page's card says
+host.append(page);
+\`\`\`
+
+Content handed in is checked against the shape on the page's card. What does not fit is said on the console, and the page is still drawn.
+
+Shared state reaches only the places on the page that read it. The page is not drawn again, so nothing flickers. Outside \`ir-page\`, \`drawPage\` gives the same: a handle with \`update(state)\`.
+
+Load \`core.js\` and the blocks in the browser only: blocks are custom elements. To draw on a server, use \`web/server.js\`:
+
+\`\`\`js
+const server = await import('vendor/inregister/web/server.js');
+const html = server.renderPageToHtml({ definition, page: 'press-kit-page', content });
+\`\`\`
+
+The HTML is the page as it first looks, with CSS for layout only the browser can measure. Once the runtime is in the browser, draw the page again and swap it in.
+
+## Writing a page or a composite
+
+A card's \`composition\` is a list of placed blocks. Each is written \`{ "block-name": { ... } }\`.
+
+| Write | It means |
+|---|---|
+| \`{ "heading": { "rank": 2, "text": "#bio.title" } }\` | A block with its settings and its words side by side. The block's card in \`library/blocks/\` says which names it has. |
+| \`"@content.bio.link"\` | A value taken from somewhere: \`content\`, \`state\`, \`data\`, \`props\`, \`text\`, or the name given by \`each\`. |
+| \`"#bio.title"\` | Words, by their key in \`words/<language>.json\`. Words shown to a person are never typed into a page. |
+| \`{ "#logos.download": { "name": "@logo.name" } }\` | Words with their blanks filled. |
+| \`{ "@photo.key": "equals", "to": "@state.pressKit.photo" }\` | A value passed through a helper from \`library/helpers.json\`. |
+| \`{ "stack": [ ... ] }\` | A block with one slot and no settings takes its children directly. |
+| \`"children": [ ... ]\` | The children of a block with one slot, beside its settings. A block with several slots names each one. |
+| \`"each": "@content.shows as show"\` | Draw the block once for each item. |
+| \`"when": "@show.link"\` | Draw the block only when the value is there. |
+| \`"on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }\` | An event asks for a named action. With nothing to hand over: \`"on press": "signup.start"\`. |
+| \`{ "outlet": "body" }\` | In a composite: where the parent's own slot content goes. |
+| \`"\\\\#336699"\` | Plain text that starts with \`@\`, \`#\` or \`\\\\\`. |
+
+A shape, such as a page's \`content.shape\`, is written the same short way:
+
+| Write | It means |
+|---|---|
+| \`"string"\`, \`"number"\`, \`"integer"\`, \`"boolean"\` | One value of that kind. |
+| \`"small | regular | large"\` | One of these values. |
+| \`["string"]\` | A list. |
+| \`{ "title": "string", "coverWidth?": "number" }\` | An object. \`?\` marks a field that may be left out. |
+
+The long form (\`{ "use": "heading", "props": { ... }, "text": { ... } }\`, \`{ "$bind": "..." }\`, \`{ "type": "string" }\`) is still read, and the two can be mixed. \`inregister format definition\` rewrites every file in the shorthand without changing what it means, and \`--long\` writes the long form. \`generate\` also writes \`registry/card.schema.json\`, a JSON Schema for a card in the shorthand.
+
+## The registry as a service, for AI tools
+
+\`inregister serve definition --out src/inregister\` runs the registry on your machine and speaks MCP, so an AI tool can ask it things and hand it changes. Add it to the project's \`.mcp.json\`:
+
+\`\`\`json
+{ "mcpServers": { "inregister": { "command": "node", "args": ["vendor/inregister/cli.mjs", "serve", "definition", "--out", "src/inregister"] } } }
+\`\`\`
+
+| Tool | What it does |
+|---|---|
+| \`find\` | Searches the shared list by what you need, such as "download link". |
+| \`get\` | Reads one entry by name. A block gives its card. A page or composite gives its outline, with an address for every placed block, and then the card. With \`at\`, only the block at that address. |
+| \`register\` | Takes a change: small \`edits\` at an address (replace, before, after, append, remove), whole \`cards\`, \`words\`, \`brands\`, \`state\`, \`actions\`, \`calls\`. The change is checked first. One that would add a problem is refused, nothing is written, and the answer says what to do. One that passes is written to the definition and to the generated files. |
+
+The files stay the source of truth. The check and a build work the same with no service running.
+
+### Pages as HTML5, and changes as they land
+
+With \`--port\`, the service also answers on this machine only:
+
+| Address | What comes back |
+|---|---|
+| \`/pages/<page name>\` | The page as a whole HTML5 document, with its stylesheet. \`?lang=es\` and \`?brand=<id>\` pick a language and a brand. \`?live=0\` leaves the script out: plain HTML and CSS. |
+| \`/stylesheet.css\` | The resolved stylesheet: the blocks' rules and every brand's settings. |
+| \`/state/<key>\` | One piece of state as JSON, with its version. The keys are \`stylesheet\` and \`page:<name>:<language>\`. |
+| \`PUT /content/<page name>\` | Content for a page whose content comes from a content system, as JSON, so the page can be drawn. |
+| \`/live\` | A web socket. Send \`{ "v": 1, "type": "subscribe", "keys": ["stylesheet", "page:press-kit-page:en"] }\`. Each key's value is sent at once, and again every time a change to the registry alters it. |
+
+A served page subscribes to itself and to the stylesheet, so a change made with \`register\` shows in an open browser tab without a reload.
+
+### Hosting it, and a site that follows it
+
+\`inregister serve definition --public\` is the same service for a host: every address, the port from \`PORT\`, and MCP over HTTP at \`/mcp\`. Anyone may read. Changing anything needs \`Authorization: Bearer <key>\`, where the key is \`INREGISTER_WRITE_KEY\`. Set \`INREGISTER_HOSTS\` to the host names it answers for.
+
+Set it up with its database from the start. What is registered has to be kept somewhere, and many hosts wipe their disk when a service restarts. \`DATABASE_URL\` is a PostgreSQL connection string (the open-source choice), and \`MONGODB_URI\` is a MongoDB connection string with the database name in it. Set one, never both. With one, every accepted change is saved and laid back over the files when the service starts, and \`/health\` answers \`"saved": true\`. Without it the service says so loudly when it starts, and loses every change at its next restart.
+
+A site follows its registry from the browser. The keys \`definition\` and \`brands\` are what a site that draws its own pages needs:
+
+\`\`\`js
+const stop = ir.followRegistry('https://your-registry.example', {
+  keys: ['definition', 'brands'],
+  onState: ({ key, value }) => {
+    if (key === 'brands') brandStyleElement.textContent = value;
+    else { const next = JSON.parse(value); ir.useDefinition(next); page.definition = next; }
+  },
+});
+\`\`\`
+
+## Rules
+
+- The library's blocks are locked. Their code was checked when this release was made.
+- Every brand must set each setting in \`library/brands/required.json\`. The check says which are missing.
+- Settings in \`library/brands/optional.json\` may be left out. Each has a default, which a brand gets when it says nothing.
+`;
+}

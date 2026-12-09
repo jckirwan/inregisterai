@@ -1,0 +1,15 @@
+{
+  "name": "busy",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Shows that something is loading.",
+  "aliases": ["spinner", "loader", "loading"],
+  "targets": { "web": "../../packages/web/src/blocks/busy.ts" },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says. Required, because nothing else names it."
+    }
+  }
+}

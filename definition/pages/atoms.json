@@ -1,0 +1,2173 @@
+{
+  "name": "atoms-page",
+  "level": "page",
+  "kind": "composition",
+  "route": "/atoms",
+  "purpose": "Shows every atom, group by group, each with a live example.",
+  "content": {
+    "key": "atoms",
+    "shape": {
+      "title": "string",
+      "lede": "string",
+      "ledes": {
+        "words": "string",
+        "press": "string",
+        "fill": "string",
+        "status": "string",
+        "pictures": "string",
+        "layout": "string"
+      },
+      "groups": {
+        "words": "string",
+        "press": "string",
+        "fill": "string",
+        "status": "string",
+        "pictures": "string",
+        "layout": "string"
+      },
+      "atoms": {
+        "heading": { "name": "string", "what": "string" },
+        "text": { "name": "string", "what": "string" },
+        "link": { "name": "string", "what": "string" },
+        "code-sample": { "name": "string", "what": "string" },
+        "inline-code": { "name": "string", "what": "string" },
+        "quote": { "name": "string", "what": "string" },
+        "list": { "name": "string", "what": "string" },
+        "term-list": { "name": "string", "what": "string" },
+        "divider": { "name": "string", "what": "string" },
+        "key": { "name": "string", "what": "string" },
+        "highlight": { "name": "string", "what": "string" },
+        "date-time": { "name": "string", "what": "string" },
+        "amount": { "name": "string", "what": "string" },
+        "hidden-text": { "name": "string", "what": "string" },
+        "button": { "name": "string", "what": "string" },
+        "icon-button": { "name": "string", "what": "string" },
+        "toggle-button": { "name": "string", "what": "string" },
+        "close-button": { "name": "string", "what": "string" },
+        "skip-link": { "name": "string", "what": "string" },
+        "text-field": { "name": "string", "what": "string" },
+        "number-field": { "name": "string", "what": "string" },
+        "text-area": { "name": "string", "what": "string" },
+        "select": { "name": "string", "what": "string" },
+        "option": { "name": "string", "what": "string" },
+        "checkbox": { "name": "string", "what": "string" },
+        "radio": { "name": "string", "what": "string" },
+        "switch": { "name": "string", "what": "string" },
+        "slider": { "name": "string", "what": "string" },
+        "date-field": { "name": "string", "what": "string" },
+        "time-field": { "name": "string", "what": "string" },
+        "file-field": { "name": "string", "what": "string" },
+        "colour-field": { "name": "string", "what": "string" },
+        "field-label": { "name": "string", "what": "string" },
+        "field-hint": { "name": "string", "what": "string" },
+        "field-error": { "name": "string", "what": "string" },
+        "field-group": { "name": "string", "what": "string" },
+        "form": { "name": "string", "what": "string" },
+        "suggestions": { "name": "string", "what": "string" },
+        "badge": { "name": "string", "what": "string" },
+        "tag": { "name": "string", "what": "string" },
+        "progress": { "name": "string", "what": "string" },
+        "meter": { "name": "string", "what": "string" },
+        "busy": { "name": "string", "what": "string" },
+        "placeholder": { "name": "string", "what": "string" },
+        "status-dot": { "name": "string", "what": "string" },
+        "announce": { "name": "string", "what": "string" },
+        "image": { "name": "string", "what": "string" },
+        "icon": { "name": "string", "what": "string" },
+        "avatar": { "name": "string", "what": "string" },
+        "figure": { "name": "string", "what": "string" },
+        "video": { "name": "string", "what": "string" },
+        "audio": { "name": "string", "what": "string" },
+        "stack": { "name": "string", "what": "string" },
+        "row": { "name": "string", "what": "string" },
+        "columns": { "name": "string", "what": "string" },
+        "card": { "name": "string", "what": "string" },
+        "brand-section": { "name": "string", "what": "string" },
+        "region": { "name": "string", "what": "string" },
+        "scroll-box": { "name": "string", "what": "string" },
+        "ratio-box": { "name": "string", "what": "string" },
+        "spacer": { "name": "string", "what": "string" },
+        "rich-text": { "name": "string", "what": "string" },
+        "outside-link": { "name": "string", "what": "string" },
+        "masonry": { "name": "string", "what": "string" },
+        "container": { "name": "string", "what": "string" },
+        "table": { "name": "string", "what": "string" },
+        "disclosure": { "name": "string", "what": "string" }
+      },
+      "samples": {
+        "heading": "string",
+        "sentence": "string",
+        "link": "string",
+        "code": "string",
+        "inlineCode": "string",
+        "quote": "string",
+        "quoteSource": "string",
+        "item1": "string",
+        "item2": "string",
+        "item3": "string",
+        "term1": "string",
+        "term2": "string",
+        "key": "string",
+        "highlight": "string",
+        "hiddenNote": "string",
+        "hidden": "string",
+        "button": "string",
+        "search": "string",
+        "toggle": "string",
+        "close": "string",
+        "skip": "string",
+        "skipNote": "string",
+        "name": "string",
+        "quantity": "string",
+        "notes": "string",
+        "size": "string",
+        "small": "string",
+        "medium": "string",
+        "large": "string",
+        "agree": "string",
+        "choiceA": "string",
+        "choiceB": "string",
+        "alerts": "string",
+        "volume": "string",
+        "date": "string",
+        "time": "string",
+        "file": "string",
+        "colour": "string",
+        "email": "string",
+        "hint": "string",
+        "error": "string",
+        "contact": "string",
+        "byEmail": "string",
+        "byPhone": "string",
+        "send": "string",
+        "sent": "string",
+        "city": "string",
+        "city1": "string",
+        "city2": "string",
+        "city3": "string",
+        "badge": "string",
+        "tag": "string",
+        "removeTag": "string",
+        "progress": "string",
+        "working": "string",
+        "storage": "string",
+        "loading": "string",
+        "online": "string",
+        "away": "string",
+        "offline": "string",
+        "announce": "string",
+        "announceNote": "string",
+        "imageAlt": "string",
+        "favourite": "string",
+        "warning": "string",
+        "person": "string",
+        "initials": "string",
+        "caption": "string",
+        "video": "string",
+        "captions": "string",
+        "audio": "string",
+        "one": "string",
+        "two": "string",
+        "three": "string",
+        "regionLabel": "string",
+        "scrollLabel": "string",
+        "richText": [
+          {
+            "parts": [
+              { "text?": "string", "bold?": "boolean", "emphasis?": "boolean", "link?": "string", "break?": "boolean" }
+            ]
+          }
+        ],
+        "outsideLink": "string",
+        "tableCaption": "string",
+        "tableHeads": ["string"],
+        "tableCells": ["string"],
+        "disclosureSummary": "string",
+        "disclosureBody": "string",
+        "selectAll": "string",
+        "selectOne": "string",
+        "selectTwo": "string"
+      },
+      "lines": ["string"],
+      "molecules": {
+        "title": "string",
+        "intro": "string",
+        "dialog": {
+          "code": "string",
+          "body": "string",
+          "open": "string",
+          "heading": "string",
+          "message": "string",
+          "done": "string"
+        },
+        "tooltip": { "code": "string", "body": "string", "note": "string", "trigger": "string" },
+        "accordion": {
+          "code": "string",
+          "body": "string",
+          "first": "string",
+          "firstBody": "string",
+          "second": "string",
+          "secondBody": "string",
+          "third": "string",
+          "thirdBody": "string"
+        },
+        "breadcrumb": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "home": "string",
+          "section": "string",
+          "page": "string"
+        },
+        "pagination": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "previous": "string",
+          "next": "string",
+          "one": "string",
+          "two": "string",
+          "three": "string"
+        },
+        "alert": {
+          "code": "string",
+          "body": "string",
+          "info": "string",
+          "warning": "string",
+          "infoHeadline": "string",
+          "warnHeadline": "string",
+          "message": "string",
+          "action": "string"
+        },
+        "emptyState": {
+          "code": "string",
+          "body": "string",
+          "heading": "string",
+          "message": "string",
+          "action": "string"
+        },
+        "popover": { "code": "string", "body": "string", "open": "string", "note": "string", "action": "string" },
+        "menu": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "edit": "string",
+          "duplicate": "string",
+          "remove": "string"
+        },
+        "drawer": {
+          "code": "string",
+          "body": "string",
+          "open": "string",
+          "heading": "string",
+          "message": "string",
+          "done": "string"
+        },
+        "tabs": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "first": "string",
+          "firstBody": "string",
+          "second": "string",
+          "secondBody": "string",
+          "third": "string",
+          "thirdBody": "string"
+        },
+        "combobox": { "code": "string", "body": "string", "label": "string", "four": "string", "five": "string" }
+      },
+      "organisms": {
+        "title": "string",
+        "intro": "string",
+        "navbar": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "toggle": "string",
+          "brand": "string",
+          "one": "string",
+          "two": "string",
+          "three": "string",
+          "action": "string"
+        },
+        "sidebar": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "toggle": "string",
+          "groupOne": "string",
+          "groupTwo": "string",
+          "one": "string",
+          "two": "string",
+          "three": "string",
+          "four": "string"
+        }
+      }
+    }
+  },
+  "composition": [
+    {
+      "page-shell": [
+        {
+          "band": {
+            "tone": "strong",
+            "anchor": "top",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 1, "display": true, "text": "@content.title" } },
+                          { "text": { "size": "lede", "text": "@content.lede" } },
+                          {
+                            "row": {
+                              "narrow": "wrap",
+                              "children": [
+                                {
+                                  "outside-link": {
+                                    "href": "\\#words",
+                                    "look": "link",
+                                    "label": "@content.groups.words"
+                                  }
+                                },
+                                {
+                                  "outside-link": {
+                                    "href": "\\#press",
+                                    "look": "link",
+                                    "label": "@content.groups.press"
+                                  }
+                                },
+                                {
+                                  "outside-link": { "href": "\\#fill", "look": "link", "label": "@content.groups.fill" }
+                                },
+                                {
+                                  "outside-link": {
+                                    "href": "\\#status",
+                                    "look": "link",
+                                    "label": "@content.groups.status"
+                                  }
+                                },
+                                {
+                                  "outside-link": {
+                                    "href": "\\#pictures",
+                                    "look": "link",
+                                    "label": "@content.groups.pictures"
+                                  }
+                                },
+                                {
+                                  "outside-link": {
+                                    "href": "\\#layout",
+                                    "look": "link",
+                                    "label": "@content.groups.layout"
+                                  }
+                                },
+                                {
+                                  "outside-link": {
+                                    "href": "\\#molecules",
+                                    "look": "link",
+                                    "label": "@content.molecules.title"
+                                  }
+                                },
+                                {
+                                  "outside-link": {
+                                    "href": "\\#organisms",
+                                    "look": "link",
+                                    "label": "@content.organisms.title"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "words",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.words" } },
+                          { "text": { "size": "lede", "text": "@content.ledes.words" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:2 xl:4",
+                              "children": [
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.heading.name",
+                                    "what": "@content.atoms.heading.what",
+                                    "children": [{ "heading": { "rank": 3, "text": "@content.samples.heading" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.text.name",
+                                    "what": "@content.atoms.text.what",
+                                    "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.link.name",
+                                    "what": "@content.atoms.link.what",
+                                    "children": [
+                                      { "link": { "to": "/how-it-works", "label": "@content.samples.link" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.rich-text.name",
+                                    "what": "@content.atoms.rich-text.what",
+                                    "children": [{ "rich-text": { "value": "@content.samples.richText" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.outside-link.name",
+                                    "what": "@content.atoms.outside-link.what",
+                                    "children": [
+                                      {
+                                        "outside-link": {
+                                          "href": "https://example.com",
+                                          "look": "link",
+                                          "label": "@content.samples.outsideLink"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.code-sample.name",
+                                    "what": "@content.atoms.code-sample.what",
+                                    "children": [{ "code-sample": { "code": "@content.samples.code" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.inline-code.name",
+                                    "what": "@content.atoms.inline-code.what",
+                                    "children": [{ "inline-code": { "code": "@content.samples.inlineCode" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.quote.name",
+                                    "what": "@content.atoms.quote.what",
+                                    "children": [
+                                      {
+                                        "quote": {
+                                          "text": "@content.samples.quote",
+                                          "source": "@content.samples.quoteSource"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.list.name",
+                                    "what": "@content.atoms.list.what",
+                                    "children": [
+                                      {
+                                        "list": {
+                                          "kind": "numbered",
+                                          "children": [
+                                            { "text": { "text": "@content.samples.item1" } },
+                                            { "text": { "text": "@content.samples.item2" } },
+                                            { "text": { "text": "@content.samples.item3" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.term-list.name",
+                                    "what": "@content.atoms.term-list.what",
+                                    "children": [
+                                      {
+                                        "term-list": {
+                                          "names": [
+                                            { "text": { "text": "@content.samples.term1" } },
+                                            { "text": { "text": "@content.samples.term2" } }
+                                          ],
+                                          "values": [
+                                            { "amount": { "value": 12.5, "kind": "money", "currency": "EUR" } },
+                                            { "date-time": { "value": "2026-12-07" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.table.name",
+                                    "what": "@content.atoms.table.what",
+                                    "children": [
+                                      {
+                                        "table": {
+                                          "numeric": "2 3",
+                                          "rowheader": true,
+                                          "caption": "@content.samples.tableCaption",
+                                          "headers": [
+                                            {
+                                              "text": { "text": "@head", "each": "@content.samples.tableHeads as head" }
+                                            }
+                                          ],
+                                          "cells": [
+                                            {
+                                              "text": { "text": "@cell", "each": "@content.samples.tableCells as cell" }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.disclosure.name",
+                                    "what": "@content.atoms.disclosure.what",
+                                    "children": [
+                                      {
+                                        "disclosure": {
+                                          "summary": "@content.samples.disclosureSummary",
+                                          "children": [{ "text": { "text": "@content.samples.disclosureBody" } }]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.divider.name",
+                                    "what": "@content.atoms.divider.what",
+                                    "children": [{ "divider": {} }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.key.name",
+                                    "what": "@content.atoms.key.what",
+                                    "children": [{ "key": { "label": "@content.samples.key" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.highlight.name",
+                                    "what": "@content.atoms.highlight.what",
+                                    "children": [{ "highlight": { "text": "@content.samples.highlight" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.date-time.name",
+                                    "what": "@content.atoms.date-time.what",
+                                    "children": [{ "date-time": { "value": "2026-12-07T09:30:00Z", "show": "both" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.amount.name",
+                                    "what": "@content.atoms.amount.what",
+                                    "children": [
+                                      {
+                                        "row": [
+                                          { "amount": { "value": 1234567.89 } },
+                                          { "amount": { "value": 1250, "kind": "money", "currency": "EUR" } },
+                                          { "amount": { "value": 0.25, "kind": "percent" } }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.hidden-text.name",
+                                    "what": "@content.atoms.hidden-text.what",
+                                    "children": [
+                                      { "text": { "tone": "muted", "text": "@content.samples.hiddenNote" } },
+                                      { "hidden-text": { "text": "@content.samples.hidden" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "press",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.press" } },
+                          { "text": { "size": "lede", "text": "@content.ledes.press" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:2 xl:4",
+                              "children": [
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.button.name",
+                                    "what": "@content.atoms.button.what",
+                                    "children": [{ "button": { "label": "@content.samples.button" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.icon-button.name",
+                                    "what": "@content.atoms.icon-button.what",
+                                    "children": [
+                                      { "icon-button": { "icon": "search", "label": "@content.samples.search" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.toggle-button.name",
+                                    "what": "@content.atoms.toggle-button.what",
+                                    "children": [
+                                      { "toggle-button": { "pressed": true, "label": "@content.samples.toggle" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.close-button.name",
+                                    "what": "@content.atoms.close-button.what",
+                                    "children": [{ "close-button": { "label": "@content.samples.close" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.skip-link.name",
+                                    "what": "@content.atoms.skip-link.what",
+                                    "children": [
+                                      { "text": { "tone": "muted", "text": "@content.samples.skipNote" } },
+                                      { "skip-link": { "to": "main", "label": "@content.samples.skip" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "fill",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.fill" } },
+                          { "text": { "size": "lede", "text": "@content.ledes.fill" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:2 xl:4",
+                              "children": [
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.text-field.name",
+                                    "what": "@content.atoms.text-field.what",
+                                    "children": [
+                                      { "text-field": { "name": "sample-name", "label": "@content.samples.name" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.number-field.name",
+                                    "what": "@content.atoms.number-field.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-number", "text": "@content.samples.quantity" } },
+                                      {
+                                        "number-field": {
+                                          "field": "atoms-number",
+                                          "name": "quantity",
+                                          "value": 2,
+                                          "min": 0,
+                                          "max": 10
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.text-area.name",
+                                    "what": "@content.atoms.text-area.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-notes", "text": "@content.samples.notes" } },
+                                      { "text-area": { "field": "atoms-notes", "name": "notes" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.select.name",
+                                    "what": "@content.atoms.select.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-size", "text": "@content.samples.size" } },
+                                      {
+                                        "select": {
+                                          "field": "atoms-size",
+                                          "name": "size",
+                                          "value": "m",
+                                          "children": [
+                                            { "option": { "value": "s", "label": "@content.samples.small" } },
+                                            { "option": { "value": "m", "label": "@content.samples.medium" } },
+                                            { "option": { "value": "l", "label": "@content.samples.large" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.option.name",
+                                    "what": "@content.atoms.option.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-option", "text": "@content.samples.size" } },
+                                      {
+                                        "select": {
+                                          "field": "atoms-option",
+                                          "name": "option-size",
+                                          "children": [
+                                            { "option": { "value": "s", "label": "@content.samples.small" } },
+                                            { "option": { "value": "m", "label": "@content.samples.medium" } },
+                                            { "option": { "value": "l", "label": "@content.samples.large" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.checkbox.name",
+                                    "what": "@content.atoms.checkbox.what",
+                                    "children": [
+                                      {
+                                        "checkbox": {
+                                          "name": "terms",
+                                          "checked": true,
+                                          "label": "@content.samples.agree"
+                                        }
+                                      },
+                                      {
+                                        "stack": {
+                                          "gap": "small",
+                                          "children": [
+                                            {
+                                              "checkbox": {
+                                                "name": "select-all",
+                                                "mixed": true,
+                                                "label": "@content.samples.selectAll"
+                                              }
+                                            },
+                                            {
+                                              "checkbox": {
+                                                "name": "select-one",
+                                                "checked": true,
+                                                "label": "@content.samples.selectOne"
+                                              }
+                                            },
+                                            {
+                                              "checkbox": {
+                                                "name": "select-two",
+                                                "label": "@content.samples.selectTwo"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.radio.name",
+                                    "what": "@content.atoms.radio.what",
+                                    "children": [
+                                      {
+                                        "radio": {
+                                          "name": "billing",
+                                          "value": "month",
+                                          "checked": true,
+                                          "label": "@content.samples.choiceA"
+                                        }
+                                      },
+                                      {
+                                        "radio": {
+                                          "name": "billing",
+                                          "value": "year",
+                                          "label": "@content.samples.choiceB"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.switch.name",
+                                    "what": "@content.atoms.switch.what",
+                                    "children": [
+                                      {
+                                        "switch": {
+                                          "name": "alerts",
+                                          "checked": true,
+                                          "label": "@content.samples.alerts"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.slider.name",
+                                    "what": "@content.atoms.slider.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-volume", "text": "@content.samples.volume" } },
+                                      {
+                                        "slider": {
+                                          "field": "atoms-volume",
+                                          "name": "volume",
+                                          "value": 40,
+                                          "min": 0,
+                                          "max": 100
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.date-field.name",
+                                    "what": "@content.atoms.date-field.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-date", "text": "@content.samples.date" } },
+                                      {
+                                        "date-field": {
+                                          "field": "atoms-date",
+                                          "name": "start-date",
+                                          "value": "2026-12-07"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.time-field.name",
+                                    "what": "@content.atoms.time-field.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-time", "text": "@content.samples.time" } },
+                                      {
+                                        "time-field": { "field": "atoms-time", "name": "start-time", "value": "09:30" }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.file-field.name",
+                                    "what": "@content.atoms.file-field.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-file", "text": "@content.samples.file" } },
+                                      { "file-field": { "field": "atoms-file", "name": "photo", "accept": "image/*" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.colour-field.name",
+                                    "what": "@content.atoms.colour-field.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-colour", "text": "@content.samples.colour" } },
+                                      {
+                                        "colour-field": {
+                                          "field": "atoms-colour",
+                                          "name": "accent",
+                                          "value": "\\#336699"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.field-label.name",
+                                    "what": "@content.atoms.field-label.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-label", "text": "@content.samples.quantity" } },
+                                      { "number-field": { "field": "atoms-label", "name": "labelled-quantity" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.field-hint.name",
+                                    "what": "@content.atoms.field-hint.what",
+                                    "children": [
+                                      {
+                                        "text-field": {
+                                          "name": "hint-email",
+                                          "kind": "email",
+                                          "field": "atoms-hint",
+                                          "label": "@content.samples.email"
+                                        }
+                                      },
+                                      { "field-hint": { "for": "atoms-hint", "text": "@content.samples.hint" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.field-error.name",
+                                    "what": "@content.atoms.field-error.what",
+                                    "children": [
+                                      {
+                                        "text-field": {
+                                          "name": "error-email",
+                                          "kind": "email",
+                                          "field": "atoms-error",
+                                          "label": "@content.samples.email"
+                                        }
+                                      },
+                                      { "field-error": { "for": "atoms-error", "text": "@content.samples.error" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.field-group.name",
+                                    "what": "@content.atoms.field-group.what",
+                                    "children": [
+                                      {
+                                        "field-group": {
+                                          "legend": "@content.samples.contact",
+                                          "children": [
+                                            {
+                                              "checkbox": {
+                                                "name": "by-email",
+                                                "checked": true,
+                                                "label": "@content.samples.byEmail"
+                                              }
+                                            },
+                                            { "checkbox": { "name": "by-phone", "label": "@content.samples.byPhone" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.form.name",
+                                    "what": "@content.atoms.form.what",
+                                    "children": [
+                                      {
+                                        "form": {
+                                          "on submit": "atoms.send",
+                                          "children": [
+                                            {
+                                              "stack": {
+                                                "gap": "small",
+                                                "children": [
+                                                  {
+                                                    "text-field": {
+                                                      "name": "form-name",
+                                                      "label": "@content.samples.name"
+                                                    }
+                                                  },
+                                                  { "button": { "submits": true, "label": "@content.samples.send" } }
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      { "text": { "text": "@content.samples.sent", "when": "@state.atoms.sent" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.suggestions.name",
+                                    "what": "@content.atoms.suggestions.what",
+                                    "children": [
+                                      {
+                                        "text-field": {
+                                          "name": "city",
+                                          "suggestions": "atoms-cities",
+                                          "label": "@content.samples.city"
+                                        }
+                                      },
+                                      {
+                                        "suggestions": {
+                                          "name": "atoms-cities",
+                                          "children": [
+                                            {
+                                              "option": {
+                                                "value": "@content.samples.city1",
+                                                "label": "@content.samples.city1"
+                                              }
+                                            },
+                                            {
+                                              "option": {
+                                                "value": "@content.samples.city2",
+                                                "label": "@content.samples.city2"
+                                              }
+                                            },
+                                            {
+                                              "option": {
+                                                "value": "@content.samples.city3",
+                                                "label": "@content.samples.city3"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "status",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.status" } },
+                          { "text": { "size": "lede", "text": "@content.ledes.status" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:2 xl:4",
+                              "children": [
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.badge.name",
+                                    "what": "@content.atoms.badge.what",
+                                    "children": [{ "badge": { "label": "@content.samples.badge" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.tag.name",
+                                    "what": "@content.atoms.tag.what",
+                                    "children": [
+                                      {
+                                        "tag": {
+                                          "label": "@content.samples.tag",
+                                          "removelabel": "@content.samples.removeTag"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.progress.name",
+                                    "what": "@content.atoms.progress.what",
+                                    "children": [
+                                      {
+                                        "stack": {
+                                          "gap": "small",
+                                          "children": [
+                                            {
+                                              "progress": {
+                                                "value": 40,
+                                                "max": 100,
+                                                "label": "@content.samples.progress"
+                                              }
+                                            },
+                                            { "progress": { "label": "@content.samples.working" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.meter.name",
+                                    "what": "@content.atoms.meter.what",
+                                    "children": [
+                                      {
+                                        "meter": {
+                                          "value": 70,
+                                          "min": 0,
+                                          "max": 100,
+                                          "low": 30,
+                                          "high": 80,
+                                          "optimum": 20,
+                                          "label": "@content.samples.storage"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.busy.name",
+                                    "what": "@content.atoms.busy.what",
+                                    "children": [{ "busy": { "label": "@content.samples.loading" } }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.placeholder.name",
+                                    "what": "@content.atoms.placeholder.what",
+                                    "children": [
+                                      { "placeholder": { "shape": "circle" } },
+                                      { "placeholder": { "shape": "line" } },
+                                      { "placeholder": { "shape": "block" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.status-dot.name",
+                                    "what": "@content.atoms.status-dot.what",
+                                    "children": [
+                                      {
+                                        "stack": {
+                                          "gap": "small",
+                                          "children": [
+                                            {
+                                              "row": {
+                                                "narrow": "wrap",
+                                                "children": [
+                                                  {
+                                                    "status-dot": {
+                                                      "state": "online",
+                                                      "label": "@content.samples.online"
+                                                    }
+                                                  },
+                                                  { "text": { "text": "@content.samples.online" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "row": {
+                                                "narrow": "wrap",
+                                                "children": [
+                                                  {
+                                                    "status-dot": { "state": "away", "label": "@content.samples.away" }
+                                                  },
+                                                  { "text": { "text": "@content.samples.away" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "row": {
+                                                "narrow": "wrap",
+                                                "children": [
+                                                  {
+                                                    "status-dot": {
+                                                      "state": "offline",
+                                                      "label": "@content.samples.offline"
+                                                    }
+                                                  },
+                                                  { "text": { "text": "@content.samples.offline" } }
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.announce.name",
+                                    "what": "@content.atoms.announce.what",
+                                    "children": [
+                                      { "text": { "tone": "muted", "text": "@content.samples.announceNote" } },
+                                      { "announce": { "text": "@content.samples.announce" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "pictures",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.pictures" } },
+                          { "text": { "size": "lede", "text": "@content.ledes.pictures" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:2 xl:4",
+                              "children": [
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.image.name",
+                                    "what": "@content.atoms.image.what",
+                                    "children": [
+                                      {
+                                        "image": {
+                                          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect width='320' height='180' fill='%23c5cee6'/%3E%3Ccircle cx='230' cy='60' r='28' fill='%23ffffff'/%3E%3Cpath d='M0 180l110-110 70 70 50-40 90 80z' fill='%2355607f'/%3E%3C/svg%3E",
+                                          "width": 320,
+                                          "height": 180,
+                                          "description": "@content.samples.imageAlt"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.icon.name",
+                                    "what": "@content.atoms.icon.what",
+                                    "children": [
+                                      {
+                                        "row": [
+                                          { "icon": { "name": "star" } },
+                                          { "icon": { "name": "heart", "label": "@content.samples.favourite" } },
+                                          { "icon": { "name": "warning", "label": "@content.samples.warning" } }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.avatar.name",
+                                    "what": "@content.atoms.avatar.what",
+                                    "children": [
+                                      {
+                                        "row": [
+                                          {
+                                            "avatar": {
+                                              "name": "@content.samples.person",
+                                              "initials": "@content.samples.initials"
+                                            }
+                                          },
+                                          { "avatar": { "name": "@content.samples.person" } }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.figure.name",
+                                    "what": "@content.atoms.figure.what",
+                                    "children": [
+                                      {
+                                        "figure": {
+                                          "caption": "@content.samples.caption",
+                                          "children": [
+                                            {
+                                              "image": {
+                                                "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect width='320' height='180' fill='%23c5cee6'/%3E%3Ccircle cx='230' cy='60' r='28' fill='%23ffffff'/%3E%3Cpath d='M0 180l110-110 70 70 50-40 90 80z' fill='%2355607f'/%3E%3C/svg%3E",
+                                                "width": 320,
+                                                "height": 180,
+                                                "description": "@content.samples.imageAlt"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.video.name",
+                                    "what": "@content.atoms.video.what",
+                                    "children": [
+                                      {
+                                        "video": {
+                                          "src": "data:audio/wav;base64,UklGRqQMAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YYAMAACAh42RlJSRjYeBenRvbWxucnh/hoyQk5SSjoiCe3VwbWxucnd+hIuQk5SSj4qDfHZxbWxtcXZ8g4mPkpSTkIuEfndybmxtcHV7goiOkpOTkIuFf3hzb21tcHR6gYeNkZOTkYyHgHl0b21tb3N5f4aMkJOTkY2IgXt1cG1tb3J4foWLkJKTko6Jgnx2cW5tbnJ3fYSKj5KTko+KhH13cm5tbnF2fIKJjpGTko+LhX54c29tbnB1e4GHjZGTkpCMhn95dHBtbnB0eoCGjJCSkpCMh4F6dXBubW9zeX+Fi4+Sk5GNiIJ7dnFubW9yeH6Eio+SkpGOiYN9d3Jvbm9yd32DiY6RkpGPioR+eHNvbm5xdnuCiI2RkpKPi4V/eXRwbm5xdXqBh4yQkpKQjIaAenRwbm5wdHl/houPkpKQjIeBe3Vxb25wc3h+hIqPkZKQjYiCfHZyb25vc3d9g4mOkZKRjomDfXdzb25vcnZ8goiNkJKRjoqEfnh0cG5vcXZ7gYeMkJGRj4uFf3p0cW9vcXV6gIaLj5GRj4yGgXt1cW9vcHR5f4WKjpGRkIyHgnx2cm9vcHN4foSJjpCRkI2Ig313c3BvcHN3fYOIjZCRkI6JhH54dHBvcHJ2fIKHjI+RkI6KhX95dHFvb3J2e4GGi4+RkY+LhoB6dXFvb3F1en+Fio6QkY+Lh4F7dnJwb3F0eX6EiY6QkY+MiIJ8d3Nwb3F0eH2DiI2QkZCNiIN9eHRxcHBzd3yCh4yPkJCNiYR+eXRxcHBydnuBhouPkJCOioV/enVycHBydnqAhoqOkJCOi4aBe3ZycHBydXp/hYmNkJCPi4eCfHdzcXBxdHl+g4mNj5CPjIiCfXh0cXBxdHh9goiMj5CPjYiDfnl0cXBxc3d8gYeLjpCPjYmEf3p1cnBxc3Z7gIaKjo+PjYqFgHt2c3FxcnZ6gIWKjY+PjouGgXx3c3FxcnV5f4SJjI+PjouHgn14dHFxcnR5foOIjI6PjoyIg355dXJxcXR4fYKHi46Pj4yJhH96dXJxcXN3fIGGio2Pj42JhYB6dnNxcXN2e4CFio2Pj42KhoB7d3NxcXN2en+EiYyOj42KhoF8eHRycXJ1eX6DiIyOj46Lh4J9eXVycXJ1eX2Ch4uOj46MiIN+eXVzcXJ0eHyBhoqNjo6MiYR/enZzcnJ0d3yAhYqNjo6MiYWAe3d0cnJzd3uAhImMjo6NioaBfHh0cnJzdnp/hIiLjo6NioaCfXh1c3JzdXl+g4eLjY6Ni4eDfnl1c3JzdXl9goaKjY6Ni4iDf3p2c3JzdXh8gYaJjI6NjIiEgHt3dHJydHd7gIWJjI2OjImFgHx4dHNydHd7f4SIi42OjIqGgX14dXNydHZ6foOHi42NjYqGgn15dnNzc3Z5fYKGioyNjYuHg356dnRzc3V5fYGGiYyNjYuIhH97d3Rzc3V4fICFiYyNjYuIhIB8eHVzc3V3e4CEiIuNjYyJhYF8eHVzc3R3en+Dh4qMjYyJhoJ9eXZ0c3R2en6Ch4qMjYyKh4J+enZ0c3R2eX2ChomMjYyKh4N/e3d1c3R2eXyBhYmLjIyLiISAe3h1dHR1eHyAhIiLjIyLiIWAfHh2dHR1eHt/g4eKjIyLiYWBfXl2dHR1d3p+g4eKjIyLiYaCfnp3dXR1d3p+goaJi4yMioaDfnt3dXR0dnl9gYWJi4yMioeDf3t4dXR0dnl8gISIioyMioiEgHx4dnR0dnh8gISHioyMioiFgX15dnV0dXh7f4OHiYuMi4mFgX16d3V0dXd6foKGiYuMi4mGgn56d3V0dXd6fYGFiIuLi4mGg397eHZ1dXd5fYGFiIqLi4qHg4B8eXZ1dXZ5fICEh4qLi4qHhIB9eXd1dXZ4fH+Dh4mLi4qIhYF9end1dXZ4e3+ChomKi4qIhYJ+enh2dXZ4en6ChYiKi4qJhoJ/e3h2dXZ3en2BhYiKi4qJhoN/fHl2dXZ3eX2AhIeJi4qJh4SAfHl3dnZ3eXyAg4aJioqJh4SBfXp3dnZ3eXx/g4aIioqKiIWBfnp4dnZ2eHt+goWIioqKiIWCfnt4dnZ2eHt+gYWHiYqKiIaDf3x5d3Z2eHp9gYSHiYqKiYaDgHx5d3Z2d3p9gIOGiYqKiYeEgH16eHZ2d3l8f4OGiIqKiYeEgX56eHd2d3l8f4KFiImKiYeFgn57eXd2d3l7foKFh4mKiYiFgn98eXd2d3h7foGEh4mJiYiGg398enh3d3h6fYCDhoiJiYiGg4B9enh3d3h6fYCDhoiJiYiGhIF9e3h3d3h5fH+ChYeJiYiHhIF+e3l3d3h5fH+ChYeJiYmHhYJ/fHl4d3d5e36BhIeIiYmHhYJ/fHp4d3d5e36BhIaIiYmHhYOAfXp4d3d4en2Ag4aIiYmIhoOAfXt5eHd4en1/goWHiImIhoSBfnt5eHd4enx/goWHiIiIhoSBfnx5eHh4enx+gYSGiIiIh4SCf3x6eHh4eXt+gYSGh4iIh4WCf316eXh4eXt9gIOFh4iIh4WDgH17eXh4eXt9gIKFh4iIh4WDgX57eXh4eXp9f4KEhoiIh4aEgX58enl4eXp8f4GEhoeIh4aEgX98enl4eXp8foGEhoeIh4aEgn99e3l4eXp8foCDhYeIh4aFgoB9e3l5eXp7fYCDhYaHh4eFg4B+e3p5eXl7fYCChIaHh4eFg4F+fHp5eXl7fX+ChIaHh4eFg4F/fHp5eXl6fH+Bg4WHh4eGhIJ/fXt6eXl6fH6Bg4WGh4eGhIKAfXt6eXl6fH6Ag4WGh4eGhIKAfnx6eXl6e32AgoSGh4eGhYOAfnx6eXl6e31/goSFhoeGhYOBf3x7enl6e31/gYOFhoeGhYOBf317enl6e31/gYOFhoaGhYSCf317enp6e3x+gIOEhoaGhYSCgH58enp6e3x+gIKEhYaGhYSCgH58e3p6e3x+gIKEhYaGhoSDgX59e3p6enx9f4GDhYaGhoSDgX99e3p6ent9f4GDhIWGhoWDgX99fHt6ent9f4GChIWGhoWDgoB+fHt6ent9foCChIWGhoWEgoB+fHt6ent8foCCg4WFhYWEgoB+fXt7e3t8fn+Bg4SFhYWEgoF/fXx7e3t8fX+Bg4SFhYWEg4F/fXx7e3t8fX+BgoSFhYWEg4GAfnx7e3t8fX+AgoOFhYWEg4KAfn18e3t8fX6AgoOEhYWEg4KAfn18e3t8fX6AgYOEhYWEg4KAf318e3t8fX5/gYOEhYWEhIKBf358fHt8fH5/gYKDhIWEhIKBf359fHt8fH1/gIKDhISEhIOBgH59fHx8fH1/gIKDhISEhIOBgH99fHx8fH1+gIGDhISEhIOCgH9+fHx8fH1+gIGCg4SEhIOCgX9+fXx8fH1+f4GCg4SEhIOCgX9+fXx8fH1+f4CCg4SEhIOCgYB+fXx8fH1+f4CCg4OEhIOCgYB/fX18fH1+f4CBgoOEhIOCgYB/fn18fH1+f4CBgoODhIODgoB/fn19fH19foCBgoODg4ODgoF/fn19fX19fn+BgoODg4ODgoGAfn59fX19fn+AgYKDg4ODgoGAf359fX19fn+AgYKDg4ODgoGAf359fX19fn+AgYKDg4ODgoGAf35+fX19fn+AgYKCg4ODgoGAf35+fX19fn+AgYGCg4ODgoGBgH9+fX19fn9/gIGCgoODgoKBgH9+fn19fn5/gIGCgoODgoKBgH9+fn1+fn5/gIGCgoKCgoKBgH9/fn5+fn5/gIGBgoKCgoKBgH9/fn5+fn5/gICBgoKCgoKBgIB/fn5+fn5/gICBgoKCgoKBgIB/fn5+fn5/f4CBgYKCgoKBgYB/f35+fn5/f4CBgYKCgoKBgYB/f35+fn5/f4CBgYKCgoKBgYCAf39+fn5/f4CAgYGCgoKBgYCAf39+fn9/f4CAgYGBgoGBgYCAf39/fn9/f4CAgYGBgYGBgYCAf39/f39/f4CAgYGBgYGBgYCAgH9/f39/f4CAgIGBgYGBgYCAgH9/f39/f4CAgIGBgYGBgYCAgH9/f39/f4CAgIGBgYGBgYCAgIB/f39/f4CAgICBgYGBgYCAgIB/f39/f4CAgICBgYGBgYCAgICAf39/f4CAgICAgYGBgYCAgICAf39/f4CAgICAgIGBgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==",
+                                          "poster": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect width='320' height='180' fill='%23c5cee6'/%3E%3Ccircle cx='230' cy='60' r='28' fill='%23ffffff'/%3E%3Cpath d='M0 180l110-110 70 70 50-40 90 80z' fill='%2355607f'/%3E%3C/svg%3E",
+                                          "captions": "data:text/vtt,WEBVTT",
+                                          "label": "@content.samples.video",
+                                          "captionslabel": "@content.samples.captions"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.audio.name",
+                                    "what": "@content.atoms.audio.what",
+                                    "children": [
+                                      {
+                                        "audio": {
+                                          "src": "data:audio/wav;base64,UklGRqQMAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YYAMAACAh42RlJSRjYeBenRvbWxucnh/hoyQk5SSjoiCe3VwbWxucnd+hIuQk5SSj4qDfHZxbWxtcXZ8g4mPkpSTkIuEfndybmxtcHV7goiOkpOTkIuFf3hzb21tcHR6gYeNkZOTkYyHgHl0b21tb3N5f4aMkJOTkY2IgXt1cG1tb3J4foWLkJKTko6Jgnx2cW5tbnJ3fYSKj5KTko+KhH13cm5tbnF2fIKJjpGTko+LhX54c29tbnB1e4GHjZGTkpCMhn95dHBtbnB0eoCGjJCSkpCMh4F6dXBubW9zeX+Fi4+Sk5GNiIJ7dnFubW9yeH6Eio+SkpGOiYN9d3Jvbm9yd32DiY6RkpGPioR+eHNvbm5xdnuCiI2RkpKPi4V/eXRwbm5xdXqBh4yQkpKQjIaAenRwbm5wdHl/houPkpKQjIeBe3Vxb25wc3h+hIqPkZKQjYiCfHZyb25vc3d9g4mOkZKRjomDfXdzb25vcnZ8goiNkJKRjoqEfnh0cG5vcXZ7gYeMkJGRj4uFf3p0cW9vcXV6gIaLj5GRj4yGgXt1cW9vcHR5f4WKjpGRkIyHgnx2cm9vcHN4foSJjpCRkI2Ig313c3BvcHN3fYOIjZCRkI6JhH54dHBvcHJ2fIKHjI+RkI6KhX95dHFvb3J2e4GGi4+RkY+LhoB6dXFvb3F1en+Fio6QkY+Lh4F7dnJwb3F0eX6EiY6QkY+MiIJ8d3Nwb3F0eH2DiI2QkZCNiIN9eHRxcHBzd3yCh4yPkJCNiYR+eXRxcHBydnuBhouPkJCOioV/enVycHBydnqAhoqOkJCOi4aBe3ZycHBydXp/hYmNkJCPi4eCfHdzcXBxdHl+g4mNj5CPjIiCfXh0cXBxdHh9goiMj5CPjYiDfnl0cXBxc3d8gYeLjpCPjYmEf3p1cnBxc3Z7gIaKjo+PjYqFgHt2c3FxcnZ6gIWKjY+PjouGgXx3c3FxcnV5f4SJjI+PjouHgn14dHFxcnR5foOIjI6PjoyIg355dXJxcXR4fYKHi46Pj4yJhH96dXJxcXN3fIGGio2Pj42JhYB6dnNxcXN2e4CFio2Pj42KhoB7d3NxcXN2en+EiYyOj42KhoF8eHRycXJ1eX6DiIyOj46Lh4J9eXVycXJ1eX2Ch4uOj46MiIN+eXVzcXJ0eHyBhoqNjo6MiYR/enZzcnJ0d3yAhYqNjo6MiYWAe3d0cnJzd3uAhImMjo6NioaBfHh0cnJzdnp/hIiLjo6NioaCfXh1c3JzdXl+g4eLjY6Ni4eDfnl1c3JzdXl9goaKjY6Ni4iDf3p2c3JzdXh8gYaJjI6NjIiEgHt3dHJydHd7gIWJjI2OjImFgHx4dHNydHd7f4SIi42OjIqGgX14dXNydHZ6foOHi42NjYqGgn15dnNzc3Z5fYKGioyNjYuHg356dnRzc3V5fYGGiYyNjYuIhH97d3Rzc3V4fICFiYyNjYuIhIB8eHVzc3V3e4CEiIuNjYyJhYF8eHVzc3R3en+Dh4qMjYyJhoJ9eXZ0c3R2en6Ch4qMjYyKh4J+enZ0c3R2eX2ChomMjYyKh4N/e3d1c3R2eXyBhYmLjIyLiISAe3h1dHR1eHyAhIiLjIyLiIWAfHh2dHR1eHt/g4eKjIyLiYWBfXl2dHR1d3p+g4eKjIyLiYaCfnp3dXR1d3p+goaJi4yMioaDfnt3dXR0dnl9gYWJi4yMioeDf3t4dXR0dnl8gISIioyMioiEgHx4dnR0dnh8gISHioyMioiFgX15dnV0dXh7f4OHiYuMi4mFgX16d3V0dXd6foKGiYuMi4mGgn56d3V0dXd6fYGFiIuLi4mGg397eHZ1dXd5fYGFiIqLi4qHg4B8eXZ1dXZ5fICEh4qLi4qHhIB9eXd1dXZ4fH+Dh4mLi4qIhYF9end1dXZ4e3+ChomKi4qIhYJ+enh2dXZ4en6ChYiKi4qJhoJ/e3h2dXZ3en2BhYiKi4qJhoN/fHl2dXZ3eX2AhIeJi4qJh4SAfHl3dnZ3eXyAg4aJioqJh4SBfXp3dnZ3eXx/g4aIioqKiIWBfnp4dnZ2eHt+goWIioqKiIWCfnt4dnZ2eHt+gYWHiYqKiIaDf3x5d3Z2eHp9gYSHiYqKiYaDgHx5d3Z2d3p9gIOGiYqKiYeEgH16eHZ2d3l8f4OGiIqKiYeEgX56eHd2d3l8f4KFiImKiYeFgn57eXd2d3l7foKFh4mKiYiFgn98eXd2d3h7foGEh4mJiYiGg398enh3d3h6fYCDhoiJiYiGg4B9enh3d3h6fYCDhoiJiYiGhIF9e3h3d3h5fH+ChYeJiYiHhIF+e3l3d3h5fH+ChYeJiYmHhYJ/fHl4d3d5e36BhIeIiYmHhYJ/fHp4d3d5e36BhIaIiYmHhYOAfXp4d3d4en2Ag4aIiYmIhoOAfXt5eHd4en1/goWHiImIhoSBfnt5eHd4enx/goWHiIiIhoSBfnx5eHh4enx+gYSGiIiIh4SCf3x6eHh4eXt+gYSGh4iIh4WCf316eXh4eXt9gIOFh4iIh4WDgH17eXh4eXt9gIKFh4iIh4WDgX57eXh4eXp9f4KEhoiIh4aEgX58enl4eXp8f4GEhoeIh4aEgX98enl4eXp8foGEhoeIh4aEgn99e3l4eXp8foCDhYeIh4aFgoB9e3l5eXp7fYCDhYaHh4eFg4B+e3p5eXl7fYCChIaHh4eFg4F+fHp5eXl7fX+ChIaHh4eFg4F/fHp5eXl6fH+Bg4WHh4eGhIJ/fXt6eXl6fH6Bg4WGh4eGhIKAfXt6eXl6fH6Ag4WGh4eGhIKAfnx6eXl6e32AgoSGh4eGhYOAfnx6eXl6e31/goSFhoeGhYOBf3x7enl6e31/gYOFhoeGhYOBf317enl6e31/gYOFhoaGhYSCf317enp6e3x+gIOEhoaGhYSCgH58enp6e3x+gIKEhYaGhYSCgH58e3p6e3x+gIKEhYaGhoSDgX59e3p6enx9f4GDhYaGhoSDgX99e3p6ent9f4GDhIWGhoWDgX99fHt6ent9f4GChIWGhoWDgoB+fHt6ent9foCChIWGhoWEgoB+fHt6ent8foCCg4WFhYWEgoB+fXt7e3t8fn+Bg4SFhYWEgoF/fXx7e3t8fX+Bg4SFhYWEg4F/fXx7e3t8fX+BgoSFhYWEg4GAfnx7e3t8fX+AgoOFhYWEg4KAfn18e3t8fX6AgoOEhYWEg4KAfn18e3t8fX6AgYOEhYWEg4KAf318e3t8fX5/gYOEhYWEhIKBf358fHt8fH5/gYKDhIWEhIKBf359fHt8fH1/gIKDhISEhIOBgH59fHx8fH1/gIKDhISEhIOBgH99fHx8fH1+gIGDhISEhIOCgH9+fHx8fH1+gIGCg4SEhIOCgX9+fXx8fH1+f4GCg4SEhIOCgX9+fXx8fH1+f4CCg4SEhIOCgYB+fXx8fH1+f4CCg4OEhIOCgYB/fX18fH1+f4CBgoOEhIOCgYB/fn18fH1+f4CBgoODhIODgoB/fn19fH19foCBgoODg4ODgoF/fn19fX19fn+BgoODg4ODgoGAfn59fX19fn+AgYKDg4ODgoGAf359fX19fn+AgYKDg4ODgoGAf359fX19fn+AgYKDg4ODgoGAf35+fX19fn+AgYKCg4ODgoGAf35+fX19fn+AgYGCg4ODgoGBgH9+fX19fn9/gIGCgoODgoKBgH9+fn19fn5/gIGCgoODgoKBgH9+fn1+fn5/gIGCgoKCgoKBgH9/fn5+fn5/gIGBgoKCgoKBgH9/fn5+fn5/gICBgoKCgoKBgIB/fn5+fn5/gICBgoKCgoKBgIB/fn5+fn5/f4CBgYKCgoKBgYB/f35+fn5/f4CBgYKCgoKBgYB/f35+fn5/f4CBgYKCgoKBgYCAf39+fn5/f4CAgYGCgoKBgYCAf39+fn9/f4CAgYGBgoGBgYCAf39/fn9/f4CAgYGBgYGBgYCAf39/f39/f4CAgYGBgYGBgYCAgH9/f39/f4CAgIGBgYGBgYCAgH9/f39/f4CAgIGBgYGBgYCAgH9/f39/f4CAgIGBgYGBgYCAgIB/f39/f4CAgICBgYGBgYCAgIB/f39/f4CAgICBgYGBgYCAgICAf39/f4CAgICAgYGBgYCAgICAf39/f4CAgICAgIGBgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==",
+                                          "label": "@content.samples.audio"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "layout",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.layout" } },
+                          { "text": { "size": "lede", "text": "@content.ledes.layout" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:2 xl:4",
+                              "children": [
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.stack.name",
+                                    "what": "@content.atoms.stack.what",
+                                    "children": [
+                                      {
+                                        "stack": {
+                                          "gap": "small",
+                                          "children": [
+                                            { "badge": { "label": "@content.samples.one" } },
+                                            { "badge": { "label": "@content.samples.two" } },
+                                            { "badge": { "label": "@content.samples.three" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.row.name",
+                                    "what": "@content.atoms.row.what",
+                                    "children": [
+                                      {
+                                        "row": [
+                                          { "badge": { "label": "@content.samples.one" } },
+                                          { "badge": { "label": "@content.samples.two" } },
+                                          { "badge": { "label": "@content.samples.three" } }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.columns.name",
+                                    "what": "@content.atoms.columns.what",
+                                    "children": [
+                                      {
+                                        "columns": [
+                                          { "badge": { "label": "@content.samples.one" } },
+                                          { "badge": { "label": "@content.samples.two" } },
+                                          { "badge": { "label": "@content.samples.three" } }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.masonry.name",
+                                    "what": "@content.atoms.masonry.what",
+                                    "children": [
+                                      {
+                                        "masonry": {
+                                          "columns": "1 sm:2",
+                                          "gap": "small",
+                                          "children": [
+                                            {
+                                              "card": {
+                                                "emphasis": "plain",
+                                                "children": [{ "text": { "text": "@content.samples.quote" } }]
+                                              }
+                                            },
+                                            {
+                                              "card": {
+                                                "emphasis": "plain",
+                                                "children": [{ "text": { "text": "@content.samples.item1" } }]
+                                              }
+                                            },
+                                            {
+                                              "card": {
+                                                "emphasis": "plain",
+                                                "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                              }
+                                            },
+                                            {
+                                              "card": {
+                                                "emphasis": "plain",
+                                                "children": [{ "text": { "text": "@content.samples.item2" } }]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.container.name",
+                                    "what": "@content.atoms.container.what",
+                                    "children": [
+                                      {
+                                        "container": {
+                                          "max": "sm",
+                                          "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.card.name",
+                                    "what": "@content.atoms.card.what",
+                                    "children": [{ "card": [{ "text": { "text": "@content.samples.sentence" } }] }]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.brand-section.name",
+                                    "what": "@content.atoms.brand-section.what",
+                                    "children": [
+                                      {
+                                        "brand-section": {
+                                          "brand": "b",
+                                          "children": [
+                                            { "card": [{ "button": { "label": "@content.samples.button" } }] }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.region.name",
+                                    "what": "@content.atoms.region.what",
+                                    "children": [
+                                      {
+                                        "region": {
+                                          "kind": "side",
+                                          "label": "@content.samples.regionLabel",
+                                          "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.scroll-box.name",
+                                    "what": "@content.atoms.scroll-box.what",
+                                    "children": [
+                                      {
+                                        "scroll-box": {
+                                          "label": "@content.samples.scrollLabel",
+                                          "children": [
+                                            {
+                                              "stack": {
+                                                "gap": "small",
+                                                "children": [
+                                                  { "text": { "text": "@line", "each": "@content.lines as line" } }
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.ratio-box.name",
+                                    "what": "@content.atoms.ratio-box.what",
+                                    "children": [
+                                      {
+                                        "ratio-box": {
+                                          "ratio": "wide",
+                                          "children": [{ "placeholder": { "shape": "block" } }]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.spacer.name",
+                                    "what": "@content.atoms.spacer.what",
+                                    "children": [
+                                      {
+                                        "row": [
+                                          { "badge": { "label": "@content.samples.one" } },
+                                          { "spacer": { "size": "fill" } },
+                                          { "badge": { "label": "@content.samples.two" } }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "molecules",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.molecules.title" } },
+                          { "text": { "size": "lede", "text": "@content.molecules.intro" } },
+                          {
+                            "columns": {
+                              "columns": "1 lg:2",
+                              "children": [
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.dialog.code",
+                                    "what": "@content.molecules.dialog.body",
+                                    "children": [
+                                      {
+                                        "row": [
+                                          {
+                                            "button": {
+                                              "label": "@content.molecules.dialog.open",
+                                              "on press": "atoms.openDialog"
+                                            }
+                                          },
+                                          {
+                                            "dialog": {
+                                              "open": "@state.atoms.dialogOpen",
+                                              "title": "@content.molecules.dialog.heading",
+                                              "closelabel": "#dialog.close",
+                                              "on close": "atoms.closeDialog",
+                                              "children": [
+                                                { "text": { "text": "@content.molecules.dialog.message" } },
+                                                {
+                                                  "button": {
+                                                    "label": "@content.molecules.dialog.done",
+                                                    "on press": "atoms.closeDialog"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.tooltip.code",
+                                    "what": "@content.molecules.tooltip.body",
+                                    "children": [
+                                      {
+                                        "row": [
+                                          {
+                                            "tooltip": {
+                                              "text": "@content.molecules.tooltip.note",
+                                              "children": [
+                                                {
+                                                  "icon-button": {
+                                                    "icon": "info",
+                                                    "label": "@content.molecules.tooltip.trigger"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.accordion.code",
+                                    "what": "@content.molecules.accordion.body",
+                                    "children": [
+                                      {
+                                        "accordion": [
+                                          {
+                                            "disclosure": {
+                                              "summary": "@content.molecules.accordion.first",
+                                              "children": [
+                                                { "text": { "text": "@content.molecules.accordion.firstBody" } }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "disclosure": {
+                                              "summary": "@content.molecules.accordion.second",
+                                              "children": [
+                                                { "text": { "text": "@content.molecules.accordion.secondBody" } }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "disclosure": {
+                                              "summary": "@content.molecules.accordion.third",
+                                              "children": [
+                                                { "text": { "text": "@content.molecules.accordion.thirdBody" } }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.breadcrumb.code",
+                                    "what": "@content.molecules.breadcrumb.body",
+                                    "children": [
+                                      {
+                                        "breadcrumb": {
+                                          "label": "@content.molecules.breadcrumb.label",
+                                          "children": [
+                                            { "link": { "to": "/", "label": "@content.molecules.breadcrumb.home" } },
+                                            {
+                                              "link": {
+                                                "to": "/atoms",
+                                                "label": "@content.molecules.breadcrumb.section"
+                                              }
+                                            },
+                                            {
+                                              "link": { "to": "/atoms", "label": "@content.molecules.breadcrumb.page" }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.pagination.code",
+                                    "what": "@content.molecules.pagination.body",
+                                    "children": [
+                                      {
+                                        "pagination": {
+                                          "current": 3,
+                                          "label": "@content.molecules.pagination.label",
+                                          "children": [
+                                            {
+                                              "link": {
+                                                "to": "/how-it-works",
+                                                "label": "@content.molecules.pagination.previous"
+                                              }
+                                            },
+                                            {
+                                              "link": {
+                                                "to": "/how-it-works",
+                                                "label": "@content.molecules.pagination.one"
+                                              }
+                                            },
+                                            { "link": { "to": "/atoms", "label": "@content.molecules.pagination.two" } },
+                                            {
+                                              "link": {
+                                                "to": "/demo/pricing",
+                                                "label": "@content.molecules.pagination.three"
+                                              }
+                                            },
+                                            {
+                                              "link": {
+                                                "to": "/demo/pricing",
+                                                "label": "@content.molecules.pagination.next"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.alert.code",
+                                    "what": "@content.molecules.alert.body",
+                                    "children": [
+                                      {
+                                        "stack": [
+                                          {
+                                            "alert": {
+                                              "tone": "info",
+                                              "headline": "@content.molecules.alert.infoHeadline",
+                                              "toneword": "@content.molecules.alert.info"
+                                            }
+                                          },
+                                          {
+                                            "alert": {
+                                              "tone": "warning",
+                                              "headline": "@content.molecules.alert.warnHeadline",
+                                              "toneword": "@content.molecules.alert.warning",
+                                              "body": [{ "text": { "text": "@content.molecules.alert.message" } }],
+                                              "actions": [
+                                                {
+                                                  "button": {
+                                                    "size": "small",
+                                                    "label": "@content.molecules.alert.action"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.emptyState.code",
+                                    "what": "@content.molecules.emptyState.body",
+                                    "children": [
+                                      {
+                                        "empty-state": {
+                                          "rank": 3,
+                                          "title": "@content.molecules.emptyState.heading",
+                                          "message": "@content.molecules.emptyState.message",
+                                          "children": [
+                                            {
+                                              "button": {
+                                                "size": "small",
+                                                "label": "@content.molecules.emptyState.action"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.popover.code",
+                                    "what": "@content.molecules.popover.body",
+                                    "children": [
+                                      {
+                                        "popover": {
+                                          "label": "@content.molecules.popover.open",
+                                          "children": [
+                                            { "text": { "text": "@content.molecules.popover.note" } },
+                                            {
+                                              "button": {
+                                                "size": "small",
+                                                "label": "@content.molecules.popover.action"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.menu.code",
+                                    "what": "@content.molecules.menu.body",
+                                    "children": [
+                                      {
+                                        "stack": {
+                                          "gap": "small",
+                                          "children": [
+                                            {
+                                              "menu": {
+                                                "label": "@content.molecules.menu.label",
+                                                "children": [
+                                                  {
+                                                    "button": {
+                                                      "label": "@content.molecules.menu.edit",
+                                                      "on press": {
+                                                        "atoms.pickItem": { "item": "@content.molecules.menu.edit" }
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "button": {
+                                                      "label": "@content.molecules.menu.duplicate",
+                                                      "on press": {
+                                                        "atoms.pickItem": {
+                                                          "item": "@content.molecules.menu.duplicate"
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "button": {
+                                                      "label": "@content.molecules.menu.remove",
+                                                      "on press": {
+                                                        "atoms.pickItem": { "item": "@content.molecules.menu.remove" }
+                                                      }
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            { "text": { "tone": "muted", "text": "@state.atoms.menuPicked" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.drawer.code",
+                                    "what": "@content.molecules.drawer.body",
+                                    "children": [
+                                      {
+                                        "row": [
+                                          {
+                                            "button": {
+                                              "label": "@content.molecules.drawer.open",
+                                              "on press": "atoms.openDrawer"
+                                            }
+                                          },
+                                          {
+                                            "drawer": {
+                                              "open": "@state.atoms.drawerOpen",
+                                              "side": "end",
+                                              "title": "@content.molecules.drawer.heading",
+                                              "closelabel": "#dialog.close",
+                                              "on close": "atoms.closeDrawer",
+                                              "children": [
+                                                { "text": { "text": "@content.molecules.drawer.message" } },
+                                                {
+                                                  "button": {
+                                                    "label": "@content.molecules.drawer.done",
+                                                    "on press": "atoms.closeDrawer"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.tabs.code",
+                                    "what": "@content.molecules.tabs.body",
+                                    "children": [
+                                      {
+                                        "tabs": {
+                                          "label": "@content.molecules.tabs.label",
+                                          "children": [
+                                            {
+                                              "disclosure": {
+                                                "summary": "@content.molecules.tabs.first",
+                                                "children": [
+                                                  { "text": { "text": "@content.molecules.tabs.firstBody" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "disclosure": {
+                                                "summary": "@content.molecules.tabs.second",
+                                                "children": [
+                                                  { "text": { "text": "@content.molecules.tabs.secondBody" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "disclosure": {
+                                                "summary": "@content.molecules.tabs.third",
+                                                "children": [
+                                                  { "text": { "text": "@content.molecules.tabs.thirdBody" } }
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.combobox.code",
+                                    "what": "@content.molecules.combobox.body",
+                                    "children": [
+                                      {
+                                        "combobox": {
+                                          "name": "city-typed",
+                                          "label": "@content.molecules.combobox.label",
+                                          "children": [
+                                            {
+                                              "option": {
+                                                "value": "@content.samples.city1",
+                                                "label": "@content.samples.city1"
+                                              }
+                                            },
+                                            {
+                                              "option": {
+                                                "value": "@content.samples.city2",
+                                                "label": "@content.samples.city2"
+                                              }
+                                            },
+                                            {
+                                              "option": {
+                                                "value": "@content.samples.city3",
+                                                "label": "@content.samples.city3"
+                                              }
+                                            },
+                                            {
+                                              "option": {
+                                                "value": "@content.molecules.combobox.four",
+                                                "label": "@content.molecules.combobox.four"
+                                              }
+                                            },
+                                            {
+                                              "option": {
+                                                "value": "@content.molecules.combobox.five",
+                                                "label": "@content.molecules.combobox.five"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "organisms",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.organisms.title" } },
+                          { "text": { "size": "lede", "text": "@content.organisms.intro" } },
+                          {
+                            "columns": {
+                              "columns": "1",
+                              "children": [
+                                {
+                                  "atom-example": {
+                                    "name": "@content.organisms.navbar.code",
+                                    "what": "@content.organisms.navbar.body",
+                                    "children": [
+                                      {
+                                        "navbar": {
+                                          "label": "@content.organisms.navbar.label",
+                                          "togglelabel": "@content.organisms.navbar.toggle",
+                                          "brand": [{ "text": { "text": "@content.organisms.navbar.brand" } }],
+                                          "links": [
+                                            { "link": { "to": "/", "label": "@content.organisms.navbar.one" } },
+                                            { "link": { "to": "/atoms", "label": "@content.organisms.navbar.two" } },
+                                            {
+                                              "link": {
+                                                "to": "/demo/pricing",
+                                                "label": "@content.organisms.navbar.three"
+                                              }
+                                            }
+                                          ],
+                                          "actions": [
+                                            {
+                                              "button": { "size": "small", "label": "@content.organisms.navbar.action" }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.organisms.sidebar.code",
+                                    "what": "@content.organisms.sidebar.body",
+                                    "children": [
+                                      {
+                                        "sidebar": {
+                                          "collapse": "rail",
+                                          "label": "@content.organisms.sidebar.label",
+                                          "togglelabel": "@content.organisms.sidebar.toggle",
+                                          "children": [
+                                            { "heading": { "rank": 3, "text": "@content.organisms.sidebar.groupOne" } },
+                                            { "link": { "to": "/", "label": "@content.organisms.sidebar.one" } },
+                                            { "link": { "to": "/atoms", "label": "@content.organisms.sidebar.two" } },
+                                            { "heading": { "rank": 3, "text": "@content.organisms.sidebar.groupTwo" } },
+                                            {
+                                              "link": {
+                                                "to": "/demo/pricing",
+                                                "label": "@content.organisms.sidebar.three"
+                                              }
+                                            },
+                                            {
+                                              "link": {
+                                                "to": "/demo/signup",
+                                                "label": "@content.organisms.sidebar.four"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

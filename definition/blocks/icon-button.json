@@ -1,0 +1,19 @@
+{
+  "name": "icon-button",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A button that shows only an icon. Its spoken label is required.",
+  "targets": { "web": "../../packages/web/src/blocks/icon-button.ts" },
+  "props": {
+    "icon": "add | close | check | search | menu | next | back | up | down | person | info | warning | star | heart",
+    "size?": "regular | small"
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says. Required, because nothing else names it."
+    }
+  },
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } }
+}

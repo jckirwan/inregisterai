@@ -1,0 +1,31 @@
+{
+  "story": "An AI tool was asked for a welcome page and invented its own \"primary-button\" when a button already exists.",
+  "entries": [
+    {
+      "name": "welcome-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/welcome",
+      "purpose": "Welcomes someone who has just signed up.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": { "title": { "type": "string" }, "intro": { "type": "string" } },
+          "required": ["title", "intro"]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              { "use": "heading", "props": { "rank": 2 }, "text": { "text": { "$bind": "content.title" } } },
+              { "use": "primary-button", "props": { "color": "#2447F9", "rounded": true }, "text": { "label": { "$word": "signup.submit" } } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

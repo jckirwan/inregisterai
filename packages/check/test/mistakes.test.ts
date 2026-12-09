@@ -1,0 +1,96 @@
+import { describe, expect, test } from 'bun:test';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { applyOverlay, check, readOverlay, summarize } from '../src/index.ts';
+import { ROOT, SAMPLE, codes } from './helpers.ts';
+
+const MISTAKES = join(ROOT, 'examples', 'mistakes');
+const CLI = join(ROOT, 'packages', 'check', 'src', 'cli.ts');
+
+/** Each mistake file and exactly the codes it must raise. */
+const EXPECTED: Readonly<Record<string, readonly string[]>> = {
+  'hand-rolled-button.json': ['IR101'],
+  'recomposed-pricing.json': ['IR402'],
+  'typed-in-words.json': ['IR201'],
+  'missing-spanish.json': ['IR210', 'IR210'],
+  'unreadable-brand.json': ['IR505'],
+  // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
+  'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
+  'wrong-level.json': ['IR103'],
+  'state-in-a-composite.json': ['IR303'],
+  'unknown-helper.json': ['IR310'],
+  'link-to-nowhere.json': ['IR114'],
+  'asks-for-a-toast.json': ['IR120'],
+  'registered-block-rolls-a-button.json': ['IR706'],
+};
+
+function runCli(...args: string[]): { exitCode: number; stdout: string } {
+  const result = Bun.spawnSync(['bun', CLI, ...args], { cwd: ROOT });
+  return { exitCode: result.exitCode, stdout: result.stdout.toString() };
+}
+
+describe('mistake files', () => {
+  test('every mistake file has an expectation here', () => {
+    const files = readdirSync(MISTAKES).filter(name => name.endsWith('.json'));
+    expect(files.sort()).toEqual(Object.keys(EXPECTED).sort());
+  });
+
+  for (const [file, expected] of Object.entries(EXPECTED)) {
+    test(`${file} is refused with ${expected.join(', ')}`, () => {
+      const overlay = readOverlay(join(MISTAKES, file));
+      expect(overlay.story).toBeString();
+      const problems = check(applyOverlay(SAMPLE, overlay, `examples/mistakes/${file}`));
+      expect(codes(problems)).toEqual([...expected]);
+      expect(summarize(problems).passed).toBe(false);
+      for (const problem of problems) expect(problem.fix).toBeString();
+    });
+  }
+
+  test('the recomposed pricing page is told to use pricing-table', () => {
+    const problems = check(applyOverlay(SAMPLE, readOverlay(join(MISTAKES, 'recomposed-pricing.json')), 'mistake'));
+    expect(problems[0]?.fix).toContain('Use "pricing-table" here.');
+  });
+
+  test('the link to nowhere is told which route is closest', () => {
+    const problems = check(applyOverlay(SAMPLE, readOverlay(join(MISTAKES, 'link-to-nowhere.json')), 'mistake'));
+    expect(problems[0]?.message).toBe('"welcome-page" gives "link" the route "/pricing" as "to", but no page has that route.');
+    expect(problems[0]?.fix).toContain('"/demo/pricing"');
+  });
+
+  test('applying an overlay does not change the sample', () => {
+    applyOverlay(SAMPLE, readOverlay(join(MISTAKES, 'unreadable-brand.json')), 'mistake');
+    expect(check(SAMPLE)).toEqual([]);
+  });
+
+  test('a null value in an overlay removes the item', () => {
+    const problems = check(applyOverlay(SAMPLE, { words: { es: { 'signup.submit': null } } }, 'mistake'));
+    expect(codes(problems)).toEqual(['IR210']);
+  });
+});
+
+describe('the command', () => {
+  test('exits 0 and prints a summary for the sample', () => {
+    const { exitCode, stdout } = runCli('definition');
+    expect(exitCode).toBe(0);
+    expect(stdout.trim()).toBe('Check passed: 0 errors, 0 warnings.');
+  });
+
+  test('exits 1 with --with, groups by area, and shows the code, where and fix', () => {
+    const { exitCode, stdout } = runCli('definition', '--with', 'examples/mistakes/hand-rolled-button.json');
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain('Shared list and structure');
+    expect(stdout).toContain('IR101  error  "welcome-page" uses a block called "primary-button", which is not in the shared list.');
+    expect(stdout).toContain('where: examples/mistakes/hand-rolled-button.json: composition[0].slots.main[1]');
+    expect(stdout).toContain('fix:   Use a block that already exists. The closest are "button" (Starts an action when pressed)');
+    expect(stdout.trim().endsWith('Check failed: 1 error, 0 warnings. The definition is refused until the errors are fixed.')).toBe(true);
+  });
+
+  test('--json prints problems and a summary', () => {
+    const { exitCode, stdout } = runCli('definition', '--json', '--with', 'examples/mistakes/wrong-level.json');
+    const parsed = JSON.parse(stdout) as { problems: { code: string }[]; summary: { errors: number; passed: boolean } };
+    expect(exitCode).toBe(1);
+    expect(parsed.problems.map(problem => problem.code)).toEqual(['IR103']);
+    expect(parsed.summary.errors).toBe(1);
+    expect(parsed.summary.passed).toBe(false);
+  });
+});

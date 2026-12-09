@@ -1,0 +1,147 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { parseTokens } from './brand.ts';
+import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
+import type { WrittenCard } from './shorthand.ts';
+import type { Action, BackendDescription, BlockCard, Call, Definition, Floor, Helper, LeftOut, LibraryNote, Manifest, OptionalSetting, PageCard, StateSlice, Tokens, Words } from './types.ts';
+
+function readJson<T>(file: string): T {
+  return JSON.parse(readFileSync(file, 'utf8')) as T;
+}
+
+function jsonFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter(name => name.endsWith('.json'))
+    .sort()
+    .map(name => join(dir, name));
+}
+
+function optionalJson<T>(file: string, fallback: T): T {
+  return existsSync(file) ? readJson<T>(file) : fallback;
+}
+
+/**
+ * Reads a definition folder into memory.
+ *
+ * It reports problems in `loadProblems` and does not throw for them,
+ * so the check can list everything that is wrong in one go.
+ */
+export function loadDefinition(root: string): Definition {
+  const loadProblems: string[] = [];
+  const manifest = readJson<Manifest>(join(root, 'inregister.json'));
+
+  const readBrand = (file: string): Tokens => {
+    if (!existsSync(file)) {
+      loadProblems.push(`${relative(root, file)} is missing`);
+      return {};
+    }
+    const { tokens, problems } = parseTokens(readFileSync(file, 'utf8'));
+    for (const problem of problems) loadProblems.push(`${relative(root, file)}: ${problem}`);
+    return tokens;
+  };
+
+  // A released library gives the blocks, the settings they read, and the helpers. The definition's own files are laid over it.
+  const libraryRoot = manifest.library === undefined ? undefined : resolve(root, manifest.library);
+  let library: LibraryNote | undefined;
+  if (libraryRoot !== undefined) {
+    if (existsSync(join(libraryRoot, 'library.json'))) library = readJson<LibraryNote>(join(libraryRoot, 'library.json'));
+    else loadProblems.push(`the library ${relative(root, libraryRoot)} is named in inregister.json but has no library.json`);
+  }
+  const fromLibrary = <T>(path: string, fallback: T): T => (libraryRoot === undefined ? fallback : optionalJson<T>(join(libraryRoot, path), fallback));
+
+  const ownShared = join(root, 'brands', 'shared.css');
+  const libraryShared = libraryRoot === undefined ? {} : readBrand(join(libraryRoot, 'brands', 'shared.css'));
+  // With a library, a definition needs a shared file only when it has shared settings of its own.
+  const sharedTokens = { ...libraryShared, ...(libraryRoot !== undefined && !existsSync(ownShared) ? {} : readBrand(ownShared)) };
+  const optionalSettings = {
+    ...fromLibrary<Record<string, OptionalSetting>>(join('brands', 'optional.json'), {}),
+    ...optionalJson<Record<string, OptionalSetting>>(join(root, 'brands', 'optional.json'), {}),
+  };
+  const defaults = Object.fromEntries(Object.entries(optionalSettings).map(([name, setting]) => [name, setting.default]));
+  const brands: Record<string, Tokens> = {};
+  // A brand that leaves an optional setting out is given its default, so every brand ends up with the same list.
+  for (const id of manifest.brands) brands[id] = { ...defaults, ...readBrand(join(root, 'brands', `${id}.css`)) };
+  const floors = [...fromLibrary<readonly Floor[]>(join('brands', 'floors.json'), []), ...optionalJson<readonly Floor[]>(join(root, 'brands', 'floors.json'), [])];
+  const requiredSettings = fromLibrary<readonly string[]>(join('brands', 'required.json'), []);
+
+  // Every card is read the same way, whether it sits in the definition or in a folder named in `registerFrom`.
+  const entries: Record<string, BlockCard | PageCard> = {};
+  const sources: Record<string, Record<string, string>> = {};
+  const locked: string[] = [];
+  const libraryBlocks = libraryRoot === undefined ? undefined : join(libraryRoot, 'blocks');
+  const folders = [
+    ...(libraryBlocks === undefined ? [] : [libraryBlocks]),
+    ...['blocks', 'compositions', 'pages'].map(folder => join(root, folder)),
+    ...(manifest.registerFrom ?? []).map(folder => resolve(root, folder)),
+  ];
+  for (const folder of folders) {
+    // A definition built on a library may have no coded blocks, composites or pages of its own yet.
+    const named = folder === libraryBlocks || (manifest.registerFrom ?? []).some(other => resolve(root, other) === folder);
+    if (!existsSync(folder) && (named || libraryRoot === undefined)) loadProblems.push(`the folder ${relative(root, folder)} is named in inregister.json but is missing`);
+    for (const file of jsonFiles(folder)) {
+      // A card may be written in the shorthand. Its shapes are turned into the long form here, its placed blocks below.
+      const card = { ...expandCardShapes(readJson<WrittenCard>(file), loadProblems), file: relative(root, file) } as unknown as BlockCard | PageCard;
+      const earlier = entries[card.name];
+      if (earlier !== undefined) {
+        loadProblems.push(`"${card.name}" is in the shared list twice: ${earlier.file} and ${card.file}`);
+        continue;
+      }
+      entries[card.name] = card;
+      if (folder === libraryBlocks) {
+        // A library's blocks are locked. Their code was read when the release was made, so only the fact that it exists is kept.
+        locked.push(card.name);
+        for (const target of Object.keys(card.targets ?? {})) (sources[card.name] ??= {})[target] = '';
+        continue;
+      }
+      // The other half of a registration: the code that draws the card on each target.
+      for (const [target, path] of Object.entries(card.targets ?? {})) {
+        const source = join(dirname(file), path);
+        if (existsSync(source)) (sources[card.name] ??= {})[target] = readFileSync(source, 'utf8');
+      }
+    }
+  }
+
+  // Placed blocks are turned once every card is known, because a card says which of a block's names are settings, words and slots.
+  for (const [name, card] of Object.entries(entries)) entries[name] = expandCardComposition(card as unknown as WrittenCard, entries, loadProblems) as unknown as BlockCard | PageCard;
+
+  const words: Record<string, Words> = {};
+  for (const language of manifest.languages) {
+    words[language] = optionalJson<Words>(join(root, 'words', `${language}.json`), {});
+  }
+
+  const content: Record<string, Record<string, unknown>> = {};
+  for (const file of jsonFiles(join(root, 'content'))) {
+    const match = /([^/\\]+)\.([a-z-]+)\.json$/i.exec(file);
+    if (match === null) continue;
+    const key = match[1] as string;
+    const language = match[2] as string;
+    (content[key] ??= {})[language] = readJson<unknown>(file);
+  }
+
+  const contractDir = join(root, 'contract');
+  return {
+    root,
+    manifest,
+    sharedTokens,
+    brands,
+    floors,
+    entries,
+    words,
+    content,
+    contract: {
+      calls: expandItems(optionalJson<Record<string, Call>>(join(contractDir, 'calls.json'), {}), 'contract/calls.json', loadProblems),
+      actions: expandItems(optionalJson<Record<string, Action>>(join(contractDir, 'actions.json'), {}), 'contract/actions.json', loadProblems),
+      state: expandItems(optionalJson<Record<string, StateSlice>>(join(contractDir, 'state.json'), {}), 'contract/state.json', loadProblems),
+      backend: optionalJson<BackendDescription>(join(contractDir, 'backend.json'), { paths: {} }),
+    },
+    helpers: expandItems({ ...fromLibrary<Record<string, Helper>>('helpers.json', {}), ...optionalJson<Record<string, Helper>>(join(root, 'helpers.json'), {}) }, 'helpers.json', loadProblems),
+    leftOut: [...fromLibrary<readonly LeftOut[]>('left-out.json', []), ...optionalJson<readonly LeftOut[]>(join(root, 'left-out.json'), [])],
+    sources,
+    optionalSettings,
+    requiredSettings,
+    locked,
+    ...(library === undefined ? {} : { library }),
+    loadProblems,
+  };
+}

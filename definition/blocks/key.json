@@ -1,0 +1,9 @@
+{
+  "name": "key",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A keyboard key, such as Enter.",
+  "aliases": ["kbd", "keyboard-key"],
+  "targets": { "web": "../../packages/web/src/blocks/key.ts" },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "What is written on the key." } }
+}

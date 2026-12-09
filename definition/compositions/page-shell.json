@@ -1,0 +1,25 @@
+{
+  "name": "page-shell",
+  "level": "template",
+  "kind": "composition",
+  "purpose": "The frame every page sits in. It shows the site's navigation above the main area, marks both as regions, and lets a keyboard user skip to the main area.",
+  "slots": ["main"],
+  "composition": [
+    {
+      "stack": {
+        "gap": "large",
+        "children": [
+          { "skip-link": { "to": "main", "label": "#nav.skip" } },
+          { "region": { "kind": "navigation", "label": "#nav.label", "children": [{ "site-nav": {} }] } },
+          {
+            "region": {
+              "kind": "main",
+              "anchor": "main",
+              "children": [{ "stack": { "gap": "large", "children": [{ "outlet": "main" }] } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

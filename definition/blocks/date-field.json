@@ -1,0 +1,20 @@
+{
+  "name": "date-field",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A field for a date. It uses the browser's own date control.",
+  "aliases": ["date-picker", "datepicker"],
+  "targets": { "web": "../../packages/web/src/blocks/date-field.ts" },
+  "props": {
+    "field": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "value?": { "type": "string", "description": "A date such as 2026-12-07." },
+    "min?": "string",
+    "max?": "string",
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." }
+  },
+  "events": { "change": { "value": "string" } }
+}

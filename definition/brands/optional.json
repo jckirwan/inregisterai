@@ -1,0 +1,46 @@
+{
+  "--card-border-image": {
+    "purpose": "A picture drawn in a card's border, as a CSS border-image value such as url(/flames.jpg) 30 stretch. The card's border widths say how thick it is drawn. none keeps the plain border.",
+    "default": "none"
+  },
+  "--title-fill": {
+    "purpose": "A gradient drawn inside the letters of the page's own title, such as linear-gradient(to top right, #bc5e3c 45%, #f3eb80). none keeps the plain text colour.",
+    "default": "none"
+  },
+  "--title-fill-ink": {
+    "purpose": "The colour of the title's letters over the fill. Set it to transparent when --title-fill is a gradient, so the gradient shows. currentColor keeps the text colour.",
+    "default": "currentColor"
+  },
+  "--display-size": {
+    "purpose": "The size of a heading set at display size, for the one big statement of a page. It may follow the width of the screen, such as clamp(2.75rem, 7.5vw, 6.5rem). The default is a little over twice the heading size.",
+    "default": "calc(var(--heading-size) * 2.2)"
+  },
+  "--heading-stretch": {
+    "purpose": "How wide or narrow the heading typeface is drawn, for a typeface that has a width of its own to set, such as 75%. normal keeps the typeface as it comes.",
+    "default": "normal"
+  },
+  "--text-lede": {
+    "purpose": "The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text.",
+    "default": "calc(var(--text-body) * 1.35)"
+  },
+  "--motion-quick": {
+    "purpose": "How long a small thing takes to appear or go: a popover, a menu, a list of choices, a tooltip. A time such as 150ms. 0s turns the motion off.",
+    "default": "150ms"
+  },
+  "--motion-steady": {
+    "purpose": "How long a bigger thing takes to open or close: a drawer, a dialog, an accordion, a panel of links. A time such as 250ms. 0s turns the motion off.",
+    "default": "250ms"
+  },
+  "--motion-ease": {
+    "purpose": "The pace of every move: how it speeds up and slows down, as a CSS timing function. The default starts quickly and settles gently. A value that goes past 1, such as cubic-bezier(0.34, 1.4, 0.64, 1), overshoots a little.",
+    "default": "cubic-bezier(0.2, 0, 0, 1)"
+  },
+  "--motion-rise": {
+    "purpose": "How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises. A small length such as 4px. 0px keeps them still while they fade.",
+    "default": "4px"
+  },
+  "--motion-wait": {
+    "purpose": "How long a button waits before it shows a spinner while its action is still running, so an action that ends at once never flashes one. A time such as 150ms. 0s shows it straight away.",
+    "default": "150ms"
+  }
+}

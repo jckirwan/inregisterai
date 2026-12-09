@@ -1,0 +1,32 @@
+{
+  "name": "inregisterai",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "generate": "bun packages/generate/src/cli.ts definition generated",
+    "check": "bun packages/check/src/cli.ts definition",
+    "check:mistake": "bun packages/check/src/cli.ts definition --with",
+    "find": "bun packages/generate/src/find-cli.ts",
+    "format": "bun packages/generate/src/format-cli.ts",
+    "docs": "bun packages/generate/src/docs-cli.ts",
+    "serve": "bun packages/service/src/cli.ts",
+    "scan": "bun packages/scan/src/cli.ts",
+    "release": "bun run generate && bun packages/release/src/cli.ts",
+    "report": "bun run generate && bun packages/scan/src/cli.ts apps/messy-app --definition definition --report generated/health-report.html",
+    "demo:react": "bun run --cwd apps/react-demo dev",
+    "demo:plain": "bun run --cwd apps/plain-demo dev",
+    "typecheck": "tsc -p tsconfig.json --noEmit && bun run --cwd packages/web typecheck && bun run --cwd apps/react-demo typecheck && bun run --cwd apps/plain-demo typecheck",
+    "test": "bun test",
+    "a11y": "bun tools/a11y/run.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@types/bun": "latest",
+    "ajv": "^8.20.0",
+    "playwright": "^1.65.2",
+    "pngjs": "^7.0.0",
+    "typescript": "^5.9.0"
+  }
+}

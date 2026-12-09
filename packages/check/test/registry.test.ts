@@ -1,0 +1,331 @@
+import { describe, expect, test } from 'bun:test';
+import type { BlockCard, Definition } from '@inregister/definition';
+import { drawableTargets } from '@inregister/definition';
+import { madeBy, typedColours, typedWords, withoutComments } from '../src/registry.ts';
+import { SAMPLE, addPage, checkPage, checkWith, codes, entry } from './helpers.ts';
+import type { Mutable } from './helpers.ts';
+
+/** Web code for a coded block made by a test. `body` is what its `update` does. */
+function code(className: string, body: string): string {
+  return `import { IrBlock } from '@inregister/web/block';\nexport class ${className} extends IrBlock {\n  protected override update(): void {\n${body}\n  }\n}\n`;
+}
+
+/** Registers a coded molecule called "notice" the way a company would: a card and its web code. */
+function register(definition: Mutable<Definition>, body: string, card: Partial<Omit<BlockCard, 'file'>> = {}, name = 'notice'): void {
+  const className = `Ir${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+  const full: BlockCard = {
+    name,
+    level: 'molecule',
+    kind: 'coded',
+    purpose: 'A block registered by a test.',
+    targets: { web: `${name}.ts` },
+    madeFrom: [],
+    text: { text: { shape: 'plain', required: true } },
+    file: `../company/${name}.json`,
+    ...card,
+  };
+  definition.entries[name] = structuredClone(full) as Mutable<BlockCard>;
+  definition.sources[name] = { web: code(className, body) };
+}
+
+function checkRegistered(body: string, card: Partial<Omit<BlockCard, 'file'>> = {}): ReturnType<typeof checkWith> {
+  return checkWith(definition => register(definition, body, card));
+}
+
+const PLAIN = `    const box = this.inner('div');\n    box.textContent = this.getAttribute('text') ?? '';`;
+
+describe('the registry: one way in', () => {
+  test('the sample passes, with a block registered inside the product and one from outside it', () => {
+    expect(SAMPLE.entries['dialog']?.file).toBe('blocks/dialog.json');
+    expect(SAMPLE.entries['tooltip']?.file).toBe('../registered/tooltip.json');
+    expect(SAMPLE.sources['tooltip']?.['web']).toContain('export class IrTooltip');
+  });
+
+  test('every coded block in the sample names web code that exists', () => {
+    for (const card of Object.values(SAMPLE.entries).filter(item => item.kind === 'coded')) {
+      expect({ name: card.name, hasCode: SAMPLE.sources[card.name]?.['web'] !== undefined }).toEqual({ name: card.name, hasCode: true });
+    }
+  });
+
+  test('a company block made of plain wrappers passes', () => {
+    expect(checkRegistered(PLAIN)).toEqual([]);
+  });
+
+  test('IR701 when a coded block names no code', () => {
+    const problems = checkWith(definition => {
+      delete entry(definition, 'button').targets;
+    });
+    expect(codes(problems)).toEqual(['IR701']);
+    expect(problems[0]?.fix).toContain('"targets"');
+  });
+
+  test('IR701 when the file a card names is not there', () => {
+    const problems = checkWith(definition => {
+      delete definition.sources['badge'];
+    });
+    // The pages that show a badge are warned about too, because the web can no longer draw it.
+    expect([...new Set(codes(problems))]).toEqual(['IR701', 'IR712']);
+    expect(problems[0]?.message).toContain('that file is not there');
+  });
+
+  test('IR702 when the code does not hold the element the name calls for', () => {
+    const problems = checkWith(definition => {
+      register(definition, PLAIN);
+      definition.sources['notice'] = { web: code('IrSomethingElse', PLAIN) };
+    });
+    expect(codes(problems)).toEqual(['IR702']);
+    expect(problems[0]?.fix).toContain('export class IrNotice');
+  });
+});
+
+describe('the registry: a coded block above atom level', () => {
+  test('IR703 when it does not say what it is made from', () => {
+    const problems = checkWith(definition => {
+      register(definition, PLAIN);
+      delete entry(definition, 'notice').madeFrom;
+    });
+    expect(codes(problems)).toEqual(['IR703']);
+  });
+
+  test('IR704 when madeFrom names something that is not in the list', () => {
+    const problems = checkRegistered(PLAIN, { madeFrom: ['sparkle'] });
+    expect(codes(problems)).toEqual(['IR704']);
+  });
+
+  test('IR704 when madeFrom names something that is not smaller', () => {
+    const problems = checkRegistered(`    this.append(document.createElement('ir-explainer-step'));`, { madeFrom: ['explainer-step'] });
+    expect(codes(problems)).toEqual(['IR704']);
+    expect(problems[0]?.message).toContain('may only be made from smaller blocks');
+  });
+
+  test('IR705 when builtOn is an element an atom covers', () => {
+    const problems = checkRegistered(PLAIN, { builtOn: 'button' });
+    expect(codes(problems)).toEqual(['IR705']);
+    expect(problems[0]?.message).toContain('"button" (Starts an action when pressed)');
+  });
+
+  test('IR705 when builtOn is a plain wrapper', () => {
+    expect(codes(checkRegistered(PLAIN, { builtOn: 'div' }))).toEqual(['IR705']);
+  });
+
+  test('its builtOn element is allowed', () => {
+    expect(checkRegistered(`    const box = this.inner('dialog');\n    box.append(document.createElement('span'));`, { builtOn: 'dialog' })).toEqual([]);
+  });
+
+  const covered: readonly (readonly [string, string])[] = [
+    ['button', 'button'],
+    ['a', 'link'],
+    ['input', 'text-field'],
+    ['select', 'select'],
+    ['textarea', 'text-area'],
+    ['h2', 'heading'],
+    ['img', 'image'],
+    ['label', 'field-label'],
+    ['table', 'table'],
+    ['th', 'table'],
+    ['td', 'table'],
+    ['caption', 'table'],
+    ['details', 'disclosure'],
+    ['summary', 'disclosure'],
+  ];
+  for (const [tag, atom] of covered) {
+    test(`IR706 when its code makes its own <${tag}>, and the fix names "${atom}"`, () => {
+      const problems = checkRegistered(`    this.append(document.createElement('${tag}'));`);
+      expect(codes(problems)).toEqual(['IR706']);
+      expect(problems[0]?.message).toContain(`makes its own <${tag}>`);
+      expect(problems[0]?.fix).toContain(`"${atom}" (`);
+    });
+  }
+
+  test('IR706 also when the element is made with the base class helpers', () => {
+    expect(codes(checkRegistered(`    this.inner('button');`))).toEqual(['IR706']);
+    expect(codes(checkRegistered(`    this.wrap('form');`))).toEqual(['IR706']);
+  });
+
+  test('IR707 when its code makes an element its card does not declare', () => {
+    const problems = checkRegistered(`    this.append(document.createElement('dialog'));`);
+    expect(codes(problems)).toEqual(['IR707']);
+    expect(problems[0]?.fix).toContain('"builtOn"');
+  });
+
+  test('IR707 when the element name is worked out while the page runs', () => {
+    expect(codes(checkRegistered(`    const tag = this.getAttribute('as') ?? 'div';\n    this.append(document.createElement(tag));`))).toEqual(['IR707']);
+  });
+
+  test('IR707 when markup is written as text', () => {
+    expect(codes(checkRegistered(`    this.innerHTML = '<button></button>';`))).toEqual(['IR707']);
+  });
+
+  test('IR708 when words are typed into the code', () => {
+    const problems = checkRegistered(`    const box = this.inner('div');\n    box.textContent = 'Saved';\n    box.setAttribute('aria-label', 'Close');`);
+    expect(codes(problems)).toEqual(['IR708']);
+    expect(problems[0]?.message).toContain('"Saved" and "Close"');
+  });
+
+  test('IR709 when a colour is typed into the code', () => {
+    const problems = checkRegistered(`    const box = this.inner('div');\n    box.style.background = '#2447F9';`);
+    expect(codes(problems)).toEqual(['IR709']);
+  });
+
+  test('IR708 and IR709 hold for an atom too', () => {
+    const problems = checkWith(definition => {
+      definition.sources['badge'] = { web: `export class IrBadge extends HTMLElement {\n  connectedCallback(): void {\n    this.textContent = 'New';\n    this.style.color = 'rgb(255 0 0)';\n  }\n}\n` };
+    });
+    expect(codes(problems)).toEqual(['IR708', 'IR709']);
+  });
+
+  test('IR710 when its code uses a block that is not in madeFrom', () => {
+    const problems = checkRegistered(`    this.append(document.createElement('ir-heading'));`);
+    expect(codes(problems)).toEqual(['IR710']);
+    expect(problems[0]?.fix).toBe('Add "heading" to "madeFrom" on the card.');
+  });
+
+  test('IR710 sees a block named through blockTag', () => {
+    expect(codes(checkRegistered(`    this.append(document.createElement(blockTag('close-button')));`))).toEqual(['IR710']);
+  });
+
+  test('IR711 when madeFrom names a block the code never uses', () => {
+    const problems = checkRegistered(PLAIN, { madeFrom: ['heading'] });
+    expect(codes(problems)).toEqual(['IR711']);
+  });
+
+  test('a block that uses exactly what it declares passes', () => {
+    expect(checkRegistered(`    this.append(document.createElement('ir-heading'), document.createElement(blockTag('close-button')));`, { madeFrom: ['heading', 'close-button'] })).toEqual([]);
+  });
+});
+
+describe('reading code with patterns', () => {
+  test('comments are not read as code, and text inside quotes is kept', () => {
+    const code = withoutComments(`// createElement('button')\n/* createElement('a') */\nconst url = 'http://x'; createElement('div');`);
+    expect(madeBy(code).elements).toEqual(['div']);
+    expect(code).toContain("'http://x'");
+  });
+
+  test('a blank filled from a value is not words', () => {
+    expect(typedWords('x.textContent = `${count}`; x.textContent = ``; x.append(node);')).toEqual([]);
+    expect(typedWords("x.textContent = 'Hello'; x.title = `Hi ${name}`;")).toEqual(['Hello', 'Hi ${name}']);
+  });
+
+  test('class names are not colours, and colours are', () => {
+    expect(typedColours("x.className = 'bg-ir-surface text-(--tip-text)';")).toEqual([]);
+    expect(typedColours("x.style.color = 'oklch(0.7 0.1 200)'; y = '#fff';")).toEqual(['oklch(', '#fff']);
+  });
+});
+
+describe('other names', () => {
+  test('an unknown name that is another name gets the real block named', () => {
+    const problems = checkPage([{ use: 'modal' }]);
+    expect(codes(problems)).toEqual(['IR101']);
+    expect(problems[0]?.message).toContain('"modal" is another name for "dialog"');
+    expect(problems[0]?.fix).toStartWith('Use "dialog" (');
+  });
+
+  for (const [alias, name] of [
+    ['skeleton', 'placeholder'],
+    ['spinner', 'busy'],
+    ['loader', 'busy'],
+    ['separator', 'divider'],
+    ['textarea', 'text-area'],
+    ['toggle', 'switch'],
+  ] as const) {
+    test(`"${alias}" leads to "${name}"`, () => {
+      expect(SAMPLE.entries[name]?.aliases).toContain(alias);
+    });
+  }
+
+  test('IR119 when another name is the name of a block', () => {
+    const problems = checkWith(definition => {
+      entry(definition, 'busy').aliases = ['spinner', 'button'];
+    });
+    expect(codes(problems)).toEqual(['IR119']);
+  });
+
+  test('IR119 when two blocks claim the same other name', () => {
+    const problems = checkWith(definition => {
+      entry(definition, 'badge').aliases = ['spinner'];
+    });
+    expect(codes(problems)).toEqual(['IR119']);
+    expect(problems[0]?.message).toContain('and so does');
+  });
+});
+
+describe('left out on purpose', () => {
+  test('toast is left out, with a reason and what to use', () => {
+    const toast = SAMPLE.leftOut.find(item => item.name === 'toast');
+    expect(toast?.aliases).toEqual(['snackbar', 'notification-toast']);
+    expect(toast?.use).toEqual(['announce']);
+    expect(SAMPLE.entries['toast']).toBeUndefined();
+  });
+
+  test('hover card, auto-playing carousel and custom-styled select are left out, each with a reason and what to use instead', () => {
+    const named = (name: string) => SAMPLE.leftOut.find(item => item.name === name);
+    expect(named('hover-card')?.use).toEqual(['popover']);
+    expect(named('hover-card')?.reason).toContain('keyboard');
+    expect(named('auto-playing-carousel')?.use).toEqual(['list']);
+    expect(named('auto-playing-carousel')?.reason).toContain('Moving content');
+    expect(named('custom-styled-select')?.use).toEqual(['select', 'combobox']);
+    for (const name of ['hover-card', 'auto-playing-carousel', 'custom-styled-select']) expect(SAMPLE.entries[name]).toBeUndefined();
+  });
+
+  test('IR120 when a page asks for a hover card, and the fix names the popover', () => {
+    const problems = checkPage([{ use: 'hover-card' }]);
+    expect(codes(problems)).toEqual(['IR120']);
+    expect(problems[0]?.fix).toContain('"popover"');
+  });
+
+  test('IR120 when a page asks for a left-out name, with the reason', () => {
+    const problems = checkPage([{ use: 'toast' }]);
+    expect(codes(problems)).toEqual(['IR120']);
+    expect(problems[0]?.message).toContain('left out of the shared list on purpose. A message that goes away by itself cannot be read by everyone.');
+    expect(problems[0]?.fix).toContain('"announce"');
+  });
+
+  test('IR120 when a page asks for another name of a left-out thing', () => {
+    const problems = checkPage([{ use: 'snackbar' }]);
+    expect(codes(problems)).toEqual(['IR120']);
+    expect(problems[0]?.message).toContain('"snackbar" (another name for "toast")');
+  });
+
+  test('a company may still register its own toast, and then the check passes', () => {
+    const problems = checkWith(definition => {
+      register(definition, PLAIN, {}, 'toast');
+      addPage(definition, [{ use: 'toast', text: { text: { $word: 'nav.how' } } }]);
+    });
+    expect(problems).toEqual([]);
+  });
+
+  test('IR121 when a left-out item points at a block that does not exist', () => {
+    const problems = checkWith(definition => {
+      definition.leftOut.push({ name: 'carousel', reason: 'It hides most of what it holds.', instead: 'Show the items in a list.', use: ['gallery'] });
+    });
+    expect(codes(problems)).toEqual(['IR121']);
+  });
+});
+
+describe('which targets can draw an entry', () => {
+  test('everything in the sample can be drawn on the web', () => {
+    const able = drawableTargets(SAMPLE);
+    expect(Object.entries(able).filter(([, targets]) => !targets.includes('web'))).toEqual([]);
+  });
+
+  test('IR712 warns when a page uses something a wanted target cannot draw', () => {
+    const problems = checkWith(definition => {
+      definition.manifest.targets = ['web', 'swift'];
+    });
+    expect(new Set(codes(problems))).toEqual(new Set(['IR712']));
+    expect(problems.every(problem => problem.severity === 'warning')).toBe(true);
+    const dialog = problems.find(problem => problem.message.includes('"dialog"'));
+    expect(dialog?.message).toBe('"atoms-page" uses "dialog", which the "swift" target cannot draw yet.');
+    expect(dialog?.fix).toContain('"dialog", "heading" and "close-button"');
+  });
+
+  test('a composite can be drawn only where everything it uses can', () => {
+    const copy = structuredClone(SAMPLE) as Mutable<Definition>;
+    delete copy.sources['button'];
+    const able = drawableTargets(copy as Definition);
+    expect(able['button']).toEqual([]);
+    expect(able['plan-card']).toEqual([]);
+    expect(able['pricing-page']).toEqual([]);
+    expect(able['heading']).toEqual(['web']);
+  });
+});

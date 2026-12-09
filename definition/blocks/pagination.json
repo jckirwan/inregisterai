@@ -1,0 +1,23 @@
+{
+  "name": "pagination",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest.",
+  "aliases": ["pager", "page-links"],
+  "targets": { "web": "../../packages/web/src/blocks/pagination.ts" },
+  "madeFrom": ["region", "list", "link"],
+  "props": {
+    "current?": {
+      "type": "number",
+      "description": "The place of the page being shown among the links, counted from 1. That link is marked as the current page."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the navigation, such as \"Pages\". Required, because a page can hold more than one navigation."
+    }
+  },
+  "slots": ["items"]
+}

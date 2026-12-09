@@ -1,0 +1,108 @@
+# Architecture
+
+InRegisterAi has two paths. The build path turns the definition into what each platform needs. The live path serves the definition from a running registry and sends each accepted change to every site that follows it.
+
+## The packages
+
+| Package | Folder | What it does |
+|---|---|---|
+| definition | `packages/definition` | Reads a definition folder into memory. Holds the types, the shorthand (a shorter way to write a card) and `format`, which rewrites files in it |
+| check | `packages/check` | The check. Walks the definition and returns problems, each with a code, a place and a fix |
+| generate | `packages/generate` | Writes what each platform needs. Also holds `find`, the card schema, and the code behind `bun run docs` |
+| web | `packages/web` | The web target: the blocks as custom elements, the page drawer, the backend contract layer, `followRegistry`, drawing on a server |
+| service | `packages/service` | The registry: one door for every change, the MCP server, the HTTP pages, the WebSocket, sign-in, storage |
+| release | `packages/release` | Builds a release a site can use with none of this source |
+| scan | `packages/scan` | Reads ordinary app code and finds what should have come from the definition |
+
+The sample lives in `definition/` and `registered/`. Two demo apps, `apps/react-demo` and `apps/plain-demo`, draw it. `apps/messy-app` is made-up drifted code for the scanner to read.
+
+## The flow
+
+```mermaid
+flowchart TB
+    Files[("Definition files<br/>blocks, brands, words, pages, contract")]
+    Check{"check<br/>refuses a rule broken"}
+    Generate["generate"]
+    Web["Web: brand stylesheet,<br/>definition.json, registered blocks"]
+    Phones["Swift, MAUI and Laravel files:<br/>brand settings and words"]
+    Contract["Typed backend client"]
+
+    Files --> Check
+    Check -->|passes| Generate
+    Generate --> Web
+    Generate --> Phones
+    Generate --> Contract
+
+    Agent(["AI tool"])
+    Person(["Person or script"])
+    Registry["Registry service<br/>checks, writes, version +1"]
+    Pages["HTTP pages, /stylesheet.css,<br/>/state/key"]
+    Live["WebSocket /live"]
+    Site(["Site using followRegistry"])
+    Tab(["Open browser tab"])
+
+    Agent -->|"MCP: find, get, register"| Registry
+    Person -->|"HTTP + write key"| Registry
+    Registry -->|"would add a problem: refused"| Agent
+    Registry --> Check
+    Check -->|passes| Files
+    Files -->|"after each accepted change"| Registry
+    Registry --> Pages
+    Registry --> Live
+    Pages --> Tab
+    Live -->|"only keys that changed"| Site
+    Live --> Tab
+```
+
+Read it in two halves.
+
+**The build path** (top). `bun run check` reads the files and refuses a definition that breaks a rule. `bun run generate` writes `generated/`: the web stylesheet with every brand, `web/definition.json`, the list of registered blocks, the shared list, brand settings and words for Swift, MAUI and Laravel, and a typed client for the backend. Nothing is hand-edited there. `generated/` is not committed.
+
+**The live path** (bottom). The service holds the definition in memory and on disk. An AI tool hands it a change over MCP. The service lays the change over the definition as it would be, runs the same check, and refuses the change if it adds a problem. If it passes, the service writes the files in the shorthand, writes the generated files when `--out` is given, raises its version by one, and works out again every key anyone is using. A key whose value changed is sent to the sockets that subscribed to it.
+
+## One change, step by step
+
+1. The tool calls `register` over MCP (or a script calls it with the write key).
+2. The registry reads the files again if they changed outside it.
+3. It applies the change to a copy of the definition and runs the check.
+4. A change that adds a problem is answered `Refused. Nothing was written.` with each problem and its fix. The version does not move.
+5. A change that passes is written to the definition files. If a database is set, the files are also saved there.
+6. The version goes up by one. Subscribers to the registry (the live side, the build hook, the store) hear of it.
+7. The live side works out each key in use again. Where a value changed, its version goes up and it is sent over `/live`.
+8. If `INREGISTER_BUILD_HOOK` is set, the site's host is asked to build again, once things have been quiet for 15 seconds.
+
+## Keys
+
+The live side serves pieces of state, each with a key:
+
+| Key | What it is |
+|---|---|
+| `stylesheet` | The blocks' stylesheet and every brand's settings, as one CSS text |
+| `brands` | Every brand's settings alone, for a site that has the blocks' stylesheet already |
+| `definition` | The definition as JSON, for a site that draws its own pages |
+| `page:<name>:<language>` | One page, drawn to HTML |
+
+A key is worked out when it is first asked for. After that it is worked out again after each accepted change, and its version goes up only if its value changed.
+
+## The drawing process
+
+Pages are drawn to HTML on the server by the same blocks and the same drawer the browser uses. The service runs that code in a separate process (`draw-worker`), one page at a time, so a page that fails to draw cannot take the registry down. In the product's own source this is `packages/service/src/draw-worker.ts`. In a release it is `web/draw-worker.js`.
+
+## Sites
+
+A site draws its first view from what it was built with. Then `followRegistry` opens a WebSocket to the registry and takes each change. A site that does not set a registry address is drawn only from its build and never follows. See [using it in a site](using-in-a-site.md).
+
+## Why one replica
+
+The subscribers are held inside the registry process. A second copy would not tell them about a change made on the first. Run one. See [self-hosting](self-hosting.md#one-replica-only).
+
+## Where the rules are
+
+| Question | Where |
+|---|---|
+| What counts as a problem? | `packages/check/src/*.ts`. Codes are grouped by area in `problem.ts` |
+| What is written for each platform? | `packages/generate/src/web.ts`, `phones.ts`, `contract.ts`, `card-schema.ts` |
+| How is a page drawn? | `packages/web/src/render/render-page.ts` |
+| How does a change get in? | `packages/service/src/registry.ts` |
+| How is it served? | `packages/service/src/live.ts` |
+| How is sign-in done? | `packages/service/src/auth.ts` |

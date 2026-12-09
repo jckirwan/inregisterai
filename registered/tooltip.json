@@ -1,0 +1,17 @@
+{
+  "name": "tooltip",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press.",
+  "aliases": ["tip", "hover-text", "hint-bubble"],
+  "targets": { "web": "tooltip.ts" },
+  "madeFrom": [],
+  "text": {
+    "text": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The note. Keep it short. A screen reader reads it after the trigger's own name."
+    }
+  },
+  "slots": ["trigger"]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@inregister/plain-demo",
+  "license": "Apache-2.0",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "bun run --cwd ../.. generate",
+    "predev": "bun run generate",
+    "dev": "rspack dev",
+    "prebuild": "bun run generate",
+    "build": "rspack build",
+    "preview": "bun ../../packages/web/mock/serve.ts dist 4312",
+    "pretypecheck": "bun run generate",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@inregister/web": "workspace:*"
+  },
+  "devDependencies": {
+    "@rspack/cli": "^2.3.6",
+    "@rspack/core": "^2.3.6",
+    "@rspack/dev-server": "^2.2.3",
+    "@tailwindcss/webpack": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

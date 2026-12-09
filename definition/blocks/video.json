@@ -1,0 +1,21 @@
+{
+  "name": "video",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A video, with captions.",
+  "aliases": ["video-player"],
+  "targets": { "web": "../../packages/web/src/blocks/video.ts" },
+  "props": {
+    "src": { "type": "string", "description": "The address of the video." },
+    "poster?": { "type": "string", "description": "The address of a picture to show before it plays." },
+    "captions?": { "type": "string", "description": "The address of a captions file." }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says. Required, because nothing else names it."
+    },
+    "captionslabel": { "shape": "plain", "required": false, "purpose": "The name of the captions in the player." }
+  }
+}

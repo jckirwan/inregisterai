@@ -1,0 +1,26 @@
+{
+  "story": "An AI tool added a welcome page with a link to \"/pricing\", but the pricing page lives at \"/demo/pricing\" and no page has the route it typed.",
+  "entries": [
+    {
+      "name": "welcome-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/welcome",
+      "purpose": "Greets someone who has just signed up and points them at the plans.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "link",
+                "props": { "to": "/pricing" },
+                "text": { "label": { "$word": "nav.pricing" } }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

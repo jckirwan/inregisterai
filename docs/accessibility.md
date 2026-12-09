@@ -1,0 +1,63 @@
+# Accessibility
+
+Every block must meet **WCAG 2.2 Level AA**, and it is proved by a gate that runs a real browser against the real blocks. This page covers the standard, how the gate works, how the readability floors fit in, and what a block author must do.
+
+## The standard
+
+WCAG 2.2 Level AA is the one bar for every block, in every sample brand, language and width. It is not a goal that some blocks reach. A change that a person can see must pass the gate before it is merged (see `CONTRIBUTING.md`).
+
+Three layers hold it:
+
+1. **The check** refuses things that can never be accessible, before anything is drawn. A field with no label (IR118). An icon button, an image or a player with no words for a screen reader (a required text slot, IR203). A page that does not have exactly one top-level heading is held by a test. A brand whose text cannot be read (IR505). A block that hand-rolls its own button or field (IR706).
+2. **The blocks** are built on the browser's own elements, so the keyboard, focus and screen readers work as people expect.
+3. **The gate** (`bun run a11y`) measures what is really drawn.
+
+## The gate
+
+```sh
+bun run a11y [section] [--skip-build]
+```
+
+It builds the React demo, serves the build on a free port, and runs the audit in a headless Chromium. It exits 1 on any failure and prints `WCAG 2.2 AA gate passed: 0 failures` when there are none. Every process it starts (the server, the audit and its browser) is stopped when it finishes, on success, on failure and on Ctrl-C.
+
+It needs the Playwright browser installed once: `bunx playwright install chromium`.
+
+`--skip-build` reuses the last build in `apps/react-demo/dist`. Reports are written as JSON to `tools/a11y/out/`, which git ignores.
+
+The sections:
+
+| Section | What it does |
+|---|---|
+| `axe` | Runs axe-core on every route, in every brand, language and width: routes `/`, `/how-it-works`, `/demo/signup`, `/demo/pricing`, `/demo/team` and `/atoms`; brands `a`, `b` and `c`; languages `en`, `es` and `fr`; widths 1440 and 320. The rules are the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` |
+| `states` | Opens every block that opens (dialogs, drawers, menus, popovers, comboboxes, disclosures, the navbar's folded panel at 320) and runs axe again with it open |
+| `checks` | Scripted checks axe cannot do: focus is visible, has enough contrast and is not covered (2.4.7, 2.4.11); targets are at least 24 by 24 CSS pixels or spaced (2.5.8); non-text contrast of field edges, ticks, sliders and icons (1.4.11); reflow at 320 wide (1.4.10); text spacing (1.4.12); content on hover or focus such as a tooltip stays visible and hoverable (1.4.13) |
+| `controls` | Samples the pixels of ticks, switches, sliders and field edges, so a control drawn in a way the page's styles do not show still has to be visible |
+| `bands` | Puts every block inside the strong and inverse tones of a band, in every brand, and checks contrast and axe again |
+| `all` | All of the above. The default |
+
+A section name alone runs just that section: `bun run a11y bands`. Running one section is faster while you work. Run `all` before you finish.
+
+## Readability floors and the gate
+
+The floors in `brands/floors.json` are the quick, early version of the same rule. The check measures settings in every brand with no browser, so a brand that cannot pass is refused in a second. The gate then measures what is drawn, including colours made by mixing and states a floor cannot name. Both must pass. See [brands](brands.md#the-readability-floors) and the floors table in [brand settings](reference/brand-settings.md#readability-floors).
+
+A floor cannot measure a gradient, so a title drawn with `--title-fill` is not checked by it.
+
+## What a block author must do
+
+- **Use the browser's element** where there is one: `button`, `a`, `input`, `select`, `dialog`, `details`, `label`. The check refuses a hand-rolled one (IR706).
+- **Give every control a name.** A required text slot for anything with no visible words: an icon button, a close button, an image's description, a status dot, an avatar's name, a progress bar's label. A screen reader needs words, and a page cannot leave them out.
+- **Keep focus visible** and keep it where the person left it. The shared `ir-focus` utility draws the ring from the brand's text colour, which a floor holds readable on the page and on a field.
+- **Keep targets large enough.** `--tap-min` is the least size of anything pressed. The sample sets 44px.
+- **Never depend on hover.** Content that shows on hover or focus must stay until dismissed, be hoverable, and be reachable from the keyboard (1.4.13). This is why there is no hover card or toast (see [left out on purpose](reference/left-out.md)).
+- **Work at 320 wide**, with no sideways scrolling and no clipped text when text spacing is raised.
+- **Honour reduced motion.** Take timing from the motion settings and shared motion utilities. A person who asked their device for less motion gets none.
+- **Set text with `textContent`**, keep words out of the code, and tell a screen reader about changes it cannot see with `announce`.
+- **Look right in all three brands**, including the dark one. A block that is fine in a light brand can fail in `c`.
+- **Run the gate** for any change a person can see: `bun run a11y`.
+
+## A known limit
+
+The date, time, colour and file fields are the browser's own controls. They do not take a brand's look, and the browser supplies a few words itself, such as its messages for a field filled in wrong. They are labelled and keyboard operable like any native control.
+
+See also [the blocks guide](blocks-guide.md) and [concepts](concepts.md#readability-floors).

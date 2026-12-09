@@ -1,0 +1,786 @@
+{
+  "name": "landing-page",
+  "level": "page",
+  "kind": "composition",
+  "route": "/",
+  "purpose": "The front door: what InRegisterAi is for, the three kinds of drift it stops, how it works, the same blocks in three brands, and how to start on the free tier.",
+  "content": {
+    "key": "landing",
+    "shape": {
+      "hero": {
+        "name": "string",
+        "stress": "string",
+        "line": "string",
+        "title": "string",
+        "lede": "string",
+        "start": "string",
+        "see": "string",
+        "picture": "string",
+        "term": "string"
+      },
+      "drifts": {
+        "title": "string",
+        "intro": "string",
+        "source": "string",
+        "items": [
+          {
+            "kind": "string",
+            "name": "string",
+            "what": "string",
+            "stops": "string",
+            "says": "string",
+            "picture": "string",
+            "before": "string",
+            "after": "string",
+            "words": "string"
+          }
+        ]
+      },
+      "access": { "title": "string", "intro": "string", "items": [{ "title": "string", "text": "string" }] },
+      "how": {
+        "title": "string",
+        "intro": "string",
+        "change": {
+          "title": "string",
+          "intro": "string",
+          "label": "string",
+          "path": "string",
+          "agent": "string",
+          "registry": "string",
+          "line1": "string",
+          "line2": "string",
+          "line3": "string",
+          "line4": "string",
+          "line5": "string",
+          "line6": "string",
+          "end": "string"
+        },
+        "layers": {
+          "title": "string",
+          "intro": "string",
+          "label": "string",
+          "words": "string",
+          "caption": "string",
+          "styleTitle": "string",
+          "style": "string"
+        }
+      },
+      "mcp": {
+        "title": "string",
+        "intro": "string",
+        "items": [{ "name": "string", "text": "string" }],
+        "where": "string"
+      },
+      "live": {
+        "title": "string",
+        "intro": "string",
+        "a": "string",
+        "b": "string",
+        "c": "string",
+        "tableTitle": "string",
+        "tableIntro": "string"
+      },
+      "try": {
+        "title": "string",
+        "intro": "string",
+        "label": "string",
+        "send": "string",
+        "reset": "string",
+        "arrived": "string",
+        "refused": "string"
+      },
+      "report": {
+        "title": "string",
+        "intro": "string",
+        "items": [{ "figure": "string", "label": "string" }],
+        "cost": "string",
+        "link": "string"
+      },
+      "measured": {
+        "title": "string",
+        "zero": "string",
+        "zeroNote": "string",
+        "six": "string",
+        "sixNote": "string",
+        "note": "string"
+      },
+      "why": { "title": "string", "intro": "string", "items": [{ "title": "string", "text": "string" }] },
+      "start": {
+        "title": "string",
+        "intro": "string",
+        "steps": [{ "title": "string", "text": "string", "code": "string" }]
+      },
+      "foot": "string",
+      "apps": { "title": "string", "intro": "string", "items": [{ "name": "string", "text": "string" }] }
+    }
+  },
+  "data": { "plans": { "call": "plans.list" } },
+  "composition": [
+    {
+      "page-shell": [
+        {
+          "band": {
+            "tone": "strong",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          {
+                            "columns": {
+                              "columns": "1 lg:2",
+                              "children": [
+                                {
+                                  "stack": {
+                                    "gap": "large",
+                                    "children": [
+                                      {
+                                        "wordmark": {
+                                          "name": "@content.hero.name",
+                                          "stress": "@content.hero.stress",
+                                          "line": "@content.hero.line"
+                                        }
+                                      },
+                                      { "heading": { "rank": 1, "display": true, "text": "@content.hero.title" } },
+                                      { "text": { "size": "lede", "text": "@content.hero.lede" } },
+                                      {
+                                        "row": [
+                                          {
+                                            "outside-link": {
+                                              "href": "\\#start",
+                                              "look": "button",
+                                              "label": "@content.hero.start"
+                                            }
+                                          },
+                                          {
+                                            "outside-link": {
+                                              "href": "\\#live",
+                                              "look": "link",
+                                              "label": "@content.hero.see"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "stack": {
+                                    "gap": "regular",
+                                    "children": [
+                                      { "mosaic": { "label": "@content.hero.picture" } },
+                                      { "text": { "tone": "muted", "text": "@content.hero.term" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.drifts.title" } },
+                          { "text": { "size": "lede", "text": "@content.drifts.intro" } },
+                          {
+                            "columns": {
+                              "columns": "1 lg:2",
+                              "each": "@content.drifts.items as item",
+                              "children": [
+                                {
+                                  "stack": {
+                                    "gap": "regular",
+                                    "children": [
+                                      { "heading": { "rank": 3, "display": true, "text": "@item.name" } },
+                                      { "text": { "text": "@item.what" } },
+                                      { "text": { "text": "@item.stops" } },
+                                      { "quote": { "text": "@item.says", "source": "@content.drifts.source" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "drift-picture": {
+                                    "kind": "@item.kind",
+                                    "label": "@item.picture",
+                                    "was": "@item.before",
+                                    "now": "@item.after",
+                                    "words": "@item.words"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "strong",
+            "anchor": "access",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.access.title" } },
+                          { "text": { "size": "lede", "text": "@content.access.intro" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:3",
+                              "children": [
+                                {
+                                  "stack": {
+                                    "gap": "small",
+                                    "each": "@content.access.items as point",
+                                    "children": [
+                                      { "heading": { "rank": 3, "text": "@point.title" } },
+                                      { "text": { "text": "@point.text" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "inverse",
+            "anchor": "how",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.how.title" } },
+                          { "text": { "size": "lede", "text": "@content.how.intro" } },
+                          { "heading": { "rank": 3, "text": "@content.how.change.title" } },
+                          { "text": { "text": "@content.how.change.intro" } },
+                          {
+                            "change-story": {
+                              "label": "@content.how.change.label",
+                              "path": "@content.how.change.path",
+                              "agent": "@content.how.change.agent",
+                              "registry": "@content.how.change.registry",
+                              "askone": "@content.how.change.line1",
+                              "replyone": "@content.how.change.line2",
+                              "asktwo": "@content.how.change.line3",
+                              "replytwo": "@content.how.change.line4",
+                              "askthree": "@content.how.change.line5",
+                              "replythree": "@content.how.change.line6"
+                            }
+                          },
+                          { "text": { "text": "@content.how.change.end" } },
+                          { "heading": { "rank": 3, "text": "@content.how.layers.title" } },
+                          { "text": { "text": "@content.how.layers.intro" } },
+                          {
+                            "layers-picture": {
+                              "label": "@content.how.layers.label",
+                              "words": "@content.how.layers.words"
+                            }
+                          },
+                          { "text": { "tone": "muted", "text": "@content.how.layers.caption" } },
+                          { "heading": { "rank": 3, "text": "@content.how.layers.styleTitle" } },
+                          { "text": { "text": "@content.how.layers.style" } }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "strong",
+            "anchor": "mcp",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.mcp.title" } },
+                          { "text": { "size": "lede", "text": "@content.mcp.intro" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:3",
+                              "children": [
+                                {
+                                  "stack": {
+                                    "gap": "small",
+                                    "each": "@content.mcp.items as tool",
+                                    "children": [
+                                      { "heading": { "rank": 3, "display": true, "text": "@tool.name" } },
+                                      { "text": { "text": "@tool.text" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          { "text": { "text": "@content.mcp.where" } }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.apps.title" } },
+                          { "text": { "size": "lede", "text": "@content.apps.intro" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:3",
+                              "children": [
+                                {
+                                  "stack": {
+                                    "gap": "small",
+                                    "each": "@content.apps.items as point",
+                                    "children": [
+                                      { "heading": { "rank": 3, "text": "@point.name" } },
+                                      { "text": { "text": "@point.text" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "live",
+            "children": [
+              {
+                "container": {
+                  "max": "2xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.live.title" } },
+                          { "text": { "size": "lede", "text": "@content.live.intro" } },
+                          {
+                            "columns": {
+                              "columns": "1 lg:3",
+                              "children": [
+                                {
+                                  "brand-section": {
+                                    "brand": "a",
+                                    "children": [
+                                      {
+                                        "stack": {
+                                          "gap": "small",
+                                          "children": [
+                                            { "badge": { "label": "@content.live.a" } },
+                                            {
+                                              "pricing-table": {
+                                                "plans": "@data.plans",
+                                                "chosenPlan": "@state.session.chosenPlan",
+                                                "rank": 3,
+                                                "title": "@content.live.tableTitle",
+                                                "intro": "@content.live.tableIntro",
+                                                "chooseLabel": "#plans.choose"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "brand-section": {
+                                    "brand": "b",
+                                    "children": [
+                                      {
+                                        "stack": {
+                                          "gap": "small",
+                                          "children": [
+                                            { "badge": { "label": "@content.live.b" } },
+                                            {
+                                              "pricing-table": {
+                                                "plans": "@data.plans",
+                                                "chosenPlan": "@state.session.chosenPlan",
+                                                "rank": 3,
+                                                "title": "@content.live.tableTitle",
+                                                "intro": "@content.live.tableIntro",
+                                                "chooseLabel": "#plans.choose"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "brand-section": {
+                                    "brand": "c",
+                                    "children": [
+                                      {
+                                        "stack": {
+                                          "gap": "small",
+                                          "children": [
+                                            { "badge": { "label": "@content.live.c" } },
+                                            {
+                                              "pricing-table": {
+                                                "plans": "@data.plans",
+                                                "chosenPlan": "@state.session.chosenPlan",
+                                                "rank": 3,
+                                                "title": "@content.live.tableTitle",
+                                                "intro": "@content.live.tableIntro",
+                                                "chooseLabel": "#plans.choose"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "brand-section": {
+                              "brand": "a",
+                              "children": [
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": "small",
+                                        "children": [
+                                          { "heading": { "rank": 3, "text": "@content.try.title" } },
+                                          { "text": { "tone": "muted", "text": "@content.try.intro" } },
+                                          {
+                                            "form": {
+                                              "on submit": "brand.try",
+                                              "children": [
+                                                {
+                                                  "row": [
+                                                    {
+                                                      "field-label": {
+                                                        "for": "try-colour",
+                                                        "text": "@content.try.label"
+                                                      }
+                                                    },
+                                                    {
+                                                      "colour-field": {
+                                                        "field": "try-colour",
+                                                        "name": "--palette-blue",
+                                                        "value": "\\#2447f9"
+                                                      }
+                                                    },
+                                                    { "button": { "submits": true, "label": "@content.try.send" } }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "text": { "text": "@content.try.arrived", "when": "@state.trial.accepted" }
+                                          },
+                                          { "text": { "text": "@content.try.refused", "when": "@state.trial.message" } },
+                                          { "text": { "text": "@state.trial.message", "when": "@state.trial.message" } },
+                                          {
+                                            "form": {
+                                              "on submit": "brand.reset",
+                                              "children": [
+                                                {
+                                                  "row": [
+                                                    { "button": { "submits": true, "label": "@content.try.reset" } }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "inverse",
+            "anchor": "report",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.report.title" } },
+                          { "text": { "size": "lede", "text": "@content.report.intro" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:3",
+                              "children": [
+                                {
+                                  "stack": {
+                                    "gap": "small",
+                                    "each": "@content.report.items as item",
+                                    "children": [
+                                      { "heading": { "rank": 3, "display": true, "text": "@item.figure" } },
+                                      { "text": { "text": "@item.label" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          { "text": { "text": "@content.report.cost" } },
+                          {
+                            "row": [
+                              {
+                                "outside-link": {
+                                  "href": "/health-report.html",
+                                  "look": "button",
+                                  "label": "@content.report.link"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "strong",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.measured.title" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:2",
+                              "children": [
+                                {
+                                  "stack": {
+                                    "gap": "small",
+                                    "children": [
+                                      { "heading": { "rank": 3, "display": true, "text": "@content.measured.zero" } },
+                                      { "text": { "text": "@content.measured.zeroNote" } }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "stack": {
+                                    "gap": "small",
+                                    "children": [
+                                      { "heading": { "rank": 3, "display": true, "text": "@content.measured.six" } },
+                                      { "text": { "text": "@content.measured.sixNote" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          { "text": { "text": "@content.measured.note" } }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "inverse",
+            "anchor": "why",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.why.title" } },
+                          { "text": { "size": "lede", "text": "@content.why.intro" } },
+                          {
+                            "columns": {
+                              "columns": "1 md:2",
+                              "children": [
+                                {
+                                  "stack": {
+                                    "gap": "small",
+                                    "each": "@content.why.items as point",
+                                    "children": [
+                                      { "heading": { "rank": 3, "text": "@point.title" } },
+                                      { "text": { "text": "@point.text" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "start",
+            "children": [
+              {
+                "container": {
+                  "max": "lg",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.start.title" } },
+                          { "text": { "size": "lede", "text": "@content.start.intro" } },
+                          {
+                            "list": {
+                              "kind": "numbered",
+                              "children": [
+                                {
+                                  "stack": {
+                                    "gap": "regular",
+                                    "each": "@content.start.steps as step",
+                                    "children": [
+                                      { "heading": { "rank": 3, "text": "@step.title" } },
+                                      { "text": { "text": "@step.text" } },
+                                      { "code-sample": { "code": "@step.code" } }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "inverse",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [{ "stack": { "gap": "large", "children": [{ "text": { "text": "@content.foot" } }] } }]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

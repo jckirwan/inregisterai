@@ -1,0 +1,63 @@
+import { describe, expect, test } from 'bun:test';
+import type { CompositionNode } from '@inregister/definition';
+import { SAMPLE, addComposite, checkPage, checkWith, codes } from './helpers.ts';
+
+const words = { $word: 'signup.name' } as const;
+
+const label = (name: unknown): CompositionNode => ({ use: 'field-label', props: { for: name }, text: { text: words } });
+const hint = (name: unknown): CompositionNode => ({ use: 'field-hint', props: { for: name }, text: { text: words } });
+const area = (name: unknown): CompositionNode => ({ use: 'text-area', props: { field: name, name: 'notes' } });
+
+describe('fields and their labels', () => {
+  test('a field with a label, a hint and an error pointing at it is fine', () => {
+    expect(checkPage([label('notes'), area('notes'), hint('notes'), { use: 'field-error', props: { for: 'notes' }, text: { text: words } }])).toEqual([]);
+  });
+
+  test('IR118 a field with no label of its own and no field-label', () => {
+    const problems = checkPage([area('notes')]);
+    expect(codes(problems)).toEqual(['IR118']);
+    expect(problems[0]?.message).toBe('"test-page" uses "text-area" for the field "notes" with no label. A screen reader would not be able to name it.');
+    expect(problems[0]?.fix).toBe('Add a "field-label" to "test-page" with "for" set to "notes".');
+  });
+
+  test('IR118 a hint is not a label', () => {
+    expect(codes(checkPage([area('notes'), hint('notes')]))).toEqual(['IR118']);
+  });
+
+  test('IR117 a label that points at a field that is not there', () => {
+    const problems = checkPage([label('note'), label('notes'), area('notes')]);
+    expect(codes(problems)).toEqual(['IR117']);
+    expect(problems[0]?.where).toBe('pages/test.json: composition[0].slots.main[0].props.for');
+    expect(problems[0]?.fix).toBe('Use the "field" setting of a field in "test-page". It has "notes".');
+  });
+
+  test('a block with its own required label needs no field-label, and a hint can still point at it', () => {
+    const tick: CompositionNode = { use: 'checkbox', props: { name: 'terms', field: 'terms' }, text: { label: words } };
+    expect(checkPage([tick, hint('terms')])).toEqual([]);
+  });
+
+  test('inside a composite, a label and a field bound to the same setting match', () => {
+    const bound = { $bind: 'props.field' };
+    const problems = checkWith(d =>
+      addComposite(d, {
+        name: 'labelled-area',
+        level: 'molecule',
+        props: { type: 'object', properties: { field: { type: 'string' } }, required: ['field'] },
+        composition: [label(bound), area(bound)],
+      }),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  test('IR203 a spoken label that is required cannot be left out', () => {
+    const spoken: Readonly<Record<string, string>> = {
+      'icon-button': 'label',
+      'close-button': 'label',
+    };
+    for (const [block, slot] of Object.entries(spoken)) {
+      expect(SAMPLE.entries[block]?.text?.[slot]?.required).toBe(true);
+      const props = block === 'icon-button' ? { icon: 'add' } : {};
+      expect(codes(checkPage([{ use: block, props }]))).toEqual(['IR203']);
+    }
+  });
+});

@@ -1,0 +1,18 @@
+{
+  "name": "text-area",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Several lines of typed input. It grows with what is typed.",
+  "aliases": ["textarea", "multiline-field"],
+  "targets": { "web": "../../packages/web/src/blocks/text-area.ts" },
+  "props": {
+    "field": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "value?": "string",
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." }
+  },
+  "events": { "change": { "value": "string" } }
+}

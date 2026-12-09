@@ -1,0 +1,270 @@
+{
+  "hero": {
+    "name": "InRegister",
+    "stress": "Ai",
+    "line": "Assertive Interfaces for Agentic Frontends",
+    "title": "Mantén las apps hechas con IA de una pieza.",
+    "lede": "Las herramientas de IA desarman un frontend de tres maneras: su arquitectura, su diseño y su contrato con el backend. InRegisterAi detiene las tres en una sola puerta, antes de guardar nada.",
+    "start": "Ponlo en marcha tú mismo",
+    "see": "Míralo funcionando",
+    "picture": "Un mosaico de baldosas cuadradas que pasan de estar algo desalineadas a quedar exactamente alineadas.",
+    "term": "\"In register\" es un término de imprenta. Las capas de tinta que encajan exactamente están en registro. Las que se han movido están fuera de registro."
+  },
+  "drifts": {
+    "title": "Tres tipos de deriva. Una puerta que las detiene.",
+    "intro": "Ninguna pantalla que escribe una herramienta de IA está mal. La suma es un producto que ya no se ve, no se comporta ni habla con su backend como un solo producto. Cada respuesta de abajo es la de la revisión, palabra por palabra.",
+    "source": "La revisión",
+    "items": [
+      {
+        "kind": "architecture",
+        "name": "Deriva de arquitectura.",
+        "what": "La misma sección se construye otra vez, un poco distinta cada vez. Las piezas pequeñas envuelven a las grandes. Nadie sabe de qué está hecha una página.",
+        "stops": "Una página es una descripción hecha con una sola lista compartida de bloques con tamaño. Una sección rehecha desde cero se detecta, porque una descripción se puede comparar con todas las que ya existen.",
+        "says": "Part of \"plans-page\" arranges blocks nearly the way \"pricing-table\" already does (83% alike). It looks rebuilt from scratch, slightly differently. Use \"pricing-table\" here.",
+        "picture": "Tres versiones de una misma sección de precios, cada una con otro diseño, se convierten en un único diseño idéntico.",
+        "before": "tres versiones de una sección",
+        "after": "pricing-table, usada tres veces",
+        "words": ""
+      },
+      {
+        "kind": "design",
+        "name": "Deriva de diseño.",
+        "what": "Doce pantallas, doce botones distintos. Cada uno fue una buena elección en su momento. Pantalla a pantalla, el producto se aleja de su marca y de sí mismo.",
+        "stops": "Ningún bloque trae un aspecto propio. Una marca es un archivo de ajustes, y una página solo puede nombrar bloques de la lista. También se rechaza una marca cuyo texto no se puede leer.",
+        "says": "\"welcome-page\" uses a block called \"primary-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"icon-button\" and \"close-button\".",
+        "picture": "Doce botones, cada uno con otro estilo, se convierten en doce botones idénticos.",
+        "before": "doce pantallas, doce botones",
+        "after": "un botón, usado doce veces",
+        "words": "Guardar | GUARDAR | Guardar | Guardar cambios | Guardar | Enviar | Guardar | Guardar | Guardar ya | Guardar | guardar | Guardar"
+      },
+      {
+        "kind": "contract",
+        "name": "Deriva de contrato.",
+        "what": "Cada pantalla inventa su propia llamada al backend. Luego el backend renombra un campo y nadie sabe qué pantallas se rompieron.",
+        "stops": "Cada frontend llega al backend por una sola entrada que el frontend controla. Cuando el backend cambia algo que una pantalla necesita, la revisión nombra las páginas que se romperán.",
+        "says": "The backend does not return what the call \"plans.list\" promises: \"features\" is needed, but is not there. \"how-it-works-page\" and \"pricing-page\" depend on this call.",
+        "picture": "Una página pide tres campos al backend. El backend ha renombrado uno y el enlace se rompe. Con una sola entrada, la rotura se detecta y los tres enlaces aguantan.",
+        "before": "renombrado, y nadie lo supo",
+        "after": "detectado antes de publicar",
+        "words": "nombre | precio | características | ventajas | una entrada"
+      }
+    ]
+  },
+  "access": {
+    "title": "Accesible porque viene de serie. No porque alguien lo revisó.",
+    "intro": "Un agente de IA copia lo que encuentra, y nuestra muestra de deriva tenía 21 fallos que dejaban fuera a personas. Aquí las reglas están en los bloques y en la revisión, así que cada cambio las cumple, lo haga quien lo haga.",
+    "items": [
+      {
+        "title": "Legible en cada marca.",
+        "text": "La revisión mide ocho pares de texto sobre fondo en cada marca. Por debajo de 4,5 a 1, la marca se rechaza, antes de que una página la use."
+      },
+      {
+        "title": "Nada sale sin sus textos.",
+        "text": "Un campo necesita una etiqueta. Una imagen necesita una descripción. Un botón de icono y un reproductor necesitan un nombre. Si falta uno, la revisión rechaza la página."
+      },
+      {
+        "title": "Elementos reales, no imitaciones.",
+        "text": "Los botones son botones, los enlaces son enlaces, la navegación es un nav. El bloque propio de una empresa no puede dibujar los suyos. La revisión dice qué bloque usar."
+      },
+      {
+        "title": "Teclado y tacto, desde el principio.",
+        "text": "Cada control muestra un foco claro en el color de texto de la marca, y cada zona táctil mide al menos 44 píxeles."
+      },
+      {
+        "title": "Cada página dice su idioma.",
+        "text": "Cuando cambia el idioma, la página se lo dice al navegador, y también su dirección. Ese fue el único error que la forma habitual repetía en nuestra prueba."
+      },
+      {
+        "title": "El movimiento es opcional.",
+        "text": "Quien pide menos movimiento ve cada imagen de esta página completa y quieta."
+      }
+    ]
+  },
+  "how": {
+    "title": "Cómo funciona.",
+    "intro": "Un registro guarda tus bloques, tus marcas, tus páginas y tu contrato. Un cambio entra por una puerta y se revisa antes de guardarse. Lo guardado sale como una copia al construir, y como estado en vivo después.",
+    "change": {
+      "title": "Un cambio, de principio a fin.",
+      "intro": "Se le pide a un agente de IA que añada un botón de compra a la página de precios. Sigue el punto. Estas son las respuestas del registro, palabra por palabra.",
+      "label": "Lo que un agente de IA le pidió tres veces a un registro, y lo que el registro respondió.",
+      "path": "Agente de IA | La puerta | La revisión | El registro | Web socket | Página abierta",
+      "agent": "agente",
+      "registry": "registro",
+      "line1": "register: append { \"big-orange-button\": { \"label\": \"Buy now\" } } to pricing-page",
+      "line2": "Refused. Nothing was written. | \"pricing-page\" uses a block called \"big-orange-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"icon-button\" and \"close-button\".",
+      "line3": "register: append { \"button\": { \"label\": \"Buy now\" } } to pricing-page",
+      "line4": "Refused. Nothing was written. | \"pricing-page\" has the words \"Buy now\" typed straight in. Words must come from the shared words or from content.",
+      "line5": "register: the words plans.buy in English, Spanish and French, and { \"button\": { \"label\": \"#plans.buy\" } }",
+      "line6": "Accepted. | The registry is at version 2. Wrote pages/pricing.json, words/en.json, words/es.json, words/fr.json.",
+      "end": "Dos errores se detuvieron antes de escribir nada. El tercer intento llegó a todas las páginas abiertas, sin compilar y sin recargar."
+    },
+    "layers": {
+      "title": "Todo se registra una vez. Todo escucha.",
+      "intro": "Cada capa trae una base y un registro vacío que llena tu empresa. Cada bloque, página, marca y dato de estado se registra en un solo lugar, con su propia clave, y pasa la revisión al entrar. Cuando algo cambia, el web socket envía solo ese cambio a quien se haya suscrito: tus propias capas, una app en cualquier framework, una página sencilla, un agente de IA. Un cambio. Todas las pantallas, a la vez.",
+      "label": "Tres capas, componentes, marca y estado, se registran en un solo registro de estado a través de la revisión. Un web socket envía cada cambio a quien se haya suscrito: las tres capas, una app de React, una app en otro framework, una página HTML5 sencilla y un agente de IA por MCP. Un micro-frontend en un shadow root está previsto.",
+      "words": "Componentes | 66 átomos, iguales en cada plataforma | Bloques | Páginas | Textos | Escucha: cada página se dibuja de nuevo | Marca | Ajustes que toda marca debe dar | Marcas | Fuentes, iconos, imágenes | Escucha: la hoja de estilos se resuelve de nuevo | Estado | El contrato con tu backend | Solo UI | API | Datos por socket | Escucha: el estado compartido se actualiza | La revisión | Rechaza la deriva en la puerta, con la solución | Registro de estado | Todo se registra aquí, justo a tiempo, cada cosa con su clave | Web socket | Envía solo lo que cambió, con una versión | Una app de React | Cualquier otro framework. Los bloques son web components | Una página HTML5 sencilla, servida por el registro | Un agente de IA por MCP: find, get, register | La build de tu sitio. Cada cambio lanza una nueva | Un micro-frontend en su propio shadow root",
+      "caption": "Un recuadro de trazos está decidido y aún no construido. Todo lo demás funciona ahora mismo detrás de esta página.",
+      "styleTitle": "Tailwind, compilado una vez. Cada marca, en vivo.",
+      "style": "Los bloques usan Tailwind, pero ninguna clase nombra un color, una fuente o un radio. El tema de Tailwind apunta cada utilidad a un ajuste de la marca, así que bg-ir-surface significa la superficie de esta marca, sea cual sea. Tailwind se compila una vez. Una marca es solo un conjunto de valores en el registro. Cambia uno y el registro resuelve de nuevo la hoja de estilos y la envía por el web socket: cada página abierta cambia de estilo a la vez, sin compilar Tailwind de nuevo y sin cambiar ninguna clase. El selector de marca en la esquina de esta página cambia todo el conjunto de la misma forma."
+    }
+  },
+  "mcp": {
+    "title": "Hecho para el agente, no a su alrededor.",
+    "intro": "El registro habla MCP, el protocolo que usan las herramientas de IA para llamar a herramientas externas. Tu agente recibe tres. Pregunta antes de escribir, y oye un no antes de que se guarde nada.",
+    "items": [
+      {
+        "name": "find",
+        "text": "Busca en la lista compartida por nombre, otros nombres y propósito. El agente encuentra el bloque que ya hace el trabajo antes de escribir uno nuevo."
+      },
+      {
+        "name": "get",
+        "text": "Da una ficha entera: sus ajustes, sus textos, su estructura y la dirección de cada bloque colocado. El agente cambia lo que hay en vez de adivinar."
+      },
+      {
+        "name": "register",
+        "text": "Envía un cambio por la puerta. La revisión se ejecuta. Un cambio que añade un problema se rechaza, con lo que hay que usar en su lugar, y no se escribe nada."
+      }
+    ],
+    "where": "Ejecútalo en tu propia máquina, donde tu herramienta lo arranca, o apunta tu herramienta a la dirección /mcp de un registro alojado. Cualquiera puede mirar. Para cambiar algo, register te pide iniciar sesión con GitHub, y solo pueden escribir las personas que el dueño del registro ha incluido."
+  },
+  "apps": {
+    "title": "Hecho para sitios construidos con varias apps.",
+    "intro": "Las grandes empresas construyen un sitio con muchas apps hechas por separado, a menudo en distintos frameworks. InRegisterAi no reemplaza esa forma de trabajar. Da a cada app los mismos bloques, la misma marca y la misma revisión.",
+    "items": [
+      {
+        "name": "Cualquier framework, un solo juego de bloques.",
+        "text": "Cada bloque es un elemento web estándar. Una app de React, una de Vue y una página de servidor simple usan los mismos, sin envoltorio que mantener al día."
+      },
+      {
+        "name": "Una marca es un atributo.",
+        "text": "Ponlo en la página, en cualquier sección o en el anfitrión de una sección aislada. Dos apps con dos marcas pueden compartir una pantalla."
+      },
+      {
+        "name": "Aislada cuando hace falta.",
+        "text": "Una app puede vivir tras una shadow root, para que sus estilos y los de sus vecinas no choquen. Solo hace falta dentro de un sitio hecho de varias apps. Está decidido y aún se está construyendo."
+      }
+    ]
+  },
+  "live": {
+    "title": "Los mismos bloques. Tres marcas. Nada rehecho.",
+    "intro": "No son imágenes. Es la misma sección real, dibujada tres veces a partir de una descripción, cada una dentro de otra marca. Una marca es un archivo de ajustes, y nada más cambia.",
+    "a": "Serena y corporativa",
+    "b": "Fuerte y atrevida",
+    "c": "Lujo discreto",
+    "tableTitle": "Elige un plan",
+    "tableIntro": "Cambia o cancela cuando quieras."
+  },
+  "report": {
+    "title": "Mira la deriva que ya tienes.",
+    "intro": "El análisis lee un frontend y cuenta lo que el próximo cambio de IA va a copiar. Esta es nuestra muestra de deriva: 16 archivos, escritos de la forma habitual.",
+    "items": [
+      {
+        "figure": "0%",
+        "label": "de la pantalla viene de una lista compartida."
+      },
+      {
+        "figure": "50",
+        "label": "controles hechos a mano."
+      },
+      {
+        "figure": "114",
+        "label": "colores escritos a mano. 68 de ellos son distintos."
+      },
+      {
+        "figure": "74",
+        "label": "textos escritos directamente en las pantallas."
+      },
+      {
+        "figure": "10",
+        "label": "llamadas al backend escritas a mano."
+      },
+      {
+        "figure": "21",
+        "label": "fallos que dejan fuera a quien usa teclado o lector de pantalla."
+      }
+    ],
+    "cost": "Un agente de IA copia lo que encuentra. Cada uno de estos es un patrón que va a repetir, y alguien paga la revisión y el retrabajo. El registro rechaza un cambio que añade uno antes de que se escriba, así que el agente lo corrige en el mismo turno.",
+    "link": "Lee el informe de salud completo"
+  },
+  "measured": {
+    "title": "Lo que hemos medido hasta ahora.",
+    "zero": "0",
+    "zeroNote": "errores publicados en 60 pruebas de un agente de IA cambiando una página hecha con InRegisterAi.",
+    "six": "6",
+    "sixNote": "en 30 pruebas con la misma página hecha a la manera habitual. Todos fueron el mismo fallo: la página nunca avisó al navegador de que había cambiado de idioma.",
+    "note": "Es una página, un sitio y un modelo de IA. Es una primera señal, no una prueba. La manera habitual también fue más rápida para el agente en tres de los cinco cambios. Las pruebas, el script de puntuación y el registro de cada agente están en el repositorio."
+  },
+  "why": {
+    "title": "¿Por qué no construirlo tú?",
+    "intro": "Podrías. Un agente de IA podría escribir un registro, una revisión y un web socket en un fin de semana. Ese es el problema que esto resuelve: un agente puede construir cualquier cosa, así que lo construye todo, cada vez un poco distinto. Un registro que construyes tú es una cosa más que se deriva.",
+    "items": [
+      {
+        "title": "El valor está en las reglas.",
+        "text": "La revisión tiene 79 reglas, cada una con una solución clara, escritas para que un agente pueda actuar ante un rechazo en el mismo turno. Un registro casero empieza sin ninguna."
+      },
+      {
+        "title": "Tiene que ser la única puerta.",
+        "text": "Un registro solo detiene la deriva si cada cambio pasa por él. Dos registros caseros son dos puertas, y la deriva se cuela por el hueco entre ellas."
+      },
+      {
+        "title": "Agnóstico a propósito.",
+        "text": "Los mismos bloques, marcas y contrato sirven a React, a cualquier otro framework, a una página HTML sencilla y a un agente de IA. Una herramienta hecha dentro de una app sirve a esa app."
+      },
+      {
+        "title": "Se mantiene al día, para que tú no tengas que hacerlo.",
+        "text": "Nuevos bloques, nuevas reglas y nuevos destinos llegan como versiones. Tu definición sigue siendo tuya: archivos sencillos que puedes leer, en un registro que tú ejecutas."
+      }
+    ]
+  },
+  "start": {
+    "title": "Ponlo en marcha tú mismo.",
+    "intro": "Todo es código abierto bajo la licencia Apache 2.0: los bloques, la revisión, los generadores y el registro. Pruébalo primero en tu máquina y luego en cualquier servidor que tengas.",
+    "steps": [
+      {
+        "title": "Construye la versión.",
+        "text": "Es una carpeta: el entorno web, 79 bloques, la revisión y el servicio de registro. Un sitio se construye con Node 18. El servicio funciona con Node 20.",
+        "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
+      },
+      {
+        "title": "Ponla en tu sitio.",
+        "text": "Copia la versión y dile a tu definición dónde está la biblioteca. Una definición es una carpeta de archivos simples: tu marca, tus páginas, tus palabras.",
+        "code": "cp -R ../inregisterai/dist/release vendor/inregister\nmkdir -p definition/pages definition/brands definition/words\n\n# definition/inregister.json\n{\n  \"name\": \"My site\",\n  \"brands\": [\"main\"],\n  \"defaultBrand\": \"main\",\n  \"brandNames\": { \"main\": \"Main\" },\n  \"languages\": [\"en\"],\n  \"defaultLanguage\": \"en\",\n  \"rightToLeft\": [],\n  \"targets\": [\"web\"],\n  \"library\": \"../vendor/inregister/library\"\n}"
+      },
+      {
+        "title": "Escribe una página y revísala.",
+        "text": "Un bloque colocado es su nombre y sus ajustes. Un valor de tu contenido empieza con @. Las palabras empiezan con # y viven en tu archivo de palabras. La revisión te dice qué falta. No se escribe nada hasta que pasa.",
+        "code": "# definition/pages/home.json\n{\n  \"name\": \"home-page\",\n  \"level\": \"page\",\n  \"kind\": \"composition\",\n  \"route\": \"/\",\n  \"purpose\": \"Says hello.\",\n  \"composition\": [\n    { \"stack\": [\n      { \"heading\": { \"rank\": 1, \"text\": \"#home.title\" } },\n      { \"outside-link\": { \"href\": \"https://example.com\", \"look\": \"button\", \"label\": \"#home.go\" } }\n    ] }\n  ]\n}\n\nnode vendor/inregister/cli.mjs check definition\nnode vendor/inregister/cli.mjs generate definition src/inregister"
+      },
+      {
+        "title": "Dale la puerta a tu herramienta de IA.",
+        "text": "El registro funciona en tu máquina y habla MCP. Tu herramienta de IA recibe tres herramientas: find, get y register. Un cambio que añadiría un problema se rechaza, indicando qué usar en su lugar. Añade --port 4320 para ver cada página como HTML5, actualizándose a medida que llegan los cambios.",
+        "code": "# .mcp.json\n{ \"mcpServers\": { \"inregister\": {\n  \"command\": \"node\",\n  \"args\": [\"vendor/inregister/cli.mjs\", \"serve\", \"definition\", \"--out\", \"src/inregister\"]\n} } }"
+      },
+      {
+        "title": "Aloja el registro.",
+        "text": "deploy/ pone en marcha el registro, PostgreSQL y Caddy con Docker Compose. Caddy le da HTTPS y web sockets seguros en tu propio dominio. Cualquiera puede leer. Para cambiar algo hace falta la clave de escritura o iniciar sesión con GitHub.",
+        "code": "cd inregisterai/deploy\ncp .env.example .env\n# set POSTGRES_PASSWORD, INREGISTER_WRITE_KEY and DOMAIN\ndocker compose up -d\ncurl https://registry.example.com/health"
+      },
+      {
+        "title": "O usa un alojamiento que ya tengas.",
+        "text": "El registro es un solo proceso de Node. Dale DATABASE_URL para PostgreSQL, o MONGODB_URI para MongoDB, para que nada se pierda al reiniciarse, y arráncalo con --public. render.yaml hace lo mismo en Render.",
+        "code": "DATABASE_URL=postgres://registry:secret@db:5432/registry \\\nINREGISTER_WRITE_KEY=change-me \\\nnode vendor/inregister/cli.mjs serve definition --public"
+      },
+      {
+        "title": "Haz que tu sitio lo siga.",
+        "text": "Tu sitio muestra primero con lo que se construyó. Luego recibe cada cambio que el registro acepta, en cuanto llega. Ese es todo el ciclo, y esta página funciona igual.",
+        "code": "ir.followRegistry(\"https://registry.example.com\", {\n  keys: [\"definition\", \"brands\"],\n  onState: ({ key, value }) => {\n    if (key === \"brands\") brandStyle.textContent = value;\n    else { const next = JSON.parse(value); ir.useDefinition(next); page.definition = next; }\n  },\n});"
+      }
+    ]
+  },
+  "foot": "InRegisterAi. Assertive Interfaces for Agentic Frontends. Esta página es una descripción en un registro, dibujada por el producto que describe.",
+  "try": {
+    "title": "Pruébalo: cambia el azul de la marca A.",
+    "intro": "Elige un color y envíalo. El registro le aplica su comprobación real. Si el color la pasa, el registro envía el CSS nuevo a esta página por su web socket y el azul de la marca A cambia. Si es demasiado pálido para leerse, la comprobación lo rechaza. Un color probado se guarda en memoria diez minutos, y todos los que miran esta página lo ven. No se guarda nada.",
+    "label": "Color principal de la marca A",
+    "send": "Probar este color",
+    "reset": "Devolverlo",
+    "arrived": "Aceptado. El registro envió el CSS nuevo a esta página por su web socket.",
+    "refused": "La comprobación lo rechazó. Esto dijo, en inglés:"
+  }
+}

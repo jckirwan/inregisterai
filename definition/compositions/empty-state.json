@@ -1,0 +1,33 @@
+{
+  "name": "empty-state",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "Says that there is nothing to show yet, and what to do about it. A symbol, a heading, a few words and, if wanted, a button, all centred in a dashed box.",
+  "props": { "rank?": { "enum": [1, 2, 3, 4], "description": "The rank of its heading. Left out, it is 2." } },
+  "text": {
+    "title": { "shape": "plain", "required": true, "purpose": "Says what is empty." },
+    "message": { "shape": "plain", "required": true, "purpose": "Says why, or what to do next." }
+  },
+  "slots": ["action"],
+  "composition": [
+    {
+      "card": {
+        "emphasis": "dashed",
+        "children": [
+          {
+            "stack": {
+              "gap": "regular",
+              "align": "center",
+              "children": [
+                { "icon": { "name": "info", "framed": true } },
+                { "heading": { "rank": "@props.rank", "text": "@text.title" } },
+                { "text": { "tone": "muted", "text": "@text.message" } },
+                { "outlet": "action" }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "signup.name": "Votre nom",
+  "signup.company": "Entreprise",
+  "signup.email": "E-mail professionnel",
+  "signup.submit": "S'inscrire",
+  "plans.choose": "Choisir",
+  "team.invite.field": "Ajouter par e-mail",
+  "team.invite.button": "Inviter",
+  "team.count": {
+    "one": "{count} personne",
+    "many": "{count} personnes",
+    "other": "{count} personnes"
+  },
+  "role.owner": "Propriétaire",
+  "role.editor": "Éditeur",
+  "role.viewer": "Lecteur",
+  "nav.how": "Comment ça marche",
+  "nav.signup": "Inscription",
+  "nav.pricing": "Tarifs",
+  "nav.team": "Équipe",
+  "nav.skip": "Aller au contenu principal",
+  "nav.label": "Site",
+  "nav.atoms": "Atomes",
+  "sample.toneword": "Remarque",
+  "sample.headline": "Un écran d’exemple pour une entreprise inventée",
+  "sample.body": "Tout ce que vous voyez vient du registre : les blocs, la marque, les mots et l’appel au serveur. Changez le registre et cet écran le suit, il ne peut donc pas dériver.",
+  "dialog.close": "Fermer",
+  "nav.home": "Accueil"
+}

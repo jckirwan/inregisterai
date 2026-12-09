@@ -1,0 +1,16 @@
+{
+  "name": "close-button",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Closes the dialog or panel it sits in. Its spoken label is required.",
+  "aliases": ["dismiss-button"],
+  "targets": { "web": "../../packages/web/src/blocks/close-button.ts" },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says. Required, because nothing else names it."
+    }
+  },
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } }
+}

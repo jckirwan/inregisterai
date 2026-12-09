@@ -1,0 +1,5 @@
+experiments
+dist
+apps/*/dist
+generated
+.claude

@@ -1,0 +1,20 @@
+{
+  "name": "columns",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Lays blocks out in equal columns: a set number at each of Tailwind's breakpoints, or as many as the space allows.",
+  "aliases": ["grid"],
+  "targets": { "web": "../../packages/web/src/blocks/columns.ts" },
+  "props": {
+    "min?": {
+      "enum": ["regular", "wide", "full"],
+      "description": "How wide a column must be before another fits beside it. With full, every block takes the whole width."
+    },
+    "columns?": {
+      "type": "string",
+      "format": "columns",
+      "description": "How many columns, written the Tailwind way. Follows the screen (\"1 md:2 xl:3\"), the nearest container (\"1 @md:2\"), or a container named in the page or a composite (\"1 @3xl/page:2\"). Without it, as many as fit."
+    }
+  },
+  "slots": ["items"]
+}

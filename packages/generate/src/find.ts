@@ -1,0 +1,120 @@
+/** One entry of `generated/registry/shared-list.json`. */
+export interface SharedListEntry {
+  readonly name: string;
+  /** Other names people search for. */
+  readonly aliases: readonly string[];
+  readonly level: string;
+  readonly purpose: string;
+  readonly kind: 'coded' | 'composition';
+  /** The targets that can draw it. */
+  readonly targets: readonly string[];
+  readonly madeFrom?: readonly string[];
+  readonly builtOn?: string;
+  readonly text: readonly string[];
+  readonly props: readonly string[];
+  readonly slots: readonly string[];
+  readonly events: readonly string[];
+}
+
+/** Something kept off the list on purpose, as the shared list carries it. */
+export interface SharedListLeftOut {
+  readonly name: string;
+  readonly aliases: readonly string[];
+  readonly reason: string;
+  readonly instead: string;
+  readonly use: readonly string[];
+}
+
+/** Everything in `generated/registry/shared-list.json`. */
+export interface SharedList {
+  readonly note: string;
+  /** Every target the definition knows. */
+  readonly targets: readonly string[];
+  readonly entries: readonly SharedListEntry[];
+  readonly leftOut: readonly SharedListLeftOut[];
+}
+
+/** One answer to a question put to the list. */
+export interface Found {
+  readonly name: string;
+  readonly level: string;
+  readonly purpose: string;
+  readonly kind: 'coded' | 'composition';
+  readonly targets: readonly string[];
+  readonly aliases: readonly string[];
+  /** Why it was found: `name`, `alias` or `purpose`. */
+  readonly matched: 'name' | 'alias' | 'purpose';
+}
+
+export interface FindResult {
+  readonly query: string;
+  /** Entries on the list, best first. */
+  readonly found: readonly Found[];
+  /** Names that were asked for and are left out on purpose. */
+  readonly leftOut: readonly SharedListLeftOut[];
+}
+
+const MAX_FOUND = 8;
+
+function words(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(word => word !== '');
+}
+
+function scoreName(wanted: readonly string[], joined: string, name: string): number {
+  if (name === joined) return 100;
+  const parts = words(name);
+  const shared = wanted.filter(word => parts.includes(word)).length;
+  if (shared > 0) return 40 + (30 * shared) / Math.max(parts.length, wanted.length);
+  return wanted.some(word => word.length >= 3 && name.includes(word)) ? 30 : 0;
+}
+
+function scoreEntry(wanted: readonly string[], entry: SharedListEntry): { score: number; matched: Found['matched'] } {
+  const joined = wanted.join('-');
+  const byName = scoreName(wanted, joined, entry.name);
+  const byAlias = Math.max(0, ...entry.aliases.map(alias => scoreName(wanted, joined, alias))) * 0.95;
+  const purpose = words(entry.purpose);
+  const byPurpose = (20 * wanted.filter(word => word.length >= 3 && purpose.some(part => part === word || part === `${word}s`)).length) / wanted.length;
+  if (byName >= byAlias && byName >= byPurpose) return { score: byName, matched: 'name' };
+  return byAlias >= byPurpose ? { score: byAlias, matched: 'alias' } : { score: byPurpose, matched: 'purpose' };
+}
+
+/** Searches the shared list by name, other name and purpose. Also says when a name was left out on purpose. */
+export function find(list: SharedList, query: string): FindResult {
+  const wanted = words(query);
+  const joined = wanted.join('-');
+  if (wanted.length === 0) return { query, found: [], leftOut: [] };
+  const found = list.entries
+    .map(entry => ({ entry, ...scoreEntry(wanted, entry) }))
+    .filter(candidate => candidate.score > 0)
+    .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
+    .slice(0, MAX_FOUND)
+    .map(({ entry, matched }) => ({ name: entry.name, level: entry.level, purpose: entry.purpose, kind: entry.kind, targets: entry.targets, aliases: entry.aliases, matched }));
+  const leftOut = list.leftOut.filter(item => [item.name, ...item.aliases].some(name => name === joined || wanted.includes(name)));
+  return { query, found, leftOut };
+}
+
+/** The answer as plain lines for a person to read. */
+export function formatFound(result: FindResult): string {
+  const lines: string[] = [];
+  for (const item of result.leftOut) {
+    lines.push(`"${item.name}" is left out on purpose. ${item.reason}`);
+    lines.push(`  instead: ${item.instead}`);
+    if (item.use.length > 0) lines.push(`  use:     ${item.use.join(', ')}`);
+    lines.push('');
+  }
+  if (result.found.length === 0) {
+    lines.push(`Nothing on the shared list matches "${result.query}".`);
+    return lines.join('\n');
+  }
+  for (const item of result.found) {
+    const drawnBy = item.targets.length > 0 ? item.targets.join(', ') : 'no target yet';
+    lines.push(`${item.name}  (${item.level}, ${item.kind})`);
+    lines.push(`  ${item.purpose}`);
+    if (item.aliases.length > 0) lines.push(`  also called: ${item.aliases.join(', ')}`);
+    lines.push(`  drawn by:    ${drawnBy}`);
+  }
+  return lines.join('\n');
+}

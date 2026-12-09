@@ -1,0 +1,85 @@
+import type { StateSlice } from '@inregister/definition';
+
+/** Shared state, one entry per name in `contract/state.json`. */
+export type ContractState = Readonly<Record<string, unknown>>;
+
+/** A tiny store: read, replace, and hear about changes. */
+export interface Store<T> {
+  get(): T;
+  set(next: T): void;
+  /** Returns a function that stops the listening. */
+  subscribe(listener: (state: T) => void): () => void;
+}
+
+export function createStore<T>(initial: T): Store<T> {
+  let state = initial;
+  const listeners = new Set<(state: T) => void>();
+  return {
+    get: () => state,
+    set(next) {
+      if (Object.is(next, state)) return;
+      state = next;
+      for (const listener of listeners) listener(state);
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+/** The starting shared state the contract describes. */
+export function initialState(slices: Readonly<Record<string, StateSlice>>): ContractState {
+  return Object.fromEntries(Object.entries(slices).map(([name, slice]) => [name, slice.initial]));
+}
+
+function asRecord(value: unknown): Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Readonly<Record<string, unknown>>) : {};
+}
+
+function withValueAt(from: unknown, keys: readonly string[], value: unknown): unknown {
+  const [key, ...rest] = keys;
+  if (key === undefined) return value;
+  const record = asRecord(from);
+  return { ...record, [key]: withValueAt(record[key], rest, value) };
+}
+
+/** Shared state with one dotted path such as `session.chosenPlan` set to a new value. The state handed in is not changed. */
+export function withStateAt(state: ContractState, path: string, value: unknown): ContractState {
+  return asRecord(withValueAt(state, path.split('.'), value));
+}
+
+/** What an action's `sets` can bind to: what the action was given, and what its call gave back. */
+export interface SetSources {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly result?: unknown;
+}
+
+/**
+ * Carries out an action's `sets` from the definition: each state path gets a literal,
+ * `args.<name>` or `result.<path>`. Returns the new shared state.
+ */
+export function applySets(state: ContractState, sets: Readonly<Record<string, unknown>> | undefined, sources: SetSources): ContractState {
+  let next = state;
+  for (const [path, value] of Object.entries(sets ?? {})) {
+    const bound = typeof value === 'object' && value !== null && '$bind' in value && typeof value.$bind === 'string' ? value.$bind : undefined;
+    next = withStateAt(next, path, bound === undefined ? value : valueAt(sources, bound));
+  }
+  return next;
+}
+
+function valueAt(from: unknown, path: string): unknown {
+  let value: unknown = from;
+  for (const key of path.split('.')) {
+    if (typeof value !== 'object' || value === null) return undefined;
+    value = (value as Readonly<Record<string, unknown>>)[key];
+  }
+  return value;
+}
+
+/** Reads a dotted path such as `session.chosenPlan` out of shared state. */
+export function stateAt(state: ContractState, path: string): unknown {
+  return valueAt(state, path);
+}

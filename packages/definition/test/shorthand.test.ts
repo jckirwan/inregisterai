@@ -1,0 +1,264 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  expandCardComposition,
+  expandCardShapes,
+  expandNode,
+  expandSchema,
+  expandValue,
+  formatDefinition,
+  loadDefinition,
+  print,
+  shortenCard,
+  shortenNode,
+  shortenSchema,
+  shortenValue,
+} from '../src/index.ts';
+import type { CardIndex, CompositionNode, Schema, WrittenCard } from '../src/index.ts';
+
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const SAMPLE = loadDefinition(join(ROOT, 'definition'));
+
+/** A few cards, enough to say which of a block's names are settings, words and slots. */
+const CARDS: CardIndex = {
+  heading: { props: { type: 'object', properties: { rank: { type: 'integer' } }, required: [] }, text: { text: { shape: 'plain', required: true } } },
+  stack: { props: { type: 'object', properties: { gap: { enum: ['small', 'regular'] } }, required: [] }, slots: ['items'] },
+  button: { props: { type: 'object', properties: { look: { type: 'string' } }, required: [] }, text: { label: { shape: 'plain', required: true } } },
+  layout: { slots: ['header', 'main'] },
+  odd: { props: { type: 'object', properties: { each: { type: 'string' }, label: { type: 'string' } }, required: [] }, text: { label: { shape: 'plain', required: true } } },
+};
+
+describe('values', () => {
+  const pairs: readonly (readonly [string, unknown, unknown])[] = [
+    ['a bind', '@plan.name', { $bind: 'plan.name' }],
+    ['a word', '#bio.title', { $word: 'bio.title' }],
+    ['a bind through a helper', { '@plan.id': 'equals', to: '@props.chosen' }, { $bind: 'plan.id', via: 'equals', args: { to: { $bind: 'props.chosen' } } }],
+    ['a helper with a plain argument', { '@show.link': 'equals', to: '' }, { $bind: 'show.link', via: 'equals', args: { to: '' } }],
+    ['a word with blanks', { '#team.count': { count: '@people.length' } }, { $word: 'team.count', values: { count: { $bind: 'people.length' } } }],
+    ['a word picked by data', { '#role': {}, select: '@person.role' }, { $word: 'role', select: { $bind: 'person.role' } }],
+    ['plain text that starts with a sign', '\\#336699', '#336699'],
+    ['plain text that starts with a backslash', '\\\\n', '\\n'],
+    ['plain text', 'regular', 'regular'],
+    ['a number', 3, 3],
+    ['a list', ['@a', 'b'], [{ $bind: 'a' }, 'b']],
+    ['a plain object', { size: 2, from: '@x' }, { size: 2, from: { $bind: 'x' } }],
+  ];
+  for (const [name, short, long] of pairs) {
+    test(`${name} is read`, () => expect(expandValue(short)).toEqual(long));
+    test(`${name} is written`, () => expect(shortenValue(long)).toEqual(short));
+  }
+
+  test('the long form is read as it is', () => {
+    const long = { $bind: 'a', via: 'equals', args: { to: '@not-a-bind' } };
+    expect(expandValue(long)).toEqual(long);
+  });
+
+  test('a bind with something extra stays long', () => {
+    const long = { $bind: 'a', extra: true };
+    expect(shortenValue(long)).toEqual(long);
+  });
+
+  test('a helper with no arguments stays exact', () => {
+    const empty = { $bind: 'a', via: 'upper', args: {} };
+    expect(expandValue(shortenValue(empty))).toEqual(empty);
+    expect(shortenValue({ $bind: 'a', via: 'upper' })).toEqual({ '@a': 'upper' });
+  });
+});
+
+describe('shapes', () => {
+  const pairs: readonly (readonly [string, unknown, Schema])[] = [
+    ['text', 'string', { type: 'string' }],
+    ['a whole number', 'integer', { type: 'integer' }],
+    ['text that names a route', 'string:route', { type: 'string', format: 'route' }],
+    ['one of some words', 'small | regular | large', { enum: ['small', 'regular', 'large'] }],
+    ['one of some numbers', '1 | 2 | 3', { enum: [1, 2, 3] }],
+    ['a list', ['string'], { type: 'array', items: { type: 'string' } }],
+    [
+      'an object',
+      { title: 'string', 'coverWidth?': 'number' },
+      { type: 'object', properties: { title: { type: 'string' }, coverWidth: { type: 'number' } }, required: ['title'] },
+    ],
+    [
+      'a list of objects',
+      [{ key: 'string', 'tags?': ['string'] }],
+      { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } } }, required: ['key'] } },
+    ],
+    [
+      'fields named like the long form',
+      { 'type!': 'string', 'required?': 'boolean', description: 'string' },
+      { type: 'object', properties: { type: { type: 'string' }, required: { type: 'boolean' }, description: { type: 'string' } }, required: ['type', 'description'] },
+    ],
+  ];
+  for (const [name, short, long] of pairs) {
+    test(`${name} is read`, () => expect(expandSchema(short)).toEqual(long));
+    test(`${name} is written`, () => expect(shortenSchema(long)).toEqual(short));
+  }
+
+  test('the long form is read as it is', () => {
+    const long: Schema = { type: 'string', description: 'The name.' };
+    expect(expandSchema(long)).toBe(long);
+    expect(expandSchema({})).toEqual({});
+  });
+
+  test('a shape with a description stays long, inside a short object', () => {
+    const long: Schema = { type: 'object', properties: { gap: { enum: ['a', 'b'], description: 'How far apart.' }, wide: { type: 'boolean' } }, required: [] };
+    expect(shortenSchema(long)).toEqual({ 'gap?': { enum: ['a', 'b'], description: 'How far apart.' }, 'wide?': 'boolean' });
+  });
+
+  test('what cannot be written short stays long', () => {
+    for (const long of [{ enum: ['only'] }, { enum: ['1', '2'] }, { enum: ['a | b', 'c'] }, { type: 'object', properties: { a: { type: 'string' } } }] as Schema[]) {
+      expect(expandSchema(shortenSchema(long))).toEqual(long);
+    }
+    // No list of required fields is not the same as an empty one, so it is kept as it was.
+    const noRequired: Schema = { type: 'object', properties: { a: { type: 'string' } } };
+    expect(shortenSchema(noRequired)).toBe(noRequired);
+  });
+
+  test('a shape that cannot be read is said, and read as anything', () => {
+    const problems: string[] = [];
+    expect(expandSchema({ title: 'text' }, problems, 'page: content.shape')).toEqual({ type: 'object', properties: { title: {} }, required: ['title'] });
+    expect(problems).toEqual(['page: content.shape.title: "text" is not a shape. Use string, number, integer, boolean, object, array, or a list of values such as "small | large"']);
+  });
+
+  test('a bare field called type is caught', () => {
+    const problems: string[] = [];
+    expandSchema({ type: 'submit | button', label: 'string' }, problems, 'button: props');
+    expect(problems[0]).toContain('write "type!" or "type?"');
+  });
+});
+
+describe('placed blocks', () => {
+  const pairs: readonly (readonly [string, unknown, CompositionNode])[] = [
+    ['settings and words side by side', { heading: { rank: 2, text: '#bio.title' } }, { use: 'heading', props: { rank: 2 }, text: { text: { $word: 'bio.title' } } }],
+    [
+      'children given directly',
+      { stack: [{ heading: { text: '@title' } }, { outlet: 'body' }] },
+      { use: 'stack', slots: { items: [{ use: 'heading', text: { text: { $bind: 'title' } } }, { outlet: 'body' }] } },
+    ],
+    [
+      'children beside settings',
+      { stack: { gap: 'small', children: [{ heading: { text: '@title' } }] } },
+      { use: 'stack', props: { gap: 'small' }, slots: { items: [{ use: 'heading', text: { text: { $bind: 'title' } } }] } },
+    ],
+    [
+      'named slots',
+      { layout: { header: [{ heading: { text: '#a' } }], main: [] } },
+      { use: 'layout', slots: { header: [{ use: 'heading', text: { text: { $word: 'a' } } }], main: [] } },
+    ],
+    [
+      'a repeat, a condition and a container',
+      { stack: { each: '@content.shows as show', when: { '@show.link': 'equals', to: '' }, container: 'page', children: [] } },
+      { use: 'stack', each: { $bind: 'content.shows' }, as: 'show', when: { $bind: 'show.link', via: 'equals', args: { to: '' } }, container: 'page', slots: { items: [] } },
+    ],
+    [
+      'events',
+      { button: { label: '#go', 'on press': 'signup.start', 'on hold': { 'plans.choose': { plan: '@plan.id' } } } },
+      { use: 'button', text: { label: { $word: 'go' } }, on: { press: { action: 'signup.start' }, hold: { action: 'plans.choose', args: { plan: { $bind: 'plan.id' } } } } },
+    ],
+  ];
+  for (const [name, short, long] of pairs) {
+    test(`${name} are read`, () => expect(expandNode(short, CARDS)).toEqual(long));
+    test(`${name} are written`, () => expect(shortenNode(long, CARDS)).toEqual(short));
+  }
+
+  test('a long block is read as it is, and its children are still turned', () => {
+    const mixed = { use: 'stack', props: { gap: '@not-a-bind' }, slots: { items: [{ heading: { text: '#a' } }] } };
+    expect(expandNode(mixed, CARDS)).toEqual({ use: 'stack', props: { gap: '@not-a-bind' }, slots: { items: [{ use: 'heading', text: { text: { $word: 'a' } } }] } });
+  });
+
+  test('a block whose names would clash stays long', () => {
+    const clash: CompositionNode = { use: 'odd', props: { each: 'x' }, text: { label: { $word: 'a' } } };
+    expect(shortenNode(clash, CARDS)).toEqual(clash);
+    const twice: CompositionNode = { use: 'odd', props: { label: 'x' }, text: { label: { $word: 'a' } } };
+    expect(shortenNode(twice, CARDS)).toEqual(twice);
+  });
+
+  test('a block with no card keeps every name as a setting, so the check can name it', () => {
+    expect(expandNode({ buton: { label: '#go' } }, CARDS)).toEqual({ use: 'buton', props: { label: { $word: 'go' } } });
+  });
+
+  test('mistakes in the writing are said', () => {
+    const problems: string[] = [];
+    expandNode({ layout: [{ heading: { text: '#a' } }] }, CARDS, problems, 'home: composition[0]');
+    expandNode({ heading: {}, stack: [] }, CARDS, problems, 'home: composition[1]');
+    expandNode({ heading: 'big' }, CARDS, problems, 'home: composition[2]');
+    expect(problems).toEqual([
+      'home: composition[0].layout: "children" is for a block with one slot. "layout" has header, main. Name the slot',
+      'home: composition[1]: a placed block has one name, as { "name": { ... } }. This one has heading, stack',
+      'home: composition[2]: after "heading" comes its settings as an object, or its children as a list',
+    ]);
+  });
+});
+
+describe('every card in the sample', () => {
+  const folders = ['blocks', 'compositions', 'pages'].map(folder => join(ROOT, 'definition', folder)).concat(join(ROOT, 'registered'));
+  const files = folders.flatMap(folder => readdirSync(folder).filter(name => name.endsWith('.json')).map(name => join(folder, name)));
+
+  test('turns into the shorthand and back without changing', () => {
+    expect(files.length).toBeGreaterThan(80);
+    for (const file of files) {
+      const written = JSON.parse(readFileSync(file, 'utf8')) as WrittenCard;
+      const long = expandCardComposition(expandCardShapes(written), SAMPLE.entries);
+      const short = JSON.parse(print(shortenCard(long, SAMPLE.entries))) as WrittenCard;
+      const problems: string[] = [];
+      expect(expandCardComposition(expandCardShapes(short, problems), SAMPLE.entries, problems)).toEqual(long);
+      expect(problems).toEqual([]);
+    }
+  });
+});
+
+describe('formatting a whole definition', () => {
+  let dir = '';
+  const sizeOf = (root: string): number =>
+    ['compositions', 'pages'].flatMap(folder => readdirSync(join(root, folder)).map(name => readFileSync(join(root, folder, name), 'utf8').split('\n').length)).reduce((sum, lines) => sum + lines, 0);
+
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'inregister-format-'));
+    cpSync(join(ROOT, 'definition'), join(dir, 'definition'), { recursive: true });
+    cpSync(join(ROOT, 'registered'), join(dir, 'registered'), { recursive: true });
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  test('the shorthand means the same, is shorter, and formatting twice changes nothing', () => {
+    const root = join(dir, 'definition');
+    const before = loadDefinition(root);
+    const longLines = sizeOf(root);
+    formatDefinition(root, { long: true });
+    const longFormLines = sizeOf(root);
+
+    const first = formatDefinition(root);
+    expect(first.problems).toEqual([]);
+    expect(first.changed.length).toBeGreaterThan(50);
+    const after = loadDefinition(root);
+    expect(after.loadProblems).toEqual(before.loadProblems);
+    expect(after.entries).toEqual(before.entries);
+    expect(after.contract).toEqual(before.contract);
+    expect(after.helpers).toEqual(before.helpers);
+    expect(sizeOf(root)).toBeLessThan(longFormLines * 0.65);
+    expect(longLines).toBeGreaterThan(0);
+
+    expect(formatDefinition(root).changed).toEqual([]);
+    expect(formatDefinition(root, { dryRun: true, long: true }).changed.length).toBeGreaterThan(50);
+  });
+
+  test('the long form means the same too', () => {
+    const root = join(dir, 'definition');
+    const before = loadDefinition(root);
+    formatDefinition(root, { long: true });
+    expect(loadDefinition(root).entries).toEqual(before.entries);
+    expect(formatDefinition(root, { long: true }).changed).toEqual([]);
+  });
+
+  test('a definition with a mistake in its shorthand is not rewritten', () => {
+    const root = join(dir, 'definition');
+    const file = join(root, 'compositions', readdirSync(join(root, 'compositions'))[0] ?? '');
+    const card = JSON.parse(readFileSync(file, 'utf8')) as WrittenCard;
+    const broken = `${JSON.stringify({ ...card, composition: [{ heading: {}, stack: [] }] })}\n`;
+    writeFileSync(file, broken);
+    const result = formatDefinition(root);
+    expect(result.problems.length).toBeGreaterThan(0);
+    expect(readFileSync(file, 'utf8')).toBe(broken);
+  });
+});

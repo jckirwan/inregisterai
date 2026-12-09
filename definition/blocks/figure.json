@@ -1,0 +1,9 @@
+{
+  "name": "figure",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A picture or chart with its caption.",
+  "targets": { "web": "../../packages/web/src/blocks/figure.ts" },
+  "text": { "caption": { "shape": "plain", "required": true, "purpose": "The caption." } },
+  "slots": ["body"]
+}

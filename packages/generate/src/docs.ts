@@ -1,0 +1,298 @@
+/**
+ * The generated half of the documentation: the reference pages in `docs/reference/`.
+ *
+ * They are worked out from the definition, so they can never drift from it. `bun run docs` writes them, and a test
+ * fails when the files on disk differ from what this would write now.
+ *
+ *   blocks.md          every coded block: level, purpose, settings, words, slots, events, other names, who can draw it
+ *   compositions.md    every composition and page: what it uses, its settings, its words
+ *   brand-settings.md  every brand setting with each brand's value, and the readability floors
+ *   left-out.md        what is left out on purpose, and what to use instead
+ */
+import { dirname, relative, resolve } from 'node:path';
+import { contrast, drawableTargets, elementExport, usedNames } from '@inregister/definition';
+import type { BlockCard, Definition, Level, PageCard, Schema } from '@inregister/definition';
+import type { OutputFile } from './index.ts';
+import { resolvedTokens } from './web.ts';
+
+const NOTE = 'This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.';
+
+const LEVEL_ORDER: readonly Level[] = ['atom', 'molecule', 'organism', 'template', 'page'];
+const LEVEL_TITLES: Readonly<Record<Level, string>> = { atom: 'Atoms', molecule: 'Molecules', organism: 'Organisms', template: 'Templates', page: 'Pages' };
+
+/** A table cell: a pipe or a line break would break the table. */
+const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+const code = (text: string): string => `\`${text.replace(/`/g, '')}\``;
+
+function table(head: readonly string[], rows: readonly (readonly string[])[]): string[] {
+  return [`| ${head.map(cell).join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map(row => `| ${row.map(cell).join(' | ')} |`)];
+}
+
+/** Which kind of thing is this card? */
+type Card = BlockCard | PageCard;
+
+/** How a setting's shape reads in a table. */
+export function typeText(schema: Schema | undefined, depth = 0): string {
+  if (schema === undefined) return 'any';
+  if (schema.type === 'array') return `list of ${typeText(schema.items, depth + 1)}`;
+  if (schema.type === 'object' || schema.properties !== undefined) {
+    const properties = Object.entries(schema.properties ?? {});
+    if (properties.length === 0) return 'object';
+    if (depth >= 2) return 'object';
+    const required = new Set(schema.required ?? []);
+    return `{ ${properties.map(([name, inner]) => `${name}${required.has(name) ? '' : '?'}: ${typeText(inner, depth + 1)}`).join(', ')} }`;
+  }
+  const base = schema.type ?? 'any';
+  return schema.format === undefined ? base : `${base} (${schema.format})`;
+}
+
+const choicesText = (schema: Schema | undefined): string => (schema?.enum === undefined ? '' : schema.enum.map(value => code(String(value))).join(', '));
+
+/** What an event carries, in a few words. */
+function carries(schema: Schema | undefined): string {
+  const properties = Object.entries(schema?.properties ?? {});
+  if (properties.length === 0) return 'nothing';
+  const required = new Set(schema?.required ?? []);
+  return properties.map(([name, inner]) => `${code(name)}${required.has(name) ? '' : ' (optional)'}: ${typeText(inner)}`).join(', ');
+}
+
+/** Where a card's file sits, from the top of the repository. */
+function fileOf(definition: Definition, card: Card, base: string): string {
+  return relative(base, resolve(definition.root, card.file)).split('\\').join('/');
+}
+
+/** A link to a card's section: blocks live in blocks.md, compositions and pages in compositions.md. */
+function linkTo(definition: Definition, name: string, from: 'blocks' | 'compositions' | 'other'): string {
+  const card = definition.entries[name];
+  if (card === undefined) return code(name);
+  const home = card.kind === 'coded' ? 'blocks' : 'compositions';
+  return `[${name}](${home === from ? '' : `${home}.md`}#${name})`;
+}
+
+function nameList(definition: Definition, names: readonly string[], from: 'blocks' | 'compositions'): string {
+  return names.length === 0 ? 'nothing' : names.map(name => linkTo(definition, name, from)).join(', ');
+}
+
+/** The part of a card's section that every block, composition and page shares. */
+function cardSection(definition: Definition, card: Card, base: string, from: 'blocks' | 'compositions', able: Readonly<Record<string, string[]>>): string[] {
+  const lines: string[] = [`### ${card.name}`, '', card.purpose, ''];
+  const facts: string[] = [`- **Level:** ${card.level}`];
+  if (card.kind === 'coded' && (card.targets?.['web'] !== undefined || definition.sources[card.name]?.['web'] !== undefined)) facts.push(`- **Web element:** ${code(`<ir-${card.name}>`)}, exported as ${code(elementExport(card.name))}`);
+  if (card.level === 'page') facts.push(`- **Route:** ${code((card as PageCard).route)}`);
+  facts.push(`- **Other names:** ${(card.aliases ?? []).length === 0 ? 'none' : (card.aliases ?? []).map(code).join(', ')}`);
+  facts.push(`- **Drawn by:** ${(able[card.name] ?? []).length === 0 ? 'no target yet' : (able[card.name] ?? []).join(', ')}`);
+  if (card.kind === 'coded') {
+    if (card.level !== 'atom') facts.push(`- **Made from:** ${nameList(definition, card.madeFrom ?? [], from)}`);
+    if (card.builtOn !== undefined) facts.push(`- **Built on the browser's:** ${code(`<${card.builtOn}>`)}`);
+  } else {
+    facts.push(`- **Made from:** ${nameList(definition, usedNames(card.composition), from)}`);
+  }
+  facts.push(`- **Defined in:** ${code(fileOf(definition, card, base))}`);
+  lines.push(...facts, '');
+
+  const props = Object.entries(card.props?.properties ?? {});
+  if (props.length > 0) {
+    const required = new Set(card.props?.required ?? []);
+    lines.push('**Settings**', '', ...table(['Name', 'Type', 'Choices', 'Needed', 'What it does'], props.map(([name, schema]) => [code(name), typeText(schema), choicesText(schema), required.has(name) ? 'yes' : 'no', schema.description ?? ''])), '');
+  }
+  const words = Object.entries(card.text ?? {});
+  if (words.length > 0) {
+    lines.push('**Words**', '', ...table(['Name', 'Shape', 'Needed', 'What it is for'], words.map(([name, slot]) => [code(name), slot.shape === 'with-blanks' ? 'with blanks' : 'plain', slot.required ? 'yes' : 'no', slot.purpose ?? ''])), '');
+  }
+  if ((card.slots ?? []).length > 0) lines.push(`**Slots:** ${(card.slots ?? []).map(code).join(', ')}`, '');
+  const events = Object.entries(card.events ?? {});
+  if (events.length > 0) lines.push('**Events**', '', ...table(['Name', 'Carries'], events.map(([name, schema]) => [code(name), carries(schema)])), '');
+  if ((card.distinctFrom ?? []).length > 0) {
+    lines.push('**Not a copy of**', '', ...(card.distinctFrom ?? []).map(item => `- ${linkTo(definition, item.name, from)}: ${item.reason}`), '');
+  }
+  return lines;
+}
+
+function indexTable(definition: Definition, cards: readonly Card[], from: 'blocks' | 'compositions'): string[] {
+  return table(['Name', 'Level', 'Purpose'], cards.map(card => [linkTo(definition, card.name, from), card.level, card.purpose]));
+}
+
+const byName = (a: Card, b: Card): number => a.name.localeCompare(b.name);
+
+function blocksPage(definition: Definition, base: string): OutputFile {
+  const able = drawableTargets(definition);
+  const coded = Object.values(definition.entries).filter(card => card.kind === 'coded').sort(byName);
+  const lines: string[] = ['# Blocks', '', NOTE, '', `A block is coded for a target: it is a small piece of code that draws one thing. This page lists all ${coded.length} of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).`, '', 'Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.', ''];
+  for (const level of LEVEL_ORDER) {
+    const inLevel = coded.filter(card => card.level === level);
+    if (inLevel.length === 0) continue;
+    lines.push(`## ${LEVEL_TITLES[level]}`, '', ...indexTable(definition, inLevel, 'blocks'), '');
+  }
+  for (const level of LEVEL_ORDER) {
+    const inLevel = coded.filter(card => card.level === level);
+    if (inLevel.length === 0) continue;
+    lines.push(`## ${LEVEL_TITLES[level]} in detail`, '');
+    for (const card of inLevel) lines.push(...cardSection(definition, card, base, 'blocks', able));
+  }
+  return { path: 'blocks.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
+}
+
+function compositionsPage(definition: Definition, base: string): OutputFile {
+  const able = drawableTargets(definition);
+  const all = Object.values(definition.entries).filter(card => card.kind === 'composition').sort(byName);
+  const pages = all.filter((card): card is PageCard => card.level === 'page');
+  const parts = all.filter(card => card.level !== 'page');
+  const lines: string[] = [
+    '# Compositions and pages',
+    '',
+    NOTE,
+    '',
+    `A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has ${parts.length} compositions and ${pages.length} pages. The coded blocks they use are in [blocks](blocks.md).`,
+    '',
+    '## Compositions',
+    '',
+    ...indexTable(definition, parts, 'compositions'),
+    '',
+    '## Pages',
+    '',
+    ...table(['Name', 'Route', 'Purpose'], pages.map(card => [linkTo(definition, card.name, 'compositions'), code(card.route), card.purpose])),
+    '',
+    '## Compositions in detail',
+    '',
+  ];
+  for (const card of parts) lines.push(...cardSection(definition, card, base, 'compositions', able));
+  lines.push('## Pages in detail', '');
+  for (const card of pages) {
+    lines.push(...cardSection(definition, card, base, 'compositions', able));
+    const extra: string[] = [];
+    if (card.content !== undefined) extra.push(`- **Content key:** ${code(card.content.key)}${card.content.handedIn === true ? ' (handed in by the app while it runs)' : ''}`);
+    const data = Object.entries(card.data ?? {});
+    if (data.length > 0) extra.push(`- **Data:** ${data.map(([name, item]) => `${code(name)} from the call ${code(item.call)}`).join(', ')}`);
+    if (extra.length > 0) lines.push(...extra, '');
+  }
+  return { path: 'compositions.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
+}
+
+/** Which group a setting belongs to, by the start of its name. The first match wins. */
+const GROUPS: readonly (readonly [string, RegExp])[] = [
+  ['Palette: each brand\'s own raw values', /^--palette-/],
+  ['Colour', /^--color-(?!scheme)/],
+  ['Colour scheme', /^--color-scheme$/],
+  ['Type', /^--(font-|text-|heading-|display-)/],
+  ['Shape and spacing', /^--(radius-|space-|tap-|rule-|icon-|avatar-size|dot-size|tick-size|text-area-min|scroll-max)/],
+  ['Cards', /^--card-/],
+  ['Buttons', /^--button-/],
+  ['Fields and ticks', /^--(field-|pick-|tier-)/],
+  ['Badges, marks, avatars and quotes', /^--(badge-|mark-|avatar-|quote-|title-)/],
+  ['Overlays: dialog, tooltip, panels', /^--(dialog-|tip-|overlay-|highlight-)/],
+  ['Motion', /^--motion-/],
+];
+const groupOf = (name: string): string => GROUPS.find(([, pattern]) => pattern.test(name))?.[0] ?? 'Other';
+
+function brandSettingsPage(definition: Definition): OutputFile {
+  const { manifest, optionalSettings, floors } = definition;
+  const resolved = resolvedTokens(definition);
+  const ids = manifest.brands;
+  const heads = ids.map(id => `${id}: ${manifest.brandNames[id] ?? id}`);
+  const valueIn = (id: string, name: string): string => {
+    const value = resolved[id]?.[name];
+    return value === undefined ? 'not set' : code(value);
+  };
+
+  const sharedNames = Object.keys(definition.sharedTokens);
+  const brandNames = new Set<string>();
+  for (const id of ids) for (const name of Object.keys(definition.brands[id] ?? {})) brandNames.add(name);
+  const palette = [...brandNames].filter(name => name.startsWith('--palette-')).sort();
+  const optional = Object.keys(optionalSettings);
+  const required = [...brandNames].filter(name => !name.startsWith('--palette-') && !(name in optionalSettings));
+
+  const lines: string[] = [
+    '# Brand settings',
+    '',
+    NOTE,
+    '',
+    `A brand is one file of settings. Every block draws itself from them and holds no colour, size or timing of its own. This definition has ${ids.length} brands: ${ids.map(id => `${code(id)} (${manifest.brandNames[id] ?? id})`).join(', ')}. Values below are the final values, with every ${code('var(--name)')} followed through.`,
+    '',
+    'Read [brands](../brands.md) for how to add or change a brand, and what each group is for.',
+    '',
+    '## Settings every brand must set',
+    '',
+    `There are ${required.length}. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).`,
+    '',
+  ];
+  for (const [title] of GROUPS) {
+    const inGroup = required.filter(name => groupOf(name) === title);
+    if (inGroup.length === 0) continue;
+    lines.push(`### ${title}`, '', ...table(['Setting', ...heads], inGroup.map(name => [code(name), ...ids.map(id => valueIn(id, name))])), '');
+  }
+  const other = required.filter(name => groupOf(name) === 'Other');
+  if (other.length > 0) lines.push('### Other', '', ...table(['Setting', ...heads], other.map(name => [code(name), ...ids.map(id => valueIn(id, name))])), '');
+
+  lines.push(
+    '## Optional settings',
+    '',
+    'A brand may leave these out. It is then given the default, so every brand still ends up with the same list.',
+    '',
+    ...table(['Setting', 'Default', 'What it does', ...heads], optional.map(name => [code(name), code(optionalSettings[name]?.default ?? ''), optionalSettings[name]?.purpose ?? '', ...ids.map(id => valueIn(id, name))])),
+    '',
+    '## Palette',
+    '',
+    'Raw values. Each brand has its own, and only that brand uses them. Everything else points at them.',
+    '',
+    ...table(['Setting', ...heads], palette.map(name => [code(name), ...ids.map(id => (name in (definition.brands[id] ?? {}) ? valueIn(id, name) : '-'))])),
+    '',
+    '## Shared settings',
+    '',
+    'The same in every brand. They live in `brands/shared.css`.',
+    '',
+    ...table(['Setting', 'Value'], sharedNames.map(name => [code(name), code(definition.sharedTokens[name] ?? '')])),
+    '',
+    '## Readability floors',
+    '',
+    `A floor is a pair that must stay readable. The check refuses a brand that goes under one (IR505). Text pairs need 4.5 (WCAG 1.4.3). Pairs marked non-text, such as an edge, a ring or a fill, need 3 (WCAG 1.4.11). The last columns are each brand's measured contrast for the pair.`,
+    '',
+    ...table(
+      ['Text', 'On', 'Least', 'Kind', 'Why', ...ids.map(id => `Brand ${id}`)],
+      floors.map(floor => [
+        code(floor.text),
+        code(floor.on),
+        String(floor.min),
+        floor.kind ?? 'text',
+        floor.why,
+        ...ids.map(id => {
+          const text = resolved[id]?.[floor.text];
+          const surface = resolved[id]?.[floor.on];
+          const measured = text === undefined || surface === undefined ? undefined : contrast(text, surface);
+          return measured === undefined ? 'not measurable' : measured.toFixed(2);
+        }),
+      ]),
+    ),
+    '',
+  );
+  return { path: 'brand-settings.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
+}
+
+function leftOutPage(definition: Definition): OutputFile {
+  const lines: string[] = [
+    '# Left out on purpose',
+    '',
+    NOTE,
+    '',
+    `Some things are kept off the shared list on purpose, each with a written reason. A page that asks for one is refused (IR120) and told what to use instead. A company may still register its own block under one of these names. This definition leaves out ${definition.leftOut.length}.`,
+    '',
+    'The list is `left-out.json`. See [concepts](../concepts.md#things-left-out-on-purpose).',
+    '',
+  ];
+  for (const item of definition.leftOut) {
+    lines.push(`## ${item.name}`, '');
+    lines.push(`- **Other names:** ${(item.aliases ?? []).length === 0 ? 'none' : (item.aliases ?? []).map(code).join(', ')}`);
+    lines.push(`- **Why it is left out:** ${item.reason}`);
+    lines.push(`- **What to do instead:** ${item.instead}`);
+    lines.push(`- **Use:** ${(item.use ?? []).length === 0 ? 'nothing on the list yet' : (item.use ?? []).map(name => linkTo(definition, name, 'other')).join(', ')}`);
+    lines.push('');
+  }
+  return { path: 'left-out.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
+}
+
+/**
+ * The reference pages, worked out from a definition. Paths are relative to the reference folder.
+ * `base` is the top of the repository, so a card's file is written the way a reader finds it.
+ */
+export function referenceFiles(definition: Definition, base: string = dirname(definition.root)): OutputFile[] {
+  return [blocksPage(definition, base), compositionsPage(definition, base), brandSettingsPage(definition), leftOutPage(definition)];
+}

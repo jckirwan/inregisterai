@@ -1,0 +1,314 @@
+/** A small subset of JSON Schema. It is all the prototype needs to describe plain data. */
+export interface Schema {
+  readonly type?: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
+  readonly enum?: readonly (string | number | boolean)[];
+  readonly properties?: Readonly<Record<string, Schema>>;
+  readonly required?: readonly string[];
+  readonly items?: Schema;
+  readonly description?: string;
+  /**
+   * On a string setting: what the text must name. `route` is the route of a page in the definition,
+   * `brand` is a brand in `inregister.json`, and `field` is the `field` setting of a field placed in the same card.
+   * `columns` is a number of columns from 1 to 6 that may change at Tailwind's breakpoints, written `"1 md:2 xl:3"`.
+   * The check enforces it. `validate` does not look at it.
+   */
+  readonly format?: Format;
+}
+
+/** The things a string setting can be required to name. */
+export const FORMATS = ['route', 'brand', 'field', 'columns'] as const;
+export type Format = (typeof FORMATS)[number];
+
+/** The sizes a building block can be, smallest first. */
+export const LEVELS = ['atom', 'molecule', 'organism', 'template', 'page'] as const;
+export type Level = (typeof LEVELS)[number];
+
+/**
+ * "Take this value from somewhere", by dotted path. Example: `{ "$bind": "plan.name" }`.
+ *
+ * `via` passes the value through a named helper, and `args` are what the helper is given besides the value:
+ * `{ "$bind": "plan.id", "via": "equals", "args": { "to": { "$bind": "props.chosenPlan" } } }`.
+ * An arg is a literal or another bind.
+ */
+export interface Bind {
+  readonly $bind: string;
+  readonly via?: string;
+  readonly args?: Readonly<Record<string, unknown>>;
+}
+
+/** One worked example of a helper. Every platform's version of the helper must give `gives`. */
+export interface HelperCase {
+  readonly value: unknown;
+  readonly args?: Readonly<Record<string, unknown>>;
+  readonly gives: unknown;
+}
+
+/**
+ * A named helper: a small pure function a structure can pass a value through.
+ * The definition holds its name, shapes and worked examples. Each platform holds the code.
+ */
+export interface Helper {
+  readonly purpose: string;
+  /** The shape of `args`. */
+  readonly takes?: Schema;
+  readonly returns: Schema;
+  readonly cases: readonly HelperCase[];
+}
+
+/**
+ * "Use these words from the content side."
+ *
+ * `select` picks one of a family of keys from data:
+ * `{ "$word": "role", "select": { "$bind": "person.role" } }` reads `role.owner`, `role.editor` and so on.
+ * `values` fills the blanks in a sentence.
+ */
+export interface WordRef {
+  readonly $word: string;
+  readonly select?: Bind;
+  readonly values?: Readonly<Record<string, Bind>>;
+}
+
+/** Text given to a block. It is never a literal. It comes from words or from content. */
+export type TextValue = Bind | WordRef;
+
+/** One of a block's text slots, as listed on its card. */
+export interface TextSlot {
+  readonly shape: 'plain' | 'with-blanks';
+  readonly required: boolean;
+  readonly purpose?: string;
+}
+
+/** What happens when a block raises an event: a named action is asked for. */
+export interface ActionRef {
+  readonly action: string;
+  readonly args?: Readonly<Record<string, unknown>>;
+}
+
+/** With a written reason, says "this is not a copy of that". */
+export interface DistinctFrom {
+  readonly name: string;
+  readonly reason: string;
+}
+
+/** One placed block inside a page or a composite. Plain data. */
+export interface CompositionNode {
+  readonly use?: string;
+  readonly props?: Readonly<Record<string, unknown>>;
+  readonly text?: Readonly<Record<string, TextValue>>;
+  readonly slots?: Readonly<Record<string, readonly CompositionNode[]>>;
+  readonly each?: Bind;
+  readonly as?: string;
+  readonly when?: Bind;
+  readonly on?: Readonly<Record<string, ActionRef>>;
+  /** Marks the spot where the parent's own slot content goes. A node has either `use` or `outlet`. */
+  readonly outlet?: string;
+  /**
+   * Makes what this node draws a size container, like Tailwind's `@container`. With a name, like `@container/page`.
+   * Blocks inside can then follow its width, such as masonry's `"1 @3xl/page:2 @6xl/page:3"`. Put it on a block that
+   * fills the width it is given (a layout block), not on one that shrinks to fit its words.
+   */
+  readonly container?: string | true;
+}
+
+/** A block's card: everything known about it without its code. */
+export interface BlockCard {
+  readonly name: string;
+  readonly level: Level;
+  readonly purpose: string;
+  readonly kind: 'coded' | 'composition';
+  readonly props?: Schema;
+  readonly text?: Readonly<Record<string, TextSlot>>;
+  readonly slots?: readonly string[];
+  /** Events the block can raise, each with the shape of what it carries. */
+  readonly events?: Readonly<Record<string, Schema>>;
+  /** Present when kind is "composition". */
+  readonly composition?: readonly CompositionNode[];
+  readonly distinctFrom?: readonly DistinctFrom[];
+  /** Other names people search for, such as "modal" for "dialog". None may be a name or an alias already in use. */
+  readonly aliases?: readonly string[];
+  /**
+   * For a coded entry: the file that draws it on each target, by the target's name.
+   * The path is relative to the card's own file. Example: `{ "web": "tooltip.ts" }`.
+   * This and the card together are the registration.
+   */
+  readonly targets?: Readonly<Record<string, string>>;
+  /** For a coded entry above atom level: the names of the entries it is made from. All must be at a lower level. */
+  readonly madeFrom?: readonly string[];
+  /** For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `dialog`. */
+  readonly builtOn?: string;
+  /** Where this card was read from. Filled in by the loader. */
+  readonly file: string;
+}
+
+/** A page is an entry in the shared list too. It is always described as data. */
+export interface PageCard extends BlockCard {
+  readonly level: 'page';
+  readonly kind: 'composition';
+  readonly route: string;
+  /**
+   * Which content entry this page reads, and the shape it expects.
+   * With `handedIn`, the app fetches the content from a real content system and hands it to the target when the page is drawn.
+   * There are then no content files to check, and the target checks what it is handed against `shape`.
+   */
+  readonly content?: { readonly key: string; readonly shape: Schema; readonly handedIn?: boolean };
+  /** Data the page needs, each from a named call. */
+  readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>> }>>;
+}
+
+export interface Manifest {
+  readonly name: string;
+  readonly brands: readonly string[];
+  readonly defaultBrand: string;
+  readonly brandNames: Readonly<Record<string, string>>;
+  readonly languages: readonly string[];
+  readonly defaultLanguage: string;
+  readonly rightToLeft: readonly string[];
+  /** The targets this company ships to, such as `web`. The check warns when a page uses something one of them cannot draw. */
+  readonly targets?: readonly string[];
+  /** Folders outside the definition that hold more registrations, relative to the definition folder. */
+  readonly registerFrom?: readonly string[];
+  /**
+   * A released library of blocks this definition is built on, as a folder relative to the definition folder.
+   * The folder holds `library.json`, the blocks' cards, the settings every brand must give, and the helpers.
+   * The blocks in it are locked: their code was checked when the release was made, and is not read again.
+   */
+  readonly library?: string;
+}
+
+/** What a released library says about itself, in its `library.json`. */
+export interface LibraryNote {
+  readonly name: string;
+  readonly version: string;
+  /** The package the library's web code is loaded from, such as `@inregister/release`. */
+  readonly package: string;
+}
+
+/** A brand setting a brand may leave out. `default` is used for a brand that does not set it. */
+export interface OptionalSetting {
+  readonly purpose: string;
+  readonly default: string;
+}
+
+/** Something kept off the shared list on purpose, with the reason and what to use in its place. */
+export interface LeftOut {
+  readonly name: string;
+  readonly aliases?: readonly string[];
+  /** One or two plain sentences saying why it is left out. */
+  readonly reason: string;
+  /** One plain sentence saying what to do in its place. */
+  readonly instead: string;
+  /** Names on the shared list that do the job. */
+  readonly use?: readonly string[];
+}
+
+/** A rule a brand cannot break: this text must be readable on that surface. */
+export interface Floor {
+  readonly text: string;
+  readonly on: string;
+  readonly min: number;
+  /** `text` pairs need 4.5 (WCAG 1.4.3). `non-text` pairs, such as an edge, a ring or a fill, need 3 (WCAG 1.4.11). */
+  readonly kind?: 'text' | 'non-text';
+  readonly why: string;
+}
+
+export const PLURAL_CASES = ['zero', 'one', 'two', 'few', 'many', 'other'] as const;
+export type PluralCase = (typeof PLURAL_CASES)[number];
+export type PluralForms = Readonly<Partial<Record<PluralCase, string>>>;
+export type Words = Readonly<Record<string, string | PluralForms>>;
+
+/** A call the frontends use, under a name the frontend chose. */
+export interface Call {
+  readonly purpose: string;
+  readonly backend: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly path: string };
+  readonly takes?: Schema;
+  readonly returns: Schema;
+}
+
+/** A named thing a screen can ask for. */
+export interface Action {
+  readonly purpose: string;
+  readonly takes?: Schema;
+  /** When the action is carried out by a call. */
+  readonly call?: string;
+  /**
+   * The shared state the action changes: a state path (`session.chosenPlan`) to a value.
+   * A value is a literal, `{ "$bind": "args.<name>" }` (what the action was given)
+   * or `{ "$bind": "result.<path>" }` (what the call gave back).
+   */
+  readonly sets?: Readonly<Record<string, unknown>>;
+}
+
+export interface StateSlice {
+  readonly purpose: string;
+  readonly shape: Schema;
+  readonly initial: unknown;
+  /**
+   * How long the value is kept. `page` (the default): until the page is left or reloaded. `tab`: while the browser tab
+   * is open, across reloads. `browser`: until the person clears it. A kept value is checked against `shape` when it is
+   * read back, and the starting value is used when it does not fit.
+   */
+  readonly keep?: 'page' | 'tab' | 'browser';
+  /** When true, a change in one browser tab reaches the same site's other open tabs. */
+  readonly shareAcrossTabs?: boolean;
+}
+
+/** How long each kind of slice keeps its value. */
+export const STATE_KEEPS = ['page', 'tab', 'browser'] as const;
+
+/** The backend's own description of itself. It is outside the product. A stand-in file here. */
+export interface BackendDescription {
+  readonly paths: Readonly<Record<string, Readonly<Record<string, { readonly takes?: Schema; readonly returns: Schema }>>>>;
+}
+
+/** The contract layer: what the frontends use from the backend, plus shared state and actions. */
+export interface Contract {
+  readonly calls: Readonly<Record<string, Call>>;
+  readonly actions: Readonly<Record<string, Action>>;
+  readonly state: Readonly<Record<string, StateSlice>>;
+  readonly backend: BackendDescription;
+}
+
+export type Tokens = Readonly<Record<string, string>>;
+
+/** The whole definition, read from disk. */
+export interface Definition {
+  readonly root: string;
+  readonly manifest: Manifest;
+  readonly sharedTokens: Tokens;
+  readonly brands: Readonly<Record<string, Tokens>>;
+  readonly floors: readonly Floor[];
+  /** Every block, composite and page, by name. This is the shared list. */
+  readonly entries: Readonly<Record<string, BlockCard | PageCard>>;
+  readonly words: Readonly<Record<string, Words>>;
+  /** content[key][language] */
+  readonly content: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly contract: Contract;
+  /** Named helpers, from `helpers.json`. Empty when the file is not there. */
+  readonly helpers: Readonly<Record<string, Helper>>;
+  /** Things kept off the shared list on purpose, from `left-out.json`. */
+  readonly leftOut: readonly LeftOut[];
+  /** The code that draws each coded entry: sources[entry name][target] is the text of the file. A file that is missing has no item. */
+  readonly sources: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** Brand settings a brand may leave out, from `brands/optional.json`. Every brand has already been given the default for each one it left out. */
+  readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
+  /** Brand settings the blocks of a released library read. Every brand must set each one. Empty when there is no library. */
+  readonly requiredSettings: readonly string[];
+  /** Names of the entries that came from a released library. Their code is locked and is not read by the check. */
+  readonly locked: readonly string[];
+  /** The released library this definition is built on, when it names one. */
+  readonly library?: LibraryNote;
+  /** Problems found while reading, such as two entries with one name. */
+  readonly loadProblems: readonly string[];
+}
+
+export function isBind(value: unknown): value is Bind {
+  return typeof value === 'object' && value !== null && typeof (value as { $bind?: unknown }).$bind === 'string';
+}
+
+export function isWordRef(value: unknown): value is WordRef {
+  return typeof value === 'object' && value !== null && typeof (value as { $word?: unknown }).$word === 'string';
+}
+
+export function isPage(card: BlockCard | PageCard): card is PageCard {
+  return card.level === 'page';
+}

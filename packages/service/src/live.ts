@@ -1,0 +1,624 @@
+/**
+ * The live side of the registry: pages as HTML5, the resolved stylesheet, and a web socket that tells subscribers
+ * when either has changed.
+ *
+ * Everything served is a piece of state with a key of its own:
+ *
+ *   stylesheet                 the blocks' stylesheet and every brand's settings, as one CSS text
+ *   brands                     every brand's settings alone, for a site that already has the blocks' stylesheet
+ *   definition                 the definition as the web runtime takes it, as JSON, for a site to draw its own pages from
+ *   page:<name>:<language>     one page, drawn to HTML
+ *
+ * It also stands in for the backend. A definition may keep a canned answer for each of its calls, in
+ * `contract/mock/<call name>.json`. Those are served at `/backend/<the call's own path>`, so a site's demo pages have
+ * something to call, and they are what a page that needs data is drawn with here.
+ *
+ * A key is worked out when it is first asked for. After every accepted change to the registry, each key in use is
+ * worked out again. If its value changed, its version goes up and it is sent to everyone subscribed to it.
+ *
+ * By default this is a service for one machine. It listens on the loopback address only, and turns away a request that
+ * names another host or comes from a page on another site.
+ *
+ * One more thing is open to anyone, hosted or not: a trial of one brand colour, at `/try/brand`. It is kept apart from real
+ * changes. A tried colour is checked by the real check, held in memory only, laid over Brand A's settings in the
+ * `stylesheet` and `brands` keys, and pushed to subscribers. It is never written to a file or to the store, and no
+ * listener of the registry hears of it. It clears itself ten minutes after the last accepted try.
+ *
+ * With `public` it is a hosted service. Anyone may read: pages, the stylesheet, the web socket, and the looking tools
+ * of the MCP server. Changing anything needs a sign-in (see auth.ts) or the write key, either sent as
+ * `Authorization: Bearer <token or key>`. With neither set up, nothing can be changed at all.
+ */
+import { timingSafeEqual } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
+import { createMcpHandler } from '@modelcontextprotocol/server';
+import type { McpServer } from '@modelcontextprotocol/server';
+import { toNodeHandler } from '@modelcontextprotocol/node';
+import { WebSocketServer } from 'ws';
+import type { WebSocket } from 'ws';
+import type { Definition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import type { Auth } from './auth.ts';
+import { RateWindow, clientAddress } from './rate.ts';
+import type { Registry } from './registry.ts';
+
+export interface LiveOptions {
+  /** The port to listen on. 0, the default, takes any free port. */
+  readonly port?: number;
+  /** Draws a page to HTML. The options are the web target's server drawer's. */
+  readonly draw: (options: Readonly<Record<string, unknown>>) => Promise<string>;
+  /** The blocks' stylesheet, with no brand in it. Asked for again after every change to the registry. */
+  readonly blocksCss: () => string | Promise<string>;
+  /** Where to say what happens: connections opening and closing, and things that went wrong. */
+  readonly log?: (line: string) => void;
+  /**
+   * Makes this a hosted service: it listens on every address and answers for the host names given.
+   * `writeKey` is what a caller must show to change anything. Left out, nothing can be changed.
+   */
+  readonly public?: { readonly hosts: readonly string[]; readonly writeKey?: string; readonly auth?: Auth };
+  /** Whether accepted changes are being saved somewhere that outlasts this machine. Said by `/health`. */
+  readonly saved?: boolean;
+  /** The release of the product this registry runs, such as 0.7.0. Said by `/health`, so a caller can tell which blocks it has. */
+  readonly release?: string;
+  /** Builds the MCP server for one request, served at `/mcp`. `write` is false for a caller who may only look. `signIn` is true when a caller can sign in or show a key, so `register` is listed even to one who has not. `who` is the signed-in login, or "write-key". */
+  readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string }) => McpServer;
+}
+
+export interface StateValue {
+  readonly key: string;
+  /** Goes up by one each time the value changes. */
+  readonly version: number;
+  readonly value: string;
+}
+
+export interface Live {
+  readonly port: number;
+  readonly url: string;
+  /** The current value of a key, worked out now if it has not been asked for before. `undefined` for a key that names nothing. */
+  state(key: string): Promise<StateValue | undefined>;
+  /** Content for a page whose content comes from a content system. Kept in memory, for previews. */
+  setContent(page: string, content: unknown): Promise<void>;
+  close(): Promise<void>;
+}
+
+/** The version of the messages on the web socket. The first field of every message. */
+export const PROTOCOL = 1;
+const HEARTBEAT = 30_000;
+/** A subscriber that has this much waiting to be sent is too slow to keep. */
+const MAX_WAITING = 4 * 1024 * 1024;
+const MAX_MESSAGE = 64 * 1024;
+const MAX_KEYS = 64;
+const MAX_BODY = 2 * 1024 * 1024;
+/** The brand a visitor may try settings on, and the only settings of it they may try. Add a name here to allow more. */
+const TRIAL_BRAND = 'a';
+const TRIAL_SETTINGS: readonly string[] = ['--palette-blue'];
+const TRIAL_BODY = 2 * 1024;
+const TRIAL_LIFE = 10 * 60_000;
+const TRIAL_RATE = 30;
+const TRIAL_WINDOW = 60_000;
+const TRIAL_ADDRESS = '/try/brand';
+/** App-defined close codes. */
+const CLOSE_TOO_SLOW = 4001;
+const CLOSE_BAD_MESSAGE = 4002;
+
+const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
+/**
+ * A page's own `<title>` (WCAG 2.4.2): the words of its first rank 1 heading, then the site's name.
+ * A page with no heading is named by its purpose.
+ */
+const titleOf = (html: string, purpose: string, site: string): string => {
+  const found = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1];
+  const heading = found
+    ?.replace(/<[^>]*>/g, '')
+    .replace(/&#(\d+);/g, (_all, code: string) => String.fromCharCode(Number(code)))
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/[⁠​﻿]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return heading === undefined || heading === '' ? purpose : `${heading} | ${site}`;
+};
+const local = (host: string | undefined): boolean => host !== undefined && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+const hostName = (host: string | undefined): string => (host ?? '').replace(/:\d+$/, '').toLowerCase();
+
+/** True when two texts are the same, taking the same time whether or not they are. */
+function sameKey(given: string, wanted: string): boolean {
+  const one = Buffer.from(given);
+  const two = Buffer.from(wanted);
+  return one.length === two.length && timingSafeEqual(one, two);
+}
+const localOrigin = (origin: string | undefined): boolean => origin === undefined || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
+
+/** The definition as the web target's drawer takes it. */
+function webDefinition(definition: Definition): Readonly<Record<string, unknown>> {
+  const entries = Object.fromEntries(Object.entries(definition.entries).map(([name, { file: _file, ...card }]) => [name, card]));
+  const { calls, actions, state } = definition.contract;
+  return { manifest: definition.manifest, entries, words: definition.words, content: definition.content, contract: { calls, actions, state }, helpers: definition.helpers };
+}
+
+/**
+ * The script a served page carries. It subscribes to the page and the stylesheet and puts each new value in place.
+ * It reconnects by itself, waiting longer each time, with some chance in the wait so many pages do not return at once.
+ */
+function liveScript(pageKey: string): string {
+  return `(() => {
+  const keys = ['stylesheet', ${JSON.stringify(pageKey)}];
+  let wait = 500;
+  const connect = () => {
+    const socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/live');
+    socket.addEventListener('open', () => { wait = 500; socket.send(JSON.stringify({ v: ${PROTOCOL}, type: 'subscribe', keys })); });
+    socket.addEventListener('message', event => {
+      const message = JSON.parse(event.data);
+      if (message.v !== ${PROTOCOL} || message.type !== 'state') return;
+      if (message.key === 'stylesheet') document.getElementById('ir-stylesheet').textContent = message.value;
+      else document.getElementById('ir-page').innerHTML = message.value;
+      document.documentElement.dataset.irVersion = message.key + '@' + message.version;
+    });
+    socket.addEventListener('close', () => { setTimeout(connect, wait + Math.random() * wait); wait = Math.min(wait * 2, 15000); });
+  };
+  connect();
+})();`;
+}
+
+/** Starts the live side of a registry. */
+export async function startLive(registry: Registry, options: LiveOptions): Promise<Live> {
+  const log = options.log ?? ((): void => undefined);
+  const states = new Map<string, StateValue>();
+  const subscribers = new Map<string, Set<WebSocket>>();
+  const handedIn = new Map<string, unknown>();
+  // The trial: settings laid over Brand A for now. In memory only.
+  let trial: Readonly<Record<string, string>> = {};
+  let trialTimer: ReturnType<typeof setTimeout> | undefined;
+  const tries = new RateWindow(TRIAL_RATE, TRIAL_WINDOW);
+  const hosted = options.public;
+  const hosts = (hosted?.hosts ?? []).map(host => host.toLowerCase());
+
+  /** May this request be answered at all? Locally: this machine only. Hosted: the host names it was given. */
+  const allowed = (request: IncomingMessage): boolean => {
+    if (hosted === undefined) return local(request.headers.host) && localOrigin(request.headers.origin);
+    return local(request.headers.host) || hosts.includes(hostName(request.headers.host));
+  };
+  /**
+   * Who is this request? Locally: a writer. Hosted: a writer with the write key or a sign-in token, anonymous with no
+   * Authorization header, and `bad` for a bearer that is neither (or a header that is not a bearer at all).
+   */
+  const identify = (request: IncomingMessage): { kind: 'anonymous' | 'bad' } | { kind: 'writer'; who: string } => {
+    if (hosted === undefined) return { kind: 'writer', who: 'local' };
+    const header = request.headers.authorization;
+    if (header === undefined) return { kind: 'anonymous' };
+    const shown = /^Bearer (.+)$/.exec(header)?.[1];
+    if (shown === undefined) return { kind: 'bad' };
+    if (hosted.writeKey !== undefined && hosted.writeKey !== '' && sameKey(shown, hosted.writeKey)) return { kind: 'writer', who: 'write-key' };
+    const login = hosted.auth?.whoIs(shown);
+    return login === undefined ? { kind: 'bad' } : { kind: 'writer', who: login };
+  };
+  /** Can anyone sign in or show a key here? When no, a hosted registry is read-only and nothing is worth challenging. */
+  const canWrite = hosted !== undefined && (hosted.auth !== undefined || (hosted.writeKey !== undefined && hosted.writeKey !== ''));
+  /** The 401 that tells a tool how to sign in, per the MCP authorization spec. */
+  const challenge = (response: ServerResponse, invalid: boolean): void => {
+    const parts = [...(invalid ? ['error="invalid_token"'] : []), ...(hosted?.auth === undefined ? [] : [`resource_metadata="${hosted.auth.resourceMetadataUrl}"`])];
+    response.writeHead(401, { 'www-authenticate': `Bearer${parts.length === 0 ? '' : ` ${parts.join(', ')}`}`, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*', 'access-control-expose-headers': 'www-authenticate' });
+    response.end(JSON.stringify(invalid ? { error: 'invalid_token', error_description: 'That is not the write key.' } : { error: 'unauthorized', error_description: 'Sign in to change the registry.' }));
+  };
+  /** Does this JSON-RPC body call the register tool? A batch is looked through. */
+  const callsRegister = (body: unknown): boolean => (Array.isArray(body) ? body : [body]).some(message => typeof message === 'object' && message !== null && (message as { method?: unknown }).method === 'tools/call' && (message as { params?: { name?: unknown } }).params?.name === 'register');
+
+  const pageCard = (name: string): { purpose: string; contentKey: string | undefined } | undefined => {
+    const card = registry.definition.entries[name];
+    if (card === undefined || card.level !== 'page') return undefined;
+    return { purpose: card.purpose, contentKey: 'content' in card ? card.content?.key : undefined };
+  };
+
+  /** The canned answer the definition keeps for a call, as JSON text. `undefined` when it keeps none. */
+  const cannedAnswer = (call: string): string | undefined => {
+    if (!Object.hasOwn(registry.definition.contract.calls, call)) return undefined;
+    const file = join(registry.root, 'contract', 'mock', `${call}.json`);
+    return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
+  };
+  /** The data a page asks for, by the names on its card, from the canned answers. */
+  const cannedData = (name: string): Record<string, unknown> => {
+    const card = registry.definition.entries[name];
+    const wanted = card !== undefined && 'data' in card ? (card.data ?? {}) : {};
+    const data: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(wanted)) {
+      const answer = cannedAnswer(item.call);
+      if (answer !== undefined) data[key] = JSON.parse(answer) as unknown;
+    }
+    return data;
+  };
+
+  /** The definition with the trial laid over Brand A. With no trial, the definition as it is. */
+  const trialled = (): Definition => {
+    const { definition } = registry;
+    return Object.keys(trial).length === 0 ? definition : { ...definition, brands: { ...definition.brands, [TRIAL_BRAND]: { ...(definition.brands[TRIAL_BRAND] ?? {}), ...trial } } };
+  };
+
+  /** Works a key's value out from the registry as it stands. `undefined` for a key that names nothing. */
+  const compute = async (key: string): Promise<string | undefined> => {
+    if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled())}`;
+    if (key === 'brands') return brandStylesheet(trialled());
+    if (key === 'definition') return JSON.stringify(webDefinition(registry.definition));
+    const [kind, name, language] = key.split(':');
+    if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
+    if (!registry.definition.manifest.languages.includes(language)) return undefined;
+    const content = handedIn.get(name);
+    return options.draw({ definition: webDefinition(registry.definition), page: name, language, data: cannedData(name), ...(content === undefined ? {} : { content }) });
+  };
+
+  const send = (socket: WebSocket, message: Readonly<Record<string, unknown>>): void => {
+    if (socket.readyState !== socket.OPEN) return;
+    // A subscriber that cannot keep up is let go. It reconnects and is sent the latest values, which is all it needs.
+    if (socket.bufferedAmount > MAX_WAITING) {
+      log(`live: closing a subscriber that is too slow (${socket.bufferedAmount} bytes waiting)`);
+      socket.close(CLOSE_TOO_SLOW, 'too slow');
+      return;
+    }
+    socket.send(JSON.stringify({ v: PROTOCOL, ...message }));
+  };
+
+  /** Works a key out again and, when its value changed, raises its version and tells its subscribers. */
+  const refresh = async (key: string): Promise<StateValue | undefined> => {
+    let value: string | undefined;
+    try {
+      value = await compute(key);
+    } catch (problem) {
+      log(`live: ${key} could not be worked out: ${problem instanceof Error ? problem.message : String(problem)}`);
+      return states.get(key);
+    }
+    if (value === undefined) {
+      states.delete(key);
+      return undefined;
+    }
+    const before = states.get(key);
+    if (before !== undefined && before.value === value) return before;
+    const next: StateValue = { key, version: (before?.version ?? 0) + 1, value };
+    states.set(key, next);
+    for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'state', ...next });
+    return next;
+  };
+
+  // One piece of work at a time. Two changes close together cannot send an older value after a newer one, and a key
+  // first asked for while a change lands is worked out before that change's refresh, which then brings it up to date.
+  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const result = turn.then(work);
+    turn = result.catch(() => undefined);
+    return result;
+  };
+  const state = async (key: string): Promise<StateValue | undefined> => states.get(key) ?? inTurn(async () => states.get(key) ?? refresh(key));
+  // The keys are read when the work starts, not when it is asked for, so one worked out meanwhile is included.
+  const refreshAll = (): Promise<unknown> => inTurn(() => Promise.all([...states.keys()].map(refresh)));
+  const stopListening = registry.subscribe(() => void refreshAll());
+
+  const document = async (name: string, language: string, brand: string, live: boolean): Promise<string | undefined> => {
+    const card = pageCard(name);
+    const page = await state(`page:${name}:${language}`);
+    const sheet = await state('stylesheet');
+    if (card === undefined || page === undefined || sheet === undefined) return undefined;
+    const direction = registry.definition.manifest.rightToLeft.includes(language) ? ' dir="rtl"' : '';
+    return `<!doctype html>
+<html lang="${escapeHtml(language)}"${direction} data-brand="${escapeHtml(brand)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(titleOf(page.value, card.purpose, registry.definition.manifest.name))}</title>
+<style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
+</head>
+<body>
+<div id="ir-page">${page.value}</div>${live ? `\n<script>${liveScript(`page:${name}:${language}`)}</script>` : ''}
+</body>
+</html>
+`;
+  };
+
+  const index = (): string => {
+    const { manifest, entries } = registry.definition;
+    const pages = Object.values(entries).filter(card => card.level === 'page').sort((a, b) => a.name.localeCompare(b.name));
+    const items = pages.map(card => `<li><a href="/pages/${encodeURIComponent(card.name)}">${escapeHtml(card.name)}</a>: ${escapeHtml(card.purpose)}</li>`);
+    return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(manifest.name)}: pages</title></head>
+<body><main><h1>${escapeHtml(manifest.name)}</h1><p>The registry is at version ${registry.version}.</p><ul>${items.join('')}</ul></main></body>
+</html>
+`;
+  };
+
+  let mcpHandler: ReturnType<typeof createMcpHandler> | undefined;
+  let nodeMcp: ReturnType<typeof toNodeHandler> | undefined;
+
+  const answer = (response: ServerResponse, status: number, type: string, body: string): void => {
+    // What a hosted service serves is public and read-only, so a page on any site may read it.
+    const open = hosted === undefined ? {} : { 'access-control-allow-origin': '*' };
+    response.writeHead(status, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...open });
+    response.end(body);
+  };
+
+  const readBody = (request: IncomingMessage, most = MAX_BODY): Promise<string> =>
+    new Promise((resolve, reject) => {
+      let size = 0;
+      const chunks: Buffer[] = [];
+      request.on('data', (chunk: Buffer) => {
+        size += chunk.length;
+        if (size > most) {
+          reject(new Error('too large'));
+          request.destroy();
+        } else chunks.push(chunk);
+      });
+      request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+      request.on('error', reject);
+    });
+
+  /** Puts the trial in place, or clears it, and tells everyone who follows the brand settings. */
+  const setTrial = (next: Readonly<Record<string, string>>): Promise<unknown> => {
+    trial = next;
+    if (trialTimer !== undefined) clearTimeout(trialTimer);
+    trialTimer = undefined;
+    if (Object.keys(next).length > 0) {
+      trialTimer = setTimeout(() => void setTrial({}), TRIAL_LIFE);
+      trialTimer.unref();
+    }
+    return inTurn(() => Promise.all(['stylesheet', 'brands'].filter(key => states.has(key)).map(refresh)));
+  };
+
+  /** Is this caller over its share of tries? Counts this one when it is not. */
+  const overRate = (request: IncomingMessage): boolean => tries.over(clientAddress(request, hosted !== undefined));
+
+  /**
+   * The trial route. Open to anyone. `POST` tries settings, `DELETE` clears them.
+   * Said plainly: a refusal is 422 with the check's own problems. A caller that reaches this through the stand-in
+   * backend (`standIn`) is answered 200 whatever happens, because a site's generated client keeps nothing of a failed
+   * call, and the page needs the answer to show it. The body says whether it was accepted either way.
+   */
+  const tryBrand = async (request: IncomingMessage, response: ServerResponse, standIn: boolean): Promise<void> => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, DELETE, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' };
+    const say = (status: number, body: Readonly<Record<string, unknown>>): void => {
+      response.writeHead(standIn && status === 422 ? 200 : status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...cors });
+      response.end(JSON.stringify(body));
+    };
+    const refuse = (status: number, message: string, fix: string, code = 'TRY'): void => say(status, { accepted: false, message, problems: [{ code, message, fix }] });
+    if (request.method === 'OPTIONS') {
+      response.writeHead(204, cors);
+      return void response.end();
+    }
+    if (request.method !== 'POST' && request.method !== 'DELETE') return refuse(405, 'Only POST and DELETE are answered here.', 'Send POST to try a colour, or DELETE to clear it.');
+    if (overRate(request)) return refuse(429, 'Too many tries. Wait a minute and try again.', 'At most 30 tries a minute are answered.');
+    if (request.method === 'DELETE') {
+      request.resume();
+      await setTrial({});
+      return say(200, { accepted: true, message: '' });
+    }
+    let body: unknown;
+    try {
+      body = JSON.parse(await readBody(request, TRIAL_BODY));
+    } catch {
+      return refuse(400, 'The body must be small JSON, such as { "settings": { "--palette-blue": "#2447f9" } }.', 'Send JSON of that shape.');
+    }
+    const plain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+    // The settings may be given under "settings", or as the body itself, which is how a call from a page sends its fields.
+    const given = plain(body) ? (plain(body['settings']) ? body['settings'] : body) : undefined;
+    const names = given === undefined ? [] : Object.keys(given);
+    if (given === undefined || names.length === 0) return refuse(422, 'Give at least one setting to try.', `The settings that may be tried are ${TRIAL_SETTINGS.join(', ')}.`);
+    const settings: Record<string, string> = {};
+    for (const name of names) {
+      const value = given[name];
+      if (!TRIAL_SETTINGS.includes(name)) return refuse(422, `"${name}" cannot be tried here.`, `The settings that may be tried are ${TRIAL_SETTINGS.join(', ')}.`);
+      if (typeof value !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(value)) return refuse(422, `"${name}" must be a colour written as #rrggbb.`, 'Send a colour such as #2447f9.');
+      settings[name] = value;
+    }
+    // The real check, with nothing written and nobody told.
+    const answer = registry.register({ brands: { [TRIAL_BRAND]: { ...trial, ...settings } } }, { dryRun: true });
+    if (!answer.accepted) {
+      const [first] = answer.problems;
+      return say(422, { accepted: false, message: first?.message ?? 'The change was refused.', problems: answer.problems.map(({ code, message, fix }) => ({ code, message, ...(fix === undefined ? {} : { fix }) })) });
+    }
+    await setTrial({ ...trial, ...settings });
+    return say(200, { accepted: true, message: '' });
+  };
+
+  const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    // A host's own health check does not name the service's public address, so it is answered before the host is looked at.
+    if (url.pathname === '/health') return answer(response, 200, 'application/json', JSON.stringify({ ok: true, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true }));
+    if (!allowed(request)) return answer(response, 403, 'text/plain', hosted === undefined ? 'This service answers its own machine only.' : 'This service does not answer for that host name.');
+    const parts = url.pathname.split('/').filter(part => part !== '').map(decodeURIComponent);
+    const manifest = registry.definition.manifest;
+
+    // The trial of a brand colour, apart from every real change.
+    if (parts.length === 2 && parts[0] === 'try' && parts[1] === 'brand') return tryBrand(request, response, false);
+    if (parts.length === 3 && parts[0] === 'backend' && `/${parts.slice(1).join('/')}` === TRIAL_ADDRESS) return tryBrand(request, response, true);
+
+    // The stand-in backend: a call's own method and path, under /backend.
+    if (parts[0] === 'backend') {
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' };
+      if (request.method === 'OPTIONS') {
+        response.writeHead(204, cors);
+        return void response.end();
+      }
+      const path = `/${parts.slice(1).join('/')}`;
+      const call = Object.entries(registry.definition.contract.calls).find(([, item]) => item.backend.method === request.method && item.backend.path === path)?.[0];
+      const canned = call === undefined ? undefined : cannedAnswer(call);
+      // What a caller sends is read and dropped: the stand-in keeps nothing.
+      request.resume();
+      response.writeHead(canned === undefined ? 404 : 200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors });
+      return void response.end(canned ?? JSON.stringify({ error: `The definition has no canned answer for ${request.method ?? ''} ${path}.` }));
+    }
+
+    if (hosted?.auth !== undefined && (await hosted.auth.handle(request, response, url))) return;
+
+    if (parts[0] === 'mcp' && parts.length === 1) {
+      if (nodeMcp === undefined) return answer(response, 404, 'text/plain', 'Nothing is served at this address.');
+      const who = identify(request);
+      if (who.kind === 'bad') return challenge(response, true);
+      let body: unknown;
+      if (who.kind === 'anonymous' && canWrite && request.method === 'POST') {
+        // A caller who has not signed in may look. Trying to register is where the sign-in starts, so the body is read here.
+        try {
+          body = JSON.parse(await readBody(request));
+        } catch {
+          return answer(response, 400, 'application/json', JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'The body must be JSON, and under 2 MB.' } }));
+        }
+        if (callsRegister(body)) return challenge(response, false);
+      }
+      // Who may write is settled here, before the request is handed over. The MCP library checks nothing itself.
+      if (who.kind === 'writer') Object.assign(request, { auth: { token: '', clientId: who.who, scopes: ['write'], expiresAt: Math.floor(Date.now() / 1000) + 3600 } });
+      return nodeMcp(request as unknown as Parameters<typeof nodeMcp>[0], response as unknown as Parameters<typeof nodeMcp>[1], body);
+    }
+
+    if (request.method === 'PUT' && parts[0] === 'content' && parts[1] !== undefined && parts.length === 2) {
+      const who = identify(request);
+      if (who.kind !== 'writer') return answer(response, 401, 'text/plain', 'Handing in content needs the write key.');
+      if (pageCard(parts[1]) === undefined) return answer(response, 404, 'text/plain', `There is no page called "${parts[1]}".`);
+      let content: unknown;
+      try {
+        content = JSON.parse(await readBody(request));
+      } catch {
+        return answer(response, 400, 'text/plain', 'The content must be JSON, and under 2 MB.');
+      }
+      await live.setContent(parts[1], content);
+      log(`content: ${who.who} handed in content for ${parts[1]}`);
+      return answer(response, 200, 'text/plain', `Content for "${parts[1]}" is in place.`);
+    }
+    if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, 'text/plain', 'Only GET, and PUT for /content/<page>.');
+
+    if (parts.length === 0) return answer(response, 200, 'text/html', index());
+    if (parts[0] === 'stylesheet.css' && parts.length === 1) return answer(response, 200, 'text/css', (await state('stylesheet'))?.value ?? '');
+    if (parts[0] === 'state' && parts.length === 2 && parts[1] !== undefined) {
+      const found = await state(parts[1]);
+      return found === undefined ? answer(response, 404, 'text/plain', `There is no state with the key "${parts[1]}".`) : answer(response, 200, 'application/json', JSON.stringify(found));
+    }
+    if (parts[0] === 'pages' && parts.length === 2 && parts[1] !== undefined) {
+      const language = url.searchParams.get('lang') ?? manifest.defaultLanguage;
+      const brand = url.searchParams.get('brand') ?? manifest.defaultBrand;
+      if (!manifest.brands.includes(brand)) return answer(response, 404, 'text/plain', `There is no brand called "${brand}". The brands are ${manifest.brands.join(', ')}.`);
+      const html = await document(parts[1], language, brand, url.searchParams.get('live') !== '0');
+      if (html === undefined) return answer(response, 404, 'text/plain', `There is no page called "${parts[1]}" in the language "${language}".`);
+      return answer(response, 200, 'text/html', html);
+    }
+    return answer(response, 404, 'text/plain', 'Nothing is served at this address.');
+  };
+
+  const server: Server = createServer((request, response) => {
+    handle(request, response).catch((problem: unknown) => {
+      log(`live: ${request.method ?? ''} ${request.url ?? ''} failed: ${problem instanceof Error ? problem.message : String(problem)}`);
+      if (!response.headersSent) answer(response, 500, 'text/plain', 'The page could not be drawn.');
+      else response.end();
+    });
+  });
+
+  // The web socket. Who may connect is settled in the handshake: this machine only, and no page from another site.
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE });
+  server.on('upgrade', (request, socket, head) => {
+    const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+    if (path !== '/live' || !allowed(request)) {
+      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+    sockets.handleUpgrade(request, socket, head, accepted => sockets.emit('connection', accepted, request));
+  });
+
+  const alive = new WeakSet<WebSocket>();
+  let connection = 0;
+  sockets.on('connection', (socket: WebSocket) => {
+    const id = (connection += 1);
+    const own = new Set<string>();
+    alive.add(socket);
+    log(`live: subscriber ${id} connected`);
+    socket.on('pong', () => alive.add(socket));
+    socket.on('message', (data, isBinary) => {
+      let message: { v?: unknown; type?: unknown; keys?: unknown };
+      // Checked here as well, because not every runtime's web socket holds to the limit it is given.
+      if ((data as Buffer).length > MAX_MESSAGE) return socket.close(1009, 'too large');
+      try {
+        const parsed: unknown = JSON.parse(isBinary ? '' : data.toString());
+        // JSON that is not an object, such as the word null, is as wrong as text that is not JSON at all.
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return socket.close(CLOSE_BAD_MESSAGE, 'not a message');
+        message = parsed as typeof message;
+      } catch {
+        return socket.close(CLOSE_BAD_MESSAGE, 'not JSON');
+      }
+      const keys = Array.isArray(message.keys) ? message.keys.filter((key): key is string => typeof key === 'string') : [];
+      if (message.v !== PROTOCOL) return send(socket, { type: 'error', message: `This service speaks version ${PROTOCOL} of the protocol.` });
+      if (message.type === 'subscribe') {
+        for (const key of keys) {
+          if (own.size >= MAX_KEYS) return send(socket, { type: 'error', message: `One connection can subscribe to ${MAX_KEYS} keys.` });
+          own.add(key);
+          // The current value is sent at once, so a subscriber that reconnects is never left behind. The subscriber is
+          // added only once that value is known, so it is not also sent the same value as a change.
+          void state(key).then(found => {
+            if (!own.has(key)) return;
+            if (found === undefined) {
+              own.delete(key);
+              return send(socket, { type: 'error', key, message: `There is no state with the key "${key}".` });
+            }
+            let set = subscribers.get(key);
+            if (set === undefined) subscribers.set(key, (set = new Set()));
+            set.add(socket);
+            send(socket, { type: 'state', ...(states.get(key) ?? found) });
+          });
+        }
+      } else if (message.type === 'unsubscribe') {
+        for (const key of keys) {
+          own.delete(key);
+          subscribers.get(key)?.delete(socket);
+        }
+      } else send(socket, { type: 'error', message: 'A message is { "v": 1, "type": "subscribe" or "unsubscribe", "keys": [...] }.' });
+    });
+    socket.on('close', (code: number) => {
+      for (const key of own) subscribers.get(key)?.delete(socket);
+      log(`live: subscriber ${id} closed with code ${code}`);
+    });
+    socket.on('error', problem => log(`live: subscriber ${id}: ${problem.message}`));
+  });
+
+  // A connection that has gone quiet behind a proxy or a sleeping laptop is found by the heartbeat and dropped.
+  const heartbeat = setInterval(() => {
+    for (const socket of sockets.clients) {
+      if (!alive.has(socket)) {
+        socket.terminate();
+        continue;
+      }
+      alive.delete(socket);
+      socket.ping();
+    }
+  }, HEARTBEAT);
+  heartbeat.unref();
+
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(options.port ?? 0, hosted === undefined ? '127.0.0.1' : '0.0.0.0', resolve);
+  });
+  const port = (server.address() as AddressInfo).port;
+  const publicUrl = hosts[0] === undefined ? `http://127.0.0.1:${port}` : `https://${hosts[0]}`;
+  if (options.mcp !== undefined) {
+    const build = options.mcp;
+    mcpHandler = createMcpHandler(context => build({ write: context.authInfo !== undefined, signIn: canWrite, url: publicUrl, ...(context.authInfo === undefined ? {} : { who: context.authInfo.clientId }) }), { onerror: problem => log(`live: mcp: ${problem.message}`) });
+    nodeMcp = toNodeHandler(mcpHandler, { onerror: problem => log(`live: mcp: ${problem.message}`) });
+  }
+
+  const live: Live = {
+    port,
+    url: publicUrl,
+    state,
+    async setContent(page, content) {
+      handedIn.set(page, content);
+      await inTurn(() => Promise.all([...states.keys()].filter(key => key.startsWith(`page:${page}:`)).map(refresh)));
+    },
+    async close() {
+      stopListening();
+      clearInterval(heartbeat);
+      if (trialTimer !== undefined) clearTimeout(trialTimer);
+      await mcpHandler?.close();
+      for (const socket of sockets.clients) socket.close(1001, 'the service is stopping');
+      await new Promise<void>(resolve => sockets.close(() => resolve()));
+      server.closeAllConnections();
+      await new Promise<void>(resolve => server.close(() => resolve()));
+    },
+  };
+  return live;
+}

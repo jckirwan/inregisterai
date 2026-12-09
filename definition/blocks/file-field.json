@@ -1,0 +1,18 @@
+{
+  "name": "file-field",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Choose a file to send. It uses the browser's own file control.",
+  "aliases": ["file-upload", "upload"],
+  "targets": { "web": "../../packages/web/src/blocks/file-field.ts" },
+  "props": {
+    "field": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "accept?": { "type": "string", "description": "The kinds of file allowed, such as image/* or .pdf." },
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." }
+  },
+  "events": { "change": { "value": "string" } }
+}

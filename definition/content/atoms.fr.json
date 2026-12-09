@@ -1,0 +1,572 @@
+{
+  "title": "Chaque bloc dont un agent a besoin.",
+  "lede": "Un atome est le plus petit des blocs : une seule chose, avec une seule tâche. Chacun est ici avec un exemple vivant, et quand vous changez la marque ou la langue, chacun suit. C'est une version légère du design atomique qui garde quatre de ses cinq niveaux : atomes, molécules, organismes et pages. Chaque niveau est une fiche dans le registre, donc un agent d'IA trouve le plus petit bloc qui fait déjà le travail.",
+  "ledes": {
+    "words": "Le texte qui porte ce que la page a à dire.",
+    "press": "Tout ce sur quoi une personne appuie pour qu'il se passe quelque chose.",
+    "fill": "Les champs et les choix qu'une personne remplit.",
+    "status": "De petits signaux qui disent à une personne ce qui se passe.",
+    "pictures": "Images, son et vidéo, chacun avec ses mots.",
+    "layout": "Les blocs qui placent d'autres blocs."
+  },
+  "groups": {
+    "words": "Les mots sur la page",
+    "press": "Ce sur quoi on appuie",
+    "fill": "Ce que l'on remplit",
+    "status": "État et retours",
+    "pictures": "Images et médias",
+    "layout": "Mise en page"
+  },
+  "atoms": {
+    "heading": {
+      "name": "heading",
+      "what": "Un titre pour une section."
+    },
+    "text": {
+      "name": "text",
+      "what": "Une ligne ou un paragraphe de texte."
+    },
+    "link": {
+      "name": "link",
+      "what": "Mène à une autre page."
+    },
+    "code-sample": {
+      "name": "code-sample",
+      "what": "Un extrait de code, tel qu'il est écrit."
+    },
+    "inline-code": {
+      "name": "inline-code",
+      "what": "Un ou deux mots de code dans une phrase."
+    },
+    "quote": {
+      "name": "quote",
+      "what": "Une citation, avec sa source."
+    },
+    "list": {
+      "name": "list",
+      "what": "Une liste d'éléments, numérotée ou non."
+    },
+    "term-list": {
+      "name": "term-list",
+      "what": "Des paires formées d'un nom et de sa valeur."
+    },
+    "divider": {
+      "name": "divider",
+      "what": "Une ligne entre deux sections."
+    },
+    "key": {
+      "name": "key",
+      "what": "Une touche du clavier, comme Entrée."
+    },
+    "highlight": {
+      "name": "highlight",
+      "what": "Marque des mots comme trouvés ou importants."
+    },
+    "date-time": {
+      "name": "date-time",
+      "what": "Une date ou une heure, écrite comme la langue l'écrit."
+    },
+    "amount": {
+      "name": "amount",
+      "what": "Un nombre ou une somme d'argent, écrit comme la langue l'écrit."
+    },
+    "hidden-text": {
+      "name": "hidden-text",
+      "what": "Des mots lus à voix haute par un lecteur d'écran et non affichés."
+    },
+    "button": {
+      "name": "button",
+      "what": "Lance une action."
+    },
+    "icon-button": {
+      "name": "icon-button",
+      "what": "Un bouton qui ne montre qu'une icône. Son libellé parlé est obligatoire."
+    },
+    "toggle-button": {
+      "name": "toggle-button",
+      "what": "Un bouton qui reste enfoncé ou relâché."
+    },
+    "close-button": {
+      "name": "close-button",
+      "what": "Ferme la boîte de dialogue ou le panneau où il se trouve. Son libellé parlé est obligatoire."
+    },
+    "skip-link": {
+      "name": "skip-link",
+      "what": "Permet à une personne qui utilise le clavier de passer la navigation."
+    },
+    "text-field": {
+      "name": "text-field",
+      "what": "Une ligne de saisie."
+    },
+    "number-field": {
+      "name": "number-field",
+      "what": "Un nombre."
+    },
+    "text-area": {
+      "name": "text-area",
+      "what": "Plusieurs lignes de saisie. Grandit avec ce qui est saisi."
+    },
+    "select": {
+      "name": "select",
+      "what": "Choisir un élément dans une liste."
+    },
+    "option": {
+      "name": "option",
+      "what": "Un choix dans une liste déroulante ou dans une liste de suggestions."
+    },
+    "checkbox": {
+      "name": "checkbox",
+      "what": "Un oui ou un non."
+    },
+    "radio": {
+      "name": "radio",
+      "what": "Un choix parmi quelques-uns."
+    },
+    "switch": {
+      "name": "switch",
+      "what": "Quelque chose qui est activé ou désactivé, et qui prend effet tout de suite."
+    },
+    "slider": {
+      "name": "slider",
+      "what": "Une valeur choisie le long d'une ligne."
+    },
+    "date-field": {
+      "name": "date-field",
+      "what": "Une date."
+    },
+    "time-field": {
+      "name": "time-field",
+      "what": "Une heure."
+    },
+    "file-field": {
+      "name": "file-field",
+      "what": "Choisir un fichier à envoyer."
+    },
+    "colour-field": {
+      "name": "colour-field",
+      "what": "Choisir une couleur."
+    },
+    "field-label": {
+      "name": "field-label",
+      "what": "Nomme un champ. Lu à voix haute par les lecteurs d'écran."
+    },
+    "field-hint": {
+      "name": "field-hint",
+      "what": "Une ligne d'aide sous un champ."
+    },
+    "field-error": {
+      "name": "field-error",
+      "what": "Dit ce qui ne va pas dans un champ."
+    },
+    "field-group": {
+      "name": "field-group",
+      "what": "Un ensemble de champs qui vont ensemble, avec un titre."
+    },
+    "form": {
+      "name": "form",
+      "what": "Rassemble des champs et les envoie. La touche Entrée fonctionne."
+    },
+    "suggestions": {
+      "name": "suggestions",
+      "what": "Une liste de suggestions qu'un champ peut proposer pendant la saisie."
+    },
+    "badge": {
+      "name": "badge",
+      "what": "Un libellé court pour un état ou un rôle."
+    },
+    "tag": {
+      "name": "tag",
+      "what": "Un libellé que l'on peut retirer."
+    },
+    "progress": {
+      "name": "progress",
+      "what": "Où en est une tâche."
+    },
+    "meter": {
+      "name": "meter",
+      "what": "Une mesure dans une plage connue, comme l'espace utilisé."
+    },
+    "busy": {
+      "name": "busy",
+      "what": "Montre que quelque chose est en cours de chargement."
+    },
+    "placeholder": {
+      "name": "placeholder",
+      "what": "Une forme grise qui tient la place du contenu en cours de chargement."
+    },
+    "status-dot": {
+      "name": "status-dot",
+      "what": "Une petite marque pour en ligne, absent, hors ligne. Jamais par la couleur seule."
+    },
+    "announce": {
+      "name": "announce",
+      "what": "Signale à un lecteur d'écran un changement qu'il ne peut pas voir."
+    },
+    "image": {
+      "name": "image",
+      "what": "Une image. Sa description est obligatoire."
+    },
+    "icon": {
+      "name": "icon",
+      "what": "Un petit symbole."
+    },
+    "avatar": {
+      "name": "avatar",
+      "what": "La photo d'une personne, ou ses initiales."
+    },
+    "figure": {
+      "name": "figure",
+      "what": "Une image ou un graphique avec sa légende."
+    },
+    "video": {
+      "name": "video",
+      "what": "Une vidéo, avec des sous-titres."
+    },
+    "audio": {
+      "name": "audio",
+      "what": "Un enregistrement sonore."
+    },
+    "stack": {
+      "name": "stack",
+      "what": "Place les blocs l'un sous l'autre."
+    },
+    "row": {
+      "name": "row",
+      "what": "Place les blocs côte à côte quand il y a de la place."
+    },
+    "columns": {
+      "name": "columns",
+      "what": "Dispose les blocs en colonnes égales."
+    },
+    "card": {
+      "name": "card",
+      "what": "Une surface encadrée qui contient d'autres blocs."
+    },
+    "brand-section": {
+      "name": "brand-section",
+      "what": "Met tout ce qu'elle contient dans une marque nommée."
+    },
+    "region": {
+      "name": "region",
+      "what": "Une partie nommée d'une page : en-tête, navigation, principal, côté, pied de page, recherche."
+    },
+    "scroll-box": {
+      "name": "scroll-box",
+      "what": "Une zone qui défile en elle-même."
+    },
+    "ratio-box": {
+      "name": "ratio-box",
+      "what": "Garde une forme fixe, comme 16 sur 9."
+    },
+    "spacer": {
+      "name": "spacer",
+      "what": "Écarte les blocs."
+    },
+    "rich-text": {
+      "name": "rich-text",
+      "what": "Des paragraphes avec du gras, de l'emphase et des liens, à partir d'un contenu structuré."
+    },
+    "outside-link": {
+      "name": "outside-link",
+      "what": "Mène vers un autre site ou télécharge un fichier. Il peut ressembler à un bouton."
+    },
+    "masonry": {
+      "name": "masonry",
+      "what": "Des blocs de hauteurs différentes en colonnes, serrés comme des briques."
+    },
+    "container": {
+      "name": "container",
+      "what": "Garde le contenu à une largeur fixe, centrée, qui grandit à chaque taille d'écran."
+    },
+    "table": {
+      "name": "table",
+      "what": "Des données en lignes et en colonnes, avec un titre et un en-tête pour chaque colonne."
+    },
+    "disclosure": {
+      "name": "disclosure",
+      "what": "Des mots qui s’ouvrent pour en montrer plus."
+    }
+  },
+  "samples": {
+    "heading": "Un titre",
+    "sentence": "Une courte ligne de texte.",
+    "link": "Retour à comment ça marche",
+    "code": "bun run check",
+    "inlineCode": "bun test",
+    "quote": "Tout doit s'aligner.",
+    "quoteSource": "Un imprimeur",
+    "item1": "L'écrire une fois",
+    "item2": "Le vérifier",
+    "item3": "L'utiliser partout",
+    "term1": "Prix",
+    "term2": "Début",
+    "key": "Entrée",
+    "highlight": "trouvé",
+    "hiddenNote": "Il y a ici des mots que seul un lecteur d'écran reçoit.",
+    "hidden": "Ces mots sont lus à voix haute et non affichés.",
+    "button": "Enregistrer",
+    "search": "Rechercher",
+    "toggle": "Gras",
+    "close": "Fermer",
+    "skip": "Aller au contenu principal",
+    "skipNote": "Le lien apparaît quand le clavier l'atteint.",
+    "name": "Votre nom",
+    "quantity": "Combien",
+    "notes": "Notes",
+    "size": "Taille",
+    "small": "Petite",
+    "medium": "Moyenne",
+    "large": "Grande",
+    "agree": "J'accepte les conditions",
+    "choiceA": "Au mois",
+    "choiceB": "À l'année",
+    "alerts": "M'envoyer des alertes",
+    "volume": "Volume",
+    "date": "Date de début",
+    "time": "Heure de début",
+    "file": "Votre photo",
+    "colour": "Couleur d'accent",
+    "email": "E-mail professionnel",
+    "hint": "Nous ne nous en servons que pour vous connecter.",
+    "error": "Saisissez une adresse e-mail, comme nom@example.com.",
+    "contact": "Comment vous joindre ?",
+    "byEmail": "Par e-mail",
+    "byPhone": "Par téléphone",
+    "send": "Envoyer",
+    "sent": "Envoyé. La touche Entrée dans le champ fonctionne aussi.",
+    "city": "Ville",
+    "city1": "Auckland",
+    "city2": "Madrid",
+    "city3": "Paris",
+    "badge": "Propriétaire",
+    "tag": "Design",
+    "removeTag": "Retirer le libellé Design",
+    "progress": "Progression de l'envoi",
+    "working": "Travail en cours",
+    "storage": "Espace utilisé",
+    "loading": "Chargement",
+    "online": "En ligne",
+    "away": "Absent",
+    "offline": "Hors ligne",
+    "announce": "Trois résultats trouvés.",
+    "announceNote": "Un lecteur d'écran vient d'apprendre combien il y a de résultats.",
+    "imageAlt": "Une colline sous un soleil pâle.",
+    "favourite": "Favori",
+    "warning": "Attention",
+    "person": "Ana Ruiz",
+    "initials": "AR",
+    "caption": "La vue depuis le bureau.",
+    "video": "Vidéo d'exemple",
+    "captions": "Sous-titres",
+    "audio": "Enregistrement d'exemple",
+    "one": "Un",
+    "two": "Deux",
+    "three": "Trois",
+    "regionLabel": "En lien",
+    "scrollLabel": "Une longue liste",
+    "richText": [
+      {
+        "parts": [
+          {
+            "text": "Les mots peuvent être en "
+          },
+          {
+            "text": "gras",
+            "bold": true
+          },
+          {
+            "text": ", en "
+          },
+          {
+            "text": "emphase",
+            "emphasis": true
+          },
+          {
+            "text": " ou former un "
+          },
+          {
+            "text": "lien",
+            "link": "/atoms"
+          },
+          {
+            "text": "."
+          },
+          {
+            "break": true
+          },
+          {
+            "text": "Cette ligne vient après un saut de ligne."
+          }
+        ]
+      }
+    ],
+    "outsideLink": "Ouvrir example.com",
+    "tableCaption": "Offres, places et prix",
+    "tableHeads": [
+      "Offre",
+      "Places",
+      "Prix"
+    ],
+    "tableCells": [
+      "Essentiel",
+      "1",
+      "9 €",
+      "Équipe",
+      "10",
+      "49 €",
+      "Entreprise",
+      "50",
+      "199 €"
+    ],
+    "disclosureSummary": "Qu’est-ce qu’une marque ?",
+    "disclosureBody": "Une marque est un fichier de réglages. Changez-la et chaque bloc la suit.",
+    "selectAll": "Tout sélectionner",
+    "selectOne": "Premier élément",
+    "selectTwo": "Deuxième élément"
+  },
+  "lines": [
+    "Ligne 1",
+    "Ligne 2",
+    "Ligne 3",
+    "Ligne 4",
+    "Ligne 5",
+    "Ligne 6",
+    "Ligne 7",
+    "Ligne 8",
+    "Ligne 9",
+    "Ligne 10",
+    "Ligne 11",
+    "Ligne 12"
+  ],
+  "molecules": {
+    "title": "Molécules",
+    "intro": "Une molécule est un petit groupe fait d'atomes, avec un comportement propre. Chacune est sur la liste partagée parce qu'elle a été enregistrée, avec une fiche et le code qui la dessine.",
+    "dialog": {
+      "code": "dialog",
+      "body": "Une fenêtre par-dessus la page. C'est le dialogue du navigateur lui-même : la page derrière est hors d'atteinte, Échap le ferme et le focus revient au bouton qui l'a ouvert. Son titre et son bouton de fermeture sont les atomes de la liste partagée. Il est enregistré dans le produit.",
+      "open": "Ouvrir le dialogue",
+      "heading": "Changer de formule ?",
+      "message": "Ce dialogue a été ouvert par une action nommée, et il reste ouvert jusqu'à ce que l'état partagé dise qu'il est fermé.",
+      "done": "Garder ma formule"
+    },
+    "tooltip": {
+      "code": "tooltip",
+      "body": "Une courte note sur l'élément qui la porte. Pointez le bouton, ou allez-y avec la touche Tab. Échap range la note. Elle ne contient que des mots : il n'y a jamais rien à activer dedans. Elle est enregistrée depuis un dossier hors du produit.",
+      "note": "Tous les atomes, chacun avec un exemple réel",
+      "trigger": "Plus d'informations"
+    },
+    "accordion": {
+      "code": "accordion",
+      "body": "Des volets qui partagent un groupe, donc un seul est ouvert à la fois. Le navigateur ferme l’autre. Ajoutez many pour en laisser plusieurs ouverts. Il est fait avec l’atome disclosure.",
+      "first": "Qu’est-ce qu’un bloc ?",
+      "firstBody": "Un morceau de la page, avec une fiche qui dit à quoi il sert.",
+      "second": "Qu’est-ce qu’une marque ?",
+      "secondBody": "Un fichier de réglages que lit chaque bloc.",
+      "third": "Qu’est-ce que la vérification ?",
+      "thirdBody": "Des règles qui refusent un changement qui ajoute un problème."
+    },
+    "breadcrumb": {
+      "code": "breadcrumb",
+      "body": "Le chemin pour remonter jusqu’à l’accueil du site. C’est une navigation avec une liste ordonnée de liens, et le dernier lien est la page où vous êtes. Il est fait avec region, list et link.",
+      "label": "Fil d’Ariane",
+      "home": "Accueil",
+      "section": "Atomes",
+      "page": "Tableau"
+    },
+    "pagination": {
+      "code": "pagination",
+      "body": "Des liens vers les autres pages d’une longue liste. Ce sont des liens, pas des boutons, car chaque page a sa propre adresse. La page affichée est repérée. Elle est faite avec region, list et link.",
+      "label": "Pages",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "one": "1",
+      "two": "2",
+      "three": "3"
+    },
+    "alert": {
+      "code": "alert",
+      "body": "Un message qui reste sur la page jusqu’à ce qu’on s’en occupe. Le ton est un symbole et un mot, pas seulement une couleur. Il ne dit rien à voix haute sauf si on le demande. Il est fait avec icon, hidden-text, text et announce.",
+      "info": "Info",
+      "warning": "Attention",
+      "infoHeadline": "Vos changements sont enregistrés.",
+      "warnHeadline": "Votre offre se termine dans trois jours.",
+      "message": "Choisissez une offre pour garder votre travail.",
+      "action": "Voir les offres"
+    },
+    "emptyState": {
+      "code": "empty-state",
+      "body": "Que montrer quand il n’y a encore rien. Ce n’est pas un nouveau bloc. C’est un titre, une ligne de texte et un bouton facultatif, écrits une fois comme composé.",
+      "heading": "Pas encore de membres",
+      "message": "Invitez quelqu’un pour commencer à travailler ensemble.",
+      "action": "Inviter quelqu’un"
+    },
+    "popover": {
+      "code": "popover",
+      "body": "Un panneau lié à un bouton. Contrairement à une infobulle, il peut contenir des choses sur lesquelles appuyer, et contrairement à une boîte de dialogue la page derrière reste accessible. Le navigateur le ferme avec Échap ou en cliquant ailleurs, et rend le focus au bouton. Il est fait avec l'atome bouton.",
+      "open": "Ouvrir le panneau",
+      "note": "Ce panneau n'est pas une fenêtre. Vous pouvez encore atteindre la page derrière.",
+      "action": "Un bouton dedans"
+    },
+    "menu": {
+      "code": "menu",
+      "body": "Un bouton qui ouvre une liste d'actions. Chaque élément est un bouton avec sa propre action. Les flèches, Début, Fin et la saisie d'une lettre déplacent entre les éléments, Échap le ferme et Tab continue. Il est fait avec l'atome bouton.",
+      "label": "Actions",
+      "edit": "Modifier",
+      "duplicate": "Dupliquer",
+      "remove": "Retirer"
+    },
+    "drawer": {
+      "code": "drawer",
+      "body": "Un panneau qui glisse depuis un côté. C'est la version latérale de la boîte de dialogue, sur la même boîte de dialogue du navigateur, donc la page derrière est hors d'atteinte et Échap le ferme. Le glissement est omis pour qui demande moins de mouvement.",
+      "open": "Ouvrir le tiroir",
+      "heading": "Filtres",
+      "message": "Ce tiroir a été ouvert par une action nommée, et il reste ouvert jusqu'à ce que l'état partagé dise qu'il est fermé.",
+      "done": "Terminé"
+    },
+    "tabs": {
+      "code": "tabs",
+      "body": "Un panneau à la fois, choisi par une rangée d'onglets. Utilisez les flèches gauche et droite pour vous déplacer et choisir, et Début et Fin pour sauter. Chaque onglet est un volet : son résumé est l'onglet et son contenu est le panneau.",
+      "label": "Détails du forfait",
+      "first": "Aperçu",
+      "firstBody": "Un court résumé du forfait.",
+      "second": "Fonctions",
+      "secondBody": "Tout ce que comprend le forfait.",
+      "third": "Prix",
+      "thirdBody": "Ce que coûte le forfait chaque mois."
+    },
+    "combobox": {
+      "code": "combobox",
+      "body": "Un champ où l'on tape, avec une liste qui se réduit au fil de la saisie. Utilisez les flèches bas et haut pour vous déplacer, Entrée pour prendre un choix, et Échap pour fermer la liste, puis pour vider le champ. Pour une liste courte sans style propre, utilisez les suggestions. Il est fait avec les atomes champ de texte et option.",
+      "label": "Ville",
+      "four": "Amsterdam",
+      "five": "Athènes"
+    }
+  },
+  "organisms": {
+    "title": "Organismes",
+    "intro": "Un organisme est une section entière d'une page, faite de molécules et d'atomes, comme une barre d'en-tête ou une navigation latérale.",
+    "navbar": {
+      "code": "navbar",
+      "body": "La barre en haut d'un site. Rétrécissez cette boîte et les liens se replient derrière le bouton de menu, puis s'ouvrent dessous. La barre se mesure elle-même, pas l'écran. Elle est faite avec région, rangée et bouton d'icône.",
+      "label": "Principale",
+      "toggle": "Menu",
+      "brand": "Société d'exemple",
+      "one": "Accueil",
+      "two": "Atomes",
+      "three": "Tarifs",
+      "action": "Se connecter"
+    },
+    "sidebar": {
+      "code": "sidebar",
+      "body": "Une navigation sur le côté, avec ses liens en groupes. La page où vous êtes est marquée. Le bouton la replie en une bande étroite. Elle est faite avec région, liste, bouton d'icône, titre et lien.",
+      "label": "Rubrique",
+      "toggle": "Menu",
+      "groupOne": "Commencer ici",
+      "groupTwo": "Forfaits et personnes",
+      "one": "Accueil",
+      "two": "Atomes",
+      "three": "Tarifs",
+      "four": "S'inscrire"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "highlight",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Marks words as found or important.",
+  "aliases": ["mark"],
+  "targets": { "web": "../../packages/web/src/blocks/highlight.ts" },
+  "text": { "text": { "shape": "plain", "required": true, "purpose": "The words to mark." } }
+}

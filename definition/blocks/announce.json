@@ -1,0 +1,21 @@
+{
+  "name": "announce",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Tells a screen reader about a change it cannot see.",
+  "aliases": ["live-region", "status-message"],
+  "targets": { "web": "../../packages/web/src/blocks/announce.ts" },
+  "props": {
+    "urgency?": {
+      "enum": ["polite", "now"],
+      "description": "With polite, it waits for the screen reader to finish. With now, it cuts in."
+    }
+  },
+  "text": {
+    "text": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words to read aloud. They are read each time they change."
+    }
+  }
+}

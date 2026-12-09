@@ -1,0 +1,15 @@
+{
+  "name": "Sample company",
+  "brands": ["a", "b", "c"],
+  "defaultBrand": "a",
+  "brandNames": {
+    "a": "Calm and corporate",
+    "b": "Loud and bold",
+    "c": "Quiet luxury"
+  },
+  "languages": ["en", "es", "fr"],
+  "defaultLanguage": "en",
+  "rightToLeft": [],
+  "targets": ["web"],
+  "registerFrom": ["../registered"]
+}

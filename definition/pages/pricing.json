@@ -1,0 +1,26 @@
+{
+  "name": "pricing-page",
+  "level": "page",
+  "kind": "composition",
+  "route": "/demo/pricing",
+  "purpose": "Shows the plans.",
+  "content": { "key": "pricing", "shape": { "title": "string", "intro": "string" } },
+  "data": { "plans": { "call": "plans.list" } },
+  "composition": [
+    {
+      "page-shell": [
+        {
+          "pricing-table": {
+            "plans": "@data.plans",
+            "chosenPlan": "@state.session.chosenPlan",
+            "rank": 1,
+            "title": "@content.title",
+            "intro": "@content.intro",
+            "chooseLabel": "#plans.choose"
+          }
+        },
+        { "sample-note": {} }
+      ]
+    }
+  ]
+}

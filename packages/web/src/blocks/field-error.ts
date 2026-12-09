@@ -1,0 +1,23 @@
+import { reflect } from './base.ts';
+import { IrNote } from './field.ts';
+import { drawIcon } from './icons.ts';
+
+/**
+ * `ir-field-error`: says what is wrong with a field. Prop: `for`. Text slot: `text`.
+ * It is read out with the field, and the field is marked as not valid. A symbol goes with the words, so colour is not the only sign.
+ */
+export class IrFieldError extends IrNote {
+  static readonly observedAttributes = ['text', 'for'] as const;
+
+  declare text: string;
+  declare for: string;
+
+  protected override readonly kind = 'error';
+  protected override readonly look = 'flex items-center gap-ir-1 font-ir-body text-ir-size-small text-ir-danger';
+
+  protected override decorate(note: HTMLParagraphElement): void {
+    note.prepend(drawIcon('warning'));
+  }
+}
+
+reflect(IrFieldError);

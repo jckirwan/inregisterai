@@ -1,0 +1,231 @@
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { cpSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
+import { join } from 'node:path';
+import { WebSocket } from 'ws';
+import { SOURCE_LIVE } from '../src/cli.ts';
+import type { Live } from '../src/live.ts';
+import { Registry } from '../src/registry.ts';
+import { startLiveFor } from '../src/serve.ts';
+
+setDefaultTimeout(60_000);
+
+const ROOT = realpathSync(join(import.meta.dir, '..', '..', '..'));
+const made: string[] = [];
+const lives: Live[] = [];
+const HOST = 'demo.example';
+
+/** A copy of the sample inside the git-ignored `generated/`, with the code paths of its cards rewritten to still reach the product. */
+function copySample(): string {
+  mkdirSync(join(ROOT, 'generated'), { recursive: true });
+  const tmp = join(ROOT, 'generated', `test-try-${crypto.randomUUID().slice(0, 8)}`);
+  made.push(tmp);
+  cpSync(join(ROOT, 'definition'), join(tmp, 'definition'), { recursive: true });
+  cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
+  for (const [folder, from, to] of [
+    [join(tmp, 'definition', 'blocks'), '"../../packages/', '"../../../../packages/'],
+    [join(tmp, 'registered'), "'../packages/", "'../../../packages/"],
+  ] as const) {
+    for (const file of readdirSync(folder)) {
+      const path = join(folder, file);
+      const text = readFileSync(path, 'utf8');
+      if (text.includes(from)) writeFileSync(path, text.replaceAll(from, to));
+    }
+  }
+  return realpathSync(join(tmp, 'definition'));
+}
+
+async function start(hosted = false): Promise<{ registry: Registry; live: Live; root: string }> {
+  const root = copySample();
+  const registry = new Registry(root);
+  const live = await startLiveFor(registry, SOURCE_LIVE, hosted ? { version: '0.5.0', public: { hosts: [HOST] } } : {});
+  lives.push(live);
+  return { registry, live, root };
+}
+
+afterAll(async () => {
+  for (const live of lives) await live.close();
+  for (const folder of made) rmSync(folder, { recursive: true, force: true });
+});
+
+interface Reply {
+  status: number;
+  headers: Record<string, string | string[] | undefined>;
+  body: string;
+}
+
+function send(live: Live, path: string, options: { method?: string; headers?: Record<string, string>; body?: string } = {}): Promise<Reply> {
+  return new Promise((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port: live.port, path, method: options.method ?? 'GET', headers: options.headers }, response => {
+      const chunks: Buffer[] = [];
+      response.on('data', (chunk: Buffer) => chunks.push(chunk));
+      response.on('end', () => resolve({ status: response.statusCode ?? 0, headers: response.headers, body: Buffer.concat(chunks).toString('utf8') }));
+    });
+    req.on('error', reject);
+    req.end(options.body);
+  });
+}
+
+const tryColour = (live: Live, settings: unknown, headers: Record<string, string> = {}): Promise<Reply> =>
+  send(live, '/try/brand', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ settings }) });
+
+interface Msg {
+  type?: string;
+  key?: string;
+  version?: number;
+  value?: string;
+}
+
+/** A subscriber that keeps what it is sent. */
+async function follow(live: Live, ...keys: string[]): Promise<{ messages: Msg[]; close(): void }> {
+  const socket = new WebSocket(`${live.url.replace('http', 'ws')}/live`);
+  const messages: Msg[] = [];
+  socket.on('message', data => messages.push(JSON.parse(data.toString()) as Msg));
+  await new Promise<void>((resolve, reject) => {
+    socket.once('open', () => resolve());
+    socket.once('error', reject);
+  });
+  socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys }));
+  const end = Date.now() + 20_000;
+  while (!keys.every(key => messages.some(message => message.key === key))) {
+    if (Date.now() > end) throw new Error('Timed out waiting for the first values');
+    await Bun.sleep(10);
+  }
+  return { messages, close: () => socket.close() };
+}
+
+const waitFor = async (check: () => boolean): Promise<void> => {
+  const end = Date.now() + 20_000;
+  while (!check()) {
+    if (Date.now() > end) throw new Error('Timed out');
+    await Bun.sleep(10);
+  }
+};
+const lastSheet = (client: { messages: Msg[] }): Msg | undefined => client.messages.filter(message => message.key === 'stylesheet').at(-1);
+const files = (folder: string): Record<string, string> =>
+  Object.fromEntries(readdirSync(folder, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => [join(entry.parentPath, entry.name), readFileSync(join(entry.parentPath, entry.name), 'utf8')]));
+
+describe('the trial of a brand colour', () => {
+  test('an accepted try pushes a new stylesheet that holds the colour', async () => {
+    const { live } = await start();
+    const client = await follow(live, 'stylesheet');
+    const first = lastSheet(client);
+    expect(first?.value).not.toContain('#1a7f37');
+    const reply = await tryColour(live, { '--palette-blue': '#1a7f37' });
+    expect(reply.status).toBe(200);
+    expect(JSON.parse(reply.body)).toMatchObject({ accepted: true });
+    await waitFor(() => (lastSheet(client)?.version ?? 0) > (first?.version ?? 0));
+    expect(lastSheet(client)?.value).toContain('--palette-blue: #1a7f37;');
+    // The stylesheet a new caller gets is the tried one too.
+    expect((await send(live, '/stylesheet.css')).body).toContain('--palette-blue: #1a7f37;');
+    client.close();
+  });
+
+  test('a pale colour is refused by the real check, with its words, and nothing is pushed', async () => {
+    const { live } = await start();
+    const client = await follow(live, 'stylesheet', 'brands');
+    const before = client.messages.length;
+    const reply = await tryColour(live, { '--palette-blue': '#f0f4ff' });
+    expect(reply.status).toBe(422);
+    const body = JSON.parse(reply.body) as { accepted: boolean; message: string; problems: { code: string; message: string; fix: string }[] };
+    expect(body.accepted).toBe(false);
+    expect(body.problems.some(problem => problem.code === 'IR505')).toBe(true);
+    expect(body.message).toContain('has a contrast of');
+    expect(body.problems[0]?.fix).toContain('Pick a darker or lighter colour');
+    await Bun.sleep(300);
+    expect(client.messages.length).toBe(before);
+    client.close();
+  });
+
+  test('through the stand-in backend a refusal is answered 200 with the same body, so a page can show it', async () => {
+    const { live } = await start();
+    const reply = await send(live, '/backend/try/brand', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ '--palette-blue': '#f0f4ff' }) });
+    expect(reply.status).toBe(200);
+    expect(JSON.parse(reply.body)).toMatchObject({ accepted: false });
+    expect((JSON.parse(reply.body) as { message: string }).message).toContain('has a contrast of');
+    const fine = await send(live, '/backend/try/brand', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ '--palette-blue': '#1a7f37' }) });
+    expect(JSON.parse(fine.body)).toEqual({ accepted: true, message: '' });
+  });
+
+  test('a name that is not on the list and a value that is not a hex colour are refused', async () => {
+    const { live } = await start();
+    const client = await follow(live, 'stylesheet');
+    const before = client.messages.length;
+    const name = await tryColour(live, { '--color-text': '#000000' });
+    expect(name.status).toBe(422);
+    expect(JSON.parse(name.body).message).toContain('cannot be tried');
+    for (const value of ['red', '#fff', 'url(x)', '#12345g', 5, null]) {
+      const reply = await tryColour(live, { '--palette-blue': value });
+      expect(reply.status).toBe(422);
+      expect(JSON.parse(reply.body).message).toContain('#rrggbb');
+    }
+    expect((await send(live, '/try/brand', { method: 'POST', body: 'not json' })).status).toBe(400);
+    // A body over the small cap is cut off: the connection is closed or the answer is 400. It is never accepted.
+    const big = await send(live, '/try/brand', { method: 'POST', body: JSON.stringify({ settings: { '--palette-blue': '#1a7f37', pad: 'x'.repeat(5000) } }) }).catch(() => ({ status: 0 }));
+    expect([0, 400]).toContain(big.status);
+    await Bun.sleep(300);
+    expect(client.messages.length).toBe(before);
+    client.close();
+  });
+
+  test('a try writes no file and no registry listener hears of it', async () => {
+    const { live, registry, root } = await start();
+    const heard: unknown[] = [];
+    registry.subscribe(event => heard.push(event));
+    const before = files(root);
+    const version = registry.version;
+    expect((await tryColour(live, { '--palette-blue': '#1a7f37' })).status).toBe(200);
+    expect((await tryColour(live, { '--palette-blue': '#f0f4ff' })).status).toBe(422);
+    expect((await send(live, '/try/brand', { method: 'DELETE' })).status).toBe(200);
+    expect(files(root)).toEqual(before);
+    expect(heard).toEqual([]);
+    expect(registry.version).toBe(version);
+    expect(registry.definition.brands['a']?.['--palette-blue']).toBe('#2447F9');
+  });
+
+  test('DELETE puts the original stylesheet back', async () => {
+    const { live } = await start();
+    const client = await follow(live, 'stylesheet');
+    const original = lastSheet(client);
+    await tryColour(live, { '--palette-blue': '#1a7f37' });
+    await waitFor(() => lastSheet(client)?.value?.includes('#1a7f37') === true);
+    expect((await send(live, '/try/brand', { method: 'DELETE' })).status).toBe(200);
+    await waitFor(() => lastSheet(client)?.value === original?.value);
+    expect(lastSheet(client)?.value).toContain('--palette-blue: #2447F9;');
+    client.close();
+  });
+
+  test('a real accepted change keeps the tried colour on top of the new brand files', async () => {
+    const { live, registry } = await start();
+    const client = await follow(live, 'stylesheet');
+    await tryColour(live, { '--palette-blue': '#1a7f37' });
+    await waitFor(() => lastSheet(client)?.value?.includes('#1a7f37') === true);
+    expect(registry.register({ brands: { b: { '--heading-size': '30px' } } }).accepted).toBe(true);
+    await waitFor(() => lastSheet(client)?.value?.includes('--heading-size: 30px;') === true);
+    expect(lastSheet(client)?.value).toContain('--palette-blue: #1a7f37;');
+    client.close();
+  });
+
+  test('more than 30 tries a minute from one client are answered 429', async () => {
+    const { live } = await start();
+    const statuses: number[] = [];
+    for (let count = 0; count < 31; count += 1) statuses.push((await tryColour(live, { '--palette-blue': '#f0f4ff' })).status);
+    expect(statuses.slice(0, 30).every(status => status === 422)).toBe(true);
+    expect(statuses[30]).toBe(429);
+  });
+
+  test('hosted: no key is needed, the first x-forwarded-for address is the client, and the answer is open to any site', async () => {
+    const { live } = await start(true);
+    const one = { host: HOST, 'x-forwarded-for': '203.0.113.7, 10.0.0.1' };
+    for (let count = 0; count < 30; count += 1) expect((await tryColour(live, { '--palette-blue': '#f0f4ff' }, one)).status).toBe(422);
+    expect((await tryColour(live, { '--palette-blue': '#f0f4ff' }, one)).status).toBe(429);
+    const other = await tryColour(live, { '--palette-blue': '#1a7f37' }, { host: HOST, 'x-forwarded-for': '203.0.113.8' });
+    expect(other.status).toBe(200);
+    expect(other.headers['access-control-allow-origin']).toBe('*');
+    const preflight = await send(live, '/try/brand', { method: 'OPTIONS', headers: { host: HOST, origin: 'https://site.example', 'access-control-request-method': 'POST' } });
+    expect(preflight.status).toBe(204);
+    expect(String(preflight.headers['access-control-allow-methods'])).toContain('DELETE');
+    expect((await send(live, '/try/brand', { method: 'GET', headers: { host: HOST } })).status).toBe(405);
+    expect((await send(live, '/try/brand', { method: 'POST', headers: { host: 'evil.example' } })).status).toBe(403);
+  });
+});

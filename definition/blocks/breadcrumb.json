@@ -1,0 +1,17 @@
+{
+  "name": "breadcrumb",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown.",
+  "aliases": ["breadcrumbs", "trail"],
+  "targets": { "web": "../../packages/web/src/blocks/breadcrumb.ts" },
+  "madeFrom": ["region", "list", "link"],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the navigation, such as \"Breadcrumb\". Required, because a page can hold more than one navigation."
+    }
+  },
+  "slots": ["items"]
+}

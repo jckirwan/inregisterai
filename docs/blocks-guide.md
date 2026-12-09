@@ -1,0 +1,179 @@
+# Blocks guide
+
+There are three ways to add to the shared list, from the least to the most work:
+
+| You want | Write | Needs code? |
+|---|---|---|
+| A new page, or a section made of blocks that exist | A page or a **composition**: one JSON file | No |
+| A new thing with behaviour of its own | A **coded block**: a card and a web element | Yes |
+| A block from outside the product, like a company's own | A coded block in your own folder, named in `registerFrom` | Yes |
+
+Always ask the list first: `bun run find <words>`. What you want may exist. The rules for every block are further down.
+
+## A composition or a page
+
+Put a file in `definition/compositions/` or `definition/pages/`. A composition's card has a name, a level, a purpose, the settings and words it takes, and a `composition`: a list of placed blocks.
+
+```json
+{
+  "name": "plan-card",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "Shows one plan and lets the person choose it.",
+  "props": { "plan": { "id": "string", "name": "string", "features": ["string"] }, "picked?": "boolean" },
+  "text": { "chooseLabel": { "shape": "plain", "required": true, "purpose": "What the choose button says." } },
+  "composition": [
+    { "card": { "emphasis": "plain", "children": [
+      { "heading": { "rank": 4, "text": "@props.plan.name" } },
+      { "button": { "size": "small", "label": "@text.chooseLabel", "on press": { "plans.choose": { "plan": "@props.plan.id" } } } }
+    ] } }
+  ]
+}
+```
+
+A page also has a `route`, the `content` it reads (a key and a shape), and the `data` it needs (each item names a call). See [the definition format](definition-format.md#cards) and [nodes](definition-format.md#nodes) for every field, and the files in `definition/pages/` for worked examples.
+
+Remember:
+
+- A composition may only use blocks at a lower level (IR103).
+- No literal words. Words are `#key` (a shared word) or `@content.x` (page content). IR201 refuses a typed-in sentence.
+- Only a page reads shared state. A composition takes what it needs as a prop (IR303).
+- If part of what you wrote arranges blocks the way an existing composition does, the check refuses it and names that composition (IR401 to IR403). Use the existing one.
+
+An AI tool can do all of this through the registry's `register` tool with `cards` and `edits`: see [AI tools](ai-tools.md). Nothing else needs to change. The page is on the list, drawn by every demo, and served at `/pages/<name>`.
+
+## A coded block
+
+A coded block is a card plus the code that draws it on a target. There are two files, side by side:
+
+```text
+registered/
+  tooltip.json     the card
+  tooltip.ts       the web code
+```
+
+Both are read from a folder. The product's own blocks sit in `definition/blocks/` with their code in `packages/web/src/blocks/`. A block of your own sits in a folder you name in `inregister.json`:
+
+```json
+{ "targets": ["web"], "registerFrom": ["../registered"] }
+```
+
+Each folder is read like `blocks/`: every `.json` file in it is a card. The sample's `registered/` folder holds `tooltip`, `band`, `mosaic`, `wordmark` and others, written the way a company would write its own.
+
+### The card
+
+```json
+{
+  "name": "tooltip",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press.",
+  "aliases": ["tip", "hover-text", "hint-bubble"],
+  "targets": { "web": "tooltip.ts" },
+  "madeFrom": [],
+  "text": { "text": { "shape": "plain", "required": true, "purpose": "The note. Keep it short." } },
+  "slots": ["trigger"]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | Unique, lower-case words joined by `-`. The element is `ir-<name>` |
+| `level` | `atom`, `molecule`, `organism` |
+| `purpose` | One sentence. People and AI tools search it |
+| `aliases` | Other names people search for. An alias may not be the name or alias of another entry (IR119) |
+| `targets` | The file that draws it per target, read from the card's own folder: `{ "web": "tooltip.ts" }` |
+| `madeFrom` | For anything above atom: the blocks its code uses. `[]` when it uses none |
+| `builtOn` | For a block with a surface of its own: the one browser element it is built on, such as `dialog` |
+| `props` | Settings. In the shorthand: `{ "size?": "regular | small" }` |
+| `text` | Words. Each has `shape` (`plain` or `with-blanks`), `required`, `purpose` |
+| `slots` | Places other blocks can be put |
+| `events` | Events it raises, each with the shape of what it carries |
+
+On a coded block, each setting and word is an attribute of its element, so each name is one lower-case word, such as `removelabel`.
+
+### The code
+
+The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton` (IR702 if it is missing). It extends `IrBlock` and calls `reflect` so each watched attribute is also a property:
+
+```ts
+import { IrBlock, reflect } from '@inregister/web/block';
+
+export class IrNote extends IrBlock {
+  static readonly observedAttributes = ['text'] as const;
+  declare text: string;
+
+  protected override update(): void {
+    this.paint('relative inline-block text-ir-size-small text-ir-muted');
+    this.inner('span').textContent = this.getAttribute('text') ?? '';
+  }
+}
+
+reflect(IrNote);
+```
+
+Inside this repository, import from the file by path (the sample's `registered/tooltip.ts` does: `../packages/web/src/blocks/base.ts`). A company outside it imports from the package.
+
+What `IrBlock` gives a block:
+
+| Method | Does |
+|---|---|
+| `update()` | You write this. It draws the block from its attributes. Called on connect and on every change |
+| `paint(classes)` | Sets the block's own utility classes, leaving any class the page author added |
+| `inner(tag)`, `wrap(tag)` | Make sure the block holds one child of that tag (`inner`), or that everything put inside it sits in one real element (`wrap`) |
+| `choice`, `flag`, `count` | Read an attribute that is one of a few values, yes or no, or a number |
+| `pass(target, name, value)` | Copy an attribute to an inner element, or remove it |
+| `raise(name, detail)` | Raise one of the card's events, bubbling |
+| `raiseAndWait(name, detail)` | The same, and returns a promise for the whole run of the action the page tied to it. A button uses this to ignore a second press and show a spinner |
+| `language()` | The language of the page around the block, for `Intl` formatting |
+
+The registration needs no code: `generate` writes `generated/web/registered.ts`, one `register` call for each coded card, and the web target loads that file and nothing else. There is no second way in.
+
+### What the check reads
+
+For a coded block above atom level, the check reads the card and the code, with patterns. It does not run the code.
+
+| Code | It refuses |
+|---|---|
+| IR701 | A coded block whose card names no code, or names a file that is not there |
+| IR702 | Web code that does not export the element under the expected name |
+| IR703 | A coded block above atom level with no `madeFrom` |
+| IR704 | `madeFrom` names something not on the list, or not at a lower level |
+| IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
+| IR706 | The code makes a browser element that an atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`...). The message names the atom to use |
+| IR707 | The code makes an element the card does not declare, or in a way the check cannot read (a name worked out while it runs, or markup written as text) |
+| IR708 | The code has words typed in. This holds for atoms too |
+| IR709 | The code has a colour typed in. This holds for atoms too |
+| IR710 | The code uses a block that is not in `madeFrom` |
+| IR711 | `madeFrom` names a block the code never uses |
+| IR712 | Warning. A page uses an entry that a target in `inregister.json` cannot draw |
+
+So the code may make its `builtOn` element, plain wrappers (`div`, `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`. Write each element name out in full so it can be read.
+
+## The rules a block must follow
+
+1. **Every value is a brand setting.** No colour, size, radius, shadow, font or timing is typed into a block. Use the utility classes the stylesheet maps onto settings: `bg-ir-button-surface`, `rounded-ir-control`, `text-ir-size-small`, `p-ir-2`. A value the stylesheet does not map yet needs a setting. See [brands](brands.md#when-a-block-needs-a-setting-that-does-not-exist). The check holds code to this (IR709), and a test holds the product's blocks to it.
+2. **No words.** A block draws only the words it is given by attribute. Words come from the words files or from content. A word a screen reader needs, such as the label of an icon button, is a required text slot, so a page cannot leave it out (IR203). Set text with `textContent`, so words can never be read as markup.
+3. **WCAG 2.2 Level AA, proved by the gate.** See [accessibility](accessibility.md). In short: use the browser's own element where there is one, give every control an accessible name, keep focus visible, keep targets at least `--tap-min`, never rely on hover alone, honour `prefers-reduced-motion`, and look right in all three sample brands.
+4. **Use an atom, not a hand-rolled one.** If the block needs a button, a link, a field or a heading, make the `ir-button`, `ir-link`, a field block or `ir-heading` (IR706).
+5. **Say what it is made from.** `madeFrom` must match what the code uses (IR710, IR711).
+6. **Watch exactly what the card lists.** `observedAttributes` must be every setting and every word on the card, and nothing else. A test checks this for every block.
+7. **Work with every brand and language.** Right to left included: use logical properties (`start`, `end`, `ms`, `me`).
+8. **Left out on purpose?** If the name is on [the left-out list](reference/left-out.md), registering a block with that name is allowed, and is your decision. Read the reason first.
+
+## Test a block
+
+1. `bun run format definition` to keep the files in the shorthand.
+2. `bun run check`. Expect `Check passed: 0 errors, 0 warnings.` It reads the card, the code and the pages that use the block.
+3. `bun run generate` so `generated/web/registered.ts` lists the block.
+4. Look at it. Put it on a page (a composition or a page that uses it), then `bun run demo:react`. Switch brands, languages and widths in the bar.
+5. `bun test`. The tests in `packages/web/test/blocks.test.ts` check that the web has code for exactly the coded blocks the definition names, and that each watches exactly the attributes its card lists. Blocks that draw need a DOM: a script in `packages/web/test/dom/` runs in its own process under happy-dom, and a `*.test.ts` beside it starts it and checks what it printed. Copy `more-blocks.test.ts` and `dom/more-blocks.dom.ts` as a pattern.
+6. `bun run a11y` for anything a person can see. It must say `WCAG 2.2 AA gate passed: 0 failures`.
+7. `bun run typecheck`.
+8. `bun run docs`, so [the block reference](reference/blocks.md) lists it. A test fails until you do.
+
+A registered block that rolls its own button is a mistake the check was built for. Try it: `bun run check:mistake examples/mistakes/registered-block-rolls-a-button.json`.
+
+## Where a block's page-level wiring is
+
+A block raises events. A page ties each event to a named action, with `"on press": "plans.choose"`. The contract layer carries the action out. The block never knows what happens: see [how it works](how-it-works.md#7-pressing-something-asks-for-a-named-action).

@@ -1,0 +1,20 @@
+{
+  "name": "drift-picture",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract).",
+  "aliases": ["drift-graphic"],
+  "targets": { "web": "drift-picture.ts" },
+  "madeFrom": [],
+  "props": { "kind": "architecture | design | contract" },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the picture shows, for a screen reader." },
+    "was": { "shape": "plain", "required": true, "purpose": "The caption while the picture is out of line." },
+    "now": { "shape": "plain", "required": true, "purpose": "The caption once the picture is in register." },
+    "words": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The words inside the picture, separated by upright bars. For design: what each of the twelve buttons says, the shared one first. For contract: three field names, the name one was changed to, and the doorway's name."
+    }
+  }
+}

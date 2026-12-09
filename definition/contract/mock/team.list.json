@@ -1,0 +1,17 @@
+[
+  {
+    "id": "p1",
+    "name": "Ana Reyes",
+    "role": "owner"
+  },
+  {
+    "id": "p2",
+    "name": "Sam Okafor",
+    "role": "editor"
+  },
+  {
+    "id": "p3",
+    "name": "Li Wei",
+    "role": "viewer"
+  }
+]

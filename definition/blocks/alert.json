@@ -1,0 +1,25 @@
+{
+  "name": "alert",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is not spoken unless asked to be.",
+  "aliases": ["banner", "callout", "inline-message"],
+  "targets": { "web": "../../packages/web/src/blocks/alert.ts" },
+  "madeFrom": ["icon", "hidden-text", "text", "announce"],
+  "props": {
+    "tone?": "info | success | warning | danger",
+    "announce?": {
+      "enum": ["polite", "now"],
+      "description": "Says the alert aloud a moment after it arrives. With polite it waits for the screen reader to finish. With now it cuts in. Left out, the alert is not spoken."
+    }
+  },
+  "text": {
+    "headline": { "shape": "plain", "required": true, "purpose": "The one line that says what the alert is about." },
+    "toneword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The tone said in words, such as \"Warning\". Hidden text before the headline. Required, so the tone never rests on colour alone."
+    }
+  },
+  "slots": ["body", "actions"]
+}

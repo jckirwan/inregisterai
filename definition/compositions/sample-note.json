@@ -1,0 +1,16 @@
+{
+  "name": "sample-note",
+  "level": "organism",
+  "kind": "composition",
+  "purpose": "Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones.",
+  "composition": [
+    {
+      "alert": {
+        "tone": "info",
+        "toneword": "#sample.toneword",
+        "headline": "#sample.headline",
+        "body": [{ "text": { "text": "#sample.body" } }]
+      }
+    }
+  ]
+}

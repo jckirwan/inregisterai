@@ -1,0 +1,19 @@
+/* Settings every brand shares. A brand file may hold only settings, with no selectors. */
+--space-1: 4px;
+--space-2: 8px;
+--space-3: 14px;
+--space-4: 20px;
+--space-5: 32px;
+--tap-min: 44px;
+--text-body: 15px;
+--text-small: 13px;
+--font-code: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+/* Sizes the atoms share. */
+--icon-size: 20px;
+--icon-line: 2px;
+--avatar-size: 40px;
+--dot-size: 10px;
+--tick-size: 20px;
+--text-area-min: 96px;
+--scroll-max: 240px;

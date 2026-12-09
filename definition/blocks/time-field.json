@@ -1,0 +1,20 @@
+{
+  "name": "time-field",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A field for a time. It uses the browser's own time control.",
+  "aliases": ["time-picker", "timepicker"],
+  "targets": { "web": "../../packages/web/src/blocks/time-field.ts" },
+  "props": {
+    "field": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "value?": { "type": "string", "description": "A time such as 09:30." },
+    "min?": "string",
+    "max?": "string",
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." }
+  },
+  "events": { "change": { "value": "string" } }
+}

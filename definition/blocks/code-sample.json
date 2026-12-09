@@ -1,0 +1,11 @@
+{
+  "name": "code-sample",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Shows a piece of code or a file's contents exactly as written.",
+  "aliases": ["code-block", "pre"],
+  "targets": { "web": "../../packages/web/src/blocks/code-sample.ts" },
+  "text": {
+    "code": { "shape": "plain", "required": true, "purpose": "The code to show. Line breaks and spaces are kept." }
+  }
+}

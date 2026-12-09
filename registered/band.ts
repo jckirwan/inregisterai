@@ -1,0 +1,102 @@
+// A company would import this from the product's package ("@inregister/web/block"). This folder sits beside the product in one repository, so it reaches the same file by path.
+import { IrBlock, reflect } from '../packages/web/src/blocks/base.ts';
+
+const TONES = ['plain', 'strong', 'inverse'] as const;
+
+/** The settings as they stand outside the band, kept under other names so the band can swap them without a loop. */
+const KEPT: Readonly<Record<string, string>> = {
+  '--band-surface': 'var(--color-surface)',
+  '--band-text': 'var(--color-text)',
+  '--band-muted': 'var(--color-muted)',
+  '--band-line': 'var(--color-line)',
+  '--band-button': 'var(--button-surface)',
+  '--band-button-text': 'var(--button-text)',
+};
+
+/**
+ * What each tone points the settings at, for everything inside the band.
+ * Strong is the brand's button colour as a background, with the button's own text colour on it.
+ * Inverse swaps the page's surface and its text, and muted words take the surface colour too, because a brand's own
+ * line or muted colour is not held readable on its text colour (Brand B's are black on black).
+ *
+ * Every colour a block draws on the band, or draws its own box in, is pointed at one of those two held pairs (WCAG 1.4.3
+ * and 1.4.11): fields, ticks, badges and error words included. A field, tick box or badge takes the band's own colour
+ * and is drawn by its edge. Error words lose their red inside a band, so they read; they still say they are an error.
+ * Marks, avatars and tooltips keep their own colours: each is a pair the floors hold, drawn in a box of its own.
+ */
+const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, string>>>> = {
+  plain: {},
+  strong: {
+    '--color-surface': 'var(--band-button)',
+    '--color-text': 'var(--band-button-text)',
+    '--color-muted': 'var(--band-button-text)',
+    '--color-line': 'var(--band-button-text)',
+    '--color-action': 'var(--band-button-text)',
+    '--color-danger': 'var(--band-button-text)',
+    '--highlight-surface': 'var(--band-button)',
+    '--card-top-color': 'var(--band-button-text)',
+    '--button-surface': 'var(--band-surface)',
+    '--button-text': 'var(--band-text)',
+    '--button-border-color': 'var(--band-button-text)',
+    '--field-surface': 'var(--band-button)',
+    '--field-line': 'var(--band-button-text)',
+    '--pick-surface': 'var(--band-button)',
+    '--pick-line': 'var(--band-button-text)',
+    '--badge-surface': 'var(--band-button)',
+    '--badge-text': 'var(--band-button-text)',
+    '--badge-border-color': 'var(--band-button-text)',
+  },
+  inverse: {
+    '--color-surface': 'var(--band-text)',
+    '--color-text': 'var(--band-surface)',
+    '--color-muted': 'var(--band-surface)',
+    '--color-line': 'var(--band-muted)',
+    '--color-action': 'var(--band-surface)',
+    '--color-danger': 'var(--band-surface)',
+    '--highlight-surface': 'var(--band-text)',
+    '--card-top-color': 'var(--band-surface)',
+    '--button-surface': 'var(--band-surface)',
+    '--button-text': 'var(--band-text)',
+    '--button-border-color': 'var(--band-surface)',
+    '--field-surface': 'var(--band-text)',
+    '--field-line': 'var(--band-surface)',
+    '--pick-surface': 'var(--band-text)',
+    '--pick-line': 'var(--band-surface)',
+    '--badge-surface': 'var(--band-text)',
+    '--badge-text': 'var(--band-surface)',
+    '--badge-border-color': 'var(--band-surface)',
+  },
+};
+
+/**
+ * `ir-band`: a section that runs the full width of the page, in one of the brand's tones.
+ * Props: `tone` (plain, strong or inverse) and `anchor` (a name a link on the same page can jump to). Slot: `body` (its children).
+ *
+ * This block is registered from outside the product, the way a company registers its own.
+ *
+ * It holds no colour of its own. A tone only points the brand's settings at each other, for everything inside: a heading,
+ * a link or a card placed in a strong band reads the same settings it always does and comes out right. The band reaches
+ * past the page's own edge spacing, so its colour runs from one side of the screen to the other.
+ */
+export class IrBand extends IrBlock {
+  static readonly observedAttributes = ['tone', 'anchor'] as const;
+
+  declare tone: string;
+  declare anchor: string;
+
+  protected override update(): void {
+    const tone = this.choice('tone', TONES, 'plain');
+    // Two bands in a row meet with no gap between them, whatever spacing the stack around them uses.
+    this.paint('block min-w-0 mx-[calc(var(--space-5)*-1)] [ir-band+&]:mt-[calc(var(--space-5)*-1)]');
+    for (const [name, value] of Object.entries(KEPT)) this.style.setProperty(name, value);
+    this.pass(this, 'id', this.getAttribute('anchor'));
+    // A link that jumps here stops with a little room above the band.
+    this.style.scrollMarginBlockStart = 'var(--space-4)';
+    const inside = this.wrap('div');
+    inside.className = 'bg-ir-surface text-ir-ink px-ir-5 py-[calc(var(--space-5)*2.5)]';
+    for (const name of new Set(Object.values(SWAPS).flatMap(swap => Object.keys(swap)))) inside.style.removeProperty(name);
+    for (const [name, value] of Object.entries(SWAPS[tone])) inside.style.setProperty(name, value);
+  }
+}
+
+reflect(IrBand);

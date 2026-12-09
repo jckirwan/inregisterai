@@ -1,0 +1,23 @@
+{
+  "name": "avatar",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A person's picture, or their initials.",
+  "aliases": ["profile-picture"],
+  "targets": { "web": "../../packages/web/src/blocks/avatar.ts" },
+  "props": {
+    "src?": { "type": "string", "description": "The address of the picture. Without it the initials are shown." }
+  },
+  "text": {
+    "name": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The person's name. Read aloud by screen readers. Required."
+    },
+    "initials": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "One or two letters to show when there is no picture."
+    }
+  }
+}

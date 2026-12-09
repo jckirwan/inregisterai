@@ -1,0 +1,206 @@
+# Brand settings
+
+This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
+
+A brand is one file of settings. Every block draws itself from them and holds no colour, size or timing of its own. This definition has 3 brands: `a` (Calm and corporate), `b` (Loud and bold), `c` (Quiet luxury). Values below are the final values, with every `var(--name)` followed through.
+
+Read [brands](../brands.md) for how to add or change a brand, and what each group is for.
+
+## Settings every brand must set
+
+There are 53. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
+
+### Colour
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--color-surface` | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--color-text` | `#111A33` | `#000000` | `#F3EBDD` |
+| `--color-muted` | `#55607F` | `#1C1C1C` | `#B9B4A6` |
+| `--color-line` | `#C5CEE6` | `#000000` | `#635F3A` |
+| `--color-action` | `#2447F9` | `#E8007A` | `#C9A45C` |
+| `--color-danger` | `#B3261E` | `#9E0031` | `#F2A08C` |
+
+### Colour scheme
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--color-scheme` | `light` | `light` | `dark` |
+
+### Type
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--font-heading` | `"Archivo", "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", "Arial Narrow", system-ui, sans-serif` | `"Avenir Next Condensed", "Avenir Next", "Helvetica Neue", "Arial Narrow", system-ui, sans-serif` | `Georgia, "Times New Roman", serif` |
+| `--font-body` | `"Figtree", "Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif` | `"Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif` | `Georgia, "Times New Roman", serif` |
+| `--heading-weight` | `900` | `800` | `400` |
+| `--heading-style` | `normal` | `normal` | `italic` |
+| `--heading-case` | `none` | `uppercase` | `none` |
+| `--heading-tracking` | `-0.01em` | `0` | `0.01em` |
+| `--heading-size` | `27px` | `30px` | `28px` |
+
+### Shape and spacing
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--radius-control` | `4px` | `0px` | `0px` |
+| `--radius-card` | `4px` | `0px` | `0px` |
+| `--rule-width` | `1px` | `3px` | `1px` |
+| `--radius-avatar` | `9999px` | `0px` | `9999px` |
+
+### Cards
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--card-border-width` | `1px` | `4px` | `1px` |
+| `--card-top-width` | `4px` | `4px` | `1px` |
+| `--card-top-color` | `#2447F9` | `#000000` | `#635F3A` |
+| `--card-shadow` | `0 1px 2px rgb(17 26 51 / 0.05)` | `9px 9px 0 #000000` | `none` |
+
+### Buttons
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--button-surface` | `#2447F9` | `#E8007A` | `#10261E` |
+| `--button-text` | `#FFFFFF` | `#000000` | `#C9A45C` |
+| `--button-border-width` | `0px` | `3px` | `1px` |
+| `--button-border-color` | `#2447F9` | `#000000` | `#C9A45C` |
+| `--button-shadow` | `none` | `4px 4px 0 #000000` | `none` |
+| `--button-case` | `none` | `uppercase` | `uppercase` |
+| `--button-tracking` | `0` | `0.04em` | `0.18em` |
+| `--button-weight` | `600` | `800` | `400` |
+| `--button-size` | `15px` | `15px` | `12px` |
+
+### Fields and ticks
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--field-surface` | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--field-line` | `#7683A6` | `#000000` | `#8C887A` |
+| `--field-border-width` | `2px` | `3px` | `0 0 1px 0` |
+| `--tier-border-width` | `2px` | `3px` | `1px` |
+| `--pick-surface` | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--pick-line` | `#2447F9` | `#000000` | `#C9A45C` |
+
+### Badges, marks, avatars and quotes
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--badge-surface` | `#EEF1FD` | `#000000` | `#10261E` |
+| `--badge-text` | `#111A33` | `#FFE600` | `#C9A45C` |
+| `--badge-border-width` | `1px` | `0px` | `1px` |
+| `--badge-border-color` | `#C5CEE6` | `#000000` | `#635F3A` |
+| `--badge-style` | `normal` | `normal` | `italic` |
+| `--mark-surface` | `#FFE9A8` | `#000000` | `#C9A45C` |
+| `--mark-text` | `#111A33` | `#FFE600` | `#10261E` |
+| `--avatar-surface` | `#2447F9` | `#000000` | `#635F3A` |
+| `--avatar-text` | `#FFFFFF` | `#FFE600` | `#F3EBDD` |
+| `--quote-style` | `normal` | `normal` | `italic` |
+
+### Overlays: dialog, tooltip, panels
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--dialog-backdrop` | `#111A33` | `#000000` | `#050D0A` |
+| `--dialog-backdrop-cover` | `60%` | `70%` | `75%` |
+| `--tip-surface` | `#111A33` | `#000000` | `#F3EBDD` |
+| `--tip-text` | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--overlay-shadow` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `6px 6px 0 #000000` | `0 16px 40px -12px rgb(0 0 0 / 0.6)` |
+| `--highlight-surface` | `#EEF1FD` | `#FFFFFF` | `#1C3A2E` |
+
+## Optional settings
+
+A brand may leave these out. It is then given the default, so every brand still ends up with the same list.
+
+| Setting | Default | What it does | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|---|---|
+| `--card-border-image` | `none` | A picture drawn in a card's border, as a CSS border-image value such as url(/flames.jpg) 30 stretch. The card's border widths say how thick it is drawn. none keeps the plain border. | `none` | `none` | `none` |
+| `--title-fill` | `none` | A gradient drawn inside the letters of the page's own title, such as linear-gradient(to top right, #bc5e3c 45%, #f3eb80). none keeps the plain text colour. | `none` | `none` | `none` |
+| `--title-fill-ink` | `currentColor` | The colour of the title's letters over the fill. Set it to transparent when --title-fill is a gradient, so the gradient shows. currentColor keeps the text colour. | `currentColor` | `currentColor` | `currentColor` |
+| `--display-size` | `calc(var(--heading-size) * 2.2)` | The size of a heading set at display size, for the one big statement of a page. It may follow the width of the screen, such as clamp(2.75rem, 7.5vw, 6.5rem). The default is a little over twice the heading size. | `clamp(2.6rem, 7.4vw, 6.5rem)` | `calc(30px * 2.2)` | `calc(28px * 2.2)` |
+| `--heading-stretch` | `normal` | How wide or narrow the heading typeface is drawn, for a typeface that has a width of its own to set, such as 75%. normal keeps the typeface as it comes. | `75%` | `normal` | `normal` |
+| `--text-lede` | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text. | `clamp(1.1rem, 1.6vw, 1.4rem)` | `calc(15px * 1.35)` | `calc(15px * 1.35)` |
+| `--motion-quick` | `150ms` | How long a small thing takes to appear or go: a popover, a menu, a list of choices, a tooltip. A time such as 150ms. 0s turns the motion off. | `140ms` | `160ms` | `240ms` |
+| `--motion-steady` | `250ms` | How long a bigger thing takes to open or close: a drawer, a dialog, an accordion, a panel of links. A time such as 250ms. 0s turns the motion off. | `220ms` | `260ms` | `400ms` |
+| `--motion-ease` | `cubic-bezier(0.2, 0, 0, 1)` | The pace of every move: how it speeds up and slows down, as a CSS timing function. The default starts quickly and settles gently. A value that goes past 1, such as cubic-bezier(0.34, 1.4, 0.64, 1), overshoots a little. | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | `cubic-bezier(0.25, 0.1, 0.25, 1)` |
+| `--motion-rise` | `4px` | How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises. A small length such as 4px. 0px keeps them still while they fade. | `4px` | `8px` | `3px` |
+| `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action is still running, so an action that ends at once never flashes one. A time such as 150ms. 0s shows it straight away. | `150ms` | `120ms` | `250ms` |
+
+## Palette
+
+Raw values. Each brand has its own, and only that brand uses them. Everything else points at them.
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--palette-black` | - | `#000000` | - |
+| `--palette-blood` | - | `#9E0031` | - |
+| `--palette-blue` | `#2447F9` | - | - |
+| `--palette-brass` | - | - | `#C9A45C` |
+| `--palette-butter` | `#FFE9A8` | - | - |
+| `--palette-cream` | - | - | `#F3EBDD` |
+| `--palette-forest` | - | - | `#10261E` |
+| `--palette-ink` | `#111A33` | - | - |
+| `--palette-mist` | `#C5CEE6` | - | - |
+| `--palette-moss` | - | - | `#635F3A` |
+| `--palette-night` | - | - | `#050D0A` |
+| `--palette-pebble` | - | - | `#8C887A` |
+| `--palette-pink` | - | `#E8007A` | - |
+| `--palette-red` | `#B3261E` | - | - |
+| `--palette-rose` | - | - | `#F2A08C` |
+| `--palette-slate` | `#55607F` | - | - |
+| `--palette-soot` | - | `#1C1C1C` | - |
+| `--palette-steel` | `#7683A6` | - | - |
+| `--palette-stone` | - | - | `#B9B4A6` |
+| `--palette-white` | `#FFFFFF` | `#FFFFFF` | - |
+| `--palette-yellow` | - | `#FFE600` | - |
+
+## Shared settings
+
+The same in every brand. They live in `brands/shared.css`.
+
+| Setting | Value |
+|---|---|
+| `--space-1` | `4px` |
+| `--space-2` | `8px` |
+| `--space-3` | `14px` |
+| `--space-4` | `20px` |
+| `--space-5` | `32px` |
+| `--tap-min` | `44px` |
+| `--text-body` | `15px` |
+| `--text-small` | `13px` |
+| `--font-code` | `ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace` |
+| `--icon-size` | `20px` |
+| `--icon-line` | `2px` |
+| `--avatar-size` | `40px` |
+| `--dot-size` | `10px` |
+| `--tick-size` | `20px` |
+| `--text-area-min` | `96px` |
+| `--scroll-max` | `240px` |
+
+## Readability floors
+
+A floor is a pair that must stay readable. The check refuses a brand that goes under one (IR505). Text pairs need 4.5 (WCAG 1.4.3). Pairs marked non-text, such as an edge, a ring or a fill, need 3 (WCAG 1.4.11). The last columns are each brand's measured contrast for the pair.
+
+| Text | On | Least | Kind | Why | Brand a | Brand b | Brand c |
+|---|---|---|---|---|---|---|---|
+| `--color-text` | `--color-surface` | 4.5 | text | Body text must be readable on its background. | 17.22 | 16.57 | 13.46 |
+| `--color-muted` | `--color-surface` | 4.5 | text | Quieter text must still be readable. | 6.24 | 13.45 | 7.69 |
+| `--button-text` | `--button-surface` | 4.5 | text | A button's label must be readable on the button. | 6.28 | 4.71 | 6.79 |
+| `--badge-text` | `--badge-surface` | 4.5 | text | A badge's label must be readable on the badge. | 15.28 | 16.57 | 6.79 |
+| `--color-danger` | `--color-surface` | 4.5 | text | An error message must be readable on its background. | 6.54 | 6.63 | 7.73 |
+| `--mark-text` | `--mark-surface` | 4.5 | text | Highlighted words must be readable on the highlight. | 14.33 | 16.57 | 6.79 |
+| `--avatar-text` | `--avatar-surface` | 4.5 | text | Initials must be readable on the avatar. | 6.28 | 16.57 | 5.49 |
+| `--tip-text` | `--tip-surface` | 4.5 | text | A tooltip's words must be readable on the tooltip. | 17.22 | 16.57 | 13.46 |
+| `--color-text` | `--field-surface` | 4.5 | text | What is typed in a field must be readable on the field. | 17.22 | 21.00 | 13.46 |
+| `--color-muted` | `--field-surface` | 4.5 | text | Hint words inside a field must be readable on the field. | 6.24 | 17.04 | 7.69 |
+| `--color-danger` | `--field-surface` | 4.5 | text | An error shown with a field must be readable on the field. | 6.54 | 8.41 | 7.73 |
+| `--field-line` | `--field-surface` | 3 | non-text | A field's edge must be visible against the field itself. | 3.77 | 21.00 | 4.49 |
+| `--field-line` | `--color-surface` | 3 | non-text | A field's edge must be visible against the page. | 3.77 | 16.57 | 4.49 |
+| `--color-text` | `--color-surface` | 3 | non-text | The focus ring and the edge of a status dot are drawn in the text colour, and must be visible on the page. | 17.22 | 16.57 | 13.46 |
+| `--color-text` | `--field-surface` | 3 | non-text | The focus ring drawn around a field must be visible against the field. | 17.22 | 21.00 | 13.46 |
+| `--color-action` | `--color-surface` | 3 | non-text | The action colour is used as a fill (ticks, sliders, bars, dots) and must be visible on the page. | 6.28 | 3.52 | 6.79 |
+| `--color-action` | `--pick-surface` | 3 | non-text | A ticked checkbox or radio is filled with the action colour and must be visible on its box. | 6.28 | 4.46 | 6.79 |
+| `--pick-line` | `--pick-surface` | 3 | non-text | The outline of a checkbox, radio or switch must be visible against its own box. | 6.28 | 21.00 | 6.79 |
+| `--pick-line` | `--color-surface` | 3 | non-text | The outline of a checkbox, radio or switch must be visible against the page. | 6.28 | 16.57 | 6.79 |
+| `--color-text` | `--highlight-surface` | 4.5 | text | Words in a hovered, focused or active row of a menu, list or navigation must be readable on the row's fill. | 15.28 | 21.00 | 10.47 |
+| `--button-border-color` | `--color-surface` | 3 | non-text | A button's edge must be visible on the page, where the edge is what marks the button. | 6.28 | 16.57 | 6.79 |

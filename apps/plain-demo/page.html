@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>InRegisterAi: plain demo</title>
+  </head>
+  <body class="bg-neutral-200">
+    <!-- The demo's own bar. It is not a block, so it holds its own few words. The links between pages are drawn by the system, inside each page. -->
+    <header class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-neutral-300 bg-neutral-100 px-4 py-3 font-sans text-sm text-neutral-900">
+      <strong>Plain demo (no framework)</strong>
+      <label class="flex items-center gap-2">
+        Brand
+        <select id="brand" class="rounded border border-neutral-400 bg-white px-2 py-1">
+          <option value="a">A: Calm and corporate</option>
+          <option value="b">B: Loud and bold</option>
+          <option value="c">C: Quiet luxury</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-2">
+        Language
+        <select id="language" class="rounded border border-neutral-400 bg-white px-2 py-1">
+          <option value="en">en</option>
+          <option value="es">es</option>
+          <option value="fr">fr</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-2">
+        Page width
+        <input id="width" type="range" min="280" max="1100" step="10" value="760" />
+        <output id="width-shown">760px</output>
+      </label>
+      <p>Chosen plan: <output id="chosen-plan">none yet</output></p>
+      <p>Last action: <output id="last-action">none yet</output></p>
+    </header>
+
+    <!-- Brand is one setting on this wrapper. -->
+    <div id="stage" data-brand="a" class="flex flex-wrap items-start gap-6 p-6">
+      <!-- The page, drawn from the definition. The server put the route here: there is one HTML file for each page. -->
+      <ir-page route="<%= route %>" lang="en" class="max-w-full" style="inline-size: 760px"></ir-page>
+
+      <section aria-labelledby="sent-title" class="max-w-full">
+        <h2 id="sent-title" class="mb-2 font-sans text-sm text-neutral-700">
+          Blocks written straight into the HTML, as a server would send them. Drag the corner to narrow the box: the rows stack.
+        </h2>
+        <!-- Words here sit in the HTML because a server would have filled them in already. -->
+        <div id="sent-box" class="resize-x overflow-auto bg-ir-surface p-ir-5" style="inline-size: 34rem; max-inline-size: 100%">
+          <ir-card>
+            <ir-stack>
+              <ir-heading rank="3" text="Newsletter"></ir-heading>
+              <ir-text tone="muted" text="One short note a month."></ir-text>
+              <ir-row grow="first">
+                <ir-text-field name="email" kind="email" label="Email"></ir-text-field>
+                <ir-button label="Subscribe"></ir-button>
+              </ir-row>
+              <ir-row spread="apart">
+                <ir-text text="Ana Reyes"></ir-text>
+                <ir-badge label="Owner"></ir-badge>
+              </ir-row>
+            </ir-stack>
+          </ir-card>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

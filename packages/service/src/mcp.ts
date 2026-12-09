@@ -1,0 +1,117 @@
+/**
+ * The door for AI agents: an MCP server over the registry, with three tools.
+ *
+ * The list is short on purpose. Every tool's description is read by the agent in every session, used or not.
+ */
+import { McpServer } from '@modelcontextprotocol/server';
+import * as z from 'zod/v4';
+import { formatFound } from '../../generate/src/find.ts';
+import { print } from '@inregister/definition';
+import type { Problem } from '../../check/src/index.ts';
+import type { Change, Registry } from './registry.ts';
+
+const text = (said: string, isError = false): { content: { type: 'text'; text: string }[]; isError?: boolean } => ({ content: [{ type: 'text', text: said }], ...(isError ? { isError: true } : {}) });
+
+function problemLines(problems: readonly Problem[]): string {
+  return problems.map(problem => `- ${problem.code} ${problem.where}: ${problem.message}${problem.fix === undefined ? '' : ` Fix: ${problem.fix}`}`).join('\n');
+}
+
+const placed = z.unknown().describe('A placed block, such as { "outside-link": { "look": "button", "href": "@content.bio.link", "text": "#bio.link" } }');
+const items = z.record(z.string(), z.unknown());
+
+const changeShape = {
+  edits: z
+    .array(
+      z.object({
+        card: z.string().describe('The page or composite to change'),
+        at: z.string().describe('The address from the outline that get shows, such as "0.2.1". "" is the top list'),
+        replace: placed.optional(),
+        before: placed.optional(),
+        after: placed.optional(),
+        append: placed.optional().describe('Add as the last child of the block at the address'),
+        slot: z.string().optional().describe('With append, for a block with several slots'),
+        remove: z.boolean().optional(),
+      }),
+    )
+    .optional()
+    .describe('Small changes inside existing pages and composites. Each does one of: replace, before, after, append, remove. Prefer these to sending a whole card'),
+  cards: z.array(items).optional().describe('Whole pages or composites, new or replacing one of the same name'),
+  removeCards: z.array(z.string()).optional(),
+  words: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('words[language][key] = text. A new key needs its text in every language. null removes a key'),
+  languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
+  content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
+  brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting'),
+  state: items.optional().describe('Shared state slices by name'),
+  actions: items.optional().describe('Actions by name'),
+  calls: items.optional().describe('Calls by name'),
+};
+
+/** Builds the MCP server for one registry. */
+export function mcpServer(registry: Registry, version: string, liveUrl?: string, options: { readOnly?: boolean; signedIn?: boolean; who?: string; log?: (line: string) => void } = {}): McpServer {
+  const server = new McpServer({ name: 'inregister', version });
+
+  server.registerTool(
+    'find',
+    {
+      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link". Use this before building anything: the block may already exist.',
+      inputSchema: z.object({ query: z.string() }),
+      annotations: { readOnlyHint: true },
+    },
+    // The release comes first, so an agent that expects a block this registry lacks can see why.
+    async ({ query }) => text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}`),
+  );
+
+  server.registerTool(
+    'get',
+    {
+      description:
+        'Read entries of the shared list by name, several at once. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "at" and one name: the placed block at that address with everything inside it.',
+      inputSchema: z.object({
+        names: z.array(z.string()).min(1),
+        at: z.string().optional().describe('An address from the outline, such as "0.2.1"'),
+        full: z.boolean().optional().describe('For a page or composite: also give the whole card, with its content shape. Rarely needed'),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ names, at, full }) => {
+      const parts = names.map(name => {
+        const got = registry.get(name, names.length === 1 ? at : undefined);
+        if (got === undefined) {
+          const near = registry.find(name);
+          return `There is no ${at === undefined || names.length > 1 ? `entry called "${name}"` : `placed block at "${at}" in "${name}"`}.${near.found.length === 0 ? '' : `\n${formatFound(near)}`}`;
+        }
+        const head = `${got.name} (${got.file})${got.locked ? ', from the released library: it can be used, not changed' : ''}`;
+        if (got.outline === undefined) return [head, print(got.card).trimEnd()].join('\n');
+        const purpose = typeof (got.card as { purpose?: unknown }).purpose === 'string' ? [(got.card as { purpose: string }).purpose] : [];
+        if (liveUrl !== undefined && (got.card as { level?: unknown }).level === 'page') purpose.push(`As HTML5: ${liveUrl}/pages/${encodeURIComponent(got.name)}`);
+        return [head, ...purpose, 'Outline:', got.outline, ...(got.words === undefined ? [] : ['Words it uses:', print(got.words).trimEnd()]), ...(full === true ? [print(got.card).trimEnd()] : [])].join('\n');
+      });
+      return text(parts.join('\n\n'), parts.every(part => part.startsWith('There is no ')));
+    },
+  );
+
+  // A caller who has not shown the key can look, and cannot change anything.
+  if (options.readOnly === true) return server;
+
+  server.registerTool(
+    'register',
+    {
+      description:
+        'Hand a change to the registry. It is checked first. If it would add a problem it is refused, nothing is written, and the answer says what is wrong and what to do. If it passes it is written to the definition files and the generated files, so there is no need to try it first or to run the check after. One call can carry several parts, such as new words and the edit that uses them. Use this in place of editing the definition files by hand.',
+      inputSchema: z.object(changeShape),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async change => {
+      // A hosted registry lists this tool to everyone, so a tool learns it must sign in. The HTTP door answers an
+      // unsigned call with 401 first. This is the second lock.
+      if (options.signedIn === false) return text('Sign in first. Nothing was written.', true);
+      const answer = registry.register(change as Change, options.who === undefined ? {} : { who: options.who });
+      if (answer.accepted) options.log?.(`mcp: ${options.who ?? 'someone'} registered version ${answer.version}, writing ${answer.written.join(', ')}`);
+      if (!answer.accepted) return text(`Refused. Nothing was written.\n${problemLines(answer.problems)}`, true);
+      const warnings = answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`;
+      return text(`Accepted. The registry is at version ${answer.version}. Wrote ${answer.written.join(', ')}.${warnings}`);
+    },
+  );
+
+  return server;
+}

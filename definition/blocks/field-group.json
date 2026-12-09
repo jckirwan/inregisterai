@@ -1,0 +1,16 @@
+{
+  "name": "field-group",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A set of fields that belong together, with a title.",
+  "aliases": ["fieldset"],
+  "targets": { "web": "../../packages/web/src/blocks/field-group.ts" },
+  "text": {
+    "legend": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The title of the set. Read aloud before each field in it."
+    }
+  },
+  "slots": ["body"]
+}

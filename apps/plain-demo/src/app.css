@@ -1,0 +1,4 @@
+/* The blocks' stylesheet, plus this app's own files for Tailwind to read. */
+@import "../../../packages/web/src/styles.css";
+@source "./";
+@source "../page.html";

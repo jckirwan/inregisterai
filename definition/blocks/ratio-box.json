@@ -1,0 +1,10 @@
+{
+  "name": "ratio-box",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Keeps a fixed shape, such as 16 by 9.",
+  "aliases": ["aspect-ratio"],
+  "targets": { "web": "../../packages/web/src/blocks/ratio-box.ts" },
+  "props": { "ratio?": "square | wide | classic | tall" },
+  "slots": ["body"]
+}

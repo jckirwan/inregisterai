@@ -1,0 +1,17 @@
+{
+  "name": "menu",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A button that opens a list of actions, such as \"Edit\", \"Duplicate\" and \"Delete\". Each item is a button with its own action, the same as any button. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The arrow keys, Home, End and typing a letter move between items, Escape closes it, and Tab carries on.",
+  "aliases": ["action-menu", "dropdown-menu", "context-menu", "kebab-menu"],
+  "targets": { "web": "../../packages/web/src/blocks/menu.ts" },
+  "madeFrom": ["button"],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that opens the menu says, such as \"Actions\". Required, because the button must have a name."
+    }
+  },
+  "slots": ["items"]
+}

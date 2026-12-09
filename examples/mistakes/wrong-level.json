@@ -1,0 +1,28 @@
+{
+  "story": "An AI tool made a small block (a molecule) that wraps a whole section (an organism), which turns the levels upside down.",
+  "entries": [
+    {
+      "name": "signup-teaser",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A small invitation to sign up, for use inside other blocks.",
+      "text": {
+        "title": { "shape": "plain", "required": true, "purpose": "The headline." },
+        "intro": { "shape": "plain", "required": true, "purpose": "One line under the headline." }
+      },
+      "composition": [
+        {
+          "use": "signup-panel",
+          "text": {
+            "title": { "$bind": "text.title" },
+            "intro": { "$bind": "text.intro" },
+            "nameLabel": { "$word": "signup.name" },
+            "companyLabel": { "$word": "signup.company" },
+            "emailLabel": { "$word": "signup.email" },
+            "submitLabel": { "$word": "signup.submit" }
+          }
+        }
+      ]
+    }
+  ]
+}

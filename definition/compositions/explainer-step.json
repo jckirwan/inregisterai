@@ -1,0 +1,33 @@
+{
+  "name": "explainer-step",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "One step of an explanation: a title and a few words, with an example that shows the step.",
+  "props": {
+    "min": {
+      "enum": ["wide", "full"],
+      "description": "With wide, the example sits beside the words when there is room. With full, it always sits under them."
+    }
+  },
+  "text": {
+    "title": { "shape": "plain", "required": true, "purpose": "The name of the step." },
+    "body": { "shape": "plain", "required": true, "purpose": "A few short sentences that explain the step." }
+  },
+  "slots": ["example"],
+  "composition": [
+    {
+      "columns": {
+        "min": "@props.min",
+        "children": [
+          {
+            "stack": {
+              "gap": "small",
+              "children": [{ "heading": { "rank": 2, "text": "@text.title" } }, { "text": { "text": "@text.body" } }]
+            }
+          },
+          { "outlet": "example" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "layers-picture",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A picture of how the system fits together: three layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet.",
+  "aliases": ["architecture-picture", "layers-diagram"],
+  "targets": { "web": "layers-picture.ts" },
+  "madeFrom": [],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the picture shows, for a screen reader." },
+    "words": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The twenty-nine names in the picture, separated by upright bars, in this order. Components layer: its name, its base, block registry, page registry, words, what it listens for. Brand layer: its name, its base, brand registry, assets, what it listens for. State layer: its name, its base, UI only, API, web socket, what it listens for. Then the check and its note, the state registry and its note, the web socket and its note, and the six subscribers: a React app, any other framework, a plain page, an AI agent, the site's build, a micro-frontend in a shadow root."
+    }
+  }
+}

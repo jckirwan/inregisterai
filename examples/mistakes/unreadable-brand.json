@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool made brand B's button text white to look cleaner, and now it cannot be read on the pink button.",
+  "brands": {
+    "b": { "--button-text": "var(--palette-white)" }
+  }
+}

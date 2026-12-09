@@ -1,0 +1,35 @@
+{
+  "name": "plan-card",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "Shows one plan and lets the person choose it.",
+  "props": { "plan": { "id": "string", "name": "string", "features": ["string"] }, "picked?": "boolean" },
+  "text": { "chooseLabel": { "shape": "plain", "required": true, "purpose": "What the choose button says." } },
+  "composition": [
+    {
+      "card": {
+        "emphasis": "plain",
+        "picked": "@props.picked",
+        "children": [
+          {
+            "stack": {
+              "gap": "small",
+              "push": "last-down",
+              "children": [
+                { "heading": { "rank": 4, "text": "@props.plan.name" } },
+                { "text": { "tone": "muted", "text": "@feature", "each": "@props.plan.features as feature" } },
+                {
+                  "button": {
+                    "size": "small",
+                    "label": "@text.chooseLabel",
+                    "on press": { "plans.choose": { "plan": "@props.plan.id" } }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

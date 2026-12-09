@@ -1,0 +1,10 @@
+{
+  "name": "row",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Places blocks side by side when there is room, and stacks them when there is not.",
+  "aliases": ["hstack", "inline"],
+  "targets": { "web": "../../packages/web/src/blocks/row.ts" },
+  "props": { "spread?": "start | apart", "grow?": "none | first", "narrow?": "stack | wrap" },
+  "slots": ["items"]
+}

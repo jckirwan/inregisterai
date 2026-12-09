@@ -1,0 +1,149 @@
+# Brands
+
+A brand is one file of settings. This page shows how to add or change one, what each group of settings is for, how the readability floors are enforced, and how motion works. For every setting with each sample brand's value, see [brand settings](reference/brand-settings.md).
+
+## What a brand file looks like
+
+`definition/brands/a.css` holds settings only, one per line, with no selectors:
+
+```css
+--palette-blue: #2447F9;
+--color-action: var(--palette-blue);
+--button-surface: var(--palette-blue);
+```
+
+- A name that starts with `--palette-` is the brand's own raw value. Each brand may have its own palette, with different names.
+- Every other name is something a block asks for. Every brand must set exactly the same list of these.
+- A value may point at another setting with `var(--name)`. It may only point at a setting in the same brand or in `brands/shared.css`.
+- A comment (`/* ... */` ) is allowed. A selector or a block (`{ }`) is not: the loader reports it.
+
+The author never writes `[data-brand="a"]`. `generate` wraps each brand in the right selectors and writes one stylesheet for all of them.
+
+## Add a brand
+
+1. Copy an existing brand file: `cp definition/brands/a.css definition/brands/d.css`.
+2. Change the values. Keep every setting. Rename or replace the `--palette-` values as you like.
+3. Add the brand to `definition/inregister.json`, with a name people can read:
+
+   ```json
+   {
+     "brands": ["a", "b", "c", "d"],
+     "brandNames": { "a": "Calm and corporate", "b": "Loud and bold", "c": "Quiet luxury", "d": "Your brand" }
+   }
+   ```
+
+4. Run `bun run check`. It tells you what is missing or unreadable (see below).
+5. Run `bun run generate`. The new brand is in `generated/web/brands.css`, and in the Swift and MAUI files.
+6. Use it: put `data-brand="d"` on the page or on any element. `brand-section` is a block that does only that, so one screen can show several brands at once.
+
+The first brand is not special except for `defaultBrand`, which a page with no `data-brand` gets.
+
+## Change a brand
+
+Edit the file and run the check. Or hand the registry a change, which checks it first and writes the file for you (see [the registry service](registry.md#register)):
+
+```json
+{ "brands": { "a": { "--palette-blue": "#c2185b" } } }
+```
+
+A value of `null` removes a setting. The brand name `shared` stands for `brands/shared.css`. A change to a brand the definition does not have is refused.
+
+## What the check enforces
+
+| Code | Refuses |
+|---|---|
+| IR501 | A brand does not set something the other brands set |
+| IR502 | A brand sets something the other brands do not. The fix says that a brand's own raw values must start with `--palette-` |
+| IR503 | A setting points at another setting that is not in the same brand or the shared file |
+| IR504 | A value cannot be worked out: settings point at each other in a circle |
+| IR505 | A brand breaks a readability floor |
+| IR506 | Warning. A floor cannot be measured because a value is not a plain hex colour |
+| IR507 | A floor names a setting the brand does not have |
+| IR508 | A brand does not set something the blocks of a released library read |
+
+## The settings, by purpose
+
+These are the groups the reference uses. Every setting is in [brand settings](reference/brand-settings.md) with each sample brand's value.
+
+| Group | Settings | What they decide |
+|---|---|---|
+| Colour | `--color-surface`, `--color-text`, `--color-muted`, `--color-line`, `--color-action`, `--color-danger` | The page's background, body text, quieter text, lines, the action colour (ticks, sliders, bars, dots) and error text |
+| Colour scheme | `--color-scheme` | `light` or `dark`. The browser draws its own parts (date picker icons, player controls, scrollbars) in it |
+| Type | `--font-heading`, `--font-body`, `--heading-weight`, `--heading-style`, `--heading-case`, `--heading-tracking`, `--heading-size` | The fonts and how headings are set. Fonts are a stack of names: the brand does not ship font files |
+| Shape | `--radius-control`, `--radius-card`, `--radius-avatar` | Corner roundness of controls, cards and avatars. `9999px` makes an avatar round |
+| Cards | `--card-border-width`, `--card-top-width`, `--card-top-color`, `--card-shadow` | The edge, a coloured band along a card's top, and its shadow |
+| Buttons | `--button-surface`, `--button-text`, `--button-border-width`, `--button-border-color`, `--button-shadow`, `--button-case`, `--button-tracking`, `--button-weight`, `--button-size` | A button's fill, label, edge and type |
+| Fields and ticks | `--field-surface`, `--field-line`, `--field-border-width`, `--pick-surface`, `--pick-line`, `--tier-border-width`, `--rule-width` | Text fields, the box of a checkbox, radio or switch, the edge round a plain card or group of fields and a spinner's ring, and ruled lines |
+| Badges, marks, avatars, quotes | `--badge-*`, `--mark-surface`, `--mark-text`, `--avatar-surface`, `--avatar-text`, `--quote-style` | Small labels, highlighted words, initials and quoted words (`normal` or `italic`) |
+| Overlays | `--dialog-backdrop`, `--dialog-backdrop-cover`, `--tip-surface`, `--tip-text`, `--overlay-shadow`, `--highlight-surface` | What dims the page behind a dialog and how much, a tooltip, the shadow under a floating panel, and the fill behind a hovered or active row |
+| Motion | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | See below |
+| Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede` | See below |
+| Shared | `--space-1` to `--space-5`, `--tap-min`, `--text-body`, `--text-small`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
+
+`--tap-min` is the least size of anything pressed. It is 44px in the sample, above the 24px WCAG 2.2 asks for.
+
+### Optional settings
+
+`brands/optional.json` lists settings a brand may leave out. Each has a purpose and a default, and a brand that leaves one out is given the default, so every brand still ends up with the same list.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `--card-border-image` | `none` | A picture drawn in a card's border (a CSS `border-image` value). The border widths say how thick |
+| `--title-fill` | `none` | A gradient drawn inside the letters of the page's own title (the rank 1 heading) |
+| `--title-fill-ink` | `currentColor` | The colour of the title's letters over the fill. Set it to `transparent` so a gradient shows |
+| `--display-size` | `calc(var(--heading-size) * 2.2)` | The size of a heading set at display size. May follow the screen, such as `clamp(2.75rem, 7.5vw, 6.5rem)` |
+| `--heading-stretch` | `normal` | How wide or narrow the heading typeface is drawn, for a typeface that has a width to set, such as `75%` |
+| `--text-lede` | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section |
+| `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
+
+The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+
+## Motion
+
+Motion is a brand setting, so a brand can make everything snappier or calmer.
+
+| Setting | Default | What it decides |
+|---|---|---|
+| `--motion-quick` | `150ms` | How long a small thing takes to appear or go: a popover, a menu, a list of choices, a tooltip. `0s` turns it off |
+| `--motion-steady` | `250ms` | How long a bigger thing takes to open or close: a drawer, a dialog, an accordion, a panel of links. `0s` turns it off |
+| `--motion-ease` | `cubic-bezier(0.2, 0, 0, 1)` | The pace of every move, as a CSS timing function. A value that goes past 1 overshoots a little |
+| `--motion-rise` | `4px` | How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises |
+| `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action runs, so an action that ends at once never flashes one |
+
+Motion runs only for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in `packages/web/src/styles.css` (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
+
+## Colour scheme
+
+`--color-scheme` is `light` or `dark`. It is passed to the CSS `color-scheme` property inside the blocks, so the parts the browser draws itself, such as date picker icons, player controls and scrollbars, match the brand. A dark brand must set it to `dark`. The sample's `c` brand does.
+
+## The readability floors
+
+A floor is a pair that must stay readable. `definition/brands/floors.json` lists them:
+
+```json
+{ "text": "--button-text", "on": "--button-surface", "min": 4.5, "kind": "text", "why": "A button's label must be readable on the button." }
+```
+
+- `text` and `on` are two settings. `min` is the least contrast ratio. `why` is said in the error.
+- `kind` is `text` (needs 4.5, WCAG 1.4.3) or `non-text` (needs 3, WCAG 1.4.11, for an edge, a ring or a fill). It defaults to `text`.
+- The check works out both values in every brand (following every `var()`), measures the contrast, and refuses a brand under `min` with IR505. Example, from running the registry:
+
+```text
+IR505 brands/a.css: --button-text on --button-surface: In brand "a", "--button-text" (#c2185b) on "--button-surface" (#c2185b) has a contrast of 1.00. The least allowed is 4.5. A button's label must be readable on the button. Fix: Pick a darker or lighter colour for one of the two, until the contrast is at least 4.5.
+```
+
+- Contrast is measured only for plain hex colours (`#1A2B3C` or `#abc`). For anything else the check warns (IR506) and does not measure. Use plain hex for the settings in a floor.
+- A floor that names a setting the brand lacks is IR507.
+
+To add a floor, add an entry to `floors.json`. The check applies it to every brand at once. The current floors, with each sample brand's measured ratio, are in [brand settings](reference/brand-settings.md#readability-floors). The same standard is held in the browser by `bun run a11y`, which measures what is really drawn: see [accessibility](accessibility.md).
+
+## When a block needs a setting that does not exist
+
+A block never types a colour, size or timing (the check refuses it: IR708, IR709, and a test holds the blocks' code to it). If a block needs one:
+
+1. Add the setting to `packages/web/src/styles.css`'s `@theme inline` block if a utility class should use it.
+2. Add it to every brand file, or to `brands/optional.json` with a default so brands may leave it out.
+3. If text or an edge sits on a fill, add a floor.
+4. Run `bun run check` and `bun run a11y`.
+
+See [the blocks guide](blocks-guide.md).

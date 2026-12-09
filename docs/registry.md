@@ -1,0 +1,261 @@
+# The registry service
+
+The registry is the one door a change goes through. It holds a definition, checks each change against the rules before anything is written, writes accepted changes to the definition files, and sends each one to everyone subscribed. It speaks MCP to AI tools, serves pages over HTTP, and pushes state over a WebSocket.
+
+The code is in `packages/service`. For the picture, see [architecture](architecture.md). To run one for other people, see [self-hosting](self-hosting.md).
+
+## Running it
+
+From this repository:
+
+```sh
+bun run serve [definitionDir] [--out <generatedDir>] [--port <number>] [--public]
+```
+
+From a release, under Node 20 or later:
+
+```sh
+node dist/release/cli.mjs serve [definitionDir] [--out <generatedDir>] [--port <number>] [--public]
+```
+
+| Argument | What it does |
+|---|---|
+| `definitionDir` | The definition folder to serve. Defaults to `definition`. The registry writes accepted changes into it |
+| `--out <dir>` | Write the generated files to this folder again after every accepted change, so a running site picks the change up. Without it, no generated files are written by the service |
+| `--port <n>` | Also serve pages over HTTP and open the WebSocket, on this port. `0` takes any free port. A number outside 0 to 65535 is refused. In `--public` mode the port is `--port`, else the `PORT` variable, else any free port |
+| `--public` | Run as a hosted service. See below |
+
+An unknown option stops it with `Unknown option --x.` and exit code 2.
+
+### Three ways to run
+
+**Local, with `--port` (for you and your tools).** Listens on `127.0.0.1` only. Answers a request only if its `Host` is `localhost`, `127.0.0.1` or `[::1]` and any `Origin` is local too. Anyone on the machine who can reach the port can change the definition, so this is for your own machine. MCP is served at `/mcp`, and also on standard input and output.
+
+**Local, without `--port`.** Speaks MCP on standard input and output only, for an AI tool that starts it as a child process. It stops when its input closes. That is why running it in the background with no input makes it stop at once (see [troubleshooting](troubleshooting.md#the-registry-starts-and-then-stops-at-once)). Everything said to a person goes to standard error, because standard output carries only the protocol.
+
+**`--public`.** A hosted service. No standard input. Listens on every address (`0.0.0.0`), over plain HTTP (put HTTPS in front of it, as the Caddy proxy in `deploy/` does). Anyone may read. Changes need a sign-in or the write key. Database and sign-in settings are read from the environment only in this mode.
+
+## Environment variables
+
+All are read in `packages/service/src/serve.ts`, and only with `--public`.
+
+| Variable | What it does |
+|---|---|
+| `PORT` | The port, when `--port` is not given |
+| `INREGISTER_HOSTS` | Host names the service answers for, separated by commas. A request for another name gets `403`. It also makes the service's public address `https://<first name>`, which sign-in needs. Without it only this machine is answered. `/health` is always answered |
+| `RENDER_EXTERNAL_HOSTNAME` | Added to the host names. Render sets it |
+| `INREGISTER_WRITE_KEY` | A key for scripts and CI. Sent as `Authorization: Bearer <key>`. Recorded as the writer `write-key`. Leave empty or unset to turn it off |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | The GitHub OAuth app. Both must be set to turn sign-in on |
+| `INREGISTER_WRITERS` | GitHub logins that may write, separated by commas, in any letter case. An entry may be `login:id` (such as `alice:12345`) to also require that account number. Read once at start: to revoke someone, remove them and restart |
+| `DATABASE_URL` | Where to keep accepted changes and sign-ins. The scheme picks the store: `postgres://` or `postgresql://`, `mongodb://` or `mongodb+srv://`, `sqlite:<path>`, `file:<folder>`. See [storage](#storage) |
+| `MONGODB_URI` | A MongoDB address, as before. Setting both this and `DATABASE_URL` is an error and the service will not start |
+| `INREGISTER_STORE_MODULE` | A module of your own that opens the stores, for any other database. `DATABASE_URL` is handed to it with any scheme. See [storage](#storage) |
+| `INREGISTER_BUILD_HOOK` | A web address called with `POST` after accepted changes, so the site builds again |
+
+## Routes
+
+All answers are `no-store`. On a hosted service, public answers carry `access-control-allow-origin: *`.
+
+| Route | Method | What it does |
+|---|---|---|
+| `/health` | GET | `{"ok":true,"version":1,"release":"0.7.0","saved":false}`. `version` is the registry's version, `release` is the product release (`0.0.0` from source), `saved` says whether changes are kept somewhere that outlasts the process. Answered before the host is checked, so a host's own health check works |
+| `/` | GET | An index of every page, linked |
+| `/pages/<name>` | GET | One page as a whole HTML5 document, with its stylesheet. `?lang=es` picks a language, `?brand=b` a brand (an unknown brand is `404`), `?live=0` leaves out the script that follows changes. The `<title>` is the page's first rank 1 heading and the site's name |
+| `/stylesheet.css` | GET | The `stylesheet` key as CSS |
+| `/state/<key>` | GET | One key as JSON: `{"key", "version", "value"}`. `404` for a key that names nothing |
+| `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise |
+| `/mcp` | POST and the rest | The MCP server over streamable HTTP |
+| `/live` | WebSocket | Subscribers. See below |
+| `/backend/<path>` | any | The stand-in backend: each call's canned answer from `contract/mock/<call>.json`, matched by the call's own method and path. `404` when there is none. Nothing sent to it is kept |
+| `/try/brand` | POST, DELETE | A trial of one brand colour, open to anyone. See below |
+| `/register`, `/authorize`, `/authorize/decision`, `/token`, `/oauth/github/callback`, `/.well-known/oauth-*` | | Sign-in. Only on a `--public` service with GitHub sign-in set. See below |
+
+Any other path is `404`. Methods other than GET and HEAD are `405`, except where the table says.
+
+### The trial of a brand colour
+
+`POST /try/brand` with `{"settings":{"--palette-blue":"#2447f9"}}` lays one colour over brand `a` for ten minutes, so a visitor can see it live. It runs the real check with nothing written, holds the colour in memory only, and pushes it to subscribers of `stylesheet` and `brands`. `DELETE` clears it. Only `--palette-blue` may be tried, as `#rrggbb`. A refusal is `422` with the check's problems. At most 30 tries a minute per address (`429` over that). Real changes never see it.
+
+## The MCP tools
+
+Three tools, on purpose: every tool's description is read by the agent in every session. A caller with no sign-in sees `find` and `get`, and is told to sign in when it calls `register`.
+
+### `find`
+
+Search the shared list by what you need.
+
+| Input | |
+|---|---|
+| `query` (string) | Words such as `download link`. Matches names, other names and purposes |
+
+The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), or the reason a name was left out on purpose. It never writes.
+
+### `get`
+
+Read entries by name.
+
+| Input | |
+|---|---|
+| `names` (list of strings, at least one) | Entries to read, several at once |
+| `at` (string, optional) | With one name: the placed block at an address from the outline, such as `0.2.1`, with everything inside it |
+| `full` (boolean, optional) | For a page or composition: also give the whole card. Rarely needed |
+
+For a block it gives the card. For a page or composition it gives the file, the purpose, a link to the page as HTML5 when the registry has a public address, the outline (one placed block per line with its address, settings and words as written), and the words it uses with their default-language text. An entry from a released library is marked as usable but not changeable. For a name that does not exist it says so and offers near matches.
+
+### `register`
+
+Hand over a change. It is checked first. A change that would add a problem is refused and nothing is written. One that passes is written to the definition files and, with `--out`, to the generated files. All or nothing: one refused part refuses the whole change.
+
+| Input | What it is |
+|---|---|
+| `edits` | A list of small changes inside an existing page or composition. Each has `card`, `at` (an address from the outline, or `""` for the top list) and exactly one of `replace`, `before`, `after`, `append` (with `slot` for a block with several slots) or `remove: true` |
+| `cards` | Whole pages or compositions, new or replacing one of the same name. They must have `kind: "composition"`. A coded block cannot be registered here |
+| `removeCards` | Names of pages or compositions to remove |
+| `words` | `words[language][key] = text`. A new key needs its text in every language. `null` removes a key |
+| `languages` | Languages to add, such as `["es"]`. Give every word in the new language in the same change |
+| `content` | `content[content key][language]`, for a page whose content is kept in the definition |
+| `brands` | `brands[brand]["--setting"] = value`. `null` removes a setting. The brand `shared` is the shared file |
+| `state`, `actions`, `calls` | Contract items by name. `null` removes one |
+
+Placed blocks may be written in the shorthand: `{ "text": { "tone": "muted", "text": "#docs.hello" } }`. See [the definition format](definition-format.md#the-shorthand).
+
+Answers:
+
+```text
+Accepted. The registry is at version 2. Wrote pages/how-it-works.json, words/en.json, words/es.json, words/fr.json.
+```
+
+```text
+Refused. Nothing was written.
+- IR505 brands/a.css: --button-text on --button-surface: In brand "a" ... Fix: Pick a darker or lighter colour ...
+```
+
+A refusal is marked as an error in the MCP answer. A new problem is one that was not there before: problems already in the definition do not block a change that adds none. Warnings are returned with an accepted change. Problems found before the check, such as an unknown brand or language, a card with no name, or a bad address in an edit, carry the code `IR900`.
+
+Without a sign-in, a hosted registry answers a `register` call with `401` and a `WWW-Authenticate` header that points a tool at the sign-in. A tool with a sign-in token that is no longer valid gets `401` with `error="invalid_token"`.
+
+## The live socket
+
+Open a WebSocket at `/live`. Every message is JSON with a `v` field that is the protocol version, `1`.
+
+**You send:**
+
+```json
+{ "v": 1, "type": "subscribe", "keys": ["stylesheet", "page:how-it-works-page:en"] }
+{ "v": 1, "type": "unsubscribe", "keys": ["stylesheet"] }
+```
+
+**You receive:**
+
+```json
+{ "v": 1, "type": "state", "key": "stylesheet", "version": 2, "value": "/* the CSS */" }
+{ "v": 1, "type": "error", "message": "..." }
+{ "v": 1, "type": "error", "key": "page:nope:en", "message": "There is no state with the key \"page:nope:en\"." }
+```
+
+- On subscribing you are sent each key's current value at once, so a subscriber that reconnects is never left behind. After that you are sent a key only when its value changed, and its `version` is one higher. The version counts changes to that key for as long as the service runs.
+- The keys are `stylesheet`, `brands`, `definition` and `page:<name>:<language>`. A key that names nothing gets the second error and is not subscribed.
+- Limits: 64 keys per connection, messages up to 64 KB. A message that is not JSON, or not an object, closes the socket with code `4002`. A subscriber with more than 4 MB waiting is closed with code `4001` and may reconnect. A message with the wrong `v` gets an `error`.
+- The service pings every 30 seconds and drops a connection that does not answer.
+- Locally, the handshake is refused for another host or another site's page. When hosted, it is refused for a host name not in `INREGISTER_HOSTS`.
+
+A page served at `/pages/<name>` carries a small script that does this by itself and puts each new value in place. Sites use `followRegistry` instead: see [using it in a site](using-in-a-site.md#following-a-registry-live).
+
+## Writing: the write key and sign-in
+
+Anyone may read. To change anything on a hosted registry a caller shows one of:
+
+- **The write key.** `Authorization: Bearer <INREGISTER_WRITE_KEY>`. For scripts and CI. Compared in constant time. Recorded as `write-key`.
+- **A GitHub sign-in.** Each person signs in as themselves, through their own AI tool's MCP sign-in. Every accepted change records who made it, in the registry's event, in the service log, and in what the store keeps.
+
+With neither set up, the service says `No write key and no GitHub sign-in are set, so nothing can be changed.` when it starts.
+
+### Setting up GitHub sign-in
+
+1. Make a GitHub OAuth app (GitHub: Settings, Developer settings, OAuth Apps, New OAuth App). Homepage URL `https://registry.example.com`, callback URL `https://registry.example.com/oauth/github/callback`. Make a client secret.
+2. Give the service `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `INREGISTER_WRITERS` and `INREGISTER_HOSTS` (sign-in needs a host name to know its own address).
+3. In the AI tool, add the server and sign in. In Claude Code: `claude mcp add --transport http inregisterai https://registry.example.com/mcp`, then `/mcp` and choose to sign in.
+
+How it goes: the tool registers itself at `/register` and sends the browser to `/authorize`, which shows a page naming the tool and where the sign-in will go. After you approve, GitHub signs you in, GitHub sends the browser back to `/oauth/github/callback`, the registry checks your login against `INREGISTER_WRITERS`, and the tool swaps its code at `/token` for an access token. The consent page is there because without it anyone could register a tool of their own and send a listed writer a link that hands the attacker a code.
+
+- Access tokens last 1 hour. Refresh tokens last 30 days and each works once.
+- Only the SHA-256 of a token is kept.
+- A login is tied to the GitHub account number it was first seen with, so a renamed and reclaimed login cannot sign in.
+- Metadata is at `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server`.
+- Redirect addresses a tool may register: `https`, `http` on this machine, or the tool's own scheme. Not `javascript:`, `data:`, `file:` or the like, and no fragment.
+
+### Rate limits
+
+| What | Limit |
+|---|---|
+| Sign-in routes (`/register`, `/token`, `/authorize`, `/authorize/decision`, `/oauth/github/callback`) | 40 a minute per address. Over it: `429 slow_down` with `retry-after: 60` |
+| `/try/brand` | 30 a minute per address. Over it: `429` |
+| Sign-ins waiting at once | 20 per tool, 2000 in all. Registered tools: 1000. Over it: `temporarily_unavailable` |
+| Bodies | MCP and content 2 MB, sign-in 16 KB, `/try/brand` 2 KB |
+
+On a hosted service the address of a caller is the last entry of `X-Forwarded-For`, the one the proxy added. There is no limit on reading pages.
+
+## Storage
+
+What a hosted registry accepts has to be kept somewhere, because a host may wipe its disk when the service restarts.
+
+The service keeps files through a **store**. A store is a small interface in `packages/service/src/store.ts`. [`packages/service/STORES.md`](../packages/service/STORES.md) is the full guide to stores: what is kept, every address form (Windows ones included), and how to write and test a store module of your own. Anything that implements it can hold the registry's changes:
+
+```ts
+interface Store {
+  load(): Promise<StoredFile[]>;                       // every file kept
+  save(files: readonly StoredFile[]): Promise<void>;   // keep these, each replacing an earlier copy with the same path
+  drop(paths: readonly string[]): Promise<void>;       // forget these paths
+  close(): Promise<void>;
+}
+```
+
+A second interface, `AuthStore`, keeps sign-ins (tokens, registered tools, login bindings) the same way. The store holds a copy of each file an accepted change wrote or removed. When the service starts, those copies are laid back over the definition files it was started with, and then the registry reads them as usual. A copy remembers what the repository's file looked like when it was first changed. If the repository's own file has changed since, the repository's wins and the copy is dropped.
+
+The built-in stores, chosen by the scheme of `DATABASE_URL`:
+
+| Address | Store | Notes |
+|---|---|---|
+| (nothing set) | Memory | Lasts as long as the process. The service warns loudly at start that nothing is saved. `/health` says `saved: false` |
+| `postgres://...` or `postgresql://...` | PostgreSQL | Tables are made at start when missing: `definition_files`, `auth_tokens`, `auth_clients`, `auth_logins`. No migration tool |
+| `mongodb://...` or `mongodb+srv://...` | MongoDB | The database is the one named in the string. Collections `definition_files`, `auth_tokens`, `auth_clients`, `auth_logins`. `MONGODB_URI` also still works |
+| `sqlite:<path>` | SQLite | One file, no server and no new dependency. It uses the SQLite that comes with the runtime (`node:sqlite` on Node 22.5 and later, `bun:sqlite` on Bun). Same tables as PostgreSQL |
+| `file:<folder>` | JSON files | No database at all: `<folder>/definition/` has one JSON file per stored file, `<folder>/auth/` has the sign-in records. Each write goes to a temporary file and is renamed over the real one. One registry process should own a folder |
+
+`sqlite:` and `file:` addresses take a path written any of these ways, and they work the same on Windows: `sqlite:data/registry.db`, `sqlite:/var/lib/registry.db`, `sqlite:C:/data/registry.db`, `sqlite:///C:/data/registry.db`, `file:data/store`, `file:///C:/data/store`. A relative path is read from the folder the service runs in. A bare drive letter such as `C:\data` is refused with a message that says to write `sqlite:C:\data` or `file:C:\data`.
+
+### Any other database
+
+The list above is not a fixed one. A store is two small interfaces, so any database can hold the registry's changes. Write a module that exports two functions, and name it in `INREGISTER_STORE_MODULE`:
+
+```ts
+import type { AuthStore, Store } from '@inregister/service';
+
+export async function openStore(url: string): Promise<Store> { /* open the database, return the four methods */ }
+export async function openAuthStore(url: string): Promise<AuthStore> { /* the same, for sign-ins */ }
+```
+
+`url` is the value of `DATABASE_URL`, which may use any scheme when a module is set. The module is a path (`./my-store.mjs`, read from the folder the service runs in), a `file:` address, or a package name. It is loaded at start, so a module that is missing or lacks either function stops the service early with a message that says so. The code for the built-in stores in `packages/service/src` (`postgres-store.ts`, `sqlite-store.ts`, `file-store.ts`, and the MongoDB ones in `store.ts`) are worked examples, and `packages/service/test/` holds the behaviour every store is held to. To add a store to the product itself, return it from `openDatabase` in `packages/service/src/stores.ts` and teach `kindOfAddress` its scheme.
+
+### Mistakes it catches at start
+
+- `Both DATABASE_URL and MONGODB_URI are set. Set only one: the registry keeps its changes in one database.`
+- A `DATABASE_URL` that starts with a drive letter, not a scheme, is refused and the message says what to write instead.
+- A `DATABASE_URL` with no known scheme is refused, listing the schemes. The password in the address is hidden in the message.
+- `INREGISTER_STORE_MODULE could not load "<name>": ...`, or `... must export both openStore(url) and openAuthStore(url).`
+
+A save that fails is said in the log and does not stop the service. The change is still in the running registry and is lost only if the machine restarts before a later save succeeds.
+
+Storage applies only with `--public`. A local registry writes straight to its definition folder and has nothing to restore.
+
+## The build hook
+
+`INREGISTER_BUILD_HOOK` is a web address, such as a Vercel deploy hook. After accepted changes, the service calls it with `POST`. Changes that land close together start one build: the hook is called once things have been quiet for 15 seconds. A call that fails is logged, with the address never written to the log, and the next accepted change tries again. On shutdown a waiting build is asked for at once.
+
+This matters because a site that follows its registry still loads only the blocks it was built with. A new build brings any new blocks.
+
+## What it logs
+
+Lines go to standard error. Start-up says how many entries it has and how many problems to fix, the address it answers on, whether anyone can change anything, whether a build hook is set, and whether changes are saved. Accepted MCP changes are logged with who made them and the files written. Fatal start-up mistakes are in [troubleshooting](troubleshooting.md#the-registrys-start-up-messages).
+
+On a hosted service, an unhandled error is logged and the service carries on.

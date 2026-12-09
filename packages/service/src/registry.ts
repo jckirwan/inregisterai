@@ -1,0 +1,437 @@
+/**
+ * The registry, as a running service over one definition folder.
+ *
+ * It is the one door a change goes through. A change is checked before anything is written. A change that would add a
+ * problem is refused, and the answer says what is wrong and what to do instead. A change that passes is written to the
+ * definition's files in the shorthand, the version goes up by one, and everyone who subscribed is told.
+ *
+ * The files stay the source of truth, so the command line and a build still work with no service running.
+ */
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
+import { isWordRef } from '@inregister/definition';
+import type { BlockCard, CompositionNode, Definition, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
+import { applyOverlay, check } from '../../check/src/index.ts';
+import type { Overlay, Problem } from '../../check/src/index.ts';
+import { find } from '../../generate/src/find.ts';
+import type { FindResult } from '../../generate/src/find.ts';
+import { writeGenerated } from '../../generate/src/index.ts';
+import { sharedList } from '../../generate/src/web.ts';
+
+type Json = unknown;
+type Card = BlockCard | PageCard;
+
+/** One change to a placed block inside a page or a composite. Exactly one of the five things to do is given. */
+export interface Edit {
+  /** The page or composite to change. */
+  readonly card: string;
+  /** Where: the address `get` shows in a card's outline, such as "0.2.1". Empty means the card's top list. */
+  readonly at: string;
+  /** Put this placed block in place of the one at the address. */
+  readonly replace?: Json;
+  /** Put this placed block just before the one at the address. */
+  readonly before?: Json;
+  /** Put this placed block just after the one at the address. */
+  readonly after?: Json;
+  /** Add this placed block as the last child of the one at the address. */
+  readonly append?: Json;
+  /** With `append`, for a block with several slots: which slot. */
+  readonly slot?: string;
+  /** Take the placed block at the address out. */
+  readonly remove?: boolean;
+}
+
+/** What is handed to the registry. Every part may be left out. Shapes and placed blocks may be in the shorthand. */
+export interface Change {
+  /** Whole pages and composites. A card with the name of an existing one replaces it. */
+  readonly cards?: readonly WrittenCard[];
+  /** Small changes inside existing pages and composites. They are applied in order. */
+  readonly edits?: readonly Edit[];
+  /** Names of pages and composites to take off the shared list. */
+  readonly removeCards?: readonly string[];
+  /** Languages to add to the definition. Give the words for each one in the same change. */
+  readonly languages?: readonly string[];
+  /** words[language][key]. `null` removes a key. */
+  readonly words?: Readonly<Record<string, Readonly<Record<string, string | PluralForms | null>>>>;
+  /** content[page's content key][language]: what a page says, for a page whose content is kept in the definition. */
+  readonly content?: Readonly<Record<string, Readonly<Record<string, Json>>>>;
+  /** brands[brand][setting]. `null` removes a setting. The brand "shared" is the shared file. */
+  readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** Shared state slices, by name. `null` removes one. */
+  readonly state?: Readonly<Record<string, Json>>;
+  /** Actions, by name. `null` removes one. */
+  readonly actions?: Readonly<Record<string, Json>>;
+  /** Calls, by name. `null` removes one. */
+  readonly calls?: Readonly<Record<string, Json>>;
+}
+
+export interface Answer {
+  readonly accepted: boolean;
+  /** The registry's version after this change. It only goes up when a change is accepted and written. */
+  readonly version: number;
+  /** What is wrong. For a refused change: the problems it would add. For an accepted one: its warnings. */
+  readonly problems: readonly Problem[];
+  /** The definition's files that were written or removed, relative to the definition folder. */
+  readonly written: readonly string[];
+}
+
+export interface Got {
+  readonly name: string;
+  readonly file: string;
+  /** True for a block that came from a released library. It can be used, not changed. */
+  readonly locked: boolean;
+  /** The card, or the one placed block asked for, in the shorthand. */
+  readonly card: Json;
+  /** For a page or a composite: every placed block with its address and its own settings and words, one per line. */
+  readonly outline?: string;
+  /** For a page or a composite: the words it uses, by key, as they read in the default language. */
+  readonly words?: Readonly<Record<string, unknown>>;
+}
+
+export interface RegistryEvent {
+  readonly version: number;
+  readonly written: readonly string[];
+  /** Who made the change, when the caller said: a signed-in login, or "write-key". */
+  readonly who?: string;
+}
+
+export interface RegistryOptions {
+  /** A folder to write the generated files to after every accepted change, so a running site picks the change up. */
+  readonly outDir?: string;
+}
+
+const refusal = (message: string, where: string, fix?: string): Problem => ({ code: 'IR900', severity: 'error', message, where, ...(fix === undefined ? {} : { fix }) });
+const sameProblem = (one: Problem, two: Problem): boolean => one.code === two.code && one.where === two.where && one.message === two.message;
+const isObject = (value: Json): value is Record<string, Json> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The placed blocks directly inside one, slot by slot in the order the block lists its slots. */
+function childLists(node: CompositionNode): CompositionNode[][] {
+  return Object.values(node.slots ?? {}) as CompositionNode[][];
+}
+
+function outlineOf(nodes: readonly CompositionNode[], cards: Definition['entries'], prefix: string, depth: number, lines: string[]): void {
+  nodes.forEach((node, index) => {
+    const address = prefix === '' ? String(index) : `${prefix}.${index}`;
+    // The block's own settings, words, repeat, condition and events, as they are written in the shorthand. Not its children.
+    const { slots: _slots, ...own } = node;
+    const use = node.use ?? '';
+    const short = use === '' ? undefined : shortenNode(own, cards);
+    const body = isObject(short) && use in short ? short[use] : undefined;
+    const written = node.outlet !== undefined ? `outlet ${node.outlet}` : isObject(body) && Object.keys(body).length > 0 ? JSON.stringify(body) : '';
+    lines.push(`${'  '.repeat(depth)}${address}  ${node.use ?? ''}${written === '' ? '' : `  ${written}`}`.trimEnd());
+    outlineOf(childLists(node).flat(), cards, address, depth + 1, lines);
+  });
+}
+
+/** The keys of every word a list of placed blocks uses, and the blocks inside them. */
+function wordKeys(nodes: readonly CompositionNode[], found: Set<string> = new Set()): Set<string> {
+  for (const node of nodes) {
+    for (const value of [...Object.values(node.text ?? {}), ...Object.values(node.props ?? {})]) if (isWordRef(value)) found.add(value.$word);
+    wordKeys(childLists(node).flat(), found);
+  }
+  return found;
+}
+
+/** A number that changes when any file under a folder is added, removed or written. */
+function stamp(folder: string): number {
+  if (!existsSync(folder)) return 0;
+  let total = 0;
+  for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
+    if (entry.isFile()) total += statSync(join(entry.parentPath, entry.name)).mtimeMs + 1;
+  }
+  return total;
+}
+
+/** Finds the list a placed block sits in, and its place in that list. */
+function locate(composition: CompositionNode[], address: string): { list: CompositionNode[]; index: number } | undefined {
+  const steps = address.split('.').map(Number);
+  if (address === '' || steps.some(step => !Number.isInteger(step) || step < 0)) return undefined;
+  let list = composition;
+  for (const [position, step] of steps.entries()) {
+    if (position === steps.length - 1) return step < list.length ? { list, index: step } : undefined;
+    const parent = list[step];
+    if (parent === undefined) return undefined;
+    // Children are counted across the block's slots, in order. The step lands in exactly one of them.
+    let rest = steps[position + 1] as number;
+    const lists = childLists(parent);
+    const inside = lists.find(children => {
+      if (rest < children.length) return true;
+      rest -= children.length;
+      return false;
+    });
+    if (inside === undefined) return undefined;
+    steps[position + 1] = rest;
+    list = inside;
+  }
+  return undefined;
+}
+
+/** A running registry over one definition folder. */
+export class Registry {
+  readonly root: string;
+  #definition: Definition;
+  #problems: Problem[];
+  #version = 1;
+  #stamp = 0;
+  readonly #outDir: string | undefined;
+  readonly #listeners = new Set<(event: RegistryEvent) => void>();
+
+  constructor(root: string, options: RegistryOptions = {}) {
+    this.root = resolve(root);
+    if (!existsSync(join(this.root, 'inregister.json'))) throw new Error(`${root} is not a definition folder. It has no inregister.json.`);
+    this.#outDir = options.outDir === undefined ? undefined : resolve(options.outDir);
+    this.#definition = loadDefinition(this.root);
+    this.#problems = check(this.#definition);
+    this.#stamp = this.#stampNow();
+  }
+
+  /** The definition's own files and any folders it registers from. A released library does not change while the service runs. */
+  #stampNow(): number {
+    return [this.root, ...(this.#definition.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder))].reduce((sum, folder) => sum + stamp(folder), 0);
+  }
+
+  /** Reads the files again when something outside the service has changed them, such as an editor or a person. */
+  #catchUp(): void {
+    if (this.#stampNow() !== this.#stamp) this.reload();
+  }
+
+  get version(): number {
+    return this.#version;
+  }
+
+  get definition(): Definition {
+    return this.#definition;
+  }
+
+  /** What is wrong with the definition as it stands. */
+  get problems(): readonly Problem[] {
+    return this.#problems;
+  }
+
+  /** Tells `listener` about every accepted change. Returns the way to stop. */
+  subscribe(listener: (event: RegistryEvent) => void): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  /** Reads the files again. For when something outside the service changed them. */
+  reload(): void {
+    this.#definition = loadDefinition(this.root);
+    this.#problems = check(this.#definition);
+    this.#stamp = this.#stampNow();
+  }
+
+  /** Searches the shared list by name, other name and purpose. */
+  find(words: string): FindResult {
+    this.#catchUp();
+    return find(sharedList(this.#definition), words);
+  }
+
+  /** One card in the shorthand, or one placed block of it when `at` is given. `undefined` when there is no such thing. */
+  get(name: string, at?: string): Got | undefined {
+    this.#catchUp();
+    const entry = this.#definition.entries[name];
+    if (entry === undefined) return undefined;
+    const { file, ...card } = entry;
+    const locked = this.#definition.locked.includes(name);
+    const composition = (entry.composition ?? []) as CompositionNode[];
+    if (at !== undefined && at !== '') {
+      const found = locate(structuredClone(composition), at);
+      if (found === undefined) return undefined;
+      return { name, file, locked, card: shortenNode(found.list[found.index] as CompositionNode, this.#definition.entries) };
+    }
+    const lines: string[] = [];
+    outlineOf(composition, this.#definition.entries, '', 0, lines);
+    const said = this.#definition.words[this.#definition.manifest.defaultLanguage] ?? {};
+    const words = Object.fromEntries([...wordKeys(composition)].sort().map(key => [key, said[key] ?? null]));
+    return {
+      name,
+      file,
+      locked,
+      card: shortenCard(card as unknown as WrittenCard, this.#definition.entries),
+      ...(lines.length === 0 ? {} : { outline: lines.join('\n') }),
+      ...(Object.keys(words).length === 0 ? {} : { words }),
+    };
+  }
+
+  /**
+   * Checks a change, and writes it when it adds no problem. With `dryRun` nothing is written either way.
+   * A change is all or nothing: one part that is refused refuses the whole change.
+   */
+  register(change: Change, options: { dryRun?: boolean; who?: string } = {}): Answer {
+    this.#catchUp();
+    const before = this.#definition;
+    const languages = [...before.manifest.languages, ...(change.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
+    const refused: Problem[] = [];
+    const written: string[] = [];
+    const cards = new Map<string, WrittenCard>();
+
+    // Whole cards first, then the small changes, which may build on them.
+    for (const given of change.cards ?? []) {
+      const name = typeof given['name'] === 'string' ? given['name'] : '';
+      if (name === '') refused.push(refusal('A card needs a name.', '(the change)'));
+      else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be changed.`, name, 'Register a card of your own with another name.'));
+      else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page or a composite. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
+      else cards.set(name, given);
+    }
+    for (const edit of change.edits ?? []) {
+      const entry = before.entries[edit.card];
+      const current = cards.get(edit.card) ?? (entry === undefined ? undefined : (({ file: _file, ...rest }) => rest as unknown as WrittenCard)(entry));
+      if (current === undefined || before.locked.includes(edit.card) || !Array.isArray(current['composition'])) {
+        refused.push(refusal(`There is no page or composite called "${edit.card}" to change.`, edit.card, 'Use find to look for it, or register it whole.'));
+        continue;
+      }
+      const result = this.#applyEdit(current, edit, cards);
+      if (typeof result === 'string') refused.push(refusal(result, `${edit.card} at "${edit.at}"`, `Use get with the name "${edit.card}" to see its outline and addresses.`));
+      else cards.set(edit.card, result);
+    }
+    for (const name of change.removeCards ?? []) {
+      if (before.entries[name] === undefined) refused.push(refusal(`There is no entry called "${name}" to remove.`, name));
+      else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be removed.`, name));
+    }
+    for (const language of Object.keys(change.words ?? {})) {
+      if (!languages.includes(language)) refused.push(refusal(`"${language}" is not one of this definition's languages.`, 'inregister.json', `To add it, put "languages": ["${language}"] in the same change as its words. The languages are ${before.manifest.languages.join(', ')}.`));
+    }
+    for (const byLanguage of Object.values(change.content ?? {})) {
+      for (const language of Object.keys(byLanguage)) {
+        if (!languages.includes(language)) refused.push(refusal(`"${language}" is not one of this definition's languages.`, 'inregister.json', `To add it, put "languages": ["${language}"] in the same change. The languages are ${before.manifest.languages.join(', ')}.`));
+      }
+    }
+    for (const language of change.languages ?? []) {
+      if (!/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(language)) refused.push(refusal(`"${language}" is not a language code.`, 'inregister.json', 'Use a code such as "es" or "pt-BR".'));
+    }
+    for (const brand of Object.keys(change.brands ?? {})) {
+      if (brand !== 'shared' && !before.manifest.brands.includes(brand)) refused.push(refusal(`"${brand}" is not one of this definition's brands.`, 'inregister.json', `The brands are ${before.manifest.brands.join(', ')}.`));
+    }
+    if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
+
+    // Where each card lives, so the check can name the file.
+    const fileOf = (name: string, card: WrittenCard): string => before.entries[name]?.file ?? join(card['level'] === 'page' ? 'pages' : 'compositions', `${name}.json`);
+    const shapeProblems: string[] = [];
+    const contract = {
+      calls: this.#items(change.calls, 'calls', shapeProblems),
+      actions: this.#items(change.actions, 'actions', shapeProblems),
+      state: this.#items(change.state, 'state', shapeProblems),
+    };
+    const overlay = {
+      entries: [...cards.values()],
+      ...(change.removeCards === undefined ? {} : { removeEntries: change.removeCards }),
+      ...(change.words === undefined ? {} : { words: change.words }),
+      ...(change.brands === undefined ? {} : { brands: change.brands }),
+      ...(change.content === undefined ? {} : { content: change.content }),
+      contract,
+    } as unknown as Overlay;
+    let candidate = applyOverlay(before, overlay, '(registered)');
+    if (languages.length !== before.manifest.languages.length) candidate = { ...candidate, manifest: { ...candidate.manifest, languages } };
+    candidate = { ...candidate, entries: Object.fromEntries(Object.entries(candidate.entries).map(([name, card]) => [name, cards.has(name) ? ({ ...card, file: fileOf(name, cards.get(name) as WrittenCard) } as Card) : card])) };
+
+    const after = check(candidate);
+    const added = [
+      ...shapeProblems.map(problem => refusal(problem, '(the change)')),
+      ...this.#writingProblems(cards, candidate),
+      ...after.filter(problem => problem.severity === 'error' && !this.#problems.some(old => sameProblem(old, problem))),
+    ];
+    if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };
+    const warnings = after.filter(problem => problem.severity === 'warning' && !this.#problems.some(old => sameProblem(old, problem)));
+    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [] };
+
+    // Accepted: write it down.
+    const write = (path: string, text: string): void => {
+      const target = join(this.root, path);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, text);
+      written.push(path);
+    };
+    for (const [name, card] of cards) {
+      const { file: _file, ...long } = candidate.entries[name] as Card;
+      write(fileOf(name, card), print(shortenCard(long as unknown as WrittenCard, candidate.entries)));
+    }
+    for (const name of change.removeCards ?? []) {
+      const file = before.entries[name]?.file;
+      if (file === undefined) continue;
+      rmSync(join(this.root, file), { force: true });
+      written.push(file);
+    }
+    if (languages.length !== before.manifest.languages.length) {
+      const manifest = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
+      write('inregister.json', print({ ...manifest, languages }));
+    }
+    for (const language of Object.keys(change.words ?? {})) write(join('words', `${language}.json`), `${JSON.stringify(candidate.words[language] ?? {}, null, 2)}\n`);
+    for (const [key, byLanguage] of Object.entries(change.content ?? {})) {
+      for (const [language, content] of Object.entries(byLanguage)) write(join('content', `${key}.${language}.json`), `${JSON.stringify(content, null, 2)}\n`);
+    }
+    for (const [brand, settings] of Object.entries(change.brands ?? {})) {
+      const path = join('brands', `${brand}.css`);
+      write(path, withSettings(existsSync(join(this.root, path)) ? readFileSync(join(this.root, path), 'utf8') : '', settings));
+    }
+    for (const kind of ['calls', 'actions', 'state'] as const) {
+      if (change[kind] === undefined) continue;
+      write(join('contract', `${kind}.json`), print(shortenItems(candidate.contract[kind] as unknown as Record<string, Json>)));
+    }
+
+    this.reload();
+    this.#version += 1;
+    if (this.#outDir !== undefined) writeGenerated(this.#definition, this.#outDir);
+    const event: RegistryEvent = { version: this.#version, written, ...(options.who === undefined ? {} : { who: options.who }) };
+    for (const listener of this.#listeners) listener(event);
+    return { accepted: true, version: this.#version, problems: warnings, written };
+  }
+
+  /** Contract items as they will be laid over the definition: shapes in the long form, `null` kept as "remove". */
+  #items(items: Readonly<Record<string, Json>> | undefined, kind: string, problems: string[]): Record<string, Json> {
+    const given = Object.entries(items ?? {});
+    const kept = expandItems(Object.fromEntries(given.filter(([, item]) => item !== null)), `contract/${kind}.json`, problems);
+    return { ...Object.fromEntries(given.filter(([, item]) => item === null)), ...kept };
+  }
+
+  /** Mistakes in how a card was written, which the loader would say when it read the file. */
+  #writingProblems(cards: ReadonlyMap<string, WrittenCard>, candidate: Definition): Problem[] {
+    const problems: string[] = [];
+    for (const card of cards.values()) expandCardComposition(expandCardShapes(card, problems), candidate.entries, problems);
+    return problems.map(problem => refusal(problem, '(the change)', 'A placed block is written { "block-name": { ...settings and words } }.'));
+  }
+
+  /** Applies one small change to a card. Gives the changed card, or one plain sentence saying why it cannot be done. */
+  #applyEdit(card: WrittenCard, edit: Edit, pending: ReadonlyMap<string, WrittenCard>): WrittenCard | string {
+    const entries = { ...this.#definition.entries, ...Object.fromEntries([...pending].map(([name, written]) => [name, expandCardShapes(written)])) } as unknown as Definition['entries'];
+    const problems: string[] = [];
+    const composition = structuredClone((card['composition'] as Json[]).map(node => expandNode(node, entries, problems))) as CompositionNode[];
+    const asked = (['replace', 'before', 'after', 'append'] as const).filter(key => edit[key] !== undefined);
+    if (asked.length + (edit.remove === true ? 1 : 0) !== 1) return 'A change does one thing: replace, before, after, append or remove.';
+    const what = asked[0];
+    const placed = what === undefined ? undefined : expandNode(edit[what], entries, problems);
+    if (problems.length > 0) return problems.join(' ');
+
+    if (what === 'append' && edit.at === '') composition.push(placed as CompositionNode);
+    else {
+      const found = locate(composition, edit.at);
+      if (found === undefined) return `There is no placed block at "${edit.at}".`;
+      if (what === 'replace') found.list[found.index] = placed as CompositionNode;
+      else if (what === 'before') found.list.splice(found.index, 0, placed as CompositionNode);
+      else if (what === 'after') found.list.splice(found.index + 1, 0, placed as CompositionNode);
+      else if (what === 'append') {
+        const parent = found.list[found.index] as CompositionNode & { slots?: Record<string, CompositionNode[]> };
+        const slots = entries[parent.use ?? '']?.slots ?? [];
+        const slot = edit.slot ?? (slots.length === 1 ? slots[0] : undefined);
+        if (slot === undefined || !slots.includes(slot)) return `"${parent.use ?? ''}" has ${slots.length === 0 ? 'no slots' : `the slots ${slots.join(', ')}`}. Say which with "slot".`;
+        const slotsNow = { ...(parent.slots ?? {}) };
+        slotsNow[slot] = [...(slotsNow[slot] ?? []), placed as CompositionNode];
+        found.list[found.index] = { ...parent, slots: slotsNow };
+      } else found.list.splice(found.index, 1);
+    }
+    return { ...card, composition };
+  }
+}
+
+/** Lays settings over a brand file's text, keeping its comments and order. `null` takes a setting out. */
+export function withSettings(css: string, settings: Readonly<Record<string, string | null>>): string {
+  let text = css;
+  for (const [name, value] of Object.entries(settings)) {
+    const declaration = new RegExp(`(^|\\n)([ \\t]*)${name.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\s*:[^;]*;[ \\t]*`);
+    if (value === null) text = text.replace(declaration, '$1').replace(/\n{3,}/g, '\n\n');
+    else if (declaration.test(text)) text = text.replace(declaration, `$1$2${name}: ${value};`);
+    else text = `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}${name}: ${value};\n`;
+  }
+  return text;
+}

@@ -1,0 +1,11 @@
+{
+  "name": "accordion",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A stack of disclosures where only one is open at a time. The browser closes the open one when another opens.",
+  "aliases": ["accordion-group", "stacked-disclosures"],
+  "targets": { "web": "../../packages/web/src/blocks/accordion.ts" },
+  "madeFrom": ["disclosure"],
+  "props": { "many?": { "type": "boolean", "description": "Lets any number be open at once." } },
+  "slots": ["items"]
+}

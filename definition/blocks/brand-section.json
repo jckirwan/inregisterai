@@ -1,0 +1,16 @@
+{
+  "name": "brand-section",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Puts everything inside it in a named brand, so one page can show more than one brand.",
+  "aliases": ["theme-section"],
+  "targets": { "web": "../../packages/web/src/blocks/brand-section.ts" },
+  "props": {
+    "brand": {
+      "type": "string",
+      "format": "brand",
+      "description": "The id of the brand, as listed in inregister.json."
+    }
+  },
+  "slots": ["body"]
+}

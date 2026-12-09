@@ -1,0 +1,50 @@
+# The registry service on Render's free plan: the sample definition's pages as HTML5, the web socket, the stand-in
+# backend and the MCP server.
+#
+# Setting it up, in this order:
+#   1. A database. The free plan wipes its disk each time the service wakes from sleep, so a hosted registry keeps what
+#      is registered in a database server: PostgreSQL (Render's own, or any other) or MongoDB. Its connection string is
+#      DATABASE_URL below, such as postgres://user:password@host:5432/registry or mongodb+srv://.../registry. SQLite and
+#      file stores need a disk that lasts, so they do not suit this plan. See packages/service/STORES.md.
+#   2. This blueprint. Render asks for DATABASE_URL when it is first deployed, and makes up the write key.
+#   3. Signing in to write. Anyone may read the registry. Each person who may change it signs in with their own GitHub
+#      account, through their AI tool's MCP sign-in. Make a GitHub OAuth app (GitHub: Settings, Developer settings,
+#      OAuth Apps, New OAuth App) with the callback URL https://<this service's host>/oauth/github/callback, then give
+#      GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and INREGISTER_WRITERS below.
+#   4. The write key is the fallback for scripts and CI. Read INREGISTER_WRITE_KEY under the service's Environment
+#      tab. It is sent as "Authorization: Bearer <key>". Delete the variable to turn it off.
+#
+# /health says whether changes are being saved: "saved": true.
+services:
+  - type: web
+    name: inregisterai
+    runtime: node
+    plan: free
+    buildCommand: curl -fsSL https://bun.sh/install | bash && export PATH="$HOME/.bun/bin:$PATH" && bun install --frozen-lockfile && bun run release
+    startCommand: node dist/release/cli.mjs serve definition --public
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      # The database's connection string, with the database name in it. Never commit it. MONGODB_URI also still works.
+      - key: DATABASE_URL
+        sync: false
+      - key: INREGISTER_WRITE_KEY
+        generateValue: true
+      # The GitHub OAuth app's Client ID and a Client secret (GitHub: Settings, Developer settings, OAuth Apps, your
+      # app). The secret works like a key: never commit it.
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      # The GitHub logins that may write, separated by commas, such as alice,a-friend. An entry may be login:id to also require that GitHub account number. To revoke someone, take their
+      # login out and the service restarts: their sign-in stops working at once.
+      - key: INREGISTER_WRITERS
+        sync: false
+      # The site's build hook, from its host (Vercel: Settings, Git, Deploy Hooks). Every accepted change calls it, so
+      # the site builds again with what changed. It works like a key: never commit it.
+      - key: INREGISTER_BUILD_HOOK
+        sync: false
+      # A domain of your own, when there is one. Render's own address is answered without it.
+      - key: INREGISTER_HOSTS
+        sync: false

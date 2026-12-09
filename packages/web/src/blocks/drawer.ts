@@ -1,0 +1,94 @@
+import { nextId } from './ids.ts';
+import { IrBlock, reflect } from './base.ts';
+import { blockTag } from './register.ts';
+
+const SIDES = ['end', 'start'] as const;
+
+/**
+ * Where the drawer sits and which way it slides in from (`--ir-from`, read by `ir-motion-drawer`). It turns round in a language that reads
+ * the other way. The slide takes its time and pace from the brand's motion settings, and does not run for a person who asked for less motion.
+ */
+const SIDE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
+  end: 'ms-auto me-0 [--ir-from:100%] rtl:[--ir-from:-100%]',
+  start: 'me-auto ms-0 [--ir-from:-100%] rtl:[--ir-from:100%]',
+};
+
+/**
+ * `ir-drawer`: a panel that slides in from one side and must be dealt with before going on.
+ * Props: `open`, `side`. Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
+ *
+ * It is the side version of the dialog, and works the same way. It is the browser's own `<dialog>`, opened with `showModal()`,
+ * so the browser keeps focus inside it, makes the page behind it out of reach, and closes it on Escape. Its heading and its
+ * close button are the `heading` and `close-button` blocks. `side` is `end` (the default) or `start`, which follow the reading
+ * direction. It raises `close`, and the page ties that to a named action that sets `open` back.
+ * With no title or no close label nothing is drawn.
+ */
+export class IrDrawer extends IrBlock {
+  static readonly observedAttributes = ['open', 'side', 'title', 'closelabel'] as const;
+
+  declare open: string;
+  declare side: string;
+  declare title: string;
+  declare closelabel: string;
+
+  #dialog: HTMLDialogElement | undefined;
+  #heading: HTMLElement | undefined;
+  #closer: HTMLElement | undefined;
+
+  /** Builds the surface once, and moves what the page put inside the block into its body. */
+  #build(): HTMLDialogElement {
+    const dialog = document.createElement('dialog');
+    // The block's own `title` attribute holds its heading. An empty one here keeps the browser from showing it as a hover hint.
+    dialog.setAttribute('title', '');
+
+    const top = document.createElement('div');
+    top.className = 'flex items-start justify-between gap-ir-3';
+    const heading = document.createElement(blockTag('heading'));
+    heading.id = nextId('ir-drawer-title');
+    heading.className = 'min-w-0';
+    const closer = document.createElement(blockTag('close-button'));
+    closer.className = 'flex-none';
+    top.append(heading, closer);
+
+    const body = document.createElement('div');
+    body.className = 'mt-ir-3 flex flex-col gap-ir-3';
+    body.append(...this.childNodes);
+
+    dialog.setAttribute('aria-labelledby', heading.id);
+    dialog.append(top, body);
+    // Escape, the close button and a form inside all end here. The page hears one event.
+    dialog.addEventListener('close', () => {
+      if (this.flag('open')) this.raise('close', {});
+    });
+    this.append(dialog);
+    this.#dialog = dialog;
+    this.#heading = heading;
+    this.#closer = closer;
+    return dialog;
+  }
+
+  protected override update(): void {
+    const title = this.getAttribute('title') ?? '';
+    const closeLabel = this.getAttribute('closelabel') ?? '';
+    if (title === '' || closeLabel === '') {
+      this.#dialog?.remove();
+      this.dataset.irMissing = title === '' ? 'title' : 'closelabel';
+      return;
+    }
+    delete this.dataset.irMissing;
+    // The block itself takes no room in the page. Only the drawer shows, and only while it is open.
+    this.paint('contents');
+    const dialog = this.#dialog ?? this.#build();
+    if (dialog.parentElement !== this) this.append(dialog);
+    dialog.className = `ir-frame-card m-0 h-dvh max-h-none w-[min(24rem,100%)] max-w-none overflow-auto bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ir-motion-drawer ${SIDE_LOOK[this.choice('side', SIDES, 'end')]}`;
+    this.#heading?.setAttribute('rank', '2');
+    this.#heading?.setAttribute('text', title);
+    this.#closer?.setAttribute('label', closeLabel);
+
+    const wanted = this.flag('open');
+    if (wanted && !dialog.open && this.isConnected) dialog.showModal();
+    else if (!wanted && dialog.open) dialog.close();
+  }
+}
+
+reflect(IrDrawer);

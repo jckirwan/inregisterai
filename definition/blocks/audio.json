@@ -1,0 +1,16 @@
+{
+  "name": "audio",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A sound recording.",
+  "aliases": ["audio-player"],
+  "targets": { "web": "../../packages/web/src/blocks/audio.ts" },
+  "props": { "src": { "type": "string", "description": "The address of the recording." } },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says. Required, because nothing else names it."
+    }
+  }
+}

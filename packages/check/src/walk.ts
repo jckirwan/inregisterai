@@ -1,0 +1,233 @@
+import { isBind, isPage, provides, schemaAt, validate } from '@inregister/definition';
+import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
+import { error, plainIssues, quoteList } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { closestNames } from './suggest.ts';
+
+export type Card = BlockCard | PageCard;
+
+/** What a `$bind` path can see at one spot in a card. */
+export interface Scope {
+  readonly definition: Definition;
+  readonly card: Card;
+  /** Loop variables from `each`/`as`. `undefined` means the shape could not be worked out. */
+  readonly loops: Readonly<Record<string, Schema | undefined>>;
+  /** Set only inside `on` args: what the event carries. */
+  readonly event?: Schema;
+}
+
+export type Resolved =
+  | { readonly ok: true; readonly schema: Schema | undefined }
+  | { readonly ok: false; readonly code: 'IR301' | 'IR302' | 'IR303'; readonly message: string; readonly fix: string };
+
+/** One node met while walking a card. */
+export interface Visit {
+  readonly definition: Definition;
+  readonly card: Card;
+  readonly node: CompositionNode;
+  readonly where: string;
+  /** The scope for the node's own values. It includes the node's own loop variable. */
+  readonly scope: Scope;
+  /** The scope outside the node. `each` is read here. */
+  readonly outer: Scope;
+}
+
+function validStarts(scope: Scope): string[] {
+  const starts = isPage(scope.card) ? ['content', 'data', 'state'] : ['props', 'text'];
+  if (scope.event !== undefined) starts.push('event');
+  return [...starts, ...Object.keys(scope.loops)];
+}
+
+function isOpen(schema: Schema | undefined): boolean {
+  return schema !== undefined && schema.type === undefined && schema.enum === undefined;
+}
+
+/** Follows the rest of a path into a shape. `what` names the shape in the message, such as `the settings of "card"`. */
+export function follow(base: Schema | undefined, rest: readonly string[], path: string, what: string): Resolved {
+  for (let depth = 0; depth <= rest.length; depth += 1) {
+    if (isOpen(schemaAt(base, rest.slice(0, depth)))) return { ok: true, schema: undefined };
+  }
+  const found = schemaAt(base, rest);
+  if (found !== undefined) return { ok: true, schema: found };
+  return {
+    ok: false,
+    code: 'IR302',
+    message: `"${path}" points at something that is not in ${what}.`,
+    fix: describeChoices(base, what),
+  };
+}
+
+function describeChoices(base: Schema | undefined, what: string): string {
+  const names = Object.keys(base?.properties ?? {});
+  if (names.length === 0) return `Check the path against ${what}.`;
+  return `Check the path. ${what.charAt(0).toUpperCase()}${what.slice(1)} has ${quoteList(names)}.`;
+}
+
+function resolveData(scope: Scope, page: PageCard, rest: readonly string[], path: string): Resolved {
+  const name = rest[0];
+  const item = name === undefined ? undefined : page.data?.[name];
+  if (name === undefined || item === undefined) {
+    const listed = Object.keys(page.data ?? {});
+    return {
+      ok: false,
+      code: 'IR302',
+      message: `"${path}" asks for data that "${page.name}" does not list.`,
+      fix: listed.length > 0 ? `Use one of ${quoteList(listed)}, or add the call to the page's data.` : `Add the call to the page's data first.`,
+    };
+  }
+  const call = scope.definition.contract.calls[item.call];
+  if (call === undefined) return { ok: true, schema: undefined };
+  return follow(call.returns, rest.slice(1), path, `what the call "${item.call}" returns`);
+}
+
+function resolveText(card: Card, rest: readonly string[], path: string): Resolved {
+  const slot = rest[0];
+  if (rest.length === 1 && slot !== undefined && card.text?.[slot] !== undefined) return { ok: true, schema: { type: 'string' } };
+  const slots = Object.keys(card.text ?? {});
+  return {
+    ok: false,
+    code: 'IR302',
+    message: `"${path}" points at a text slot that "${card.name}" does not have.`,
+    fix: slots.length > 0 ? `Use one of ${quoteList(slots.map(name => `text.${name}`))}.` : `Add the text slot to "${card.name}" first.`,
+  };
+}
+
+/** Shared state, from contract/state.json. Only a page may read it. */
+function resolveState(scope: Scope, rest: readonly string[], path: string): Resolved {
+  const card = scope.card;
+  if (!isPage(card)) {
+    return {
+      ok: false,
+      code: 'IR303',
+      message: `"${card.name}" reads shared state with "${path}", but it is not a page. Only a page may read shared state.`,
+      fix: `Give "${card.name}" a setting for this value and bind to it with "props.". Then let the page pass { "$bind": "${path}" } in.`,
+    };
+  }
+  const slices = scope.definition.contract.state;
+  const name = rest[0];
+  const slice = name === undefined ? undefined : slices[name];
+  if (name === undefined || slice === undefined) {
+    const listed = Object.keys(slices);
+    return {
+      ok: false,
+      code: 'IR302',
+      message: `"${path}" asks for shared state that does not exist.`,
+      fix: listed.length > 0 ? `Use one of ${quoteList(listed.map(key => `state.${key}`))}, or add the state to contract/state.json.` : 'Add the state to contract/state.json first.',
+    };
+  }
+  return follow(slice.shape, rest.slice(1), path, `the shared state "${name}"`);
+}
+
+/** Works out what a `$bind` path points at. */
+export function resolveBind(scope: Scope, path: string): Resolved {
+  const [head = '', ...rest] = path.split('.');
+  const card = scope.card;
+  if (head in scope.loops) {
+    const base = scope.loops[head];
+    return base === undefined ? { ok: true, schema: undefined } : follow(base, rest, path, `one "${head}"`);
+  }
+  if (head === 'event' && scope.event !== undefined) return follow(scope.event, rest, path, 'what the event carries');
+  if (head === 'state') return resolveState(scope, rest, path);
+  if (isPage(card)) {
+    if (head === 'content') return follow(card.content?.shape, rest, path, `the content of "${card.name}"`);
+    if (head === 'data') return resolveData(scope, card, rest, path);
+  } else {
+    if (head === 'props') return follow(card.props, rest, path, `the settings of "${card.name}"`);
+    if (head === 'text') return resolveText(card, rest, path);
+  }
+  return {
+    ok: false,
+    code: 'IR301',
+    message: `"${path}" starts with "${head}", which cannot be used here.`,
+    fix: `Start the path with one of ${quoteList(validStarts(scope))}.`,
+  };
+}
+
+/**
+ * Resolves a bind and, when something is wrong, adds the problem to the list.
+ * Returns the shape of what the bind gives, when it is known.
+ * With `via`, that is what the helper returns, not what the path points at.
+ *
+ * IR310 `via` names a helper that does not exist
+ * IR311 what the helper is handed does not fit what it takes
+ */
+export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[]): Schema | undefined {
+  const resolved = resolveBind(scope, bind.$bind);
+  if (!resolved.ok) out.push(error(resolved.code, resolved.message, where, resolved.fix));
+  if (bind.via === undefined) {
+    if (bind.args !== undefined) {
+      out.push(error('IR311', `"${bind.$bind}" has "args" but names no helper to hand them to.`, where, 'Add "via" with the name of a helper, or remove "args".'));
+    }
+    return resolved.ok ? resolved.schema : undefined;
+  }
+  const helpers = scope.definition.helpers;
+  const helper = helpers[bind.via];
+  if (helper === undefined) {
+    const close = closestNames(String(bind.via), Object.keys(helpers));
+    const fix =
+      close.length > 0
+        ? `Use a helper that exists. The closest ${close.length === 1 ? 'is' : 'are'} ${quoteList(close)}. A new helper must be added to helpers.json first.`
+        : 'Add the helper to helpers.json first, with its shapes and worked cases.';
+    out.push(error('IR310', `"${bind.$bind}" is passed through a helper called "${String(bind.via)}", which does not exist.`, where, fix));
+    return undefined;
+  }
+  checkHelperArgs(scope, bind, bind.via, helper.takes, where, out);
+  return isOpen(helper.returns) ? undefined : helper.returns;
+}
+
+function checkHelperArgs(scope: Scope, bind: Bind, name: string, takes: Schema | undefined, where: string, out: Problem[]): void {
+  const args = bind.args ?? {};
+  const known = takes?.properties ?? {};
+  for (const [arg, value] of Object.entries(args)) {
+    const at = `${where}.args.${arg}`;
+    const given = isBind(value) ? bindShape(scope, value, at, out) : undefined;
+    const wanted = known[arg];
+    if (wanted === undefined) {
+      const names = Object.keys(known);
+      const fix = names.length > 0 ? `The helper "${name}" takes ${quoteList(names)}.` : `The helper "${name}" takes nothing. Remove "${arg}".`;
+      out.push(error('IR311', `The helper "${name}" is handed "${arg}", which it does not take.`, at, fix));
+      continue;
+    }
+    const issues = isBind(value) ? (given === undefined ? [] : provides(given, wanted, arg)) : validate(value, wanted, arg);
+    if (issues.length > 0) {
+      out.push(error('IR311', `What is handed to the helper "${name}" does not fit: ${plainIssues(issues)}.`, at, `Hand over a value with the shape the helper takes.`));
+    }
+  }
+  for (const arg of takes?.required ?? []) {
+    if (!(arg in args)) out.push(error('IR311', `The helper "${name}" needs "${arg}", but it is not handed over.`, where, `Add "${arg}" to the bind's "args".`));
+  }
+}
+
+/** The shape a bind gives, without reporting anything. */
+function quietShape(scope: Scope, bind: Bind): Schema | undefined {
+  if (bind.via !== undefined) return scope.definition.helpers[bind.via]?.returns;
+  const resolved = resolveBind(scope, bind.$bind);
+  return resolved.ok ? resolved.schema : undefined;
+}
+
+function loopScope(outer: Scope, node: CompositionNode): Scope {
+  if (!isBind(node.each) || typeof node.as !== 'string') return outer;
+  const list = quietShape(outer, node.each);
+  const item = list?.type === 'array' ? list.items : undefined;
+  return { ...outer, loops: { ...outer.loops, [node.as]: isOpen(item) ? undefined : item } };
+}
+
+function walkNodes(nodes: readonly CompositionNode[], where: string, outer: Scope, visit: (visit: Visit) => void): void {
+  nodes.forEach((node, index) => {
+    const here = `${where}[${index}]`;
+    const scope = loopScope(outer, node);
+    visit({ definition: outer.definition, card: outer.card, node, where: here, scope, outer });
+    for (const [slot, children] of Object.entries(node.slots ?? {})) {
+      if (Array.isArray(children)) walkNodes(children as readonly CompositionNode[], `${here}.slots.${slot}`, scope, visit);
+    }
+  });
+}
+
+/** Visits every node of a card, top down, with the scope each one sees. */
+export function walkCard(definition: Definition, card: Card, visit: (visit: Visit) => void): void {
+  walkNodes(card.composition ?? [], `${card.file}: composition`, { definition, card, loops: {} }, visit);
+}
+
+export function allCards(definition: Definition): Card[] {
+  return Object.values(definition.entries);
+}

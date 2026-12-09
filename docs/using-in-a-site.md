@@ -1,0 +1,237 @@
+# Using it in a site
+
+A site can use InRegisterAi in two ways. Inside this repository, the demos import the packages directly. Outside it, a site adds a **release**: one folder that holds the web runtime, every product block, the blocks' stylesheet and a command line tool. A release needs no product source, no Tailwind setup and no bun. This page covers both, and is written for the second.
+
+## Make a release
+
+```sh
+bun run release
+```
+
+```text
+Wrote InRegisterAi 0.7.0 to dist/release/ with 79 blocks.
+```
+
+It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/release/src/library.ts`.
+
+What `dist/release/` holds:
+
+| Path | What it is |
+|---|---|
+| `web/core.js` | The web runtime with no blocks: the page drawer, shared state, actions, the contract layer, `followRegistry`. It has no definition of its own |
+| `web/blocks/<name>.js` | One file per block. Importing one registers that block (and any block it is made from) |
+| `web/index.js` | The runtime and every block together, for a site that does not use generate's list |
+| `web/server.js` | Draws a page to HTML under Node, with the same blocks and drawer |
+| `web/draw-worker.js` | The drawing process the registry starts |
+| `web/blocks.css` | The blocks' stylesheet as plain CSS. It holds no brand |
+| `cli.mjs` | The tool, for plain Node 18 or later: `check`, `generate`, `find`, `format`, `serve` |
+| `library/` | The blocks' cards (locked), the settings every brand must set, the optional ones, the floors, the helpers, the shared list |
+| `package.json`, `README.md` | The package. The README is a short guide, written by `packages/release/src/readme.ts` |
+
+`serve` needs Node 20 or later. The other commands work on Node 18.
+
+## Start a site's definition
+
+A site has its own definition folder. Its `inregister.json` names the release's library:
+
+```json
+{
+  "name": "My site",
+  "brands": ["a"],
+  "defaultBrand": "a",
+  "brandNames": { "a": "Calm and corporate" },
+  "languages": ["en"],
+  "defaultLanguage": "en",
+  "rightToLeft": [],
+  "targets": ["web"],
+  "library": "../vendor/inregister/library"
+}
+```
+
+With a library, the definition needs no `blocks/` folder and no `brands/shared.css`. It needs at least one brand file that sets every setting in `library/brands/required.json`, a `words/<language>.json` for each language, and pages. Copy a sample brand to start (`definition/brands/a.css`). The check says which settings a brand is missing (IR508).
+
+Then run the tool:
+
+```sh
+node vendor/inregister/cli.mjs check definition
+node vendor/inregister/cli.mjs generate definition src/inregister
+node vendor/inregister/cli.mjs find "download link"
+node vendor/inregister/cli.mjs format definition --check
+```
+
+```text
+Check passed: 0 errors, 0 warnings.
+Wrote 17 files to src/inregister/
+  web/brands.css
+  web/definition.json
+  ...
+outside-link  (atom, coded)
+  Goes to an address on another site, or gets a file. It can look like a link or like a button.
+  also called: external-link, download-link, link-button
+  drawn by:    web
+...
+All 1 files are already in the shorthand.
+```
+
+`generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
+
+## The blocks in plain HTML
+
+A block is a custom element named `ir-<name>`. It reads its settings and words from attributes:
+
+```html
+<ir-card>
+  <ir-stack>
+    <ir-heading rank="3" text="Newsletter"></ir-heading>
+    <ir-row grow="first">
+      <ir-text-field name="email" kind="email" label="Email"></ir-text-field>
+      <ir-button label="Subscribe"></ir-button>
+    </ir-row>
+  </ir-stack>
+</ir-card>
+```
+
+Every block's attributes are listed in [blocks](reference/blocks.md): each setting and each word is an attribute of the same name, and each event is a DOM event of that name that bubbles. A yes or no setting is written `true` or `false`.
+
+Load the stylesheets, then the runtime, then define the blocks you loaded. A brand is chosen by `data-brand` on any element. A page that sets none gets the default brand.
+
+```html
+<link rel="stylesheet" href="/vendor/inregister/web/blocks.css">
+<link rel="stylesheet" href="/src/inregister/web/brands.css">
+
+<body data-brand="a">
+  <ir-button label="Subscribe"></ir-button>
+
+  <script type="module">
+    import * as ir from '/vendor/inregister/web/core.js';
+    import '/vendor/inregister/web/blocks/button.js';
+
+    // Importing a block file registers the block. This defines each registered block as an element.
+    for (const [name, element] of ir.registeredBlocks()) customElements.define(ir.blockTag(name), element);
+  </script>
+</body>
+```
+
+This was run against a release under Node with a DOM, and gave a real `<button>` inside `<ir-button>` with the words from `label`. Load only the blocks you use: that is what the per-block files are for.
+
+Inside this repository the demos call `defineBlocks()` from `@inregister/web` instead, which defines everything `generate` registered.
+
+## Drawing pages
+
+A page is described as data. The runtime draws it. There are two ways.
+
+**The `ir-page` element.** Register it with `definePage()`, then place it in the document:
+
+```js
+const [ir] = await Promise.all([
+  import('/vendor/inregister/web/core.js'),
+  import('/src/inregister/web/blocks.js'), // the blocks your pages use, written by generate
+]);
+const definition = await (await fetch('/src/inregister/web/definition.json')).json();
+
+ir.useDefinition(definition);
+ir.definePage();
+
+const page = document.createElement('ir-page');
+page.setAttribute('page', 'home-page');   // or route="/"
+page.setAttribute('lang', 'en');
+page.contract = ir.createContractLayer({ state: definition.contract.state, actions: definition.contract.actions, calls: definition.contract.calls });
+document.body.append(page);
+```
+
+`ir-page` takes the attributes `page` or `route`, and `lang`. Change `lang` and the page is drawn again with another language's words, and `dir` follows. Its properties are `contract`, `data`, `content` (for a page whose content comes from a content system, checked against the page's shape) and `definition`. It raises `ir-action` for each action a block asks for.
+
+**The functions.** `renderPage(target, options)` draws into an element. `drawPage(target, options)` does the same and returns a handle with `update(state)`, so new shared state reaches only the places that read it. The options are `page` or `route`, `language`, `content`, `data`, `state`, `onAction` and `definition`. The React demo does this in `apps/react-demo/src/PageView.tsx`:
+
+```tsx
+const drawn = drawPage(element, { definition, route, language, data, state, onAction: request => runAction(dispatch, request) });
+// later, when shared state changes:
+drawn.update(nextState);
+```
+
+Links between pages are real `<a href>` elements, so addresses, reloads and the back button work. `clickedRoute(definition, event)` tells you, for a click, which route to change to without a full reload.
+
+## In React
+
+React keeps what it is good at here: the frame of the app, the store and fetching data. The page itself is drawn by the shared renderer into an element you give it. See `apps/react-demo/src/PageView.tsx` for the whole component: it asks for the page's data, waits until every answer has arrived, calls `drawPage`, and hands new shared state to `drawn.update`.
+
+React 19 passes properties to custom elements, so a block can be used as an element in JSX too. React does not draw the blocks.
+
+## The backend contract client
+
+Pages reach the backend only through the contract layer. `generate` writes a typed client from `contract/calls.json`:
+
+```ts
+import { createClient } from './src/inregister/contract/client.ts';
+import { createContractLayer } from '/vendor/inregister/web/core.js';
+
+const layer = createContractLayer({
+  client: createClient({ baseUrl: '' }),
+  state: definition.contract.state,
+  actions: definition.contract.actions,
+  calls: definition.contract.calls,
+});
+```
+
+- `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
+- The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`.
+- `generate` also writes `contract/rtk.ts`, the same calls on Redux Toolkit.
+- Shared state can be kept as long as the page (the default), the tab, or the browser, and can be shared across tabs. That is set per slice in `contract/state.json`.
+
+The check compares the contract with the backend's own description in `contract/backend.json`, so a renamed backend field is found before it ships.
+
+## Following a registry live
+
+A site draws first from what it was built with. Then it can follow its registry and take each accepted change as it lands.
+
+```js
+const stop = ir.followRegistry('https://registry.example.com', {
+  keys: ['definition', 'brands'],
+  onState: ({ key, version, value }) => {
+    if (key === 'brands') brandStyleElement.textContent = value;
+    else {
+      const next = JSON.parse(value);
+      ir.useDefinition(next);
+      page.definition = next;
+    }
+  },
+  onConnection: connected => console.log(connected ? 'following' : 'reconnecting'),
+});
+// stop() to stop following.
+```
+
+- `url` is the registry's address. `http` and `https` are turned into `ws` and `wss`, and `/live` is added.
+- `keys` are the keys to follow. `definition` and `brands` are what a site that draws its own pages needs. `stylesheet` and `page:<name>:<language>` are also keys (see [the registry service](registry.md#the-live-socket)).
+- `onState` is called with each key's value when it first arrives, and again every time it changes. A value that has not changed since the last time is not handed over again after a reconnect.
+- It reconnects by itself, waiting longer each time (500 ms up to 15 s) with some chance in the wait, so many pages do not return at once.
+
+**In the React demo**, the address is set when the site is built, with `INREGISTER_URL`:
+
+```sh
+INREGISTER_URL=https://registry.example.com bun run demo:react
+```
+
+`apps/react-demo/src/live.ts` reads it. When it is empty, the site shows what it was built with and never follows. When it is set, the site follows `definition` and `brands` and draws again on each change. On Vercel, set it as a project environment variable.
+
+A site that follows a registry still loads only the blocks it was built with. A change that needs a new block needs a new build. Set `INREGISTER_BUILD_HOOK` on the registry and each accepted change asks the host to build again. See [the registry service](registry.md#the-build-hook).
+
+## Drawing on a server
+
+`web/server.js` draws a page to HTML under Node with the same blocks and drawer, so the first view arrives as real HTML before any script runs:
+
+```js
+const server = await import('./vendor/inregister/web/server.js');
+const html = server.renderPageToHtml({ definition, page: 'home-page', language: 'en', data: {} });
+```
+
+It takes the same options as `renderPage`, without `onAction`. The result is the page's own element with everything inside it, plus a small stylesheet for the column layouts that only a browser can measure. Once the runtime is in the browser, draw the page again and swap it in. `server.js` also exports `fromContentfulRichText` and `contentProblems`.
+
+The registry uses the same drawer to serve pages as HTML5 at `/pages/<name>`.
+
+## Words and content from a content system
+
+A page whose card says `"handedIn": true` gets its content from the app while it runs: pass `content` to `renderPage`, or set the `content` property of `ir-page`. It is checked against the page's shape, what does not fit is said on the console field by field, and the page is still drawn. `fromContentfulRichText` turns a Contentful rich text document into the shape `rich-text` takes.
+
+## On Windows and in .NET
+
+Everything here works from a Windows machine: see [Windows](windows.md) for the PowerShell forms. A .NET app (MAUI, Blazor, ASP.NET Core) can follow a registry and write to it too: see [using a registry from .NET](dotnet-and-signalr.md). The generated MAUI files are brand settings and words only.

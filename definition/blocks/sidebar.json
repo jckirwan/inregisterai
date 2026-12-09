@@ -1,0 +1,32 @@
+{
+  "name": "sidebar",
+  "level": "organism",
+  "kind": "coded",
+  "purpose": "A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it heading and link blocks in order: a heading starts a group and the links after it belong to that group.",
+  "aliases": ["side-nav", "side-navigation", "nav-rail", "left-nav"],
+  "targets": { "web": "../../packages/web/src/blocks/sidebar.ts" },
+  "madeFrom": ["region", "list", "icon-button", "heading", "link"],
+  "props": {
+    "collapse?": {
+      "enum": ["hide", "rail"],
+      "description": "What is left when it is folded. With hide, only the button. With rail, a narrow strip with a line beside it. The default is hide."
+    },
+    "collapsed?": {
+      "type": "boolean",
+      "description": "Whether it starts folded. Left out, it starts open on a wide screen and folded on a narrow one."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the navigation, such as \"Section\". Required, because a page can hold more than one navigation."
+    },
+    "togglelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the button that folds and opens the sidebar, such as \"Menu\"."
+    }
+  },
+  "slots": ["groups"]
+}

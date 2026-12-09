@@ -1,0 +1,9 @@
+{
+  "name": "placeholder",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A grey shape that stands in for content still loading.",
+  "aliases": ["skeleton", "shimmer"],
+  "targets": { "web": "../../packages/web/src/blocks/placeholder.ts" },
+  "props": { "shape?": "line | block | circle" }
+}

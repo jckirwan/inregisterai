@@ -1,0 +1,19 @@
+{
+  "name": "select",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Pick one from a list.",
+  "aliases": ["dropdown", "picker"],
+  "targets": { "web": "../../packages/web/src/blocks/select.ts" },
+  "props": {
+    "field": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "value?": { "type": "string", "description": "The value of the option picked to start with." },
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." }
+  },
+  "slots": ["options"],
+  "events": { "change": { "value": "string" } }
+}

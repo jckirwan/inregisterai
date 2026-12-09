@@ -1,0 +1,43 @@
+{
+  "name": "pricing-table",
+  "level": "organism",
+  "kind": "composition",
+  "purpose": "Shows the plans side by side so someone can pick one.",
+  "props": {
+    "plans": [{ "id": "string", "name": "string", "features": ["string"] }],
+    "chosenPlan?": { "type": "string", "description": "The id of the plan the person chose, if any." },
+    "rank?": {
+      "enum": [1, 2, 3, 4],
+      "description": "The rank of its heading. Give 1 when it is the title of the page. Left out, it is 2."
+    }
+  },
+  "text": {
+    "title": { "shape": "plain", "required": true, "purpose": "The headline." },
+    "intro": { "shape": "plain", "required": true, "purpose": "One line under the headline." },
+    "chooseLabel": { "shape": "plain", "required": true, "purpose": "What each choose button says." }
+  },
+  "composition": [
+    {
+      "card": [
+        {
+          "stack": [
+            { "heading": { "rank": "@props.rank", "text": "@text.title" } },
+            { "text": { "tone": "muted", "text": "@text.intro" } },
+            {
+              "columns": [
+                {
+                  "plan-card": {
+                    "plan": "@plan",
+                    "picked": { "@plan.id": "equals", "to": "@props.chosenPlan" },
+                    "chooseLabel": "@text.chooseLabel",
+                    "each": "@props.plans as plan"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+import { validate } from '@inregister/definition';
+import type { Definition } from '@inregister/definition';
+import { error } from './problem.ts';
+import type { Problem } from './problem.ts';
+
+/**
+ * Named helpers. A structure never holds a formula. It names a helper, and the helper's card says what it does.
+ *
+ * IR310 a bind's `via` names a helper that does not exist (raised in walk.ts)
+ * IR311 what a bind hands a helper does not fit what the helper takes (raised in walk.ts)
+ * IR312 a helper has no worked cases, so no platform can prove its version is right
+ * IR313 a worked case does not fit the helper's own shapes
+ */
+export function checkHelpers(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  for (const [name, helper] of Object.entries(definition.helpers)) {
+    const where = `helpers.json: ${name}`;
+    const cases = Array.isArray(helper.cases) ? helper.cases : [];
+    if (cases.length === 0) {
+      out.push(
+        error(
+          'IR312',
+          `The helper "${name}" has no worked cases. Without them no platform can prove its version gives the right answers.`,
+          where,
+          'Add "cases": a list of { "value", "args", "gives" } examples. Cover each kind of answer at least once.',
+        ),
+      );
+      continue;
+    }
+    cases.forEach((example, index) => {
+      const at = `${where}.cases[${index}]`;
+      const args = helper.takes === undefined ? [] : validate(example.args ?? {}, helper.takes, 'args');
+      const gives = validate(example.gives, helper.returns, 'gives');
+      const issues = [...args, ...gives];
+      if (issues.length === 0) return;
+      out.push(error('IR313', `A worked case of the helper "${name}" does not fit the helper's own shapes: ${issues.join('; ')}.`, at, 'Make the case match "takes" and "returns", or correct those shapes.'));
+    });
+  }
+  return out;
+}

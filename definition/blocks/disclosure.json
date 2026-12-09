@@ -1,0 +1,23 @@
+{
+  "name": "disclosure",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script.",
+  "aliases": ["details", "collapse", "collapsible", "spoiler"],
+  "targets": { "web": "../../packages/web/src/blocks/disclosure.ts" },
+  "props": {
+    "open?": { "type": "boolean", "description": "Starts open. After that the person decides." },
+    "group?": {
+      "type": "string",
+      "description": "Disclosures with the same group open one at a time. It is the browser's own name for a details element."
+    }
+  },
+  "text": {
+    "summary": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What is pressed to open or close it. Required, because nothing else names the control."
+    }
+  },
+  "slots": ["body"]
+}

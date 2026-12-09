@@ -1,0 +1,17 @@
+{
+  "session": {
+    "purpose": "What this visitor has chosen so far.",
+    "shape": { "chosenPlan": "string" },
+    "initial": { "chosenPlan": "" }
+  },
+  "atoms": {
+    "purpose": "What has happened on the atoms page.",
+    "shape": { "sent": "boolean", "dialogOpen": "boolean", "drawerOpen": "boolean", "menuPicked": "string" },
+    "initial": { "sent": false, "dialogOpen": false, "drawerOpen": false, "menuPicked": "" }
+  },
+  "trial": {
+    "purpose": "What became of the last colour tried on the landing page.",
+    "shape": { "accepted": "boolean", "message": "string" },
+    "initial": { "accepted": false, "message": "" }
+  }
+}

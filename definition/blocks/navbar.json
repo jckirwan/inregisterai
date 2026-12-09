@@ -1,0 +1,22 @@
+{
+  "name": "navbar",
+  "level": "organism",
+  "kind": "coded",
+  "purpose": "The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's.",
+  "aliases": ["site-header", "top-bar", "app-bar", "nav-bar"],
+  "targets": { "web": "../../packages/web/src/blocks/navbar.ts" },
+  "madeFrom": ["region", "row", "icon-button"],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the navigation, such as \"Main\". Required, because a page can hold more than one navigation."
+    },
+    "togglelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the button that opens and folds the links, such as \"Menu\"."
+    }
+  },
+  "slots": ["brand", "links", "actions"]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "outside-link",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Goes to an address on another site, or gets a file. It can look like a link or like a button.",
+  "aliases": ["external-link", "download-link", "link-button"],
+  "distinctFrom": [
+    {
+      "name": "link",
+      "reason": "link goes to a page of this site, and the check proves the page exists. outside-link goes to an address the check cannot know, so it is kept apart."
+    },
+    {
+      "name": "button",
+      "reason": "A button starts an action on this page. outside-link goes somewhere, even when it looks like a button."
+    }
+  ],
+  "targets": { "web": "../../packages/web/src/blocks/outside-link.ts" },
+  "props": {
+    "href": { "type": "string", "description": "The address. It must start with https:, http:, mailto:, tel:, / or #." },
+    "look?": { "enum": ["link", "button"], "description": "Drawn as words with a line under them, or like a button." },
+    "download?": {
+      "type": "boolean",
+      "description": "Asks the browser to save the file rather than show it. Browsers only do this for files on the same site."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the link says. It should say where it goes or what it gets."
+    }
+  }
+}

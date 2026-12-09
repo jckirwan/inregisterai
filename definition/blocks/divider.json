@@ -1,0 +1,8 @@
+{
+  "name": "divider",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A line between two sections.",
+  "aliases": ["separator", "rule", "hr"],
+  "targets": { "web": "../../packages/web/src/blocks/divider.ts" }
+}

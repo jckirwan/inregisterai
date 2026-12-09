@@ -1,0 +1,88 @@
+/* Brand C: quiet luxury. */
+
+--palette-forest: #10261E;
+--palette-cream: #F3EBDD;
+--palette-brass: #C9A45C;
+--palette-stone: #B9B4A6;
+--palette-moss: #635F3A;
+--palette-pebble: #8C887A;
+
+--color-surface: var(--palette-forest);
+--color-text: var(--palette-cream);
+--color-muted: var(--palette-stone);
+--color-line: var(--palette-moss);
+--color-action: var(--palette-brass);
+
+--font-heading: Georgia, "Times New Roman", serif;
+--font-body: Georgia, "Times New Roman", serif;
+--heading-weight: 400;
+--heading-style: italic;
+--heading-case: none;
+--heading-tracking: 0.01em;
+--heading-size: 28px;
+
+--radius-control: 0px;
+--radius-card: 0px;
+
+--card-border-width: 1px;
+--card-top-width: 1px;
+--card-top-color: var(--palette-moss);
+--card-shadow: none;
+
+--button-surface: var(--palette-forest);
+--button-text: var(--palette-brass);
+--button-border-width: 1px;
+--button-border-color: var(--palette-brass);
+--button-shadow: none;
+--button-case: uppercase;
+--button-tracking: 0.18em;
+--button-weight: 400;
+--button-size: 12px;
+
+--field-surface: var(--palette-forest);
+--field-line: var(--palette-pebble);
+--field-border-width: 0 0 1px 0;
+
+--tier-border-width: 1px;
+--pick-surface: var(--palette-forest);
+--pick-line: var(--palette-brass);
+--rule-width: 1px;
+
+--badge-surface: var(--palette-forest);
+--badge-text: var(--palette-brass);
+--badge-border-width: 1px;
+--badge-border-color: var(--palette-moss);
+--badge-style: italic;
+
+/* Added for the full set of atoms. */
+--palette-rose: #F2A08C;
+--color-danger: var(--palette-rose);
+--mark-surface: var(--palette-brass);
+--mark-text: var(--palette-forest);
+--avatar-surface: var(--palette-moss);
+--avatar-text: var(--palette-cream);
+
+/* Added for the registered groups: what dims the page behind a dialog, and the small note of a tooltip. */
+--palette-night: #050D0A;
+--dialog-backdrop: var(--palette-night);
+--dialog-backdrop-cover: 75%;
+--tip-surface: var(--palette-cream);
+--tip-text: var(--palette-forest);
+
+/* Motion: quiet luxury. Slower and softer: long, even fades that barely travel, and a patient wait before any spinner. */
+--motion-quick: 240ms;
+--motion-steady: 400ms;
+--motion-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+--motion-rise: 3px;
+--motion-wait: 250ms;
+
+/* Added for floating panels and lists: the shadow under a panel, and the fill behind a hovered or active row. */
+--overlay-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.6);
+--highlight-surface: #1C3A2E;
+
+/* Added for form controls: the colour scheme the browser draws its own parts in (picker icons, player controls, scrollbars). */
+--color-scheme: dark;
+
+/* Added for display blocks: the shape of an avatar, and whether quoted words are set in italic. */
+--radius-avatar: 9999px;
+--quote-style: italic;

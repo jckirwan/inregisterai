@@ -1,0 +1,572 @@
+{
+  "title": "Every block an agent needs.",
+  "lede": "An atom is the smallest kind of block: one thing, doing one job. Every one is here with a live example, and when you switch the brand or the language, each one follows. This is a light take on atomic design that keeps four of its five levels: atoms, molecules, organisms and pages. Each level is a card in the registry, so an AI agent finds the smallest block that already does the job.",
+  "ledes": {
+    "words": "The text that carries what the page has to say.",
+    "press": "Everything a person presses to make something happen.",
+    "fill": "The fields and choices a person fills in.",
+    "status": "Small signals that tell a person what is going on.",
+    "pictures": "Images, sound and video, each with its words.",
+    "layout": "The blocks that place other blocks."
+  },
+  "groups": {
+    "words": "Words on the page",
+    "press": "Things you press",
+    "fill": "Things you fill in",
+    "status": "Status and feedback",
+    "pictures": "Pictures and media",
+    "layout": "Layout"
+  },
+  "atoms": {
+    "heading": {
+      "name": "heading",
+      "what": "A heading for a section."
+    },
+    "text": {
+      "name": "text",
+      "what": "A line or paragraph of text."
+    },
+    "link": {
+      "name": "link",
+      "what": "Goes to another page."
+    },
+    "code-sample": {
+      "name": "code-sample",
+      "what": "A piece of code, exactly as written."
+    },
+    "inline-code": {
+      "name": "inline-code",
+      "what": "A word or two of code inside a sentence."
+    },
+    "quote": {
+      "name": "quote",
+      "what": "A quotation, with its source."
+    },
+    "list": {
+      "name": "list",
+      "what": "A list of items, numbered or not."
+    },
+    "term-list": {
+      "name": "term-list",
+      "what": "Pairs of a name and its value."
+    },
+    "divider": {
+      "name": "divider",
+      "what": "A line between two sections."
+    },
+    "key": {
+      "name": "key",
+      "what": "A keyboard key, such as Enter."
+    },
+    "highlight": {
+      "name": "highlight",
+      "what": "Marks words as found or important."
+    },
+    "date-time": {
+      "name": "date-time",
+      "what": "A date or time, written the way the language writes it."
+    },
+    "amount": {
+      "name": "amount",
+      "what": "A number or sum of money, written the way the language writes it."
+    },
+    "hidden-text": {
+      "name": "hidden-text",
+      "what": "Words read aloud by a screen reader and not shown."
+    },
+    "button": {
+      "name": "button",
+      "what": "Starts an action."
+    },
+    "icon-button": {
+      "name": "icon-button",
+      "what": "A button that shows only an icon. Its spoken label is required."
+    },
+    "toggle-button": {
+      "name": "toggle-button",
+      "what": "A button that stays pressed or not pressed."
+    },
+    "close-button": {
+      "name": "close-button",
+      "what": "Closes the dialog or panel it sits in. Its spoken label is required."
+    },
+    "skip-link": {
+      "name": "skip-link",
+      "what": "Lets a keyboard user jump past the navigation."
+    },
+    "text-field": {
+      "name": "text-field",
+      "what": "One line of typed input."
+    },
+    "number-field": {
+      "name": "number-field",
+      "what": "A number."
+    },
+    "text-area": {
+      "name": "text-area",
+      "what": "Several lines of typed input. Grows with what is typed."
+    },
+    "select": {
+      "name": "select",
+      "what": "Pick one from a list."
+    },
+    "option": {
+      "name": "option",
+      "what": "One choice inside a select or a list of suggestions."
+    },
+    "checkbox": {
+      "name": "checkbox",
+      "what": "One yes or no."
+    },
+    "radio": {
+      "name": "radio",
+      "what": "One choice out of a few."
+    },
+    "switch": {
+      "name": "switch",
+      "what": "Something that is on or off, and takes effect at once."
+    },
+    "slider": {
+      "name": "slider",
+      "what": "A value picked along a line."
+    },
+    "date-field": {
+      "name": "date-field",
+      "what": "A date."
+    },
+    "time-field": {
+      "name": "time-field",
+      "what": "A time."
+    },
+    "file-field": {
+      "name": "file-field",
+      "what": "Choose a file to send."
+    },
+    "colour-field": {
+      "name": "colour-field",
+      "what": "Pick a colour."
+    },
+    "field-label": {
+      "name": "field-label",
+      "what": "Names a field. Read aloud by screen readers."
+    },
+    "field-hint": {
+      "name": "field-hint",
+      "what": "A line of help under a field."
+    },
+    "field-error": {
+      "name": "field-error",
+      "what": "Says what is wrong with a field."
+    },
+    "field-group": {
+      "name": "field-group",
+      "what": "A set of fields that belong together, with a title."
+    },
+    "form": {
+      "name": "form",
+      "what": "Gathers fields and sends them. Pressing Enter works."
+    },
+    "suggestions": {
+      "name": "suggestions",
+      "what": "A list of suggestions a field can offer as you type."
+    },
+    "badge": {
+      "name": "badge",
+      "what": "A short label for a status or a role."
+    },
+    "tag": {
+      "name": "tag",
+      "what": "A label that can be removed."
+    },
+    "progress": {
+      "name": "progress",
+      "what": "How far along a task is."
+    },
+    "meter": {
+      "name": "meter",
+      "what": "A reading within a known range, such as storage used."
+    },
+    "busy": {
+      "name": "busy",
+      "what": "Shows that something is loading."
+    },
+    "placeholder": {
+      "name": "placeholder",
+      "what": "A grey shape that stands in for content still loading."
+    },
+    "status-dot": {
+      "name": "status-dot",
+      "what": "A small mark for online, away, offline. Never colour alone."
+    },
+    "announce": {
+      "name": "announce",
+      "what": "Tells a screen reader about a change it cannot see."
+    },
+    "image": {
+      "name": "image",
+      "what": "A picture. Its description is required."
+    },
+    "icon": {
+      "name": "icon",
+      "what": "A small symbol."
+    },
+    "avatar": {
+      "name": "avatar",
+      "what": "A person's picture, or their initials."
+    },
+    "figure": {
+      "name": "figure",
+      "what": "A picture or chart with its caption."
+    },
+    "video": {
+      "name": "video",
+      "what": "A video, with captions."
+    },
+    "audio": {
+      "name": "audio",
+      "what": "A sound recording."
+    },
+    "stack": {
+      "name": "stack",
+      "what": "Places blocks one under another."
+    },
+    "row": {
+      "name": "row",
+      "what": "Places blocks side by side when there is room."
+    },
+    "columns": {
+      "name": "columns",
+      "what": "Lays blocks out in equal columns."
+    },
+    "card": {
+      "name": "card",
+      "what": "A framed surface that holds other blocks."
+    },
+    "brand-section": {
+      "name": "brand-section",
+      "what": "Puts everything inside it in a named brand."
+    },
+    "region": {
+      "name": "region",
+      "what": "A named part of a page: header, navigation, main, side, footer, search."
+    },
+    "scroll-box": {
+      "name": "scroll-box",
+      "what": "An area that scrolls inside itself."
+    },
+    "ratio-box": {
+      "name": "ratio-box",
+      "what": "Keeps a fixed shape, such as 16 by 9."
+    },
+    "spacer": {
+      "name": "spacer",
+      "what": "Pushes blocks apart."
+    },
+    "rich-text": {
+      "name": "rich-text",
+      "what": "Paragraphs with bold, emphasis and links, from structured content."
+    },
+    "outside-link": {
+      "name": "outside-link",
+      "what": "Goes to another site, or gets a file. It can look like a button."
+    },
+    "masonry": {
+      "name": "masonry",
+      "what": "Blocks of different heights in columns, packed close like bricks."
+    },
+    "container": {
+      "name": "container",
+      "what": "Holds content to a set width, centred, stepping up at each screen size."
+    },
+    "table": {
+      "name": "table",
+      "what": "Facts in rows and columns, with a caption and a header for every column."
+    },
+    "disclosure": {
+      "name": "disclosure",
+      "what": "Words that open to show more."
+    }
+  },
+  "samples": {
+    "heading": "A heading",
+    "sentence": "A short line of text.",
+    "link": "Back to how it works",
+    "code": "bun run check",
+    "inlineCode": "bun test",
+    "quote": "Everything should line up.",
+    "quoteSource": "A printer",
+    "item1": "Write it down once",
+    "item2": "Check it",
+    "item3": "Use it everywhere",
+    "term1": "Price",
+    "term2": "Starts",
+    "key": "Enter",
+    "highlight": "found",
+    "hiddenNote": "There are words here that only a screen reader gets.",
+    "hidden": "These words are read aloud and not shown.",
+    "button": "Save",
+    "search": "Search",
+    "toggle": "Bold",
+    "close": "Close",
+    "skip": "Skip to the main content",
+    "skipNote": "The link shows when the keyboard reaches it.",
+    "name": "Your name",
+    "quantity": "How many",
+    "notes": "Notes",
+    "size": "Size",
+    "small": "Small",
+    "medium": "Medium",
+    "large": "Large",
+    "agree": "I agree to the terms",
+    "choiceA": "By the month",
+    "choiceB": "By the year",
+    "alerts": "Send me alerts",
+    "volume": "Volume",
+    "date": "Start date",
+    "time": "Start time",
+    "file": "Your photo",
+    "colour": "Accent colour",
+    "email": "Work email",
+    "hint": "We only use it to sign you in.",
+    "error": "Enter an email address, such as name@example.com.",
+    "contact": "How should we reach you?",
+    "byEmail": "By email",
+    "byPhone": "By phone",
+    "send": "Send",
+    "sent": "Sent. Pressing Enter in the field works too.",
+    "city": "City",
+    "city1": "Auckland",
+    "city2": "Madrid",
+    "city3": "Paris",
+    "badge": "Owner",
+    "tag": "Design",
+    "removeTag": "Remove the tag Design",
+    "progress": "Upload progress",
+    "working": "Working on it",
+    "storage": "Storage used",
+    "loading": "Loading",
+    "online": "Online",
+    "away": "Away",
+    "offline": "Offline",
+    "announce": "Three results found.",
+    "announceNote": "A screen reader has just been told how many results there are.",
+    "imageAlt": "A hill under a pale sun.",
+    "favourite": "Favourite",
+    "warning": "Warning",
+    "person": "Ana Ruiz",
+    "initials": "AR",
+    "caption": "The view from the office.",
+    "video": "Sample video",
+    "captions": "Captions",
+    "audio": "Sample recording",
+    "one": "One",
+    "two": "Two",
+    "three": "Three",
+    "regionLabel": "Related",
+    "scrollLabel": "A long list",
+    "richText": [
+      {
+        "parts": [
+          {
+            "text": "Words can be "
+          },
+          {
+            "text": "bold",
+            "bold": true
+          },
+          {
+            "text": ", "
+          },
+          {
+            "text": "emphasised",
+            "emphasis": true
+          },
+          {
+            "text": " or a "
+          },
+          {
+            "text": "link",
+            "link": "/atoms"
+          },
+          {
+            "text": "."
+          },
+          {
+            "break": true
+          },
+          {
+            "text": "This line comes after a line break."
+          }
+        ]
+      }
+    ],
+    "outsideLink": "Open example.com",
+    "tableCaption": "Plans, seats and price",
+    "tableHeads": [
+      "Plan",
+      "Seats",
+      "Price"
+    ],
+    "tableCells": [
+      "Starter",
+      "1",
+      "$9",
+      "Team",
+      "10",
+      "$49",
+      "Company",
+      "50",
+      "$199"
+    ],
+    "disclosureSummary": "What is a brand?",
+    "disclosureBody": "A brand is one file of settings. Switch it and every block follows.",
+    "selectAll": "Select all",
+    "selectOne": "First item",
+    "selectTwo": "Second item"
+  },
+  "lines": [
+    "Line 1",
+    "Line 2",
+    "Line 3",
+    "Line 4",
+    "Line 5",
+    "Line 6",
+    "Line 7",
+    "Line 8",
+    "Line 9",
+    "Line 10",
+    "Line 11",
+    "Line 12"
+  ],
+  "molecules": {
+    "title": "Molecules",
+    "intro": "A molecule is a small group made from atoms, with behaviour of its own. Each one is on the shared list because it was registered, with a card and the code that draws it.",
+    "dialog": {
+      "code": "dialog",
+      "body": "A window over the page. It is the browser's own dialog, so the page behind it cannot be reached, Escape closes it, and focus goes back to the button that opened it. Its heading and its close button are the atoms from the shared list. It is registered inside the product.",
+      "open": "Open the dialog",
+      "heading": "Change your plan?",
+      "message": "This dialog was opened by a named action, and it stays open until the shared state says it is closed.",
+      "done": "Keep my plan"
+    },
+    "tooltip": {
+      "code": "tooltip",
+      "body": "A short note for the thing it sits on. Point at the button, or move to it with the Tab key. Escape puts the note away. It holds words only, so there is never anything to press inside it. It is registered from a folder outside the product.",
+      "note": "Every atom, each with a live example",
+      "trigger": "More information"
+    },
+    "accordion": {
+      "code": "accordion",
+      "body": "Disclosures that share a group, so only one is open at a time. The browser does the closing. Add many to let any number stay open. It is made from the disclosure atom.",
+      "first": "What is a block?",
+      "firstBody": "One piece of the page, with a card that says what it is for.",
+      "second": "What is a brand?",
+      "secondBody": "One file of settings that every block reads.",
+      "third": "What is the check?",
+      "thirdBody": "A set of rules that turns away a change that adds a problem."
+    },
+    "breadcrumb": {
+      "code": "breadcrumb",
+      "body": "The way back up to the front of the site. It is a navigation holding an ordered list of links, and the last link is the page you are on. It is made from region, list and link.",
+      "label": "Breadcrumb",
+      "home": "Home",
+      "section": "Atoms",
+      "page": "Table"
+    },
+    "pagination": {
+      "code": "pagination",
+      "body": "Links to the other pages of a long list. They are links, not buttons, because every page has its own address. The page being shown is marked. It is made from region, list and link.",
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "one": "1",
+      "two": "2",
+      "three": "3"
+    },
+    "alert": {
+      "code": "alert",
+      "body": "A message that stays on the page until it is dealt with. The tone is a symbol and a word, not only a colour. It says nothing aloud unless it is asked to. It is made from icon, hidden-text, text and announce.",
+      "info": "Info",
+      "warning": "Warning",
+      "infoHeadline": "Your changes are saved.",
+      "warnHeadline": "Your plan ends in three days.",
+      "message": "Pick a plan to keep your work.",
+      "action": "See the plans"
+    },
+    "emptyState": {
+      "code": "empty-state",
+      "body": "What to show when there is nothing yet. It is not a new block. It is a heading, a line of text and an optional button, written down once as a composite.",
+      "heading": "No team members yet",
+      "message": "Invite someone to start working together.",
+      "action": "Invite someone"
+    },
+    "popover": {
+      "code": "popover",
+      "body": "A panel tied to a button. Unlike a tooltip it may hold things to press, and unlike a dialog the page behind it stays reachable. The browser closes it on Escape or a click away and puts focus back on the button. It is made from the button atom.",
+      "open": "Open the panel",
+      "note": "This panel is not a window. You can still reach the page behind it.",
+      "action": "A button inside"
+    },
+    "menu": {
+      "code": "menu",
+      "body": "A button that opens a list of actions. Each item is a button with its own action. The arrow keys, Home, End and typing a letter move between items, Escape closes it, and Tab carries on. It is made from the button atom.",
+      "label": "Actions",
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "remove": "Remove"
+    },
+    "drawer": {
+      "code": "drawer",
+      "body": "A panel that slides in from one side. It is the side version of the dialog, on the same browser dialog, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who asks for less motion.",
+      "open": "Open the drawer",
+      "heading": "Filters",
+      "message": "This drawer was opened by a named action, and it stays open until the shared state says it is closed.",
+      "done": "Done"
+    },
+    "tabs": {
+      "code": "tabs",
+      "body": "One panel at a time, chosen by a row of tabs. Use the Left and Right keys to move and choose, and Home and End to jump. Each tab is a disclosure: its summary is the tab and its body is the panel.",
+      "label": "Plan details",
+      "first": "Overview",
+      "firstBody": "A short summary of the plan.",
+      "second": "Features",
+      "secondBody": "Everything the plan includes.",
+      "third": "Pricing",
+      "thirdBody": "What the plan costs each month."
+    },
+    "combobox": {
+      "code": "combobox",
+      "body": "A field you type in, with a list that narrows as you type. Use the Down and Up keys to move, Enter to take a choice, and Escape to close the list, then to clear the field. For a short list with nothing to style, use suggestions instead. It is made from the text field and option atoms.",
+      "label": "City",
+      "four": "Amsterdam",
+      "five": "Athens"
+    }
+  },
+  "organisms": {
+    "title": "Organisms",
+    "intro": "An organism is a whole section of a page, made from molecules and atoms, such as a header bar or side navigation.",
+    "navbar": {
+      "code": "navbar",
+      "body": "The bar across the top of a site. Make this box narrow and the links fold away behind the menu button, then open under it. The bar measures itself, not the screen. It is made from region, row and icon-button.",
+      "label": "Main",
+      "toggle": "Menu",
+      "brand": "Sample company",
+      "one": "Home",
+      "two": "Atoms",
+      "three": "Pricing",
+      "action": "Sign in"
+    },
+    "sidebar": {
+      "code": "sidebar",
+      "body": "A navigation down the side, with its links in groups. The page you are on is marked. The button folds it to a narrow strip. It is made from region, list, icon-button, heading and link.",
+      "label": "Section",
+      "toggle": "Menu",
+      "groupOne": "Start here",
+      "groupTwo": "Plans and people",
+      "one": "Home",
+      "two": "Atoms",
+      "three": "Pricing",
+      "four": "Sign up"
+    }
+  }
+}

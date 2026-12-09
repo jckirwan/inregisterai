@@ -1,0 +1,173 @@
+# Troubleshooting
+
+Real messages, and what fixes them. The check's messages each carry a code (`IR101`), a place and a fix, so read the `fix:` line first. This page adds the cases that need a word more.
+
+Run `bun run check --json` for every problem as data. The first digit of a code is its area: 1 shared list and structure, 2 text and words, 3 binding, 4 duplicates, 5 brands, 6 contract, 7 the registry.
+
+## The check says no
+
+### Shared list and structure (IR1xx)
+
+| Code | What it says | What to do |
+|---|---|---|
+| IR100 | The definition could not be read cleanly: two entries with one name, a brand file with a selector in it, a folder named in `inregister.json` that is missing, a file in the shorthand that cannot be read | Fix this first. Other results change once it is fixed |
+| IR101 | A page or composition uses a block that is not in the shared list. If the name is another name for a block, the message says which | Use the block it names, or run `bun run find` for what you need |
+| IR102 | A placed block has neither `use` nor `outlet`, or both | Give exactly one |
+| IR103 | An entry uses another that is not at a lower level | Use a smaller block, or move the entry up a level |
+| IR104 | An atom is built out of other blocks | Make it a molecule, or make it a coded block with no composition |
+| IR105 | A setting is given that the block does not accept, or its value does not fit | Use a setting on the block's card in [blocks](reference/blocks.md), with the right type or one of its choices |
+| IR106 | A setting the block needs is missing | Give it |
+| IR107 | A placed block fills a slot the block does not have | Use a slot the card lists |
+| IR108 | `outlet` names a slot the enclosing card does not declare | Add the slot to the card's `slots` |
+| IR109 | `on` listens for an event the block does not raise | Use an event the card lists |
+| IR110 | `on` asks for an action that does not exist | Add it to `contract/actions.json`, or use an existing one |
+| IR111 | `each` does not point at a list, or has no `as` | Point `each` at a list and name each item with `as` |
+| IR112 | `when` is not a binding | Set `when` to a `@path` value |
+| IR113 | What is handed to an action does not fit what it takes | Make the args match the action's `takes` |
+| IR114 | A link points at a route no page has | Fix the route, or add the page. When a page's route changes, the check names every link that still uses the old one |
+| IR115 | A setting with format `brand` names a brand that does not exist | Use a brand in `inregister.json` |
+| IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field` or `columns`, on a string |
+| IR117 | A `field-label`, `field-hint` or `field-error` points at a field that is not in the same card | Make `for` match a field's `field` setting |
+| IR118 | A field with no label of its own has no `field-label` pointing at it | Add a `field-label` for it |
+| IR119 | Another name is already a name or another name of something else | Keep it on the one block people mean by it |
+| IR120 | A page asks for something left out on purpose | Read the reason, and use what it says: see [left out on purpose](reference/left-out.md) |
+| IR121 | A left-out item says to use a block that is not on the list | Name a block that exists |
+| IR122 | A `columns` setting cannot be read | Write it the Tailwind way: `"1 md:2 xl:3"`, `"1 @md:2"`, `"1 @3xl/page:2"` |
+| IR123 | `container` on a node is not `true` and not a lower-case-words name | Use `true` or a name such as `page` |
+| IR124 | A value follows a named container that no page or composition names | Mark a node with that `container` name |
+
+### Words and text (IR2xx)
+
+| Code | What it says | What to do |
+|---|---|---|
+| IR201 | A text value is typed in | Use `#key` (a shared word) or `@content.x` |
+| IR202 | A placed block gives text for a slot the block does not have | Use a text slot on the card |
+| IR203 | A text slot the block needs is not filled | Fill it from a word or content. A screen reader's words are required for this reason |
+| IR204 | A shared word does not exist in the default language | Add it to `words/<language>.json` |
+| IR205 | A word picked from data (`select`) is missing for some values the data can have, or `select` points at nothing | Add every word in the family |
+| IR206 | `values` does not fill exactly the blanks the word has | Fill each `{blank}` and no others, with a `@bind` |
+| IR207 | Text is bound to something that is not text | Bind to a string or a number |
+| IR210 | A language is missing a word the default language has. Example: `The word "plans.compare" exists in "en" but not in "es".` | Add it. Give new words in every language in the same change |
+| IR211 | A language has a word the default language does not | Add it to the default language, or remove it |
+| IR212 | A word with number forms is missing a form its language needs | English needs `one` and `other`. Spanish and French need `one`, `many` and `other` |
+| IR213 | A translation has a blank the default language does not | Use only the default language's blanks |
+| IR220 | A page's content is missing for a language | Add `content/<key>.<language>.json` |
+| IR221 | A page's content does not fit the shape the page expects | Make the content match the shape on the page card |
+
+### Binding and helpers (IR3xx)
+
+| Code | What it says | What to do |
+|---|---|---|
+| IR301 | A `$bind` path starts with a word that cannot be used here | Start it with one of the starts the fix lists: see [where a bind path can start](definition-format.md#where-a-bind-path-can-start) |
+| IR302 | A `$bind` path points at something that is not in the settings, words or shape it follows | Use one of the choices the fix lists |
+| IR303 | A composition reads shared state with `state.` | Give the composition a prop and let the page pass the state in |
+| IR310 | A bind passes through a helper that does not exist | Use a name in `helpers.json` |
+| IR311 | What a bind hands a helper does not fit what the helper takes, or an arg is missing or extra | Match the helper's `takes` |
+| IR312, IR313 | A helper has no worked cases, or a case does not fit its own shapes | Give each helper at least one case that fits |
+
+### Duplicates (IR4xx)
+
+| Code | What it says | What to do |
+|---|---|---|
+| IR401 | Part of a page arranges blocks exactly as an existing composition does | Use that composition |
+| IR402 | The same, nearly | Use it, or say why it differs with `distinctFrom` on the card |
+| IR403 | Two compositions have matching bodies | Keep one and use it in both places |
+
+### Brands (IR5xx)
+
+See [brands](brands.md#what-the-check-enforces). The most common is IR505, a brand under a readability floor: the message gives both colours and the ratio, and the fix is to pick a darker or lighter colour for one of the two.
+
+### Contract (IR6xx)
+
+| Code | What it says | What to do |
+|---|---|---|
+| IR601 | A call goes to a method and path the backend does not have | Check against `contract/backend.json` |
+| IR602 | The backend does not return what the frontend says the call returns | Match the shapes. The message names the pages that will break |
+| IR603 | The call does not send what the backend needs | Match what the call takes to the backend |
+| IR604, IR605 | A page's data or an action names a call that does not exist | Add the call, or use the one the fix names |
+| IR606, IR607 | A page hands a block the result of a call that does not give what the block expects | Fix the call's shape, the block's prop, or the binding |
+| IR608 | An action sets state that does not exist | Name a state slice and a path in its shape |
+| IR609 | A value an action sets is bound to something not there | Use `args.<name>` from its `takes`, or `result.<path>` when it has a `call` |
+| IR610 | A value an action sets does not fit the state's shape | Set a value with the shape `state.json` gives |
+| IR611 | State asks to be kept or shared in a way no target knows | `keep` is `page`, `tab` or `browser`. `shareAcrossTabs` is true or false |
+
+### The registry (IR7xx)
+
+See [the blocks guide](blocks-guide.md#what-the-check-reads). Most common: IR706, a block's code makes its own `<button>`, `<a>`, `<input>` or `<h1>`. Make the atom's element instead. IR702: export the element as `IrName`. IR708 and IR709: no words or colours in code.
+
+### IR900
+
+Not from the check. The registry says IR900 when a change cannot even be tried: an edit at an address that is not there, a card with no name, a language or brand that does not exist, a name from a released library. Use `get` for the outline and addresses. To add a language, put `"languages": ["es"]` in the same change as its words.
+
+## Commands
+
+| Message | Cause | Fix |
+|---|---|---|
+| `<dir> is not a definition folder. It has no inregister.json.` | Wrong folder | Give the folder that holds `inregister.json` |
+| `Unknown option --x.` | A flag the command does not have | See the usage line printed under it. Exit code 2 |
+| `Say what to look for.` | `find` with no words | `bun run find modal` |
+| `generated/registry/shared-list.json is missing. Run generate first.` | `find` before `generate` | `bun run generate` |
+| `No release was made: the definition does not pass the check.` | `bun run release` refuses a failing sample | Fix the check first |
+| `serve needs Node 20 or later. This is Node 18...` | A release's `serve` on an old Node | Use Node 20 or later. The other commands work on 18 |
+| `nothing is written` after `Refused` | Working as meant | Read the problems, fix, send again |
+| `A card needs a name.`, `"x" is not a page or a composite. Only those can be registered here.` | `register` cannot take a coded block | A block with its own code is registered from a folder named in `inregister.json` |
+| `Nothing was rewritten. Fix these first.` | `format` found a file it cannot read | Fix what it printed above |
+
+### The registry starts and then stops at once
+
+Without `--public`, the registry stops when its standard input closes, which is how an AI tool ends it. Started in the background with no input, it stops straight away with exit code 0. Run it in a terminal you leave open, or keep input open:
+
+```sh
+sleep 86400 | bun run serve definition-copy --port 4320
+```
+
+For something that should keep running, use `--public` (see [self-hosting](self-hosting.md)), which has no standard input.
+
+### Nothing answers on the port
+
+- Local mode listens on `127.0.0.1` only. A request that names another host is `403`: `This service answers its own machine only.`
+- Check the port: `curl http://127.0.0.1:4320/health`.
+- A page may take a moment to appear after a change: the live side works it out again just after the change is accepted.
+
+## The registry's start-up messages
+
+These go to standard error when a hosted service starts (`--public`).
+
+| Message | Meaning and fix |
+|---|---|
+| `Both DATABASE_URL and MONGODB_URI are set. Set only one: ...` | The service refuses to start. Remove one |
+| `DATABASE_URL "..." does not start with a known scheme. Use postgres:// or postgresql://, mongodb:// or mongodb+srv://, sqlite:<path>, file:<folder>.` | The service refuses to start. Fix the address, or name a store module of your own in `INREGISTER_STORE_MODULE` |
+| `DATABASE_URL "C:\data" starts with a drive letter, not a scheme. Write sqlite:C:\data for a SQLite file, or file:C:\data for a folder of JSON files.` | A Windows path with no scheme. Write the scheme in front |
+| `INREGISTER_STORE_MODULE could not load "x": ...` or `... must export both openStore(url) and openAuthStore(url).` | The module is missing or incomplete. See [storage](registry.md#any-other-database) |
+| `WARNING: no database is set (DATABASE_URL), so nothing registered here is saved. ...` | Every change is lost at the next restart. Set a database, see [storage](registry.md#storage) |
+| `No write key and no GitHub sign-in are set, so nothing can be changed.` | Read-only. Set `INREGISTER_WRITE_KEY` or the GitHub settings |
+| `WARNING: INREGISTER_WRITERS is empty, so nobody can sign in to write.` | GitHub sign-in is on and nobody is listed. Set it, then restart |
+| `auth: no host name is set, so signing in is off: set INREGISTER_HOSTS.` | Sign-in needs a public address. Set `INREGISTER_HOSTS` |
+| `No host name is set, so only this machine is answered: set INREGISTER_HOSTS.` | Outsiders get `403: This service does not answer for that host name.` Set the names you serve |
+| `Sign-ins are kept in memory only: they are lost when the service restarts...` | Sign-ins are not saved without a database. People sign in again after a restart |
+| `No INREGISTER_BUILD_HOOK is set, so the site is not asked to build again after a change.` | Fine if you do not want it |
+| `The site's build hook answered 404. The next accepted change will try again.` | The hook address is wrong or expired |
+| `store: dropped N saved file(s) because the repository's own copy has changed: ...` | You shipped a newer file than the saved copy. Yours won |
+| `N problems to fix` in the first line | The definition has errors already. A change that adds none is still accepted |
+| `auth: a sign-in change was NOT saved: ...` or a save that failed | The database is not reachable. The change holds until restart |
+
+## Signing in and writing
+
+| You see | Cause | Fix |
+|---|---|---|
+| `401` on `register`, with `WWW-Authenticate` | Not signed in | Sign in from the tool (`/mcp` in Claude Code), or send the write key |
+| `401` with `error="invalid_token"` | The token or key is wrong or expired. An access token lasts an hour | Sign in again, or fix the key |
+| `Sign in first. Nothing was written.` | A tool reached `register` without a sign-in | Sign in |
+| `403: This service does not answer for that host name.` | The `Host` is not in `INREGISTER_HOSTS` | Add it |
+| `429 slow_down` | More than 40 sign-in requests a minute from one address | Wait a minute |
+| Signed in but cannot write | The login is not in `INREGISTER_WRITERS`, or the `login:id` number differs | Add it and restart |
+
+## Accessibility gate
+
+| You see | Fix |
+|---|---|
+| `The site did not build.` | Run `bun run --cwd apps/react-demo build` and read its error |
+| A browser is missing | `bunx playwright install chromium` |
+| A failure line such as `axe` or `checks` with a brand and a selector | Find the block, fix it in all three brands, run that section again: `bun run a11y checks --skip-build` |
+
+See [accessibility](accessibility.md).

@@ -1,0 +1,27 @@
+{
+  "name": "combobox",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select.",
+  "aliases": ["typeahead", "autocomplete-field", "searchable-select"],
+  "targets": { "web": "../../packages/web/src/blocks/combobox.ts" },
+  "madeFrom": ["text-field", "option"],
+  "props": {
+    "name": { "type": "string", "description": "The name the typed words are sent under." },
+    "field?": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "value?": { "type": "string", "description": "The words in the field to start with." },
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the field. Required, so a field can never be unlabelled."
+    }
+  },
+  "slots": ["options"],
+  "events": { "change": { "value": "string" } }
+}

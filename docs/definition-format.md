@@ -1,0 +1,477 @@
+# The definition format
+
+This page describes the files in `definition/`. It is for anyone working on the prototype's packages. The types are in `packages/definition/src/types.ts`, and the sample definition is the worked example.
+
+The definition is the design system written down once, as plain files. Everything else in this repository reads it.
+
+## Layout
+
+```text
+definition/
+  inregister.json          brands, languages, defaults, targets, and folders of registrations kept elsewhere
+  left-out.json            things kept off the shared list on purpose (optional)
+  brands/shared.css        settings every brand shares, such as spacing and the font for code
+  brands/<id>.css          one brand's settings
+  brands/floors.json       limits no brand may break
+  brands/optional.json     settings a brand may leave out, each with a purpose and a default (optional)
+  blocks/*.json            cards for coded blocks
+  compositions/*.json      cards for composites described as data
+  pages/*.json             cards for pages, always described as data
+  words/<language>.json    shared words
+  content/<key>.<language>.json   page content, standing in for a content system
+  contract/calls.json      backend calls, under frontend-chosen names
+  contract/actions.json    named actions a screen can ask for
+  contract/state.json      shared state
+  contract/backend.json    the backend's own description (outside the product)
+  contract/mock/*.json     canned answers, standing in for a backend
+  helpers.json             named helpers a bind can pass a value through (optional)
+```
+
+## Brand files
+
+A brand file holds only settings, one per line, with no selectors:
+
+```css
+--palette-blue: #2447F9;
+--color-action: var(--palette-blue);
+```
+
+- Names starting `--palette-` are a brand's raw values. Each brand may have its own.
+- Every other name is something a block asks for. Every brand must set exactly the same list.
+- A setting may point at another with `var(--name)`. It may only point at a setting in the same brand or in `shared.css`.
+- `floors.json` lists pairs that must stay readable: `{ "text": "--button-text", "on": "--button-surface", "min": 4.5, "why": "..." }`.
+
+### Optional settings
+
+`brands/optional.json` lists settings a brand may leave out, each with a purpose and a default. A brand that leaves one out is given the default, so every brand still ends up with the same list. A default is what a brand gets when it says nothing, and the three sample brands each set their own value for the motion settings below.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `--card-border-image` | `none` | A picture drawn in a card's border, as a CSS `border-image` value. The card's border widths say how thick it is |
+| `--title-fill` | `none` | A gradient drawn inside the letters of the page's own title (the rank 1 heading) |
+| `--title-fill-ink` | `currentColor` | The colour of the title's letters over the fill. Set it to `transparent` so a gradient shows |
+| `--display-size` | `calc(var(--heading-size) * 2.2)` | The size of a heading set at display size, for the one big statement of a page. It may follow the screen, such as `clamp(2.75rem, 7.5vw, 6.5rem)` |
+| `--heading-stretch` | `normal` | How wide or narrow the heading typeface is drawn, for a typeface that has a width to set, such as `75%` |
+| `--text-lede` | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section |
+| `--motion-quick` | `150ms` | How long a small thing takes to appear or go: a popover, a menu, a list of choices, a tooltip. `0s` turns it off |
+| `--motion-steady` | `250ms` | How long a bigger thing takes to open or close: a drawer, a dialog, an accordion, a panel of links. `0s` turns it off |
+| `--motion-ease` | `cubic-bezier(0.2, 0, 0, 1)` | The pace of every move, as a CSS timing function. A value that goes past 1 overshoots a little |
+| `--motion-rise` | `4px` | How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises |
+| `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action runs, so an action that ends at once never flashes one |
+
+Motion only runs for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move as they open and close in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in the web stylesheet (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
+
+The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+
+## A definition built on a release
+
+A site does not need the product's source. It adds a release (`bun run release` writes one to `dist/release`) and names its library in `inregister.json`:
+
+```json
+{ "library": "../vendor/inregister/library" }
+```
+
+- The library's blocks are read as if they sat in `blocks/`. They are locked: their code was checked when the release was made, and the check does not read it again.
+- Every brand must set each setting in the library's `brands/required.json` (IR508). The library's shared settings, optional settings, floors, helpers and left-out list are laid under the definition's own.
+- With a library, a definition needs no `blocks/` folder and no `brands/shared.css` of its own.
+- The release's `cli.mjs` runs `check`, `generate` and `find` under plain Node.
+
+## The shorthand
+
+A card may be written in a shorter form. The loader turns it into the long form before anything else sees it, so the check, `generate` and the runtime only ever meet the long form. `bun run format definition` rewrites every file in the shorthand without changing what it means, and `--long` writes the long form. The two can be mixed in one file.
+
+| Write | It means |
+|---|---|
+| `"@plan.name"` | `{ "$bind": "plan.name" }` |
+| `"#bio.title"` | `{ "$word": "bio.title" }` |
+| `{ "@plan.id": "equals", "to": "@props.chosen" }` | A bind passed through the helper `equals`, with its args |
+| `{ "#team.count": { "count": "@people.length" } }` | A word with its blanks filled |
+| `"\\@handle"` | The plain text `@handle`. The same for `#` and `\\` |
+| `{ "heading": { "rank": 2, "text": "#bio.title" } }` | A placed block, with its settings and words side by side. The block's card says which is which |
+| `{ "stack": [ ... ] }` | A block with one slot and nothing else takes its children directly |
+| `"each": "@content.shows as show"`, `"when": "@show.link"` | Repeat, and show only when |
+| `"on press": "plans.choose"` | Ask for a named action. With args: `"on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }` |
+| `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes |
+| `"string"`, `"number"`, `"integer"`, `"boolean"`, `"object"`, `"array"`, `"string:route"` | A shape |
+| `"small \| regular \| large"` | One of these values |
+| `["string"]` | A list |
+| `{ "title": "string", "coverWidth?": "number" }` | An object. `?` marks a field that may be left out |
+
+`generate` also writes `registry/card.schema.json`, a JSON Schema for a card in the shorthand, so an editor can check and complete a card as you type.
+
+## Cards
+
+Every block, composite and page has a card. All the cards together are the shared list.
+
+| Field | Meaning |
+|---|---|
+| `name` | Unique, kebab case |
+| `level` | `atom`, `molecule`, `organism`, `template` or `page` |
+| `purpose` | One sentence. People and AI tools search this |
+| `kind` | `coded` (built in a target's own code) or `composition` (described as data) |
+| `props` | The plain-data settings it accepts, as a schema |
+| `text` | Its text slots. Each has `shape` (`plain` or `with-blanks`) and `required` |
+| `slots` | Names of the places other blocks can be put |
+| `events` | Events it can raise, each with the shape of what it carries |
+| `composition` | For `kind: "composition"`: the list of nodes that make it up |
+| `distinctFrom` | Optional. `[{ "name": "...", "reason": "..." }]` says why this is not a copy of another entry |
+| `aliases` | Optional. Other names people search for, such as `["modal"]` on `dialog` |
+| `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "tooltip.ts" }`. The path is read from the folder the card is in |
+| `madeFrom` | For a coded entry above atom level: the names of the entries its code uses. Use `[]` when it uses none |
+| `builtOn` | For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `"dialog"` |
+
+A page also has `route`, `content` (`{ key, shape }`) and `data` (each item names a call).
+
+With `"handedIn": true` in `content`, the page's content comes from a real content system while the app runs. There are no content files to check. The app hands the content to the page (`renderPage(target, { content })`, or the `content` property of `ir-page`), and it is checked against `shape` there. What does not fit is said on the console, field by field, and the page is still drawn.
+
+### Rich text
+
+`rich-text` draws paragraphs from structured data, never from markup:
+
+```json
+[{ "parts": [{ "text": "We are " }, { "text": "loud", "bold": true }, { "break": true }, { "text": "here", "link": "https://example.com" }] }]
+```
+
+A part has words (`text`), which may be `bold`, have `emphasis` or a `link`, or is a line break (`break`). A link must start with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#`. Any other link is drawn as plain words, with a warning. `fromContentfulRichText` turns a Contentful rich text document into this shape. It keeps paragraphs, bold, italic, links and line breaks, and drops everything else with a warning.
+
+The `route` is the page's address on the site. In the sample, `/` is the how-it-works page and the three demo pages are at `/demo/signup`, `/demo/pricing` and `/demo/team`. Pages link to each other with the `link` block, and the `page-shell` template puts the `site-nav` composite above every page.
+
+## The registry
+
+Everything above an atom gets onto the shared list by being registered. A registration is two things: a card, and the code that draws the card on a target.
+
+- An entry described as data (`kind: "composition"`) needs only its card.
+- A coded entry names its code in `targets`. The generator reads every card and writes one `register` call for each into `generated/web/registered.ts`. That file is the web target's whole list. Nothing is added to it by hand.
+- The product's own blocks are registered this way. So is a company's.
+
+### Registering from outside the product
+
+`inregister.json` can name folders that hold more registrations:
+
+```json
+{ "targets": ["web"], "registerFrom": ["../registered"] }
+```
+
+Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/tooltip.json` is the card and `registered/tooltip.ts` is its web code. The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton`.
+
+`targets` in `inregister.json` lists the targets the company ships to.
+
+### Rules for a coded entry above atom level
+
+A coded group must be made from the blocks on the list. The check reads its card and its web code.
+
+| Rule | What it refuses |
+|---|---|
+| IR701 | A coded block whose card names no code, or names a file that is not there |
+| IR702 | Web code that does not export the element under the expected name |
+| IR703 | A coded entry above atom level with no `madeFrom` |
+| IR704 | `madeFrom` names something that is not on the list, or not at a lower level |
+| IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
+| IR706 | The code makes a browser element that an atom covers, such as `button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img` or `label`. The message names the atom to use |
+| IR707 | The code makes an element the card does not declare, or makes one in a way the check cannot read (a name worked out while the page runs, or markup written as text) |
+| IR708 | The code has words typed in. This holds for atoms too |
+| IR709 | The code has a colour typed in. This holds for atoms too |
+| IR710 | The code uses a block that is not in `madeFrom` |
+| IR711 | `madeFrom` names a block the code never uses |
+| IR712 | A warning. A page uses an entry that a target named in `inregister.json` cannot draw |
+
+So the code of a coded group may make its `builtOn` element, plain wrappers (`div` and `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`.
+
+The check reads the code as text, with patterns. It does not run it.
+
+### Other names
+
+`aliases` on a card lists other names people use for it. An alias may not be the name of an entry, and two entries may not share one (IR119). When a page uses a name that is not on the list and is an alias, the IR101 message names the real block.
+
+### Left out on purpose
+
+`left-out.json` lists things the list does not have, with the reason:
+
+```json
+[
+  {
+    "name": "toast",
+    "aliases": ["snackbar", "notification-toast"],
+    "reason": "A message that goes away by itself cannot be read by everyone.",
+    "instead": "Show the message in the page, and use \"announce\" so a screen reader says it.",
+    "use": ["announce"]
+  }
+]
+```
+
+- When a page asks for a left-out name, or one of its other names, the check says so with the reason and what to do in its place (IR120).
+- Every name in `use` must be on the list (IR121).
+- A company may still register a block under a left-out name. Then the name is on the list, and the check passes.
+
+### Which targets can draw an entry
+
+A coded entry can be drawn on a target when its card names code for that target and the file is there. An entry described as data can be drawn where everything it uses can be drawn. The generator writes this into the shared list, and the check uses it for IR712.
+
+## Nodes
+
+A node places one entry inside a composite or a page.
+
+```json
+{
+  "use": "plan-card",
+  "each": { "$bind": "props.plans" },
+  "as": "plan",
+  "props": { "plan": { "$bind": "plan" } },
+  "text": { "chooseLabel": { "$word": "plans.choose" } },
+  "on": { "press": { "action": "plans.choose", "args": { "plan": { "$bind": "plan.id" } } } }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `use` | The name of an entry at a lower level |
+| `props` | Values for its props. A value is a literal, or `{ "$bind": "path" }`, which may pass through a named helper with `via` |
+| `text` | Values for its text slots. **Never a literal.** See below |
+| `slots` | For each named slot, a list of nodes |
+| `each`, `as` | Repeat the node once per item of a list, calling each item `as` |
+| `when` | Show the node only when the bound value is truthy |
+| `on` | For an event the entry raises, the named action to ask for |
+| `outlet` | Used in place of `use`. Marks where the parent's own slot content goes |
+| `container` | Makes what the node draws a size container, like Tailwind's `@container`. `true` for one with no name, or a name such as `"page"`, like `@container/page`. Blocks inside can follow its width |
+
+### Text values
+
+No block holds any words, and no structure may hold a literal string as text. A text value is one of:
+
+- `{ "$bind": "content.title" }`: take the words from content, from data, or from the parent's own text slot.
+- `{ "$word": "signup.submit" }`: use a shared word.
+- `{ "$word": "role", "select": { "$bind": "person.role" } }`: pick one of a family of shared words from data. This reads `role.owner`, `role.editor` and so on.
+- `{ "$word": "team.count", "values": { "count": { "$bind": "props.people.length" } } }`: a sentence with blanks. The word has one form per number case.
+
+### Where a `$bind` path can start
+
+| Start | Where it is valid | What it is |
+|---|---|---|
+| `props.` | Inside a composite | The composite's own props |
+| `text.` | Inside a composite | The composite's own text slots |
+| `content.` | Inside a page | The page's content |
+| `data.<name>.` | Inside a page | The result of a call the page lists under `data` |
+| `state.<name>.` | Inside a page **only** | Shared state from `contract/state.json`, such as `state.session.chosenPlan` |
+| `<as>.` | Inside a repeated node and its children | The current item |
+| `event.` | Inside `on` args | What the event carried |
+| `args.` | Inside an action's `sets` | What the action was given |
+| `result.` | Inside an action's `sets`, when the action has a `call` | What the call gave back |
+
+`length` on a list gives its size.
+
+### Shared state is read by pages only
+
+Library blocks and composites take what they need as props. They never read shared state themselves. A page reads it and passes it down:
+
+```json
+{ "use": "pricing-table", "props": { "plans": { "$bind": "data.plans" }, "chosenPlan": { "$bind": "state.session.chosenPlan" } } }
+```
+
+A `state.` path inside a composite is an error (IR303). The fix is to give the composite a prop for the value and let the page pass it in. The shape of a `state.` bind comes from `contract/state.json`, and it must fit the prop it feeds. When shared state a page reads changes, the page is drawn again. What a person has typed into fields is kept.
+
+### Helpers and `via`
+
+A structure never holds a formula. A computed value is a **named helper**: a small pure function with a name, shapes and worked cases. A bind may pass its value through one:
+
+```json
+"picked": { "$bind": "plan.id", "via": "equals", "args": { "to": { "$bind": "props.chosenPlan" } } }
+```
+
+- `via` names a helper in `helpers.json`.
+- `args` are what the helper is given besides the value. Each is a literal or another bind. They must fit the helper's `takes`.
+- What the bind then gives is the helper's `returns`, and that must fit whatever the bind feeds. `equals` returns yes or no, so it can feed a yes/no prop or a `when`, and it cannot be used as text.
+
+`helpers.json` maps a name to a helper:
+
+```json
+{
+  "equals": {
+    "purpose": "True when two values are the same.",
+    "takes": { "type": "object", "properties": { "to": {} }, "required": ["to"] },
+    "returns": { "type": "boolean" },
+    "cases": [
+      { "value": "a", "args": { "to": "a" }, "gives": true },
+      { "value": "a", "args": { "to": "b" }, "gives": false }
+    ]
+  }
+}
+```
+
+The definition holds no code for a helper. Each platform writes its own version, and proves it by running every one of the `cases`: the helper passed `value` with `args` must give `gives`. A helper needs at least one case, and every case must fit `takes` and `returns`. The web's versions are in `packages/web/src/helpers.ts`, and `packages/web/test/helpers.test.ts` runs the cases.
+
+## Words
+
+`words/<language>.json` maps a key to a string, or to number forms:
+
+```json
+{ "signup.submit": "Sign up", "team.count": { "one": "{count} person", "other": "{count} people" } }
+```
+
+Every language must have every key. A word with number forms must give every form its language needs. English needs `one` and `other`. Spanish and French need `one`, `many` and `other`.
+
+In Spanish and French, `many` is the form for very large round numbers, such as a million ("1.000.000 de personas"). The sample gives `many` the same text as `other` for `team.count`. That is fine for a prototype with a team of three, and a real product would write the proper form.
+
+## Screen sizes and layout widths
+
+Layout sizes are Tailwind's defaults, used by their Tailwind names, so they mean what a Tailwind user expects. They are not brand values.
+
+| Name | Breakpoint (screen width) | | Name | Container size |
+|---|---|---|---|---|
+| `sm` | 40rem | | `3xs` to `xs` | 16rem to 20rem |
+| `md` | 48rem | | `sm` to `xl` | 24rem to 36rem |
+| `lg` | 64rem | | `2xl` to `4xl` | 42rem to 56rem |
+| `xl` | 80rem | | `5xl` to `7xl` | 64rem to 80rem |
+| `2xl` | 96rem | | | |
+
+- A setting with the format `columns` follows one of three things, written the Tailwind way:
+
+| Written | Follows | Example meaning |
+|---|---|---|
+| `"1 md:2 xl:3"` | The screen, at Tailwind's breakpoints | One column, two from 48rem of screen, three from 80rem |
+| `"1 @md:2"` | The nearest container around the block | Two columns once that container is 28rem wide |
+| `"1 @3xl/page:2 @6xl/page:3"` | The container named `page` | Two columns once `page` is 48rem wide, three from 72rem |
+
+- A container is any node in a page or composite marked with `container`. It is a node field, like `when`, so it works on any block, composite or registered block, and no card has to declare it. Put it on a block that fills the width it is given, such as `container`, `stack` or `card`, not one that shrinks to fit its words.
+- The check refuses a container name that is not lower-case words joined by "-" (IR123), and a value that follows a named container no page or composite names (IR124).
+- On the web, a value that follows the screen is drawn with Tailwind's own classes. One that follows a container is measured against that container's width, the way a container query measures it. A named container also gets the CSS `container-name`, so any stylesheet can query it with `@container page (...)`.
+- `container` holds a page to a width, centred, stepping up at each breakpoint like Tailwind's `container`, up to its `max`.
+- `columns` with no `columns` setting fits as many as there is room for, each at least the container size `3xs` (or `xs` with `min: "wide"`). `row` puts its items side by side once its own box is 24rem wide (`sm`). A dialog is at most 32rem wide (`lg`).
+- `masonry` packs blocks of different heights into columns. The blocks stay in the page's order for keyboard and screen reader users.
+
+The numbers are in `packages/definition/src/responsive.ts`, and a test proves they match Tailwind's own.
+
+## The contract
+
+`calls.json` gives each backend call a frontend-chosen name:
+
+```json
+{ "plans.list": { "purpose": "...", "backend": { "method": "GET", "path": "/v2/pricing/plans" }, "returns": { "type": "array", "items": {} } } }
+```
+
+- `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it.
+- `actions.json` lists named actions. An action may be carried out by a call, may set shared state, or both.
+- `state.json` lists shared state, each with a shape and a starting value.
+
+### What an action sets
+
+An action says which shared state it changes with `sets`, a map from a state path to a value:
+
+```json
+"plans.choose": {
+  "purpose": "Remembers which plan was chosen.",
+  "takes": { "type": "object", "properties": { "plan": { "type": "string" } }, "required": ["plan"] },
+  "sets": { "session.chosenPlan": { "$bind": "args.plan" } }
+}
+```
+
+- The path starts with the name of a piece of shared state and must exist in its shape.
+- A value is a literal, `{ "$bind": "args.<name>" }` (something in the action's `takes`), or `{ "$bind": "result.<path>" }` (something in what the action's `call` returns, so the action needs a `call`).
+- The value's shape must fit the state it is put in.
+- With a `call`, the state is set only after the call has worked.
+- A bind inside `sets` cannot use `via`.
+
+No target writes code for any one action. Each carries out `call` and `sets` as written here.
+
+## Schemas
+
+Shapes use a small subset of JSON Schema: `type`, `enum`, `properties`, `required`, `items`. `packages/definition/src/schema.ts` has `validate`, `provides` (does this shape satisfy that one) and `schemaAt` (follow a path into a shape).
+
+### Formats
+
+A string setting on a card may also have `format`. It says the text must name something real in the definition.
+
+| Format | The value must be | Used by | If it is not |
+|---|---|---|---|
+| `"route"` | The `route` of a page in `pages/` | `link`, for its `to` | IR114 |
+| `"brand"` | One of the `brands` in `inregister.json` | `brand-section`, for its `brand` | IR115 |
+| `"field"` | The `field` setting of a field placed in the same card | `field-label`, `field-hint` and `field-error`, for their `for` | IR117 |
+| `"columns"` | A number of columns from 1 to 6 that may change at Tailwind's breakpoints, written the Tailwind way: `"1 md:2 xl:3"` | `masonry` and `columns`, for their `columns` | IR122 |
+
+```json
+"to": { "type": "string", "format": "route" }
+```
+
+So a link cannot point at a page that does not exist, and when a page's route changes the check names every link that still uses the old one.
+
+- For `"field"`, a bound value is checked too: it must bind to the same path as the field's own `field` setting.
+- The check enforces a format. `validate` does not look at it.
+- Only a value typed into a node is checked. A value that arrives through a `$bind` is not known until the page is drawn, so it is not checked.
+- A format the check does not know, or a format on a setting that is not a string, is IR116.
+
+### Settings and text slots of a coded block
+
+A coded block takes each setting and each text slot as an attribute of its element. So on a coded block each name is one lower-case word, such as `removelabel`. A yes or no setting is written as `true` or `false`.
+
+### Fields, labels, hints and errors
+
+A field is a block whose card has a setting called `field`. It is the field's name on the page.
+
+```json
+{ "use": "field-label", "props": { "for": "notes" }, "text": { "text": { "$word": "form.notes" } } },
+{ "use": "text-area", "props": { "field": "notes", "name": "notes" } },
+{ "use": "field-hint", "props": { "for": "notes" }, "text": { "text": { "$word": "form.notes.hint" } } }
+```
+
+- A field with no label of its own must have a `field-label` pointing at it in the same card (IR118). `text-field`, `checkbox`, `radio` and `switch` carry their own required label, so they need none.
+- A `field-hint` and a `field-error` are read out with the field. A field with a `field-error` is marked as not valid.
+- The choices of a `select` or a `suggestions` list are `option` blocks in its `options` slot, so their words arrive through a text slot like every other word.
+
+### Headings
+
+`heading` has a `rank` of 1, 2, 3 or 4. Rank 1 is the page's own title, and every page has exactly one. A composite that can be the top of a page, such as `pricing-table`, takes a `rank` setting for its heading, and the page passes 1.
+
+### Forms
+
+A `form` raises `submit`, and a node ties that to a named action the way `press` is tied on a button. A `button` with `"submits": true` sends the form it sits in, and then pressing Enter in a field sends it too. An action carried out by a call is given the values of the fields inside the form.
+
+### Blocks with more than one slot
+
+`term-list` has two slots, `names` and `values`. The first block in one goes with the first block in the other.
+
+## Generated files
+
+`bun run generate` writes `generated/`, which is not committed:
+
+| Path | For |
+|---|---|
+| `web/brands.css` | One stylesheet holding every brand, switched by `data-brand` |
+| `web/definition.json` | Everything the web target needs to draw pages, with the helpers' shapes and cases |
+| `web/words.<language>.json` | Words for the web |
+| `tokens/tokens.json` | Every setting's final value, per brand |
+| `registry/shared-list.json` | The shared list on its own, for looking things up. See below |
+| `web/registered.ts` | The web target's list of registrations: one `register` call for each coded card |
+| `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
+| `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |
+| `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form. Words with number forms are listed in `PHONES-NOTE.txt` and left out |
+| `contract/names.ts`, `client.ts`, `rtk.ts` | Typed names (with `HelperName`), a plain client, and the same contract on Redux Toolkit |
+
+### The shared list file
+
+`registry/shared-list.json` is an object:
+
+```json
+{
+  "targets": ["web"],
+  "entries": [
+    {
+      "name": "dialog",
+      "aliases": ["modal", "modal-dialog", "popup"],
+      "level": "molecule",
+      "purpose": "A window over the page that must be dealt with before going on.",
+      "kind": "coded",
+      "targets": ["web"],
+      "madeFrom": ["heading", "close-button"],
+      "builtOn": "dialog",
+      "text": ["title", "closelabel"],
+      "props": ["open"],
+      "slots": ["body"],
+      "events": ["close"]
+    }
+  ],
+  "leftOut": [{ "name": "toast", "aliases": ["snackbar", "notification-toast"], "reason": "...", "instead": "...", "use": ["announce"] }]
+}
+```
+
+On an entry, `targets` is the list of targets that can draw it.
+
+`bun run find <words>` searches this file by name, alias and purpose. It prints the name, level, purpose, kind and targets of what it finds. Add `--json` for the same answer as data. It also answers for a left-out name.

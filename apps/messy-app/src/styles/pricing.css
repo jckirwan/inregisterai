@@ -1,0 +1,130 @@
+/* Pricing. Three sets of card styles, one per version. */
+.pricing-grid,
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.pricing-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 24px;
+}
+
+.pricing-card--selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.pricing-card-title {
+  font-size: 20px;
+  color: #111827;
+}
+
+.pricing-card-amount {
+  font-size: 36px;
+  font-weight: 700;
+  color: #111;
+}
+
+.pricing-card-period {
+  color: #6b7280;
+  margin-left: 4px;
+}
+
+.plan-card {
+  background: white;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.plan-card--selected {
+  border-color: #1a73e8;
+  background: #f8fbff;
+}
+
+.plan-card-title {
+  font-size: 18px;
+  color: #1f2937;
+}
+
+.plan-card-amount {
+  font-size: 30px;
+  font-weight: 800;
+  color: #000;
+}
+
+.plan-card-period {
+  color: #71717a;
+}
+
+.price-card {
+  position: relative;
+  background: #ffffff;
+  border: 2px solid #eee;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.price-card--selected {
+  border-color: #3b82f6;
+}
+
+.price-card-flag {
+  position: absolute;
+  top: -12px;
+  right: 16px;
+  background: #f59e0b;
+  color: #1f2937;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.price-card-amount {
+  font-size: 40px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.cta {
+  margin-top: 16px;
+  text-align: center;
+  background: linear-gradient(180deg, #3b82f6, #2563eb);
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.billing-toggle {
+  display: inline-flex;
+  margin: 16px 0;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.toggle-option {
+  padding: 6px 16px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.toggle-option--on {
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.pricing-note,
+.pricing-empty,
+.plans-empty {
+  color: #9ca3af;
+  font-size: 13px;
+}

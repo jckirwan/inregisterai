@@ -1,0 +1,21 @@
+{
+  "name": "dialog",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button and a body.",
+  "aliases": ["modal", "modal-dialog", "popup"],
+  "targets": { "web": "../../packages/web/src/blocks/dialog.ts" },
+  "madeFrom": ["heading", "close-button"],
+  "builtOn": "dialog",
+  "props": { "open?": "boolean" },
+  "text": {
+    "title": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The dialog's heading. It is also the name a screen reader gives the dialog."
+    },
+    "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
+  },
+  "slots": ["body"],
+  "events": { "close": { "type": "object", "properties": {}, "required": [] } }
+}

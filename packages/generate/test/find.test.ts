@@ -1,0 +1,132 @@
+import { describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { loadDefinition } from '@inregister/definition';
+import { find, formatFound } from '../src/find.ts';
+import { generate } from '../src/index.ts';
+import { sharedList, webRegistrations } from '../src/web.ts';
+
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const SAMPLE = loadDefinition(join(ROOT, 'definition'));
+const LIST = sharedList(SAMPLE);
+const CLI = join(ROOT, 'packages', 'generate', 'src', 'find-cli.ts');
+
+describe('the shared list as written out', () => {
+  test('every entry says which targets can draw it', () => {
+    expect(LIST.targets).toEqual(['web']);
+    for (const entry of LIST.entries) expect({ name: entry.name, targets: entry.targets }).toEqual({ name: entry.name, targets: ['web'] });
+  });
+
+  test('a coded group carries what it is made from and built on', () => {
+    const dialog = LIST.entries.find(entry => entry.name === 'dialog');
+    expect(dialog?.madeFrom).toEqual(['heading', 'close-button']);
+    expect(dialog?.builtOn).toBe('dialog');
+    expect(dialog?.aliases).toContain('modal');
+  });
+
+  test('the left-out list is written out too', () => {
+    expect(LIST.leftOut.map(item => item.name)).toEqual(['toast', 'hover-card', 'auto-playing-carousel', 'custom-styled-select']);
+  });
+
+  test('the file the generator writes is this list', () => {
+    const file = generate(SAMPLE).find(item => item.path === 'registry/shared-list.json');
+    expect(JSON.parse(file?.content ?? '')).toEqual(JSON.parse(JSON.stringify(LIST)));
+  });
+});
+
+describe('the one list of web registrations', () => {
+  const written = webRegistrations(SAMPLE, join(ROOT, 'generated'));
+
+  test('it has one register call for each coded card, and nothing else gets in', () => {
+    const coded = Object.values(SAMPLE.entries)
+      .filter(card => card.kind === 'coded')
+      .map(card => card.name)
+      .sort();
+    const calls = [...written.matchAll(/register\(\{ name: '([a-z-]+)'/g)].map(match => match[1]);
+    expect(calls).toEqual(coded);
+    expect(coded.length).toBe(86);
+  });
+
+  test('a block from outside the product is written the same way as one inside it', () => {
+    expect(written).toContain("import { IrDialog } from '../../packages/web/src/blocks/dialog.ts';");
+    expect(written).toContain("import { IrTooltip } from '../../registered/tooltip.ts';");
+    expect(written).toContain("register({ name: 'tooltip', element: IrTooltip });");
+  });
+});
+
+describe('asking the list a question', () => {
+  test('finds a block by its name', () => {
+    const result = find(LIST, 'dialog');
+    expect(result.found[0]).toEqual({
+      name: 'dialog',
+      level: 'molecule',
+      purpose: SAMPLE.entries['dialog']?.purpose ?? '',
+      kind: 'coded',
+      targets: ['web'],
+      aliases: ['modal', 'modal-dialog', 'popup'],
+      matched: 'name',
+    });
+  });
+
+  for (const [asked, name] of [
+    ['modal', 'dialog'],
+    ['skeleton', 'placeholder'],
+    ['spinner', 'busy'],
+    ['separator', 'divider'],
+    ['textarea', 'text-area'],
+    ['toggle', 'switch'],
+    ['dropdown', 'select'],
+  ] as const) {
+    test(`finds "${name}" when asked for "${asked}"`, () => {
+      const first = find(LIST, asked).found[0];
+      expect({ name: first?.name, matched: first?.matched }).toEqual({ name, matched: 'alias' });
+    });
+  }
+
+  test('finds a block by what it is for', () => {
+    expect(find(LIST, 'screen reader change').found.map(item => item.name)).toContain('announce');
+    expect(find(LIST, 'plans').found.map(item => item.name)).toContain('pricing-table');
+  });
+
+  test('answers for a left-out name, with the reason and what to use', () => {
+    const result = find(LIST, 'toast');
+    expect(result.leftOut[0]?.name).toBe('toast');
+    expect(result.leftOut[0]?.use).toEqual(['announce']);
+    expect(formatFound(result)).toContain('"toast" is left out on purpose. A message that goes away by itself cannot be read by everyone.');
+    expect(find(LIST, 'snackbar').leftOut[0]?.name).toBe('toast');
+  });
+
+  test('answers for the other left-out names, by name and by another name', () => {
+    const asked: readonly (readonly [string, string, readonly string[]])[] = [
+      ['hovercard', 'hover-card', ['popover']],
+      ['carousel', 'auto-playing-carousel', ['list']],
+      ['custom-select', 'custom-styled-select', ['select', 'combobox']],
+    ];
+    for (const [word, name, use] of asked) {
+      const result = find(LIST, word);
+      expect(result.leftOut[0]?.name).toBe(name);
+      expect(result.leftOut[0]?.use).toEqual(use);
+      expect(formatFound(result)).toContain(`"${name}" is left out on purpose.`);
+    }
+  });
+
+  test('says so when nothing matches', () => {
+    const result = find(LIST, 'zzzz');
+    expect(result.found).toEqual([]);
+    expect(formatFound(result)).toBe('Nothing on the shared list matches "zzzz".');
+  });
+
+  test('the answer for a person names level, kind and targets', () => {
+    const text = formatFound(find(LIST, 'tooltip'));
+    expect(text).toContain('tooltip  (molecule, coded)');
+    expect(text).toContain('drawn by:    web');
+    expect(text).toContain('also called: tip, hover-text, hint-bubble');
+  });
+
+  test('the command prints JSON for an AI tool', () => {
+    const run = Bun.spawnSync(['bun', CLI, 'modal', '--json'], { cwd: ROOT });
+    const parsed = JSON.parse(run.stdout.toString()) as { found: { name: string; targets: string[] }[] };
+    expect(run.exitCode).toBe(0);
+    expect(parsed.found[0]?.name).toBe('dialog');
+    expect(parsed.found[0]?.targets).toEqual(['web']);
+  });
+});

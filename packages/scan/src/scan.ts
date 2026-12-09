@@ -1,0 +1,639 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { extname, join, relative, sep } from 'node:path';
+import { colourDistance, findColours, groupColours, parseColour } from './colour.ts';
+import type { ColourHit, Rgba } from './colour.ts';
+import { findCopies, unitsOf } from './copies.ts';
+import type { Unit } from './copies.ts';
+import { blankComments, walkMarkup } from './markup.ts';
+import type { Attr, Tag } from './markup.ts';
+import { FINDING_KINDS } from './types.ts';
+import type { ButtonSeen, Finding, FindingKind, KnownCall, ScanDetail, ScanOptions, ScanResult, SharedEntry } from './types.ts';
+
+const EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.html', '.vue', '.css']);
+const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'generated']);
+/** Files the product writes out start with this line. They are the contract layer, not hand-written code. */
+const WRITTEN_OUT_MARK = 'Written out by InRegisterAi';
+
+const VOID_ELEMENTS = new Set(['input', 'img', 'br', 'hr', 'meta', 'link', 'area', 'base', 'col', 'embed', 'source', 'track', 'wbr']);
+/** Elements a keyboard can already reach and press. */
+const INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary', 'label', 'option', 'details']);
+const INLINE_WRAPPERS = new Set(['span', 'strong', 'b', 'em', 'i', 'small', '']);
+const BUTTON_INPUT_TYPES =new Set(['submit', 'button', 'reset', 'image']);
+const NO_BLOCK_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'file', 'color', 'date', 'time', 'datetime-local', 'month', 'week']);
+const WORD_ATTRIBUTES = new Set(['placeholder', 'title', 'alt', 'aria-label', 'aria-placeholder', 'label']);
+/** Names the page renderer may go by. A use of any of them counts as coming from the shared list. */
+const RENDERER_TAGS = new Set(['ir-page', 'ir-app', 'IrPage', 'PageRenderer', 'InRegisterPage']);
+const RENDERER_CALL = /\b(?:renderPage|mountPage)\s*\(/g;
+
+const NO_BLOCK = 'No block in the shared list does this yet. Add one to the definition, then use it here.';
+
+function listFiles(folder: string): string[] {
+  const found: string[] = [];
+  const visit = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entry.isDirectory()) {
+        if (!SKIPPED_FOLDERS.has(entry.name) && !entry.name.startsWith('.')) visit(join(dir, entry.name));
+      } else if (EXTENSIONS.has(extname(entry.name).toLowerCase()) && !entry.name.endsWith('.d.ts')) {
+        found.push(join(dir, entry.name));
+      }
+    }
+  };
+  visit(folder);
+  return found;
+}
+
+function lineFinder(source: string): (offset: number) => number {
+  const starts = [0];
+  for (let i = 0; i < source.length; i++) if (source.charAt(i) === '\n') starts.push(i + 1);
+  return offset => {
+    let low = 0;
+    let high = starts.length - 1;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if ((starts[middle] ?? 0) <= offset) low = middle;
+      else high = middle - 1;
+    }
+    return low + 1;
+  };
+}
+
+/** Splits `PricingCardsV2` or `plan-card` into lower-case words. */
+function wordsOf(text: string): string[] {
+  return text
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(word => word.length > 1);
+}
+
+function sameStem(a: string, b: string): boolean {
+  const length = Math.min(4, a.length, b.length);
+  return length >= 3 && a.slice(0, length) === b.slice(0, length);
+}
+
+function shorten(text: string, max = 60): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length > max ? `${flat.slice(0, max - 3)}...` : flat;
+}
+
+/** Says whether a text is something a person would read, and not a class name, an address or an id. */
+export function looksLikeWords(text: string): boolean {
+  const value = text.trim();
+  if (!/[A-Za-z]{2,}/.test(value)) return false;
+  if (/^(?:https?:|mailto:|tel:|www\.|\.{0,2}\/\S|#)/i.test(value)) return false;
+  if (/[{}<>=;]/.test(value)) return false;
+  if (!/\s/.test(value)) {
+    if (/[_/\\@]/.test(value) || /[a-z][A-Z]/.test(value) || /\d/.test(value) || /^[a-z]+(?:-[a-z]+)+$/.test(value)) return false;
+  }
+  return true;
+}
+
+interface TextRead {
+  readonly plain: string;
+  readonly plainOffset: number;
+  readonly literals: readonly { readonly text: string; readonly offset: number }[];
+  readonly hadCode: boolean;
+}
+
+/**
+ * Reads the source between two tags. Text outside `{...}` is on-screen text.
+ * Quoted strings inside `{...}` are on-screen text too when they read like words,
+ * as in `{sent ? 'Sent' : 'Send invite'}`.
+ * A `}` with no opening means everything before it was code, so it is thrown away.
+ */
+function readText(raw: string, offset: number, jsx: boolean): TextRead {
+  let plain = '';
+  let plainOffset = -1;
+  let literals: { text: string; offset: number }[] = [];
+  let depth = 0;
+  let codeStart = -1;
+  let hadCode = false;
+  for (let i = 0; i < raw.length; i++) {
+    const char = raw.charAt(i);
+    if (char === '{') {
+      if (depth === 0) codeStart = i;
+      depth += 1;
+      hadCode = true;
+    } else if (char === '}') {
+      if (depth === 0) {
+        plain = '';
+        plainOffset = -1;
+        literals = [];
+        continue;
+      }
+      depth -= 1;
+      if (depth === 0 && jsx) {
+        const code = raw.slice(codeStart + 1, i);
+        const quoted = /(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+        for (let match = quoted.exec(code); match !== null; match = quoted.exec(code)) {
+          const text = match[2] ?? '';
+          const before = code.slice(0, match.index);
+          const after = code.slice(match.index + match[0].length);
+          if (/(?:[=!]==?|[([,]|\bcase)\s*$/.test(before) || /^\s*(?:[=!]==?|[\])])/.test(after)) continue;
+          if (looksLikeWords(text) && (/\s/.test(text.trim()) || /^[A-Z]/.test(text.trim()))) {
+            literals.push({ text, offset: offset + codeStart + 1 + match.index });
+          }
+        }
+      }
+    } else if (depth === 0) {
+      if (plainOffset === -1 && !/\s/.test(char)) plainOffset = offset + i;
+      plain += char;
+    }
+  }
+  const cleaned = plain.replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+  return { plain: cleaned, plainOffset, literals, hadCode };
+}
+
+function attr(tag: Tag, ...names: readonly string[]): Attr | undefined {
+  return tag.attrs.find(candidate => names.includes(candidate.name) || names.includes(candidate.name.toLowerCase()));
+}
+
+function attrText(tag: Tag, ...names: readonly string[]): string {
+  return attr(tag, ...names)?.value ?? '';
+}
+
+/** The class names on an element. For a class worked out in code, every quoted name in that code. */
+function classesOf(tag: Tag): string[] {
+  const found = attr(tag, 'class', 'className', ':class');
+  if (found === undefined || found.value === null) return [];
+  const text = found.kind === 'code' ? (found.value.match(/(['"`])(?:(?!\1).)*\1/g) ?? []).map(part => part.slice(1, -1)).join(' ') : found.value;
+  return [...new Set(text.split(/\s+/).filter(name => name !== ''))];
+}
+
+const UNITLESS = new Set(['font-weight', 'opacity', 'line-height', 'z-index', 'flex']);
+
+function kebab(name: string): string {
+  return name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+}
+
+function inlineStyle(tag: Tag): Record<string, string> {
+  const found = attr(tag, 'style');
+  const style: Record<string, string> = {};
+  if (found === undefined || found.value === null) return style;
+  if (found.kind === 'code') {
+    const pair = /([A-Za-z]+)\s*:\s*(?:'([^']*)'|"([^"]*)"|(-?[\d.]+))/g;
+    for (let match = pair.exec(found.value); match !== null; match = pair.exec(found.value)) {
+      const name = kebab(match[1] ?? '');
+      const number = match[4];
+      style[name] = number !== undefined ? (UNITLESS.has(name) || number === '0' ? number : `${number}px`) : (match[2] ?? match[3] ?? '');
+    }
+  } else {
+    for (const part of found.value.split(';')) {
+      const colon = part.indexOf(':');
+      if (colon > 0) style[part.slice(0, colon).trim().toLowerCase()] = part.slice(colon + 1).trim();
+    }
+  }
+  return style;
+}
+
+/** Reads the few utility classes that decide how a button looks, such as `bg-[#2563eb]` or `rounded-full`. */
+function utilityStyle(classes: readonly string[]): Record<string, string> {
+  const style: Record<string, string> = {};
+  for (const name of classes) {
+    const background = /^bg-\[([^\]]+)\]$/.exec(name);
+    const text = /^text-\[([^\]]+)\]$/.exec(name);
+    const space = /^p([xy])-(\d+)$/.exec(name);
+    if (background !== null) style['background'] = background[1] ?? '';
+    else if (text !== null && parseColour(text[1] ?? '') !== null) style['color'] = text[1] ?? '';
+    else if (name === 'text-white') style['color'] = '#ffffff';
+    else if (name === 'rounded-full') style['border-radius'] = '999px';
+    else if (name === 'rounded') style['border-radius'] = '4px';
+    else if (name === 'text-sm') style['font-size'] = '14px';
+    else if (name === 'font-semibold') style['font-weight'] = '600';
+    else if (name === 'font-bold') style['font-weight'] = '700';
+    else if (space !== null) {
+      const size = `${Number(space[2]) * 4}px`;
+      const [vertical = '0', horizontal = '0'] = (style['padding'] ?? '0 0').split(' ');
+      style['padding'] = space[1] === 'x' ? `${vertical} ${size}` : `${size} ${horizontal}`;
+    }
+  }
+  return style;
+}
+
+interface CssRule {
+  readonly className: string;
+  readonly declarations: Readonly<Record<string, string>>;
+}
+
+/** Reads the simple rules of a stylesheet: those whose selector is one class name. */
+function classRules(css: string): CssRule[] {
+  const rules: CssRule[] = [];
+  const rule = /([^{}]+)\{([^{}]*)\}/g;
+  for (let match = rule.exec(css); match !== null; match = rule.exec(css)) {
+    const declarations: Record<string, string> = {};
+    for (const part of (match[2] ?? '').split(';')) {
+      const colon = part.indexOf(':');
+      if (colon > 0) declarations[part.slice(0, colon).trim().toLowerCase()] = part.slice(colon + 1).trim();
+    }
+    for (const selector of (match[1] ?? '').split(',')) {
+      const single = /^\.([\w-]+)$/.exec(selector.trim());
+      if (single !== null) rules.push({ className: single[1] ?? '', declarations });
+    }
+  }
+  return rules;
+}
+
+interface PendingButton {
+  readonly file: string;
+  readonly line: number;
+  readonly how: string;
+  label: string;
+  readonly fallbackLabel: string;
+  readonly classes: readonly string[];
+  readonly inline: Readonly<Record<string, string>>;
+}
+
+interface OpenElement {
+  readonly name: string;
+  readonly button: PendingButton | null;
+}
+
+interface CallPattern {
+  readonly pattern: RegExp;
+  readonly tool: string;
+}
+
+const CALL_PATTERNS: readonly CallPattern[] = [
+  { pattern: /(?<![\w$.])(?:(?:window|globalThis|self)\.)?fetch\s*\(/g, tool: 'fetch' },
+  { pattern: /(?<![\w$.])axios\s*(?:\.\s*(?:get|post|put|patch|delete|head|request)\s*)?[(<]/g, tool: 'axios' },
+  { pattern: /\bnew\s+XMLHttpRequest\b/g, tool: 'XMLHttpRequest' },
+  { pattern: /\$\.(?:ajax|get|post|getJSON)\s*\(/g, tool: 'jQuery' },
+  { pattern: /(?<![\w$.])(?:ky|superagent)\s*\.\s*(?:get|post|put|patch|delete)\s*\(/g, tool: 'a request library' },
+  { pattern: /\bnavigator\.sendBeacon\s*\(/g, tool: 'sendBeacon' },
+];
+
+/**
+ * The source of one call: from its name to its closing bracket.
+ * A call with no bracket of its own, such as `new XMLHttpRequest`, gets the next few lines instead.
+ */
+function callText(source: string, start: number, matchedLength: number): string {
+  const open = start + matchedLength - 1;
+  if (source.charAt(open) !== '(') return source.slice(start, start + 320);
+  let depth = 0;
+  for (let i = open; i < source.length && i < open + 1200; i++) {
+    const char = source.charAt(i);
+    if (char === '(') depth += 1;
+    else if (char === ')') {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  return source.slice(start, start + 320);
+}
+
+/** Works out the method and address of a hand-written call from its source. */
+function describeCall(matched: string, after: string): { readonly method: string; readonly address: string | null } {
+  const address = /(['"`])((?:https?:\/\/|\/)[^'"`\s]*)\1?/.exec(after);
+  const viaName = /\.\s*(get|post|put|patch|delete|head)\b/i.exec(matched);
+  const viaOption = /\bmethod\s*:\s*['"`](\w+)['"`]/i.exec(after) ?? /\.open\(\s*['"`](\w+)['"`]/i.exec(after) ?? /\btype\s*:\s*['"`](\w+)['"`]/i.exec(after);
+  const method = (viaName?.[1] ?? viaOption?.[1] ?? 'GET').toUpperCase();
+  return { method, address: address === null ? null : (address[2] ?? null) };
+}
+
+function matchCall(calls: readonly KnownCall[], method: string, address: string | null): KnownCall | undefined {
+  if (address === null) return undefined;
+  const path = (address.split(/[?#]/)[0] ?? '').replace(/\/$/, '');
+  return calls.find(call => call.method.toUpperCase() === method && (path === call.path || path.endsWith(call.path)));
+}
+
+/** Runs the scan and keeps the detail the health report needs. */
+export function scanInDetail(folder: string, sharedList: readonly SharedEntry[], options: ScanOptions = {}): ScanDetail {
+  const findings: Finding[] = [];
+  const pendingButtons: PendingButton[] = [];
+  const allColours: ColourHit[] = [];
+  const units: Unit[] = [];
+  const rules: CssRule[] = [];
+  let sharedUses = 0;
+  let filesRead = 0;
+
+  const names = new Set(sharedList.map(entry => entry.name));
+  const levelOf = (name: string): string => sharedList.find(entry => entry.name === name)?.level ?? 'atom';
+  const use = (name: string): string => `Use the ${name} ${levelOf(name) === 'atom' ? 'block' : 'composite'}.`;
+  const useIfThere = (name: string): string => (names.has(name) ? use(name) : NO_BLOCK);
+  const composites = sharedList.filter(entry => entry.level !== 'atom' && entry.level !== 'page');
+  const levelRank = ['molecule', 'organism', 'template'];
+
+  /** Picks the composite whose name best matches some words, such as a component's name. */
+  const bestComposite = (context: readonly string[], among: readonly SharedEntry[] = composites): SharedEntry | undefined => {
+    let best: { entry: SharedEntry; score: number } | undefined;
+    for (const entry of among) {
+      const nameWords = wordsOf(entry.name);
+      if (nameWords.length === 0) continue;
+      const matched = nameWords.filter(word => context.some(other => sameStem(word, other))).length;
+      const score = matched / nameWords.length;
+      if (score < 0.5) continue;
+      const better =
+        best === undefined ||
+        score > best.score ||
+        (score === best.score && levelRank.indexOf(entry.level) > levelRank.indexOf(best.entry.level));
+      if (better) best = { entry, score };
+    }
+    return best?.entry;
+  };
+
+  const settings: { name: string; rgba: Rgba }[] = [];
+  for (const [name, value] of Object.entries(options.settings ?? {})) {
+    const rgba = name.startsWith('--palette-') ? null : parseColour(value);
+    if (rgba !== null) settings.push({ name, rgba });
+  }
+  settings.sort((a, b) => Number(b.name.startsWith('--color-')) - Number(a.name.startsWith('--color-')));
+  const colourAdvice = (colour: Rgba): string => {
+    let nearest: { name: string; distance: number } | undefined;
+    for (const setting of settings) {
+      const distance = colourDistance(colour, setting.rgba);
+      if (nearest === undefined || distance < nearest.distance) nearest = { name: setting.name, distance };
+    }
+    return nearest !== undefined && nearest.distance <= 25
+      ? `Use the setting ${nearest.name}. It is the closest one in the brand files.`
+      : 'Use a colour setting from the brand files. Do not type colours in.';
+  };
+
+  for (const path of listFiles(folder)) {
+    const original = readFileSync(path, 'utf8');
+    if (original.slice(0, 200).includes(WRITTEN_OUT_MARK)) continue;
+    filesRead += 1;
+    const file = relative(folder, path).split(sep).join('/');
+    const extension = extname(path).toLowerCase();
+    const isCss = extension === '.css';
+    const isTemplate = extension === '.html' || extension === '.vue';
+    const source = blankComments(original, isCss ? 'css' : isTemplate ? 'html' : 'script');
+    const lineAt = lineFinder(source);
+    const add = (kind: FindingKind, offset: number, what: string, instead: string): void => {
+      findings.push({ kind, file, line: lineAt(offset), what, instead });
+    };
+
+    const colours = findColours(source, isCss);
+    allColours.push(...colours);
+    for (const hit of colours) add('typed-in-colour', hit.offset, `A colour typed in: ${hit.raw}.`, colourAdvice(hit.rgba));
+
+    if (isCss) {
+      rules.push(...classRules(source));
+      continue;
+    }
+
+    const fileUnits = unitsOf(file, source);
+    units.push(...fileUnits);
+    const componentAt = (line: number): string => {
+      let name = '';
+      for (const unit of fileUnits) if (unit.name !== null && unit.line <= line) name = unit.name;
+      return name;
+    };
+
+    for (const { pattern, tool } of CALL_PATTERNS) {
+      pattern.lastIndex = 0;
+      for (let match = pattern.exec(source); match !== null; match = pattern.exec(source)) {
+        const { method, address } = describeCall(match[0], callText(source, match.index, match[0].length));
+        const known = matchCall(options.calls ?? [], method, address);
+        add(
+          'hand-written-call',
+          match.index,
+          `A backend call written by hand with ${tool}${address === null ? '' : `: ${method} ${shorten(address, 70)}`}.`,
+          known !== undefined
+            ? `Use the call ${known.name} from the contract layer.`
+            : 'Go through the contract layer. If the call is not there yet, add it to the contract first.',
+        );
+      }
+    }
+
+    RENDERER_CALL.lastIndex = 0;
+    while (RENDERER_CALL.exec(source) !== null) sharedUses += 1;
+
+    if (extension === '.ts') continue;
+
+    const jsx = !isTemplate;
+    const labelledIds = new Set<string>();
+    const labelFor = /\b(?:htmlFor|for)\s*=\s*\{?\s*["'`]([^"'`]+)["'`]/g;
+    for (let match = labelFor.exec(source); match !== null; match = labelFor.exec(source)) labelledIds.add(match[1] ?? '');
+
+    const stack: OpenElement[] = [];
+    const handRolled = (tag: Tag, what: string, instead: string): void => add('hand-rolled-control', tag.start, what, instead);
+    const gap = (tag: Tag, what: string, instead: string): void => add('accessibility-gap', tag.start, what, instead);
+
+    const element = (tag: Tag): PendingButton | null => {
+      const name = tag.name;
+      const lower = name.toLowerCase();
+
+      if (lower.startsWith('ir-') || RENDERER_TAGS.has(name)) {
+        if (RENDERER_TAGS.has(name) || RENDERER_TAGS.has(lower) || names.has(lower.slice(3))) sharedUses += 1;
+        return null;
+      }
+      if (/^Ir[A-Z]/.test(name)) {
+        if (names.has(wordsOf(name.slice(2)).join('-'))) sharedUses += 1;
+        return null;
+      }
+      // Any other component is the app's own. What it draws is counted where it is written.
+      if (name === '' || (jsx && name !== lower) || name.includes('.')) return null;
+
+      for (const candidate of tag.attrs) {
+        if (WORD_ATTRIBUTES.has(candidate.name.toLowerCase()) && candidate.kind === 'text' && candidate.value !== null && looksLikeWords(candidate.value)) {
+          add('typed-in-words', tag.start, `Words typed into the screen: "${shorten(candidate.value)}".`, 'Put the words in the words files and use them by key.');
+        }
+      }
+
+      const classes = classesOf(tag);
+      const hasClick = tag.attrs.some(candidate => /^(?:onclick|@click|v-on:click)/i.test(candidate.name));
+      const role = attrText(tag, 'role');
+      const type = attrText(tag, 'type').toLowerCase();
+      const hasKeys = tag.attrs.some(candidate => /^(?:onkey|@key|v-on:key)/i.test(candidate.name));
+      const focusable = attr(tag, 'tabindex') !== undefined;
+      const fallbackLabel = attrText(tag, 'aria-label') || attrText(tag, 'value') || attrText(tag, 'title');
+      const context = (): string[] => [...classes.flatMap(wordsOf), ...wordsOf(componentAt(lineAt(tag.start))), ...wordsOf(file.split('/').pop() ?? '')];
+
+      const button = (how: string): PendingButton => {
+        handRolled(tag, `A button built by hand: ${how}.`, useIfThere('button'));
+        const pending: PendingButton = { file, line: lineAt(tag.start), how, label: '', fallbackLabel, classes, inline: inlineStyle(tag) };
+        pendingButtons.push(pending);
+        return pending;
+      };
+
+      let made: PendingButton | null = null;
+      const isField = lower === 'select' || lower === 'textarea' || (lower === 'input' && type !== 'hidden' && !BUTTON_INPUT_TYPES.has(type));
+
+      if (lower === 'button') {
+        made = button('<button>');
+      } else if (lower === 'input' && BUTTON_INPUT_TYPES.has(type)) {
+        made = button(`<input type="${type}">`);
+      } else if (lower === 'input' && type !== 'hidden') {
+        if (NO_BLOCK_INPUT_TYPES.has(type)) handRolled(tag, `An input of type ${type} built by hand.`, NO_BLOCK);
+        else handRolled(tag, 'A text input built by hand.', useIfThere('text-field'));
+      } else if (lower === 'select' || lower === 'textarea') {
+        handRolled(tag, `A <${lower}> built by hand.`, NO_BLOCK);
+      } else if (lower === 'a') {
+        const styledAsButton = classes.some(className => /btn|button|cta/i.test(className));
+        if (role === 'button') made = button('<a role="button">');
+        else if (hasClick) made = button('<a> with a click handler');
+        else if (styledAsButton) made = button('<a> styled as a button');
+      } else if (role === 'button' && !INTERACTIVE.has(lower)) {
+        made = button(`<${lower} role="button">`);
+      } else if (hasClick && !INTERACTIVE.has(lower)) {
+        made = button(`<${lower}> with a click handler`);
+      } else if (/^h[1-6]$/.test(lower)) {
+        if (names.has('heading')) handRolled(tag, `A heading built by hand: <${lower}>.`, use('heading'));
+      } else if (['div', 'section', 'article', 'li'].includes(lower) && classes.some(className => /(?:^|[-_])card(?:--[\w-]+)?$/i.test(className))) {
+        const composite = bestComposite(classes.flatMap(wordsOf).filter(word => word !== 'card'), composites.filter(entry => wordsOf(entry.name).includes('card')));
+        if (composite !== undefined) handRolled(tag, `A card built by hand: class "${classes.join(' ')}".`, use(composite.name));
+        else if (names.has('card')) handRolled(tag, `A card built by hand: class "${classes.join(' ')}".`, use('card'));
+      } else if (lower === 'form' || lower === 'table') {
+        const wanted = lower === 'form' ? ['form'] : ['table', 'list'];
+        const candidates = composites.filter(entry => wordsOf(entry.name).some(word => wanted.includes(word)));
+        const composite = bestComposite(context(), candidates) ?? candidates[0];
+        if (composite !== undefined) handRolled(tag, `A ${lower} built by hand.`, `Use a composite from the shared list, such as ${composite.name}.`);
+      }
+
+      if (isField) {
+        const id = attrText(tag, 'id');
+        const labelled =
+          attr(tag, 'aria-label', 'aria-labelledby') !== undefined ||
+          (id !== '' && labelledIds.has(id)) ||
+          stack.some(open => open.name === 'label');
+        if (!labelled) {
+          gap(
+            tag,
+            `A <${lower}> with no label. A screen reader cannot say what it is for.`,
+            lower === 'input' && names.has('text-field') ? 'Use the text-field block. Its label is read aloud.' : 'Give it a label that is tied to it.',
+          );
+        }
+      }
+      if (lower === 'img' && attr(tag, 'alt') === undefined) {
+        gap(tag, 'An image with no description.', 'Add a short description in alt, or an empty alt if it is only decoration.');
+      }
+      if (lower === 'a' && hasClick && attr(tag, 'href') === undefined) {
+        gap(tag, 'A link with a click handler and no address. A keyboard cannot reach it.', useIfThere('button'));
+      } else if ((hasClick || role === 'button') && !INTERACTIVE.has(lower) && !(focusable && hasKeys)) {
+        gap(tag, `A click handler on a <${lower}>. It cannot be reached or pressed with a keyboard.`, names.has('button') ? 'Use the button block. It works with a keyboard.' : 'Use a real button.');
+      }
+      return made;
+    };
+
+    walkMarkup(source, jsx, {
+      tag: tag => {
+        if (tag.closing) {
+          for (let i = stack.length - 1; i >= 0; i--) {
+            if (stack[i]?.name === tag.name) {
+              stack.length = i;
+              break;
+            }
+          }
+          return;
+        }
+        const button = element(tag);
+        if (!tag.selfClosing && !VOID_ELEMENTS.has(tag.name.toLowerCase())) stack.push({ name: tag.name, button });
+      },
+      text: (raw, offset) => {
+        if (stack.length === 0) return;
+        if (jsx && /\n(?:export|function|const|let|import|interface|type|class)\s/.test(raw)) {
+          // A new top-level statement means the markup ended and an opening tag was misread.
+          stack.length = 0;
+          return;
+        }
+        const read = readText(raw, offset, jsx);
+        const seen: string[] = [];
+        if (read.plain !== '' && looksLikeWords(read.plain)) {
+          seen.push(read.plain);
+          add('typed-in-words', read.plainOffset, `Words typed into the screen: "${shorten(read.plain)}".`, 'Put the words in the words files and use them by key.');
+        }
+        for (const literal of read.literals) {
+          seen.push(literal.text);
+          add('typed-in-words', literal.offset, `Words typed into the screen: "${shorten(literal.text)}".`, 'Put the words in the words files and use them by key.');
+        }
+        // A button's label is text written straight inside it, or inside small inline wrappers.
+        let owner: PendingButton | null = null;
+        for (let i = stack.length - 1; i >= 0; i--) {
+          const open = stack[i];
+          if (open === undefined) break;
+          if (open.button !== null) {
+            owner = open.button;
+            break;
+          }
+          if (!INLINE_WRAPPERS.has(open.name)) break;
+        }
+        if (owner !== null && owner.label === '') {
+          // In `{picked ? 'Selected' : 'Choose plan'}` the last text is the one shown at rest.
+          const resting = read.plain !== '' ? read.plain : (read.literals[read.literals.length - 1]?.text ?? '');
+          if (resting !== '') owner.label = shorten(resting, 40);
+        }
+      },
+    });
+  }
+
+  const copies = findCopies(units);
+  for (const pair of copies) {
+    const describe = (side: { file: string; name: string | null }): string => (side.name === null ? side.file : `${side.name} in ${side.file}`);
+    const composite = bestComposite([...wordsOf(pair.a.name ?? pair.a.file.split('/').pop() ?? ''), ...wordsOf(pair.b.name ?? pair.b.file.split('/').pop() ?? '')]);
+    findings.push({
+      kind: 'likely-copy',
+      file: pair.b.file,
+      line: pair.b.line,
+      what: `${describe(pair.b)} is ${Math.round(pair.alike * 100)}% the same as ${describe(pair.a)}.`,
+      instead:
+        composite !== undefined
+          ? `Use the ${composite.name} composite from the shared list in both places.`
+          : 'Keep one, add it to the shared list, and use it in both places.',
+    });
+  }
+
+  const buttons: ButtonSeen[] = pendingButtons.map(pending => {
+    const style: Record<string, string> = {};
+    for (const rule of rules) if (pending.classes.includes(rule.className)) Object.assign(style, rule.declarations);
+    Object.assign(style, utilityStyle(pending.classes), pending.inline);
+    return {
+      file: pending.file,
+      line: pending.line,
+      how: pending.how,
+      label: pending.label !== '' ? pending.label : pending.fallbackLabel,
+      classes: pending.classes,
+      style,
+    };
+  });
+
+  const kindOrder = new Map(FINDING_KINDS.map((kind, index) => [kind, index]));
+  findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || (kindOrder.get(a.kind) ?? 0) - (kindOrder.get(b.kind) ?? 0));
+
+  const counts: Record<FindingKind, number> = {
+    'hand-rolled-control': 0,
+    'typed-in-colour': 0,
+    'typed-in-words': 0,
+    'hand-written-call': 0,
+    'likely-copy': 0,
+    'accessibility-gap': 0,
+  };
+  for (const finding of findings) counts[finding.kind] += 1;
+
+  const colourGroups = groupColours(allColours);
+  const builtByHand = counts['hand-rolled-control'];
+  const onScreen = sharedUses + builtByHand;
+
+  return {
+    folder,
+    filesRead,
+    findings,
+    counts,
+    // With nothing on screen, nothing has drifted.
+    fromSharedList: onScreen === 0 ? 1 : sharedUses / onScreen,
+    colours: {
+      distinct: colourGroups.reduce((sum, group) => sum + group.members.length, 0),
+      nearIdenticalGroups: colourGroups.filter(group => group.members.length > 1).length,
+    },
+    sharedUses,
+    builtByHand,
+    buttons,
+    colourGroups,
+    copies,
+  };
+}
+
+/**
+ * Scans a folder of ordinary app code for drift from the shared list.
+ * `sharedList` is the content of `generated/registry/shared-list.json`.
+ */
+export function scan(folder: string, sharedList: readonly SharedEntry[], options: ScanOptions = {}): ScanResult {
+  const detail = scanInDetail(folder, sharedList, options);
+  return {
+    folder: detail.folder,
+    filesRead: detail.filesRead,
+    findings: detail.findings,
+    counts: detail.counts,
+    fromSharedList: detail.fromSharedList,
+    colours: detail.colours,
+  };
+}

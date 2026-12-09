@@ -1,0 +1,27 @@
+{
+  "name": "drawer",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A panel that slides in from one side of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion.",
+  "aliases": ["side-sheet", "sheet", "slide-over", "offcanvas"],
+  "targets": { "web": "../../packages/web/src/blocks/drawer.ts" },
+  "madeFrom": ["heading", "close-button"],
+  "builtOn": "dialog",
+  "props": {
+    "open?": "boolean",
+    "side?": {
+      "enum": ["end", "start"],
+      "description": "Which side it slides in from. It follows the reading direction: end is the right in English and the left in Arabic. The default is end."
+    }
+  },
+  "text": {
+    "title": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The drawer's heading. It is also the name a screen reader gives the drawer."
+    },
+    "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
+  },
+  "slots": ["body"],
+  "events": { "close": { "type": "object", "properties": {}, "required": [] } }
+}

@@ -1,0 +1,31 @@
+{
+  "story": "An AI tool was asked to say \"saved\" after a change and reached for a toast, which the shared list leaves out on purpose.",
+  "entries": [
+    {
+      "name": "settings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/settings",
+      "purpose": "Lets someone change their settings.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": { "title": { "type": "string" }, "intro": { "type": "string" } },
+          "required": ["title", "intro"]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              { "use": "heading", "props": { "rank": 1 }, "text": { "text": { "$bind": "content.title" } } },
+              { "use": "toast", "props": { "duration": 3000 }, "text": { "message": { "$bind": "content.intro" } } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

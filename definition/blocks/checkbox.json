@@ -1,0 +1,26 @@
+{
+  "name": "checkbox",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "One yes or no.",
+  "aliases": ["tickbox"],
+  "targets": { "web": "../../packages/web/src/blocks/checkbox.ts" },
+  "props": {
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "value?": { "type": "string", "description": "What is sent when it is ticked." },
+    "checked?": { "type": "boolean", "description": "Whether it starts ticked." },
+    "mixed?": {
+      "type": "boolean",
+      "description": "Shows the in-between state, such as a select-all box when only some of its boxes are ticked. It is the input's own indeterminate state, so a screen reader says \"mixed\". The first press settles it."
+    },
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "field?": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the checkbox. Pressing the words ticks it too." }
+  },
+  "events": { "change": { "value": "boolean" } }
+}

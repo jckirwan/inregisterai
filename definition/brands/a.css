@@ -1,0 +1,95 @@
+/* Brand A: calm and corporate. */
+
+/* Raw values. Only this brand uses these names. */
+--palette-blue: #2447F9;
+--palette-ink: #111A33;
+--palette-slate: #55607F;
+--palette-mist: #C5CEE6;
+--palette-steel: #7683A6;
+--palette-white: #FFFFFF;
+
+/* What the brand calls things. Every brand sets every one of these. */
+--color-surface: var(--palette-white);
+--color-text: var(--palette-ink);
+--color-muted: var(--palette-slate);
+--color-line: var(--palette-mist);
+--color-action: var(--palette-blue);
+
+--font-heading: "Archivo", "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", "Arial Narrow", system-ui, sans-serif;
+--font-body: "Figtree", "Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+--heading-weight: 900;
+--heading-style: normal;
+--heading-case: none;
+--heading-tracking: -0.01em;
+--heading-size: 27px;
+
+--radius-control: 4px;
+--radius-card: 4px;
+
+--card-border-width: 1px;
+--card-top-width: 4px;
+--card-top-color: var(--palette-blue);
+--card-shadow: 0 1px 2px rgb(17 26 51 / 0.05);
+
+--button-surface: var(--palette-blue);
+--button-text: var(--palette-white);
+--button-border-width: 0px;
+--button-border-color: var(--palette-blue);
+--button-shadow: none;
+--button-case: none;
+--button-tracking: 0;
+--button-weight: 600;
+--button-size: 15px;
+
+--field-surface: var(--palette-white);
+--field-line: var(--palette-steel);
+--field-border-width: 2px;
+
+--tier-border-width: 2px;
+--pick-surface: var(--palette-white);
+--pick-line: var(--palette-blue);
+--rule-width: 1px;
+
+--badge-surface: #EEF1FD;
+--badge-text: var(--palette-ink);
+--badge-border-width: 1px;
+--badge-border-color: var(--palette-mist);
+--badge-style: normal;
+
+/* Added for the full set of atoms. */
+--palette-red: #B3261E;
+--palette-butter: #FFE9A8;
+--color-danger: var(--palette-red);
+--mark-surface: var(--palette-butter);
+--mark-text: var(--palette-ink);
+--avatar-surface: var(--palette-blue);
+--avatar-text: var(--palette-white);
+
+/* Added for the registered groups: what dims the page behind a dialog, and the small note of a tooltip. */
+--dialog-backdrop: var(--palette-ink);
+--dialog-backdrop-cover: 60%;
+--tip-surface: var(--palette-ink);
+--tip-text: var(--palette-white);
+
+/* Added for the landing page: a narrower cut of the heading typeface, a display size and a lede size. */
+--heading-stretch: 75%;
+--display-size: clamp(2.6rem, 7.4vw, 6.5rem);
+--text-lede: clamp(1.1rem, 1.6vw, 1.4rem);
+
+/* Motion: calm and corporate. Short and even, with no overshoot and a gentle settle. */
+--motion-quick: 140ms;
+--motion-steady: 220ms;
+--motion-ease: cubic-bezier(0.2, 0, 0, 1);
+--motion-rise: 4px;
+--motion-wait: 150ms;
+
+/* Added for floating panels and lists: the shadow under a panel, and the fill behind a hovered or active row. */
+--overlay-shadow: 0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18);
+--highlight-surface: #EEF1FD;
+
+/* Added for form controls: the colour scheme the browser draws its own parts in (picker icons, player controls, scrollbars). */
+--color-scheme: light;
+
+/* Added for display blocks: the shape of an avatar, and whether quoted words are set in italic. */
+--radius-avatar: 9999px;
+--quote-style: normal;

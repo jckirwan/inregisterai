@@ -1,0 +1,35 @@
+{
+  "plans.choose": {
+    "purpose": "Remembers which plan was chosen.",
+    "takes": { "plan": "string" },
+    "sets": { "session.chosenPlan": { "$bind": "args.plan" } }
+  },
+  "team.invite": { "purpose": "Invites the person whose email is in the field.", "call": "team.invite" },
+  "signup.start": { "purpose": "Starts a free trial with what was typed.", "call": "signup.start" },
+  "atoms.send": { "purpose": "Marks the sample form on the atoms page as sent.", "sets": { "atoms.sent": true } },
+  "brand.try": {
+    "purpose": "Tries the colour that was picked.",
+    "call": "brand.try",
+    "sets": { "trial.accepted": { "$bind": "result.accepted" }, "trial.message": { "$bind": "result.message" } }
+  },
+  "brand.reset": {
+    "purpose": "Puts Brand A's colour back.",
+    "call": "brand.reset",
+    "sets": { "trial.accepted": { "$bind": "result.accepted" }, "trial.message": { "$bind": "result.message" } }
+  },
+  "atoms.openDialog": { "purpose": "Opens the sample dialog on the atoms page.", "sets": { "atoms.dialogOpen": true } },
+  "atoms.closeDialog": {
+    "purpose": "Closes the sample dialog on the atoms page.",
+    "sets": { "atoms.dialogOpen": false }
+  },
+  "atoms.openDrawer": { "purpose": "Opens the sample drawer on the atoms page.", "sets": { "atoms.drawerOpen": true } },
+  "atoms.closeDrawer": {
+    "purpose": "Closes the sample drawer on the atoms page.",
+    "sets": { "atoms.drawerOpen": false }
+  },
+  "atoms.pickItem": {
+    "purpose": "Remembers which item of the sample menu on the atoms page was pressed.",
+    "takes": { "item": "string" },
+    "sets": { "atoms.menuPicked": { "$bind": "args.item" } }
+  }
+}

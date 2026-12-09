@@ -1,0 +1,18 @@
+{
+  "equals": {
+    "purpose": "True when two values are the same.",
+    "takes": {
+      "type": "object",
+      "properties": { "to": { "description": "The value to compare with." } },
+      "required": ["to"]
+    },
+    "returns": "boolean",
+    "cases": [
+      { "value": "a", "args": { "to": "a" }, "gives": true },
+      { "value": "a", "args": { "to": "b" }, "gives": false },
+      { "value": 2, "args": { "to": 2 }, "gives": true },
+      { "value": "2", "args": { "to": 2 }, "gives": false },
+      { "value": "", "args": { "to": "" }, "gives": true }
+    ]
+  }
+}

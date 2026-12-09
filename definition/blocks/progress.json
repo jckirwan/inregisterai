@@ -1,0 +1,19 @@
+{
+  "name": "progress",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "How far along a task is.",
+  "aliases": ["progress-bar"],
+  "targets": { "web": "../../packages/web/src/blocks/progress.ts" },
+  "props": {
+    "value?": { "type": "number", "description": "How far it has got. Leave it out when that is not known." },
+    "max?": { "type": "number", "description": "The value that means finished." }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says. Required, because nothing else names it."
+    }
+  }
+}

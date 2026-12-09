@@ -1,0 +1,17 @@
+{
+  "name": "tag",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A label that can be removed.",
+  "aliases": ["chip"],
+  "targets": { "web": "../../packages/web/src/blocks/tag.ts" },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the tag says." },
+    "removelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the remove button. Required, because the button shows only a symbol."
+    }
+  },
+  "events": { "remove": { "type": "object", "properties": {}, "required": [] } }
+}

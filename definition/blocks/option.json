@@ -1,0 +1,9 @@
+{
+  "name": "option",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "One choice inside a select or a list of suggestions.",
+  "targets": { "web": "../../packages/web/src/blocks/option.ts" },
+  "props": { "value": { "type": "string", "description": "What is sent when this choice is picked." } },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the choice says." } }
+}

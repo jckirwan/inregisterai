@@ -1,0 +1,334 @@
+/**
+ * Keeping a registry's accepted changes somewhere that outlasts the machine it runs on.
+ *
+ * The definition's files stay the source of truth for what the service reads. A store holds a copy of every file an
+ * accepted change wrote or removed. When the service starts, those copies are laid back over the files it was started
+ * with, and then the registry reads them as usual. So a host that wipes its disk loses nothing.
+ *
+ * Each copy remembers what the file looked like in the repository when it was first changed. If the repository's own
+ * file has changed since, the owner has shipped a newer one on purpose: the repository's wins and the copy is dropped.
+ */
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { MongoClient } from 'mongodb';
+import type { Registry } from './registry.ts';
+
+/** One file an accepted change wrote or removed. */
+export interface StoredFile {
+  /** Where it sits, relative to the definition folder, always with forward slashes. */
+  readonly path: string;
+  /** What it holds. `null` for a file that was removed. */
+  readonly content: string | null;
+  /** A fingerprint of the file as the repository had it when it was first changed. Empty for a file the repository did not have. */
+  readonly base: string;
+  /** The registry's version when it was last written. */
+  readonly version: number;
+  /** Who made the change that last wrote it, when that was known. */
+  readonly by?: string;
+  /** When it was last written. */
+  readonly at: string;
+}
+
+export interface Store {
+  load(): Promise<StoredFile[]>;
+  /** Saves these files, each taking the place of an earlier copy with the same path. */
+  save(files: readonly StoredFile[]): Promise<void>;
+  /** Forgets these paths. */
+  drop(paths: readonly string[]): Promise<void>;
+  close(): Promise<void>;
+}
+
+/** A store that lasts as long as the process. For tests, and for running with nowhere to save. */
+export class MemoryStore implements Store {
+  readonly files = new Map<string, StoredFile>();
+
+  async load(): Promise<StoredFile[]> {
+    return [...this.files.values()];
+  }
+
+  async save(files: readonly StoredFile[]): Promise<void> {
+    for (const file of files) this.files.set(file.path, file);
+  }
+
+  async drop(paths: readonly string[]): Promise<void> {
+    for (const path of paths) this.files.delete(path);
+  }
+
+  async close(): Promise<void> {
+    return undefined;
+  }
+}
+
+interface FileDocument extends Omit<StoredFile, 'path'> {
+  readonly _id: string;
+}
+
+/**
+ * A store in MongoDB. `uri` is the usual connection string. The database is the one the string names,
+ * and the files are kept in one collection, one document per file, with the file's path as its id.
+ */
+export async function mongoStore(uri: string, collectionName = 'definition_files'): Promise<Store> {
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10_000 });
+  await client.connect();
+  const collection = client.db().collection<FileDocument>(collectionName);
+  return {
+    async load() {
+      return (await collection.find().toArray()).map(({ _id, ...rest }) => ({ path: _id, ...rest }));
+    },
+    async save(files) {
+      if (files.length === 0) return;
+      await collection.bulkWrite(files.map(({ path, ...rest }) => ({ replaceOne: { filter: { _id: path }, replacement: rest, upsert: true } })));
+    },
+    async drop(paths) {
+      if (paths.length > 0) await collection.deleteMany({ _id: { $in: [...paths] } });
+    },
+    async close() {
+      await client.close();
+    },
+  };
+}
+
+const fingerprint = (text: string): string => createHash('sha256').update(text).digest('hex');
+const slashes = (path: string): string => path.split('\\').join('/');
+
+/** A fingerprint of every file in the definition folder, by path. Taken before any stored copy is laid over it. */
+function fingerprints(root: string): Map<string, string> {
+  const found = new Map<string, string>();
+  if (!existsSync(root)) return found;
+  for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    found.set(slashes(relative(root, path)), fingerprint(readFileSync(path, 'utf8')));
+  }
+  return found;
+}
+
+export interface Kept {
+  /** The files that were laid back over the folder. */
+  readonly restored: readonly string[];
+  /** Stored copies that were dropped because the repository's own file has changed since. */
+  readonly dropped: readonly string[];
+  /** Call once the registry is running, so every change it accepts from then on is saved. Returns the way to stop. */
+  follow(registry: Registry): () => void;
+  /** Waits until everything accepted so far has been saved. */
+  settled(): Promise<void>;
+}
+
+/**
+ * Lays a store's files over a definition folder, before the registry reads it.
+ * `follow` then saves what each accepted change writes. A save that fails is said in `log` and does not stop the service:
+ * the change is still in the running registry, and is lost only if the machine restarts before a later save succeeds.
+ */
+export async function restore(root: string, store: Store, log: (line: string) => void = () => undefined): Promise<Kept> {
+  const original = fingerprints(root);
+  const bases = new Map<string, string>();
+  const restored: string[] = [];
+  const dropped: string[] = [];
+  for (const file of await store.load()) {
+    // A path that climbs out of the folder is never written, whatever the store holds.
+    if (file.path.startsWith('/') || file.path.split('/').includes('..')) {
+      dropped.push(file.path);
+      continue;
+    }
+    if ((original.get(file.path) ?? '') !== file.base) {
+      dropped.push(file.path);
+      continue;
+    }
+    const target = join(root, file.path);
+    if (file.content === null) rmSync(target, { force: true });
+    else {
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, file.content);
+    }
+    bases.set(file.path, file.base);
+    restored.push(file.path);
+  }
+  if (dropped.length > 0) {
+    await store.drop(dropped);
+    log(`store: dropped ${dropped.length} saved file(s) because the repository's own copy has changed: ${dropped.join(', ')}`);
+  }
+  if (restored.length > 0) log(`store: laid ${restored.length} saved file(s) back over the definition: ${restored.join(', ')}`);
+
+  let saving: Promise<void> = Promise.resolve();
+  return {
+    restored,
+    dropped,
+    settled: () => saving,
+    follow(registry) {
+      return registry.subscribe(event => {
+        const at = new Date().toISOString();
+        // A file outside the definition folder, such as a company's own block folder, is not kept here.
+        const files = event.written.filter(written => !slashes(written).split('/').includes('..')).map(written => {
+          const path = slashes(written);
+          const target = join(registry.root, written);
+          const base = bases.get(path) ?? original.get(path) ?? '';
+          bases.set(path, base);
+          return { path, content: existsSync(target) ? readFileSync(target, 'utf8') : null, base, version: event.version, ...(event.who === undefined ? {} : { by: event.who }), at };
+        });
+        // One save at a time, in the order the changes were accepted.
+        saving = saving
+          .then(() => store.save(files))
+          .catch((problem: unknown) => log(`store: version ${event.version} was NOT saved: ${problem instanceof Error ? problem.message : String(problem)}`));
+      });
+    },
+  };
+}
+
+/** A token the registry handed out. Only the SHA-256 of the token is kept, never the token. */
+export interface TokenRecord {
+  /** The SHA-256 of the token, in hex. */
+  readonly hash: string;
+  /** A `spent` token is a refresh token that was swapped for a new pair. It is kept so that showing it again is noticed. */
+  readonly kind: 'access' | 'refresh' | 'spent';
+  /** The GitHub login the token was issued to. */
+  readonly login: string;
+  /** GitHub's numeric id of that account. A login can be renamed and reclaimed. The id cannot. */
+  readonly githubId: number;
+  readonly clientId: string;
+  /** Every token that came from one sign-in, through its refreshes, shares a family. Revoked together. */
+  readonly family: string;
+  /** When it stops working, in milliseconds since 1970. */
+  readonly expiresAt: number;
+}
+
+/** A tool that registered itself, so it can sign people in. */
+export interface ClientRecord {
+  readonly clientId: string;
+  readonly redirectUris: readonly string[];
+  readonly name: string;
+  readonly at: number;
+  /** When a tool that never signed anyone in is forgotten. Left out once a token has been issued to it. */
+  readonly expiresAt?: number;
+}
+
+/** The GitHub id a login was first seen with. Later sign-ins with that login must carry the same id. */
+export interface LoginBinding {
+  /** Lower case. */
+  readonly login: string;
+  readonly githubId: number;
+}
+
+/** Where sign-in keeps what must outlast a restart: the tokens handed out, and the tools that registered. */
+export interface AuthStore {
+  load(): Promise<{ tokens: TokenRecord[]; clients: ClientRecord[]; bindings: LoginBinding[] }>;
+  saveTokens(records: readonly TokenRecord[]): Promise<void>;
+  dropTokens(hashes: readonly string[]): Promise<void>;
+  saveClient(client: ClientRecord): Promise<void>;
+  dropClients(ids: readonly string[]): Promise<void>;
+  saveBinding(binding: LoginBinding): Promise<void>;
+  close(): Promise<void>;
+}
+
+/**
+ * What a store module exports. Point `INREGISTER_STORE_MODULE` at a module with these two functions to keep the
+ * registry's data in any database. Each gets the value of `DATABASE_URL`, which may use any scheme.
+ */
+export interface StoreModule {
+  openStore(url: string): Promise<Store>;
+  openAuthStore(url: string): Promise<AuthStore>;
+}
+
+/** A sign-in store that lasts as long as the process. For tests, and for running with nowhere to save. */
+export class MemoryAuthStore implements AuthStore {
+  readonly tokens = new Map<string, TokenRecord>();
+  readonly clients = new Map<string, ClientRecord>();
+  readonly bindings = new Map<string, LoginBinding>();
+
+  async load(): Promise<{ tokens: TokenRecord[]; clients: ClientRecord[]; bindings: LoginBinding[] }> {
+    return { tokens: [...this.tokens.values()], clients: [...this.clients.values()], bindings: [...this.bindings.values()] };
+  }
+
+  async saveTokens(records: readonly TokenRecord[]): Promise<void> {
+    for (const record of records) this.tokens.set(record.hash, record);
+  }
+
+  async dropTokens(hashes: readonly string[]): Promise<void> {
+    for (const hash of hashes) this.tokens.delete(hash);
+  }
+
+  async saveClient(client: ClientRecord): Promise<void> {
+    this.clients.set(client.clientId, client);
+  }
+
+  async dropClients(ids: readonly string[]): Promise<void> {
+    for (const id of ids) this.clients.delete(id);
+  }
+
+  async saveBinding(binding: LoginBinding): Promise<void> {
+    this.bindings.set(binding.login, binding);
+  }
+
+  async close(): Promise<void> {
+    return undefined;
+  }
+}
+
+interface TokenDocument {
+  readonly _id: string;
+  readonly kind: 'access' | 'refresh' | 'spent';
+  readonly login: string;
+  readonly githubId: number;
+  readonly clientId: string;
+  readonly family: string;
+  readonly expiresAt: Date;
+}
+
+interface ClientDocument {
+  readonly _id: string;
+  readonly redirectUris: string[];
+  readonly name: string;
+  readonly at: number;
+  /** Present only until a token is issued to the tool. MongoDB removes the document itself at that time. */
+  readonly expiresAt?: Date;
+}
+
+interface BindingDocument {
+  readonly _id: string;
+  readonly githubId: number;
+}
+
+/**
+ * Sign-in's store in MongoDB, in three collections of their own: `auth_tokens` (one document per token hash, which
+ * MongoDB removes itself once it has expired), `auth_clients` (a tool that has not signed anyone in is removed by
+ * MongoDB after a day) and `auth_logins` (the GitHub id each login was first seen with). It makes its own connection.
+ */
+export async function mongoAuthStore(uri: string): Promise<AuthStore> {
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10_000 });
+  await client.connect();
+  const db = client.db();
+  const tokens = db.collection<TokenDocument>('auth_tokens');
+  const clients = db.collection<ClientDocument>('auth_clients');
+  const logins = db.collection<BindingDocument>('auth_logins');
+  await tokens.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  await clients.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  return {
+    async load() {
+      const now = new Date();
+      return {
+        tokens: (await tokens.find({ expiresAt: { $gt: now } }).toArray()).map(({ _id, expiresAt, ...rest }) => ({ hash: _id, ...rest, expiresAt: expiresAt.getTime() })),
+        clients: (await clients.find({ $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] }).toArray()).map(({ _id, expiresAt, ...rest }) => ({ clientId: _id, ...rest, ...(expiresAt === undefined ? {} : { expiresAt: expiresAt.getTime() }) })),
+        bindings: (await logins.find().toArray()).map(({ _id, githubId }) => ({ login: _id, githubId })),
+      };
+    },
+    async saveTokens(records) {
+      if (records.length === 0) return;
+      await tokens.bulkWrite(records.map(({ hash, expiresAt, ...rest }) => ({ replaceOne: { filter: { _id: hash }, replacement: { ...rest, expiresAt: new Date(expiresAt) }, upsert: true } })));
+    },
+    async dropTokens(hashes) {
+      if (hashes.length > 0) await tokens.deleteMany({ _id: { $in: [...hashes] } });
+    },
+    async saveClient({ clientId, expiresAt, ...rest }) {
+      await clients.replaceOne({ _id: clientId }, { ...rest, redirectUris: [...rest.redirectUris], ...(expiresAt === undefined ? {} : { expiresAt: new Date(expiresAt) }) }, { upsert: true });
+    },
+    async dropClients(ids) {
+      if (ids.length > 0) await clients.deleteMany({ _id: { $in: [...ids] } });
+    },
+    async saveBinding({ login, githubId }) {
+      await logins.replaceOne({ _id: login }, { githubId }, { upsert: true });
+    },
+    async close() {
+      await client.close();
+    },
+  };
+}

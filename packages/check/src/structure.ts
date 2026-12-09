@@ -1,0 +1,321 @@
+import { LEVELS, aliasOwner, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
+import type { ActionRef, Bind, Definition, Schema } from '@inregister/definition';
+import { checkCardFormats, checkLiteralFormat } from './formats.ts';
+import { error, plainIssues, quoteList } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { closestNames } from './suggest.ts';
+import { allCards, bindShape, walkCard } from './walk.ts';
+import type { Card, Scope, Visit } from './walk.ts';
+
+/**
+ * Shared list and structure.
+ *
+ * IR100 the definition could not be read cleanly (for example a name in the list twice)
+ * IR101 a node uses a block that is not in the shared list
+ * IR102 a node has neither `use` nor `outlet`, or both
+ * IR103 an entry uses another entry that is not at a lower level
+ * IR104 an atom is built out of other entries
+ * IR105 a setting given to a block does not fit what the block accepts
+ * IR106 a setting the block needs is missing
+ * IR107 a node fills a slot the block does not have
+ * IR108 `outlet` names a slot the enclosing card does not declare
+ * IR109 `on` names an event the block does not raise
+ * IR110 `on` asks for an action that does not exist
+ * IR111 `each` does not bind to a list, or has no `as`
+ * IR112 `when` is not a binding
+ * IR113 what is handed to an action does not fit what the action takes
+ * IR114, IR115 and IR116 are about formats. They are in formats.ts.
+ * IR117 and IR118 are about fields and their labels. They are in fields.ts.
+ * IR119 and IR121 are about other names and the left-out list. They are in registry.ts.
+ * IR120 a node asks for something that is left out of the shared list on purpose
+ * IR123 `container` on a node is not true and not a container name
+ *
+ * For IR101, when the unknown name is another name for a block that exists, the message names that block.
+ *
+ * IR606 (contract area) is raised here too: a page hands a block data from a call, and the call does not give what the block expects.
+ */
+export function checkStructure(definition: Definition): Problem[] {
+  const out: Problem[] = definition.loadProblems.map(problem =>
+    error('IR100', `The definition could not be read cleanly: ${problem}.`, 'definition', 'Fix this first. Other results may change once it is fixed.'),
+  );
+  for (const card of allCards(definition)) {
+    checkAtom(card, out);
+    checkCardFormats(card, out);
+    walkCard(definition, card, visit => checkNode(visit, out));
+  }
+  return out;
+}
+
+function checkAtom(card: Card, out: Problem[]): void {
+  if (card.level !== 'atom') return;
+  if (card.kind !== 'composition' && (card.composition ?? []).length === 0) return;
+  out.push(
+    error(
+      'IR104',
+      `"${card.name}" is an atom, but it is built out of other blocks.`,
+      card.file,
+      'An atom is the smallest kind of block. Make this a molecule, or make it a coded block with no composition.',
+    ),
+  );
+}
+
+function describe(definition: Definition, name: string): string {
+  const purpose = definition.entries[name]?.purpose;
+  return purpose === undefined ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
+}
+
+function unknownUse(visit: Visit, use: string): Problem {
+  const { definition, card, where } = visit;
+  // Another name for something that exists: say which block is meant.
+  const real = aliasOwner(definition, use);
+  if (real !== undefined) {
+    return error('IR101', `"${card.name}" uses a block called "${use}", which is not in the shared list. "${use}" is another name for "${real}".`, where, `Use ${describe(definition, real)}.`);
+  }
+  // A name kept off the list on purpose: say why, and what to do in its place.
+  const left = leftOutFor(definition, use);
+  if (left !== undefined) {
+    const named = left.name === use ? `"${use}"` : `"${use}" (another name for "${left.name}")`;
+    const blocks = (left.use ?? []).length > 0 ? ` The list has ${(left.use ?? []).map(name => describe(definition, name)).join(', ')}.` : '';
+    return error('IR120', `"${card.name}" asks for ${named}, which is left out of the shared list on purpose. ${left.reason}`, where, `${left.instead}${blocks}`);
+  }
+  const allowed = Object.values(definition.entries)
+    .filter(entry => LEVELS.indexOf(entry.level) < LEVELS.indexOf(card.level))
+    .map(entry => entry.name);
+  const close = closestNames(use, allowed);
+  const fix =
+    close.length > 0
+      ? `Use a block that already exists. The closest ${close.length === 1 ? 'is' : 'are'} ${close.map(name => describe(definition, name)).join(', ')}.`
+      : 'Use a block from the shared list. If nothing fits, add a new block to the list first.';
+  return error('IR101', `"${card.name}" uses a block called "${use}", which is not in the shared list.`, where, fix);
+}
+
+function checkNode(visit: Visit, out: Problem[]): void {
+  const { definition, card, node, where } = visit;
+  const hasUse = typeof node.use === 'string';
+  const hasOutlet = typeof node.outlet === 'string';
+  if (hasUse === hasOutlet) {
+    const message = hasUse ? `A node in "${card.name}" has both "use" and "outlet".` : `A node in "${card.name}" does not say which block to use.`;
+    out.push(error('IR102', message, where, 'Give the node either "use" with the name of a block, or "outlet" with the name of a slot. Not both.'));
+    return;
+  }
+  if (node.outlet !== undefined) {
+    checkOutlet(visit, node.outlet, out);
+    return;
+  }
+  const used = node.use === undefined ? undefined : definition.entries[node.use];
+  if (used === undefined) {
+    out.push(unknownUse(visit, node.use ?? ''));
+    return;
+  }
+  checkLevel(visit, used, out);
+  checkProps(visit, used, out);
+  checkSlots(visit, used, out);
+  checkEvents(visit, used, out);
+  checkEach(visit, out);
+  checkWhen(visit, out);
+  checkContainer(visit, out);
+}
+
+/** `container` is `true` (the nearest container), or a name like Tailwind's `@container/page`. */
+function checkContainer(visit: Visit, out: Problem[]): void {
+  const { card, node, where } = visit;
+  // The file is plain JSON, so the value can be anything, whatever the type says.
+  const container: unknown = node.container;
+  if (container === undefined || container === true) return;
+  if (typeof container === 'string' && isContainerName(container)) return;
+  out.push(
+    error(
+      'IR123',
+      `A node in "${card.name}" has the container ${JSON.stringify(container)}, which is not a container name.`,
+      `${where}.container`,
+      'Use true for a container with no name, or a name of lower-case words joined by "-", such as "page" or "side-panel". Blocks inside follow it with sizes like "@3xl/page:2".',
+    ),
+  );
+}
+
+function checkOutlet(visit: Visit, outlet: string, out: Problem[]): void {
+  const slots = visit.card.slots ?? [];
+  if (slots.includes(outlet)) return;
+  const fix = slots.length > 0 ? `Use one of ${quoteList(slots)}, or add "${outlet}" to the card's slots.` : `Add "${outlet}" to the card's slots.`;
+  out.push(error('IR108', `"${visit.card.name}" marks a place for a slot called "${outlet}", but its card does not list that slot.`, visit.where, fix));
+}
+
+function checkLevel(visit: Visit, used: Card, out: Problem[]): void {
+  const { card, where } = visit;
+  if (LEVELS.indexOf(used.level) < LEVELS.indexOf(card.level)) return;
+  const lower = LEVELS.slice(0, LEVELS.indexOf(card.level));
+  const allowed = lower.length > 0 ? `only use ${lower.map(level => `${level}s`).join(' and ')}` : 'not use other blocks';
+  out.push(
+    error(
+      'IR103',
+      `"${card.name}" is ${article(card.level)} and uses "${used.name}", which is ${article(used.level)}. A block may only use smaller blocks.`,
+      where,
+      `${capital(article(card.level))} can ${allowed}. Use a smaller block here, or move "${card.name}" up a level.`,
+    ),
+  );
+}
+
+function article(level: string): string {
+  return `${/^[aeiou]/.test(level) ? 'an' : 'a'} ${level}`;
+}
+
+function capital(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
+function checkProps(visit: Visit, used: Card, out: Problem[]): void {
+  const { card, node, where } = visit;
+  const known = used.props?.properties ?? {};
+  const given = node.props ?? {};
+  for (const [name, value] of Object.entries(given)) {
+    const wanted = known[name];
+    const at = `${where}.props.${name}`;
+    if (wanted === undefined) {
+      const names = Object.keys(known);
+      const fix = names.length > 0 ? `"${used.name}" accepts ${quoteList(names)}.` : `"${used.name}" has no settings. Remove this one.`;
+      out.push(error('IR105', `"${card.name}" gives "${used.name}" a setting called "${name}", which it does not accept.`, at, fix));
+      continue;
+    }
+    if (isBind(value)) checkBoundProp(visit, used, name, value, wanted, out);
+    else checkLiteralProp(visit, used, name, value, wanted, out);
+  }
+  for (const name of used.props?.required ?? []) {
+    if (name in given) continue;
+    out.push(error('IR106', `"${card.name}" uses "${used.name}" without "${name}", which it needs.`, where, `Give "${used.name}" a value for "${name}".`));
+  }
+}
+
+function checkLiteralProp(visit: Visit, used: Card, name: string, value: unknown, wanted: Schema, out: Problem[]): void {
+  const issues = validate(value, wanted, name);
+  if (issues.length === 0) {
+    checkLiteralFormat(visit, used, name, value, wanted, out);
+    return;
+  }
+  out.push(
+    error(
+      'IR105',
+      `"${visit.card.name}" gives "${used.name}" a value that does not fit: ${issues.join('; ')}.`,
+      `${visit.where}.props.${name}`,
+      `Give "${name}" a value that "${used.name}" accepts.`,
+    ),
+  );
+}
+
+function checkBoundProp(visit: Visit, used: Card, name: string, bind: Bind, wanted: Schema, out: Problem[]): void {
+  const { card, scope, where } = visit;
+  const at = `${where}.props.${name}`;
+  const path = bind.$bind;
+  const given = bindShape(scope, bind, at, out);
+  if (given === undefined) return;
+  const issues = provides(given, wanted);
+  if (issues.length === 0) return;
+  if (bind.via !== undefined) {
+    out.push(
+      error(
+        'IR105',
+        `"${card.name}" hands "${used.name}" what the helper "${bind.via}" gives as "${name}", but it does not fit: ${plainIssues(issues)}.`,
+        at,
+        `Use a helper that gives what "${used.name}" expects for "${name}", or bind "${name}" to a value with that shape.`,
+      ),
+    );
+    return;
+  }
+  const callName = isPage(card) && path.startsWith('data.') ? card.data?.[path.split('.')[1] ?? '']?.call : undefined;
+  if (callName !== undefined) {
+    out.push(
+      error(
+        'IR606',
+        `"${card.name}" hands "${used.name}" the result of the call "${callName}", but that call does not give what "${used.name}" expects: ${plainIssues(issues)}.`,
+        at,
+        `Make "${callName}" in contract/calls.json return what "${used.name}" needs, or change what "${used.name}" expects.`,
+      ),
+    );
+    return;
+  }
+  out.push(
+    error(
+      'IR105',
+      `"${card.name}" hands "${used.name}" the value at "${path}" as "${name}", but it does not fit: ${plainIssues(issues)}.`,
+      at,
+      `Bind "${name}" to a value with the shape "${used.name}" expects.`,
+    ),
+  );
+}
+
+function checkSlots(visit: Visit, used: Card, out: Problem[]): void {
+  const slots = used.slots ?? [];
+  for (const name of Object.keys(visit.node.slots ?? {})) {
+    if (slots.includes(name)) continue;
+    const fix = slots.length > 0 ? `"${used.name}" has ${quoteList(slots)}.` : `"${used.name}" cannot hold other blocks. Put them next to it instead.`;
+    out.push(error('IR107', `"${visit.card.name}" puts blocks in a slot called "${name}" of "${used.name}", which has no such slot.`, `${visit.where}.slots.${name}`, fix));
+  }
+}
+
+function checkEvents(visit: Visit, used: Card, out: Problem[]): void {
+  const { definition, card, node, where } = visit;
+  const events = used.events ?? {};
+  for (const [name, ref] of Object.entries(node.on ?? {})) {
+    const at = `${where}.on.${name}`;
+    const carries = events[name];
+    if (carries === undefined) {
+      const names = Object.keys(events);
+      const fix = names.length > 0 ? `"${used.name}" raises ${quoteList(names)}.` : `"${used.name}" raises no events. Remove this.`;
+      out.push(error('IR109', `"${card.name}" listens for "${name}" on "${used.name}", which does not raise it.`, at, fix));
+    }
+    const action = definition.contract.actions[ref.action];
+    if (action === undefined) {
+      const close = closestNames(String(ref.action), Object.keys(definition.contract.actions));
+      const fix = close.length > 0 ? `Use an action that exists. The closest are ${quoteList(close)}.` : 'Add the action to contract/actions.json first.';
+      out.push(error('IR110', `"${card.name}" asks for an action called "${String(ref.action)}", which does not exist.`, at, fix));
+      continue;
+    }
+    checkArgs({ ...visit.scope, ...(carries === undefined ? {} : { event: carries }) }, ref, action.takes, at, out);
+  }
+}
+
+function checkArgs(scope: Scope, ref: ActionRef, takes: Schema | undefined, at: string, out: Problem[]): void {
+  const args = ref.args ?? {};
+  const known = takes?.properties ?? {};
+  for (const [name, value] of Object.entries(args)) {
+    const wanted = known[name];
+    const given = isBind(value) ? bindShape(scope, value, `${at}.args.${name}`, out) : undefined;
+    if (takes === undefined) continue;
+    if (wanted === undefined) {
+      out.push(error('IR113', `The action "${ref.action}" is handed "${name}", which it does not take.`, `${at}.args.${name}`, `Remove "${name}", or add it to what the action takes.`));
+      continue;
+    }
+    const issues = isBind(value) ? (given === undefined ? [] : provides(given, wanted, name)) : validate(value, wanted, name);
+    if (issues.length > 0) {
+      out.push(error('IR113', `What is handed to the action "${ref.action}" does not fit: ${plainIssues(issues)}.`, `${at}.args.${name}`, `Hand over a value with the shape the action takes.`));
+    }
+  }
+  for (const name of takes?.required ?? []) {
+    if (!(name in args)) out.push(error('IR113', `The action "${ref.action}" needs "${name}", but it is not handed over.`, at, `Add "${name}" to the args.`));
+  }
+}
+
+function checkEach(visit: Visit, out: Problem[]): void {
+  const { card, node, outer, where } = visit;
+  if (node.each === undefined && node.as === undefined) return;
+  if (!isBind(node.each)) {
+    out.push(error('IR111', `A node in "${card.name}" has "as" or "each", but "each" does not point at a list.`, where, 'Set "each" to { "$bind": "path to a list" }.'));
+    return;
+  }
+  if (typeof node.as !== 'string' || node.as === '') {
+    out.push(error('IR111', `A node in "${card.name}" repeats over "${node.each.$bind}" but does not name each item.`, where, 'Add "as" with a short name for one item, such as "item".'));
+  }
+  const list = bindShape(outer, node.each, `${where}.each`, out);
+  if (list !== undefined && list.type !== 'array') {
+    out.push(error('IR111', `A node in "${card.name}" repeats over "${node.each.$bind}", which is not a list.`, `${where}.each`, 'Point "each" at a list.'));
+  }
+}
+
+function checkWhen(visit: Visit, out: Problem[]): void {
+  const { card, node, scope, where } = visit;
+  if (node.when === undefined) return;
+  if (!isBind(node.when)) {
+    out.push(error('IR112', `A node in "${card.name}" has a "when" that does not point at a value.`, `${where}.when`, 'Set "when" to { "$bind": "path to a value" }.'));
+    return;
+  }
+  bindShape(scope, node.when, `${where}.when`, out);
+}

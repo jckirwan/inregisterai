@@ -1,0 +1,86 @@
+/* Brand B: loud and bold. */
+
+--palette-yellow: #FFE600;
+--palette-pink: #E8007A;
+--palette-black: #000000;
+--palette-soot: #1C1C1C;
+--palette-white: #FFFFFF;
+
+--color-surface: var(--palette-yellow);
+--color-text: var(--palette-black);
+--color-muted: var(--palette-soot);
+--color-line: var(--palette-black);
+--color-action: var(--palette-pink);
+
+--font-heading: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", "Arial Narrow", system-ui, sans-serif;
+--font-body: "Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+--heading-weight: 800;
+--heading-style: normal;
+--heading-case: uppercase;
+--heading-tracking: 0;
+--heading-size: 30px;
+
+--radius-control: 0px;
+--radius-card: 0px;
+
+--card-border-width: 4px;
+--card-top-width: 4px;
+--card-top-color: var(--palette-black);
+--card-shadow: 9px 9px 0 var(--palette-black);
+
+--button-surface: var(--palette-pink);
+--button-text: var(--palette-black);
+--button-border-width: 3px;
+--button-border-color: var(--palette-black);
+--button-shadow: 4px 4px 0 var(--palette-black);
+--button-case: uppercase;
+--button-tracking: 0.04em;
+--button-weight: 800;
+--button-size: 15px;
+
+--field-surface: var(--palette-white);
+--field-line: var(--palette-black);
+--field-border-width: 3px;
+
+--tier-border-width: 3px;
+--pick-surface: var(--palette-white);
+--pick-line: var(--palette-black);
+--rule-width: 3px;
+
+--badge-surface: var(--palette-black);
+--badge-text: var(--palette-yellow);
+--badge-border-width: 0px;
+--badge-border-color: var(--palette-black);
+--badge-style: normal;
+
+/* Added for the full set of atoms. */
+--palette-blood: #9E0031;
+--color-danger: var(--palette-blood);
+--mark-surface: var(--palette-black);
+--mark-text: var(--palette-yellow);
+--avatar-surface: var(--palette-black);
+--avatar-text: var(--palette-yellow);
+
+/* Added for the registered groups: what dims the page behind a dialog, and the small note of a tooltip. */
+--dialog-backdrop: var(--palette-black);
+--dialog-backdrop-cover: 70%;
+--tip-surface: var(--palette-black);
+--tip-text: var(--palette-yellow);
+
+/* Motion: loud and bold. A little quicker and a little bouncier: the ease overshoots slightly and things travel further. */
+--motion-quick: 160ms;
+--motion-steady: 260ms;
+--motion-ease: cubic-bezier(0.34, 1.4, 0.64, 1);
+--motion-rise: 8px;
+--motion-wait: 120ms;
+
+/* Added for floating panels and lists: the shadow under a panel, and the fill behind a hovered or active row. */
+--overlay-shadow: 6px 6px 0 var(--palette-black);
+--highlight-surface: var(--palette-white);
+
+/* Added for form controls: the colour scheme the browser draws its own parts in (picker icons, player controls, scrollbars). */
+--color-scheme: light;
+
+/* Added for display blocks: the shape of an avatar, and whether quoted words are set in italic. */
+--radius-avatar: 0px;
+--quote-style: normal;

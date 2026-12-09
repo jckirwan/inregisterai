@@ -1,0 +1,17 @@
+{
+  "name": "tabs",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together.",
+  "aliases": ["tab-bar", "tab-list", "tabbed-panel"],
+  "targets": { "web": "../../packages/web/src/blocks/tabs.ts" },
+  "madeFrom": ["button", "disclosure"],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the row of tabs, such as \"Plan details\". Required, because a page can hold more than one set of tabs."
+    }
+  },
+  "slots": ["items"]
+}

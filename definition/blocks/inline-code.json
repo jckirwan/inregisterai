@@ -1,0 +1,9 @@
+{
+  "name": "inline-code",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A word or two of code inside a sentence.",
+  "aliases": ["code"],
+  "targets": { "web": "../../packages/web/src/blocks/inline-code.ts" },
+  "text": { "code": { "shape": "plain", "required": true, "purpose": "The code to show." } }
+}

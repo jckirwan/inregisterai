@@ -1,0 +1,30 @@
+[
+  {
+    "name": "toast",
+    "aliases": ["snackbar", "notification-toast"],
+    "reason": "A message that goes away by itself cannot be read by everyone. Some people read slowly, some use a screen magnifier and never see it, and some are looking somewhere else when it shows.",
+    "instead": "Show the message in the page, as a notice that stays until the person has dealt with it, and use \"announce\" so a screen reader says it.",
+    "use": ["announce"]
+  },
+  {
+    "name": "hover-card",
+    "aliases": ["hovercard", "preview-card", "hover-popover"],
+    "reason": "Content that shows only when the pointer rests on something cannot be reached by keyboard or by touch, and it vanishes when a person moves toward it or magnifies the screen.",
+    "instead": "Open the content from a button that a person presses, so a keyboard, a finger and a pointer all reach it the same way.",
+    "use": ["popover"]
+  },
+  {
+    "name": "auto-playing-carousel",
+    "aliases": ["carousel", "slideshow", "auto-carousel", "rotating-banner"],
+    "reason": "Moving content that will not sit still cannot be read at the pace a person needs, pulls the eye from everything else, and can make some people unwell.",
+    "instead": "Show the items in a list. If they must be shown one at a time, use a carousel that only moves when the person presses next or back (not built yet).",
+    "use": ["list"]
+  },
+  {
+    "name": "custom-styled-select",
+    "aliases": ["custom-select", "styled-select", "fancy-dropdown"],
+    "reason": "A select drawn from other elements loses what the browser's own gives for free: the keyboard, the phone's picker, type-ahead, form sending and the screen reader's reading of it. It is very hard to get all of that right again.",
+    "instead": "Use the native select to pick one option from a list. Use combobox when the person needs to filter a long list, or the choices need a look of their own.",
+    "use": ["select", "combobox"]
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "name": "wordmark",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading.",
+  "aliases": ["logo", "brand-mark", "logotype", "masthead"],
+  "targets": { "web": "wordmark.ts" },
+  "madeFrom": [],
+  "text": {
+    "name": { "shape": "plain", "required": true, "purpose": "The first part of the name, such as InRegister." },
+    "stress": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The last part of the name, drawn straight after the first in the highlight colour, such as Ai."
+    },
+    "line": { "shape": "plain", "required": false, "purpose": "The tagline, set small under the name." }
+  }
+}

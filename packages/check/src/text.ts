@@ -1,0 +1,225 @@
+import { PLURAL_CASES, isBind, isPage, isWordRef, validate } from '@inregister/definition';
+import type { Definition, PageCard, PluralForms, WordRef, Words } from '@inregister/definition';
+import { error, quoteList } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { closestNames } from './suggest.ts';
+import { allCards, bindShape, walkCard } from './walk.ts';
+import type { Visit } from './walk.ts';
+
+/**
+ * Text and words. The rule: no block and no structure holds literal words.
+ *
+ * IR201 a text value is typed in, not taken from words or content
+ * IR202 a node gives text for a slot the block does not have
+ * IR203 a text slot the block needs is not filled
+ * IR204 a shared word does not exist in the default language
+ * IR205 a word picked from data (`select`) is missing for some of the values the data can have
+ * IR206 `values` does not fill exactly the blanks the word has
+ * IR207 text is bound to something that is not text (a list, a group, or yes/no)
+ * IR210 a language is missing a word the default language has
+ * IR211 a language has a word the default language does not have
+ * IR212 a word with number forms is missing a form its language needs
+ * IR213 a translation has a blank the default language does not have
+ * IR220 a page's content is missing for a language
+ * IR221 a page's content does not fit the shape the page expects
+ */
+export function checkText(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  for (const card of allCards(definition)) {
+    walkCard(definition, card, visit => checkNodeText(visit, out));
+    if (isPage(card)) checkContent(definition, card, out);
+  }
+  checkLanguages(definition, out);
+  return out;
+}
+
+function checkNodeText(visit: Visit, out: Problem[]): void {
+  const { definition, card, node, where } = visit;
+  const used = node.use === undefined ? undefined : definition.entries[node.use];
+  if (used === undefined || node.outlet !== undefined) return;
+  const slots = used.text ?? {};
+  const given: Readonly<Record<string, unknown>> = node.text ?? {};
+  for (const [slot, value] of Object.entries(given)) {
+    const at = `${where}.text.${slot}`;
+    if (slots[slot] === undefined) {
+      const names = Object.keys(slots);
+      const fix = names.length > 0 ? `"${used.name}" has ${quoteList(names)}.` : `"${used.name}" shows no text. Remove this.`;
+      out.push(error('IR202', `"${card.name}" gives "${used.name}" text for "${slot}", which it does not have.`, at, fix));
+    }
+    checkTextValue(visit, value, at, out);
+  }
+  for (const [slot, rule] of Object.entries(slots)) {
+    if (!rule.required || slot in given) continue;
+    out.push(
+      error('IR203', `"${card.name}" uses "${used.name}" without its "${slot}" text, which it needs.`, where, `Fill "${slot}" from a shared word or from content.`),
+    );
+  }
+}
+
+function checkTextValue(visit: Visit, value: unknown, at: string, out: Problem[]): void {
+  if (isWordRef(value)) {
+    checkWordRef(visit, value, at, out);
+    return;
+  }
+  if (isBind(value)) {
+    const shape = bindShape(visit.scope, value, at, out);
+    if (shape?.type === 'object' || shape?.type === 'array' || shape?.type === 'boolean') {
+      out.push(error('IR207', `"${visit.card.name}" uses "${value.$bind}" as text, but it is not text.`, at, 'Bind text to a piece of text or a number.'));
+    }
+    return;
+  }
+  const shown = typeof value === 'string' ? `"${value}"` : JSON.stringify(value);
+  out.push(
+    error(
+      'IR201',
+      `"${visit.card.name}" has the words ${shown} typed straight in. Words must come from the shared words or from content.`,
+      at,
+      'Add the words to words/<language>.json and use { "$word": "key" }, or take them from content with { "$bind": "content.name" }.',
+    ),
+  );
+}
+
+function blanksIn(word: string | PluralForms | undefined): string[] {
+  if (word === undefined) return [];
+  const texts = typeof word === 'string' ? [word] : Object.values(word);
+  return [...new Set(texts.flatMap(text => [...String(text).matchAll(/\{(\w+)\}/g)].map(match => match[1] ?? '')))];
+}
+
+/** The word keys a reference can read. With `select`, one per value the data can have. */
+function keysFor(visit: Visit, ref: WordRef, at: string, out: Problem[]): string[] | undefined {
+  if (ref.select === undefined) return [ref.$word];
+  if (!isBind(ref.select)) {
+    out.push(error('IR205', `"${visit.card.name}" picks a word from the "${ref.$word}" family, but "select" does not point at a value.`, at, 'Set "select" to { "$bind": "path" }.'));
+    return undefined;
+  }
+  const shape = bindShape(visit.scope, ref.select, `${at}.select`, out);
+  if (shape === undefined) return undefined;
+  if (shape.enum === undefined) {
+    out.push(
+      error(
+        'IR205',
+        `"${visit.card.name}" picks a word from the "${ref.$word}" family using "${ref.select.$bind}", which can be anything. There is no way to know every word exists.`,
+        at,
+        'Pick from a value that has a fixed set of choices.',
+      ),
+    );
+    return undefined;
+  }
+  return shape.enum.map(value => `${ref.$word}.${String(value)}`);
+}
+
+function checkWordRef(visit: Visit, ref: WordRef, at: string, out: Problem[]): void {
+  const { definition, card } = visit;
+  const language = definition.manifest.defaultLanguage;
+  const words = definition.words[language] ?? {};
+  const keys = keysFor(visit, ref, at, out);
+  if (keys === undefined) return;
+  const missing = keys.filter(key => words[key] === undefined);
+  if (missing.length > 0 && ref.select !== undefined) {
+    out.push(error('IR205', `"${card.name}" picks a word from the "${ref.$word}" family, but ${quoteList(missing)} ${missing.length === 1 ? 'does' : 'do'} not exist.`, at, `Add ${quoteList(missing)} to every words file.`));
+  } else if (missing.length > 0) {
+    const close = closestNames(ref.$word, Object.keys(words));
+    const fix = close.length > 0 ? `Use a word that exists. The closest are ${quoteList(close)}. Or add "${ref.$word}" to every words file.` : `Add "${ref.$word}" to every words file.`;
+    out.push(error('IR204', `"${card.name}" uses a shared word called "${ref.$word}", which does not exist.`, at, fix));
+  }
+  checkValues(visit, ref, keys.flatMap(key => blanksIn(words[key])), missing.length === keys.length, at, out);
+}
+
+function checkValues(visit: Visit, ref: WordRef, blanks: readonly string[], wordUnknown: boolean, at: string, out: Problem[]): void {
+  const values: Readonly<Record<string, unknown>> = ref.values ?? {};
+  for (const [name, value] of Object.entries(values)) {
+    if (isBind(value)) bindShape(visit.scope, value, `${at}.values.${name}`, out);
+    else out.push(error('IR206', `The blank "${name}" in "${ref.$word}" is filled with something typed in.`, `${at}.values.${name}`, 'Fill a blank with { "$bind": "path" }.'));
+  }
+  if (wordUnknown) return;
+  const needed = [...new Set(blanks)];
+  const unfilled = needed.filter(name => !(name in values));
+  const extra = Object.keys(values).filter(name => !needed.includes(name));
+  if (unfilled.length > 0) {
+    out.push(error('IR206', `The word "${ref.$word}" has ${blankList(unfilled)} that "${visit.card.name}" does not fill.`, at, `Add ${quoteList(unfilled)} to "values".`));
+  }
+  if (extra.length > 0) {
+    out.push(error('IR206', `"${visit.card.name}" fills ${blankList(extra)} that the word "${ref.$word}" does not have.`, at, `Remove ${quoteList(extra)} from "values", or add the blank to the word.`));
+  }
+}
+
+function blankList(names: readonly string[]): string {
+  return `${names.length === 1 ? 'a blank' : 'blanks'} ${names.map(name => `{${name}}`).join(', ')}`;
+}
+
+function checkContent(definition: Definition, page: PageCard, out: Problem[]): void {
+  if (page.content === undefined) return;
+  const { key, shape } = page.content;
+  // Content handed in while the app runs has no files here. The target checks it against the shape when the page is drawn.
+  if (page.content.handedIn === true) return;
+  for (const language of definition.manifest.languages) {
+    const file = `content/${key}.${language}.json`;
+    const value = definition.content[key]?.[language];
+    if (value === undefined) {
+      out.push(error('IR220', `"${page.name}" has no content in "${language}".`, file, `Add ${file} with the same fields as the other languages.`));
+      continue;
+    }
+    const issues = validate(value, shape);
+    if (issues.length > 0) {
+      out.push(error('IR221', `The "${language}" content for "${page.name}" does not fit what the page expects: ${issues.join('; ')}.`, file, 'Make the content match the shape on the page card.'));
+    }
+  }
+}
+
+function neededForms(language: string): string[] {
+  const categories: readonly string[] = new Intl.PluralRules(language).resolvedOptions().pluralCategories;
+  return PLURAL_CASES.filter(form => categories.includes(form));
+}
+
+function checkForms(language: string, words: Words, out: Problem[]): void {
+  const needed = neededForms(language);
+  for (const [key, word] of Object.entries(words)) {
+    if (typeof word === 'string') continue;
+    const forms: Readonly<Record<string, string | undefined>> = word;
+    const missing = needed.filter(form => forms[form] === undefined);
+    if (missing.length === 0) continue;
+    out.push(
+      error(
+        'IR212',
+        `The word "${key}" changes with a number, and in "${language}" it is missing the ${missing.length === 1 ? 'form' : 'forms'} ${quoteList(missing)}.`,
+        `words/${language}.json: ${key}`,
+        `"${language}" needs ${quoteList(needed)}. Add the missing ones.`,
+      ),
+    );
+  }
+}
+
+function checkAgainstDefault(definition: Definition, language: string, out: Problem[]): void {
+  const base = definition.manifest.defaultLanguage;
+  const baseWords = definition.words[base] ?? {};
+  const words = definition.words[language] ?? {};
+  const file = `words/${language}.json`;
+  for (const [key, baseWord] of Object.entries(baseWords)) {
+    const word = words[key];
+    if (word === undefined) {
+      out.push(error('IR210', `The word "${key}" exists in "${base}" but not in "${language}".`, `${file}: ${key}`, `Add "${key}" to ${file}.`));
+      continue;
+    }
+    if (typeof word !== typeof baseWord) {
+      const kind = typeof baseWord === 'string' ? 'a plain word' : 'a word that changes with a number';
+      out.push(error('IR212', `The word "${key}" is ${kind} in "${base}", but not in "${language}".`, `${file}: ${key}`, `Write "${key}" the same way in both languages.`));
+      continue;
+    }
+    const known = blanksIn(baseWord);
+    const unknown = blanksIn(word).filter(name => !known.includes(name));
+    if (unknown.length > 0) {
+      out.push(error('IR213', `The word "${key}" in "${language}" has ${blankList(unknown)} that the "${base}" word does not have. Nothing will fill it.`, `${file}: ${key}`, `Use only the blanks the "${base}" word has.`));
+    }
+  }
+  for (const key of Object.keys(words)) {
+    if (baseWords[key] !== undefined) continue;
+    out.push(error('IR211', `The word "${key}" exists in "${language}" but not in "${base}".`, `${file}: ${key}`, `Add "${key}" to words/${base}.json, or remove it from ${file}.`));
+  }
+}
+
+function checkLanguages(definition: Definition, out: Problem[]): void {
+  for (const language of definition.manifest.languages) {
+    if (language !== definition.manifest.defaultLanguage) checkAgainstDefault(definition, language, out);
+    checkForms(language, definition.words[language] ?? {}, out);
+  }
+}

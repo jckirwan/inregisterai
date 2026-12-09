@@ -1,0 +1,12 @@
+{
+  "name": "quote",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A quotation, with its source.",
+  "aliases": ["blockquote"],
+  "targets": { "web": "../../packages/web/src/blocks/quote.ts" },
+  "text": {
+    "text": { "shape": "plain", "required": true, "purpose": "The words quoted." },
+    "source": { "shape": "plain", "required": false, "purpose": "Who said it, or where it is from." }
+  }
+}

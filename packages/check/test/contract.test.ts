@@ -1,0 +1,122 @@
+import { describe, expect, test } from 'bun:test';
+import type { Call, Definition, Schema } from '@inregister/definition';
+import { checkPage, checkWith, codes } from './helpers.ts';
+import type { Mutable } from './helpers.ts';
+
+function call(d: Mutable<Definition>, name: string): Mutable<Call> {
+  const found = d.contract.calls[name];
+  if (found === undefined) throw new Error(`no call ${name}`);
+  return found;
+}
+
+/** The shape of one item the backend returns for plans. */
+function backendPlan(d: Mutable<Definition>): Mutable<Schema> {
+  const item = d.contract.backend.paths['/v2/pricing/plans']?.['get']?.returns.items;
+  if (item === undefined) throw new Error('no backend plans');
+  return item;
+}
+
+describe('contract', () => {
+  test('IR601 a call goes to a path the backend does not have', () => {
+    const problems = checkWith(d => {
+      call(d, 'team.invite').backend.path = '/v2/team/invites';
+    });
+    expect(codes(problems)).toEqual(['IR601']);
+  });
+
+  test('IR601 a call uses a method the backend does not have for that path', () => {
+    const problems = checkWith(d => {
+      call(d, 'team.invite').backend.method = 'PUT';
+    });
+    expect(codes(problems)).toEqual(['IR601']);
+  });
+
+  test('IR602 and IR607 the backend renames a field a screen uses, and the page is named', () => {
+    const problems = checkWith(d => {
+      const plan = backendPlan(d);
+      const { features, ...rest } = plan.properties ?? {};
+      plan.properties = features === undefined ? rest : { ...rest, perks: features };
+      plan.required = (plan.required ?? []).map(name => (name === 'features' ? 'perks' : name));
+    });
+    // Three pages use the call: the how-it-works page, the landing page and the pricing page. Each one is named.
+    // The landing page shows "pricing-table" three times, so it has three IR607, and the other two pages have one each.
+    expect(codes(problems)).toEqual(['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607']);
+    expect(problems[0]?.message).toContain('"how-it-works-page"');
+    expect(problems[0]?.message).toContain('"landing-page"');
+    expect(problems[0]?.message).toContain('"pricing-page"');
+    expect(problems.slice(1).map(problem => problem.where)).toContain('pages/pricing.json: composition[0].slots.main[0].props.plans');
+  });
+
+  test('IR602 the backend returns a different type than the call promises', () => {
+    const problems = checkWith(d => {
+      const ok = d.contract.backend.paths['/v2/signups']?.['post']?.returns.properties?.['ok'];
+      if (ok !== undefined) ok.type = 'string';
+    });
+    expect(codes(problems)).toEqual(['IR602']);
+  });
+
+  test('IR603 the call does not send what the backend takes', () => {
+    const problems = checkWith(d => {
+      const takes = call(d, 'signup.start').takes;
+      if (takes !== undefined) takes.required = ['name', 'company'];
+    });
+    expect(codes(problems)).toEqual(['IR603']);
+  });
+
+  test('IR604 a page names a call that does not exist', () => {
+    const problems = checkPage([{ use: 'heading', text: { text: { $word: 'plans.choose' } } }], { data: { plans: { call: 'plans.all' } } });
+    expect(codes(problems)).toEqual(['IR604']);
+    expect(problems[0]?.fix).toContain('"plans.list"');
+  });
+
+  test('IR605 an action names a call that does not exist', () => {
+    const problems = checkWith(d => {
+      const action = d.contract.actions['team.invite'];
+      if (action !== undefined) action.call = 'team.add';
+    });
+    expect(codes(problems)).toEqual(['IR605']);
+  });
+
+  test('IR606 a call does not give what the block bound to it expects', () => {
+    const problems = checkWith(d => {
+      const item = call(d, 'plans.list').returns.items;
+      if (item !== undefined) item.required = ['id', 'name'];
+    });
+    // The pricing page and the how-it-works page both hand the call's result to "pricing-table", and the landing page does it three times.
+    // The how-it-works page also hands one plan at a time to "plan-card", which is IR105.
+    expect(codes(problems)).toEqual(['IR105', 'IR606', 'IR606', 'IR606', 'IR606', 'IR606']);
+    const pricing = problems.find(problem => problem.where.startsWith('pages/pricing.json'));
+    expect(pricing?.code).toBe('IR606');
+    expect(pricing?.message).toContain('"pricing-page"');
+    expect(pricing?.message).toContain('"plans.list"');
+  });
+});
+
+describe('how shared state is kept', () => {
+  const withSession = (change: (slice: { keep?: unknown; shareAcrossTabs?: unknown }) => void): string[] =>
+    codes(
+      checkWith(d => {
+        const slice = d.contract.state['session'];
+        if (slice === undefined) throw new Error('no session slice');
+        change(slice as { keep?: unknown; shareAcrossTabs?: unknown });
+      }),
+    );
+
+  test('IR611 a slice kept or shared in a way no target knows is refused', () => {
+    expect(
+      withSession(slice => {
+        slice.keep = 'forever';
+        slice.shareAcrossTabs = 'yes';
+      }),
+    ).toEqual(['IR611', 'IR611']);
+  });
+
+  test('a slice kept in the tab and shared across tabs passes', () => {
+    expect(
+      withSession(slice => {
+        slice.keep = 'tab';
+        slice.shareAcrossTabs = true;
+      }),
+    ).toEqual([]);
+  });
+});

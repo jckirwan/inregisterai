@@ -1,0 +1,101 @@
+import { contrast, referencesIn, resolveToken } from '@inregister/definition';
+import type { Definition, Floor, Tokens } from '@inregister/definition';
+import { error, quoteList, warning } from './problem.ts';
+import type { Problem } from './problem.ts';
+
+/**
+ * Brands.
+ *
+ * IR501 a brand does not set something the other brands set
+ * IR502 a brand sets something the other brands do not
+ * IR503 a setting points at another setting that is not in the same brand or the shared file
+ * IR504 a setting's value cannot be worked out (the settings point at each other in a circle)
+ * IR505 a brand breaks a floor: text is not readable enough on its background
+ * IR506 (warning) a floor cannot be measured, because a value is not a plain hex colour
+ * IR507 a floor names a setting a brand does not have
+ * IR508 a brand does not set something the blocks of the released library read
+ */
+export function checkBrands(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  checkSameList(definition, out);
+  checkPointers('shared', definition.sharedTokens, {}, out);
+  for (const [id, tokens] of Object.entries(definition.brands)) {
+    checkRequired(id, tokens, definition, out);
+    checkPointers(id, tokens, definition.sharedTokens, out);
+    for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
+  }
+  return out;
+}
+
+function ownSettings(tokens: Tokens): string[] {
+  return Object.keys(tokens).filter(name => !name.startsWith('--palette-'));
+}
+
+/** A setting most brands have is "missing" from the rest. A setting only a few have is "extra" in those. */
+function checkSameList(definition: Definition, out: Problem[]): void {
+  const brands = Object.entries(definition.brands);
+  const setBy = new Map<string, string[]>();
+  for (const [id, tokens] of brands) {
+    for (const name of ownSettings(tokens)) setBy.set(name, [...(setBy.get(name) ?? []), id]);
+  }
+  for (const [id, tokens] of brands) {
+    const missing = [...setBy].filter(([name, ids]) => !(name in tokens) && ids.length * 2 >= brands.length).map(([name]) => name);
+    const extra = ownSettings(tokens).filter(name => (setBy.get(name)?.length ?? 0) * 2 < brands.length);
+    const file = `brands/${id}.css`;
+    if (missing.length > 0) {
+      out.push(error('IR501', `Brand "${id}" does not set ${quoteList(missing)}, which other brands set.`, file, `Add ${quoteList(missing)} to ${file}. Every brand must set the same list.`));
+    }
+    if (extra.length > 0) {
+      out.push(error('IR502', `Brand "${id}" sets ${quoteList(extra)}, which other brands do not.`, file, `Remove it from ${file}, or add it to every brand. A brand's own raw values must start with "--palette-".`));
+    }
+  }
+}
+
+/** With a released library, the list every brand must set comes from the library: it is what the locked blocks read. */
+function checkRequired(id: string, tokens: Tokens, definition: Definition, out: Problem[]): void {
+  const missing = definition.requiredSettings.filter(name => !(name in tokens) && !(name in definition.sharedTokens));
+  if (missing.length === 0) return;
+  const file = `brands/${id}.css`;
+  const from = definition.library === undefined ? 'the library' : `${definition.library.name} ${definition.library.version}`;
+  out.push(error('IR508', `Brand "${id}" does not set ${quoteList(missing)}. The blocks of ${from} read ${missing.length === 1 ? 'it' : 'them'}.`, file, `Add ${quoteList(missing)} to ${file}.`));
+}
+
+function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[]): void {
+  const file = `brands/${id}.css`;
+  for (const [name, value] of Object.entries(tokens)) {
+    const unknown = referencesIn(value).filter(target => !(target in tokens) && !(target in shared));
+    if (unknown.length > 0) {
+      const place = id === 'shared' ? 'the shared file' : `brand "${id}" or the shared file`;
+      out.push(error('IR503', `"${name}" points at ${quoteList(unknown)}, which is not set in ${place}.`, `${file}: ${name}`, `Point at a setting in ${place}, or add the missing one.`));
+      continue;
+    }
+    if (resolveToken(name, tokens, shared) === undefined) {
+      out.push(error('IR504', `The value of "${name}" cannot be worked out. Its settings point at each other in a circle, or at something missing.`, `${file}: ${name}`, 'Give one of the settings in the chain a plain value.'));
+    }
+  }
+}
+
+function checkFloor(id: string, tokens: Tokens, shared: Tokens, floor: Floor, out: Problem[]): void {
+  const where = `brands/${id}.css: ${floor.text} on ${floor.on}`;
+  const text = resolveToken(floor.text, tokens, shared);
+  const surface = resolveToken(floor.on, tokens, shared);
+  if (text === undefined || surface === undefined) {
+    const missing = [floor.text, floor.on].filter((_name, index) => [text, surface][index] === undefined);
+    out.push(error('IR507', `Brand "${id}" has no usable value for ${quoteList(missing)}, so a readability limit cannot be checked. ${floor.why}`, where, `Set ${quoteList(missing)} in brands/${id}.css.`));
+    return;
+  }
+  const measured = contrast(text, surface);
+  if (measured === undefined) {
+    out.push(warning('IR506', `In brand "${id}", the readability of "${floor.text}" on "${floor.on}" cannot be measured, because "${text}" or "${surface}" is not a plain hex colour.`, where, 'Use plain hex colours such as #1A2B3C for these two, or check the pair by eye.'));
+    return;
+  }
+  if (measured >= floor.min) return;
+  out.push(
+    error(
+      'IR505',
+      `In brand "${id}", "${floor.text}" (${text}) on "${floor.on}" (${surface}) has a contrast of ${measured.toFixed(2)}. The least allowed is ${floor.min}. ${floor.why}`,
+      where,
+      `Pick a darker or lighter colour for one of the two, until the contrast is at least ${floor.min}.`,
+    ),
+  );
+}

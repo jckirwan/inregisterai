@@ -1,0 +1,182 @@
+{
+  "paths": {
+    "/v2/pricing/plans": {
+      "get": {
+        "returns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "features": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "priceCents": {
+                "type": "integer"
+              },
+              "archived": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "features",
+              "priceCents",
+              "archived"
+            ]
+          }
+        }
+      }
+    },
+    "/v2/team/members": {
+      "get": {
+        "returns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "role": {
+                "enum": [
+                  "owner",
+                  "editor",
+                  "viewer"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "email",
+              "role"
+            ]
+          }
+        }
+      }
+    },
+    "/v2/team/invitations": {
+      "post": {
+        "takes": {
+          "type": "object",
+          "properties": {
+            "email": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "email"
+          ]
+        },
+        "returns": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "ok"
+          ]
+        }
+      }
+    },
+    "/v2/signups": {
+      "post": {
+        "takes": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "company": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "company",
+            "email"
+          ]
+        },
+        "returns": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "ok"
+          ]
+        }
+      }
+    },
+    "/try/brand": {
+      "post": {
+        "takes": {
+          "type": "object",
+          "properties": {
+            "--palette-blue": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "--palette-blue"
+          ]
+        },
+        "returns": {
+          "type": "object",
+          "properties": {
+            "accepted": {
+              "type": "boolean"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "accepted",
+            "message"
+          ]
+        }
+      },
+      "delete": {
+        "returns": {
+          "type": "object",
+          "properties": {
+            "accepted": {
+              "type": "boolean"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "accepted",
+            "message"
+          ]
+        }
+      }
+    }
+  }
+}

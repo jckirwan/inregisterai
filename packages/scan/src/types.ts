@@ -1,0 +1,86 @@
+import type { ColourGroup } from './colour.ts';
+import type { CopyPair } from './copies.ts';
+
+export type FindingKind =
+  | 'hand-rolled-control'
+  | 'typed-in-colour'
+  | 'typed-in-words'
+  | 'hand-written-call'
+  | 'likely-copy'
+  | 'accessibility-gap';
+
+export const FINDING_KINDS: readonly FindingKind[] = [
+  'hand-rolled-control',
+  'typed-in-colour',
+  'typed-in-words',
+  'hand-written-call',
+  'likely-copy',
+  'accessibility-gap',
+];
+
+/** One thing the scanner found. */
+export interface Finding {
+  readonly kind: FindingKind;
+  /** Relative to the scanned folder. */
+  readonly file: string;
+  readonly line: number;
+  /** One plain sentence saying what was found. */
+  readonly what: string;
+  /** One plain sentence saying what to use instead, naming the block or call where possible. */
+  readonly instead: string;
+}
+
+export interface ScanResult {
+  readonly folder: string;
+  readonly filesRead: number;
+  readonly findings: readonly Finding[];
+  readonly counts: Readonly<Record<Finding['kind'], number>>;
+  /** Of all the controls and sections found on screen, the share that come from the shared list (0 to 1). */
+  readonly fromSharedList: number;
+  /** Distinct colours typed in, and how many groups of near-identical ones there are. */
+  readonly colours: { readonly distinct: number; readonly nearIdenticalGroups: number };
+}
+
+/** One entry of the shared list. Only these three fields are needed. */
+export interface SharedEntry {
+  readonly name: string;
+  readonly purpose: string;
+  readonly level: string;
+}
+
+/** One call from the contract, so a hand-written call can be matched to it. */
+export interface KnownCall {
+  readonly name: string;
+  readonly method: string;
+  readonly path: string;
+}
+
+/** Extra knowledge that makes the advice more exact. All of it is optional. */
+export interface ScanOptions {
+  /** Brand settings by name, for example `{ "--color-action": "#2447F9" }`. */
+  readonly settings?: Readonly<Record<string, string>>;
+  readonly calls?: readonly KnownCall[];
+}
+
+/** A button built by hand, with enough about it to draw it in the report. */
+export interface ButtonSeen {
+  readonly file: string;
+  readonly line: number;
+  /** How it was made, for example `<div> with a click handler`. */
+  readonly how: string;
+  readonly label: string;
+  readonly classes: readonly string[];
+  /** The styles the scanner could read for it, as CSS property and value. */
+  readonly style: Readonly<Record<string, string>>;
+}
+
+/** Everything `scan` returns, plus the detail the health report draws. */
+export interface ScanDetail extends ScanResult {
+  /** How many uses of the shared list were found on screen. */
+  readonly sharedUses: number;
+  /** How many controls and sections were built by hand. */
+  readonly builtByHand: number;
+  readonly buttons: readonly ButtonSeen[];
+  readonly colourGroups: readonly ColourGroup[];
+  readonly copies: readonly CopyPair[];
+}

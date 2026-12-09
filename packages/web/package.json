@@ -1,0 +1,25 @@
+{
+  "name": "@inregister/web",
+  "license": "Apache-2.0",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./block": "./src/blocks/base.ts",
+    "./styles.css": "./src/styles.css",
+    "./mock": "./mock/routes.ts"
+  },
+  "scripts": {
+    "generate": "bun run --cwd ../.. generate",
+    "pretypecheck": "bun run generate",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@inregister/definition": "workspace:*",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "happy-dom": "21.0.4"
+  }
+}

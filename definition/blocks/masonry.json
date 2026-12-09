@@ -1,0 +1,27 @@
+{
+  "name": "masonry",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks.",
+  "aliases": ["masonry-grid", "pinterest-grid", "brick-layout"],
+  "distinctFrom": [
+    {
+      "name": "columns",
+      "reason": "columns lines blocks up in rows, so a short block leaves a gap under it. masonry packs each column, so blocks of different heights fit together."
+    }
+  ],
+  "targets": { "web": "../../packages/web/src/blocks/masonry.ts" },
+  "props": {
+    "columns": {
+      "type": "string",
+      "format": "columns",
+      "description": "How many columns, written the Tailwind way. Follows the screen (\"1 md:2 xl:3\"), the nearest container (\"1 @md:2\"), or a container named in the page or a composite (\"1 @3xl/page:2\")."
+    },
+    "gap?": { "enum": ["small", "regular", "large"], "description": "The space between blocks, across and down." },
+    "fill?": {
+      "enum": ["shortest", "in-turn"],
+      "description": "Where the next block goes: in the column that ends highest, or in the next column along."
+    }
+  },
+  "slots": ["items"]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "meter",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A reading within a known range, such as storage used.",
+  "aliases": ["gauge"],
+  "targets": { "web": "../../packages/web/src/blocks/meter.ts" },
+  "props": {
+    "value": "number",
+    "min?": "number",
+    "max?": "number",
+    "low?": { "type": "number", "description": "Below this the reading counts as low." },
+    "high?": { "type": "number", "description": "Above this the reading counts as high." },
+    "optimum?": { "type": "number", "description": "The best reading." }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says. Required, because nothing else names it."
+    }
+  }
+}

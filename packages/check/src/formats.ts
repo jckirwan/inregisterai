@@ -1,0 +1,124 @@
+import { FORMATS, isPage, parseResponsive } from '@inregister/definition';
+import type { CompositionNode, Definition, Schema } from '@inregister/definition';
+import { error, quoteList } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { closestNames } from './suggest.ts';
+import type { Card, Visit } from './walk.ts';
+
+/**
+ * Formats: a string setting that must name something real.
+ *
+ * IR114 a setting with the format "route" is given a route no page has
+ * IR115 a setting with the format "brand" is given a brand that does not exist
+ * IR116 a card gives a setting a format the check does not know, or puts a format on a setting that is not a string
+ * IR122 a setting with the format "columns" is given a count of columns that cannot be read
+ * IR124 a count of columns follows a named container that no page or composite names
+ *
+ * The format "field" (IR117) is checked in fields.ts, because it looks at a whole card at once.
+ *
+ * Only a value typed straight into a node is looked at. A bound value is not known until the page is drawn.
+ */
+
+function routesOf(definition: Definition): string[] {
+  return Object.values(definition.entries)
+    .filter(isPage)
+    .map(page => page.route);
+}
+
+function routeProblem(visit: Visit, used: Card, name: string, value: string, at: string): Problem | undefined {
+  const routes = routesOf(visit.definition);
+  if (routes.includes(value)) return undefined;
+  const close = closestNames(value, routes);
+  const fix =
+    close.length > 0
+      ? `Use the route of a page that exists. The closest ${close.length === 1 ? 'is' : 'are'} ${quoteList(close)}.`
+      : routes.length > 0
+        ? `Use the route of a page that exists. The routes are ${quoteList(routes)}.`
+        : 'Add the page first, then link to its route.';
+  return error('IR114', `"${visit.card.name}" gives "${used.name}" the route "${value}" as "${name}", but no page has that route.`, at, fix);
+}
+
+function brandProblem(visit: Visit, used: Card, name: string, value: string, at: string): Problem | undefined {
+  const brands = visit.definition.manifest.brands;
+  if (brands.includes(value)) return undefined;
+  return error(
+    'IR115',
+    `"${visit.card.name}" gives "${used.name}" the brand "${value}" as "${name}", but there is no brand with that name.`,
+    at,
+    `Use one of ${quoteList(brands)}, or add the brand to inregister.json first.`,
+  );
+}
+
+/** The most columns a responsive column count may ask for. */
+export const MAX_COLUMNS = 6;
+
+const NAMED = new WeakMap<Definition, ReadonlySet<string>>();
+
+/** Every container name a node declares, in any page or composite. */
+function containerNames(definition: Definition): ReadonlySet<string> {
+  const known = NAMED.get(definition);
+  if (known !== undefined) return known;
+  const names = new Set<string>();
+  const visit = (nodes: readonly CompositionNode[]): void => {
+    for (const node of nodes) {
+      if (typeof node.container === 'string') names.add(node.container);
+      for (const children of Object.values(node.slots ?? {})) visit(children);
+    }
+  };
+  for (const card of Object.values(definition.entries)) visit(card.composition ?? []);
+  NAMED.set(definition, names);
+  return names;
+}
+
+function columnsProblem(visit: Visit, used: Card, name: string, value: string, at: string): Problem | undefined {
+  const read = parseResponsive(value, 1, MAX_COLUMNS);
+  if (!('value' in read)) {
+    return error(
+      'IR122',
+      `"${visit.card.name}" gives "${used.name}" the columns "${value}" as "${name}", but ${read.problem}.`,
+      at,
+      `Write it the way Tailwind does: a number for the smallest width, then a number at each size where it changes, smallest first. Follow the screen with "1 md:2 xl:3", the nearest container with "1 @md:2", or a named container with "1 @3xl/page:2". Each number is from 1 to ${MAX_COLUMNS}.`,
+    );
+  }
+  const { on } = read.value;
+  if (on.kind !== 'container' || on.name === undefined || containerNames(visit.definition).has(on.name)) return undefined;
+  const names = [...containerNames(visit.definition)];
+  return error(
+    'IR124',
+    `"${visit.card.name}" gives "${used.name}" columns that follow the container "${on.name}", but no page or composite names a container "${on.name}".`,
+    at,
+    names.length > 0
+      ? `Use one of the containers that exist: ${quoteList(names)}. Or mark the node around it with "container": "${on.name}".`
+      : `Mark a node around it with "container": "${on.name}", in the page or composite that holds it.`,
+  );
+}
+
+/** Checks a value typed into a node against the format of the setting it fills. The value already fits the setting's type. */
+export function checkLiteralFormat(visit: Visit, used: Card, name: string, value: unknown, wanted: Schema, out: Problem[]): void {
+  if (typeof value !== 'string' || wanted.format === undefined) return;
+  const at = `${visit.where}.props.${name}`;
+  const problem =
+    wanted.format === 'route'
+      ? routeProblem(visit, used, name, value, at)
+      : wanted.format === 'brand'
+        ? brandProblem(visit, used, name, value, at)
+        : wanted.format === 'columns'
+          ? columnsProblem(visit, used, name, value, at)
+          : undefined;
+  if (problem !== undefined) out.push(problem);
+}
+
+/** Checks that every format on a card's own settings is one the check knows, and sits on a string. */
+export function checkCardFormats(card: Card, out: Problem[]): void {
+  for (const [name, setting] of Object.entries(card.props?.properties ?? {})) {
+    // The file is plain JSON, so the format can be any text, whatever the type says.
+    const format: string | undefined = setting.format;
+    if (format === undefined) continue;
+    const at = `${card.file}: props.${name}`;
+    if (!FORMATS.some(known => known === format)) {
+      out.push(error('IR116', `The setting "${name}" of "${card.name}" has the format "${format}", which is not a format the check knows.`, at, `Use one of ${quoteList(FORMATS)}, or remove "format".`));
+    } else if (setting.type !== 'string') {
+      out.push(error('IR116', `The setting "${name}" of "${card.name}" has the format "${format}", but it is not a string.`, at, `Give "${name}" the type "string", or remove "format".`));
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool typed the words \"Welcome back\" straight into a page, so they exist in one language only and nobody on the content side can change them.",
+  "entries": [
+    {
+      "name": "welcome-back-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/welcome-back",
+      "purpose": "Greets someone who has signed in again.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              { "use": "heading", "props": { "rank": 2 }, "text": { "text": "Welcome back" } },
+              { "use": "button", "text": { "label": { "$word": "plans.choose" } }, "on": { "press": { "action": "signup.start" } } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

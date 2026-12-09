@@ -1,0 +1,132 @@
+import { openRuns, whenSettled } from './runs.ts';
+
+/**
+ * The shared base for every coded block.
+ *
+ * Blocks are standard custom elements in the light DOM. A block reads its props and its text
+ * from attributes (or the matching properties), draws semantic HTML, and styles itself with
+ * utility classes that resolve to brand settings. A block's source holds no words.
+ */
+export abstract class IrBlock extends HTMLElement {
+  #ready = false;
+  #painted: readonly string[] = [];
+
+  connectedCallback(): void {
+    this.#ready = true;
+    this.update();
+  }
+
+  attributeChangedCallback(): void {
+    if (this.#ready) this.update();
+  }
+
+  /** Draws the block from its current attributes. Called on connect and on every change. */
+  protected abstract update(): void;
+
+  /** Reads an attribute that must be one of a few values. Anything else gives the fallback. */
+  protected choice<T extends string>(name: string, allowed: readonly T[], fallback: T): T {
+    const value = this.getAttribute(name);
+    return allowed.find(option => option === value) ?? fallback;
+  }
+
+  /** Reads a yes or no attribute. Only the text `true` means yes. */
+  protected flag(name: string): boolean {
+    return this.getAttribute(name) === 'true';
+  }
+
+  /** Reads an attribute that must be a number. Anything else gives `undefined`. */
+  protected count(name: string): number | undefined {
+    const raw = this.getAttribute(name);
+    if (raw === null || raw.trim() === '') return undefined;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : undefined;
+  }
+
+  /** The language of the page around the block, for the browser's own `Intl` formatting. */
+  protected language(): string {
+    return this.closest('[lang]')?.getAttribute('lang') || navigator.language;
+  }
+
+  /** Sets an attribute when there is a value for it, and takes it away when there is not. */
+  protected pass(target: Element, name: string, value: string | number | null | undefined): void {
+    if (value === null || value === undefined || value === '') target.removeAttribute(name);
+    else target.setAttribute(name, String(value));
+  }
+
+  /**
+   * Makes sure everything the page put inside the block sits in one real element of the given tag, and returns it.
+   * This is how a block with a slot is built on a native element such as `form` or `fieldset`.
+   */
+  protected wrap<K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] {
+    const old = [...this.children].find((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irWrap !== undefined);
+    if (old !== undefined && old.localName === tag) return old as HTMLElementTagNameMap[K];
+    const made = document.createElement(tag);
+    made.dataset.irWrap = '';
+    if (old === undefined) {
+      made.append(...this.childNodes);
+      this.append(made);
+    } else {
+      made.append(...old.childNodes);
+      old.replaceWith(made);
+    }
+    return made;
+  }
+
+  /** Sets the block's own utility classes, leaving any class the page author added. */
+  protected paint(classes: string): void {
+    this.classList.remove(...this.#painted);
+    this.#painted = classes.split(' ').filter(name => name !== '');
+    this.classList.add(...this.#painted);
+  }
+
+  /** Makes sure the block holds exactly one child of the given tag, and returns it. */
+  protected inner<K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] {
+    const current = this.firstElementChild;
+    if (current !== null && current.localName === tag && this.childElementCount === 1) {
+      return current as HTMLElementTagNameMap[K];
+    }
+    const made = document.createElement(tag);
+    this.replaceChildren(made);
+    return made;
+  }
+
+  /** Raises one of the block's declared events as a DOM event that bubbles. */
+  protected raise(name: string, detail: Readonly<Record<string, unknown>>): void {
+    this.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true, detail }));
+  }
+
+  /**
+   * Raises an event like `raise`, and hands back a promise for the whole run of the action the page tied to it,
+   * including any call to the backend. It settles when the run ends, whether it worked or failed.
+   * It is `undefined` when the page tied the event to no action, so there is nothing to wait for.
+   */
+  protected raiseAndWait(name: string, detail: Readonly<Record<string, unknown>>): Promise<void> | undefined {
+    const event = new CustomEvent(name, { bubbles: true, composed: true, detail });
+    openRuns(event);
+    this.dispatchEvent(event);
+    return whenSettled(event);
+  }
+}
+
+/** The constructor shape `reflect` needs: a class with a list of watched attributes. */
+interface BlockClass {
+  readonly observedAttributes: readonly string[];
+  readonly prototype: HTMLElement;
+}
+
+/** Gives a block one property per watched attribute, so `el.label = x` and `label="x"` are the same thing. */
+export function reflect(block: BlockClass): void {
+  for (const name of block.observedAttributes) {
+    Object.defineProperty(block.prototype, name, {
+      configurable: true,
+      enumerable: true,
+      get(this: HTMLElement): string {
+        return this.getAttribute(name) ?? '';
+      },
+      set(this: HTMLElement, value: string | number | null | undefined): void {
+        if (value === null || value === undefined) this.removeAttribute(name);
+        else this.setAttribute(name, String(value));
+      },
+    });
+  }
+}

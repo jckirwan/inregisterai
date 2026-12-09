@@ -1,0 +1,62 @@
+{
+  "story": "An AI tool was asked for a plans page and rebuilt the pricing table out of small blocks, a little differently, when \"pricing-table\" already exists.",
+  "entries": [
+    {
+      "name": "plans-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/plans",
+      "purpose": "Shows the plans to someone who is already signed in.",
+      "content": {
+        "key": "pricing",
+        "shape": {
+          "type": "object",
+          "properties": { "title": { "type": "string" }, "intro": { "type": "string" } },
+          "required": ["title", "intro"]
+        }
+      },
+      "data": { "plans": { "call": "plans.list" } },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "card",
+                "slots": {
+                  "body": [
+                    {
+                      "use": "stack",
+                      "slots": {
+                        "items": [
+                          { "use": "heading", "props": { "rank": 3 }, "text": { "text": { "$bind": "content.title" } } },
+                          {
+                            "use": "columns",
+                            "slots": {
+                              "items": [
+                                {
+                                  "use": "plan-card",
+                                  "each": { "$bind": "data.plans" },
+                                  "as": "plan",
+                                  "props": {
+                                    "plan": { "$bind": "plan" },
+                                    "picked": { "$bind": "plan.id", "via": "equals", "args": { "to": { "$bind": "state.session.chosenPlan" } } }
+                                  },
+                                  "text": { "chooseLabel": { "$word": "plans.choose" } }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,833 @@
+/*
+ * The one stylesheet for the web blocks.
+ *
+ * Tailwind v4 does the work. The `@theme inline` block below maps utility names onto the brand
+ * settings, so a utility such as `bg-ir-surface` emits `background-color: var(--color-surface)`.
+ * No colour, radius, font or border value is typed here or in a block. Each one is a setting,
+ * and a brand is switched by `data-brand` alone.
+ */
+@import "tailwindcss";
+@import "../../../generated/web/brands.css";
+
+/* The blocks write their utility classes in TypeScript. Tell Tailwind where to look. */
+@source "./";
+/* Blocks registered from outside the product write theirs the same way. The generator lists their folders. */
+@import "../../../generated/web/sources.css";
+
+@theme inline {
+  --color-ir-surface: var(--color-surface);
+  --color-ir-ink: var(--color-text);
+  --color-ir-muted: var(--color-muted);
+  --color-ir-line: var(--color-line);
+  --color-ir-action: var(--color-action);
+  --color-ir-button-surface: var(--button-surface);
+  --color-ir-button-ink: var(--button-text);
+  --color-ir-field-surface: var(--field-surface);
+  --color-ir-pick-surface: var(--pick-surface);
+  --color-ir-badge-surface: var(--badge-surface);
+  --color-ir-badge-ink: var(--badge-text);
+  --color-ir-highlight: var(--highlight-surface);
+  --color-ir-danger: var(--color-danger);
+  --color-ir-mark-surface: var(--mark-surface);
+  --color-ir-mark-ink: var(--mark-text);
+  --color-ir-avatar-surface: var(--avatar-surface);
+  --color-ir-avatar-ink: var(--avatar-text);
+  /* What dims the page behind a dialog: the brand's colour, as see-through as the brand says. */
+  --color-ir-backdrop: color-mix(in oklab, var(--dialog-backdrop) var(--dialog-backdrop-cover), transparent);
+
+  --font-ir-heading: var(--font-heading);
+  --font-ir-body: var(--font-body);
+  --font-ir-code: var(--font-code);
+
+  --text-ir-size-body: var(--text-body);
+  --text-ir-size-small: var(--text-small);
+  --text-ir-size-heading: var(--heading-size);
+  --text-ir-size-button: var(--button-size);
+
+  --radius-ir-control: var(--radius-control);
+  --radius-ir-card: var(--radius-card);
+  --radius-ir-avatar: var(--radius-avatar);
+
+  --spacing-ir-1: var(--space-1);
+  --spacing-ir-2: var(--space-2);
+  --spacing-ir-3: var(--space-3);
+  --spacing-ir-4: var(--space-4);
+  --spacing-ir-5: var(--space-5);
+  --spacing-ir-tap: var(--tap-min);
+  --spacing-ir-icon: var(--icon-size);
+  --spacing-ir-avatar: var(--avatar-size);
+  --spacing-ir-dot: var(--dot-size);
+  --spacing-ir-tick: var(--tick-size);
+  --spacing-ir-area: var(--text-area-min);
+  --spacing-ir-scroll: var(--scroll-max);
+
+  /*
+   * Layout sizes are not set here. Screen breakpoints (sm to 2xl) and container sizes (3xs to 7xl) are Tailwind's defaults,
+   * used by their Tailwind names, so they mean what a Tailwind user expects. They are not brand values.
+   */
+}
+
+/* Settings that have no Tailwind theme name get a utility each. Every value is still a setting. */
+
+@utility ir-type-heading {
+  font-family: var(--font-heading);
+  font-stretch: var(--heading-stretch);
+  font-weight: var(--heading-weight);
+  font-style: var(--heading-style);
+  text-transform: var(--heading-case);
+  letter-spacing: var(--heading-tracking);
+}
+
+@utility ir-type-button {
+  font-family: var(--font-body);
+  font-weight: var(--button-weight);
+  text-transform: var(--button-case);
+  letter-spacing: var(--button-tracking);
+}
+
+@utility ir-type-badge {
+  font-style: var(--badge-style);
+}
+
+@utility ir-frame-card {
+  border: var(--card-border-width) solid var(--color-line);
+  border-block-start: var(--card-top-width) solid var(--card-top-color);
+  /* A picture drawn in the border, when the brand gives one. `none` keeps the plain border. */
+  border-image: var(--card-border-image);
+  box-shadow: var(--card-shadow);
+}
+
+/*
+ * The page's own title may be filled with a gradient, when the brand gives one. `none` and `currentColor`
+ * keep the plain text colour. The fill is drawn inside the letters, so the words stay real text.
+ */
+@utility ir-title-fill {
+  background-image: var(--title-fill);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: var(--title-fill-ink);
+}
+
+/* The same ring, drawn in whatever colour the text around it is. A working button shows it in place of its words. */
+@utility ir-ring-current {
+  border: var(--tier-border-width) solid color-mix(in oklab, currentColor 30%, transparent);
+  border-block-start-color: currentColor;
+  border-radius: 50%;
+}
+
+@utility ir-frame-tier {
+  border: var(--tier-border-width) solid var(--color-line);
+}
+
+/* A dashed edge in the brand's rule width and line colour, for a place where something is still to be put (an empty state). */
+@utility ir-frame-dashed {
+  border: var(--rule-width) dashed var(--color-line);
+}
+
+@utility ir-frame-pick {
+  border: var(--tier-border-width) solid var(--pick-line);
+}
+
+@utility ir-frame-button {
+  border: var(--button-border-width) solid var(--button-border-color);
+  box-shadow: var(--button-shadow);
+}
+
+@utility ir-frame-field {
+  border-style: solid;
+  border-color: var(--field-line);
+  border-width: var(--field-border-width);
+  color-scheme: var(--color-scheme);
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-color var(--motion-quick) var(--motion-ease);
+  }
+  /* The edge strengthens when a pointer is over the field, and stays strong while it is being used. */
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--color-text);
+  }
+  /* A field with an error keeps its edge in the error colour, hovered or not. */
+  &[aria-invalid="true"],
+  &[aria-invalid="true"]:hover:not(:disabled),
+  &[aria-invalid="true"]:focus-visible {
+    border-color: var(--color-danger);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  &::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+}
+
+/* A field that draws its own arrow or number buttons, so the browser's own are taken away. */
+@utility ir-field-plain {
+  appearance: none;
+  -moz-appearance: textfield;
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+/* The picker icon of a date or time field: quiet at rest, full strength under a pointer. Its colour follows the colour scheme. */
+@utility ir-picker-icon {
+  &::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.7;
+    border-radius: var(--radius-control);
+  }
+  &::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
+}
+
+/* The button inside a file field, drawn as a quiet button. The file's name beside it is the muted text of the field. */
+@utility ir-file-button {
+  color: var(--color-muted);
+  &::file-selector-button {
+    margin-inline-end: var(--space-3);
+    padding: var(--space-1) var(--space-3);
+    border: var(--rule-width) solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--highlight-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  &:hover:not(:disabled)::file-selector-button {
+    border-color: var(--color-text);
+  }
+}
+
+/* The swatch of a colour field fills the field and takes the control's corners. */
+@utility ir-swatch {
+  &::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  &::-webkit-color-swatch {
+    border: 0;
+    border-radius: calc(var(--radius-control) / 2);
+  }
+  &::-moz-color-swatch {
+    border: 0;
+    border-radius: calc(var(--radius-control) / 2);
+  }
+}
+
+/* An audio player: the browser's own controls, in the brand's card corners and colour scheme. */
+@utility ir-frame-media {
+  border-radius: var(--radius-card);
+  color-scheme: var(--color-scheme);
+}
+
+/* A video player: the browser's own controls in a framed screen, in the brand's card corners and colour scheme. */
+@utility ir-frame-screen {
+  border: var(--rule-width) solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color-scheme: var(--color-scheme);
+  overflow: hidden;
+}
+
+@utility ir-frame-badge {
+  border: var(--badge-border-width) solid var(--badge-border-color);
+}
+
+/* A floating panel: a popover, a menu or the list of a combobox. Its edge and its shadow are brand settings. */
+@utility ir-frame-overlay {
+  border: var(--rule-width) solid var(--color-line);
+  box-shadow: var(--overlay-shadow);
+}
+
+/* The same ring as `ir-focus`, drawn inside the box, so a row in a scrolling list does not clip it. */
+@utility ir-focus-inset {
+  &:focus-visible {
+    outline: var(--tier-border-width) solid var(--color-text);
+    outline-offset: calc(var(--tier-border-width) * -1);
+  }
+}
+
+/* Keyboard focus stays visible in every brand. It is drawn in the brand's own text colour. */
+@utility ir-focus {
+  &:focus-visible {
+    outline: var(--tier-border-width) solid var(--color-text);
+    outline-offset: var(--space-1);
+  }
+}
+
+/* A keyboard key: framed like a small raised cap, in the brand's own line. */
+@utility ir-frame-key {
+  border: var(--rule-width) solid var(--color-line);
+  border-block-end-width: calc(var(--rule-width) * 2);
+}
+
+/* A line between two sections. */
+@utility ir-rule {
+  border: 0;
+  border-block-start: var(--rule-width) solid var(--color-line);
+}
+
+/* A quotation: a line down its reading-start side. */
+@utility ir-frame-quote {
+  border-inline-start: max(2px, var(--rule-width)) solid var(--color-action);
+}
+
+/* Quoted words are set in the brand's own quote style (normal or italic). */
+@utility ir-type-quote {
+  font-style: var(--quote-style);
+}
+
+/* A thin edge in the brand's rule width and line colour, for a box that holds content (code, a scrolling area). */
+@utility ir-frame-rule {
+  border: var(--rule-width) solid var(--color-line);
+}
+
+/*
+ * A switch is a real checkbox drawn as a track with a knob. Off, the track is the box colour and the knob is the
+ * brand's line colour. On, the track fills with the action colour and the knob goes to the other end, so on is
+ * shown by where the knob sits as well as by colour. Where the brand rounds its controls the track is a pill,
+ * and where it does not the track is square. The knob travels 1.25rem, whatever the border width.
+ */
+@utility ir-switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 1.5rem;
+  box-sizing: border-box;
+  border: var(--tier-border-width) solid var(--pick-line);
+  border-radius: calc(var(--radius-control) * 99);
+  background: var(--pick-surface);
+  cursor: pointer;
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 2px;
+    inline-size: calc(1.5rem - var(--tier-border-width) * 2 - 4px);
+    block-size: calc(1.5rem - var(--tier-border-width) * 2 - 4px);
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--pick-line);
+  }
+  &:hover:not(:disabled):not(:checked) {
+    background: var(--highlight-surface);
+  }
+  &:checked {
+    background: var(--color-action);
+  }
+  &:checked::before {
+    translate: 1.25rem 0;
+    background: var(--pick-surface);
+  }
+  &:checked:dir(rtl)::before {
+    translate: -1.25rem 0;
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color var(--motion-quick) var(--motion-ease);
+    &::before {
+      transition: translate var(--motion-quick) var(--motion-ease), background-color var(--motion-quick) var(--motion-ease);
+    }
+  }
+}
+
+/*
+ * A slider is a real range input with its own track and thumb. The part up to the thumb is drawn in the action colour.
+ * The block sets --ir-fill, the share of the track up to the thumb, for browsers that cannot colour that part on their own.
+ * The thumb carries the contrast against the page, so the track is only the brand's line colour.
+ */
+@utility ir-slider {
+  appearance: none;
+  /* Where a browser draws its own slider after all, it is in the brand's action colour, not the browser's blue. */
+  accent-color: var(--color-action);
+  background: transparent;
+  cursor: pointer;
+  &:focus-visible {
+    outline: none;
+  }
+  &::-webkit-slider-runnable-track {
+    block-size: 0.375rem;
+    border-radius: calc(var(--radius-control) * 99);
+    background: linear-gradient(to right, var(--color-action) var(--ir-fill, 0%), var(--color-line) var(--ir-fill, 0%));
+  }
+  &:dir(rtl)::-webkit-slider-runnable-track {
+    background: linear-gradient(to left, var(--color-action) var(--ir-fill, 0%), var(--color-line) var(--ir-fill, 0%));
+  }
+  &::-moz-range-track {
+    block-size: 0.375rem;
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--color-line);
+  }
+  &::-moz-range-progress {
+    block-size: 0.375rem;
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--color-action);
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    box-sizing: border-box;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin-block-start: calc((0.375rem - 1.25rem) / 2);
+    border: var(--tier-border-width) solid var(--color-action);
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--pick-surface);
+  }
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    border: var(--tier-border-width) solid var(--color-action);
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--pick-surface);
+  }
+  &:hover:not(:disabled)::-webkit-slider-thumb {
+    background: var(--highlight-surface);
+  }
+  &:hover:not(:disabled)::-moz-range-thumb {
+    background: var(--highlight-surface);
+  }
+  &:focus-visible::-webkit-slider-thumb {
+    outline: var(--tier-border-width) solid var(--color-text);
+    outline-offset: 2px;
+  }
+  &:focus-visible::-moz-range-thumb {
+    outline: var(--tier-border-width) solid var(--color-text);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/*
+ * The browser's own progress bar and meter, drawn in the brand's settings. Browsers do not
+ * take a brand's colour for these on their own, so each browser's parts are named here.
+ * The track is a plain strip in the brand's line colour with no edge, and the fill is the action colour.
+ */
+@utility ir-bar {
+  appearance: none;
+  overflow: hidden;
+  block-size: 0.5rem;
+  border: 0;
+  border-radius: calc(var(--radius-control) * 99);
+  background-color: var(--color-line);
+  color: var(--color-action);
+  &::-webkit-progress-bar {
+    background: transparent;
+  }
+  &::-webkit-progress-value {
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--color-action);
+  }
+  &::-moz-progress-bar {
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--color-action);
+  }
+  &::-webkit-meter-inner-element {
+    display: block;
+    block-size: 0.5rem;
+  }
+  &::-webkit-meter-bar {
+    block-size: 0.5rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  &::-webkit-meter-optimum-value,
+  &::-webkit-meter-suboptimum-value {
+    block-size: 0.5rem;
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--color-action);
+  }
+  &::-webkit-meter-even-less-good-value {
+    block-size: 0.5rem;
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--color-danger);
+  }
+  &::-moz-meter-bar {
+    background: var(--color-action);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::-webkit-progress-value,
+    &::-webkit-meter-optimum-value,
+    &::-webkit-meter-suboptimum-value,
+    &::-webkit-meter-even-less-good-value {
+      transition: width var(--motion-steady) var(--motion-ease);
+    }
+    &::-moz-progress-bar {
+      transition: width var(--motion-steady) var(--motion-ease);
+    }
+  }
+  /*
+   * A progress bar with no value: work is going on, and nobody knows how far along it is.
+   * A segment in the action colour slides along the track. It stands still, centred, for people who ask for less motion.
+   */
+  &:indeterminate {
+    background-image: linear-gradient(var(--color-action), var(--color-action));
+    background-repeat: no-repeat;
+    background-size: 40% 100%;
+    background-position-x: 50%;
+  }
+  &:indeterminate::-webkit-progress-value {
+    background: transparent;
+  }
+  &:indeterminate::-moz-progress-bar {
+    background: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:indeterminate {
+      animation: ir-bar-working 1.4s var(--motion-ease) infinite;
+    }
+  }
+}
+
+/*
+ * Motion the blocks share. A block names one of these and gives it its own timing.
+ *
+ * --ir-m is one number from 0 to 1. A picture that goes from out of line to in register reads it for every part that
+ * moves, so one animation drives the whole picture. It starts at 1: a browser that cannot run the animation, and a
+ * person who asked for less motion, see the picture as it ends.
+ */
+@property --ir-m {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+:root,
+:host {
+  /* A spring that overshoots a little and settles. */
+  --ir-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+}
+
+/* From out of line, into place. A block gives --ir-dx, --ir-dy and --ir-rot for where each part starts. */
+@keyframes ir-settle {
+  from {
+    opacity: 0;
+    translate: var(--ir-dx, 0) var(--ir-dy, 0);
+    rotate: var(--ir-rot, 0deg);
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+
+/* Out of register to in register. */
+@keyframes ir-morph {
+  from {
+    --ir-m: 0;
+  }
+  to {
+    --ir-m: 1;
+  }
+}
+
+/*
+ * A change on its way through a picture, as one loop: in along a line, a pulse where it lands, out along the next
+ * lines, and a pulse at everything that receives it. A block names these and gives the loop its length.
+ */
+@keyframes ir-flow-in {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  26% {
+    left: 100%;
+    opacity: 1;
+  }
+  30%,
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes ir-flow-hub {
+  0%,
+  26%,
+  46%,
+  100% {
+    scale: 1;
+  }
+  33% {
+    scale: 1.05;
+  }
+}
+
+@keyframes ir-flow-out {
+  0%,
+  44% {
+    left: 0;
+    opacity: 0;
+  }
+  48% {
+    opacity: 1;
+  }
+  70% {
+    left: 100%;
+    opacity: 1;
+  }
+  74%,
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes ir-flow-arrive {
+  0%,
+  70%,
+  88%,
+  100% {
+    scale: 1;
+  }
+  76% {
+    scale: 1.04;
+  }
+}
+
+/* The segment of a waiting bar enters at one end and leaves at the other. With a size of 40 percent, -66.7 and 166.7 percent are just outside the track. */
+@keyframes ir-bar-working {
+  from {
+    background-position-x: -66.7%;
+  }
+  to {
+    background-position-x: 166.7%;
+  }
+}
+
+/*
+ * The three marks of a status dot differ in shape, never in colour alone.
+ * Online is a filled dot. Away is a ring. Offline is a quieter ring with a bar through it.
+ */
+@utility ir-dot-online {
+  background: var(--color-action);
+}
+
+@utility ir-dot-away {
+  background: transparent;
+  border: 2px solid var(--color-text);
+}
+
+@utility ir-dot-offline {
+  background: linear-gradient(var(--color-muted), var(--color-muted)) center / 50% 2px no-repeat;
+  border: 2px solid var(--color-muted);
+}
+
+/* A ring that turns while something loads. It stands still for people who ask for less motion. */
+@utility ir-ring {
+  border: var(--tier-border-width) solid var(--color-line);
+  border-block-start-color: var(--color-text);
+  border-radius: 50%;
+}
+
+/* A box that keeps its shape lets what is inside fill it. */
+@utility ir-fill-children {
+  & > * {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+/*
+ * As many equal columns as the box allows. No screen sizes are involved.
+ * The widths are Tailwind's container sizes 3xs and xs, not brand values. Each utility sets the whole rule, so columns
+ * inside other columns never pick up the outer ones' width.
+ */
+@utility ir-grid-columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--container-3xs)), 1fr));
+}
+
+@utility ir-grid-columns-wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--container-xs)), 1fr));
+}
+
+@utility ir-grid-columns-full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@utility ir-push-last {
+  & > :last-child {
+    margin-block-start: auto;
+  }
+}
+
+/*
+ * Motion that opens, closes and swaps. Every time, distance and pace below is a brand setting, so a brand makes motion
+ * snappier or calmer, or turns it off with 0s. All of it sits inside one media query, so a person who asked for less
+ * motion gets none: things simply appear and go. A browser that cannot run one of these shows the change at once.
+ */
+@keyframes ir-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ir-fade-down {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--motion-rise) * -1);
+  }
+}
+
+/*
+ * A small box that opens above the page: a popover, a menu, the list of a combobox, a tooltip. It fades in and rises a
+ * little, and fades out again. The starting style and the discrete transition of display and overlay are what let the
+ * leaving be seen. A browser without them shows and hides the box at once. A box with no popover setting is untouched.
+ */
+@utility ir-motion-overlay {
+  @media (prefers-reduced-motion: no-preference) {
+    &[popover] {
+      opacity: 0;
+      translate: 0 var(--motion-rise);
+      transition-property: opacity, translate, overlay, display;
+      transition-duration: var(--motion-quick);
+      transition-timing-function: var(--motion-ease);
+      transition-behavior: allow-discrete;
+      &:popover-open {
+        opacity: 1;
+        translate: 0 0;
+        @starting-style {
+          opacity: 0;
+          translate: 0 var(--motion-rise);
+        }
+      }
+    }
+  }
+}
+
+/* The small arrow on a button that opens a box turns over while the box is open. */
+/* A fill or a colour that eases in when a row is hovered. None when the person asks for less motion. */
+@utility ir-motion-colour {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: background-color, color;
+    transition-duration: var(--motion-quick);
+    transition-timing-function: var(--motion-ease);
+  }
+}
+
+@utility ir-motion-turn {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: rotate var(--motion-quick) var(--motion-ease);
+  }
+  button[aria-expanded="true"] > & {
+    rotate: 180deg;
+  }
+}
+
+/* The page behind a dialog or a drawer fades in as it dims, and fades out again. */
+@utility ir-motion-backdrop {
+  @media (prefers-reduced-motion: no-preference) {
+    &::backdrop {
+      opacity: 0;
+      transition-property: opacity, overlay, display;
+      transition-duration: var(--motion-steady);
+      transition-timing-function: var(--motion-ease);
+      transition-behavior: allow-discrete;
+    }
+    &[open]::backdrop {
+      opacity: 1;
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+/* A dialog fades in and rises a little. */
+@utility ir-motion-dialog {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: opacity, translate, overlay, display;
+    transition-duration: var(--motion-steady);
+    transition-timing-function: var(--motion-ease);
+    transition-behavior: allow-discrete;
+    &:not([open]) {
+      opacity: 0;
+      translate: 0 var(--motion-rise);
+    }
+    &[open] {
+      opacity: 1;
+      translate: 0 0;
+      @starting-style {
+        opacity: 0;
+        translate: 0 var(--motion-rise);
+      }
+    }
+  }
+}
+
+/* A drawer slides in from the side the block sets in --ir-from, and slides back out. */
+@utility ir-motion-drawer {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: translate, overlay, display;
+    transition-duration: var(--motion-steady);
+    transition-timing-function: var(--motion-ease);
+    transition-behavior: allow-discrete;
+    &:not([open]) {
+      translate: var(--ir-from, 100%) 0;
+    }
+    &[open] {
+      translate: 0 0;
+      @starting-style {
+        translate: var(--ir-from, 100%) 0;
+      }
+    }
+  }
+}
+
+/* Words that open to show more: the body grows and shrinks in height. A browser without ::details-content opens it at once. */
+@utility ir-motion-disclosure {
+  @media (prefers-reduced-motion: no-preference) {
+    interpolate-size: allow-keywords;
+    &::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition-property: block-size, content-visibility;
+      transition-duration: var(--motion-steady);
+      transition-timing-function: var(--motion-ease);
+      transition-behavior: allow-discrete;
+    }
+    &[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+
+/* The arrow of a disclosure turns over rather than flipping. */
+@utility ir-motion-turn {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: rotate var(--motion-quick) var(--motion-ease);
+  }
+}
+
+/* A panel that is newly shown fades in briefly. */
+@utility ir-motion-panel {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ir-fade-in var(--motion-quick) var(--motion-ease);
+  }
+}
+
+/* A panel of links that is newly shown fades in and slides down a little. */
+@utility ir-motion-reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ir-fade-down var(--motion-steady) var(--motion-ease);
+  }
+}

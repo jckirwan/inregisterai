@@ -1,0 +1,270 @@
+{
+  "hero": {
+    "name": "InRegister",
+    "stress": "Ai",
+    "line": "Assertive Interfaces for Agentic Frontends",
+    "title": "Keep AI-⁠built apps in one piece.",
+    "lede": "AI tools pull a frontend apart in three ways: its architecture, its design, and its contract with the backend. InRegisterAi stops all three at one door, before anything is kept.",
+    "start": "Run it yourself",
+    "see": "See it running",
+    "picture": "A mosaic of square tiles that slide from slightly out of line into exact alignment.",
+    "term": "In register is a printer's term. Layers of ink that line up exactly are in register. Layers that have slipped are out of register."
+  },
+  "drifts": {
+    "title": "Three kinds of drift. One door that stops them.",
+    "intro": "No single screen an AI tool writes is wrong. The sum is a product that no longer looks, behaves or talks to its backend like one product. Each answer below is the check's own, word for word.",
+    "source": "The check",
+    "items": [
+      {
+        "kind": "architecture",
+        "name": "Architecture drift.",
+        "what": "The same section gets built again, a little differently each time. Small pieces wrap big ones. Nobody can say what a page is made of.",
+        "stops": "A page is a description made from one shared list of sized blocks. A section rebuilt from scratch is caught, because a description can be compared with every one that already exists.",
+        "says": "Part of \"plans-page\" arranges blocks nearly the way \"pricing-table\" already does (83% alike). It looks rebuilt from scratch, slightly differently. Use \"pricing-table\" here.",
+        "picture": "Three versions of one pricing section, each laid out differently, settle into one identical layout.",
+        "before": "three rebuilds of one section",
+        "after": "pricing-table, used three times",
+        "words": ""
+      },
+      {
+        "kind": "design",
+        "name": "Design drift.",
+        "what": "Twelve screens, twelve different buttons. Each one was a reasonable choice at the time. Screen by screen, the product moves away from its brand and from itself.",
+        "stops": "No block carries a look of its own. A brand is one file of settings, and a page can only name blocks that are on the list. A brand whose text cannot be read is refused too.",
+        "says": "\"welcome-page\" uses a block called \"primary-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"icon-button\" and \"close-button\".",
+        "picture": "Twelve buttons, each styled differently, become twelve identical buttons.",
+        "before": "twelve screens, twelve buttons",
+        "after": "one button, used twelve times",
+        "words": "Save | SAVE | Save | Save changes | Save | Submit | Save | Save | Save now | Save | save | Save"
+      },
+      {
+        "kind": "contract",
+        "name": "Contract drift.",
+        "what": "Every screen makes up its own call to the backend. Then the backend renames a field, and nobody knows which screens just broke.",
+        "stops": "Every frontend reaches the backend through one doorway that the frontend owns. When the backend changes something a screen needs, the check names the pages that will break.",
+        "says": "The backend does not return what the call \"plans.list\" promises: \"features\" is needed, but is not there. \"how-it-works-page\" and \"pricing-page\" depend on this call.",
+        "picture": "A page asks the backend for three fields. The backend has renamed one, and the link is broken. Routed through one doorway, the break is caught and all three links hold.",
+        "before": "renamed, and nobody was told",
+        "after": "caught before it shipped",
+        "words": "name | price | features | perks | one doorway"
+      }
+    ]
+  },
+  "access": {
+    "title": "Accessible because it is built in. Not because someone checked.",
+    "intro": "An AI agent copies what it finds, and our sample of drift had 21 gaps that shut people out. Here the rules sit in the blocks and in the check, so every change gets them, whoever or whatever made it.",
+    "items": [
+      {
+        "title": "Readable in every brand.",
+        "text": "The check measures eight pairs of text on background in every brand. Below 4.5 to 1, the brand is refused, before any page wears it."
+      },
+      {
+        "title": "Nothing ships without its words.",
+        "text": "A field needs a label. An image needs a description. An icon button and a player need a name. Leave one out and the check refuses the page."
+      },
+      {
+        "title": "Real elements, not lookalikes.",
+        "text": "Buttons are buttons, links are links, the navigation is a nav. A company's own block cannot draw its own. The check names the block to use."
+      },
+      {
+        "title": "Keyboard and touch, from the start.",
+        "text": "Every control shows a clear focus ring in the brand's text colour, and every tap target is at least 44 pixels."
+      },
+      {
+        "title": "Every page says its language.",
+        "text": "When the language changes, the page tells the browser, and its direction with it. That was the one mistake the usual way kept making in our test."
+      },
+      {
+        "title": "Motion is a choice.",
+        "text": "A person who asks for less motion sees every picture on this page complete and still."
+      }
+    ]
+  },
+  "how": {
+    "title": "How it works.",
+    "intro": "One registry holds your blocks, your brands, your pages and your contract. A change comes in through one door and is checked before it is kept. What is kept goes out as a snapshot at build time, and as live state after it.",
+    "change": {
+      "title": "One change, start to finish.",
+      "intro": "An AI agent is asked to add a buy button to the pricing page. Follow the dot. These are the registry's own answers, word for word.",
+      "label": "What an AI agent asked a registry three times, and what the registry answered.",
+      "path": "AI agent | The door | The check | The registry | Web socket | Open page",
+      "agent": "agent",
+      "registry": "registry",
+      "line1": "register: append { \"big-orange-button\": { \"label\": \"Buy now\" } } to pricing-page",
+      "line2": "Refused. Nothing was written. | \"pricing-page\" uses a block called \"big-orange-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"icon-button\" and \"close-button\".",
+      "line3": "register: append { \"button\": { \"label\": \"Buy now\" } } to pricing-page",
+      "line4": "Refused. Nothing was written. | \"pricing-page\" has the words \"Buy now\" typed straight in. Words must come from the shared words or from content.",
+      "line5": "register: the words plans.buy in English, Spanish and French, and { \"button\": { \"label\": \"#plans.buy\" } }",
+      "line6": "Accepted. | The registry is at version 2. Wrote pages/pricing.json, words/en.json, words/es.json, words/fr.json.",
+      "end": "Two mistakes were stopped before anything was written. The third try landed on every open page, with no build and no reload."
+    },
+    "layers": {
+      "title": "Everything registers once. Everything listens.",
+      "intro": "Each layer comes with a base and an empty registry your company fills. Every block, page, brand and piece of state registers in one place, with a key of its own, and passes the check on the way in. When something changes, the web socket sends only that change to everyone who subscribed: your own layers, an app in any framework, a plain page, an AI agent. One change. Every screen, at once.",
+      "label": "Three layers, components, brand and state, each register into one state registry through the check. A web socket sends each change back out to everyone who subscribed: the three layers themselves, a React app, an app in any other framework, a plain HTML5 page and an AI agent over MCP. A micro-frontend in a shadow root is planned.",
+      "words": "Components | 66 atoms, the same on every platform | Blocks | Pages | Words | Listens: each page draws again | Brand | Settings every brand must give | Brands | Fonts, icons, images | Listens: the stylesheet resolves again | State | The contract with your backend | UI only | API | Socket slices | Listens: shared state updates | The check | Refuses drift at the door, with the fix | State registry | Everything registers here, just in time, each with its own key | Web socket | Sends only what changed, with a version | A React app | Any other framework. The blocks are web components | A plain HTML5 page, served by the registry | An AI agent over MCP: find, get, register | Your site's build. Every change starts a new one | A micro-frontend in its own shadow root",
+      "caption": "A dashed box is decided and not built yet. Everything else is running behind this page right now.",
+      "styleTitle": "Tailwind, built once. Every brand, live.",
+      "style": "The blocks are styled with Tailwind, but no class names a colour, a font or a radius. Tailwind's theme points every utility at a brand setting, so bg-ir-surface means this brand's surface, whatever that is. Tailwind builds once. A brand is only a set of values in the registry. Change one and the registry resolves the stylesheet again and sends it over the web socket: every open page restyles at once, with no new Tailwind build and no class changed. The brand switch in the corner of this page swaps the whole set the same way."
+    }
+  },
+  "mcp": {
+    "title": "Built for the agent, not around it.",
+    "intro": "The registry speaks MCP, the protocol AI coding tools use to call outside tools. Your agent gets three. It asks before it writes, and it hears no before anything is kept.",
+    "items": [
+      {
+        "name": "find",
+        "text": "Searches the shared list by name, other names and purpose. The agent finds the block that already does the job before it writes a new one."
+      },
+      {
+        "name": "get",
+        "text": "Gives a card whole: its settings, its words, its outline and the address of every placed block. The agent changes what is there instead of guessing."
+      },
+      {
+        "name": "register",
+        "text": "Sends a change through the door. The check runs. A change that adds a problem is refused, with what to use instead, and nothing is written."
+      }
+    ],
+    "where": "Run it on your own machine, where your tool starts it, or point your tool at a hosted registry's /mcp address. Anyone may look. To change anything, register asks you to sign in with GitHub, and only people the registry's owner has listed can write."
+  },
+  "apps": {
+    "title": "Made for sites built from several apps.",
+    "intro": "Large companies build one site out of many separately built apps, often in different frameworks. InRegisterAi does not replace that setup. It gives every app in it the same blocks, the same brand and the same check.",
+    "items": [
+      {
+        "name": "Any framework, one set of blocks.",
+        "text": "Every block is a standard web element. A React app, a Vue app and a plain server page use the same ones, with no wrapper to keep in step."
+      },
+      {
+        "name": "A brand is one attribute.",
+        "text": "Set it on the page, on any section, or on the host of a sealed-off section. Two apps in two brands can share a screen."
+      },
+      {
+        "name": "Sealed off when it has to be.",
+        "text": "An app can sit behind a shadow root, so its styles and its neighbours' cannot clash. That is only needed inside a site made of several apps. It is decided and still being built."
+      }
+    ]
+  },
+  "live": {
+    "title": "Same blocks. Three brands. Nothing rebuilt.",
+    "intro": "These are not pictures. They are the same real section, drawn three times from one description, each inside a different brand. A brand is one file of settings, and nothing else changes.",
+    "a": "Calm and corporate",
+    "b": "Loud and bold",
+    "c": "Quiet luxury",
+    "tableTitle": "Pick a plan",
+    "tableIntro": "Change or cancel whenever you like."
+  },
+  "report": {
+    "title": "See the drift you already have.",
+    "intro": "The scan reads a frontend and counts what the next AI change will copy. This is our sample of drift: 16 files, written the usual way.",
+    "items": [
+      {
+        "figure": "0%",
+        "label": "of the screen comes from a shared list."
+      },
+      {
+        "figure": "50",
+        "label": "controls built by hand."
+      },
+      {
+        "figure": "114",
+        "label": "colours typed in. 68 of them are different."
+      },
+      {
+        "figure": "74",
+        "label": "lots of words typed straight into screens."
+      },
+      {
+        "figure": "10",
+        "label": "backend calls written by hand."
+      },
+      {
+        "figure": "21",
+        "label": "gaps that shut out people using a keyboard or a screen reader."
+      }
+    ],
+    "cost": "An AI agent copies what it finds. Every one of these is a pattern it will repeat, and someone pays for the review and the rework. The registry refuses a change that adds one before it is written, so the agent fixes it in the same turn.",
+    "link": "Read the full health report"
+  },
+  "measured": {
+    "title": "What we have measured so far.",
+    "zero": "0",
+    "zeroNote": "mistakes shipped in 60 runs of an AI agent changing a page built with InRegisterAi.",
+    "six": "6",
+    "sixNote": "in 30 runs on the same page built the usual way. Every one was the same miss: the page never told the browser it had changed language.",
+    "note": "That is one page, one site and one AI model. It is a first signal, not proof. The usual way was also quicker for the agent on three of the five changes. The runs, the scoring script and every agent's record are in the repository."
+  },
+  "why": {
+    "title": "Why not build this yourself?",
+    "intro": "You could. An AI agent could write a registry, a check and a web socket in a weekend. That is the problem this solves: an agent can build anything, so it builds everything, a little differently each time. A registry you build is one more thing to drift.",
+    "items": [
+      {
+        "title": "The value is the rules.",
+        "text": "The check holds 79 rules, each with a plain fix, written so an agent can act on a refusal in the same turn. A home-made registry starts with none of them."
+      },
+      {
+        "title": "It has to be the one door.",
+        "text": "A registry stops drift only if every change goes through it. Two home-made ones are two doors, and drift walks through the gap between them."
+      },
+      {
+        "title": "Agnostic on purpose.",
+        "text": "The same blocks, brands and contract serve React, any other framework, a plain HTML page and an AI agent. A tool built inside one app serves that app."
+      },
+      {
+        "title": "It keeps up, so you do not have to.",
+        "text": "New blocks, new rules and new targets arrive as releases. Your definition stays yours: plain files you can read, in a registry you run."
+      }
+    ]
+  },
+  "start": {
+    "title": "Run it yourself.",
+    "intro": "All of it is open source under the Apache License 2.0: the blocks, the check, the generators and the registry. Run it on your own machine first, then on any server you have.",
+    "steps": [
+      {
+        "title": "Build the release.",
+        "text": "It is one folder: the web runtime, 79 blocks, the check, and the registry service. A site builds with Node 18. The service runs on Node 20.",
+        "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
+      },
+      {
+        "title": "Put it in your site.",
+        "text": "Copy the release in, and tell your definition where the library is. A definition is a folder of plain files: your brand, your pages, your words.",
+        "code": "cp -R ../inregisterai/dist/release vendor/inregister\nmkdir -p definition/pages definition/brands definition/words\n\n# definition/inregister.json\n{\n  \"name\": \"My site\",\n  \"brands\": [\"main\"],\n  \"defaultBrand\": \"main\",\n  \"brandNames\": { \"main\": \"Main\" },\n  \"languages\": [\"en\"],\n  \"defaultLanguage\": \"en\",\n  \"rightToLeft\": [],\n  \"targets\": [\"web\"],\n  \"library\": \"../vendor/inregister/library\"\n}"
+      },
+      {
+        "title": "Write a page, and check it.",
+        "text": "A placed block is its name and its settings. A value from your content starts with @. Words start with #, and live in your words file. The check tells you what is missing. Nothing is written out until it passes.",
+        "code": "# definition/pages/home.json\n{\n  \"name\": \"home-page\",\n  \"level\": \"page\",\n  \"kind\": \"composition\",\n  \"route\": \"/\",\n  \"purpose\": \"Says hello.\",\n  \"composition\": [\n    { \"stack\": [\n      { \"heading\": { \"rank\": 1, \"text\": \"#home.title\" } },\n      { \"outside-link\": { \"href\": \"https://example.com\", \"look\": \"button\", \"label\": \"#home.go\" } }\n    ] }\n  ]\n}\n\nnode vendor/inregister/cli.mjs check definition\nnode vendor/inregister/cli.mjs generate definition src/inregister"
+      },
+      {
+        "title": "Give your AI tool the door.",
+        "text": "The registry runs on your machine and speaks MCP. Your AI tool gets three tools: find, get and register. A change that would add a problem is refused, with what to use instead. Add --port 4320 to see every page as HTML5, updating as changes land.",
+        "code": "# .mcp.json\n{ \"mcpServers\": { \"inregister\": {\n  \"command\": \"node\",\n  \"args\": [\"vendor/inregister/cli.mjs\", \"serve\", \"definition\", \"--out\", \"src/inregister\"]\n} } }"
+      },
+      {
+        "title": "Host the registry.",
+        "text": "deploy/ runs the registry, PostgreSQL and Caddy with Docker Compose. Caddy gives it HTTPS and secure web sockets on your own domain. Anyone may read. Changing anything needs the write key or a GitHub sign-in.",
+        "code": "cd inregisterai/deploy\ncp .env.example .env\n# set POSTGRES_PASSWORD, INREGISTER_WRITE_KEY and DOMAIN\ndocker compose up -d\ncurl https://registry.example.com/health"
+      },
+      {
+        "title": "Or use a host you already have.",
+        "text": "The registry is one Node process. Give it DATABASE_URL for PostgreSQL, or MONGODB_URI for MongoDB, so nothing is lost when it restarts, and start it with --public. render.yaml does the same on Render.",
+        "code": "DATABASE_URL=postgres://registry:secret@db:5432/registry \\\nINREGISTER_WRITE_KEY=change-me \\\nnode vendor/inregister/cli.mjs serve definition --public"
+      },
+      {
+        "title": "Have your site follow it.",
+        "text": "Your site shows what it was built with first. Then it takes every change the registry accepts, as it lands. That is the whole loop, and this page runs the same way.",
+        "code": "ir.followRegistry(\"https://registry.example.com\", {\n  keys: [\"definition\", \"brands\"],\n  onState: ({ key, value }) => {\n    if (key === \"brands\") brandStyle.textContent = value;\n    else { const next = JSON.parse(value); ir.useDefinition(next); page.definition = next; }\n  },\n});"
+      }
+    ]
+  },
+  "foot": "InRegisterAi. Assertive Interfaces for Agentic Frontends. This page is a description in a registry, drawn by the product it describes.",
+  "try": {
+    "title": "Try it: change Brand A's blue.",
+    "intro": "Pick a colour and send it. The registry runs its real check on it. If the colour passes, the registry sends the new CSS to this page over its web socket and Brand A's blue changes. If it is too pale to read, the check refuses it. A tried colour is held in memory for ten minutes, and everyone looking at this page sees it. Nothing is saved.",
+    "label": "Brand A's main colour",
+    "send": "Try this colour",
+    "reset": "Put it back",
+    "arrived": "Accepted. The registry sent the new CSS to this page over its web socket.",
+    "refused": "The check refused it. This is what it said:"
+  }
+}

@@ -1,0 +1,17 @@
+/** Raised by an `ir-option` when its words or value change, so the block that holds it can draw its choices again. */
+export const OPTION_CHANGED = 'ir-option-change';
+
+/**
+ * The real `<option>` elements for the `ir-option` blocks placed straight inside a block.
+ * The words are set with textContent, so they are never read as markup.
+ */
+export function nativeOptions(host: Element): HTMLOptionElement[] {
+  return [...host.children]
+    .filter(child => child.localName === 'ir-option')
+    .map(child => {
+      const option = document.createElement('option');
+      option.value = child.getAttribute('value') ?? '';
+      option.textContent = child.getAttribute('label') ?? '';
+      return option;
+    });
+}

@@ -1,0 +1,14 @@
+{
+  "name": "button",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Starts an action when pressed.",
+  "aliases": ["btn"],
+  "targets": { "web": "../../packages/web/src/blocks/button.ts" },
+  "props": {
+    "size?": "regular | small",
+    "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." }
+  },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the button says." } },
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } }
+}

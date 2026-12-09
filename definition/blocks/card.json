@@ -1,0 +1,13 @@
+{
+  "name": "card",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A framed surface that holds other blocks.",
+  "aliases": ["panel", "surface", "tile"],
+  "targets": { "web": "../../packages/web/src/blocks/card.ts" },
+  "props": {
+    "emphasis?": "normal | picked | plain | dashed",
+    "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." }
+  },
+  "slots": ["body"]
+}

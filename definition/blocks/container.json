@@ -1,0 +1,15 @@
+{
+  "name": "container",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Holds what is inside to a set width, centred, stepping up at Tailwind's breakpoints like Tailwind's container.",
+  "aliases": ["wrapper", "page-width", "max-width"],
+  "targets": { "web": "../../packages/web/src/blocks/container.ts" },
+  "props": {
+    "max?": {
+      "enum": ["sm", "md", "lg", "xl", "2xl", "full"],
+      "description": "The widest it grows: the width of one of Tailwind's breakpoints, or the full width."
+    }
+  },
+  "slots": ["body"]
+}

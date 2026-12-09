@@ -1,0 +1,8 @@
+# Caddy puts HTTPS (and wss, for the live web socket) in front of the registry.
+# DOMAIN is the public name, such as registry.example.com. Caddy then gets a real certificate for it by itself,
+# so ports 80 and 443 must reach this machine. With no DOMAIN it serves localhost with its own local certificate,
+# which a browser will warn about until you trust it.
+# Web socket upgrades are passed through as they are, so /live and /mcp need nothing extra.
+{$DOMAIN:localhost} {
+	reverse_proxy registry:8080
+}

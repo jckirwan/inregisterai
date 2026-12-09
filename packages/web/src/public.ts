@@ -1,0 +1,37 @@
+/**
+ * Everything `@inregister/web` offers that does not carry a definition of its own.
+ *
+ * `index.ts` adds the sample definition and the generated list of registrations for the product's demos.
+ * A release is built from this file instead, so an app built on a release hands over its own definition.
+ */
+export { IrBlock, reflect } from './blocks/base.ts';
+export { blockTag, registeredBlocks } from './blocks/register.ts';
+
+export { findPage, isPageCard, isRightToLeft } from './lookup.ts';
+export { documentTitle, pageHeading } from './title.ts';
+export type { WebBlockCard, WebCard, WebContract, WebDefinition, WebPageCard } from './definition.ts';
+
+export { defaultDefinition, useDefinition } from './defaults.ts';
+export { contentProblems, drawPage, renderPage, stateReads } from './render/render-page.ts';
+export type { ActionRequest, DrawnPage, RenderPageOptions } from './render/render-page.ts';
+export { IrPage, definePage } from './render/page-element.ts';
+export { resolveBind, resolveText, resolveValue } from './render/resolve.ts';
+export type { Language, Scope } from './render/resolve.ts';
+
+export { createContractLayer } from './contract/layer.ts';
+export type { ActionOutcome, ContractClient, ContractLayer, ContractLayerOptions } from './contract/layer.ts';
+export { collectFields } from './contract/fields.ts';
+export { applySets, createStore, initialState, stateAt, withStateAt } from './contract/store.ts';
+export { keepAndShare, readKept } from './contract/keep.ts';
+export type { ContractState, SetSources, Store } from './contract/store.ts';
+
+export { clickedRoute, inSiteRoute, routeOf } from './routing.ts';
+
+export { isSafeAddress } from './address.ts';
+export { followRegistry } from './follow.ts';
+export type { FollowOptions, RegistryState } from './follow.ts';
+export type { RichParagraph, RichPart, RichText } from './blocks/rich-text.ts';
+export { fromContentfulRichText } from './adapters/contentful.ts';
+
+export { HELPERS, runHelper } from './helpers.ts';
+export type { HelperCode } from './helpers.ts';

@@ -1,0 +1,40 @@
+{
+  "name": "rich-text",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Paragraphs of words with bold, emphasis, links and line breaks, drawn from structured content, never from markup.",
+  "aliases": ["rich-text-field", "formatted-text", "prose"],
+  "distinctFrom": [
+    {
+      "name": "text",
+      "reason": "text is one line or paragraph of plain words from a text slot. rich-text is many paragraphs whose words carry their own bold, emphasis and links, and comes from content."
+    }
+  ],
+  "targets": { "web": "../../packages/web/src/blocks/rich-text.ts" },
+  "props": {
+    "value": {
+      "type": "array",
+      "description": "The paragraphs. Each has parts: words with bold, emphasis or a link, or a line break.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": { "type": "string" },
+                "bold": { "type": "boolean" },
+                "emphasis": { "type": "boolean" },
+                "link": { "type": "string" },
+                "break": { "type": "boolean" }
+              },
+              "required": []
+            }
+          }
+        },
+        "required": ["parts"]
+      }
+    }
+  }
+}

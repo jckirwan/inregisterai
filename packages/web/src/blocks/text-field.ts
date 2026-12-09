@@ -1,0 +1,129 @@
+import { nextId } from './ids.ts';
+import { IrBlock, reflect } from './base.ts';
+import { FIELD_CLASSES, wireControl } from './field.ts';
+
+const KINDS = ['text', 'email', 'search', 'tel', 'url', 'password'] as const;
+
+type Kind = (typeof KINDS)[number];
+
+/** The only values a field may be told it asks for. They are the autofill names a browser knows (WCAG 1.3.5). */
+const PURPOSES = [
+  'name',
+  'given-name',
+  'family-name',
+  'organization',
+  'organization-title',
+  'email',
+  'tel',
+  'url',
+  'username',
+  'new-password',
+  'current-password',
+  'street-address',
+  'postal-code',
+  'country-name',
+  'off',
+] as const;
+
+/**
+ * What each kind tells the browser, so it offers the right keyboard and the right autofill.
+ * `mode` is the on-screen keyboard. `autocomplete` is what autofill may put in.
+ * `enter` labels the Enter key of that keyboard. An address, a web address or a password is never spell-checked or capitalised.
+ */
+const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autocomplete?: string; readonly enter?: string; readonly plain?: boolean }>> = {
+  text: {},
+  email: { mode: 'email', autocomplete: 'email', plain: true },
+  search: { mode: 'search', enter: 'search' },
+  tel: { mode: 'tel', autocomplete: 'tel' },
+  url: { mode: 'url', autocomplete: 'url', plain: true },
+  password: { autocomplete: 'current-password', plain: true },
+};
+
+/**
+ * `ir-text-field`: one line of typed input with a real `<label>` tied to the `<input>`.
+ * Props: `name`, `kind`, `autocomplete`, `field`, `suggestions`. Text slot: `label` (required). Event: `change` with `{ value }`.
+ *
+ * `kind` is `text`, `email`, `search`, `tel`, `url` or `password`. Each one sets the input's own type, the keyboard a phone
+ * shows (`inputmode`) and what autofill may fill in (`autocomplete`). A password is hidden as it is typed and offered to
+ * a password manager. It has no show button yet: that needs words of its own and a second control.
+ *
+ * `autocomplete` says what the field asks for, such as `name` or `organization`, so a browser or password manager can fill it in.
+ *
+ * `field` gives the field a name on the page, so a `field-hint` or `field-error` can be tied to it.
+ * `suggestions` is the name of a `suggestions` block whose choices the field offers as you type.
+ *
+ * With no label the field is not drawn at all, so there is never an unlabelled input.
+ */
+export class IrTextField extends IrBlock {
+  static readonly observedAttributes = ['label', 'name', 'kind', 'autocomplete', 'field', 'suggestions'] as const;
+
+  declare label: string;
+  declare name: string;
+  declare kind: string;
+  declare autocomplete: string;
+  declare field: string;
+  declare suggestions: string;
+
+  #label: HTMLLabelElement | undefined;
+  #input: HTMLInputElement | undefined;
+  #own = '';
+
+  /** What is typed in the field right now. */
+  get value(): string {
+    return this.#input?.value ?? '';
+  }
+
+  set value(next: string) {
+    if (this.#input !== undefined) this.#input.value = next;
+  }
+
+  protected override update(): void {
+    this.paint('flex min-w-0 flex-col gap-ir-2');
+    const text = this.getAttribute('label') ?? '';
+    if (text === '') {
+      this.replaceChildren();
+      this.#label = undefined;
+      this.#input = undefined;
+      this.dataset.irMissing = 'label';
+      return;
+    }
+    delete this.dataset.irMissing;
+
+    if (this.#label === undefined || this.#input === undefined || this.#input.parentElement !== this) {
+      this.#own = nextId('ir-text-field');
+      const label = document.createElement('label');
+      label.className = 'font-ir-body text-ir-size-small font-medium text-ir-ink';
+      const input = document.createElement('input');
+      input.className = FIELD_CLASSES;
+      input.addEventListener('change', event => {
+        // The browser's own change event carries no value. Stop it here and raise the declared one.
+        event.stopPropagation();
+        this.raise('change', { value: input.value });
+      });
+      this.replaceChildren(label, input);
+      this.#label = label;
+      this.#input = input;
+    }
+
+    // The page's own name for the field wins. Without one the field names itself.
+    const id = this.getAttribute('field') || this.#own;
+    wireControl(this.#input, id);
+    this.#label.htmlFor = id;
+    this.#label.textContent = text;
+    this.pass(this.#input, 'list', this.getAttribute('suggestions'));
+    this.#input.name = this.getAttribute('name') ?? '';
+    const kind = this.choice('kind', KINDS, 'text');
+    const hints = KIND_HINTS[kind];
+    this.#input.type = kind;
+    this.pass(this.#input, 'inputmode', hints.mode);
+    // A purpose the page names wins over the one the kind implies. Anything that is not a known purpose is ignored.
+    const asked = this.getAttribute('autocomplete');
+    const purpose = PURPOSES.find(option => option === asked);
+    this.pass(this.#input, 'autocomplete', purpose ?? hints.autocomplete);
+    this.pass(this.#input, 'enterkeyhint', hints.enter);
+    this.pass(this.#input, 'autocapitalize', hints.plain === true ? 'off' : null);
+    this.pass(this.#input, 'spellcheck', hints.plain === true ? 'false' : null);
+  }
+}
+
+reflect(IrTextField);

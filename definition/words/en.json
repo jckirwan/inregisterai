@@ -1,0 +1,28 @@
+{
+  "signup.name": "Your name",
+  "signup.company": "Company",
+  "signup.email": "Work email",
+  "signup.submit": "Sign up",
+  "plans.choose": "Choose",
+  "team.invite.field": "Add by email",
+  "team.invite.button": "Invite",
+  "team.count": {
+    "one": "{count} person",
+    "other": "{count} people"
+  },
+  "role.owner": "Owner",
+  "role.editor": "Editor",
+  "role.viewer": "Viewer",
+  "nav.how": "How it works",
+  "nav.signup": "Sign up",
+  "nav.pricing": "Pricing",
+  "nav.team": "Team",
+  "nav.skip": "Skip to the main content",
+  "nav.label": "Site",
+  "nav.atoms": "Atoms",
+  "sample.toneword": "Note",
+  "sample.headline": "A sample screen for a made-up company",
+  "sample.body": "Every part of it is drawn from the registry: the blocks, the brand, the words and the backend call. Change the registry and this screen follows it, so it cannot drift.",
+  "dialog.close": "Close",
+  "nav.home": "Home"
+}

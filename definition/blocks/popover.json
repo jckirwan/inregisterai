@@ -1,0 +1,17 @@
+{
+  "name": "popover",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a click away closes it, and focus goes back to the button. Use a tooltip for a short note, and a dialog for something that must be dealt with first.",
+  "aliases": ["flyout", "popout", "disclosure-panel"],
+  "targets": { "web": "../../packages/web/src/blocks/popover.ts" },
+  "madeFrom": ["button"],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says. It also names the panel to a screen reader. Required, because the button must have a name."
+    }
+  },
+  "slots": ["body"]
+}
