@@ -1,0 +1,84 @@
+# The checks every pull request must pass before it is merged.
+# Branch protection on main requires the "checks" and "sign-off" jobs by name,
+# so rename them only together with that setting.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run that is still going.
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.3
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # generated/ is not committed, and the type check reads from it.
+      - name: Write generated files
+        run: bun run generate
+
+      - name: Check the definition is in the shorthand
+        run: bun run format definition --check
+
+      - name: Check the definition
+        run: bun run check
+
+      - name: Check the docs reference is current
+        run: bun run docs --check
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Run the tests
+        run: bun test
+
+  sign-off:
+    name: sign-off
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # See CONTRIBUTING.md: every commit carries a Developer Certificate of Origin sign-off.
+      - name: Check every commit is signed off
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for commit in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if ! grep -q '^Signed-off-by: ' <<< "$(git show -s --format=%B "$commit")"; then
+              echo "::error::Commit $(git show -s --format='%h %s' "$commit") is not signed off."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo 'Add a sign-off with "git commit -s". To fix earlier commits: git rebase --signoff '"$BASE"
+            exit 1
+          fi
+          echo 'Every commit is signed off.'
