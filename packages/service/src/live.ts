@@ -81,6 +81,8 @@ export interface Live {
   state(key: string): Promise<StateValue | undefined>;
   /** Content for a page whose content comes from a content system. Kept in memory, for previews. */
   setContent(page: string, content: unknown): Promise<void>;
+  /** How many open sockets follow a key. For checks. */
+  watching(key: string): number;
   close(): Promise<void>;
 }
 
@@ -261,52 +263,86 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     socket.send(JSON.stringify({ v: PROTOCOL, ...message }));
   };
 
-  /** Works a key out again and, when its value changed, raises its version and tells its subscribers. */
-  const refresh = async (key: string): Promise<StateValue | undefined> => {
-    let value: string | undefined;
+  /** The highest version each key has had, kept when a key goes away, so a key that comes back keeps counting up. */
+  const versions = new Map<string, number>();
+
+  /** What working a key out came to. Nothing is stored or sent until `apply`. */
+  type Worked = { key: string; kind: 'kept' } | { key: string; kind: 'gone' } | { key: string; kind: 'value'; value: string };
+
+  const work = async (key: string): Promise<Worked> => {
     try {
-      value = await compute(key);
+      const value = await compute(key);
+      return value === undefined ? { key, kind: 'gone' } : { key, kind: 'value', value };
     } catch (problem) {
       log(`live: ${key} could not be worked out: ${problem instanceof Error ? problem.message : String(problem)}`);
-      return states.get(key);
+      return { key, kind: 'kept' };
     }
-    if (value === undefined) {
-      states.delete(key);
+  };
+
+  /** Stores a worked-out value, and when it changed raises its version and tells its subscribers. Does not wait for anything. */
+  const apply = (worked: Worked): StateValue | undefined => {
+    const { key } = worked;
+    if (worked.kind === 'kept') return states.get(key);
+    if (worked.kind === 'gone') {
+      if (states.delete(key)) {
+        // The version is kept, so the key counts on from here if it comes back. Those who followed it are told and let go.
+        for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'error', key, message: `The page for "${key}" is gone. It was taken out of the registry.` });
+        subscribers.delete(key);
+      }
       return undefined;
     }
     const before = states.get(key);
-    if (before !== undefined && before.value === value) return before;
-    const next: StateValue = { key, version: (before?.version ?? 0) + 1, value };
+    if (before !== undefined && before.value === worked.value) return before;
+    const version = Math.max(before?.version ?? 0, versions.get(key) ?? 0) + 1;
+    versions.set(key, version);
+    const next: StateValue = { key, version, value: worked.value };
     states.set(key, next);
     for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'state', ...next });
     return next;
   };
 
+  /** Works a key out again and applies it. */
+  const refresh = async (key: string): Promise<StateValue | undefined> => apply(await work(key));
+
+  /** Works every key out first, then applies them all in one pass, so related keys reach a subscriber together. */
+  const refreshKeys = async (keys: readonly string[]): Promise<void> => {
+    const worked = await Promise.all(keys.map(work));
+    for (const one of worked) apply(one);
+  };
+
   // One piece of work at a time. Two changes close together cannot send an older value after a newer one, and a key
   // first asked for while a change lands is worked out before that change's refresh, which then brings it up to date.
+  // Work inside a turn must never call `state`, which waits for a turn: it would wait for itself.
   let turn: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
     const result = turn.then(work);
     turn = result.catch(() => undefined);
     return result;
   };
-  const state = async (key: string): Promise<StateValue | undefined> => states.get(key) ?? inTurn(async () => states.get(key) ?? refresh(key));
+  // Always in the turn, so a read right after a change waits for that change's refresh and is never stale.
+  const state = (key: string): Promise<StateValue | undefined> => inTurn(async () => states.get(key) ?? refresh(key));
   // The keys are read when the work starts, not when it is asked for, so one worked out meanwhile is included.
-  const refreshAll = (): Promise<unknown> => inTurn(() => Promise.all([...states.keys()].map(refresh)));
+  const refreshAll = (): Promise<unknown> => inTurn(() => refreshKeys([...states.keys()]));
   const stopListening = registry.subscribe(() => void refreshAll());
 
   const document = async (name: string, language: string, brand: string, live: boolean): Promise<string | undefined> => {
-    const card = pageCard(name);
-    const page = await state(`page:${name}:${language}`);
-    const sheet = await state('stylesheet');
+    // The card, the page and the stylesheet are read in one turn, so they all come from the same version of the registry.
+    const pageKey = `page:${name}:${language}`;
+    const read = await inTurn(async () => ({
+      card: pageCard(name),
+      page: states.get(pageKey) ?? (await refresh(pageKey)),
+      sheet: states.get('stylesheet') ?? (await refresh('stylesheet')),
+      manifest: registry.definition.manifest,
+    }));
+    const { card, page, sheet, manifest } = read;
     if (card === undefined || page === undefined || sheet === undefined) return undefined;
-    const direction = registry.definition.manifest.rightToLeft.includes(language) ? ' dir="rtl"' : '';
+    const direction = manifest.rightToLeft.includes(language) ? ' dir="rtl"' : '';
     return `<!doctype html>
 <html lang="${escapeHtml(language)}"${direction} data-brand="${escapeHtml(brand)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(titleOf(page.value, card.purpose, registry.definition.manifest.name))}</title>
+<title>${escapeHtml(titleOf(page.value, card.purpose, manifest.name))}</title>
 <style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body>
@@ -362,7 +398,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       trialTimer = setTimeout(() => void setTrial({}), TRIAL_LIFE);
       trialTimer.unref();
     }
-    return inTurn(() => Promise.all(['stylesheet', 'brands'].filter(key => states.has(key)).map(refresh)));
+    return inTurn(() => refreshKeys(['stylesheet', 'brands'].filter(key => states.has(key))));
   };
 
   /** Is this caller over its share of tries? Counts this one when it is not. */
@@ -551,7 +587,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
           // The current value is sent at once, so a subscriber that reconnects is never left behind. The subscriber is
           // added only once that value is known, so it is not also sent the same value as a change.
           void state(key).then(found => {
-            if (!own.has(key)) return;
+            // A socket that closed while its value was being worked out is not kept.
+            if (!own.has(key) || socket.readyState !== socket.OPEN) return;
             if (found === undefined) {
               own.delete(key);
               return send(socket, { type: 'error', key, message: `There is no state with the key "${key}".` });
@@ -605,9 +642,10 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     port,
     url: publicUrl,
     state,
+    watching: key => subscribers.get(key)?.size ?? 0,
     async setContent(page, content) {
       handedIn.set(page, content);
-      await inTurn(() => Promise.all([...states.keys()].filter(key => key.startsWith(`page:${page}:`)).map(refresh)));
+      await inTurn(() => refreshKeys([...states.keys()].filter(key => key.startsWith(`page:${page}:`))));
     },
     async close() {
       stopListening();

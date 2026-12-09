@@ -119,6 +119,45 @@ function restoreFocus(root: HTMLElement): void {
   if (control instanceof HTMLElement) control.focus();
 }
 
+/** How a `<details>` was left: open or shut, and how it was told to start, so a choice is only kept for the same start. */
+interface Opened {
+  readonly open: boolean;
+  readonly started: string | null;
+}
+
+/** Every `<details>` in or among these nodes, known by its summary words and its place among those with the same words. */
+function detailsKeys(nodes: readonly Node[]): Map<string, HTMLDetailsElement> {
+  const seen = new Map<string, number>();
+  const keyed = new Map<string, HTMLDetailsElement>();
+  const add = (details: HTMLDetailsElement): void => {
+    const words = details.querySelector('summary')?.textContent ?? '';
+    const nth = seen.get(words) ?? 0;
+    seen.set(words, nth + 1);
+    keyed.set(`${words}#${nth}`, details);
+  };
+  for (const node of nodes) {
+    if (!(node instanceof Element)) continue;
+    if (node.localName === 'details') add(node as HTMLDetailsElement);
+    for (const inner of node.querySelectorAll('details')) add(inner);
+  }
+  return keyed;
+}
+
+/** The `open` prop only says how a disclosure starts. What a person did with it is kept the way typed values are. */
+function keepOpen(nodes: readonly Node[]): ReadonlyMap<string, Opened> {
+  const kept = new Map<string, Opened>();
+  for (const [key, details] of detailsKeys(nodes)) kept.set(key, { open: details.open, started: details.closest('ir-disclosure')?.getAttribute('open') ?? null });
+  return kept;
+}
+
+function restoreOpen(nodes: readonly Node[], kept: ReadonlyMap<string, Opened>): void {
+  for (const [key, details] of detailsKeys(nodes)) {
+    const was = kept.get(key);
+    // If the page now tells it to start another way, that is a new request and it wins.
+    if (was !== undefined && was.started === (details.closest('ir-disclosure')?.getAttribute('open') ?? null)) details.open = was.open;
+  }
+}
+
 function drawNodes(nodes: readonly CompositionNode[], scope: Scope, drawing: Drawing): Node[] {
   return nodes.flatMap(node => drawNode(node, scope, drawing));
 }
@@ -163,12 +202,14 @@ function drawRegion(paths: readonly string[], scope: Scope, drawing: Drawing, dr
     update: state => {
       const parent = end.parentNode;
       if (parent === null) return;
-      for (let at = start.nextSibling; at !== null && at !== end; ) {
-        const next: ChildNode | null = at.nextSibling;
-        at.remove();
-        at = next;
-      }
-      end.before(...drawInside({ ...scope, state }));
+      const old: ChildNode[] = [];
+      for (let at = start.nextSibling; at !== null && at !== end; at = at.nextSibling) old.push(at);
+      // A disclosure a person has opened stays open when its part is drawn again.
+      const opened = keepOpen(old);
+      for (const node of old) node.remove();
+      const fresh = drawInside({ ...scope, state });
+      end.before(...fresh);
+      restoreOpen(fresh, opened);
     },
   });
   return [start, ...first, end];
@@ -283,6 +324,7 @@ export function contentProblems(page: WebPageCard, content: unknown): string[] {
 interface Typed {
   readonly values: ReadonlyMap<string, { readonly value: string; readonly checked: boolean | undefined }>;
   readonly focused: string | undefined;
+  readonly opened: ReadonlyMap<string, Opened>;
 }
 
 /** A field is known by its name and its place among the fields with that name. */
@@ -308,10 +350,11 @@ function keepTyped(target: HTMLElement): Typed {
     values.set(key, { value: input.value, checked: input instanceof HTMLInputElement ? input.checked : undefined });
     if (input === target.ownerDocument.activeElement) focused = key;
   }
-  return { values, focused };
+  return { values, focused, opened: keepOpen([target]) };
 }
 
 function restoreTyped(target: HTMLElement, typed: Typed): void {
+  restoreOpen([target], typed.opened);
   for (const [key, input] of fieldKeys(target)) {
     const kept = typed.values.get(key);
     if (kept !== undefined) {
