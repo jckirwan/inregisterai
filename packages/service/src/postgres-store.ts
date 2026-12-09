@@ -64,6 +64,7 @@ export async function postgresStore(url: string, tableName = 'definition_files')
     async save(files) {
       if (files.length === 0) return;
       const rows: FileRow[] = lastOfEach(files, file => file.path).map(file => ({ path: file.path, content: file.content, base: file.base, version: file.version, by: file.by ?? null, at: file.at }));
+      // One insert statement is one transaction in PostgreSQL: every row lands, or none does.
       await sql`
         insert into ${sql(table)} ${sql(rows)}
         on conflict (path) do update set content = excluded.content, base = excluded.base, version = excluded.version, "by" = excluded."by", at = excluded.at`;
