@@ -93,8 +93,9 @@ describe('reading', () => {
     const got = registry.get('home-page');
     expect(got?.file).toBe('pages/home.json');
     const lines = (got?.outline ?? '').split('\n');
-    expect(lines[0]).toMatch(/^0 {2}page-shell/);
-    expect(lines[1]).toMatch(/^ {2}0\.0 {2}signup-panel/);
+    expect(lines[0]).toMatch(/^0 {2}demo-shell/);
+    expect(lines[1]).toMatch(/^ {2}0\.0 {2}columns/);
+    expect(lines).toContainEqual(expect.stringMatching(/^ {6}0\.0\.1\.0 {2}signup-panel/));
     for (const line of lines) expect(line.trim()).toMatch(/^\d+(\.\d+)*\s/);
   });
 
@@ -103,7 +104,7 @@ describe('reading', () => {
   });
 
   test('get with at gives one placed block in the shorthand', () => {
-    const got = registry.get('home-page', '0.0');
+    const got = registry.get('home-page', '0.0.1.0');
     expect(got?.outline).toBeUndefined();
     expect(JSON.stringify(got?.card)).toContain('signup-panel');
     expect(JSON.stringify(got?.card)).not.toContain('"use"');
@@ -115,7 +116,7 @@ describe('reading', () => {
     expect(registry.get('no-such-thing', '0')).toBeUndefined();
     expect(registry.get('home-page', '5')).toBeUndefined();
     expect(registry.get('home-page', '0.9')).toBeUndefined();
-    expect(registry.get('home-page', '0.0.0')).toBeUndefined();
+    expect(registry.get('home-page', '0.0.1.0.0')).toBeUndefined();
     expect(registry.get('home-page', 'a.b')).toBeUndefined();
     expect(registry.get('home-page', '-1')).toBeUndefined();
     expect(registry.get('home-page', '0.1.')).toBeUndefined();
@@ -139,42 +140,42 @@ describe('register: edits accepted', () => {
     expect(text).toContain('"heading"');
     expect(text).not.toContain('"use":');
     const outline = (registry.get('home-page')?.outline ?? '').split('\n');
-    expect(outline.map(line => line.trim())).toEqual([expect.stringMatching(/^0 {2}page-shell/), expect.stringMatching(/^0\.0 {2}signup-panel/), expect.stringMatching(/^0\.1 {2}heading/)]);
+    expect(outline.map(line => line.trim())).toEqual([expect.stringMatching(/^0 {2}demo-shell/), expect.stringMatching(/^0\.0 {2}columns/), expect.stringMatching(/^0\.0\.0 {2}stack/), expect.stringMatching(/^0\.0\.0\.0 {2}heading/), expect.stringMatching(/^0\.0\.0\.1 {2}text/), expect.stringMatching(/^0\.0\.0\.2 {2}list/), expect.stringMatching(/^0\.0\.0\.2\.0 {2}text/), expect.stringMatching(/^0\.0\.0\.2\.1 {2}text/), expect.stringMatching(/^0\.0\.0\.2\.2 {2}text/), expect.stringMatching(/^0\.0\.1 {2}stack/), expect.stringMatching(/^0\.0\.1\.0 {2}signup-panel/), expect.stringMatching(/^0\.1 {2}heading/)]);
   });
 
   test('after puts the block next to the one at the address', () => {
-    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0', after: heading('#signup.name') }] });
+    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0.1.0', after: heading('#signup.name') }] });
     expect(answer.accepted).toBe(true);
     expect(page()).not.toContain('"use":');
     const outline = registry.get('home-page')?.outline ?? '';
-    expect(outline.indexOf('0.0  signup-panel')).toBeGreaterThan(-1);
-    expect(outline).toMatch(/0\.1 {2}heading/);
+    expect(outline).toMatch(/^ {6}0\.0\.1\.0 {2}signup-panel/m);
+    expect(outline).toMatch(/^ {6}0\.0\.1\.1 {2}heading/m);
   });
 
   test('before puts the block ahead of the one at the address', () => {
-    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0', before: heading('#signup.name') }] });
+    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0.1.0', before: heading('#signup.name') }] });
     expect(answer.accepted).toBe(true);
     expect(page()).not.toContain('"use":');
     const outline = registry.get('home-page')?.outline ?? '';
-    expect(outline).toMatch(/0\.0 {2}heading/);
-    expect(outline).toMatch(/0\.1 {2}signup-panel/);
+    expect(outline).toMatch(/^ {6}0\.0\.1\.0 {2}heading/m);
+    expect(outline).toMatch(/^ {6}0\.0\.1\.1 {2}signup-panel/m);
   });
 
   test('replace swaps the block at the address', () => {
-    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0', replace: heading('#signup.company') }] });
+    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0.1.0', replace: heading('#signup.company') }] });
     expect(answer.accepted).toBe(true);
     const text = page();
     expect(text).not.toContain('"use":');
     expect(text).not.toContain('signup-panel');
-    expect(registry.get('home-page')?.outline).toMatch(/0\.0 {2}heading/);
-    expect(JSON.stringify(registry.get('home-page', '0.0')?.card)).toContain('#signup.company');
+    expect(registry.get('home-page')?.outline).toMatch(/^ {6}0\.0\.1\.0 {2}heading/m);
+    expect(JSON.stringify(registry.get('home-page', '0.0.1.0')?.card)).toContain('#signup.company');
   });
 
   test('remove takes the block out', () => {
-    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0', remove: true }] });
+    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0.1.0', remove: true }] });
     expect(answer.accepted).toBe(true);
     expect(page()).not.toContain('signup-panel');
-    expect(registry.get('home-page', '0.0')).toBeUndefined();
+    expect(registry.get('home-page', '0.0.1.0')).toBeUndefined();
     expect(registry.get('home-page')?.outline).not.toContain('signup-panel');
   });
 
@@ -205,7 +206,7 @@ describe('register: edits accepted', () => {
   });
 
   test('an edit may use a block that is registered from the folder beside the definition', () => {
-    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0', after: { tooltip: { text: '#signup.name', trigger: [{ heading: { rank: 3, text: '#signup.name' } }] } } }] });
+    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0.1.0', after: { tooltip: { text: '#signup.name', trigger: [{ heading: { rank: 3, text: '#signup.name' } }] } } }] });
     expect(answer.accepted).toBe(true);
     expect(page()).toContain('tooltip');
     expect(page()).not.toContain('"use":');
@@ -376,8 +377,8 @@ describe('register: refused, nothing written', () => {
   });
 
   test('an edit that does two things at once, or nothing', () => {
-    expectRefused({ edits: [{ card: 'home-page', at: '0.0', remove: true, after: heading('#signup.name') }] }, /does one thing/);
-    expectRefused({ edits: [{ card: 'home-page', at: '0.0' }] }, /does one thing/);
+    expectRefused({ edits: [{ card: 'home-page', at: '0.0.1.0', remove: true, after: heading('#signup.name') }] }, /does one thing/);
+    expectRefused({ edits: [{ card: 'home-page', at: '0.0.1.0' }] }, /does one thing/);
   });
 
   test('an edit to a card that does not exist, or to a block card', () => {
@@ -386,7 +387,7 @@ describe('register: refused, nothing written', () => {
   });
 
   test('append to a block with no slots, or to one with several slots and no slot named', () => {
-    expectRefused({ edits: [{ card: 'home-page', at: '0.0', append: heading('#signup.name') }] }, /slot/);
+    expectRefused({ edits: [{ card: 'home-page', at: '0.0.1.0', append: heading('#signup.name') }] }, /slot/);
     expectRefused({ edits: [{ card: 'home-page', at: '0', slot: 'nope', append: heading('#signup.name') }] }, /slots main/);
   });
 
@@ -411,8 +412,9 @@ describe('register: refused, nothing written', () => {
   });
 
   test('a good edit followed by a bad one in the same change leaves the first unwritten', () => {
-    expectRefused({ edits: [{ card: 'home-page', at: '0', append: heading('#signup.name') }, { card: 'home-page', at: '0.0', append: { 'nope-block': {} } }] });
-    expect(page()).not.toContain('"heading"');
+    const original = page();
+    expectRefused({ edits: [{ card: 'home-page', at: '0', append: heading('#signup.name') }, { card: 'home-page', at: '0.0.1.0', append: { 'nope-block': {} } }] });
+    expect(page()).toBe(original);
   });
 });
 
@@ -425,7 +427,7 @@ describe('register: dryRun', () => {
     expect(answer.version).toBe(1);
     expect(registry.version).toBe(1);
     expect(snapshot(tmp)).toEqual(files);
-    expect(registry.get('home-page')?.outline).not.toContain('0.1');
+    expect(registry.get('home-page')?.outline).not.toMatch(/^ {2}0\.1 /m);
   });
 
   test('a bad change is still refused', () => {
@@ -501,7 +503,7 @@ describe('outside changes', () => {
 
   test('get sees a file changed outside, without reload', () => {
     expect(JSON.stringify(registry.get('home-page')?.card)).not.toContain('A changed purpose.');
-    rewritePage('The sign-up demo page.', 'A changed purpose.');
+    rewritePage("The demo app's sign-up screen", 'A changed purpose.');
     expect(JSON.stringify(registry.get('home-page')?.card)).toContain('A changed purpose.');
   });
 
@@ -519,7 +521,7 @@ describe('outside changes', () => {
   });
 
   test('register after an outside edit builds on the edited file', () => {
-    rewritePage('The sign-up demo page.', 'A changed purpose.');
+    rewritePage("The demo app's sign-up screen", 'A changed purpose.');
     const answer = registry.register({ edits: [{ card: 'home-page', at: '0', append: heading('#signup.name') }] });
     expect(answer.accepted).toBe(true);
     expect(page()).toContain('A changed purpose.');

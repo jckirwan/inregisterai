@@ -8,6 +8,7 @@
     {
       "row": {
         "spread": "apart",
+        "narrow": "wrap",
         "children": [
           { "text": { "text": "@props.person.name" } },
           { "badge": { "label": { "#role": {}, "select": "@props.person.role" } } }

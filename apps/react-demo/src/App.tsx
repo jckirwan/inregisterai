@@ -12,11 +12,12 @@ export const App = () => {
 
   return (
     <>
+      {/* First in the page, so on a phone it sits above the page instead of over it. */}
+      <SwitchBar brand={brand} language={language} onBrand={setBrand} onLanguage={setLanguage} />
       {/* Brand is one setting on a wrapper. Nothing else changes when it does. */}
       <div data-brand={brand}>
         <PageView route={route} language={language} onNavigate={navigate} />
       </div>
-      <SwitchBar brand={brand} language={language} onBrand={setBrand} onLanguage={setLanguage} />
     </>
   );
 };

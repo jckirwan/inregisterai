@@ -25,5 +25,30 @@
   "sample.headline": "A sample screen for a made-up company",
   "sample.body": "Every part of it is drawn from the registry: the blocks, the brand, the words and the backend call. Change the registry and this screen follows it, so it cannot drift.",
   "dialog.close": "Close",
-  "nav.home": "Home"
+  "nav.home": "Home",
+  "nav.menu": "Menu",
+  "nav.brand": "InRegisterAi",
+  "nav.demo": "Demo app",
+  "demo.label": "Tidewell",
+  "demo.product": "Tidewell",
+  "demo.back": "Back to InRegisterAi",
+  "team.seats": {
+    "one": "{count} of 10 seats used",
+    "other": "{count} of 10 seats used"
+  },
+  "signup.pitch.title": "Plan the week your whole team can see",
+  "signup.pitch.lede": "Tidewell keeps every project, owner and due date on one board, so nobody has to ask where things stand.",
+  "signup.pitch.one": "One board for every project",
+  "signup.pitch.two": "See who owns what at a glance",
+  "signup.pitch.three": "Bring your team in within a minute",
+  "plans.faq.title": "Questions people ask",
+  "plans.faq.q1": "Can I change plans later?",
+  "plans.faq.a1": "Yes. Move up or down at any time. The change starts with your next bill.",
+  "plans.faq.q2": "Who counts as a person?",
+  "plans.faq.a2": "Anyone you invite to your team, whatever their role.",
+  "plans.faq.q3": "Is there a free trial?",
+  "plans.faq.a3": "Yes. Every plan starts with 14 days free, and no card is needed.",
+  "team.seats.side.title": "Seats",
+  "team.seats.side.body": "You are on the Team plan, which has room for 10 people.",
+  "team.seats.side.link": "Compare plans"
 }

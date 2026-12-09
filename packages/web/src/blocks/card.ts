@@ -14,6 +14,9 @@ const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
  *
  * A picked card is the one a person chose. It is drawn with the brand's own pick settings
  * (`--pick-surface` and `--pick-line`), whatever its emphasis.
+ *
+ * Its padding is the brand's fifth space, or less in a narrow place: a padding percentage is measured against the box
+ * the card sits in, so a card squeezed into a small column keeps room for its words instead of pushing them out.
  */
 export class IrCard extends IrBlock {
   static readonly observedAttributes = ['emphasis', 'picked'] as const;
@@ -24,7 +27,7 @@ export class IrCard extends IrBlock {
   protected override update(): void {
     const picked = this.getAttribute('picked') === 'true';
     const emphasis = picked ? 'picked' : this.choice('emphasis', EMPHASES, 'normal');
-    this.paint(`flex flex-col gap-ir-3 rounded-ir-card p-ir-5 text-ir-ink ${EMPHASIS_CLASSES[emphasis]}`);
+    this.paint(`flex flex-col gap-ir-3 rounded-ir-card p-[min(var(--spacing-ir-5),8%)] text-ir-ink ${EMPHASIS_CLASSES[emphasis]}`);
   }
 }
 

@@ -41,7 +41,7 @@ The dev servers and the preview servers both include the stand-in backend. It an
 
 Every page is served at its real address in both demos. Typing an address, reloading and the back button work.
 
-- The links between pages are `ir-link` blocks, placed by the `site-nav` composite inside `page-shell`. The apps have no page buttons of their own.
+- The links between pages are `ir-link` blocks, placed by the `navbar` inside `page-shell` and `demo-shell`. The apps have no page buttons of their own.
 - A plain click on a link to another page of the site changes page without a full reload. `clickedRoute(definition, event)` gives the route for such a click, or `undefined` when the browser should follow the link itself (another site, a modifier key, a new tab). `routeOf(pathname)` turns an address path into a route, and `inSiteRoute` is the part of this that needs no browser. All three are in `src/routing.ts`.
 - The React demo reads the route from the address with the browser's history (`apps/react-demo/src/useRoute.ts`). There is no router library.
 - The plain demo keeps one HTML file for each page. Its build reads the routes from the definition, so a new page needs no change to the app. On a click it gives `ir-page` the new `route`.
