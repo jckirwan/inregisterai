@@ -134,7 +134,7 @@ With `"handedIn": true` in `content`, the page's content comes from a real conte
 
 A part has words (`text`), which may be `bold`, have `emphasis` or a `link`, or is a line break (`break`). A link must start with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#`. Any other link is drawn as plain words, with a warning. `fromContentfulRichText` turns a Contentful rich text document into this shape. It keeps paragraphs, bold, italic, links and line breaks, and drops everything else with a warning.
 
-The `route` is the page's address on the site. In the sample, `/` is the how-it-works page and the three demo pages are at `/demo/signup`, `/demo/pricing` and `/demo/team`. Pages link to each other with the `link` block, and the `page-shell` template puts the `site-nav` composite above every page.
+The `route` is the page's address on the site. In the sample, `/` is the landing page, `/how-it-works` explains the system, `/atoms` shows every block, and the three demo pages are at `/demo/signup`, `/demo/pricing` and `/demo/team`. Pages link to each other with the `link` block, and the `page-shell` template puts the `site-nav` composite above every page.
 
 ## The registry
 

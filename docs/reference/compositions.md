@@ -18,7 +18,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [sample-note](#sample-note) | organism | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
 | [signup-form](#signup-form) | molecule | Asks for a name, a company and an email, and starts a sign-up. |
 | [signup-panel](#signup-panel) | organism | Invites someone to start a free trial. |
-| [site-nav](#site-nav) | organism | Links to every page of the site. |
+| [site-nav](#site-nav) | organism | Links to the main pages of the site. |
 | [team-list](#team-list) | organism | Lists the people in a team and lets someone invite another. |
 
 ## Pages
@@ -238,7 +238,7 @@ Invites someone to start a free trial.
 
 ### site-nav
 
-Links to every page of the site.
+Links to the main pages of the site.
 
 - **Level:** organism
 - **Other names:** none
