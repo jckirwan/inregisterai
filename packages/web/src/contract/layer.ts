@@ -67,6 +67,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const state = createStore(readKept(options.state, initialState(options.state), keepAs));
   const stopKeeping = keepAndShare(options.state, state, keepAs);
   const listeners = new Set<(outcome: ActionOutcome) => void>();
+  /** The number of the latest call of each action, so an answer that comes late can be told from the newest one. */
+  const turns = new Map<string, number>();
 
   function tell(outcome: ActionOutcome): ActionOutcome {
     for (const listener of listeners) listener(outcome);
@@ -87,10 +89,13 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     if (client === undefined || !isCallName(known.call)) return tell({ action, status: 'unknown' });
     const fields = collectFields(origin, calls[known.call]?.takes?.required ?? []);
     if (fields === undefined) return tell({ action, status: 'invalid' });
+    // Calls of one action can finish in another order than they began. Only the latest call may set state.
+    const turn = (turns.get(action) ?? 0) + 1;
+    turns.set(action, turn);
     try {
       const result = await client.call(known.call, { ...fields, ...args });
-      // State changes only once the call has worked.
-      state.set(applySets(state.get(), known.sets, { args, result }));
+      // State changes only once the call has worked, and only if no newer call of this action has begun since.
+      if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
       return tell({ action, status: 'done', result });
     } catch (error) {
       return tell({ action, status: 'failed', error: error instanceof Error ? error : new Error(String(error)) });

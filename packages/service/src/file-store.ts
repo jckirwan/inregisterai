@@ -6,7 +6,8 @@
  *   <dir>/auth/tokens.json, clients.json, logins.json   (one file per kind of sign-in record)
  *
  * Every write goes to a temporary file in the same folder and is then renamed over the real one, so a crash never
- * leaves half a file. One registry process should own a folder.
+ * leaves half a file. One save writes all its files to temporary files first, then renames them into place.
+ * One registry process should own a folder.
  */
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,6 +35,28 @@ function renameReplacing(from: string, to: string): void {
     // A short, blocking wait: these writes are small and rare.
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
     renameSync(from, to);
+  }
+}
+
+/**
+ * Writes several files so that either all of them land or none do, as far as a plain folder can: every file goes to
+ * a temporary file first, and only when all of those are written are they renamed into place. A failure while
+ * writing leaves the real files untouched. A crash in the middle of the renames can still leave some files new and
+ * some old, because a folder has no way to rename many files at once.
+ */
+function writeAllAtomic(items: readonly { path: string; text: string }[]): void {
+  const staged: { temp: string; path: string }[] = [];
+  try {
+    for (const { path, text } of items) {
+      counter += 1;
+      const temp = `${path}.${process.pid}.${counter}.tmp`;
+      staged.push({ temp, path });
+      writeFileSync(temp, text);
+    }
+    for (const { temp, path } of staged) renameReplacing(temp, path);
+  } catch (problem) {
+    for (const { temp } of staged) rmSync(temp, { force: true });
+    throw problem;
   }
 }
 
@@ -88,7 +111,9 @@ export async function fileStore(url: string): Promise<Store> {
       }),
     save: files =>
       once(() => {
-        for (const file of files) writeAtomic(name(file.path), `${JSON.stringify(file, null, 2)}\n`);
+        // Turn every file into text first, so one that cannot be read fails before anything is written.
+        const items = files.map(file => ({ path: name(file.path), text: `${JSON.stringify(file, null, 2)}\n` }));
+        writeAllAtomic(items);
       }),
     drop: paths =>
       once(() => {

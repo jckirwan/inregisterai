@@ -130,6 +130,21 @@ export function storeContract(name: string, harness: StoreHarness): void {
       expect((await store.load()).map(entry => entry.path)).toEqual(['b']);
     });
 
+    it('one save is all or nothing: if a file in it cannot be written, none of it is', async key => {
+      const store = await open(key);
+      await store.save([file('before.json', 'before')]);
+      // A file whose content cannot be read fails part way through the save, after the files before it.
+      const broken = { ...file('broken.json', 'x'), get content(): string {
+        throw new Error('cannot read this file');
+      } } as StoredFile;
+      let failed = false;
+      await store.save([file('first.json', 'first'), file('second.json', 'second'), broken]).catch(() => {
+        failed = true;
+      });
+      expect(failed).toBe(true);
+      expect((await store.load()).map(entry => entry.path)).toEqual(['before.json']);
+    });
+
     it('two stores opened on the same place share the files, and a different place is separate', async key => {
       const one = await open(key);
       const two = await open(key);
