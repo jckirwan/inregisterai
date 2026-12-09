@@ -123,7 +123,7 @@ export class IrDriftPicture extends IrBlock {
     stage.className = 'grid grid-cols-3 items-center justify-items-center gap-ir-4 bg-ir-surface p-ir-5 ir-frame-card @md:grid-cols-4';
     const agreed = PILLS[0] ?? [4, 0, 17, 600, 20, 0];
     PILLS.forEach(([radius, turn, size, weight, pad, spacing], index) => {
-      const pill = box('span', 'relative inline-grid place-items-center whitespace-nowrap bg-ir-button-surface font-ir-body text-ir-button-ink');
+      const pill = box('span', 'relative inline-grid max-w-full place-items-center whitespace-nowrap bg-ir-button-surface font-ir-body text-ir-button-ink');
       pill.style.borderRadius = mix(`${radius}px`, `${agreed[0]}px`);
       pill.style.filter = `hue-rotate(${mix(`${turn}deg`, '0deg')})`;
       pill.style.fontSize = mix(`${size}px`, `${agreed[2]}px`);
@@ -132,9 +132,11 @@ export class IrDriftPicture extends IrBlock {
       pill.style.paddingBlock = '0.6em';
       pill.style.letterSpacing = mix(`${spacing}em`, '0em');
       // The words a screen wrote for itself, and the one word they all become.
-      const own = box('span', 'col-start-1 row-start-1');
+      const own = box('span', 'col-start-1 row-start-1 overflow-hidden text-ellipsis');
       own.textContent = words[index] ?? words[0] ?? '';
       own.style.opacity = WAS;
+      // A screen's own word gives way as the picture settles, so in register every button is only as wide as the shared word.
+      own.style.maxWidth = `min(100%, ${mix('16em', '0em')})`;
       const shared = box('span', 'col-start-1 row-start-1');
       shared.textContent = words[0] ?? '';
       shared.style.opacity = NOW;

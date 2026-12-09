@@ -26,5 +26,31 @@
   "sample.headline": "Un écran d’exemple pour une entreprise inventée",
   "sample.body": "Tout ce que vous voyez vient du registre : les blocs, la marque, les mots et l’appel au serveur. Changez le registre et cet écran le suit, il ne peut donc pas dériver.",
   "dialog.close": "Fermer",
-  "nav.home": "Accueil"
+  "nav.home": "Accueil",
+  "nav.menu": "Menu",
+  "nav.brand": "InRegisterAi",
+  "nav.demo": "Application de démo",
+  "demo.label": "Tidewell",
+  "demo.product": "Tidewell",
+  "demo.back": "Retour à InRegisterAi",
+  "team.seats": {
+    "one": "{count} place sur 10 occupée",
+    "many": "{count} places sur 10 occupées",
+    "other": "{count} places sur 10 occupées"
+  },
+  "signup.pitch.title": "Planifiez la semaine sous les yeux de toute l'équipe",
+  "signup.pitch.lede": "Tidewell réunit chaque projet, responsable et échéance sur un seul tableau, pour que personne n'ait à demander où en sont les choses.",
+  "signup.pitch.one": "Un tableau pour tous les projets",
+  "signup.pitch.two": "Voyez d'un coup d'œil qui s'occupe de quoi",
+  "signup.pitch.three": "Invitez votre équipe en une minute",
+  "plans.faq.title": "Questions fréquentes",
+  "plans.faq.q1": "Puis-je changer de formule plus tard ?",
+  "plans.faq.a1": "Oui. Passez à une formule supérieure ou inférieure quand vous voulez. Le changement s'applique à votre prochaine facture.",
+  "plans.faq.q2": "Qui compte comme une personne ?",
+  "plans.faq.a2": "Toute personne invitée dans votre équipe, quel que soit son rôle.",
+  "plans.faq.q3": "Y a-t-il un essai gratuit ?",
+  "plans.faq.a3": "Oui. Chaque formule commence par 14 jours gratuits, sans carte bancaire.",
+  "team.seats.side.title": "Places",
+  "team.seats.side.body": "Vous avez la formule Équipe, qui accueille 10 personnes.",
+  "team.seats.side.link": "Comparer les formules"
 }

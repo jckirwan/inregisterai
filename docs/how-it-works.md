@@ -1,6 +1,6 @@
 # How it works
 
-> The site's `/how-it-works` page is a shorter version of this explanation, drawn by the system itself. It is `definition/pages/how-it-works.json`: an ordinary page made of the same blocks, with its words in `definition/content/how-it-works.<language>.json`. The other pages are listed in [compositions and pages](reference/compositions.md). Every page gets the same links from the `site-nav` composition, which `page-shell` places above the main area.
+> The site's `/how-it-works` page is a shorter version of this explanation, drawn by the system itself. It is `definition/pages/how-it-works.json`: an ordinary page made of the same blocks, with its words in `definition/content/how-it-works.<language>.json`. The other pages are listed in [compositions and pages](reference/compositions.md). Every page of the site gets the same bar from `page-shell`, a `navbar` with the site's pages and, after a line, the demo app and the example health report. The three demo screens sit in `demo-shell` instead, the frame of a made-up product with its own bar and a link back to the site.
 
 This page follows one page, the pricing page, from the files that describe it to the pixels on screen. It is for anyone who wants to understand the mechanism and not only watch the demos.
 

@@ -3,20 +3,47 @@
   "level": "page",
   "kind": "composition",
   "route": "/demo/signup",
-  "purpose": "The sign-up demo page. It invites people to start a free trial.",
+  "purpose": "The demo app's sign-up screen: what the product does, beside the form to start a free trial.",
   "content": { "key": "home", "shape": { "title": "string", "intro": "string" } },
   "composition": [
     {
-      "page-shell": [
+      "demo-shell": [
         {
-          "signup-panel": {
-            "rank": 1,
-            "title": "@content.title",
-            "intro": "@content.intro",
-            "nameLabel": "#signup.name",
-            "companyLabel": "#signup.company",
-            "emailLabel": "#signup.email",
-            "submitLabel": "#signup.submit"
+          "columns": {
+            "columns": "1 lg:2",
+            "children": [
+              {
+                "stack": {
+                  "gap": "large",
+                  "children": [
+                    { "heading": { "rank": 1, "display": true, "text": "#signup.pitch.title" } },
+                    { "text": { "size": "lede", "text": "#signup.pitch.lede" } },
+                    {
+                      "list": [
+                        { "text": { "text": "#signup.pitch.one" } },
+                        { "text": { "text": "#signup.pitch.two" } },
+                        { "text": { "text": "#signup.pitch.three" } }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "stack": [
+                  {
+                    "signup-panel": {
+                      "rank": 2,
+                      "title": "@content.title",
+                      "intro": "@content.intro",
+                      "nameLabel": "#signup.name",
+                      "companyLabel": "#signup.company",
+                      "emailLabel": "#signup.email",
+                      "submitLabel": "#signup.submit"
+                    }
+                  }
+                ]
+              }
+            ]
           }
         }
       ]

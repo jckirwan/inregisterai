@@ -5,7 +5,7 @@
     "files": {
       "title": "Tout commence par des fichiers.",
       "body": "Une page est un petit fichier. Il nomme les blocs qu'il utilise. Il dit d'où viennent ses mots et ses données. Voici la page des tarifs, en version courte.",
-      "code": "{\n  \"name\": \"pricing-page\",\n  \"route\": \"/demo/pricing\",\n  \"content\": { \"key\": \"pricing\" },\n  \"data\": { \"plans\": { \"call\": \"plans.list\" } },\n  \"composition\": [\n    { \"use\": \"page-shell\", \"slots\": { \"main\": [\n      { \"use\": \"pricing-table\",\n        \"props\": {\n          \"plans\": { \"$bind\": \"data.plans\" },\n          \"chosenPlan\": { \"$bind\": \"state.session.chosenPlan\" }\n        },\n        \"text\": {\n          \"title\": { \"$bind\": \"content.title\" },\n          \"intro\": { \"$bind\": \"content.intro\" },\n          \"chooseLabel\": { \"$word\": \"plans.choose\" }\n        } }\n    ] } }\n  ]\n}"
+      "code": "{\n  \"name\": \"pricing-page\",\n  \"route\": \"/demo/pricing\",\n  \"content\": { \"key\": \"pricing\" },\n  \"data\": { \"plans\": { \"call\": \"plans.list\" } },\n  \"composition\": [\n    { \"use\": \"demo-shell\", \"slots\": { \"main\": [\n      { \"use\": \"pricing-table\",\n        \"props\": {\n          \"plans\": { \"$bind\": \"data.plans\" },\n          \"chosenPlan\": { \"$bind\": \"state.session.chosenPlan\" }\n        },\n        \"text\": {\n          \"title\": { \"$bind\": \"content.title\" },\n          \"intro\": { \"$bind\": \"content.intro\" },\n          \"chooseLabel\": { \"$word\": \"plans.choose\" }\n        } }\n    ] } }\n  ]\n}"
     },
     "check": {
       "title": "Une vérification lit d'abord les fichiers.",
@@ -35,10 +35,14 @@
     },
     "fit": {
       "title": "Les blocs s'adaptent à leur espace.",
-      "body": "Faites glisser la largeur de page dans la barre. Chaque bloc regarde la place qu'il a, pas l'écran. Ces cartes se mettent côte à côte quand il y a de la place et s'empilent sinon."
+      "body": "Rétrécissez la fenêtre. Chaque bloc regarde la place qu'il a, pas l'écran. Ces cartes se mettent côte à côte quand il y a de la place et s'empilent sinon."
     }
   },
-  "closing": "Essayez maintenant les pages de démonstration :",
+  "closing": {
+    "title": "À vous d'essayer.",
+    "intro": "L'app de démonstration est un seul produit inventé. Ses écrans sont l'inscription, les offres et l'équipe. Chacun est dessiné comme vous venez de le lire.",
+    "cta": "Ouvrir l'app de démonstration"
+  },
   "examples": {
     "pricing": {
       "title": "Choisissez une offre",

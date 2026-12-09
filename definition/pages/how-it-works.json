@@ -19,7 +19,7 @@
         "doorway": { "title": "string", "body": "string", "code": "string" },
         "fit": { "title": "string", "body": "string" }
       },
-      "closing": "string",
+      "closing": { "title": "string", "intro": "string", "cta": "string" },
       "examples": {
         "pricing": { "title": "string", "intro": "string" },
         "signup": { "title": "string", "intro": "string" },
@@ -32,65 +32,20 @@
     {
       "page-shell": [
         {
-          "stack": {
-            "gap": "small",
-            "children": [
-              { "heading": { "rank": 1, "text": "@content.title" } },
-              { "text": { "tone": "muted", "text": "@content.intro" } }
-            ]
-          }
-        },
-        {
-          "explainer-step": {
-            "min": "wide",
-            "title": "@content.steps.files.title",
-            "body": "@content.steps.files.body",
-            "children": [{ "code-sample": { "code": "@content.steps.files.code" } }]
-          }
-        },
-        {
-          "explainer-step": {
-            "min": "wide",
-            "title": "@content.steps.check.title",
-            "body": "@content.steps.check.body",
-            "children": [{ "code-sample": { "code": "@content.steps.check.code" } }]
-          }
-        },
-        {
-          "explainer-step": {
-            "min": "full",
-            "title": "@content.steps.drawn.title",
-            "body": "@content.steps.drawn.body",
+          "band": {
+            "tone": "strong",
             "children": [
               {
-                "pricing-table": {
-                  "plans": "@data.plans",
-                  "chosenPlan": "@state.session.chosenPlan",
-                  "rank": 3,
-                  "title": "@content.examples.pricing.title",
-                  "intro": "@content.examples.pricing.intro",
-                  "chooseLabel": "#plans.choose"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "explainer-step": {
-            "min": "wide",
-            "title": "@content.steps.block.title",
-            "body": "@content.steps.block.body",
-            "children": [
-              {
-                "card": {
-                  "emphasis": "plain",
+                "container": {
+                  "max": "xl",
                   "children": [
                     {
-                      "signup-form": {
-                        "nameLabel": "#signup.name",
-                        "companyLabel": "#signup.company",
-                        "emailLabel": "#signup.email",
-                        "submitLabel": "#signup.submit"
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 1, "display": true, "text": "@content.title" } },
+                          { "text": { "size": "lede", "text": "@content.intro" } }
+                        ]
                       }
                     }
                   ]
@@ -100,119 +55,322 @@
           }
         },
         {
-          "explainer-step": {
-            "min": "full",
-            "title": "@content.steps.brand.title",
-            "body": "@content.steps.brand.body",
+          "band": {
+            "tone": "plain",
             "children": [
               {
-                "columns": [
-                  {
-                    "brand-section": {
-                      "brand": "a",
-                      "children": [
-                        {
-                          "signup-panel": {
-                            "rank": 3,
-                            "title": "@content.examples.signup.title",
-                            "intro": "@content.examples.signup.intro",
-                            "nameLabel": "#signup.name",
-                            "companyLabel": "#signup.company",
-                            "emailLabel": "#signup.email",
-                            "submitLabel": "#signup.submit"
-                          }
-                        }
-                      ]
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "wide",
+                        "title": "@content.steps.files.title",
+                        "body": "@content.steps.files.body",
+                        "children": [{ "code-sample": { "code": "@content.steps.files.code" } }]
+                      }
                     }
-                  },
-                  {
-                    "brand-section": {
-                      "brand": "b",
-                      "children": [
-                        {
-                          "signup-panel": {
-                            "rank": 3,
-                            "title": "@content.examples.signup.title",
-                            "intro": "@content.examples.signup.intro",
-                            "nameLabel": "#signup.name",
-                            "companyLabel": "#signup.company",
-                            "emailLabel": "#signup.email",
-                            "submitLabel": "#signup.submit"
-                          }
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "brand-section": {
-                      "brand": "c",
-                      "children": [
-                        {
-                          "signup-panel": {
-                            "rank": 3,
-                            "title": "@content.examples.signup.title",
-                            "intro": "@content.examples.signup.intro",
-                            "nameLabel": "#signup.name",
-                            "companyLabel": "#signup.company",
-                            "emailLabel": "#signup.email",
-                            "submitLabel": "#signup.submit"
-                          }
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "explainer-step": {
-            "min": "wide",
-            "title": "@content.steps.words.title",
-            "body": "@content.steps.words.body",
-            "children": [
-              {
-                "team-list": {
-                  "people": "@data.people",
-                  "rank": 3,
-                  "title": "@content.examples.team.title",
-                  "inviteLabel": "#team.invite.field",
-                  "inviteButton": "#team.invite.button"
+                  ]
                 }
               }
             ]
           }
         },
         {
-          "explainer-step": {
-            "min": "wide",
-            "title": "@content.steps.doorway.title",
-            "body": "@content.steps.doorway.body",
-            "children": [{ "code-sample": { "code": "@content.steps.doorway.code" } }]
-          }
-        },
-        {
-          "explainer-step": {
-            "min": "wide",
-            "title": "@content.steps.fit.title",
-            "body": "@content.steps.fit.body",
+          "band": {
+            "tone": "inverse",
             "children": [
               {
-                "columns": [
-                  { "plan-card": { "plan": "@plan", "chooseLabel": "#plans.choose", "each": "@data.plans as plan" } }
-                ]
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "wide",
+                        "title": "@content.steps.check.title",
+                        "body": "@content.steps.check.body",
+                        "children": [{ "code-sample": { "code": "@content.steps.check.code" } }]
+                      }
+                    }
+                  ]
+                }
               }
             ]
           }
         },
         {
-          "row": [
-            { "text": { "text": "@content.closing" } },
-            { "link": { "to": "/demo/signup", "label": "#nav.signup" } },
-            { "link": { "to": "/demo/pricing", "label": "#nav.pricing" } },
-            { "link": { "to": "/demo/team", "label": "#nav.team" } }
-          ]
+          "band": {
+            "tone": "plain",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "full",
+                        "title": "@content.steps.drawn.title",
+                        "body": "@content.steps.drawn.body",
+                        "children": [
+                          {
+                            "pricing-table": {
+                              "plans": "@data.plans",
+                              "chosenPlan": "@state.session.chosenPlan",
+                              "rank": 3,
+                              "title": "@content.examples.pricing.title",
+                              "intro": "@content.examples.pricing.intro",
+                              "chooseLabel": "#plans.choose"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "inverse",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "wide",
+                        "title": "@content.steps.block.title",
+                        "body": "@content.steps.block.body",
+                        "children": [
+                          {
+                            "card": {
+                              "emphasis": "plain",
+                              "children": [
+                                {
+                                  "signup-form": {
+                                    "nameLabel": "#signup.name",
+                                    "companyLabel": "#signup.company",
+                                    "emailLabel": "#signup.email",
+                                    "submitLabel": "#signup.submit"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "full",
+                        "title": "@content.steps.brand.title",
+                        "body": "@content.steps.brand.body",
+                        "children": [
+                          {
+                            "columns": [
+                              {
+                                "brand-section": {
+                                  "brand": "a",
+                                  "children": [
+                                    {
+                                      "signup-panel": {
+                                        "rank": 3,
+                                        "title": "@content.examples.signup.title",
+                                        "intro": "@content.examples.signup.intro",
+                                        "nameLabel": "#signup.name",
+                                        "companyLabel": "#signup.company",
+                                        "emailLabel": "#signup.email",
+                                        "submitLabel": "#signup.submit"
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "brand-section": {
+                                  "brand": "b",
+                                  "children": [
+                                    {
+                                      "signup-panel": {
+                                        "rank": 3,
+                                        "title": "@content.examples.signup.title",
+                                        "intro": "@content.examples.signup.intro",
+                                        "nameLabel": "#signup.name",
+                                        "companyLabel": "#signup.company",
+                                        "emailLabel": "#signup.email",
+                                        "submitLabel": "#signup.submit"
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "brand-section": {
+                                  "brand": "c",
+                                  "children": [
+                                    {
+                                      "signup-panel": {
+                                        "rank": 3,
+                                        "title": "@content.examples.signup.title",
+                                        "intro": "@content.examples.signup.intro",
+                                        "nameLabel": "#signup.name",
+                                        "companyLabel": "#signup.company",
+                                        "emailLabel": "#signup.email",
+                                        "submitLabel": "#signup.submit"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "inverse",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "wide",
+                        "title": "@content.steps.words.title",
+                        "body": "@content.steps.words.body",
+                        "children": [
+                          {
+                            "team-list": {
+                              "people": "@data.people",
+                              "rank": 3,
+                              "title": "@content.examples.team.title",
+                              "inviteLabel": "#team.invite.field",
+                              "inviteButton": "#team.invite.button"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "wide",
+                        "title": "@content.steps.doorway.title",
+                        "body": "@content.steps.doorway.body",
+                        "children": [{ "code-sample": { "code": "@content.steps.doorway.code" } }]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "inverse",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "wide",
+                        "title": "@content.steps.fit.title",
+                        "body": "@content.steps.fit.body",
+                        "children": [
+                          {
+                            "columns": [
+                              {
+                                "plan-card": {
+                                  "plan": "@plan",
+                                  "chooseLabel": "#plans.choose",
+                                  "each": "@data.plans as plan"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "strong",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.closing.title" } },
+                          { "text": { "size": "lede", "text": "@content.closing.intro" } },
+                          {
+                            "row": [
+                              {
+                                "outside-link": {
+                                  "href": "/demo/signup",
+                                  "look": "button",
+                                  "label": "@content.closing.cta"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ]
     }

@@ -2,7 +2,7 @@
   "name": "page-shell",
   "level": "template",
   "kind": "composition",
-  "purpose": "The frame every page sits in. It shows the site's navigation above the main area, marks both as regions, and lets a keyboard user skip to the main area.",
+  "purpose": "The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it.",
   "slots": ["main"],
   "composition": [
     {
@@ -10,7 +10,21 @@
         "gap": "large",
         "children": [
           { "skip-link": { "to": "main", "label": "#nav.skip" } },
-          { "region": { "kind": "navigation", "label": "#nav.label", "children": [{ "site-nav": {} }] } },
+          {
+            "navbar": {
+              "label": "#nav.label",
+              "togglelabel": "#nav.menu",
+              "brand": [{ "text": { "text": "#nav.brand" } }],
+              "links": [
+                { "link": { "to": "/", "label": "#nav.home" } },
+                { "link": { "to": "/how-it-works", "label": "#nav.how" } },
+                { "link": { "to": "/atoms", "label": "#nav.atoms" } },
+                { "divider": {} },
+                { "link": { "to": "/demo/signup", "label": "#nav.demo" } },
+                { "outside-link": { "href": "/health-report.html", "label": "#nav.report" } }
+              ]
+            }
+          },
           {
             "region": {
               "kind": "main",

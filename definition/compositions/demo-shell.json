@@ -1,0 +1,38 @@
+{
+  "name": "demo-shell",
+  "level": "template",
+  "kind": "composition",
+  "purpose": "The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones.",
+  "slots": ["main"],
+  "composition": [
+    {
+      "stack": {
+        "gap": "large",
+        "children": [
+          { "skip-link": { "to": "main", "label": "#nav.skip" } },
+          {
+            "navbar": {
+              "label": "#demo.label",
+              "togglelabel": "#nav.menu",
+              "brand": [{ "text": { "text": "#demo.product" } }],
+              "links": [
+                { "link": { "to": "/demo/signup", "label": "#nav.signup" } },
+                { "link": { "to": "/demo/pricing", "label": "#nav.pricing" } },
+                { "link": { "to": "/demo/team", "label": "#nav.team" } }
+              ],
+              "actions": [{ "link": { "to": "/", "label": "#demo.back" } }]
+            }
+          },
+          { "sample-note": {} },
+          {
+            "region": {
+              "kind": "main",
+              "anchor": "main",
+              "children": [{ "stack": { "gap": "large", "children": [{ "outlet": "main" }] } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

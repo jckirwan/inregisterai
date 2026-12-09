@@ -16,14 +16,15 @@ const pick = <T extends string>(options: readonly T[], value: string, fallback: 
 const FIELD = 'rounded border border-neutral-500 bg-white px-2 py-1 text-neutral-900';
 
 /**
- * The site's own small control, pinned to the corner of the screen. It is not a block, so it holds its own few words.
- * On a narrow screen its words are kept for screen readers only, so it covers less of the page.
+ * The site's own small control. It is not a block, so it holds its own few words.
+ * On a narrow screen it is a plain row at the top of the page, so it never covers a button or a field.
+ * On a wider screen it is pinned to the corner, where there is room beside the page.
  * It switches the brand and the language of whatever page is showing. The links between pages are drawn by the system.
  */
 export const SwitchBar = ({ brand, language, onBrand, onLanguage }: SwitchBarProps) => (
-  <aside aria-label="Brand and language" className="fixed bottom-3 right-3 z-50 flex items-center gap-2 rounded-md border border-neutral-300 bg-white/95 px-2 py-1.5 sm:gap-3 sm:px-3 sm:py-2 font-sans text-sm text-neutral-900 shadow-lg backdrop-blur">
+  <aside aria-label="Brand and language" className="flex items-center justify-end gap-3 border-b border-neutral-300 bg-white px-3 py-2 font-sans text-sm text-neutral-900 sm:fixed sm:bottom-3 sm:right-3 sm:z-50 sm:rounded-md sm:border sm:bg-white/95 sm:shadow-lg sm:backdrop-blur">
     <label className="flex items-center gap-2">
-      <span className="sr-only sm:not-sr-only">Brand</span>
+      <span>Brand</span>
       <select name="brand" value={brand} onChange={event => onBrand(pick(BRANDS, event.target.value, 'a'))} className={FIELD}>
         {BRANDS.map(id => (
           <option key={id} value={id}>
@@ -33,7 +34,7 @@ export const SwitchBar = ({ brand, language, onBrand, onLanguage }: SwitchBarPro
       </select>
     </label>
     <label className="flex items-center gap-2">
-      <span className="sr-only sm:not-sr-only">Language</span>
+      <span>Language</span>
       <select name="language" value={language} onChange={event => onLanguage(pick(LANGUAGES, event.target.value, 'en'))} className={FIELD}>
         {LANGUAGES.map(id => (
           <option key={id} value={id}>
