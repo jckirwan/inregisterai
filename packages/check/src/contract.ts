@@ -19,6 +19,7 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR609 a value an action sets is bound to something that is not there (`args.` not in what it takes, `result.` not in what its call returns)
  * IR610 a value an action sets does not fit the shape of the state
  * IR611 a slice of shared state asks to be kept or shared in a way no target knows
+ * IR612 a name in shared state, a slice or one of its fields, is not a plain identifier (a letter, then letters and digits)
  */
 export function checkContract(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -32,10 +33,20 @@ export function checkContract(definition: Definition): Problem[] {
   return out;
 }
 
+/** A name in shared state must be a plain identifier, so that a slice `a` with a field `b` can never be confused with a slice `a.b`. */
+const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
+const NAME_FIX = 'Rename it with letters and digits only, starting with a letter, such as "stepTwo".';
+
 /** How each slice of shared state is kept and shared must be something every target knows how to do. */
 function checkSlices(definition: Definition, out: Problem[]): void {
   for (const [name, slice] of Object.entries(definition.contract.state)) {
     const where = `contract/state.json: ${name}`;
+    if (!PLAIN_NAME.test(name)) {
+      out.push(error('IR612', `The shared state name ${JSON.stringify(name)} is not a plain name.`, where, NAME_FIX));
+    }
+    for (const field of Object.keys(slice.shape.properties ?? {})) {
+      if (!PLAIN_NAME.test(field)) out.push(error('IR612', `The field name ${JSON.stringify(field)} in the shared state "${name}" is not a plain name.`, `${where}.${field}`, NAME_FIX));
+    }
     // The file is plain JSON, so the values can be anything, whatever the type says.
     const keep: unknown = slice.keep;
     const share: unknown = slice.shareAcrossTabs;

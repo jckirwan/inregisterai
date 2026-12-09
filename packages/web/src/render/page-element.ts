@@ -4,6 +4,7 @@ import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage } from '../lookup.ts';
 import type { ContractState } from '../contract/store.ts';
 import { drawPage } from './render-page.ts';
+import { pageFingerprint } from './uses.ts';
 import type { ActionRequest, DrawnPage } from './render-page.ts';
 
 /**
@@ -69,8 +70,21 @@ export class IrPage extends HTMLElement {
   }
 
   set definition(next: WebDefinition) {
+    const before = this.#fingerprint();
     this.#definition = next;
+    // A change to some other page, or to words this page does not use, is not a reason to draw this page again.
+    const after = this.#fingerprint();
+    if (before !== undefined && before === after && this.#drawn !== undefined) return;
     this.#queue();
+  }
+
+  #fingerprint(): string | undefined {
+    const language = this.getAttribute('lang');
+    return pageFingerprint(this.definition, {
+      page: this.getAttribute('page') ?? undefined,
+      route: this.getAttribute('route') ?? undefined,
+      language: language ?? undefined,
+    });
   }
 
   connectedCallback(): void {

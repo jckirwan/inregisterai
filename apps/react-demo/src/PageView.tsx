@@ -1,4 +1,4 @@
-import { clickedRoute, documentTitle, drawPage, findPage, isRightToLeft, pageHeading } from '@inregister/web';
+import { clickedRoute, documentTitle, drawPage, findPage, isRightToLeft, pageFingerprint, pageHeading } from '@inregister/web';
 import type { DrawnPage } from '@inregister/web';
 import { useEffect, useRef } from 'react';
 import type { MouseEvent } from 'react';
@@ -30,6 +30,11 @@ export const PageView = ({ route, language, onNavigate }: PageViewProps) => {
   const dispatch = useAppDispatch();
   // The definition can change while the page is open, when the site follows a registry.
   const definition = useLiveDefinition();
+  // The page is drawn again only when something it uses changed: its own card, the cards it reaches, its words and content,
+  // the brand list. A change to another page or to words it does not use leaves it as it is, with what a person did on it.
+  const fingerprint = pageFingerprint(definition, { route, language });
+  const latestDefinition = useRef(definition);
+  latestDefinition.current = definition;
   // The page follows shared state: the renderer hands it to the page's `state.` binds, and only the page reads it.
   const shared = useAppSelector(state => state.shared);
 
@@ -47,6 +52,7 @@ export const PageView = ({ route, language, onNavigate }: PageViewProps) => {
   useEffect(() => {
     const element = target.current;
     if (element === null) return;
+    const definition = latestDefinition.current;
     const answers: Readonly<Record<string, unknown>> = { 'plans.list': plans, 'team.list': team };
     const needs = findPage(definition, { route })?.data ?? {};
     const data = Object.fromEntries(Object.entries(needs).map(([name, item]) => [name, answers[item.call]]));
@@ -64,7 +70,8 @@ export const PageView = ({ route, language, onNavigate }: PageViewProps) => {
     retitle();
     // A block draws its heading a moment after it arrives, so the title is read again once they have drawn.
     queueMicrotask(retitle);
-  }, [definition, route, language, plans, team, dispatch]);
+    // `fingerprint` stands for the parts of the definition that matter here.
+  }, [fingerprint, route, language, plans, team, dispatch]);
 
   // New shared state does not draw the page again. It is handed to the drawn page, which updates in place.
   useEffect(() => {

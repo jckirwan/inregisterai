@@ -120,3 +120,43 @@ describe('how shared state is kept', () => {
     ).toEqual([]);
   });
 });
+
+describe('names in shared state', () => {
+  test('IR612 a slice name that is not a plain identifier is refused', () => {
+    for (const bad of ['a.b', 'two words', '1st', 'my-slice', '', 'a_b']) {
+      const found = checkWith(d => {
+        const slice = d.contract.state['session'];
+        if (slice === undefined) throw new Error('no session slice');
+        (d.contract.state as Record<string, unknown>)[bad] = slice;
+      });
+      const mine = found.filter(problem => problem.code === 'IR612');
+      expect(mine.length).toBe(1);
+      expect(mine[0]?.message).toContain(JSON.stringify(bad));
+      expect(mine[0]?.fix).toContain('letter');
+    }
+  });
+
+  test('IR612 a field name that is not a plain identifier is refused', () => {
+    const found = checkWith(d => {
+      const properties = d.contract.state['session']?.shape.properties as Record<string, unknown> | undefined;
+      if (properties === undefined) throw new Error('no session shape');
+      properties['b.c'] = { type: 'string' };
+    });
+    const mine = found.filter(problem => problem.code === 'IR612');
+    expect(mine.length).toBe(1);
+    expect(mine[0]?.message).toContain('"b.c"');
+    expect(mine[0]?.where).toContain('session');
+  });
+
+  test('plain names, with digits after the first letter, pass', () => {
+    expect(
+      codes(
+        checkWith(d => {
+          const slice = d.contract.state['session'];
+          if (slice === undefined) throw new Error('no session slice');
+          (d.contract.state as Record<string, unknown>)['stepTwo2'] = slice;
+        }),
+      ),
+    ).toEqual([]);
+  });
+});

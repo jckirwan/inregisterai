@@ -34,4 +34,15 @@ describe('a drawn page and shared state, in a real DOM', () => {
     expect(seen.typed).toBe('typed by a person');
     expect(seen.focusKept).toBe(true);
   });
+
+  test('a disclosure a person opened stays open when its part, or the whole page, is drawn again', () => {
+    const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'disclosure.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
+    const lines = run.stdout.toString().trim().split('\n');
+    const seen = JSON.parse(lines[lines.length - 1] ?? '{}') as { start: boolean[]; afterRegion: boolean[]; regionRedrawn: boolean; afterPage: boolean[] };
+    expect(seen.start).toEqual([false, false]);
+    // The part that reads state was really drawn again, and still both are open.
+    expect(seen.regionRedrawn).toBe(true);
+    expect(seen.afterRegion).toEqual([true, true]);
+    expect(seen.afterPage).toEqual([true, true]);
+  });
 });

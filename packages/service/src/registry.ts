@@ -7,7 +7,7 @@
  *
  * The files stay the source of truth, so the command line and a build still work with no service running.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { isWordRef } from '@inregister/definition';
@@ -193,7 +193,9 @@ export class Registry {
 
   /** Reads the files again when something outside the service has changed them, such as an editor or a person. */
   #catchUp(): void {
-    if (this.#stampNow() !== this.#stamp) this.reload();
+    // Something outside changed the files. That is a change too: the version goes up and listeners hear of it, with no
+    // files written by the service.
+    if (this.#stampNow() !== this.#stamp) this.#adopt([]);
   }
 
   get version(): number {
@@ -336,46 +338,121 @@ export class Registry {
     const warnings = after.filter(problem => problem.severity === 'warning' && !this.#problems.some(old => sameProblem(old, problem)));
     if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [] };
 
-    // Accepted: write it down.
-    const write = (path: string, text: string): void => {
-      const target = join(this.root, path);
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, text);
-      written.push(path);
-    };
+    // Accepted: work out every write and removal first, then put them all in place or none of them.
+    const writes = new Map<string, string>();
+    const removals: string[] = [];
     for (const [name, card] of cards) {
       const { file: _file, ...long } = candidate.entries[name] as Card;
-      write(fileOf(name, card), print(shortenCard(long as unknown as WrittenCard, candidate.entries)));
+      writes.set(fileOf(name, card), print(shortenCard(long as unknown as WrittenCard, candidate.entries)));
     }
     for (const name of change.removeCards ?? []) {
       const file = before.entries[name]?.file;
-      if (file === undefined) continue;
-      rmSync(join(this.root, file), { force: true });
-      written.push(file);
+      if (file !== undefined) removals.push(file);
     }
     if (languages.length !== before.manifest.languages.length) {
       const manifest = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
-      write('inregister.json', print({ ...manifest, languages }));
+      writes.set('inregister.json', print({ ...manifest, languages }));
     }
-    for (const language of Object.keys(change.words ?? {})) write(join('words', `${language}.json`), `${JSON.stringify(candidate.words[language] ?? {}, null, 2)}\n`);
+    for (const language of Object.keys(change.words ?? {})) writes.set(join('words', `${language}.json`), `${JSON.stringify(candidate.words[language] ?? {}, null, 2)}\n`);
     for (const [key, byLanguage] of Object.entries(change.content ?? {})) {
-      for (const [language, content] of Object.entries(byLanguage)) write(join('content', `${key}.${language}.json`), `${JSON.stringify(content, null, 2)}\n`);
+      for (const [language, content] of Object.entries(byLanguage)) writes.set(join('content', `${key}.${language}.json`), `${JSON.stringify(content, null, 2)}\n`);
     }
     for (const [brand, settings] of Object.entries(change.brands ?? {})) {
       const path = join('brands', `${brand}.css`);
-      write(path, withSettings(existsSync(join(this.root, path)) ? readFileSync(join(this.root, path), 'utf8') : '', settings));
+      writes.set(path, withSettings(existsSync(join(this.root, path)) ? readFileSync(join(this.root, path), 'utf8') : '', settings));
     }
     for (const kind of ['calls', 'actions', 'state'] as const) {
       if (change[kind] === undefined) continue;
-      write(join('contract', `${kind}.json`), print(shortenItems(candidate.contract[kind] as unknown as Record<string, Json>)));
+      writes.set(join('contract', `${kind}.json`), print(shortenItems(candidate.contract[kind] as unknown as Record<string, Json>)));
     }
 
-    this.reload();
-    this.#version += 1;
-    if (this.#outDir !== undefined) writeGenerated(this.#definition, this.#outDir);
-    const event: RegistryEvent = { version: this.#version, written, ...(options.who === undefined ? {} : { who: options.who }) };
-    for (const listener of this.#listeners) listener(event);
+    const failure = this.#putInPlace(writes, removals);
+    if (failure !== undefined) return { accepted: false, version: this.#version, problems: [refusal(`Nothing was written. ${failure}`, '(the definition folder)', 'Check that the folder can be written to, then send the change again.')], written: [] };
+    written.push(...writes.keys(), ...removals);
+
+    // The files are in place. The version goes up and everyone is told, always together.
+    this.#adopt(written, options.who, true);
+    if (this.#outDir !== undefined) {
+      try {
+        writeGenerated(this.#definition, this.#outDir);
+      } catch (problem) {
+        warnings.push({ code: 'IR900', severity: 'warning', message: `The change was accepted and written, but the generated files could not be written: ${problem instanceof Error ? problem.message : String(problem)}`, where: this.#outDir });
+      }
+    }
     return { accepted: true, version: this.#version, problems: warnings, written };
+  }
+
+  /** Reads the files again, raises the version by one, and tells every listener. A listener that fails does not stop the rest. */
+  #adopt(written: readonly string[], who?: string, reloaded = false): void {
+    if (!reloaded) this.reload();
+    this.#version += 1;
+    const event: RegistryEvent = { version: this.#version, written, ...(who === undefined ? {} : { who }) };
+    for (const listener of [...this.#listeners]) {
+      try {
+        listener(event);
+      } catch {
+        // A bad listener must not hide an accepted change from the others.
+      }
+    }
+  }
+
+  /**
+   * Puts a set of file writes and removals in place, all or none. Each new file is written under a temporary name in its
+   * own folder first, then renamed. The old content of every path is kept, and any failure puts every path back.
+   * Gives `undefined` when all went in, or one sentence saying what failed.
+   */
+  #putInPlace(writes: ReadonlyMap<string, string>, removals: readonly string[]): string | undefined {
+    const old = new Map<string, string | undefined>();
+    const temps: string[] = [];
+    const made: string[] = [];
+    const touched: string[] = [];
+    try {
+      for (const path of [...writes.keys(), ...removals]) {
+        const target = join(this.root, path);
+        old.set(target, existsSync(target) ? readFileSync(target, 'utf8') : undefined);
+      }
+      let index = 0;
+      const staged: [string, string][] = [];
+      for (const [path, text] of writes) {
+        const target = join(this.root, path);
+        const folder = dirname(target);
+        const first = mkdirSync(folder, { recursive: true });
+        if (first !== undefined) made.push(first);
+        const temp = join(folder, `.ir-tmp-${process.pid}-${index++}`);
+        temps.push(temp);
+        writeFileSync(temp, text);
+        staged.push([temp, target]);
+      }
+      for (const [temp, target] of staged) {
+        touched.push(target);
+        renameSync(temp, target);
+      }
+      for (const path of removals) {
+        const target = join(this.root, path);
+        touched.push(target);
+        rmSync(target, { force: true });
+      }
+      this.reload();
+      return undefined;
+    } catch (problem) {
+      for (const temp of temps) rmSync(temp, { force: true });
+      for (const target of touched.reverse()) {
+        const text = old.get(target);
+        try {
+          if (text === undefined) rmSync(target, { force: true });
+          else writeFileSync(target, text);
+        } catch {
+          // The rest are still put back.
+        }
+      }
+      for (const folder of made.reverse()) rmSync(folder, { recursive: true, force: true });
+      try {
+        this.reload();
+      } catch {
+        // The folder is back as it was, so the definition held in memory is still right.
+      }
+      return problem instanceof Error ? problem.message : String(problem);
+    }
   }
 
   /** Contract items as they will be laid over the definition: shapes in the long form, `null` kept as "remove". */
