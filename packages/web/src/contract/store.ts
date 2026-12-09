@@ -43,7 +43,10 @@ function withValueAt(from: unknown, keys: readonly string[], value: unknown): un
   const [key, ...rest] = keys;
   if (key === undefined) return value;
   const record = asRecord(from);
-  return { ...record, [key]: withValueAt(record[key], rest, value) };
+  const inner = withValueAt(record[key], rest, value);
+  // A value equal to the one already there changes nothing, so nothing is told, kept or sent to other tabs.
+  if (Object.is(inner, record[key]) && Object.hasOwn(record, key) && record === from) return from;
+  return { ...record, [key]: inner };
 }
 
 /** Shared state with one dotted path such as `session.chosenPlan` set to a new value. The state handed in is not changed. */

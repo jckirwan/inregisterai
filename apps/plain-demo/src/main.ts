@@ -9,8 +9,6 @@ import { createClient } from '../../../generated/contract/client.ts';
  * `data-brand`, `lang` and the page's width. Brand and language ride in the address, as a server would read them.
  */
 
-const SAVED_STATE = 'inregister.state';
-
 function need<T extends Element>(selector: string, kind: new () => T): T {
   const found = document.querySelector(selector);
   if (!(found instanceof kind)) throw new Error(`The page has no ${selector}.`);
@@ -37,17 +35,15 @@ const widthShown = need('#width-shown', HTMLOutputElement);
 const chosenPlan = need('#chosen-plan', HTMLOutputElement);
 const lastAction = need('#last-action', HTMLOutputElement);
 
-// Shared state outlives a move to another page, because each page is a fresh document here.
-const saved = sessionStorage.getItem(SAVED_STATE);
-if (saved !== null) layer.state.set({ ...layer.state.get(), ...(JSON.parse(saved) as Readonly<Record<string, unknown>>) });
+// Shared state outlives a move to another page, because each page is a fresh document here. The layer keeps it as
+// each slice's `keep` in contract/state.json says, and checks what it reads back against the slice's shape.
 
 function showState(): void {
   const plan = stateAt(layer.state.get(), 'session.chosenPlan');
   chosenPlan.textContent = typeof plan === 'string' && plan !== '' ? plan : 'none yet';
 }
 
-layer.state.subscribe(state => {
-  sessionStorage.setItem(SAVED_STATE, JSON.stringify(state));
+layer.state.subscribe(() => {
   showState();
 });
 layer.onOutcome(outcome => {

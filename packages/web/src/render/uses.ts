@@ -1,0 +1,65 @@
+import type { WebCard, WebDefinition } from '../definition.ts';
+import { findPage } from '../lookup.ts';
+import { stateReads } from './render-page.ts';
+
+/**
+ * What a page is drawn from, so an app can tell a change that matters to one page from a change that does not.
+ *
+ * `pageFingerprint` is a text. Two definitions give the same text for a page and a language when the page would be drawn
+ * the same from either. It holds the page's own card, every card it reaches (the composites and blocks it names, and
+ * the ones they name in turn), the words those cards ask for in the language, the page's content for that language,
+ * the brand list and the parts of the manifest a drawing reads.
+ */
+
+/** Every card name a value uses, and every word key it asks for, found by walking it. */
+function walk(value: unknown, uses: Set<string>, words: Set<string>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) walk(item, uses, words);
+    return;
+  }
+  if (typeof value !== 'object' || value === null) return;
+  for (const [key, inner] of Object.entries(value)) {
+    if (key === 'use' && typeof inner === 'string') uses.add(inner);
+    else if (key === '$word' && typeof inner === 'string') words.add(inner);
+    else walk(inner, uses, words);
+  }
+}
+
+/** The cards a page reaches, its own first, in the order they are met. A name with no card is left out. */
+export function cardsReached(source: Pick<WebDefinition, 'entries'>, start: WebCard): WebCard[] {
+  const seen = new Set<string>([start.name]);
+  const order: WebCard[] = [start];
+  for (let at = 0; at < order.length; at += 1) {
+    const uses = new Set<string>();
+    walk(order[at]?.composition ?? [], uses, new Set());
+    for (const name of uses) {
+      const card = source.entries[name];
+      if (card === undefined || seen.has(name)) continue;
+      seen.add(name);
+      order.push(card);
+    }
+  }
+  return order;
+}
+
+/** The text that says what a page is drawn from, or `undefined` when the definition has no such page. */
+export function pageFingerprint(
+  source: WebDefinition,
+  where: { readonly page?: string | undefined; readonly route?: string | undefined; readonly language?: string | undefined },
+): string | undefined {
+  const page = findPage(source, where);
+  if (page === undefined) return undefined;
+  const language = where.language ?? source.manifest.defaultLanguage;
+  const cards = cardsReached(source, page);
+  const words = new Set<string>();
+  for (const card of cards) walk(card.composition ?? [], new Set(), words);
+  const spoken = source.words[language] ?? {};
+  const slices = Object.fromEntries(stateReads(page).map(path => path.split('.')[0] ?? '').map(name => [name, source.contract.state[name]]));
+  return JSON.stringify({
+    cards: cards.slice().sort((a, b) => a.name.localeCompare(b.name)),
+    words: Object.fromEntries([...words].sort().map(key => [key, spoken[key]])),
+    content: page.content === undefined ? undefined : source.content[page.content.key]?.[language],
+    manifest: { defaultLanguage: source.manifest.defaultLanguage, rightToLeft: source.manifest.rightToLeft, brands: source.manifest.brands },
+    slices,
+  });
+}

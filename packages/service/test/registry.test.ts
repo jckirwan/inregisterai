@@ -572,7 +572,8 @@ describe('register: languages', () => {
     expect(manifest().languages).toEqual(['en', 'es', 'fr', 'de']);
     expect(readJson('words/de.json')).toHaveProperty(['signup.name'], 'de Your name');
     expect(registry.definition.manifest.languages).toContain('de');
-    expect(registry.version).toBe(2);
+    // The content files put in place from outside count as one change, and this one is the next.
+    expect(registry.version).toBe(3);
     const rest = readJson('inregister.json') as Record<string, unknown>;
     expect(rest['name']).toBe('Sample company');
   });

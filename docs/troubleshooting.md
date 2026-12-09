@@ -90,6 +90,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR609 | A value an action sets is bound to something not there | Use `args.<name>` from its `takes`, or `result.<path>` when it has a `call` |
 | IR610 | A value an action sets does not fit the state's shape | Set a value with the shape `state.json` gives |
 | IR611 | State asks to be kept or shared in a way no target knows | `keep` is `page`, `tab` or `browser`. `shareAcrossTabs` is true or false |
+| IR612 | A state slice name, or a field name in one, is not a plain name | Use letters and digits only, starting with a letter |
 
 ### The registry (IR7xx)
 
