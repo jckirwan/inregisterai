@@ -243,7 +243,7 @@ Links to every page of the site.
 - **Level:** organism
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [row](blocks.md#row), [link](blocks.md#link)
+- **Made from:** [row](blocks.md#row), [link](blocks.md#link), [outside-link](blocks.md#outside-link)
 - **Defined in:** `definition/compositions/site-nav.json`
 
 ### team-list

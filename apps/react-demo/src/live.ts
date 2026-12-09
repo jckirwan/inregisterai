@@ -8,7 +8,17 @@ import { useSyncExternalStore } from 'react';
  */
 export const REGISTRY: string = (process.env['INREGISTER_URL'] ?? '').replace(/\/+$/, '');
 
+/**
+ * A definition as the registry sends it: the same JSON, without the note the generator writes at the top of its file.
+ * Comparing these texts tells a copy that matches what is drawn from a real change, without walking either one.
+ */
+const asSent = (definition: WebDefinition): string => {
+  const { note: _note, ...rest } = definition as WebDefinition & { readonly note?: unknown };
+  return JSON.stringify(rest);
+};
+
 let current: WebDefinition = built;
+let currentText = asSent(built);
 const listeners = new Set<() => void>();
 
 if (REGISTRY !== '') {
@@ -25,7 +35,11 @@ if (REGISTRY !== '') {
         sheet.textContent = value;
         return;
       }
+      // The registry's first message is usually the very definition the site was built with. Drawing it again would
+      // tear the page down and build it back the same, which shows as a flash. Only a real change is drawn.
+      if (value === currentText) return;
       current = JSON.parse(value) as WebDefinition;
+      currentText = value;
       useDefinition(current);
       for (const listener of listeners) listener();
     },
