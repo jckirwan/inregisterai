@@ -16,7 +16,7 @@ export function routeOf(pathname: string): string {
 }
 
 /**
- * The route a link leads to, when it leads to a page of this site. Anything else gives `undefined`,
+ * The route a link leads to, when it leads to a page of this site. Anything else, a link to a place on a page included, gives `undefined`,
  * and the browser should be left to follow the link itself.
  *
  * `href` is the link as written. `base` is the full address of the page the link is on.
@@ -31,6 +31,8 @@ export function inSiteRoute(source: Pages, href: string, base: string): string |
     return undefined;
   }
   if (target.origin !== from.origin) return undefined;
+  // A link to a place on a page (`#live`) is the browser's to follow: on this page it scrolls, on another it loads that page and scrolls.
+  if (target.hash !== '') return undefined;
   const route = routeOf(target.pathname);
   return findPage(source, { route }) === undefined ? undefined : route;
 }
