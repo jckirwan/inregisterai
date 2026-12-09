@@ -17,6 +17,9 @@ interface AnyEndpoint {
   initiate(input: unknown): ThunkAction<{ unwrap(): Promise<unknown> }, RootState, unknown, UnknownAction>;
 }
 
+/** The number of the latest call of each action. An answer that comes late must not undo a newer one. */
+const turns = new Map<string, number>();
+
 /**
  * Carries out a named action the page asked for, the React way: through Redux.
  *
@@ -31,6 +34,8 @@ export async function runAction(dispatch: AppDispatch, request: ActionRequest): 
     dispatch(noted(`${action}: not known to this app`));
     return;
   }
+  const turn = (turns.get(action) ?? 0) + 1;
+  turns.set(action, turn);
   try {
     let result: unknown;
     if (known.call !== undefined) {
@@ -45,8 +50,8 @@ export async function runAction(dispatch: AppDispatch, request: ActionRequest): 
       const endpoint = contractApi.endpoints[ENDPOINT_FOR[known.call]] as unknown as AnyEndpoint;
       result = await dispatch(endpoint.initiate(takes === undefined ? undefined : { ...fields, ...args })).unwrap();
     }
-    // State changes only once the call, if there is one, has worked.
-    if (known.sets !== undefined) dispatch(setsApplied({ sets: known.sets, args, result }));
+    // State changes only once the call, if there is one, has worked, and only for the latest call of this action.
+    if (known.sets !== undefined && turns.get(action) === turn) dispatch(setsApplied({ sets: known.sets, args, result }));
     dispatch(noted(`${action}: done`));
   } catch {
     dispatch(noted(`${action}: failed`));
