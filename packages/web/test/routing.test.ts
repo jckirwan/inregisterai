@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { loadDefinition } from '@inregister/definition';
+import { type CompositionNode, loadDefinition } from '@inregister/definition';
 import { htmlFileFor, isPageRequest, mockAnswer, mockRoutes, pageRoutes } from '../mock/routes.ts';
 import type { WebDefinition } from '../src/definition.ts';
 import { findPage, isRightToLeft } from '../src/lookup.ts';
@@ -50,11 +50,21 @@ describe('routes', () => {
   });
 
   test('every link in the site navigation leads to a page', () => {
-    const nav = SAMPLE.entries['site-nav']?.composition?.[0]?.slots?.['items'] ?? [];
+    // The bar is in page-shell, so every page of the site has it.
+    const find = (nodes: readonly CompositionNode[]): CompositionNode | undefined => {
+      for (const node of nodes) {
+        if (node.use === 'navbar') return node;
+        const inner = find(Object.values(node.slots ?? {}).flat());
+        if (inner !== undefined) return inner;
+      }
+      return undefined;
+    };
+    const nav = find(SAMPLE.entries['page-shell']?.composition ?? [])?.slots?.['links'] ?? [];
     // Links to pages of this site carry `to`. The health report is a file the build writes, so it is an outside link, with `href`.
     const targets = nav.filter(node => node.props?.['to'] !== undefined).map(node => node.props?.['to']);
-    expect(targets).toEqual(['/', '/how-it-works', '/atoms']);
-    // The example health report comes last, after the pages of this site.
+    expect(targets).toEqual(['/', '/how-it-works', '/atoms', '/demo/signup']);
+    // A line splits the site's own pages from the demo: the demo app, then the example health report last.
+    expect(nav.findIndex(node => node.use === 'divider')).toBe(3);
     expect(nav.at(-1)?.props?.['href']).toBe('/health-report.html');
     for (const to of targets) expect(inSiteRoute(SAMPLE, String(to), HERE)).toBe(String(to));
     const outside = nav.filter(node => node.props?.['href'] !== undefined).map(node => node.props?.['href']);

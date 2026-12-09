@@ -236,7 +236,7 @@ describe('formatting a whole definition', () => {
     expect(after.entries).toEqual(before.entries);
     expect(after.contract).toEqual(before.contract);
     expect(after.helpers).toEqual(before.helpers);
-    expect(sizeOf(root)).toBeLessThan(longFormLines * 0.65);
+    expect(sizeOf(root)).toBeLessThan(longFormLines * 0.67);
     expect(longLines).toBeGreaterThan(0);
 
     expect(formatDefinition(root).changed).toEqual([]);

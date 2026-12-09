@@ -3,22 +3,55 @@
   "level": "page",
   "kind": "composition",
   "route": "/demo/team",
-  "purpose": "Shows who is in the team.",
+  "purpose": "The demo app's team screen: the people in the team, with how many of the plan's seats they use.",
   "content": { "key": "team", "shape": { "title": "string" } },
   "data": { "people": { "call": "team.list" } },
   "composition": [
     {
-      "page-shell": [
+      "demo-shell": [
         {
-          "team-list": {
-            "people": "@data.people",
-            "rank": 1,
-            "title": "@content.title",
-            "inviteLabel": "#team.invite.field",
-            "inviteButton": "#team.invite.button"
+          "columns": {
+            "columns": "1 lg:2",
+            "children": [
+              {
+                "team-list": {
+                  "people": "@data.people",
+                  "rank": 1,
+                  "title": "@content.title",
+                  "inviteLabel": "#team.invite.field",
+                  "inviteButton": "#team.invite.button"
+                }
+              },
+              {
+                "stack": [
+                  {
+                    "card": [
+                      {
+                        "stack": {
+                          "gap": "regular",
+                          "children": [
+                            { "heading": { "rank": 2, "text": "#team.seats.side.title" } },
+                            { "text": { "text": { "#team.seats": { "count": "@data.people.length" } } } },
+                            {
+                              "meter": {
+                                "value": "@data.people.length",
+                                "min": 0,
+                                "max": 10,
+                                "label": { "#team.seats": { "count": "@data.people.length" } }
+                              }
+                            },
+                            { "text": { "tone": "muted", "text": "#team.seats.side.body" } },
+                            { "link": { "to": "/demo/pricing", "label": "#team.seats.side.link" } }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           }
-        },
-        { "sample-note": {} }
+        }
       ]
     }
   ]

@@ -465,7 +465,7 @@ describe('restore: stale and unsafe copies', () => {
     expect(store.files.size).toBe(4);
     pristine(tmp);
     // The owner ships a newer home page.
-    const shipped = read(root, 'pages/home.json').replace('The sign-up demo page.', 'A newer purpose.');
+    const shipped = read(root, 'pages/home.json').replace("The demo app's sign-up screen", 'A newer purpose.');
     writeFileSync(join(root, 'pages', 'home.json'), shipped);
     const lines: string[] = [];
     const kept = await restore(root, store, line => lines.push(line));

@@ -74,13 +74,13 @@ describe('the MCP server over stdio', () => {
     const answer = await call('get', { names: ['home-page'] });
     expect(answer.isError).toBe(false);
     expect(answer.text).toContain('Outline:');
-    expect(answer.text).toContain('0.0  signup-panel');
+    expect(answer.text).toContain('0.0.1.0  signup-panel');
     expect(answer.text).toContain('Words it uses:');
     expect(answer.text).toContain('Your name');
   });
 
   test('get with at and one name gives one placed block', async () => {
-    const answer = await call('get', { names: ['home-page'], at: '0.0' });
+    const answer = await call('get', { names: ['home-page'], at: '0.0.1.0' });
     expect(answer.isError).toBe(false);
     expect(answer.text).toContain('signup-panel');
     expect(answer.text).not.toContain('Outline:');

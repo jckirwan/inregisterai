@@ -9,16 +9,16 @@ A composition is described as data: a list of placed blocks, with no code of its
 | Name | Level | Purpose |
 |---|---|---|
 | [atom-example](#atom-example) | molecule | Shows one atom: its name, what it is for, and a live example of it. |
+| [demo-shell](#demo-shell) | template | The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones. |
 | [empty-state](#empty-state) | molecule | Says that there is nothing to show yet, and what to do about it. A symbol, a heading, a few words and, if wanted, a button, all centred in a dashed box. |
 | [explainer-step](#explainer-step) | molecule | One step of an explanation: a title and a few words, with an example that shows the step. |
-| [page-shell](#page-shell) | template | The frame every page sits in. It shows the site's navigation above the main area, marks both as regions, and lets a keyboard user skip to the main area. |
+| [page-shell](#page-shell) | template | The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. |
 | [person-row](#person-row) | molecule | One person in a team, with their role. |
 | [plan-card](#plan-card) | molecule | Shows one plan and lets the person choose it. |
 | [pricing-table](#pricing-table) | organism | Shows the plans side by side so someone can pick one. |
 | [sample-note](#sample-note) | organism | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
 | [signup-form](#signup-form) | molecule | Asks for a name, a company and an email, and starts a sign-up. |
 | [signup-panel](#signup-panel) | organism | Invites someone to start a free trial. |
-| [site-nav](#site-nav) | organism | Links to the main pages of the site. |
 | [team-list](#team-list) | organism | Lists the people in a team and lets someone invite another. |
 
 ## Pages
@@ -26,11 +26,11 @@ A composition is described as data: a list of placed blocks, with no code of its
 | Name | Route | Purpose |
 |---|---|---|
 | [atoms-page](#atoms-page) | `/atoms` | Shows every atom, group by group, each with a live example. |
-| [home-page](#home-page) | `/demo/signup` | The sign-up demo page. It invites people to start a free trial. |
+| [home-page](#home-page) | `/demo/signup` | The demo app's sign-up screen: what the product does, beside the form to start a free trial. |
 | [how-it-works-page](#how-it-works-page) | `/how-it-works` | Explains how the system works, step by step, with a live example for each step. |
 | [landing-page](#landing-page) | `/` | The front door: what InRegisterAi is for, the three kinds of drift it stops, how it works, the same blocks in three brands, and how to start on the free tier. |
-| [pricing-page](#pricing-page) | `/demo/pricing` | Shows the plans. |
-| [team-page](#team-page) | `/demo/team` | Shows who is in the team. |
+| [pricing-page](#pricing-page) | `/demo/pricing` | The demo app's plans screen: the plans to choose from, then answers to the usual questions. |
+| [team-page](#team-page) | `/demo/team` | The demo app's team screen: the people in the team, with how many of the plan's seats they use. |
 
 ## Compositions in detail
 
@@ -52,6 +52,18 @@ Shows one atom: its name, what it is for, and a live example of it.
 | `what` | plain | yes | What the atom is for. |
 
 **Slots:** `example`
+
+### demo-shell
+
+The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones.
+
+- **Level:** template
+- **Other names:** none
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](blocks.md#navbar), [text](blocks.md#text), [link](blocks.md#link), [sample-note](#sample-note), [region](blocks.md#region)
+- **Defined in:** `definition/compositions/demo-shell.json`
+
+**Slots:** `main`
 
 ### empty-state
 
@@ -105,12 +117,12 @@ One step of an explanation: a title and a few words, with an example that shows 
 
 ### page-shell
 
-The frame every page sits in. It shows the site's navigation above the main area, marks both as regions, and lets a keyboard user skip to the main area.
+The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it.
 
 - **Level:** template
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [region](blocks.md#region), [site-nav](#site-nav)
+- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](blocks.md#navbar), [text](blocks.md#text), [link](blocks.md#link), [divider](blocks.md#divider), [outside-link](blocks.md#outside-link), [region](blocks.md#region)
 - **Defined in:** `definition/compositions/page-shell.json`
 
 **Slots:** `main`
@@ -236,16 +248,6 @@ Invites someone to start a free trial.
 | `emailLabel` | plain | yes | Label for the email field. |
 | `submitLabel` | plain | yes | What the button says. |
 
-### site-nav
-
-Links to the main pages of the site.
-
-- **Level:** organism
-- **Other names:** none
-- **Drawn by:** web
-- **Made from:** [row](blocks.md#row), [link](blocks.md#link), [outside-link](blocks.md#outside-link)
-- **Defined in:** `definition/compositions/site-nav.json`
-
 ### team-list
 
 Lists the people in a team and lets someone invite another.
@@ -288,13 +290,13 @@ Shows every atom, group by group, each with a live example.
 
 ### home-page
 
-The sign-up demo page. It invites people to start a free trial.
+The demo app's sign-up screen: what the product does, beside the form to start a free trial.
 
 - **Level:** page
 - **Route:** `/demo/signup`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [signup-panel](#signup-panel)
+- **Made from:** [demo-shell](#demo-shell), [columns](blocks.md#columns), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [list](blocks.md#list), [signup-panel](#signup-panel)
 - **Defined in:** `definition/pages/home.json`
 
 - **Content key:** `home`
@@ -307,7 +309,7 @@ Explains how the system works, step by step, with a live example for each step.
 - **Route:** `/how-it-works`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [explainer-step](#explainer-step), [code-sample](blocks.md#code-sample), [pricing-table](#pricing-table), [card](blocks.md#card), [signup-form](#signup-form), [columns](blocks.md#columns), [brand-section](blocks.md#brand-section), [signup-panel](#signup-panel), [team-list](#team-list), [plan-card](#plan-card), [row](blocks.md#row), [link](blocks.md#link)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [explainer-step](#explainer-step), [code-sample](blocks.md#code-sample), [pricing-table](#pricing-table), [card](blocks.md#card), [signup-form](#signup-form), [columns](blocks.md#columns), [brand-section](blocks.md#brand-section), [signup-panel](#signup-panel), [team-list](#team-list), [plan-card](#plan-card), [row](blocks.md#row), [outside-link](blocks.md#outside-link)
 - **Defined in:** `definition/pages/how-it-works.json`
 
 - **Content key:** `how-it-works`
@@ -329,13 +331,13 @@ The front door: what InRegisterAi is for, the three kinds of drift it stops, how
 
 ### pricing-page
 
-Shows the plans.
+The demo app's plans screen: the plans to choose from, then answers to the usual questions.
 
 - **Level:** page
 - **Route:** `/demo/pricing`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [pricing-table](#pricing-table), [sample-note](#sample-note)
+- **Made from:** [demo-shell](#demo-shell), [pricing-table](#pricing-table), [stack](blocks.md#stack), [heading](blocks.md#heading), [accordion](blocks.md#accordion), [disclosure](blocks.md#disclosure), [text](blocks.md#text)
 - **Defined in:** `definition/pages/pricing.json`
 
 - **Content key:** `pricing`
@@ -343,13 +345,13 @@ Shows the plans.
 
 ### team-page
 
-Shows who is in the team.
+The demo app's team screen: the people in the team, with how many of the plan's seats they use.
 
 - **Level:** page
 - **Route:** `/demo/team`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [team-list](#team-list), [sample-note](#sample-note)
+- **Made from:** [demo-shell](#demo-shell), [columns](blocks.md#columns), [team-list](#team-list), [stack](blocks.md#stack), [card](blocks.md#card), [heading](blocks.md#heading), [text](blocks.md#text), [meter](blocks.md#meter), [link](blocks.md#link)
 - **Defined in:** `definition/pages/team.json`
 
 - **Content key:** `team`
