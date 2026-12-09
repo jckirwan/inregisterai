@@ -37,9 +37,9 @@ describe('formats', () => {
       const team = entry(d, 'team-page');
       if ('route' in team) team.route = '/people';
     });
-    // The closing line of the how-it-works page links to it.
+    // The demo app's own bar links to it.
     expect(codes(problems)).toEqual(['IR114']);
-    expect(problems.map(problem => problem.where.split(':')[0])).toEqual(['pages/how-it-works.json']);
+    expect(problems.map(problem => problem.where.split(':')[0])).toEqual(['compositions/demo-shell.json']);
   });
 
   test('IR114 a link inside a composite is checked too', () => {

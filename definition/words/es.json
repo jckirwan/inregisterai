@@ -26,5 +26,31 @@
   "sample.headline": "Una pantalla de ejemplo para una empresa inventada",
   "sample.body": "Todo lo que ves sale del registro: los bloques, la marca, las palabras y la llamada al servidor. Si cambias el registro, esta pantalla lo sigue, así que no puede desviarse.",
   "dialog.close": "Cerrar",
-  "nav.home": "Inicio"
+  "nav.home": "Inicio",
+  "nav.menu": "Menú",
+  "nav.brand": "InRegisterAi",
+  "nav.demo": "App de demostración",
+  "demo.label": "Tidewell",
+  "demo.product": "Tidewell",
+  "demo.back": "Volver a InRegisterAi",
+  "team.seats": {
+    "one": "{count} de 10 plazas ocupada",
+    "many": "{count} de 10 plazas ocupadas",
+    "other": "{count} de 10 plazas ocupadas"
+  },
+  "signup.pitch.title": "Planifica la semana a la vista de todo tu equipo",
+  "signup.pitch.lede": "Tidewell reúne cada proyecto, responsable y fecha de entrega en un solo tablero, para que nadie tenga que preguntar cómo van las cosas.",
+  "signup.pitch.one": "Un tablero para todos los proyectos",
+  "signup.pitch.two": "Ve de un vistazo quién se encarga de qué",
+  "signup.pitch.three": "Suma a tu equipo en un minuto",
+  "plans.faq.title": "Preguntas frecuentes",
+  "plans.faq.q1": "¿Puedo cambiar de plan más adelante?",
+  "plans.faq.a1": "Sí. Sube o baja de plan cuando quieras. El cambio empieza con tu próxima factura.",
+  "plans.faq.q2": "¿Quién cuenta como persona?",
+  "plans.faq.a2": "Cualquiera a quien invites a tu equipo, sea cual sea su rol.",
+  "plans.faq.q3": "¿Hay una prueba gratis?",
+  "plans.faq.a3": "Sí. Todos los planes empiezan con 14 días gratis, y no hace falta tarjeta.",
+  "team.seats.side.title": "Plazas",
+  "team.seats.side.body": "Tienes el plan Equipo, con sitio para 10 personas.",
+  "team.seats.side.link": "Comparar planes"
 }

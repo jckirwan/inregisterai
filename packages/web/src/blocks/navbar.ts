@@ -13,6 +13,13 @@ const LINKS = 'order-last basis-full @2xl:order-none @2xl:basis-auto @2xl:grow';
 const FOLDED_ROWS =
   "@max-2xl:[&_ir-row]:flex-col @max-2xl:[&_ir-row]:items-stretch @max-2xl:[&_ir-row]:gap-y-ir-1 @max-2xl:[&_ir-link]:block @max-2xl:[&_a]:flex @max-2xl:[&_a]:justify-start @max-2xl:[&_a]:px-ir-2 @max-2xl:[&_a[aria-current=page]]:after:hidden @max-2xl:[&_a[aria-current=page]]:bg-ir-highlight @max-2xl:[&_a[aria-current=page]]:shadow-[inset_3px_0_0_var(--color-action)] @max-2xl:rtl:[&_a[aria-current=page]]:shadow-[inset_-3px_0_0_var(--color-action)]";
 
+/**
+ * A `divider` among the links splits them into groups. Wide, it is a short upright line between two links. Folded, it is
+ * the usual line across, between two rows.
+ */
+const GROUPS =
+  '@2xl:[&_ir-divider]:mx-ir-2 @2xl:[&_ir-divider]:self-center @2xl:[&_ir-divider_hr]:h-5 @2xl:[&_ir-divider_hr]:w-px @2xl:[&_ir-divider_hr]:border-0 @2xl:[&_ir-divider_hr]:bg-ir-line @max-2xl:[&_ir-divider]:my-ir-1';
+
 const BRAND = 'flex items-center gap-ir-2 font-ir-heading text-ir-size-body font-semibold text-ir-ink [&_a]:font-semibold [&_a]:text-ir-ink [&_a]:no-underline';
 
 /** The menu button is quiet: no fill, no edge, a soft fill under it when a pointer is over it. */
@@ -30,7 +37,7 @@ const FOLDED = '@max-2xl:hidden';
  * Slots: `brand`, `links` and `actions` (their children).
  *
  * It is a `region` that is a header, holding the brand, a `region` that is a navigation holding the links in a `row`, and the
- * actions. Give `links` as `link` blocks and `actions` as `button` blocks. `label` names the navigation, such as "Main".
+ * actions. Give `links` as `link` blocks, with a `divider` between two groups of them, and `actions` as `button` blocks. `label` names the navigation, such as "Main".
  *
  * The bar is a size container, so the screen's size plays no part. Wide enough, the links sit in the line with the rest.
  * Narrower, they fold away behind a button with the menu symbol, and that button says whether they are open
@@ -62,7 +69,7 @@ export class IrNavbar extends IrBlock {
     const links = document.createElement(blockTag('region'));
     links.id = nextId('ir-navbar-links');
     links.setAttribute('kind', 'navigation');
-    links.className = `${LINKS} ${FOLDED} ${PILL_LINKS} ${FOLDED_ROWS}`;
+    links.className = `${LINKS} ${FOLDED} ${PILL_LINKS} ${FOLDED_ROWS} ${GROUPS}`;
     const row = document.createElement(blockTag('row'));
     row.setAttribute('narrow', 'wrap');
     links.append(row);

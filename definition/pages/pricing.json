@@ -3,12 +3,12 @@
   "level": "page",
   "kind": "composition",
   "route": "/demo/pricing",
-  "purpose": "Shows the plans.",
+  "purpose": "The demo app's plans screen: the plans to choose from, then answers to the usual questions.",
   "content": { "key": "pricing", "shape": { "title": "string", "intro": "string" } },
   "data": { "plans": { "call": "plans.list" } },
   "composition": [
     {
-      "page-shell": [
+      "demo-shell": [
         {
           "pricing-table": {
             "plans": "@data.plans",
@@ -19,7 +19,27 @@
             "chooseLabel": "#plans.choose"
           }
         },
-        { "sample-note": {} }
+        {
+          "stack": {
+            "gap": "regular",
+            "children": [
+              { "heading": { "rank": 2, "text": "#plans.faq.title" } },
+              {
+                "accordion": [
+                  {
+                    "disclosure": { "summary": "#plans.faq.q1", "children": [{ "text": { "text": "#plans.faq.a1" } }] }
+                  },
+                  {
+                    "disclosure": { "summary": "#plans.faq.q2", "children": [{ "text": { "text": "#plans.faq.a2" } }] }
+                  },
+                  {
+                    "disclosure": { "summary": "#plans.faq.q3", "children": [{ "text": { "text": "#plans.faq.a3" } }] }
+                  }
+                ]
+              }
+            ]
+          }
+        }
       ]
     }
   ]

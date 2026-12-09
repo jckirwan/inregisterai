@@ -22,7 +22,10 @@
           {
             "stack": {
               "gap": "small",
-              "children": [{ "heading": { "rank": 2, "text": "@text.title" } }, { "text": { "text": "@text.body" } }]
+              "children": [
+                { "heading": { "rank": 2, "display": true, "text": "@text.title" } },
+                { "text": { "size": "lede", "text": "@text.body" } }
+              ]
             }
           },
           { "outlet": "example" }

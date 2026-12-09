@@ -1450,11 +1450,14 @@
                                     "what": "@content.atoms.row.what",
                                     "children": [
                                       {
-                                        "row": [
-                                          { "badge": { "label": "@content.samples.one" } },
-                                          { "badge": { "label": "@content.samples.two" } },
-                                          { "badge": { "label": "@content.samples.three" } }
-                                        ]
+                                        "row": {
+                                          "narrow": "wrap",
+                                          "children": [
+                                            { "badge": { "label": "@content.samples.one" } },
+                                            { "badge": { "label": "@content.samples.two" } },
+                                            { "badge": { "label": "@content.samples.three" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }
@@ -1465,11 +1468,14 @@
                                     "what": "@content.atoms.columns.what",
                                     "children": [
                                       {
-                                        "columns": [
-                                          { "badge": { "label": "@content.samples.one" } },
-                                          { "badge": { "label": "@content.samples.two" } },
-                                          { "badge": { "label": "@content.samples.three" } }
-                                        ]
+                                        "columns": {
+                                          "columns": "3",
+                                          "children": [
+                                            { "badge": { "label": "@content.samples.one" } },
+                                            { "badge": { "label": "@content.samples.two" } },
+                                            { "badge": { "label": "@content.samples.three" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }
