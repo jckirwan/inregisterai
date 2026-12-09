@@ -42,14 +42,21 @@ describe('routes', () => {
     expect(inSiteRoute(SAMPLE, '/demo/pricing', 'not an address')).toBeUndefined();
   });
 
+  // A link to a place on a page must scroll there. The browser does that, so the app must not take the click.
+  test('a link to a place on a page is left to the browser', () => {
+    expect(inSiteRoute(SAMPLE, '#live', 'http://localhost:4301/')).toBeUndefined();
+    expect(inSiteRoute(SAMPLE, '/#start', 'http://localhost:4301/')).toBeUndefined();
+    expect(inSiteRoute(SAMPLE, '/how-it-works#registry', HERE)).toBeUndefined();
+  });
+
   test('every link in the site navigation leads to a page', () => {
     const nav = SAMPLE.entries['site-nav']?.composition?.[0]?.slots?.['items'] ?? [];
-    // Links to pages of this site carry `to`. The link to the code on GitHub is an outside link, with `href`.
+    // Links to pages of this site carry `to`. The health report is a file the build writes, so it is an outside link, with `href`.
     const targets = nav.filter(node => node.props?.['to'] !== undefined).map(node => node.props?.['to']);
-    expect(targets).toEqual(['/', '/how-it-works', '/demo/signup', '/demo/pricing', '/demo/team', '/atoms']);
+    expect(targets).toEqual(['/', '/how-it-works', '/atoms']);
     for (const to of targets) expect(inSiteRoute(SAMPLE, String(to), HERE)).toBe(String(to));
     const outside = nav.filter(node => node.props?.['href'] !== undefined).map(node => node.props?.['href']);
-    expect(outside).toEqual(['https://github.com/jckirwan/inregisterai']);
+    expect(outside).toEqual(['/health-report.html']);
   });
 });
 
