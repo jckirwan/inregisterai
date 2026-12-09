@@ -37,9 +37,9 @@ describe('formats', () => {
       const team = entry(d, 'team-page');
       if ('route' in team) team.route = '/people';
     });
-    // The site navigation links to it, and so does the closing line of the how-it-works page.
-    expect(codes(problems)).toEqual(['IR114', 'IR114']);
-    expect(problems.map(problem => problem.where.split(':')[0])).toEqual(['compositions/site-nav.json', 'pages/how-it-works.json']);
+    // The closing line of the how-it-works page links to it.
+    expect(codes(problems)).toEqual(['IR114']);
+    expect(problems.map(problem => problem.where.split(':')[0])).toEqual(['pages/how-it-works.json']);
   });
 
   test('IR114 a link inside a composite is checked too', () => {

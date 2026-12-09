@@ -2,7 +2,7 @@
   "name": "site-nav",
   "level": "organism",
   "kind": "composition",
-  "purpose": "Links to every page of the site.",
+  "purpose": "Links to the main pages of the site.",
   "composition": [
     {
       "row": {
@@ -10,11 +10,8 @@
         "children": [
           { "link": { "to": "/", "label": "#nav.home" } },
           { "link": { "to": "/how-it-works", "label": "#nav.how" } },
-          { "link": { "to": "/demo/signup", "label": "#nav.signup" } },
-          { "link": { "to": "/demo/pricing", "label": "#nav.pricing" } },
-          { "link": { "to": "/demo/team", "label": "#nav.team" } },
-          { "link": { "to": "/atoms", "label": "#nav.atoms" } },
-          { "outside-link": { "href": "https://github.com/jckirwan/inregisterai", "label": "#nav.github" } }
+          { "outside-link": { "href": "/health-report.html", "label": "#nav.report" } },
+          { "link": { "to": "/atoms", "label": "#nav.atoms" } }
         ]
       }
     }
