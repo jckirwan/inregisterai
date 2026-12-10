@@ -112,7 +112,7 @@ describe('coded blocks on the web', () => {
         return total + own + Object.values(fills).reduce((sum, fill) => sum + fill(), 0);
       }, 0);
     const pages = Object.values(SAMPLE.entries).filter(card => card.level === 'page');
-    expect(pages.length).toBe(6);
+    expect(pages.length).toBe(7);
     for (const page of pages) expect({ page: page.name, topHeadings: count(page.composition ?? [], {}, {}) }).toEqual({ page: page.name, topHeadings: 1 });
   });
 

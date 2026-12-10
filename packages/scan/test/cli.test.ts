@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -43,7 +43,7 @@ describe('cli', () => {
     const result = run(app, '.');
     expect(result.code).toBe(0);
     const lines = result.out.split('\n');
-    expect(lines[0]).toBe('No shared components are set, so every component counts as the app\'s own. Add drift-scan.config.json to name your component library. See docs/scanning.md.');
+    expect(lines[0]).toBe('No shared components are set, so every component counts as the app\'s own. Add drift-scan.config.json to name your component library. See https://www.npmjs.com/package/@inregisterai/scan.');
     expect(lines[1]).toBe('Drift scan of .');
     expect(result.out).toContain('From your component library: 0% of 1 controls and sections on screen');
     expect(result.out).not.toMatch(/InRegister|block|definition/);
@@ -91,5 +91,57 @@ describe('cli', () => {
     expect(html).toContain('--ink:#0b1320;');
     expect(html).toContain('--body:"Inter", sans-serif;');
     expect(html).toContain('comes from <em>your component library</em>');
+  });
+});
+
+describe('the report by default', () => {
+  test('a plain scan writes drift-scan/index.html in the current folder and says where', () => {
+    const app = folderWith({ 'src/Screen.tsx': SCREEN });
+    const result = run(app, 'src');
+    expect(result.code).toBe(0);
+    expect(existsSync(join(app, 'drift-scan', 'index.html'))).toBe(true);
+    expect(readFileSync(join(app, 'drift-scan', 'index.html'), 'utf8')).toStartWith('<!DOCTYPE html>');
+    expect(result.out).toContain('Health report written to drift-scan/index.html. Open it in a browser.');
+  });
+
+  test('a plain scan also writes findings.json and findings.md for scripts and AI tools', () => {
+    const app = folderWith({ 'src/Screen.tsx': SCREEN });
+    const result = run(app, 'src');
+    expect(result.out).toContain('For scripts and AI tools: drift-scan/findings.json and drift-scan/findings.md.');
+    const json = JSON.parse(readFileSync(join(app, 'drift-scan', 'findings.json'), 'utf8')) as Record<string, unknown>;
+    expect(json['formatVersion']).toBe(1);
+    expect(json).toEqual(JSON.parse(run(app, 'src', '--json').out) as Record<string, unknown>);
+    const md = readFileSync(join(app, 'drift-scan', 'findings.md'), 'utf8');
+    expect(md).toStartWith('# Drift scan of src\n');
+    expect(md).toContain('## How to use this file');
+    expect(md).toContain('| Controls built by hand | 1 |');
+    expect(md).toContain('### Screen.tsx');
+    expect(md).toMatch(/- Line 3, hand-rolled-control: A button built by hand: <button>\.\n  Instead: /);
+    expect(md).not.toMatch(/InRegister/);
+  });
+
+  test('--report and --no-report write no findings files', () => {
+    const app = folderWith({ 'src/Screen.tsx': SCREEN });
+    run(app, 'src', '--report', 'mine.html');
+    expect(existsSync(join(app, 'drift-scan'))).toBe(false);
+  });
+
+  test('--no-report writes nothing', () => {
+    const app = folderWith({ 'src/Screen.tsx': SCREEN });
+    expect(run(app, 'src', '--no-report').code).toBe(0);
+    expect(existsSync(join(app, 'drift-scan'))).toBe(false);
+  });
+
+  test('--json writes no report unless one is asked for', () => {
+    const app = folderWith({ 'src/Screen.tsx': SCREEN });
+    expect(run(app, 'src', '--json').code).toBe(0);
+    expect(existsSync(join(app, 'drift-scan'))).toBe(false);
+    expect(run(app, 'src', '--json', '--report', 'out.html').code).toBe(0);
+    expect(existsSync(join(app, 'out.html'))).toBe(true);
+  });
+
+  test('--report and --no-report together is a mistake', () => {
+    const app = folderWith({ 'src/Screen.tsx': SCREEN });
+    expect(run(app, 'src', '--report', 'x.html', '--no-report').code).toBe(2);
   });
 });

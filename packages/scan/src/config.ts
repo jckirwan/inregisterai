@@ -299,7 +299,6 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
 
 // ---- finding and loading -----------------------------------------------------------------------------------
 
-const PRESETS_DIR = join(import.meta.dir, 'presets');
 
 /** What the command line knows that a settings file may need. */
 export interface LoadContext {
@@ -313,6 +312,17 @@ export type PresetBuilder = (context: LoadContext) => ResolvedConfig;
 
 const builders = new Map<string, PresetBuilder>();
 
+/**
+ * The preset for a React app with one component package and RTK Query or `fetch`. It is held here, not read
+ * from a file, so the scanner works the same when it is bundled for npm.
+ */
+export const GENERIC_REACT: RawConfig = {
+  messages: 'generic',
+  compositeMatch: 'all',
+  contract: { markers: ['.injectEndpoints(', '.enhanceEndpoints(', 'createApi('] },
+};
+builders.set('generic-react', context => ({ ...overlay(EMPTY_CONFIG, GENERIC_REACT, context.cwd), preset: 'generic-react' }));
+
 /** Lets a preset written in code be used by name. */
 export function registerPreset(name: string, build: PresetBuilder): void {
   builders.set(name, build);
@@ -321,21 +331,20 @@ export function registerPreset(name: string, build: PresetBuilder): void {
 function presetBase(name: string, fromDir: string, context: LoadContext, seen: readonly string[]): ResolvedConfig {
   const build = builders.get(name);
   if (build !== undefined) return build(context);
-  const file = name.endsWith('.json') ? resolve(fromDir, name) : join(PRESETS_DIR, `${name}.json`);
-  if (!name.endsWith('.json') && !existsSync(file)) {
-    throw new ConfigError(`There is no preset called ${name}. The presets are: ${['generic-react', ...builders.keys()].join(', ')}, or the path of a preset JSON file.`);
+  if (!name.endsWith('.json')) {
+    throw new ConfigError(`There is no preset called ${name}. The presets are: ${[...builders.keys()].join(', ')}, or the path of a preset JSON file.`);
   }
+  const file = resolve(fromDir, name);
   if (seen.includes(file)) throw new ConfigError(`The preset ${file} names itself, through ${seen.join(' then ')}.`);
-  return resolveFile(file, context, [...seen, file], name.endsWith('.json') ? undefined : name);
+  return resolveFile(file, context, [...seen, file]);
 }
 
-function resolveFile(file: string, context: LoadContext, seen: readonly string[], presetName?: string): ResolvedConfig {
+function resolveFile(file: string, context: LoadContext, seen: readonly string[]): ResolvedConfig {
   const raw = parseConfigFile(file);
   const dir = dirname(file);
-  const isGenericItself = file === join(PRESETS_DIR, 'generic-react.json');
-  const base = isGenericItself ? EMPTY_CONFIG : presetBase(raw.preset ?? 'generic-react', dir, context, seen);
+  const base = presetBase(raw.preset ?? 'generic-react', dir, context, seen);
   const resolved = overlay(base, raw, dir);
-  return { ...resolved, preset: presetName ?? raw.preset ?? base.preset };
+  return { ...resolved, preset: raw.preset ?? base.preset };
 }
 
 /**

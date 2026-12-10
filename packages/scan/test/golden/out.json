@@ -1,4 +1,5 @@
 {
+  "formatVersion": 1,
   "folder": "apps/messy-app",
   "filesRead": 16,
   "findings": [
