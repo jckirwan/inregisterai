@@ -621,7 +621,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     });
   }
 
-  const copies = findCopies(units);
+  const copies = findCopies(units, config.copies);
   for (const pair of copies) {
     const describe = (side: { file: string; name: string | null }): string => (side.name === null ? side.file : `${side.name} in ${side.file}`);
     const composite = bestComposite([...wordsOf(pair.a.name ?? pair.a.file.split('/').pop() ?? ''), ...wordsOf(pair.b.name ?? pair.b.file.split('/').pop() ?? '')]);
