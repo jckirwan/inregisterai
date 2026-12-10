@@ -58,38 +58,75 @@ export function unitsOf(file: string, source: string): Unit[] {
   });
 }
 
-function shingles(source: string): Set<string> | null {
+function shingles(source: string, minWords = MIN_WORDS): Set<string> | null {
   const withoutQuoted = source.replace(/(['"`])(?:\\.|(?!\1)[^\\\n])*\1/g, ' ');
   const words = withoutQuoted.toLowerCase().match(/[a-z_$][\w$]*|\d+/g) ?? [];
-  if (words.length < MIN_WORDS) return null;
+  if (words.length < minWords) return null;
   const set = new Set<string>();
   for (let i = 0; i + SHINGLE_SIZE <= words.length; i++) set.add(words.slice(i, i + SHINGLE_SIZE).join(' '));
   return set;
 }
 
-/** How much of the smaller piece's shingles are also in the other piece, 0 to 1. */
-export function alikeness(one: string, other: string): number {
-  const a = shingles(one);
-  const b = shingles(other);
-  if (a === null || b === null) return 0;
+function overlap(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   let shared = 0;
   for (const shingle of a) if (b.has(shingle)) shared += 1;
   const smaller = Math.min(a.size, b.size);
   return smaller === 0 ? 0 : shared / smaller;
 }
 
-/** Compares every unit with every other and returns the pairs that are likely copies, most alike first. */
-export function findCopies(units: readonly Unit[]): CopyPair[] {
+/** How much of the smaller piece's shingles are also in the other piece, 0 to 1. */
+export function alikeness(one: string, other: string): number {
+  const a = shingles(one);
+  const b = shingles(other);
+  return a === null || b === null ? 0 : overlap(a, b);
+}
+
+export interface CopyOptions {
+  readonly threshold?: number;
+  readonly minWords?: number;
+  /** A shingle found in more units than this is too common to say two units are alike. Default 40. */
+  readonly maxShingleUnits?: number;
+}
+
+export const MAX_SHINGLE_UNITS = 40;
+
+/**
+ * Returns the pairs that are likely copies, most alike first.
+ * Only pairs that share at least one uncommon shingle (found in `maxShingleUnits` units or fewer) are compared,
+ * so the work grows with the number of units, not its square. A compared pair scores exactly as before.
+ */
+export function findCopies(units: readonly Unit[], options: CopyOptions = {}): CopyPair[] {
+  const threshold = options.threshold ?? COPY_THRESHOLD;
+  const limit = options.maxShingleUnits ?? MAX_SHINGLE_UNITS;
+  const sets = units.map(unit => shingles(unit.source, options.minWords ?? MIN_WORDS));
+  const holders = new Map<string, number[]>();
+  sets.forEach((set, index) => {
+    if (set === null) return;
+    for (const shingle of set) {
+      const list = holders.get(shingle);
+      if (list === undefined) holders.set(shingle, [index]);
+      else list.push(index);
+    }
+  });
+  const candidates = new Set<number>();
+  for (const list of holders.values()) {
+    if (list.length < 2 || list.length > limit) continue;
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) candidates.add((list[i] ?? 0) * units.length + (list[j] ?? 0));
+    }
+  }
   const pairs: CopyPair[] = [];
-  for (let i = 0; i < units.length; i++) {
-    for (let j = i + 1; j < units.length; j++) {
-      const a = units[i];
-      const b = units[j];
-      if (a === undefined || b === undefined) continue;
-      const alike = alikeness(a.source, b.source);
-      if (alike >= COPY_THRESHOLD) {
-        pairs.push({ a: { file: a.file, name: a.name, line: a.line }, b: { file: b.file, name: b.name, line: b.line }, alike });
-      }
+  for (const candidate of [...candidates].sort((x, y) => x - y)) {
+    const i = Math.floor(candidate / units.length);
+    const j = candidate % units.length;
+    const a = units[i];
+    const b = units[j];
+    const setA = sets[i];
+    const setB = sets[j];
+    if (a === undefined || b === undefined || setA == null || setB == null) continue;
+    const alike = overlap(setA, setB);
+    if (alike >= threshold) {
+      pairs.push({ a: { file: a.file, name: a.name, line: a.line }, b: { file: b.file, name: b.name, line: b.line }, alike });
     }
   }
   return pairs.sort((x, y) => y.alike - x.alike);

@@ -1,8 +1,9 @@
 import { COPY_THRESHOLD } from './copies.ts';
 import { NEAR_IDENTICAL_DISTANCE } from './colour.ts';
+import type { Messages } from './config.ts';
 import type { ButtonSeen, ScanDetail } from './types.ts';
 
-/** One line of the definition's own check, as `@inregister/check` reports it. */
+/** One line of the definition's own check, as the definition checker reports it. */
 export interface CheckLine {
   readonly code: string;
   readonly severity: string;
@@ -11,7 +12,101 @@ export interface CheckLine {
   readonly fix?: string;
 }
 
+/** How the report's masthead looks. A preset supplies it. With none, the report is plain. */
+export interface ReportBrand {
+  /** Added to the page title, as in `Health report: src | <title>`. */
+  readonly title: string;
+  /** Trusted HTML for the left of the masthead. A plain "Drift scan" when left out. */
+  readonly masthead?: string;
+  /** Colours and fonts to draw the report in, such as those of the codebase that was scanned. */
+  readonly theme?: ReportTheme;
+}
+
+/** Each value is a CSS colour or font list. Any left out keep the report's own. */
+export interface ReportTheme {
+  /** Shared things, meters and links. Must read on white. */
+  readonly primary?: string;
+  /** Body text and the masthead. Must be dark. */
+  readonly ink?: string;
+  /** Small marks, and things built by hand. */
+  readonly accent?: string;
+  /** The page behind the panels. Must be light. */
+  readonly paper?: string;
+  readonly headingFont?: string;
+  readonly bodyFont?: string;
+}
+
+/** The words the report uses for the shared list and the places drift should move to. */
+interface ReportWords {
+  readonly shared: string;
+  readonly sharedCapital: string;
+  readonly oneButton: string;
+  readonly theButton: string;
+  readonly sharedPieces: string;
+  readonly nothingFits: string;
+  readonly addToShared: string;
+  readonly colourHome: string;
+  readonly colourGroup: string;
+  readonly callHome: string;
+  readonly wordsHome: string;
+  readonly sharedReplace: string;
+  readonly countsAsShared: string;
+}
+
+const REPORT_WORDS: Readonly<Record<Messages, ReportWords>> = {
+  inregister: {
+    shared: 'the shared list',
+    sharedCapital: 'The shared list',
+    oneButton: 'The shared list has one button.',
+    theButton: 'the button block',
+    sharedPieces: 'blocks and composites from the shared list',
+    nothingFits: 'Where the list has nothing that fits, add it to the list first.',
+    addToShared: 'add it to the shared list',
+    colourHome: 'brand settings',
+    colourGroup: 'Each group could be a single brand setting.',
+    callHome: 'the contract layer',
+    wordsHome: 'the words files',
+    sharedReplace: 'blocks replace',
+    countsAsShared: 'one of the shared blocks or the page renderer',
+  },
+  generic: {
+    shared: 'your component library',
+    sharedCapital: 'Your component library',
+    oneButton: 'One shared button would do the job of all of them.',
+    theButton: 'one shared button',
+    sharedPieces: 'components from your component library',
+    nothingFits: 'Where it has nothing that fits, add it there first.',
+    addToShared: 'add it to your component library',
+    colourHome: 'tokens',
+    colourGroup: 'Each group could be a single token.',
+    callHome: 'your API layer',
+    wordsHome: 'your translation files',
+    sharedReplace: 'shared components replace',
+    countsAsShared: 'a component imported from your component library',
+  },
+};
+
+/** The theme as CSS that overrides the report's own colours and fonts. Values are checked before they reach here. */
+function themeStyle(theme: ReportTheme | undefined): string {
+  if (theme === undefined) return '';
+  const pairs: [string, string | undefined][] = [
+    ['--cobalt', theme.primary],
+    ['--ink', theme.ink],
+    ['--marigold', theme.accent],
+    ['--paper', theme.paper],
+    ['--heading', theme.headingFont],
+    ['--body', theme.bodyFont],
+  ];
+  const set = pairs.filter((pair): pair is [string, string] => pair[1] !== undefined && !/[<>{};]/.test(pair[1]));
+  return set.length === 0 ? '' : `\n<style>:root { ${set.map(([name, value]) => `${name}:${value};`).join(' ')} }</style>`;
+}
+
 export interface ReportExtras {
+  /** Which words to use. The `inregister` set when left out. */
+  readonly messages?: Messages;
+  readonly brand?: ReportBrand;
+  /** Trusted HTML for one quiet line at the foot of the page, such as which tool made the report. */
+  readonly credit?: string;
   /** The date to print on the report, already written out. */
   readonly generatedOn: string;
   /** The definition's own check result. Left out when the check is not available. */
@@ -48,7 +143,7 @@ function drawnStyle(button: ButtonSeen): string {
   return parts.join(';');
 }
 
-function buttonStrip(buttons: readonly ButtonSeen[]): string {
+function buttonStrip(buttons: readonly ButtonSeen[], words: ReportWords): string {
   if (buttons.length === 0) return '';
   const items = buttons
     .map(button => {
@@ -64,12 +159,12 @@ function buttonStrip(buttons: readonly ButtonSeen[]): string {
   return `<section class="panel" aria-labelledby="buttons-title">
     <p class="kicker">The picture</p>
     <h2 id="buttons-title">${plural(buttons.length, 'button', 'buttons')} built by hand</h2>
-    <p class="lede">Each one was written on its own. This is how each would look, drawn from the styles the scanner could read. The shared list has one button.</p>
+    <p class="lede">Each one was written on its own. This is how each would look, drawn from the styles the scanner could read. ${words.oneButton}</p>
     <ul class="strip">${items}</ul>
   </section>`;
 }
 
-function colourSection(detail: ScanDetail): string {
+function colourSection(detail: ScanDetail, words: ReportWords): string {
   if (detail.colourGroups.length === 0) return '';
   const swatch = (value: string, count: number): string =>
     `<li class="swatch"><span class="chip" style="background:${esc(value)}"></span><span class="swatch-value">${esc(value)}</span><span class="swatch-count">typed ${count === 1 ? 'once' : `${count} times`}</span></li>`;
@@ -91,7 +186,7 @@ function colourSection(detail: ScanDetail): string {
   return `<section class="panel" aria-labelledby="colours-title">
     <p class="kicker">Colours</p>
     <h2 id="colours-title">${plural(detail.colours.distinct, 'colour', 'colours')} typed in</h2>
-    <p class="lede">${plural(detail.colours.nearIdenticalGroups, 'group holds', 'groups hold')} colours so close that they were surely meant to be one. Each group could be a single brand setting.</p>
+    <p class="lede">${plural(detail.colours.nearIdenticalGroups, 'group holds', 'groups hold')} colours so close that they were surely meant to be one. ${words.colourGroup}</p>
     <div class="colour-groups">${nearHtml}</div>
     ${aloneHtml}
   </section>`;
@@ -142,17 +237,17 @@ function checkSection(extras: ReportExtras): string {
   </section>`;
 }
 
-function toDo(detail: ScanDetail): string {
+function toDo(detail: ScanDetail, words: ReportWords): string {
   const steps: string[] = [];
   const counts = detail.counts;
   const otherControls = detail.builtByHand - detail.buttons.length;
-  if (detail.buttons.length > 0) steps.push(`<strong>Replace the ${plural(detail.buttons.length, 'hand-built button', 'hand-built buttons')} with the button block.</strong> One button, one look, one place to change it.`);
-  if (otherControls > 0) steps.push(`<strong>Swap the other ${plural(otherControls, 'hand-built control or section', 'hand-built controls and sections')} for blocks and composites from the shared list.</strong> Where the list has nothing that fits, add it to the list first.`);
-  if (detail.copies.length > 0) steps.push(`<strong>Fold each likely copy into one composite.</strong> Keep the best version, add it to the shared list, and use it everywhere.`);
-  if (counts['typed-in-colour'] > 0) steps.push(`<strong>Swap typed-in colours for brand settings.</strong> Start with the ${plural(detail.colours.nearIdenticalGroups, 'group', 'groups')} of near-identical colours.`);
-  if (counts['hand-written-call'] > 0) steps.push(`<strong>Send the ${plural(counts['hand-written-call'], 'hand-written backend call', 'hand-written backend calls')} through the contract layer.</strong> Then no screen has to guess a field name.`);
-  if (counts['typed-in-words'] > 0) steps.push(`<strong>Move the ${plural(counts['typed-in-words'], 'piece', 'pieces')} of typed-in words into the words files.</strong> Then they can be translated and changed in one place.`);
-  if (counts['accessibility-gap'] > 0) steps.push(`<strong>Close the ${plural(counts['accessibility-gap'], 'accessibility gap', 'accessibility gaps')}.</strong> Most of them go away when blocks replace hand-built controls.`);
+  if (detail.buttons.length > 0) steps.push(`<strong>Replace the ${plural(detail.buttons.length, 'hand-built button', 'hand-built buttons')} with ${words.theButton}.</strong> One button, one look, one place to change it.`);
+  if (otherControls > 0) steps.push(`<strong>Swap the other ${plural(otherControls, 'hand-built control or section', 'hand-built controls and sections')} for ${words.sharedPieces}.</strong> ${words.nothingFits}`);
+  if (detail.copies.length > 0) steps.push(`<strong>Fold each likely copy into one composite.</strong> Keep the best version, ${words.addToShared}, and use it everywhere.`);
+  if (counts['typed-in-colour'] > 0) steps.push(`<strong>Swap typed-in colours for ${words.colourHome}.</strong> Start with the ${plural(detail.colours.nearIdenticalGroups, 'group', 'groups')} of near-identical colours.`);
+  if (counts['hand-written-call'] > 0) steps.push(`<strong>Send the ${plural(counts['hand-written-call'], 'hand-written backend call', 'hand-written backend calls')} through ${words.callHome}.</strong> Then no screen has to guess a field name.`);
+  if (counts['typed-in-words'] > 0) steps.push(`<strong>Move the ${plural(counts['typed-in-words'], 'piece', 'pieces')} of typed-in words into ${words.wordsHome}.</strong> Then they can be translated and changed in one place.`);
+  if (counts['accessibility-gap'] > 0) steps.push(`<strong>Close the ${plural(counts['accessibility-gap'], 'accessibility gap', 'accessibility gaps')}.</strong> Most of them go away when ${words.sharedReplace} hand-built controls.`);
   steps.push(`<strong>Turn on the gate.</strong> Run the scan with <code>--fail-on</code> when code is saved, so new drift is blocked before it lands.`);
   return `<section class="panel panel-ink" aria-labelledby="todo-title">
     <p class="kicker">Next</p>
@@ -258,10 +353,12 @@ main.wrap { margin-top:-40px; position:relative; padding-bottom:64px; }
 @media print { .panel, .count { break-inside:avoid; } }
 `;
 
-const MARK = `<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="10" fill="none" stroke="#FFB400" stroke-width="3"/><path d="M17 1v32M1 17h32" stroke="#FFFFFF" stroke-width="2"/></svg>`;
+const PLAIN_MASTHEAD = '<div class="brand"><div><div class="brand-name">Drift scan</div></div></div>';
 
 /** Writes the health report as one self-contained HTML page. It asks the network for nothing. */
 export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
+  const words = REPORT_WORDS[extras.messages ?? 'inregister'];
+  const theme = extras.brand?.theme;
   const counts = detail.counts;
   const onScreen = detail.sharedUses + detail.builtByHand;
   const share = percent(detail.fromSharedList);
@@ -276,21 +373,21 @@ export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
   const summary =
     onScreen === 0
       ? 'No controls or sections were found on screen.'
-      : `The scan found ${plural(onScreen, 'control or section', 'controls and sections')} on screen. ${detail.sharedUses === 0 ? 'None use' : `${detail.sharedUses} ${detail.sharedUses === 1 ? 'uses' : 'use'}`} the shared list. ${detail.builtByHand === 1 ? '1 was' : `${detail.builtByHand} were`} built by hand.`;
+      : `The scan found ${plural(onScreen, 'control or section', 'controls and sections')} on screen. ${detail.sharedUses === 0 ? 'None use' : `${detail.sharedUses} ${detail.sharedUses === 1 ? 'uses' : 'use'}`} ${words.shared}. ${detail.builtByHand === 1 ? '1 was' : `${detail.builtByHand} were`} built by hand.`;
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Health report: ${esc(detail.folder)} | InRegisterAi</title>
-<style>${STYLES}</style>
+<title>Health report: ${esc(detail.folder)} | ${esc(extras.brand?.title ?? 'Drift scan')}</title>
+<style>${STYLES}</style>${themeStyle(theme)}
 </head>
 <body>
 <header>
   <div class="mast">
     <div class="wrap">
-      <div class="brand">${MARK}<div><div class="brand-name">InRegister<b>Ai</b></div><div class="brand-line">Assertive Interfaces for Agentic Frontends</div></div></div>
+      ${extras.brand?.masthead ?? PLAIN_MASTHEAD}
       <div class="mast-meta"><strong>Health report</strong>${esc(detail.folder)} &middot; ${plural(detail.filesRead, 'file', 'files')} read &middot; ${esc(extras.generatedOn)}</div>
     </div>
   </div>
@@ -298,10 +395,10 @@ export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
     <div class="wrap">
       <div class="hero-number" aria-hidden="true">${share}<small>%</small></div>
       <div>
-        <h1><span class="sr">${share}% </span>of what is on screen comes from <em>the shared list</em></h1>
+        <h1><span class="sr">${share}% </span>of what is on screen comes from <em>${words.shared}</em></h1>
         <p class="hero-sub">${summary}</p>
-        <div class="split" role="img" aria-label="${share}% from the shared list"><span style="width:${Math.round(detail.fromSharedList * 100)}%"></span></div>
-        <div class="split-key"><span><i style="background:#2447F9"></i>From the shared list</span><span><i style="background:#FFB400"></i>Built by hand</span></div>
+        <div class="split" role="img" aria-label="${share}% from ${words.shared}"><span style="width:${Math.round(detail.fromSharedList * 100)}%"></span></div>
+        <div class="split-key"><span><i style="background:${esc(theme?.primary ?? '#2447F9')}"></i>From ${words.shared}</span><span><i style="background:${esc(theme?.accent ?? '#FFB400')}"></i>Built by hand</span></div>
       </div>
     </div>
   </div>
@@ -310,17 +407,17 @@ export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
   <ul class="counts">
     ${tiles.map(([number, label, note]) => `<li class="count"><div class="count-number">${number}</div><div class="count-label">${label}</div><p class="count-note">${note}</p></li>`).join('\n    ')}
   </ul>
-  ${buttonStrip(detail.buttons)}
-  ${colourSection(detail)}
+  ${buttonStrip(detail.buttons, words)}
+  ${colourSection(detail, words)}
   ${copySection(detail)}
   ${checkSection(extras)}
-  ${toDo(detail)}
+  ${toDo(detail, words)}
   <section class="foot" aria-labelledby="how-title">
     <h2 id="how-title">How the numbers are worked out</h2>
-    <p>The scan reads the source files. It does not run the app. A control or section counts as coming from the shared list when the code uses one of the shared blocks or the page renderer. It counts as built by hand when the code writes a raw button, input, heading, card, form or table.</p>
+    <p>The scan reads the source files. It does not run the app. A control or section counts as coming from the shared list when the code uses ${words.countsAsShared}. It counts as built by hand when the code writes a raw button, input, heading, card, form or table.</p>
     <p>Two colours are near-identical when they sit within ${NEAR_IDENTICAL_DISTANCE} steps of each other on a standard scale of colour difference. A step of about 2 is the smallest change a person can see.</p>
     <p>Two pieces of code are a likely copy when ${Math.round(COPY_THRESHOLD * 100)}% or more of the smaller one's three-word runs of code also appear in the other, with quoted text left out.</p>
-  </section>
+  </section>${extras.credit === undefined ? '' : `\n  <p class="credit" style="margin:24px 0 40px;font-size:13px;color:var(--slate)">${extras.credit}</p>`}
 </main>
 </body>
 </html>

@@ -1,0 +1,8 @@
+:root {
+  --color-primary: #0f766e;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f59e0b;
+  --color-foreground: #0b1320;
+  --color-background: #fbfaf7;
+  --font-sans: "Inter", system-ui, sans-serif;
+}

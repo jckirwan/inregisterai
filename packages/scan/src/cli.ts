@@ -3,13 +3,21 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { renderReport } from './report.ts';
 import type { CheckLine } from './report.ts';
+import { ConfigError, findConfigFile, loadConfig } from './config.ts';
+import type { ResolvedConfig } from './config.ts';
+import { INREGISTER_BRAND, inregisterConfig, looksLikeInRegister, PresetError } from './presets/inregister.ts';
+import { filesMatching } from './glob.ts';
+import { readTokenFiles, themeFromTokens } from './tokens.ts';
 import { scanInDetail } from './scan.ts';
 import { FINDING_KINDS } from './types.ts';
-import type { Finding, FindingKind, KnownCall, ScanResult, SharedEntry } from './types.ts';
+import type { Finding, FindingKind, ScanResult } from './types.ts';
 
-const USAGE = 'Usage: bun packages/scan/src/cli.ts <folder> [--definition <dir>] [--report <file.html>] [--json] [--fail-on <kind,...>]';
-const SHARED_LIST = join('generated', 'registry', 'shared-list.json');
-const TOKENS = join('generated', 'tokens', 'tokens.json');
+const USAGE =
+  'Usage: bun packages/scan/src/cli.ts <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html>] [--json] [--fail-on <kind,...>]';
+
+const NO_SHARED_NOTE =
+  "No shared components are set, so every component counts as the app's own. Add drift-scan.config.json to name your component library. See docs/scanning.md.";
+const CREDIT = 'Made with the <a href="https://www.inregisterai.dev">InRegisterAi scanner</a>.';
 
 const LABELS: Readonly<Record<FindingKind, string>> = {
   'hand-rolled-control': 'Controls built by hand',
@@ -23,6 +31,9 @@ const LABELS: Readonly<Record<FindingKind, string>> = {
 interface Args {
   readonly folder: string;
   readonly definition: string | null;
+  readonly config: string | null;
+  readonly preset: string | null;
+  readonly copyThreshold: number | null;
   readonly report: string | null;
   readonly json: boolean;
   readonly failOn: readonly FindingKind[];
@@ -40,6 +51,9 @@ function isKind(text: string): text is FindingKind {
 function readArgs(argv: readonly string[]): Args {
   let folder: string | null = null;
   let definition: string | null = null;
+  let config: string | null = null;
+  let preset: string | null = null;
+  let copyThreshold: number | null = null;
   let report: string | null = null;
   let json = false;
   const failOn: FindingKind[] = [];
@@ -51,6 +65,14 @@ function readArgs(argv: readonly string[]): Args {
       return next;
     };
     if (arg === '--definition') definition = value();
+    else if (arg === '--config') config = value();
+    else if (arg === '--preset') preset = value();
+    else if (arg === '--copy-threshold') {
+      const text = value();
+      const number = Number(text);
+      if (text.trim() === '' || !Number.isFinite(number) || number < 0 || number > 1) fail(`--copy-threshold must be a number from 0 to 1, such as 0.35. It was "${text}".`);
+      copyThreshold = number;
+    }
     else if (arg === '--report') report = value();
     else if (arg === '--json') json = true;
     else if (arg === '--fail-on') {
@@ -63,71 +85,11 @@ function readArgs(argv: readonly string[]): Args {
     else fail(`Only one folder can be scanned at a time.\n${USAGE}`);
   }
   if (folder === null) fail(USAGE);
-  return { folder, definition, report, json, failOn };
-}
-
-function readJson(file: string): unknown {
-  return JSON.parse(readFileSync(file, 'utf8')) as unknown;
+  return { folder, definition, config, preset, copyThreshold, report, json, failOn };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Reads the shared list. Runs generate first when the list is not there yet and generate is to hand. */
-function readSharedList(definition: string | null): SharedEntry[] {
-  if (!existsSync(SHARED_LIST)) {
-    const generate = join('packages', 'generate', 'src', 'cli.ts');
-    const source = definition ?? 'definition';
-    if (existsSync(generate) && existsSync(source)) {
-      console.error(`${SHARED_LIST} is missing. Running generate first.`);
-      Bun.spawnSync(['bun', generate, source, 'generated'], { stdout: 'ignore', stderr: 'inherit' });
-    }
-  }
-  if (!existsSync(SHARED_LIST)) fail(`${SHARED_LIST} is missing. Run "bun run generate" from the top folder, then scan again.`);
-  // The file holds the entries under `entries`, next to the targets and the things left out on purpose.
-  const file = readJson(SHARED_LIST);
-  const raw = isRecord(file) ? file['entries'] : file;
-  if (!Array.isArray(raw)) fail(`${SHARED_LIST} is not a list.`);
-  const list: SharedEntry[] = [];
-  for (const entry of raw as readonly unknown[]) {
-    if (isRecord(entry) && typeof entry['name'] === 'string') {
-      list.push({ name: entry['name'], purpose: typeof entry['purpose'] === 'string' ? entry['purpose'] : '', level: typeof entry['level'] === 'string' ? entry['level'] : 'atom' });
-    }
-  }
-  return list;
-}
-
-/** The default brand's settings, so a typed-in colour can be matched to the nearest one. */
-function readSettings(definition: string | null): Record<string, string> {
-  if (!existsSync(TOKENS)) return {};
-  const tokens = readJson(TOKENS);
-  const brands = isRecord(tokens) && isRecord(tokens['brands']) ? tokens['brands'] : {};
-  let brand = Object.keys(brands)[0];
-  const manifestFile = definition === null ? null : join(definition, 'inregister.json');
-  if (manifestFile !== null && existsSync(manifestFile)) {
-    const manifest = readJson(manifestFile);
-    if (isRecord(manifest) && typeof manifest['defaultBrand'] === 'string') brand = manifest['defaultBrand'];
-  }
-  const chosen = brand === undefined ? undefined : brands[brand];
-  const settings: Record<string, string> = {};
-  if (isRecord(chosen)) for (const [name, value] of Object.entries(chosen)) if (typeof value === 'string') settings[name] = value;
-  return settings;
-}
-
-function readCalls(definition: string | null): KnownCall[] {
-  const file = definition === null ? null : join(definition, 'contract', 'calls.json');
-  if (file === null || !existsSync(file)) return [];
-  const raw = readJson(file);
-  const calls: KnownCall[] = [];
-  if (!isRecord(raw)) return calls;
-  for (const [name, call] of Object.entries(raw)) {
-    const backend = isRecord(call) ? call['backend'] : undefined;
-    if (isRecord(backend) && typeof backend['method'] === 'string' && typeof backend['path'] === 'string') {
-      calls.push({ name, method: backend['method'], path: backend['path'] });
-    }
-  }
-  return calls;
 }
 
 /** Imports a workspace package by name, or from its folder when the workspace has not been linked yet. */
@@ -179,11 +141,11 @@ function topFindings(findings: readonly Finding[], perKind: number): Finding[] {
   return FINDING_KINDS.flatMap(kind => findings.filter(finding => finding.kind === kind).slice(0, perKind));
 }
 
-function printText(result: ScanResult, onScreen: number, checkLines: readonly CheckLine[] | null): void {
+function printText(result: ScanResult, onScreen: number, checkLines: readonly CheckLine[] | null, inregister: boolean): void {
   const share = Math.round(result.fromSharedList * 100);
-  console.log(`InRegisterAi scan of ${result.folder}`);
+  console.log(`${inregister ? 'InRegisterAi scan' : 'Drift scan'} of ${result.folder}`);
   console.log(`Files read: ${result.filesRead}`);
-  console.log(`From the shared list: ${share}% of ${onScreen} controls and sections on screen`);
+  console.log(`From ${inregister ? 'the shared list' : 'your component library'}: ${share}% of ${onScreen} controls and sections on screen`);
   console.log('');
   for (const kind of FINDING_KINDS) {
     const extra =
@@ -213,15 +175,48 @@ function printText(result: ScanResult, onScreen: number, checkLines: readonly Ch
 async function main(): Promise<void> {
   const args = readArgs(process.argv.slice(2));
   if (!existsSync(args.folder)) fail(`There is no folder at ${args.folder}.`);
-  const sharedList = readSharedList(args.definition);
-  const detail = scanInDetail(args.folder, sharedList, { settings: readSettings(args.definition), calls: readCalls(args.definition) });
+  const cwd = process.cwd();
+  const context = { definition: args.definition, cwd };
+  let config: ResolvedConfig;
+  let detail;
+  try {
+    const file = args.config ?? findConfigFile(args.folder, cwd);
+    if (file !== null || args.preset !== null) config = loadConfig(file, context, args.preset ?? undefined);
+    else if (args.definition !== null || looksLikeInRegister(cwd)) config = inregisterConfig(context);
+    else config = loadConfig(null, context, 'generic-react');
+    if (args.copyThreshold !== null) config = { ...config, copies: { ...config.copies, threshold: args.copyThreshold } };
+    detail = scanInDetail(args.folder, [], { config });
+  } catch (problem) {
+    if (problem instanceof ConfigError || problem instanceof PresetError) fail(problem.message);
+    // Anything else, such as a file that cannot be read, is still a setup problem, not drift: exit 2, not 1.
+    fail(`The scan could not run: ${problem instanceof Error ? problem.message : String(problem)}`);
+  }
+  if (config.include.length > 0 && detail.filesRead === 0) {
+    console.error(`Warning: include matched no files in ${args.folder}: ${config.include.join(', ')}.`);
+  }
+  for (const pattern of config.tokens.css) {
+    if (filesMatching(pattern).length === 0) console.error(`Warning: tokens.css pattern ${pattern} matched no files.`);
+  }
+  const inregister = config.preset === 'inregister';
+  const shared = config.shared;
+  if (shared.list.length === 0 && shared.packageExports.length === 0 && shared.importSources.length === 0 && shared.tagPrefixes.length === 0 && shared.customElementPrefix === null) {
+    // Keep --json output parseable: the note goes to the error stream there.
+    if (args.json) console.error(NO_SHARED_NOTE);
+    else console.log(NO_SHARED_NOTE);
+  }
   const { sharedUses, builtByHand, buttons: _buttons, colourGroups: _groups, copies: _copies, ...result } = detail;
-  const checkLines = args.definition !== null && (args.report !== null || !args.json) ? await runCheck(args.definition) : null;
+  const checkLines = inregister && args.definition !== null && (args.report !== null || !args.json) ? await runCheck(args.definition) : null;
 
   if (args.report !== null) {
     const generatedOn = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     const html = renderReport(detail, {
       generatedOn,
+      ...(inregister
+        ? { brand: INREGISTER_BRAND }
+        : (() => {
+            const theme = themeFromTokens(readTokenFiles(config.tokens.css));
+            return { brand: { title: 'Drift scan', ...(theme === undefined ? {} : { theme }) }, messages: 'generic' as const, credit: CREDIT };
+          })()),
       ...(checkLines !== null && args.definition !== null ? { check: { definition: args.definition, lines: checkLines } } : {}),
     });
     mkdirSync(dirname(resolve(args.report)), { recursive: true });
@@ -230,7 +225,7 @@ async function main(): Promise<void> {
 
   if (args.json) console.log(JSON.stringify(result, null, 2));
   else {
-    printText(result, sharedUses + builtByHand, checkLines);
+    printText(result, sharedUses + builtByHand, checkLines, inregister);
     if (args.report !== null) console.log(`\nHealth report written to ${args.report}`);
   }
 

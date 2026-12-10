@@ -1,0 +1,10 @@
+{
+  "preset": "generic-react",
+  "scaffolds": ["bootstrap.tsx", "setupTests.ts"],
+  "shared": {
+    "packageExports": [{ "entry": "../ui/src/index.ts", "importPath": "@acme/ui", "composites": "../ui/src/composites/*/index.tsx" }],
+    "importSources": ["!@acme/ui/testing"]
+  },
+  "contract": { "allowCalls": ["https://www.youtube.com/oembed*"] },
+  "tokens": { "css": ["../tokens/*.css"] }
+}

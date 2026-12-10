@@ -1,0 +1,1923 @@
+{
+  "folder": "apps/messy-app",
+  "filesRead": 16,
+  "findings": [
+    {
+      "kind": "typed-in-colour",
+      "file": "src/App.tsx",
+      "line": 17,
+      "what": "A colour typed in: #f5f6fa.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/App.tsx",
+      "line": 26,
+      "what": "A colour typed in: #888.",
+      "instead": "Use the setting --field-line. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/App.tsx",
+      "line": 27,
+      "what": "Words typed into the screen: \"Made with care by the Plansy team. All rights reserved.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/BillingBanner.tsx",
+      "line": 6,
+      "what": "A colour typed in: #fff8e1.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/BillingBanner.tsx",
+      "line": 6,
+      "what": "A colour typed in: #ffe082.",
+      "instead": "Use the setting --mark-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/BillingBanner.tsx",
+      "line": 7,
+      "what": "A colour typed in: #5d4037.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/BillingBanner.tsx",
+      "line": 8,
+      "what": "Words typed into the screen: \"Your trial ends in days. Upgrade now to keep your team's ...\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/BillingBanner.tsx",
+      "line": 10,
+      "what": "A button built by hand: <button>.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/BillingBanner.tsx",
+      "line": 11,
+      "what": "A colour typed in: #2563eb.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/BillingBanner.tsx",
+      "line": 11,
+      "what": "A colour typed in: #1d4ed8.",
+      "instead": "Use the setting --color-action. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/BillingBanner.tsx",
+      "line": 14,
+      "what": "Words typed into the screen: \"Upgrade\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/components/Header.tsx",
+      "line": 11,
+      "what": "An image with no description.",
+      "instead": "Add a short description in alt, or an empty alt if it is only decoration."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/Header.tsx",
+      "line": 14,
+      "what": "A button built by hand: <span> with a click handler.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/components/Header.tsx",
+      "line": 14,
+      "what": "A click handler on a <span>. It cannot be reached or pressed with a keyboard.",
+      "instead": "Use the button block. It works with a keyboard."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/Header.tsx",
+      "line": 17,
+      "what": "A colour typed in: #1a73e8.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/Header.tsx",
+      "line": 17,
+      "what": "A colour typed in: #444.",
+      "instead": "Use the setting --color-muted. It is the closest one in the brand files."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/Header.tsx",
+      "line": 24,
+      "what": "A button built by hand: <a> styled as a button.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/Header.tsx",
+      "line": 25,
+      "what": "Words typed into the screen: \"Log in\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/Header.tsx",
+      "line": 27,
+      "what": "A button built by hand: <div> with a click handler.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/components/Header.tsx",
+      "line": 27,
+      "what": "A click handler on a <div>. It cannot be reached or pressed with a keyboard.",
+      "instead": "Use the button block. It works with a keyboard."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/Header.tsx",
+      "line": 28,
+      "what": "Words typed into the screen: \"Start free trial\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-written-call",
+      "file": "src/components/InviteModal.tsx",
+      "line": 8,
+      "what": "A backend call written by hand with fetch: POST /api/v2/team/invitations.",
+      "instead": "Use the call team.invite from the contract layer."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/InviteModal.tsx",
+      "line": 17,
+      "what": "A button built by hand: <div> with a click handler.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/InviteModal.tsx",
+      "line": 17,
+      "what": "A colour typed in: rgba(0, 0, 0, 0.45).",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/components/InviteModal.tsx",
+      "line": 17,
+      "what": "A click handler on a <div>. It cannot be reached or pressed with a keyboard.",
+      "instead": "Use the button block. It works with a keyboard."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/InviteModal.tsx",
+      "line": 18,
+      "what": "A colour typed in: #fff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/InviteModal.tsx",
+      "line": 18,
+      "what": "A colour typed in: rgba(0,0,0,0.2).",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/InviteModal.tsx",
+      "line": 19,
+      "what": "A heading built by hand: <h3>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/InviteModal.tsx",
+      "line": 19,
+      "what": "Words typed into the screen: \"Invite a teammate\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/InviteModal.tsx",
+      "line": 21,
+      "what": "A colour typed in: #16a34a.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/InviteModal.tsx",
+      "line": 21,
+      "what": "Words typed into the screen: \"Invitation sent. They will get an email shortly.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/InviteModal.tsx",
+      "line": 23,
+      "what": "A text input built by hand.",
+      "instead": "Use the text-field block."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/components/InviteModal.tsx",
+      "line": 23,
+      "what": "A <input> with no label. A screen reader cannot say what it is for.",
+      "instead": "Use the text-field block. Its label is read aloud."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/InviteModal.tsx",
+      "line": 32,
+      "what": "A button built by hand: <button>.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/InviteModal.tsx",
+      "line": 33,
+      "what": "Words typed into the screen: \"Cancel\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/InviteModal.tsx",
+      "line": 35,
+      "what": "A button built by hand: <button>.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/InviteModal.tsx",
+      "line": 36,
+      "what": "Words typed into the screen: \"Send invite\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-written-call",
+      "file": "src/components/PlanCards.tsx",
+      "line": 21,
+      "what": "A backend call written by hand with axios: GET /api/v2/pricing/plans.",
+      "instead": "Use the call plans.list from the contract layer."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PlanCards.tsx",
+      "line": 27,
+      "what": "Words typed into the screen: \"No plans to show.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/PlanCards.tsx",
+      "line": 33,
+      "what": "A card built by hand: class \"plan-card plan-card--selected\".",
+      "instead": "Use the plan-card composite."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/PlanCards.tsx",
+      "line": 34,
+      "what": "A heading built by hand: <h4>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PlanCards.tsx",
+      "line": 37,
+      "what": "Words typed into the screen: \"/ month\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/PlanCards.tsx",
+      "line": 44,
+      "what": "A button built by hand: <button>.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/PlanCards.tsx",
+      "line": 46,
+      "what": "A colour typed in: #1a73e8.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/PlanCards.tsx",
+      "line": 46,
+      "what": "A colour typed in: white.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PlanCards.tsx",
+      "line": 49,
+      "what": "Words typed into the screen: \"Current plan\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PlanCards.tsx",
+      "line": 49,
+      "what": "Words typed into the screen: \"Select\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "likely-copy",
+      "file": "src/components/PricingCards.tsx",
+      "line": 14,
+      "what": "PricingCards in src/components/PricingCards.tsx is 59% the same as PlanCards in src/components/PlanCards.tsx.",
+      "instead": "Use the plan-card composite from the shared list in both places."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PricingCards.tsx",
+      "line": 16,
+      "what": "Words typed into the screen: \"No plans available right now.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/PricingCards.tsx",
+      "line": 22,
+      "what": "A card built by hand: class \"pricing-card pricing-card--selected\".",
+      "instead": "Use the card block."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/PricingCards.tsx",
+      "line": 23,
+      "what": "A heading built by hand: <h3>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PricingCards.tsx",
+      "line": 26,
+      "what": "Words typed into the screen: \"per month\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/PricingCards.tsx",
+      "line": 33,
+      "what": "A button built by hand: <button>.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PricingCards.tsx",
+      "line": 34,
+      "what": "Words typed into the screen: \"Selected\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PricingCards.tsx",
+      "line": 34,
+      "what": "Words typed into the screen: \"Choose plan\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "likely-copy",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 17,
+      "what": "PricingCardsV2 in src/components/PricingCardsV2.tsx is 73% the same as PricingCards in src/components/PricingCards.tsx.",
+      "instead": "Use the pricing-table composite from the shared list in both places."
+    },
+    {
+      "kind": "likely-copy",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 17,
+      "what": "PricingCardsV2 in src/components/PricingCardsV2.tsx is 43% the same as PlanCards in src/components/PlanCards.tsx.",
+      "instead": "Use the plan-card composite from the shared list in both places."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 19,
+      "what": "Words typed into the screen: \"No plans available right now.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 25,
+      "what": "A card built by hand: class \"price-card price-card--selected\".",
+      "instead": "Use the card block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 26,
+      "what": "Words typed into the screen: \"Most popular\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 27,
+      "what": "A heading built by hand: <h3>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 30,
+      "what": "Words typed into the screen: \"per year\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 30,
+      "what": "Words typed into the screen: \"per month\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 37,
+      "what": "A button built by hand: <div role=\"button\">.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 37,
+      "what": "A click handler on a <div>. It cannot be reached or pressed with a keyboard.",
+      "instead": "Use the button block. It works with a keyboard."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 38,
+      "what": "Words typed into the screen: \"Selected\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/PricingCardsV2.tsx",
+      "line": 38,
+      "what": "Words typed into the screen: \"Get started\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/PrimaryButton.tsx",
+      "line": 12,
+      "what": "A button built by hand: <button>.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/PrimaryButton.tsx",
+      "line": 16,
+      "what": "A colour typed in: #1b74e9.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/PrimaryButton.tsx",
+      "line": 17,
+      "what": "A colour typed in: #ffffff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "hand-written-call",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 12,
+      "what": "A backend call written by hand with axios: POST /api/v2/signups.",
+      "instead": "Use the call signup.start from the contract layer."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 24,
+      "what": "A colour typed in: #ffffff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 24,
+      "what": "A colour typed in: #0d6efd.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 25,
+      "what": "A heading built by hand: <h1>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 25,
+      "what": "Words typed into the screen: \"Try Plansy free for 14 days\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 26,
+      "what": "Words typed into the screen: \"Full name\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 27,
+      "what": "A text input built by hand.",
+      "instead": "Use the text-field block."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 28,
+      "what": "A text input built by hand.",
+      "instead": "Use the text-field block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 28,
+      "what": "Words typed into the screen: \"Company name\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 28,
+      "what": "A <input> with no label. A screen reader cannot say what it is for.",
+      "instead": "Use the text-field block. Its label is read aloud."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 33,
+      "what": "A text input built by hand.",
+      "instead": "Use the text-field block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 33,
+      "what": "Words typed into the screen: \"We only use this to set up your account\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 33,
+      "what": "A <input> with no label. A screen reader cannot say what it is for.",
+      "instead": "Use the text-field block. Its label is read aloud."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 40,
+      "what": "A button built by hand: <button>.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 41,
+      "what": "Words typed into the screen: \"Signing you up...\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 41,
+      "what": "Words typed into the screen: \"Sign up free\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 43,
+      "what": "A colour typed in: green.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 43,
+      "what": "Words typed into the screen: \"You are in. Welcome aboard!\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 44,
+      "what": "A colour typed in: #dc2626.",
+      "instead": "Use the setting --color-danger. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/SignupFormNew.tsx",
+      "line": 44,
+      "what": "Words typed into the screen: \"We could not sign you up. Please try again.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-written-call",
+      "file": "src/components/TeamTable.tsx",
+      "line": 16,
+      "what": "A backend call written by hand with axios: GET /api/v2/team/members.",
+      "instead": "Use the call team.list from the contract layer."
+    },
+    {
+      "kind": "hand-written-call",
+      "file": "src/components/TeamTable.tsx",
+      "line": 23,
+      "what": "A backend call written by hand with fetch: DELETE /api/v2/team/members/.",
+      "instead": "Go through the contract layer. If the call is not there yet, add it to the contract first."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/TeamTable.tsx",
+      "line": 29,
+      "what": "A table built by hand.",
+      "instead": "Use a composite from the shared list, such as pricing-table."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/TeamTable.tsx",
+      "line": 29,
+      "what": "A colour typed in: #e5e5e5.",
+      "instead": "Use the setting --badge-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/TeamTable.tsx",
+      "line": 31,
+      "what": "A colour typed in: #fafafa.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/TeamTable.tsx",
+      "line": 31,
+      "what": "A colour typed in: #333333.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/TeamTable.tsx",
+      "line": 32,
+      "what": "Words typed into the screen: \"Name\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/TeamTable.tsx",
+      "line": 33,
+      "what": "Words typed into the screen: \"Role\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/TeamTable.tsx",
+      "line": 34,
+      "what": "Words typed into the screen: \"Last seen\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/TeamTable.tsx",
+      "line": 43,
+      "what": "A <select> built by hand.",
+      "instead": "No block in the shared list does this yet. Add one to the definition, then use it here."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/components/TeamTable.tsx",
+      "line": 43,
+      "what": "A <select> with no label. A screen reader cannot say what it is for.",
+      "instead": "Give it a label that is tied to it."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/TeamTable.tsx",
+      "line": 44,
+      "what": "Words typed into the screen: \"Owner\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/TeamTable.tsx",
+      "line": 45,
+      "what": "Words typed into the screen: \"Editor\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/TeamTable.tsx",
+      "line": 46,
+      "what": "Words typed into the screen: \"Viewer\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/TeamTable.tsx",
+      "line": 49,
+      "what": "A colour typed in: #999.",
+      "instead": "Use the setting --field-line. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/TeamTable.tsx",
+      "line": 49,
+      "what": "Words typed into the screen: \"Never\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/components/TeamTable.tsx",
+      "line": 51,
+      "what": "A button built by hand: <span> with a click handler.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/TeamTable.tsx",
+      "line": 51,
+      "what": "A colour typed in: #d32f2f.",
+      "instead": "Use the setting --color-danger. It is the closest one in the brand files."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/components/TeamTable.tsx",
+      "line": 51,
+      "what": "A click handler on a <span>. It cannot be reached or pressed with a keyboard.",
+      "instead": "Use the button block. It works with a keyboard."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/components/TeamTable.tsx",
+      "line": 52,
+      "what": "Words typed into the screen: \"Remove\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-written-call",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 21,
+      "what": "A backend call written by hand with fetch: GET /api/v2/pricing/plans.",
+      "instead": "Use the call plans.list from the contract layer."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 29,
+      "what": "A heading built by hand: <h1>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 29,
+      "what": "A colour typed in: #1f2937.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 29,
+      "what": "Words typed into the screen: \"Simple pricing for every team\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 30,
+      "what": "A colour typed in: #6b7280.",
+      "instead": "Use the setting --color-muted. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 30,
+      "what": "Words typed into the screen: \"Start free. Change or cancel at any time.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 33,
+      "what": "A button built by hand: <div> with a click handler.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 33,
+      "what": "A click handler on a <div>. It cannot be reached or pressed with a keyboard.",
+      "instead": "Use the button block. It works with a keyboard."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 37,
+      "what": "Words typed into the screen: \"Monthly\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 39,
+      "what": "A button built by hand: <div> with a click handler.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 39,
+      "what": "A click handler on a <div>. It cannot be reached or pressed with a keyboard.",
+      "instead": "Use the button block. It works with a keyboard."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 43,
+      "what": "Words typed into the screen: \"Yearly\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 47,
+      "what": "A colour typed in: red.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 55,
+      "what": "Words typed into the screen: \"Prices are in US dollars and do not include tax.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-written-call",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 13,
+      "what": "A backend call written by hand with XMLHttpRequest: PUT /api/v2/workspace/settings.",
+      "instead": "Go through the contract layer. If the call is not there yet, add it to the contract first."
+    },
+    {
+      "kind": "hand-written-call",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 22,
+      "what": "A backend call written by hand with fetch: DELETE /api/v2/workspace.",
+      "instead": "Go through the contract layer. If the call is not there yet, add it to the contract first."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 27,
+      "what": "A heading built by hand: <h2>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 27,
+      "what": "A colour typed in: #212121.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 27,
+      "what": "A colour typed in: #eeeeee.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 27,
+      "what": "Words typed into the screen: \"Workspace settings\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 30,
+      "what": "Words typed into the screen: \"Workspace name\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 31,
+      "what": "A text input built by hand.",
+      "instead": "Use the text-field block."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 31,
+      "what": "A <input> with no label. A screen reader cannot say what it is for.",
+      "instead": "Use the text-field block. Its label is read aloud."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 35,
+      "what": "Words typed into the screen: \"About\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 36,
+      "what": "A <textarea> built by hand.",
+      "instead": "No block in the shared list does this yet. Add one to the definition, then use it here."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 36,
+      "what": "Words typed into the screen: \"Tell your team what this workspace is for\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 36,
+      "what": "A <textarea> with no label. A screen reader cannot say what it is for.",
+      "instead": "Give it a label that is tied to it."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 40,
+      "what": "Words typed into the screen: \"Time zone\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 41,
+      "what": "A <select> built by hand.",
+      "instead": "No block in the shared list does this yet. Add one to the definition, then use it here."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 41,
+      "what": "A <select> with no label. A screen reader cannot say what it is for.",
+      "instead": "Give it a label that is tied to it."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 42,
+      "what": "Words typed into the screen: \"UTC\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 43,
+      "what": "Words typed into the screen: \"Auckland\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 44,
+      "what": "Words typed into the screen: \"New York\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 48,
+      "what": "A heading built by hand: <h3>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 48,
+      "what": "A colour typed in: #212121.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 48,
+      "what": "Words typed into the screen: \"Your plan\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 52,
+      "what": "A button built by hand: <button>.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 53,
+      "what": "Words typed into the screen: \"Save changes\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 55,
+      "what": "Words typed into the screen: \"Back\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 56,
+      "what": "A colour typed in: hsl(142, 71%, 35%).",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 56,
+      "what": "Words typed into the screen: \"Saved\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 59,
+      "what": "A colour typed in: #f44336.",
+      "instead": "Use the setting --color-danger. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 59,
+      "what": "A colour typed in: #fff5f5.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 60,
+      "what": "A heading built by hand: <h3>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 60,
+      "what": "A colour typed in: #c62828.",
+      "instead": "Use the setting --color-danger. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 60,
+      "what": "Words typed into the screen: \"Danger zone\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 61,
+      "what": "Words typed into the screen: \"Deleting a workspace removes all plans, people and history.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 62,
+      "what": "A button built by hand: <a> with a click handler.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 62,
+      "what": "A link with a click handler and no address. A keyboard cannot reach it.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SettingsPage.tsx",
+      "line": 63,
+      "what": "Words typed into the screen: \"Delete workspace\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-written-call",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 15,
+      "what": "A backend call written by hand with fetch: POST /api/v2/signups.",
+      "instead": "Use the call signup.start from the contract layer."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 27,
+      "what": "A heading built by hand: <h2>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 27,
+      "what": "A colour typed in: #2e7d32.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 27,
+      "what": "Words typed into the screen: \"Thanks! Check your inbox to finish setting up.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 31,
+      "what": "A card built by hand: class \"signup-card\".",
+      "instead": "Use the card block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 31,
+      "what": "A colour typed in: white.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 31,
+      "what": "A colour typed in: #ddd.",
+      "instead": "Use the setting --badge-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 32,
+      "what": "A heading built by hand: <h2>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 32,
+      "what": "Words typed into the screen: \"Start your free trial\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 33,
+      "what": "A colour typed in: #757575.",
+      "instead": "Use the setting --color-muted. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 33,
+      "what": "Words typed into the screen: \"No credit card needed. Takes less than a minute.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 34,
+      "what": "A form built by hand.",
+      "instead": "Use a composite from the shared list, such as signup-form."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 35,
+      "what": "A text input built by hand.",
+      "instead": "Use the text-field block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 35,
+      "what": "Words typed into the screen: \"Your name\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 35,
+      "what": "A <input> with no label. A screen reader cannot say what it is for.",
+      "instead": "Use the text-field block. Its label is read aloud."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 36,
+      "what": "A text input built by hand.",
+      "instead": "Use the text-field block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 36,
+      "what": "Words typed into the screen: \"Company\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 36,
+      "what": "A <input> with no label. A screen reader cannot say what it is for.",
+      "instead": "Use the text-field block. Its label is read aloud."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 37,
+      "what": "A text input built by hand.",
+      "instead": "Use the text-field block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 37,
+      "what": "Words typed into the screen: \"Work email\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 37,
+      "what": "A <input> with no label. A screen reader cannot say what it is for.",
+      "instead": "Use the text-field block. Its label is read aloud."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 38,
+      "what": "A colour typed in: #e53935.",
+      "instead": "Use the setting --color-danger. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 38,
+      "what": "Words typed into the screen: \"Something went wrong. Try again.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 39,
+      "what": "A button built by hand: <button>.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 40,
+      "what": "Words typed into the screen: \"Create account\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 44,
+      "what": "Words typed into the screen: \"By signing up you agree to our\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/SignupPage.tsx",
+      "line": 44,
+      "what": "Words typed into the screen: \"terms of service\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-written-call",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 18,
+      "what": "A backend call written by hand with fetch: GET /api/v2/team/members.",
+      "instead": "Use the call team.list from the contract layer."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 28,
+      "what": "A heading built by hand: <h2>.",
+      "instead": "Use the heading block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 28,
+      "what": "A colour typed in: #111827.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 28,
+      "what": "Words typed into the screen: \"Your team\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 29,
+      "what": "A button built by hand: <button>.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 31,
+      "what": "A colour typed in: rgb(26, 115, 232).",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 32,
+      "what": "A colour typed in: #fff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 33,
+      "what": "A colour typed in: rgb(21, 101, 192).",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 40,
+      "what": "Words typed into the screen: \"+ Invite\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 44,
+      "what": "A colour typed in: #666666.",
+      "instead": "Use the setting --color-muted. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 44,
+      "what": "Words typed into the screen: \"people can see this workspace.\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 46,
+      "what": "A button built by hand: <span> with a click handler.",
+      "instead": "Use the button block."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 46,
+      "what": "A click handler on a <span>. It cannot be reached or pressed with a keyboard.",
+      "instead": "Use the button block. It works with a keyboard."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 47,
+      "what": "Words typed into the screen: \"Show as cards\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "typed-in-words",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 47,
+      "what": "Words typed into the screen: \"Show as table\".",
+      "instead": "Put the words in the words files and use them by key."
+    },
+    {
+      "kind": "hand-rolled-control",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 55,
+      "what": "A card built by hand: class \"member-card\".",
+      "instead": "Use the card block."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 55,
+      "what": "A colour typed in: #e5e7eb.",
+      "instead": "Use the setting --badge-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "accessibility-gap",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 56,
+      "what": "An image with no description.",
+      "instead": "Add a short description in alt, or an empty alt if it is only decoration."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 58,
+      "what": "A colour typed in: #e8f0fe.",
+      "instead": "Use the setting --badge-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 58,
+      "what": "A colour typed in: #1967d2.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 5,
+      "what": "A colour typed in: #333.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 6,
+      "what": "A colour typed in: #f4f5f7.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 20,
+      "what": "A colour typed in: #ffffff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 21,
+      "what": "A colour typed in: #e0e0e0.",
+      "instead": "Use the setting --badge-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 37,
+      "what": "A colour typed in: #1a73e8.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 50,
+      "what": "A colour typed in: #1976d2.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 51,
+      "what": "A colour typed in: #1976d2.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 56,
+      "what": "A colour typed in: #2563eb.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 57,
+      "what": "A colour typed in: #fff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 66,
+      "what": "A colour typed in: #0b6efd.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 67,
+      "what": "A colour typed in: white.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 76,
+      "what": "A colour typed in: #2462ea.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 83,
+      "what": "A colour typed in: #f1f3f4.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 84,
+      "what": "A colour typed in: #3c4043.",
+      "instead": "Use the setting --color-muted. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 85,
+      "what": "A colour typed in: #dadce0.",
+      "instead": "Use the setting --badge-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 92,
+      "what": "A colour typed in: #1a73e8.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 93,
+      "what": "A colour typed in: #1a73e8.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 94,
+      "what": "A colour typed in: #fff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 99,
+      "what": "A colour typed in: rgb(37, 99, 235).",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 100,
+      "what": "A colour typed in: #ffffff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 115,
+      "what": "A colour typed in: #0d6efd.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 116,
+      "what": "A colour typed in: #fff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 128,
+      "what": "A colour typed in: royalblue.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 129,
+      "what": "A colour typed in: white.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 130,
+      "what": "A colour typed in: #3451b2.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 138,
+      "what": "A colour typed in: #e53935.",
+      "instead": "Use the setting --color-danger. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 139,
+      "what": "A colour typed in: #fff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 154,
+      "what": "A colour typed in: #cccccc.",
+      "instead": "Use the setting --color-line. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 161,
+      "what": "A colour typed in: #3b82f6.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 171,
+      "what": "A colour typed in: #6b7280.",
+      "instead": "Use the setting --color-muted. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 177,
+      "what": "A colour typed in: #9e9e9e.",
+      "instead": "Use the setting --color-line. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 181,
+      "what": "A colour typed in: #1a73e8.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 191,
+      "what": "A colour typed in: #fff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 203,
+      "what": "A colour typed in: #616161.",
+      "instead": "Use the setting --color-muted. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 204,
+      "what": "A colour typed in: #e5e7eb.",
+      "instead": "Use the setting --badge-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/app.css",
+      "line": 215,
+      "what": "A colour typed in: #202124.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 10,
+      "what": "A colour typed in: #fff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 11,
+      "what": "A colour typed in: #e5e7eb.",
+      "instead": "Use the setting --badge-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 17,
+      "what": "A colour typed in: #2563eb.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 18,
+      "what": "A colour typed in: rgba(37, 99, 235, 0.2).",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 23,
+      "what": "A colour typed in: #111827.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 29,
+      "what": "A colour typed in: #111.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 33,
+      "what": "A colour typed in: #6b7280.",
+      "instead": "Use the setting --color-muted. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 38,
+      "what": "A colour typed in: white.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 39,
+      "what": "A colour typed in: #e4e4e7.",
+      "instead": "Use the setting --badge-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 45,
+      "what": "A colour typed in: #1a73e8.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 46,
+      "what": "A colour typed in: #f8fbff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 51,
+      "what": "A colour typed in: #1f2937.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 57,
+      "what": "A colour typed in: #000.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 61,
+      "what": "A colour typed in: #71717a.",
+      "instead": "Use the setting --color-muted. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 66,
+      "what": "A colour typed in: #ffffff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 67,
+      "what": "A colour typed in: #eee.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 70,
+      "what": "A colour typed in: rgba(0, 0, 0, 0.08).",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 74,
+      "what": "A colour typed in: #3b82f6.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 81,
+      "what": "A colour typed in: #f59e0b.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 82,
+      "what": "A colour typed in: #1f2937.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 91,
+      "what": "A colour typed in: #0f172a.",
+      "instead": "Use the setting --color-text. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 97,
+      "what": "A colour typed in: #3b82f6.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 97,
+      "what": "A colour typed in: #2563eb.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 98,
+      "what": "A colour typed in: #fff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 108,
+      "what": "A colour typed in: #d1d5db.",
+      "instead": "Use the setting --color-line. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 116,
+      "what": "A colour typed in: #374151.",
+      "instead": "Use the setting --color-muted. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 121,
+      "what": "A colour typed in: #1d4ed8.",
+      "instead": "Use the setting --color-action. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 122,
+      "what": "A colour typed in: #fff.",
+      "instead": "Use the setting --color-surface. It is the closest one in the brand files."
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/styles/pricing.css",
+      "line": 128,
+      "what": "A colour typed in: #9ca3af.",
+      "instead": "Use the setting --color-line. It is the closest one in the brand files."
+    }
+  ],
+  "counts": {
+    "hand-rolled-control": 50,
+    "typed-in-colour": 114,
+    "typed-in-words": 74,
+    "hand-written-call": 10,
+    "likely-copy": 3,
+    "accessibility-gap": 21
+  },
+  "fromSharedList": 0,
+  "colours": {
+    "distinct": 68,
+    "nearIdenticalGroups": 15
+  }
+}
