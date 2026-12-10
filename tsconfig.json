@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["packages/definition/src", "packages/generate/src", "packages/generate/test", "packages/check/src", "packages/check/test", "packages/scan/src", "packages/scan/test", "packages/scan/bench", "packages/release/src", "packages/release/test", "packages/definition/test", "packages/service/src", "packages/service/test", "tools/a11y/run.ts"],
+  "include": ["packages/definition/src", "packages/generate/src", "packages/generate/test", "packages/check/src", "packages/check/test", "packages/scan/src", "packages/scan/test", "packages/scan/bench", "packages/scan/build.ts", "packages/release/src", "packages/release/test", "packages/definition/test", "packages/service/src", "packages/service/test", "tools/a11y/run.ts"],
   "exclude": ["packages/scan/test/fixtures"]
 }

@@ -43,7 +43,7 @@ describe('cli', () => {
     const result = run(app, '.');
     expect(result.code).toBe(0);
     const lines = result.out.split('\n');
-    expect(lines[0]).toBe('No shared components are set, so every component counts as the app\'s own. Add drift-scan.config.json to name your component library. See docs/scanning.md.');
+    expect(lines[0]).toBe('No shared components are set, so every component counts as the app\'s own. Add drift-scan.config.json to name your component library. See https://www.npmjs.com/package/@inregisterai/scan.');
     expect(lines[1]).toBe('Drift scan of .');
     expect(result.out).toContain('From your component library: 0% of 1 controls and sections on screen');
     expect(result.out).not.toMatch(/InRegister|block|definition/);

@@ -8,6 +8,14 @@ It works on **any** React codebase, not only InRegisterAi ones. A settings file 
 
 ## Run it
 
+Outside this repo, run the published package with Node 22 or later. It needs no install:
+
+```sh
+npx @inregisterai/scan <folder>
+```
+
+In this repo:
+
 ```sh
 bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html>] [--json] [--fail-on <kind,...>]
 ```
@@ -20,7 +28,8 @@ bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [
 | `--copy-threshold <0-1>` | How alike two pieces of code must be to count as a likely copy. The default is 0.35 |
 | `--definition <dir>` | The definition to check the app against. It makes the advice exact: the closest brand setting for a colour, the contract call for a hand-written request. It also runs the definition's own check and prints the result |
 | `--report <file.html>` | Also write the health report, one HTML file |
-| `--json` | Print the whole result as JSON instead of text |
+| `--json` | Print the whole result as JSON instead of text. See [The JSON output](#the-json-output) |
+| `--help` | Print the usage and exit 0 |
 | `--fail-on <kinds>` | Exit 1 when any of these kinds of finding is present. A comma-separated list of the kinds below. An unknown kind exits 2 |
 
 Which preset is used:
@@ -110,6 +119,20 @@ Blocked. Found: 50 controls built by hand, 114 colours typed in.
 
 The exit code is 1 when a listed kind has findings, and the message goes to standard error. Start with kinds that are at zero, and add more as you fix them. `--json` gives every finding as data for a script or an AI tool: each has `kind`, `file`, `line`, `what` and `instead`.
 
+### The JSON output
+
+`--json` prints one object, versioned by `formatVersion`. Within a version, fields are only ever added, never renamed or removed; a rename or a removal raises the version.
+
+| Field | Meaning |
+|---|---|
+| `formatVersion` | The version of this shape. It is 1 |
+| `folder` | The folder that was scanned, as given |
+| `filesRead` | How many source files were read |
+| `findings[]` | Every finding: `kind`, `file` (from the scanned folder), `line` (from 1), `what` and `instead` |
+| `counts` | The number of findings of each kind. Every kind is present, at 0 when there are none |
+| `fromSharedList` | Of the controls and sections on screen, the share that come from the shared list, from 0 to 1 |
+| `colours` | `distinct` colours typed in, and `nearIdenticalGroups` of near-identical ones |
+
 See also [accessibility](accessibility.md) for the gate that measures the blocks themselves.
 
 ## Scan a codebase that is not InRegisterAi
@@ -167,7 +190,7 @@ Under the generic preset, the health report is drawn in your codebase's colours 
 A preset is a settings file that others build on. Two ship with the scanner:
 
 - **`inregister`** reads the definition: the shared list, the contract and the default brand's settings. It counts `ir-*` elements, `Ir*` components and the page renderer as shared, and uses InRegisterAi's words: blocks, brand settings, the contract layer. It is written in code, in `packages/scan/src/presets/inregister.ts`, because it reads the definition's own files.
-- **`generic-react`**, in `packages/scan/src/presets/generic-react.json`, is for a React app with one component package and RTK Query or `fetch`. It speaks of your component library, your token files, your translation files and your API layer.
+- **`generic-react`**, held in `packages/scan/src/config.ts`, is for a React app with one component package and RTK Query or `fetch`. It speaks of your component library, your token files, your translation files and your API layer.
 
 ### Write a preset
 
@@ -189,3 +212,15 @@ Then each app's settings file names it: `{ "preset": "../../scan-preset.json" }`
 ## Speed
 
 `bun run scan:bench` writes 1,500 made-up component files and times a scan of them. The target is under 2 seconds. Likely copies are found with an index of uncommon three-word runs, so the time grows with the size of the codebase, not its square.
+
+## Publish the package
+
+The scanner is published to npm as `@inregisterai/scan`: one bundled file for Node 22 or later, with no dependencies.
+
+```sh
+SCAN_VERSION=0.1.0 bun packages/scan/build.ts
+cd packages/scan/dist
+npm publish --access public
+```
+
+The build writes `packages/scan/dist` (not committed): `dist/cli.js`, `package.json`, the README from `packages/scan/README.md`, and the licence. `packages/scan/test/npm.test.ts` builds it and runs it under Node.
