@@ -4,6 +4,7 @@ import { colourDistance, findColours, groupColours, parseColour } from './colour
 import type { ColourHit, Rgba } from './colour.ts';
 import { findCopies, unitsOf } from './copies.ts';
 import type { Unit } from './copies.ts';
+import { isAllowedCall, isApiLayer, matchCall, readRtkEndpoints } from './contract.ts';
 import { matchesAny } from './glob.ts';
 import { blankComments, walkMarkup } from './markup.ts';
 import type { Attr, Tag } from './markup.ts';
@@ -296,11 +297,6 @@ function describeCall(matched: string, after: string): { readonly method: string
   return { method, address: address === null ? null : (address[2] ?? null) };
 }
 
-function matchCall(calls: readonly KnownCall[], method: string, address: string | null): KnownCall | undefined {
-  if (address === null) return undefined;
-  const path = (address.split(/[?#]/)[0] ?? '').replace(/\/$/, '');
-  return calls.find(call => call.method.toUpperCase() === method && (path === call.path || path.endsWith(call.path)));
-}
 
 /** Runs the scan and keeps the detail the health report needs. */
 export function scanInDetail(folder: string, sharedList: readonly SharedEntry[], options: ScanOptions = {}): ScanDetail {
@@ -370,10 +366,20 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       : say.anyColour;
   };
 
+  // Read every file first, so a call written by hand can be matched to an endpoint in a file read after it.
+  const files: { path: string; original: string; apiLayer: boolean }[] = [];
+  const calls: KnownCall[] = [...config.contract.calls];
   for (const path of listFiles(folder, config.include, config.exclude)) {
     const original = readFileSync(path, 'utf8');
     const head = original.slice(0, 200);
     if (config.skipMarks.some(mark => head.includes(mark))) continue;
+    const ext = extname(path).toLowerCase();
+    const apiLayer = config.contract.markers.length > 0 && ext !== '.css' && isApiLayer(blankComments(original, ext === '.html' || ext === '.vue' ? 'html' : 'script'), config.contract.markers);
+    if (apiLayer) calls.push(...readRtkEndpoints(original));
+    files.push({ path, original, apiLayer });
+  }
+
+  for (const { path, original, apiLayer } of files) {
     filesRead += 1;
     const file = relative(folder, path).split(sep).join('/');
     const extension = extname(path).toLowerCase();
@@ -395,18 +401,19 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     }
 
     const fileUnits = unitsOf(file, source);
-    if (!config.scaffolds.includes(basename(path))) units.push(...fileUnits);
+    if (!apiLayer && !config.scaffolds.includes(basename(path))) units.push(...fileUnits);
     const componentAt = (line: number): string => {
       let name = '';
       for (const unit of fileUnits) if (unit.name !== null && unit.line <= line) name = unit.name;
       return name;
     };
 
-    for (const { pattern, tool } of CALL_PATTERNS) {
+    for (const { pattern, tool } of apiLayer ? [] : CALL_PATTERNS) {
       pattern.lastIndex = 0;
       for (let match = pattern.exec(source); match !== null; match = pattern.exec(source)) {
         const { method, address } = describeCall(match[0], callText(source, match.index, match[0].length));
-        const known = matchCall(config.contract.calls, method, address);
+        if (isAllowedCall(address, config.contract.allowCalls)) continue;
+        const known = matchCall(calls, method, address);
         add(
           'hand-written-call',
           match.index,
