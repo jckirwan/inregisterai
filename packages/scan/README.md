@@ -21,7 +21,13 @@ npx @inregisterai/scan src
 
 Bun works too: `bunx @inregisterai/scan src`.
 
-It prints a summary and writes the full report to `drift-scan/index.html` in the folder you run it from. Open that file in a browser: every finding, with what to use instead, drawn in your own brand's colours and fonts when your tokens give them. Nothing else is written. Add `drift-scan/` to your `.gitignore` if you do not want to commit it.
+It prints a summary and writes three files to `drift-scan/` in the folder you run it from:
+
+- `index.html`: the report. Open it in a browser: every finding, with what to use instead, drawn in your own brand's colours and fonts when your tokens give them.
+- `findings.md`: every finding grouped by file, with the line and what to use instead. Give it to an AI tool to work through, or read it yourself.
+- `findings.json`: the same data as `--json`, for scripts.
+
+Nothing else is written. Add `drift-scan/` to your `.gitignore` if you do not want to commit it.
 
 | Option | What it does |
 |---|---|
@@ -29,8 +35,8 @@ It prints a summary and writes the full report to `drift-scan/index.html` in the
 | `--config <file>` | The settings file. Without it, `drift-scan.config.json` is looked for in the folder, then in the current folder |
 | `--preset <name>` | `generic-react` (the default) or the path of a preset JSON file |
 | `--copy-threshold <0-1>` | How alike two pieces of code must be to count as a likely copy. The default is 0.35 |
-| `--report <file.html>` | Write the report here instead of `drift-scan/index.html` |
-| `--no-report` | Write no report, only the summary |
+| `--report <file.html>` | Write only the report, to this file, instead of the three files in `drift-scan/` |
+| `--no-report` | Write no files, only the summary |
 | `--json` | Print the whole result as JSON (see below). No report is written unless `--report` is given |
 | `--fail-on <kinds>` | Exit 1 when any of these kinds has findings, for CI |
 | `--help` | Print the usage |
