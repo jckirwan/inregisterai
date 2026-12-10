@@ -139,16 +139,16 @@ Put `drift-scan.config.json` in the folder you scan. Every key is optional, and 
 | Key | What it does |
 |---|---|
 | `preset` | The preset laid under this file: `generic-react` (the default), `inregister`, or the path of a preset JSON file |
-| `include`, `exclude` | File patterns, from the scanned folder, with `*`, `**` and `?`. Tests, stories, mocks, fixtures, `coverage`, `dist`, `generated` and `.d.ts` files are always skipped |
+| `include`, `exclude` | File patterns, from the scanned folder, with `*`, `**`, `?` and `{a,b}`. A name with no wildcard, such as `src/dev`, covers everything under it. The scan warns when `include` matches no files. Tests, stories, mocks, fixtures, `coverage`, `dist`, `generated` and `.d.ts` files are always skipped |
 | `scaffolds` | File names a generator stamps into every package. They are read, but never reported as likely copies |
-| `shared.packageExports` | A component package. Every component its entry file exports counts as shared, following `export *` and `export { } from`. Types are left out. Files that `composites` matches add composites, imported from `<importPath>/composites/<folder>` |
-| `shared.importSources` | Module names whose imports are shared, with `*`. A leading `!` leaves one out. Package import paths count already |
+| `shared.packageExports` | A component package. Every component its entry file exports counts as shared, following relative `export *` and `export { } from`. Types are left out. The entry may be a folder that holds an `index` file. Files that `composites` matches add composites, imported from `<importPath>/composites/<folder>` |
+| `shared.importSources` | Module names whose imports are shared, with `*`. A name with no wildcard covers its subpaths too, so `@acme/ui` covers `@acme/ui/button`. A leading `!` leaves one out. Package import paths count already |
 | `shared.list` | An explicit list of `{ name, purpose, level, importPath }`, or the path of a JSON file holding one |
 | `shared.roles` | Which component is the button, the text field, the heading and the card, when it is not called `Button`, `TextField`, `TextInput`, `Input`, `Heading` or `Card` |
 | `contract.markers` | A file holding one of these is your API layer. It is never reported for calls written by hand, and its RTK Query endpoints are read, so a hand-written call is told which hook to use |
 | `contract.calls` | Known calls, `{ name, method, path, hook }`, or the path of a JSON file holding them |
 | `contract.allowCalls` | Address patterns that are never reported, for third-party and dev-server calls |
-| `tokens.css` | CSS files of custom properties. A typed-in colour is told the nearest token. These files are never reported themselves |
+| `tokens.css` | CSS files, or folders of them, holding custom properties. A typed-in colour is told the nearest token. Within a file the first value of a name wins, so a `.dark` block does not replace the light theme. These files are never reported themselves, and the scan warns when a pattern matches no file |
 | `words.attributes` | The attributes whose text counts as words on screen |
 | `copies` | The likely-copy threshold, the smallest piece compared (in code words), and how common a run of code can be before it stops counting as a sign of a copy |
 
@@ -160,7 +160,7 @@ A colour inside a `var(--token, <colour>)` fallback is never reported. Utility c
 
 ### The report in your own brand
 
-Under the generic preset, the health report is drawn in your codebase's colours and fonts. It takes them from the token files in `tokens.css`, by name: `primary` (or `brand`, `action`), `foreground` (or `text`), `background` (or `surface`), `secondary` (or `accent`), and `--font-*`. A colour is used only when the report stays easy to read with it. Without usable tokens, the report is plain. The report's footer says which tool made it.
+Under the generic preset, the health report is drawn in your codebase's colours and fonts. It takes them from the token files in `tokens.css`, by name: `primary` (or `brand`, `action`), `foreground` (or `text`), `background` (or `surface`), `secondary` (or `accent`), and `--font-*`. A colour is used only when the report stays easy to read with it, and the accent only when it stands out from the text colour and the primary. Without usable tokens, the report is plain. The report's footer says which tool made it.
 
 ## Presets
 

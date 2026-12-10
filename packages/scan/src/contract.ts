@@ -11,7 +11,8 @@ export function isApiLayer(source: string, markers: readonly string[]): boolean 
   return markers.some(marker => source.includes(marker));
 }
 
-const ENDPOINT = /\b([A-Za-z_$][\w$]*)\s*:\s*builder\s*\.\s*(query|mutation)\b/g;
+/** `name: builder.query(` or `name: build.mutation<...>(`: the builder may have any name. */
+const ENDPOINT = /\b([A-Za-z_$][\w$]*)\s*:\s*[A-Za-z_$][\w$]*\s*\.\s*(query|mutation)\s*[<(]/g;
 
 /** Turns `/plans/${id}?x=1` into `/plans/*`: an expression becomes one wildcard segment and the query is dropped. */
 function normalisePath(raw: string): string {

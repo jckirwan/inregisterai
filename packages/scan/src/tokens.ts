@@ -15,17 +15,23 @@ export interface TokenFiles {
   readonly files: readonly string[];
 }
 
-/** The tokens in the files the patterns match. A later file wins over an earlier one. */
+/**
+ * The tokens in the files the patterns match. Within a file the first value of a name wins, so a later
+ * `.dark` block does not replace the light theme. Across files a later file wins.
+ */
 export function readTokenFiles(patterns: readonly string[]): TokenFiles {
   const settings: Record<string, string> = {};
   const fonts: Record<string, string> = {};
   const files = patterns.flatMap(pattern => filesMatching(pattern));
   for (const file of files) {
     const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const seen = new Set<string>();
     CUSTOM_PROPERTY.lastIndex = 0;
     for (let match = CUSTOM_PROPERTY.exec(css); match !== null; match = CUSTOM_PROPERTY.exec(css)) {
       const name = match[1] ?? '';
       const value = (match[2] ?? '').trim();
+      if (seen.has(name)) continue;
+      seen.add(name);
       if (parseColour(value) !== null) settings[name] = value;
       else if (/font/i.test(name) && !/size|weight|height|spacing/i.test(name) && !value.includes('var(')) fonts[name] = value;
     }
@@ -85,7 +91,10 @@ export function themeFromTokens(tokens: TokenFiles): ReportTheme | undefined {
     .sort((a, b) => luminance(a.rgba) - luminance(b.rgba));
   const ink = inkCandidates[0];
   const paper = firstNamed(colours, [/background/i, /surface/i, /paper|canvas/i], token => luminance(token.rgba) >= 0.85 && (ink === undefined || contrast(token.rgba, ink.rgba) >= 7));
-  const accent = firstNamed(colours, [/secondary/i, /accent/i, /highlight/i, /warning/i], token => token.value !== primary?.value);
+  // The accent is drawn as text on the ink and as marks next to the primary, so it must stand out from both.
+  const inkColour = ink?.rgba ?? { r: 0x11, g: 0x1a, b: 0x33, a: 1 };
+  const primaryColour = primary?.rgba ?? { r: 0x24, g: 0x47, b: 0xf9, a: 1 };
+  const accent = firstNamed(colours, [/secondary/i, /accent/i, /highlight/i, /warning/i], token => contrast(token.rgba, inkColour) >= 3 && contrast(token.rgba, primaryColour) >= 1.5);
   const font = (patterns: readonly RegExp[]): string | undefined => {
     for (const pattern of patterns) {
       const found = Object.entries(tokens.fonts).find(([name]) => pattern.test(name));
