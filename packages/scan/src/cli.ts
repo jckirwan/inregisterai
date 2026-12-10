@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { renderMarkdown } from './markdown.ts';
 import { renderReport } from './report.ts';
 import type { CheckLine } from './report.ts';
 import { ConfigError, findConfigFile, loadConfig } from './config.ts';
@@ -16,7 +17,7 @@ const USAGE =
   'Usage: npx @inregisterai/scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html> | --no-report] [--json] [--fail-on <kind,...>]';
 
 /** Where a plain scan writes its report, from the current folder. A folder, so an app's own index.html is never touched. */
-const DEFAULT_REPORT = join('drift-scan', 'index.html');
+const DEFAULT_FOLDER = 'drift-scan';
 
 /** The version of the `--json` output. See docs/scanning.md. */
 export const JSON_FORMAT_VERSION = 1;
@@ -41,6 +42,8 @@ interface Args {
   readonly preset: string | null;
   readonly copyThreshold: number | null;
   readonly report: string | null;
+  /** A plain scan also writes findings.json and findings.md next to its report, for scripts and AI tools. */
+  readonly findingsFiles: boolean;
   readonly json: boolean;
   readonly failOn: readonly FindingKind[];
 }
@@ -98,8 +101,9 @@ function readArgs(argv: readonly string[]): Args {
   if (folder === null) fail(USAGE);
   if (report !== null && noReport) fail(`--report and --no-report cannot both be given.\n${USAGE}`);
   // A plain scan writes the report, so there is always something to open. --json stays data only.
-  if (report === null && !json && !noReport) report = DEFAULT_REPORT;
-  return { folder, definition, config, preset, copyThreshold, report, json, failOn };
+  const findingsFiles = report === null && !json && !noReport;
+  if (findingsFiles) report = join(DEFAULT_FOLDER, 'index.html');
+  return { folder, definition, config, preset, copyThreshold, report, json, failOn, findingsFiles };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -238,10 +242,19 @@ async function main(): Promise<void> {
   }
 
   // formatVersion goes up only when a field is renamed or removed. New fields may be added within a version.
-  if (args.json) console.log(JSON.stringify({ formatVersion: JSON_FORMAT_VERSION, ...result }, null, 2));
+  const asJson = `${JSON.stringify({ formatVersion: JSON_FORMAT_VERSION, ...result }, null, 2)}\n`;
+  if (args.findingsFiles) {
+    const generatedOn = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    mkdirSync(DEFAULT_FOLDER, { recursive: true });
+    writeFileSync(join(DEFAULT_FOLDER, 'findings.json'), asJson);
+    const words = { title: inregister ? 'InRegisterAi scan' : 'Drift scan', shared: inregister ? 'the shared list' : 'your component library', labels: LABELS, generatedOn };
+    writeFileSync(join(DEFAULT_FOLDER, 'findings.md'), renderMarkdown(result, sharedUses + builtByHand, words));
+  }
+  if (args.json) process.stdout.write(asJson);
   else {
     printText(result, sharedUses + builtByHand, checkLines, inregister);
     if (args.report !== null) console.log(`\nHealth report written to ${args.report}. Open it in a browser.`);
+    if (args.findingsFiles) console.log(`For scripts and AI tools: ${join(DEFAULT_FOLDER, 'findings.json')} and ${join(DEFAULT_FOLDER, 'findings.md')}.`);
   }
 
   const blocking = args.failOn.filter(kind => result.counts[kind] > 0);
