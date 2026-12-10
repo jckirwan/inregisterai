@@ -19,6 +19,7 @@
                 { "link": { "to": "/", "label": "#nav.home" } },
                 { "link": { "to": "/how-it-works", "label": "#nav.how" } },
                 { "link": { "to": "/atoms", "label": "#nav.atoms" } },
+                { "link": { "to": "/starting-from-a-scan", "label": "#nav.scan" } },
                 { "divider": {} },
                 { "link": { "to": "/demo/signup", "label": "#nav.demo" } },
                 { "outside-link": { "href": "/health-report.html", "label": "#nav.report" } }

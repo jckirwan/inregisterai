@@ -11,7 +11,7 @@ if (BASE === undefined) throw new Error('Set BASE to the address of the built si
 const OUT = process.env.OUT ?? 'out';
 const failures = [];
 const fail = (section, text) => failures.push({ section, text });
-const ROUTES = ['/', '/how-it-works', '/demo/signup', '/demo/pricing', '/demo/team', '/atoms'];
+const ROUTES = ['/', '/how-it-works', '/demo/signup', '/demo/pricing', '/demo/team', '/atoms', '/starting-from-a-scan'];
 const BRANDS = ['a', 'b', 'c'];
 const LANGS = ['en', 'es', 'fr'];
 const WIDTHS = [1440, 320];

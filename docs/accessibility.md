@@ -28,7 +28,7 @@ The sections:
 
 | Section | What it does |
 |---|---|
-| `axe` | Runs axe-core on every route, in every brand, language and width: routes `/`, `/how-it-works`, `/demo/signup`, `/demo/pricing`, `/demo/team` and `/atoms`; brands `a`, `b` and `c`; languages `en`, `es` and `fr`; widths 1440 and 320. The rules are the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` |
+| `axe` | Runs axe-core on every route, in every brand, language and width: routes `/`, `/how-it-works`, `/demo/signup`, `/demo/pricing`, `/demo/team`, `/atoms` and `/starting-from-a-scan`; brands `a`, `b` and `c`; languages `en`, `es` and `fr`; widths 1440 and 320. The rules are the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` |
 | `states` | Opens every block that opens (dialogs, drawers, menus, popovers, comboboxes, disclosures, the navbar's folded panel at 320) and runs axe again with it open |
 | `checks` | Scripted checks axe cannot do: focus is visible, has enough contrast and is not covered (2.4.7, 2.4.11); targets are at least 24 by 24 CSS pixels or spaced (2.5.8); non-text contrast of field edges, ticks, sliders and icons (1.4.11); reflow at 320 wide (1.4.10); text spacing (1.4.12); content on hover or focus such as a tooltip stays visible and hoverable (1.4.13) |
 | `controls` | Samples the pixels of ticks, switches, sliders and field edges, so a control drawn in a way the page's styles do not show still has to be visible |

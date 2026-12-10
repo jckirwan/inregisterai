@@ -1,0 +1,49 @@
+{
+  "title": "Partir d'une analyse.",
+  "intro": "L'analyseur lit n'importe quelle app React et liste ce qui a été fait à la main. Chaque type de constat a une place dans InRegisterAi. Cette page dit laquelle.",
+  "run": {
+    "title": "Lancez-le dans votre app.",
+    "body": "Lancez-le depuis le dossier principal de votre app, avec Node 22 ou plus récent. Rien à installer, et rien ne quitte votre machine. Il affiche un résumé et écrit le rapport complet dans drift-scan/index.html. Ouvrez ce fichier dans un navigateur. À côté, findings.md liste chaque constat par fichier, pour vous ou un outil d'IA.",
+    "code": "npx @inregisterai/scan src"
+  },
+  "settings": {
+    "title": "Dites-lui ce qui est partagé.",
+    "body": "Placez drift-scan.config.json à côté de votre code. Indiquez votre bibliothèque de composants, votre couche d'API et vos fichiers de jetons. Les conseils nomment alors vos propres composants, hooks et jetons, et le rapport reprend les couleurs et les polices de votre marque.",
+    "code": "{\n  \"include\": [\"src/**\"],\n  \"shared\": {\n    \"packageExports\": [\n      { \"entry\": \"../ui/src/index.ts\", \"importPath\": \"@acme/ui\" }\n    ]\n  },\n  \"contract\": { \"markers\": [\".injectEndpoints(\"] },\n  \"tokens\": { \"css\": [\"../tokens/*.css\"] }\n}"
+  },
+  "homes": {
+    "title": "Où vivrait chaque constat.",
+    "body": "Dans InRegisterAi, chacun s'écrit une seule fois, dans la définition, et chaque écran l'utilise par son nom.",
+    "kinds": {
+      "controls": {
+        "name": "Contrôles faits à la main",
+        "home": "La liste partagée des blocs. Un écran nomme un bloc. Il ne construit jamais un bouton lui-même."
+      },
+      "colours": {
+        "name": "Couleurs tapées à la main",
+        "home": "Les réglages de marque. Une couleur se règle une fois par marque, et chaque bloc la lit."
+      },
+      "words": {
+        "name": "Textes tapés à la main",
+        "home": "Les fichiers de textes, un par langue. Un écran nomme ses textes par clé."
+      },
+      "calls": {
+        "name": "Appels au backend écrits à la main",
+        "home": "Le contrat. Chaque appel est nommé une fois, et une page le demande par son nom."
+      },
+      "copies": {
+        "name": "Copies probables",
+        "home": "Les compositions. Un élément utilisé deux fois s'écrit une fois, avec des blocs, et se place par son nom."
+      },
+      "access": {
+        "name": "Lacunes d'accessibilité",
+        "home": "Les blocs et la vérification. Les libellés et l'usage au clavier sont intégrés aux blocs, et la vérification arrête une page qui en oublie un."
+      }
+    }
+  },
+  "closing": {
+    "title": "Puis voyez comment tout s'assemble.",
+    "intro": "Comment ça marche suit une page depuis ses fichiers jusqu'à l'écran.",
+    "link": "Comment ça marche"
+  }
+}

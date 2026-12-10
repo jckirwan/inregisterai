@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 12 compositions and 6 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 12 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -30,6 +30,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [how-it-works-page](#how-it-works-page) | `/how-it-works` | Explains how the system works, step by step, with a live example for each step. |
 | [landing-page](#landing-page) | `/` | The front door: what InRegisterAi is for, the three kinds of drift it stops, how it works, the same blocks in three brands, and how to start on the free tier. |
 | [pricing-page](#pricing-page) | `/demo/pricing` | The demo app's plans screen: the plans to choose from, then answers to the usual questions. |
+| [starting-from-a-scan-page](#starting-from-a-scan-page) | `/starting-from-a-scan` | Directions for someone who has run the scanner on their own app: how to run it, how to tell it what is shared, and where each kind of finding would live in InRegisterAi. |
 | [team-page](#team-page) | `/demo/team` | The demo app's team screen: the people in the team, with how many of the plan's seats they use. |
 
 ## Compositions in detail
@@ -342,6 +343,19 @@ The demo app's plans screen: the plans to choose from, then answers to the usual
 
 - **Content key:** `pricing`
 - **Data:** `plans` from the call `plans.list`
+
+### starting-from-a-scan-page
+
+Directions for someone who has run the scanner on their own app: how to run it, how to tell it what is shared, and where each kind of finding would live in InRegisterAi.
+
+- **Level:** page
+- **Route:** `/starting-from-a-scan`
+- **Other names:** none
+- **Drawn by:** web
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [explainer-step](#explainer-step), [code-sample](blocks.md#code-sample), [term-list](blocks.md#term-list), [row](blocks.md#row), [link](blocks.md#link)
+- **Defined in:** `definition/pages/starting-from-a-scan.json`
+
+- **Content key:** `starting-from-a-scan`
 
 ### team-page
 

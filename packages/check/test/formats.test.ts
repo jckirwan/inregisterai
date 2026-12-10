@@ -29,7 +29,7 @@ describe('formats', () => {
   test('IR114 when nothing is close, the fix lists the routes that exist', () => {
     const problems = checkPage([link('nowhere')]);
     expect(codes(problems)).toEqual(['IR114']);
-    expect(problems[0]?.fix).toContain('The routes are "/atoms", "/demo/signup", "/how-it-works", "/", "/demo/pricing", "/demo/team" and "/test".');
+    expect(problems[0]?.fix).toContain('The routes are "/atoms", "/demo/signup", "/how-it-works", "/", "/demo/pricing", "/starting-from-a-scan", "/demo/team" and "/test".');
   });
 
   test('IR114 follows the pages: a link breaks when its page moves', () => {
