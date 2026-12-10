@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { basename, extname, join, relative, sep } from 'node:path';
+import { basename, extname, join, relative, resolve, sep } from 'node:path';
 import { colourDistance, findColours, groupColours, parseColour } from './colour.ts';
 import type { ColourHit, Rgba } from './colour.ts';
 import { findCopies, unitsOf } from './copies.ts';
@@ -11,6 +11,7 @@ import type { Attr, Tag } from './markup.ts';
 import type { ResolvedConfig, Role } from './config.ts';
 import { adviceFor } from './messages.ts';
 import { inregisterDefaults } from './presets/inregister.ts';
+import { readTokenFiles } from './tokens.ts';
 import { isSharedSource, readImports, resolveRole, sharedEntries, sharedSources } from './shared.ts';
 import { FINDING_KINDS } from './types.ts';
 import type { ButtonSeen, Finding, FindingKind, KnownCall, ScanDetail, ScanOptions, ScanResult, SharedEntry } from './types.ts';
@@ -43,6 +44,20 @@ function listFiles(folder: string, include: readonly string[], exclude: readonly
   };
   visit(folder);
   return found;
+}
+
+/** Tailwind-style utility classes, with any variants such as `hover:`. They say how something looks, not what it is. */
+const UTILITY_CLASS = /^(?:[\w-]+:)*!?-?(?:bg|text|border|ring|shadow|from|to|via|fill|stroke|outline|decoration|accent|caret|divide|placeholder)-/;
+
+function markupClasses(classes: readonly string[]): string[] {
+  return classes.filter(name => !UTILITY_CLASS.test(name));
+}
+
+/** The same id written as a literal or as code: `{'a'}` and `"a"` are `a`, and `{id}` stays `{id}`. */
+function labelKey(code: string): string {
+  const inner = code.replace(/^\{\s*|\s*\}$/g, '');
+  const literal = /^(['"`])((?:(?!\1)[^\\]|\\.)*)\1$/.exec(inner);
+  return literal !== null ? (literal[2] ?? '') : `{${inner.replace(/\s+/g, '')}}`;
 }
 
 function escapeRegExp(text: string): string {
@@ -350,7 +365,9 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
   };
 
   const settings: { name: string; rgba: Rgba }[] = [];
-  for (const [name, value] of Object.entries(config.tokens.settings)) {
+  const tokenFiles = readTokenFiles(config.tokens.css);
+  const tokenPaths = new Set(tokenFiles.files.map(path => resolve(path)));
+  for (const [name, value] of Object.entries({ ...config.tokens.settings, ...tokenFiles.settings })) {
     const rgba = name.startsWith('--palette-') ? null : parseColour(value);
     if (rgba !== null) settings.push({ name, rgba });
   }
@@ -391,7 +408,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       findings.push({ kind, file, line: lineAt(offset), what, instead });
     };
 
-    const colours = findColours(source, isCss);
+    // A token file is where colours are meant to be typed in.
+    const colours = tokenPaths.has(resolve(path)) ? [] : findColours(source, isCss);
     allColours.push(...colours);
     for (const hit of colours) add('typed-in-colour', hit.offset, `A colour typed in: ${hit.raw}.`, colourAdvice(hit.rgba));
 
@@ -435,8 +453,10 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     const jsx = !isTemplate;
     const imports = sources.length === 0 || !jsx ? new Map<string, { specifier: string; imported: string }>() : readImports(source);
     const labelledIds = new Set<string>();
-    const labelFor = /\b(?:htmlFor|for)\s*=\s*\{?\s*["'`]([^"'`]+)["'`]/g;
-    for (let match = labelFor.exec(source); match !== null; match = labelFor.exec(source)) labelledIds.add(match[1] ?? '');
+    const labelFor = /\b(?:htmlFor|for)\s*=\s*(?:["']([^"']+)["']|\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\})/g;
+    for (let match = labelFor.exec(source); match !== null; match = labelFor.exec(source)) {
+      labelledIds.add(match[1] ?? labelKey(`{${match[2] ?? ''}}`));
+    }
 
     const stack: OpenElement[] = [];
     const handRolled = (tag: Tag, what: string, instead: string): void => add('hand-rolled-control', tag.start, what, instead);
@@ -487,6 +507,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
 
       let made: PendingButton | null = null;
       const isField = lower === 'select' || lower === 'textarea' || (lower === 'input' && type !== 'hidden' && !BUTTON_INPUT_TYPES.has(type));
+      // A hidden input is never seen or read aloud, so it needs no label.
+      const unseen = attr(tag, 'hidden') !== undefined || attrText(tag, 'aria-hidden') === 'true';
 
       if (lower === 'button') {
         made = button('<button>');
@@ -509,8 +531,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       } else if (/^h[1-6]$/.test(lower)) {
         const heading = roleOf('heading');
         if (heading !== undefined) handRolled(tag, `A heading built by hand: <${lower}>.`, say.use(heading));
-      } else if (['div', 'section', 'article', 'li'].includes(lower) && classes.some(className => /(?:^|[-_])card(?:--[\w-]+)?$/i.test(className))) {
-        const composite = bestComposite(classes.flatMap(wordsOf).filter(word => word !== 'card'), composites.filter(entry => wordsOf(entry.name).includes('card')));
+      } else if (['div', 'section', 'article', 'li'].includes(lower) && markupClasses(classes).some(className => /(?:^|[-_])card(?:--[\w-]+)?$/i.test(className))) {
+        const composite = bestComposite(markupClasses(classes).flatMap(wordsOf).filter(word => word !== 'card'), composites.filter(entry => wordsOf(entry.name).includes('card')));
         const card = composite ?? roleOf('card');
         if (card !== undefined) handRolled(tag, `A card built by hand: class "${classes.join(' ')}".`, say.use(card));
       } else if (lower === 'form' || lower === 'table') {
@@ -520,8 +542,9 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
         if (composite !== undefined) handRolled(tag, `A ${lower} built by hand.`, say.useComposite(composite));
       }
 
-      if (isField) {
-        const id = attrText(tag, 'id');
+      if (isField && !unseen) {
+        const idAttr = attr(tag, 'id');
+        const id = idAttr === undefined || idAttr.value === null ? '' : idAttr.kind === 'code' ? labelKey(`{${idAttr.value}}`) : idAttr.value;
         const labelled =
           attr(tag, 'aria-label', 'aria-labelledby') !== undefined ||
           (id !== '' && labelledIds.has(id)) ||

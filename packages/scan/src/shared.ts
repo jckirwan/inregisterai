@@ -2,11 +2,11 @@
  * What counts as shared in a codebase: the components a file imports from a shared source,
  * and the exports of a component package. Read with patterns, not a parser.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { ConfigError } from './config.ts';
 import type { ResolvedConfig, Role } from './config.ts';
-import { globToRegExp, normalisePattern } from './glob.ts';
+import { filesMatching, globToRegExp } from './glob.ts';
 import type { SharedEntry } from './types.ts';
 
 export interface ImportOf {
@@ -98,26 +98,6 @@ function exportedNames(file: string, seen: Set<string>): string[] {
   return names;
 }
 
-/** Every file under a folder whose path matches a pattern. */
-function filesMatching(pattern: string): string[] {
-  const normal = normalisePattern(pattern);
-  const wild = normal.search(/[*?]/);
-  const root = wild === -1 ? normal : normal.slice(0, normal.lastIndexOf('/', wild) + 1);
-  const matcher = globToRegExp(normal);
-  const found: string[] = [];
-  const visit = (dir: string): void => {
-    if (!existsSync(dir)) return;
-    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) visit(path);
-      else if (matcher.test(normalisePattern(path))) found.push(path);
-    }
-  };
-  if (wild === -1) return existsSync(root) ? [root] : [];
-  visit(root);
-  return found;
-}
 
 /**
  * The shared entries of a component package: every component its entry file exports, at level `atom`,

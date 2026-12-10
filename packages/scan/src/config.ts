@@ -61,7 +61,8 @@ export interface ResolvedConfig {
     readonly css: readonly string[];
     readonly maxDistance: number;
   };
-  readonly words: { readonly functions: readonly string[]; readonly attributes: readonly string[] };
+  /** Attributes whose text is read as words on screen. */
+  readonly words: { readonly attributes: readonly string[] };
   readonly copies: { readonly threshold: number; readonly minWords: number; readonly maxShingleUnits: number };
 }
 
@@ -86,7 +87,7 @@ export interface RawConfig {
   };
   readonly contract?: { readonly markers?: readonly string[]; readonly calls?: string | readonly KnownCall[]; readonly allowCalls?: readonly string[] };
   readonly tokens?: { readonly css?: readonly string[]; readonly maxDistance?: number };
-  readonly words?: { readonly functions?: readonly string[]; readonly attributes?: readonly string[] };
+  readonly words?: { readonly attributes?: readonly string[] };
   readonly copies?: { readonly threshold?: number; readonly minWords?: number; readonly maxShingleUnits?: number };
 }
 
@@ -107,7 +108,7 @@ export const EMPTY_CONFIG: ResolvedConfig = {
   shared: { list: [], packageExports: [], importSources: [], tagPrefixes: [], customElementPrefix: null, rendererTags: [], rendererCalls: [], roles: {} },
   contract: { markers: [], calls: [], allowCalls: [] },
   tokens: { settings: {}, css: [], maxDistance: 25 },
-  words: { functions: [], attributes: DEFAULT_WORD_ATTRIBUTES },
+  words: { attributes: DEFAULT_WORD_ATTRIBUTES },
   copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40 },
 };
 
@@ -149,7 +150,7 @@ const SCHEMA: Readonly<Record<string, Shape>> = {
   },
   contract: { object: { markers: 'strings', calls: { fileOrList: CALL, optional: ['hook'] }, allowCalls: 'strings' } },
   tokens: { object: { css: 'strings', maxDistance: 'number' } },
-  words: { object: { functions: 'strings', attributes: 'strings' } },
+  words: { object: { attributes: 'strings' } },
   copies: { object: { threshold: 'number', minWords: 'number', maxShingleUnits: 'number' } },
 };
 
@@ -291,10 +292,7 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
       css: raw.tokens?.css === undefined ? base.tokens.css : fromConfigDir(raw.tokens.css, configDir),
       maxDistance: raw.tokens?.maxDistance ?? base.tokens.maxDistance,
     },
-    words: {
-      functions: raw.words?.functions ?? base.words.functions,
-      attributes: raw.words?.attributes ?? base.words.attributes,
-    },
+    words: { attributes: raw.words?.attributes ?? base.words.attributes },
     copies: { ...base.copies, ...raw.copies },
   };
 }
