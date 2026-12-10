@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { extname, join, relative, sep } from 'node:path';
+import { basename, extname, join, relative, sep } from 'node:path';
 import { colourDistance, findColours, groupColours, parseColour } from './colour.ts';
 import type { ColourHit, Rgba } from './colour.ts';
 import { findCopies, unitsOf } from './copies.ts';
 import type { Unit } from './copies.ts';
+import { matchesAny } from './glob.ts';
 import { blankComments, walkMarkup } from './markup.ts';
 import type { Attr, Tag } from './markup.ts';
 import type { ResolvedConfig } from './config.ts';
@@ -12,7 +13,9 @@ import { FINDING_KINDS } from './types.ts';
 import type { ButtonSeen, Finding, FindingKind, KnownCall, ScanDetail, ScanOptions, ScanResult, SharedEntry } from './types.ts';
 
 const EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.html', '.vue', '.css']);
-const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'generated']);
+const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'coverage', 'generated', '__tests__', '__mocks__', '__fixtures__']);
+/** Tests, stories, generated files and type declarations are never app code on screen. */
+const SKIPPED_FILE = /\.(?:test|spec|stories|generated)\.[^.]+$|\.d\.ts$/;
 
 const VOID_ELEMENTS = new Set(['input', 'img', 'br', 'hr', 'meta', 'link', 'area', 'base', 'col', 'embed', 'source', 'track', 'wbr']);
 /** Elements a keyboard can already reach and press. */
@@ -23,14 +26,16 @@ const NO_BLOCK_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'file', 'col
 
 const NO_BLOCK = 'No block in the shared list does this yet. Add one to the definition, then use it here.';
 
-function listFiles(folder: string): string[] {
+function listFiles(folder: string, include: readonly string[], exclude: readonly string[]): string[] {
   const found: string[] = [];
   const visit = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       if (entry.isDirectory()) {
         if (!SKIPPED_FOLDERS.has(entry.name) && !entry.name.startsWith('.')) visit(join(dir, entry.name));
-      } else if (EXTENSIONS.has(extname(entry.name).toLowerCase()) && !entry.name.endsWith('.d.ts')) {
-        found.push(join(dir, entry.name));
+      } else if (EXTENSIONS.has(extname(entry.name).toLowerCase()) && !SKIPPED_FILE.test(entry.name)) {
+        const path = join(dir, entry.name);
+        const local = relative(folder, path).split(sep).join('/');
+        if ((include.length === 0 || matchesAny(local, include)) && !matchesAny(local, exclude)) found.push(path);
       }
     }
   };
@@ -360,7 +365,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       : 'Use a colour setting from the brand files. Do not type colours in.';
   };
 
-  for (const path of listFiles(folder)) {
+  for (const path of listFiles(folder, config.include, config.exclude)) {
     const original = readFileSync(path, 'utf8');
     const head = original.slice(0, 200);
     if (config.skipMarks.some(mark => head.includes(mark))) continue;
@@ -385,7 +390,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     }
 
     const fileUnits = unitsOf(file, source);
-    units.push(...fileUnits);
+    if (!config.scaffolds.includes(basename(path))) units.push(...fileUnits);
     const componentAt = (line: number): string => {
       let name = '';
       for (const unit of fileUnits) if (unit.name !== null && unit.line <= line) name = unit.name;
