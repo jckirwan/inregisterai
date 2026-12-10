@@ -62,9 +62,9 @@ describe('routes', () => {
     const nav = find(SAMPLE.entries['page-shell']?.composition ?? [])?.slots?.['links'] ?? [];
     // Links to pages of this site carry `to`. The health report is a file the build writes, so it is an outside link, with `href`.
     const targets = nav.filter(node => node.props?.['to'] !== undefined).map(node => node.props?.['to']);
-    expect(targets).toEqual(['/', '/how-it-works', '/atoms', '/demo/signup']);
+    expect(targets).toEqual(['/', '/how-it-works', '/atoms', '/starting-from-a-scan', '/demo/signup']);
     // A line splits the site's own pages from the demo: the demo app, then the example health report last.
-    expect(nav.findIndex(node => node.use === 'divider')).toBe(3);
+    expect(nav.findIndex(node => node.use === 'divider')).toBe(4);
     expect(nav.at(-1)?.props?.['href']).toBe('/health-report.html');
     for (const to of targets) expect(inSiteRoute(SAMPLE, String(to), HERE)).toBe(String(to));
     const outside = nav.filter(node => node.props?.['href'] !== undefined).map(node => node.props?.['href']);
@@ -90,7 +90,7 @@ describe('right to left', () => {
 
 describe('what the servers know', () => {
   test('the page routes come from the definition', () => {
-    expect(pageRoutes().sort()).toEqual(['/', '/atoms', '/demo/pricing', '/demo/signup', '/demo/team', '/how-it-works']);
+    expect(pageRoutes().sort()).toEqual(['/', '/atoms', '/demo/pricing', '/demo/signup', '/demo/team', '/how-it-works', '/starting-from-a-scan']);
   });
 
   test('a server-style site keeps one HTML file for each route', () => {

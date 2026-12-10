@@ -23,8 +23,8 @@
   "nav.report": "Exemple de rapport de santé",
   "nav.atoms": "Atomes",
   "sample.toneword": "Remarque",
-  "sample.headline": "Un écran d’exemple pour une entreprise inventée",
-  "sample.body": "Tout ce que vous voyez vient du registre : les blocs, la marque, les mots et l’appel au serveur. Changez le registre et cet écran le suit, il ne peut donc pas dériver.",
+  "sample.headline": "Un écran d'exemple pour une entreprise inventée",
+  "sample.body": "Tout ce que vous voyez vient du registre : les blocs, la marque, les mots et l'appel au serveur. Changez le registre et cet écran le suit, il ne peut donc pas dériver.",
   "dialog.close": "Fermer",
   "nav.home": "Accueil",
   "nav.menu": "Menu",
@@ -52,5 +52,6 @@
   "plans.faq.a3": "Oui. Chaque formule commence par 14 jours gratuits, sans carte bancaire.",
   "team.seats.side.title": "Places",
   "team.seats.side.body": "Vous avez la formule Équipe, qui accueille 10 personnes.",
-  "team.seats.side.link": "Comparer les formules"
+  "team.seats.side.link": "Comparer les formules",
+  "nav.scan": "Partir d'une analyse"
 }

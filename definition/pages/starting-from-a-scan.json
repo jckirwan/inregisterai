@@ -1,0 +1,169 @@
+{
+  "name": "starting-from-a-scan-page",
+  "level": "page",
+  "kind": "composition",
+  "route": "/starting-from-a-scan",
+  "purpose": "Directions for someone who has run the scanner on their own app: how to run it, how to tell it what is shared, and where each kind of finding would live in InRegisterAi.",
+  "content": {
+    "key": "starting-from-a-scan",
+    "shape": {
+      "title": "string",
+      "intro": "string",
+      "run": { "title": "string", "body": "string", "code": "string" },
+      "settings": { "title": "string", "body": "string", "code": "string" },
+      "homes": {
+        "title": "string",
+        "body": "string",
+        "kinds": {
+          "controls": { "name": "string", "home": "string" },
+          "colours": { "name": "string", "home": "string" },
+          "words": { "name": "string", "home": "string" },
+          "calls": { "name": "string", "home": "string" },
+          "copies": { "name": "string", "home": "string" },
+          "access": { "name": "string", "home": "string" }
+        }
+      },
+      "closing": { "title": "string", "intro": "string", "link": "string" }
+    }
+  },
+  "composition": [
+    {
+      "page-shell": [
+        {
+          "band": {
+            "tone": "strong",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 1, "display": true, "text": "@content.title" } },
+                          { "text": { "size": "lede", "text": "@content.intro" } }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "wide",
+                        "title": "@content.run.title",
+                        "body": "@content.run.body",
+                        "children": [{ "code-sample": { "code": "@content.run.code" } }]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "inverse",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "wide",
+                        "title": "@content.settings.title",
+                        "body": "@content.settings.body",
+                        "children": [{ "code-sample": { "code": "@content.settings.code" } }]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.homes.title" } },
+                          { "text": { "size": "lede", "text": "@content.homes.body" } },
+                          {
+                            "term-list": {
+                              "names": [
+                                { "text": { "text": "@content.homes.kinds.controls.name" } },
+                                { "text": { "text": "@content.homes.kinds.colours.name" } },
+                                { "text": { "text": "@content.homes.kinds.words.name" } },
+                                { "text": { "text": "@content.homes.kinds.calls.name" } },
+                                { "text": { "text": "@content.homes.kinds.copies.name" } },
+                                { "text": { "text": "@content.homes.kinds.access.name" } }
+                              ],
+                              "values": [
+                                { "text": { "text": "@content.homes.kinds.controls.home" } },
+                                { "text": { "text": "@content.homes.kinds.colours.home" } },
+                                { "text": { "text": "@content.homes.kinds.words.home" } },
+                                { "text": { "text": "@content.homes.kinds.calls.home" } },
+                                { "text": { "text": "@content.homes.kinds.copies.home" } },
+                                { "text": { "text": "@content.homes.kinds.access.home" } }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "strong",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": "large",
+                        "children": [
+                          { "heading": { "rank": 2, "display": true, "text": "@content.closing.title" } },
+                          { "text": { "size": "lede", "text": "@content.closing.intro" } },
+                          { "row": [{ "link": { "to": "/how-it-works", "label": "@content.closing.link" } }] }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

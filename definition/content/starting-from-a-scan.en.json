@@ -1,0 +1,49 @@
+{
+  "title": "Starting from a scan.",
+  "intro": "The scanner reads any React app and lists what was built by hand. Each kind of finding has one home in InRegisterAi. This page says where.",
+  "run": {
+    "title": "Run it in your app.",
+    "body": "Run it from the top of your app, with Node 22 or later. It needs no install, and nothing leaves your machine. It prints a summary and writes the full report to drift-scan/index.html. Open that file in a browser. Beside it, findings.md lists every finding by file, for you or an AI tool to work through.",
+    "code": "npx @inregisterai/scan src"
+  },
+  "settings": {
+    "title": "Tell it what is shared.",
+    "body": "Put drift-scan.config.json next to your code. Name your component library, your API layer and your token files. The advice then names your own components, hooks and tokens, and the report takes your brand's colours and fonts.",
+    "code": "{\n  \"include\": [\"src/**\"],\n  \"shared\": {\n    \"packageExports\": [\n      { \"entry\": \"../ui/src/index.ts\", \"importPath\": \"@acme/ui\" }\n    ]\n  },\n  \"contract\": { \"markers\": [\".injectEndpoints(\"] },\n  \"tokens\": { \"css\": [\"../tokens/*.css\"] }\n}"
+  },
+  "homes": {
+    "title": "Where each finding would live.",
+    "body": "In InRegisterAi each of these is written once, in the definition, and every screen uses it by name.",
+    "kinds": {
+      "controls": {
+        "name": "Controls built by hand",
+        "home": "The shared list of blocks. A screen names a block. It never builds a button itself."
+      },
+      "colours": {
+        "name": "Colours typed in",
+        "home": "Brand settings. A colour is set once for each brand, and every block reads it."
+      },
+      "words": {
+        "name": "Words typed in",
+        "home": "Words files, one for each language. A screen names its words by key."
+      },
+      "calls": {
+        "name": "Backend calls written by hand",
+        "home": "The contract. Each call is named once, and a page asks for it by name."
+      },
+      "copies": {
+        "name": "Likely copies",
+        "home": "Compositions. A piece used twice is written once, from blocks, and placed by name."
+      },
+      "access": {
+        "name": "Accessibility gaps",
+        "home": "The blocks and the check. Labels and keyboard use are built into the blocks, and the check stops a page that leaves one out."
+      }
+    }
+  },
+  "closing": {
+    "title": "Then see how it fits together.",
+    "intro": "How it works follows one page from its files to the screen.",
+    "link": "How it works"
+  }
+}
