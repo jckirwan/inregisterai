@@ -2,7 +2,7 @@ import { COPY_THRESHOLD } from './copies.ts';
 import { NEAR_IDENTICAL_DISTANCE } from './colour.ts';
 import type { ButtonSeen, ScanDetail } from './types.ts';
 
-/** One line of the definition's own check, as `@inregister/check` reports it. */
+/** One line of the definition's own check, as the definition checker reports it. */
 export interface CheckLine {
   readonly code: string;
   readonly severity: string;
@@ -11,7 +11,18 @@ export interface CheckLine {
   readonly fix?: string;
 }
 
+/** How the report's masthead looks. A preset supplies it. With none, the report is plain. */
+export interface ReportBrand {
+  /** Added to the page title, as in `Health report: src | <title>`. */
+  readonly title: string;
+  /** Trusted HTML for the left of the masthead. */
+  readonly masthead: string;
+}
+
 export interface ReportExtras {
+  readonly brand?: ReportBrand;
+  /** Trusted HTML for one quiet line at the foot of the page, such as which tool made the report. */
+  readonly credit?: string;
   /** The date to print on the report, already written out. */
   readonly generatedOn: string;
   /** The definition's own check result. Left out when the check is not available. */
@@ -258,7 +269,7 @@ main.wrap { margin-top:-40px; position:relative; padding-bottom:64px; }
 @media print { .panel, .count { break-inside:avoid; } }
 `;
 
-const MARK = `<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="10" fill="none" stroke="#FFB400" stroke-width="3"/><path d="M17 1v32M1 17h32" stroke="#FFFFFF" stroke-width="2"/></svg>`;
+const PLAIN_MASTHEAD = '<div class="brand"><div><div class="brand-name">Drift scan</div></div></div>';
 
 /** Writes the health report as one self-contained HTML page. It asks the network for nothing. */
 export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
@@ -283,14 +294,14 @@ export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Health report: ${esc(detail.folder)} | InRegisterAi</title>
+<title>Health report: ${esc(detail.folder)} | ${esc(extras.brand?.title ?? 'Drift scan')}</title>
 <style>${STYLES}</style>
 </head>
 <body>
 <header>
   <div class="mast">
     <div class="wrap">
-      <div class="brand">${MARK}<div><div class="brand-name">InRegister<b>Ai</b></div><div class="brand-line">Assertive Interfaces for Agentic Frontends</div></div></div>
+      ${extras.brand?.masthead ?? PLAIN_MASTHEAD}
       <div class="mast-meta"><strong>Health report</strong>${esc(detail.folder)} &middot; ${plural(detail.filesRead, 'file', 'files')} read &middot; ${esc(extras.generatedOn)}</div>
     </div>
   </div>
@@ -320,7 +331,7 @@ export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
     <p>The scan reads the source files. It does not run the app. A control or section counts as coming from the shared list when the code uses one of the shared blocks or the page renderer. It counts as built by hand when the code writes a raw button, input, heading, card, form or table.</p>
     <p>Two colours are near-identical when they sit within ${NEAR_IDENTICAL_DISTANCE} steps of each other on a standard scale of colour difference. A step of about 2 is the smallest change a person can see.</p>
     <p>Two pieces of code are a likely copy when ${Math.round(COPY_THRESHOLD * 100)}% or more of the smaller one's three-word runs of code also appear in the other, with quoted text left out.</p>
-  </section>
+  </section>${extras.credit === undefined ? '' : `\n  <p class="credit">${extras.credit}</p>`}
 </main>
 </body>
 </html>

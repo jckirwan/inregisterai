@@ -3,13 +3,12 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { renderReport } from './report.ts';
 import type { CheckLine } from './report.ts';
+import { INREGISTER_BRAND, PresetError, readCalls, readSettings, readSharedList } from './presets/inregister.ts';
 import { scanInDetail } from './scan.ts';
 import { FINDING_KINDS } from './types.ts';
-import type { Finding, FindingKind, KnownCall, ScanResult, SharedEntry } from './types.ts';
+import type { Finding, FindingKind, ScanResult } from './types.ts';
 
 const USAGE = 'Usage: bun packages/scan/src/cli.ts <folder> [--definition <dir>] [--report <file.html>] [--json] [--fail-on <kind,...>]';
-const SHARED_LIST = join('generated', 'registry', 'shared-list.json');
-const TOKENS = join('generated', 'tokens', 'tokens.json');
 
 const LABELS: Readonly<Record<FindingKind, string>> = {
   'hand-rolled-control': 'Controls built by hand',
@@ -66,68 +65,8 @@ function readArgs(argv: readonly string[]): Args {
   return { folder, definition, report, json, failOn };
 }
 
-function readJson(file: string): unknown {
-  return JSON.parse(readFileSync(file, 'utf8')) as unknown;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** Reads the shared list. Runs generate first when the list is not there yet and generate is to hand. */
-function readSharedList(definition: string | null): SharedEntry[] {
-  if (!existsSync(SHARED_LIST)) {
-    const generate = join('packages', 'generate', 'src', 'cli.ts');
-    const source = definition ?? 'definition';
-    if (existsSync(generate) && existsSync(source)) {
-      console.error(`${SHARED_LIST} is missing. Running generate first.`);
-      Bun.spawnSync(['bun', generate, source, 'generated'], { stdout: 'ignore', stderr: 'inherit' });
-    }
-  }
-  if (!existsSync(SHARED_LIST)) fail(`${SHARED_LIST} is missing. Run "bun run generate" from the top folder, then scan again.`);
-  // The file holds the entries under `entries`, next to the targets and the things left out on purpose.
-  const file = readJson(SHARED_LIST);
-  const raw = isRecord(file) ? file['entries'] : file;
-  if (!Array.isArray(raw)) fail(`${SHARED_LIST} is not a list.`);
-  const list: SharedEntry[] = [];
-  for (const entry of raw as readonly unknown[]) {
-    if (isRecord(entry) && typeof entry['name'] === 'string') {
-      list.push({ name: entry['name'], purpose: typeof entry['purpose'] === 'string' ? entry['purpose'] : '', level: typeof entry['level'] === 'string' ? entry['level'] : 'atom' });
-    }
-  }
-  return list;
-}
-
-/** The default brand's settings, so a typed-in colour can be matched to the nearest one. */
-function readSettings(definition: string | null): Record<string, string> {
-  if (!existsSync(TOKENS)) return {};
-  const tokens = readJson(TOKENS);
-  const brands = isRecord(tokens) && isRecord(tokens['brands']) ? tokens['brands'] : {};
-  let brand = Object.keys(brands)[0];
-  const manifestFile = definition === null ? null : join(definition, 'inregister.json');
-  if (manifestFile !== null && existsSync(manifestFile)) {
-    const manifest = readJson(manifestFile);
-    if (isRecord(manifest) && typeof manifest['defaultBrand'] === 'string') brand = manifest['defaultBrand'];
-  }
-  const chosen = brand === undefined ? undefined : brands[brand];
-  const settings: Record<string, string> = {};
-  if (isRecord(chosen)) for (const [name, value] of Object.entries(chosen)) if (typeof value === 'string') settings[name] = value;
-  return settings;
-}
-
-function readCalls(definition: string | null): KnownCall[] {
-  const file = definition === null ? null : join(definition, 'contract', 'calls.json');
-  if (file === null || !existsSync(file)) return [];
-  const raw = readJson(file);
-  const calls: KnownCall[] = [];
-  if (!isRecord(raw)) return calls;
-  for (const [name, call] of Object.entries(raw)) {
-    const backend = isRecord(call) ? call['backend'] : undefined;
-    if (isRecord(backend) && typeof backend['method'] === 'string' && typeof backend['path'] === 'string') {
-      calls.push({ name, method: backend['method'], path: backend['path'] });
-    }
-  }
-  return calls;
 }
 
 /** Imports a workspace package by name, or from its folder when the workspace has not been linked yet. */
@@ -213,8 +152,15 @@ function printText(result: ScanResult, onScreen: number, checkLines: readonly Ch
 async function main(): Promise<void> {
   const args = readArgs(process.argv.slice(2));
   if (!existsSync(args.folder)) fail(`There is no folder at ${args.folder}.`);
-  const sharedList = readSharedList(args.definition);
-  const detail = scanInDetail(args.folder, sharedList, { settings: readSettings(args.definition), calls: readCalls(args.definition) });
+  const cwd = process.cwd();
+  let sharedList;
+  try {
+    sharedList = readSharedList(args.definition, cwd);
+  } catch (problem) {
+    if (problem instanceof PresetError) fail(problem.message);
+    throw problem;
+  }
+  const detail = scanInDetail(args.folder, sharedList, { settings: readSettings(args.definition, cwd), calls: readCalls(args.definition, cwd) });
   const { sharedUses, builtByHand, buttons: _buttons, colourGroups: _groups, copies: _copies, ...result } = detail;
   const checkLines = args.definition !== null && (args.report !== null || !args.json) ? await runCheck(args.definition) : null;
 
@@ -222,6 +168,7 @@ async function main(): Promise<void> {
     const generatedOn = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     const html = renderReport(detail, {
       generatedOn,
+      brand: INREGISTER_BRAND,
       ...(checkLines !== null && args.definition !== null ? { check: { definition: args.definition, lines: checkLines } } : {}),
     });
     mkdirSync(dirname(resolve(args.report)), { recursive: true });
