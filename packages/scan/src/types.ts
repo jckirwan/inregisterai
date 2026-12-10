@@ -1,4 +1,5 @@
 import type { ColourGroup } from './colour.ts';
+import type { ResolvedConfig } from './config.ts';
 import type { CopyPair } from './copies.ts';
 
 export type FindingKind =
@@ -41,11 +42,13 @@ export interface ScanResult {
   readonly colours: { readonly distinct: number; readonly nearIdenticalGroups: number };
 }
 
-/** One entry of the shared list. Only these three fields are needed. */
+/** One entry of the shared list. */
 export interface SharedEntry {
   readonly name: string;
   readonly purpose: string;
   readonly level: string;
+  /** Where to import it from, for example `@acme/ui`. Advice names it when it is there. */
+  readonly importPath?: string;
 }
 
 /** One call from the contract, so a hand-written call can be matched to it. */
@@ -53,6 +56,8 @@ export interface KnownCall {
   readonly name: string;
   readonly method: string;
   readonly path: string;
+  /** The hook or function that makes the call, for example `useGetPlansQuery`. */
+  readonly hook?: string;
 }
 
 /** Extra knowledge that makes the advice more exact. All of it is optional. */
@@ -60,6 +65,8 @@ export interface ScanOptions {
   /** Brand settings by name, for example `{ "--color-action": "#2447F9" }`. */
   readonly settings?: Readonly<Record<string, string>>;
   readonly calls?: readonly KnownCall[];
+  /** Every rule of the scan. With none, the default preset rules are used with the list, settings and calls given. */
+  readonly config?: ResolvedConfig;
 }
 
 /** A button built by hand, with enough about it to draw it in the report. */

@@ -13,6 +13,7 @@
     "docs": "bun packages/generate/src/docs-cli.ts",
     "serve": "bun packages/service/src/cli.ts",
     "scan": "bun packages/scan/src/cli.ts",
+    "scan:bench": "bun packages/scan/bench/bench.ts",
     "release": "bun run generate && bun packages/release/src/cli.ts",
     "report": "bun run generate && bun packages/scan/src/cli.ts apps/messy-app --definition definition --report generated/health-report.html",
     "demo:react": "bun run --cwd apps/react-demo dev",

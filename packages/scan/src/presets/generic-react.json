@@ -1,0 +1,11 @@
+{
+  "messages": "generic",
+  "compositeMatch": "all",
+  "contract": {
+    "markers": [
+      ".injectEndpoints(",
+      ".enhanceEndpoints(",
+      "createApi("
+    ]
+  }
+}

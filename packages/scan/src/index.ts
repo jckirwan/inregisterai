@@ -7,3 +7,6 @@ export { COPY_THRESHOLD, MIN_WORDS, SHINGLE_SIZE, alikeness } from './copies.ts'
 export type { CopyPair } from './copies.ts';
 export { renderReport } from './report.ts';
 export type { CheckLine, ReportExtras } from './report.ts';
+export { CONFIG_FILE, ConfigError, EMPTY_CONFIG, findConfigFile, loadConfig, parseConfigFile, registerPreset } from './config.ts';
+export type { LoadContext, Messages, PackageExports, RawConfig, ResolvedConfig, Role } from './config.ts';
+export type { ReportBrand } from './report.ts';
