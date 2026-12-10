@@ -1,0 +1,51 @@
+InRegisterAi scan of apps/messy-app
+Files read: 16
+From the shared list: 0% of 50 controls and sections on screen
+
+    50  Controls built by hand
+   114  Colours typed in  (68 distinct, 15 groups of near-identical ones)
+    74  Words typed in
+    10  Backend calls written by hand
+     3  Likely copies
+    21  Accessibility gaps
+
+The definition's own check: 0 errors, 0 warnings
+
+Top findings
+  src/components/BillingBanner.tsx:10  A button built by hand: <button>.
+      Use the button block.
+  src/components/Header.tsx:14  A button built by hand: <span> with a click handler.
+      Use the button block.
+  src/components/Header.tsx:24  A button built by hand: <a> styled as a button.
+      Use the button block.
+  src/App.tsx:17  A colour typed in: #f5f6fa.
+      Use the setting --color-surface. It is the closest one in the brand files.
+  src/App.tsx:26  A colour typed in: #888.
+      Use the setting --field-line. It is the closest one in the brand files.
+  src/components/BillingBanner.tsx:6  A colour typed in: #fff8e1.
+      Use the setting --color-surface. It is the closest one in the brand files.
+  src/App.tsx:27  Words typed into the screen: "Made with care by the Plansy team. All rights reserved.".
+      Put the words in the words files and use them by key.
+  src/components/BillingBanner.tsx:8  Words typed into the screen: "Your trial ends in days. Upgrade now to keep your team's ...".
+      Put the words in the words files and use them by key.
+  src/components/BillingBanner.tsx:14  Words typed into the screen: "Upgrade".
+      Put the words in the words files and use them by key.
+  src/components/InviteModal.tsx:8  A backend call written by hand with fetch: POST /api/v2/team/invitations.
+      Use the call team.invite from the contract layer.
+  src/components/PlanCards.tsx:21  A backend call written by hand with axios: GET /api/v2/pricing/plans.
+      Use the call plans.list from the contract layer.
+  src/components/SignupFormNew.tsx:12  A backend call written by hand with axios: POST /api/v2/signups.
+      Use the call signup.start from the contract layer.
+  src/components/PricingCards.tsx:14  PricingCards in src/components/PricingCards.tsx is 59% the same as PlanCards in src/components/PlanCards.tsx.
+      Use the plan-card composite from the shared list in both places.
+  src/components/PricingCardsV2.tsx:17  PricingCardsV2 in src/components/PricingCardsV2.tsx is 73% the same as PricingCards in src/components/PricingCards.tsx.
+      Use the pricing-table composite from the shared list in both places.
+  src/components/PricingCardsV2.tsx:17  PricingCardsV2 in src/components/PricingCardsV2.tsx is 43% the same as PlanCards in src/components/PlanCards.tsx.
+      Use the plan-card composite from the shared list in both places.
+  src/components/Header.tsx:11  An image with no description.
+      Add a short description in alt, or an empty alt if it is only decoration.
+  src/components/Header.tsx:14  A click handler on a <span>. It cannot be reached or pressed with a keyboard.
+      Use the button block. It works with a keyboard.
+  src/components/Header.tsx:27  A click handler on a <div>. It cannot be reached or pressed with a keyboard.
+      Use the button block. It works with a keyboard.
+  and 254 more. Use --json for all of them, or --report for the health report.
