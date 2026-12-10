@@ -41,7 +41,7 @@ describe('the npm package', () => {
   });
 
   test('runs on node against the fixture and reads its settings', () => {
-    const result = node(FIXTURE, '.');
+    const result = node(FIXTURE, '.', '--no-report');
     expect(result.err).toBe('');
     expect(result.code).toBe(0);
     expect(result.out).toContain('Use Button from @acme/ui.');

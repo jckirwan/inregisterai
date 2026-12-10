@@ -13,7 +13,10 @@ import { FINDING_KINDS } from './types.ts';
 import type { Finding, FindingKind, ScanResult } from './types.ts';
 
 const USAGE =
-  'Usage: npx @inregisterai/scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html>] [--json] [--fail-on <kind,...>]';
+  'Usage: npx @inregisterai/scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html> | --no-report] [--json] [--fail-on <kind,...>]';
+
+/** Where a plain scan writes its report, from the current folder. A folder, so an app's own index.html is never touched. */
+const DEFAULT_REPORT = join('drift-scan', 'index.html');
 
 /** The version of the `--json` output. See docs/scanning.md. */
 export const JSON_FORMAT_VERSION = 1;
@@ -59,6 +62,7 @@ function readArgs(argv: readonly string[]): Args {
   let copyThreshold: number | null = null;
   let report: string | null = null;
   let json = false;
+  let noReport = false;
   const failOn: FindingKind[] = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? '';
@@ -77,6 +81,7 @@ function readArgs(argv: readonly string[]): Args {
       copyThreshold = number;
     }
     else if (arg === '--report') report = value();
+    else if (arg === '--no-report') noReport = true;
     else if (arg === '--json') json = true;
     else if (arg === '--fail-on') {
       for (const kind of value().split(',').map(part => part.trim()).filter(part => part !== '')) {
@@ -91,6 +96,9 @@ function readArgs(argv: readonly string[]): Args {
     else fail(`Only one folder can be scanned at a time.\n${USAGE}`);
   }
   if (folder === null) fail(USAGE);
+  if (report !== null && noReport) fail(`--report and --no-report cannot both be given.\n${USAGE}`);
+  // A plain scan writes the report, so there is always something to open. --json stays data only.
+  if (report === null && !json && !noReport) report = DEFAULT_REPORT;
   return { folder, definition, config, preset, copyThreshold, report, json, failOn };
 }
 
@@ -233,7 +241,7 @@ async function main(): Promise<void> {
   if (args.json) console.log(JSON.stringify({ formatVersion: JSON_FORMAT_VERSION, ...result }, null, 2));
   else {
     printText(result, sharedUses + builtByHand, checkLines, inregister);
-    if (args.report !== null) console.log(`\nHealth report written to ${args.report}`);
+    if (args.report !== null) console.log(`\nHealth report written to ${args.report}. Open it in a browser.`);
   }
 
   const blocking = args.failOn.filter(kind => result.counts[kind] > 0);

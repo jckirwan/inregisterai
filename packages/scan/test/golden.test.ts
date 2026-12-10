@@ -27,7 +27,7 @@ describe('golden: messy-app output is unchanged', () => {
   });
 
   test('text', () => {
-    expect(run()).toBe(golden('text.txt'));
+    expect(run('--no-report')).toBe(golden('text.txt'));
   });
 
   test('json', () => {

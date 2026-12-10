@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -91,5 +91,35 @@ describe('cli', () => {
     expect(html).toContain('--ink:#0b1320;');
     expect(html).toContain('--body:"Inter", sans-serif;');
     expect(html).toContain('comes from <em>your component library</em>');
+  });
+});
+
+describe('the report by default', () => {
+  test('a plain scan writes drift-scan/index.html in the current folder and says where', () => {
+    const app = folderWith({ 'src/Screen.tsx': SCREEN });
+    const result = run(app, 'src');
+    expect(result.code).toBe(0);
+    expect(existsSync(join(app, 'drift-scan', 'index.html'))).toBe(true);
+    expect(readFileSync(join(app, 'drift-scan', 'index.html'), 'utf8')).toStartWith('<!DOCTYPE html>');
+    expect(result.out).toContain('Health report written to drift-scan/index.html. Open it in a browser.');
+  });
+
+  test('--no-report writes nothing', () => {
+    const app = folderWith({ 'src/Screen.tsx': SCREEN });
+    expect(run(app, 'src', '--no-report').code).toBe(0);
+    expect(existsSync(join(app, 'drift-scan'))).toBe(false);
+  });
+
+  test('--json writes no report unless one is asked for', () => {
+    const app = folderWith({ 'src/Screen.tsx': SCREEN });
+    expect(run(app, 'src', '--json').code).toBe(0);
+    expect(existsSync(join(app, 'drift-scan'))).toBe(false);
+    expect(run(app, 'src', '--json', '--report', 'out.html').code).toBe(0);
+    expect(existsSync(join(app, 'out.html'))).toBe(true);
+  });
+
+  test('--report and --no-report together is a mistake', () => {
+    const app = folderWith({ 'src/Screen.tsx': SCREEN });
+    expect(run(app, 'src', '--report', 'x.html', '--no-report').code).toBe(2);
   });
 });
