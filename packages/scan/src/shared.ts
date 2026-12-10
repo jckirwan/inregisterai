@@ -6,7 +6,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { ConfigError } from './config.ts';
 import type { ResolvedConfig, Role } from './config.ts';
-import { filesMatching, globToRegExp } from './glob.ts';
+import { filesMatching, patternMatches } from './glob.ts';
 import type { SharedEntry } from './types.ts';
 
 export interface ImportOf {
@@ -44,9 +44,10 @@ export function readImports(source: string): Map<string, ImportOf> {
 export function isSharedSource(specifier: string, patterns: readonly string[]): boolean {
   let shared = false;
   for (const pattern of patterns) {
+    // A name with no wildcard covers its subpaths too: `@acme/ui` covers `@acme/ui/button`.
     if (pattern.startsWith('!')) {
-      if (globToRegExp(pattern.slice(1)).test(specifier)) return false;
-    } else if (globToRegExp(pattern).test(specifier)) shared = true;
+      if (patternMatches(pattern.slice(1), specifier)) return false;
+    } else if (patternMatches(pattern, specifier)) shared = true;
   }
   return shared;
 }
@@ -105,6 +106,11 @@ function exportedNames(file: string, seen: Set<string>): string[] {
  */
 export function readPackageExports(entry: string, importPath: string, composites?: string): SharedEntry[] {
   if (!existsSync(entry)) throw new ConfigError(`shared.packageExports names ${entry}, but there is no file there.`);
+  if (statSync(entry).isDirectory()) {
+    const index = SOURCE_EXTENSIONS.map(ext => join(entry, `index${ext}`)).find(file => existsSync(file) && statSync(file).isFile());
+    if (index === undefined) throw new ConfigError(`shared.packageExports names the folder ${entry}, but it holds no index file. Name the entry file instead.`);
+    entry = index;
+  }
   const entries = new Map<string, SharedEntry>();
   for (const name of exportedNames(entry, new Set())) {
     if (isComponentName(name) && !entries.has(name)) entries.set(name, { name, purpose: '', level: 'atom', importPath });

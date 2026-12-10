@@ -6,6 +6,7 @@ import type { CheckLine } from './report.ts';
 import { ConfigError, findConfigFile, loadConfig } from './config.ts';
 import type { ResolvedConfig } from './config.ts';
 import { INREGISTER_BRAND, inregisterConfig, looksLikeInRegister, PresetError } from './presets/inregister.ts';
+import { filesMatching } from './glob.ts';
 import { readTokenFiles, themeFromTokens } from './tokens.ts';
 import { scanInDetail } from './scan.ts';
 import { FINDING_KINDS } from './types.ts';
@@ -187,7 +188,14 @@ async function main(): Promise<void> {
     detail = scanInDetail(args.folder, [], { config });
   } catch (problem) {
     if (problem instanceof ConfigError || problem instanceof PresetError) fail(problem.message);
-    throw problem;
+    // Anything else, such as a file that cannot be read, is still a setup problem, not drift: exit 2, not 1.
+    fail(`The scan could not run: ${problem instanceof Error ? problem.message : String(problem)}`);
+  }
+  if (config.include.length > 0 && detail.filesRead === 0) {
+    console.error(`Warning: include matched no files in ${args.folder}: ${config.include.join(', ')}.`);
+  }
+  for (const pattern of config.tokens.css) {
+    if (filesMatching(pattern).length === 0) console.error(`Warning: tokens.css pattern ${pattern} matched no files.`);
   }
   const inregister = config.preset === 'inregister';
   const shared = config.shared;
