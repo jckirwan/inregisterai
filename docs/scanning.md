@@ -27,8 +27,9 @@ bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [
 | `--preset <name>` | `inregister`, `generic-react`, or the path of a preset JSON file. It wins over the preset the settings file names |
 | `--copy-threshold <0-1>` | How alike two pieces of code must be to count as a likely copy. The default is 0.35 |
 | `--definition <dir>` | The definition to check the app against. It makes the advice exact: the closest brand setting for a colour, the contract call for a hand-written request. It also runs the definition's own check and prints the result |
-| `--report <file.html>` | Also write the health report, one HTML file |
-| `--json` | Print the whole result as JSON instead of text. See [The JSON output](#the-json-output) |
+| `--report <file.html>` | Where to write the health report. Without it, a plain scan writes `drift-scan/index.html` in the current folder |
+| `--no-report` | Write no report. Not with `--report` |
+| `--json` | Print the whole result as JSON instead of text. No report is written unless `--report` is given. See [The JSON output](#the-json-output) |
 | `--help` | Print the usage and exit 0 |
 | `--fail-on <kinds>` | Exit 1 when any of these kinds of finding is present. A comma-separated list of the kinds below. An unknown kind exits 2 |
 
@@ -97,7 +98,7 @@ bun run report
 
 This runs `generate`, scans `apps/messy-app` against `definition`, and writes `generated/health-report.html`. Open the file in a browser. It is one self-contained page with these parts: the buttons built by hand, the colours typed in (grouped by how close they are), the likely copies, the definition's own check, what to do next, and how the numbers are worked out.
 
-For your own app:
+For your own app, a plain scan writes the report to `drift-scan/index.html` in the current folder. `--report` picks another file:
 
 ```sh
 bun run scan path/to/your/app --definition definition --report health-report.html
