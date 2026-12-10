@@ -193,6 +193,27 @@ function cssValueRanges(source: string): readonly (readonly [number, number])[] 
  * Finds every colour typed into a source text.
  * Comments must already be blanked out. `css` says the whole text is a stylesheet.
  */
+/**
+ * The fallback part of every `var(--x, <fallback>)`: from the comma to the closing bracket.
+ * A colour there is only used when the token is missing, so it is not typed in.
+ */
+function varFallbackRanges(source: string): (readonly [number, number])[] {
+  const ranges: (readonly [number, number])[] = [];
+  const start = /var\(\s*--[\w-]+\s*,/g;
+  for (let match = start.exec(source); match !== null; match = start.exec(source)) {
+    let depth = 1;
+    let end = match.index + match[0].length;
+    for (; end < source.length && depth > 0; end++) {
+      const char = source.charAt(end);
+      if (char === '(') depth += 1;
+      else if (char === ')') depth -= 1;
+      else if (char === '\n' && depth > 0 && end - match.index > 400) break;
+    }
+    ranges.push([match.index + match[0].length, end]);
+  }
+  return ranges;
+}
+
 export function findColours(source: string, css: boolean): ColourHit[] {
   const hits = new Map<number, ColourHit>();
   const add = (raw: string, offset: number): void => {
@@ -200,7 +221,9 @@ export function findColours(source: string, css: boolean): ColourHit[] {
     if (rgba !== null && !hits.has(offset)) hits.set(offset, { raw, offset, rgba });
   };
   const inside = css ? cssValueRanges(source) : null;
-  const allowed = (offset: number): boolean => inside === null || inside.some(([from, to]) => offset >= from && offset < to);
+  const fallbacks = varFallbackRanges(source);
+  const allowed = (offset: number): boolean =>
+    (inside === null || inside.some(([from, to]) => offset >= from && offset < to)) && !fallbacks.some(([from, to]) => offset >= from && offset < to);
 
   for (const pattern of [HEX, CALL]) {
     pattern.lastIndex = 0;
@@ -218,7 +241,7 @@ export function findColours(source: string, css: boolean): ColourHit[] {
     const valueStart = match.index + match[0].length - value.length;
     const word = /(?<![\w#.$-])[a-z]+(?![\w(.-])/gi;
     for (let name = word.exec(value); name !== null; name = word.exec(value)) {
-      if (NAMED[name[0].toLowerCase()] !== undefined) add(name[0], valueStart + name.index);
+      if (NAMED[name[0].toLowerCase()] !== undefined && allowed(valueStart + name.index)) add(name[0], valueStart + name.index);
     }
   }
   return [...hits.values()].sort((a, b) => a.offset - b.offset);

@@ -49,10 +49,10 @@ describe('config', () => {
   });
 
   test('settings in the file win over the preset', () => {
-    const config = load({ copies: { threshold: 0.5 }, words: { functions: ['translate'] } });
+    const config = load({ copies: { threshold: 0.5 }, words: { attributes: ['title'] } });
     expect(config.copies.threshold).toBe(0.5);
     expect(config.copies.minWords).toBe(60);
-    expect(config.words.functions).toEqual(['translate']);
+    expect(config.words.attributes).toEqual(['title']);
   });
 
   test('list and calls may be paths relative to the config file', () => {

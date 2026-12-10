@@ -2,9 +2,10 @@
   "messages": "generic",
   "compositeMatch": "all",
   "contract": {
-    "markers": [".injectEndpoints(", ".enhanceEndpoints(", "createApi("]
-  },
-  "words": {
-    "functions": ["t", "i18n.t"]
+    "markers": [
+      ".injectEndpoints(",
+      ".enhanceEndpoints(",
+      "createApi("
+    ]
   }
 }

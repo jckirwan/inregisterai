@@ -46,8 +46,6 @@ export function inregisterDefaults(sharedList: readonly SharedEntry[], options: 
     },
     contract: { ...EMPTY_CONFIG.contract, calls: options.calls ?? [] },
     tokens: { ...EMPTY_CONFIG.tokens, settings: options.settings ?? {} },
-    // InRegisterAi apps never had words functions. Leaving them out keeps the scan as it was.
-    words: { ...EMPTY_CONFIG.words, functions: [] },
     // InRegisterAi apps do not use the generic API-layer markers. The written-out mark covers its contract files.
   };
 }
