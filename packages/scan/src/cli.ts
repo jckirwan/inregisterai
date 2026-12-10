@@ -3,12 +3,20 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { renderReport } from './report.ts';
 import type { CheckLine } from './report.ts';
-import { INREGISTER_BRAND, PresetError, readCalls, readSettings, readSharedList } from './presets/inregister.ts';
+import { ConfigError, findConfigFile, loadConfig } from './config.ts';
+import type { ResolvedConfig } from './config.ts';
+import { INREGISTER_BRAND, inregisterConfig, looksLikeInRegister, PresetError } from './presets/inregister.ts';
+import { readTokenFiles, themeFromTokens } from './tokens.ts';
 import { scanInDetail } from './scan.ts';
 import { FINDING_KINDS } from './types.ts';
 import type { Finding, FindingKind, ScanResult } from './types.ts';
 
-const USAGE = 'Usage: bun packages/scan/src/cli.ts <folder> [--definition <dir>] [--report <file.html>] [--json] [--fail-on <kind,...>]';
+const USAGE =
+  'Usage: bun packages/scan/src/cli.ts <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html>] [--json] [--fail-on <kind,...>]';
+
+const NO_SHARED_NOTE =
+  "No shared components are set, so every component counts as the app's own. Add drift-scan.config.json to name your component library. See docs/scanning.md.";
+const CREDIT = 'Made with the <a href="https://www.inregisterai.dev">InRegisterAi scanner</a>.';
 
 const LABELS: Readonly<Record<FindingKind, string>> = {
   'hand-rolled-control': 'Controls built by hand',
@@ -22,6 +30,9 @@ const LABELS: Readonly<Record<FindingKind, string>> = {
 interface Args {
   readonly folder: string;
   readonly definition: string | null;
+  readonly config: string | null;
+  readonly preset: string | null;
+  readonly copyThreshold: number | null;
   readonly report: string | null;
   readonly json: boolean;
   readonly failOn: readonly FindingKind[];
@@ -39,6 +50,9 @@ function isKind(text: string): text is FindingKind {
 function readArgs(argv: readonly string[]): Args {
   let folder: string | null = null;
   let definition: string | null = null;
+  let config: string | null = null;
+  let preset: string | null = null;
+  let copyThreshold: number | null = null;
   let report: string | null = null;
   let json = false;
   const failOn: FindingKind[] = [];
@@ -50,6 +64,14 @@ function readArgs(argv: readonly string[]): Args {
       return next;
     };
     if (arg === '--definition') definition = value();
+    else if (arg === '--config') config = value();
+    else if (arg === '--preset') preset = value();
+    else if (arg === '--copy-threshold') {
+      const text = value();
+      const number = Number(text);
+      if (text.trim() === '' || !Number.isFinite(number) || number < 0 || number > 1) fail(`--copy-threshold must be a number from 0 to 1, such as 0.35. It was "${text}".`);
+      copyThreshold = number;
+    }
     else if (arg === '--report') report = value();
     else if (arg === '--json') json = true;
     else if (arg === '--fail-on') {
@@ -62,7 +84,7 @@ function readArgs(argv: readonly string[]): Args {
     else fail(`Only one folder can be scanned at a time.\n${USAGE}`);
   }
   if (folder === null) fail(USAGE);
-  return { folder, definition, report, json, failOn };
+  return { folder, definition, config, preset, copyThreshold, report, json, failOn };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -118,11 +140,11 @@ function topFindings(findings: readonly Finding[], perKind: number): Finding[] {
   return FINDING_KINDS.flatMap(kind => findings.filter(finding => finding.kind === kind).slice(0, perKind));
 }
 
-function printText(result: ScanResult, onScreen: number, checkLines: readonly CheckLine[] | null): void {
+function printText(result: ScanResult, onScreen: number, checkLines: readonly CheckLine[] | null, inregister: boolean): void {
   const share = Math.round(result.fromSharedList * 100);
-  console.log(`InRegisterAi scan of ${result.folder}`);
+  console.log(`${inregister ? 'InRegisterAi scan' : 'Drift scan'} of ${result.folder}`);
   console.log(`Files read: ${result.filesRead}`);
-  console.log(`From the shared list: ${share}% of ${onScreen} controls and sections on screen`);
+  console.log(`From ${inregister ? 'the shared list' : 'your component library'}: ${share}% of ${onScreen} controls and sections on screen`);
   console.log('');
   for (const kind of FINDING_KINDS) {
     const extra =
@@ -153,22 +175,40 @@ async function main(): Promise<void> {
   const args = readArgs(process.argv.slice(2));
   if (!existsSync(args.folder)) fail(`There is no folder at ${args.folder}.`);
   const cwd = process.cwd();
-  let sharedList;
+  const context = { definition: args.definition, cwd };
+  let config: ResolvedConfig;
+  let detail;
   try {
-    sharedList = readSharedList(args.definition, cwd);
+    const file = args.config ?? findConfigFile(args.folder, cwd);
+    if (file !== null || args.preset !== null) config = loadConfig(file, context, args.preset ?? undefined);
+    else if (args.definition !== null || looksLikeInRegister(cwd)) config = inregisterConfig(context);
+    else config = loadConfig(null, context, 'generic-react');
+    if (args.copyThreshold !== null) config = { ...config, copies: { ...config.copies, threshold: args.copyThreshold } };
+    detail = scanInDetail(args.folder, [], { config });
   } catch (problem) {
-    if (problem instanceof PresetError) fail(problem.message);
+    if (problem instanceof ConfigError || problem instanceof PresetError) fail(problem.message);
     throw problem;
   }
-  const detail = scanInDetail(args.folder, sharedList, { settings: readSettings(args.definition, cwd), calls: readCalls(args.definition, cwd) });
+  const inregister = config.preset === 'inregister';
+  const shared = config.shared;
+  if (shared.list.length === 0 && shared.packageExports.length === 0 && shared.importSources.length === 0 && shared.tagPrefixes.length === 0 && shared.customElementPrefix === null) {
+    // Keep --json output parseable: the note goes to the error stream there.
+    if (args.json) console.error(NO_SHARED_NOTE);
+    else console.log(NO_SHARED_NOTE);
+  }
   const { sharedUses, builtByHand, buttons: _buttons, colourGroups: _groups, copies: _copies, ...result } = detail;
-  const checkLines = args.definition !== null && (args.report !== null || !args.json) ? await runCheck(args.definition) : null;
+  const checkLines = inregister && args.definition !== null && (args.report !== null || !args.json) ? await runCheck(args.definition) : null;
 
   if (args.report !== null) {
     const generatedOn = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     const html = renderReport(detail, {
       generatedOn,
-      brand: INREGISTER_BRAND,
+      ...(inregister
+        ? { brand: INREGISTER_BRAND }
+        : (() => {
+            const theme = themeFromTokens(readTokenFiles(config.tokens.css));
+            return { brand: { title: 'Drift scan', ...(theme === undefined ? {} : { theme }) }, messages: 'generic' as const, credit: CREDIT };
+          })()),
       ...(checkLines !== null && args.definition !== null ? { check: { definition: args.definition, lines: checkLines } } : {}),
     });
     mkdirSync(dirname(resolve(args.report)), { recursive: true });
@@ -177,7 +217,7 @@ async function main(): Promise<void> {
 
   if (args.json) console.log(JSON.stringify(result, null, 2));
   else {
-    printText(result, sharedUses + builtByHand, checkLines);
+    printText(result, sharedUses + builtByHand, checkLines, inregister);
     if (args.report !== null) console.log(`\nHealth report written to ${args.report}`);
   }
 
