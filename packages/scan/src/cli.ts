@@ -13,10 +13,13 @@ import { FINDING_KINDS } from './types.ts';
 import type { Finding, FindingKind, ScanResult } from './types.ts';
 
 const USAGE =
-  'Usage: bun packages/scan/src/cli.ts <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html>] [--json] [--fail-on <kind,...>]';
+  'Usage: npx @inregisterai/scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html>] [--json] [--fail-on <kind,...>]';
+
+/** The version of the `--json` output. See docs/scanning.md. */
+export const JSON_FORMAT_VERSION = 1;
 
 const NO_SHARED_NOTE =
-  "No shared components are set, so every component counts as the app's own. Add drift-scan.config.json to name your component library. See docs/scanning.md.";
+  "No shared components are set, so every component counts as the app's own. Add drift-scan.config.json to name your component library. See https://www.npmjs.com/package/@inregisterai/scan.";
 const CREDIT = 'Made with the <a href="https://www.inregisterai.dev">InRegisterAi scanner</a>.';
 
 const LABELS: Readonly<Record<FindingKind, string>> = {
@@ -80,6 +83,9 @@ function readArgs(argv: readonly string[]): Args {
         if (!isKind(kind)) fail(`"${kind}" is not a kind of finding. The kinds are: ${FINDING_KINDS.join(', ')}.`);
         failOn.push(kind);
       }
+    } else if (arg === '--help' || arg === '-h') {
+      console.log(USAGE);
+      process.exit(0);
     } else if (arg.startsWith('--')) fail(`Unknown option ${arg}.\n${USAGE}`);
     else if (folder === null) folder = arg;
     else fail(`Only one folder can be scanned at a time.\n${USAGE}`);
@@ -223,7 +229,8 @@ async function main(): Promise<void> {
     writeFileSync(args.report, html);
   }
 
-  if (args.json) console.log(JSON.stringify(result, null, 2));
+  // formatVersion goes up only when a field is renamed or removed. New fields may be added within a version.
+  if (args.json) console.log(JSON.stringify({ formatVersion: JSON_FORMAT_VERSION, ...result }, null, 2));
   else {
     printText(result, sharedUses + builtByHand, checkLines, inregister);
     if (args.report !== null) console.log(`\nHealth report written to ${args.report}`);

@@ -3,6 +3,7 @@
  * so InRegisterAi apps are scanned exactly as before the scanner learned config and presets.
  * This is the only place, with the command line, that knows about InRegisterAi.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { EMPTY_CONFIG, registerPreset } from '../config.ts';
@@ -71,7 +72,7 @@ export function readSharedList(definition: string | null, cwd: string): SharedEn
     const source = definition ?? 'definition';
     if (existsSync(generate) && existsSync(resolve(cwd, source))) {
       console.error(`${SHARED_LIST} is missing. Running generate first.`);
-      Bun.spawnSync(['bun', generate, source, 'generated'], { cwd, stdout: 'ignore', stderr: 'inherit' });
+      spawnSync('bun', [generate, source, 'generated'], { cwd, stdio: ['ignore', 'ignore', 'inherit'] });
     }
   }
   if (!existsSync(listFile)) throw new PresetError(`${SHARED_LIST} is missing. Run "bun run generate" from the top folder, then scan again.`);
