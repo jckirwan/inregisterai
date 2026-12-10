@@ -7,8 +7,10 @@ import type { Unit } from './copies.ts';
 import { matchesAny } from './glob.ts';
 import { blankComments, walkMarkup } from './markup.ts';
 import type { Attr, Tag } from './markup.ts';
-import type { ResolvedConfig } from './config.ts';
+import type { ResolvedConfig, Role } from './config.ts';
+import { adviceFor } from './messages.ts';
 import { inregisterDefaults } from './presets/inregister.ts';
+import { isSharedSource, readImports, resolveRole, sharedEntries, sharedSources } from './shared.ts';
 import { FINDING_KINDS } from './types.ts';
 import type { ButtonSeen, Finding, FindingKind, KnownCall, ScanDetail, ScanOptions, ScanResult, SharedEntry } from './types.ts';
 
@@ -24,7 +26,6 @@ const INLINE_WRAPPERS = new Set(['span', 'strong', 'b', 'em', 'i', 'small', ''])
 const BUTTON_INPUT_TYPES =new Set(['submit', 'button', 'reset', 'image']);
 const NO_BLOCK_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'file', 'color', 'date', 'time', 'datetime-local', 'month', 'week']);
 
-const NO_BLOCK = 'No block in the shared list does this yet. Add one to the definition, then use it here.';
 
 function listFiles(folder: string, include: readonly string[], exclude: readonly string[]): string[] {
   const found: string[] = [];
@@ -309,7 +310,14 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       : sharedList.length === 0
         ? options.config
         : { ...options.config, shared: { ...options.config.shared, list: [...options.config.shared.list, ...sharedList] } };
-  sharedList = config.shared.list;
+  sharedList = sharedEntries(config);
+  const say = adviceFor(config.messages);
+  const sources = sharedSources(config, sharedList);
+  const roleOf = (role: Role): SharedEntry | undefined => resolveRole(role, config, sharedList);
+  const useRole = (role: Role): string => {
+    const entry = roleOf(role);
+    return entry === undefined ? say.noMatch : say.use(entry);
+  };
   const wordAttributes = new Set(config.words.attributes.map(name => name.toLowerCase()));
   const rendererTags = new Set(config.shared.rendererTags);
   const rendererCall = config.shared.rendererCalls.length === 0 ? null : new RegExp(`\\b(?:${config.shared.rendererCalls.map(escapeRegExp).join('|')})\\s*\\(`, 'g');
@@ -324,9 +332,6 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
   let filesRead = 0;
 
   const names = new Set(sharedList.map(entry => entry.name));
-  const levelOf = (name: string): string => sharedList.find(entry => entry.name === name)?.level ?? 'atom';
-  const use = (name: string): string => `Use the ${name} ${levelOf(name) === 'atom' ? 'block' : 'composite'}.`;
-  const useIfThere = (name: string): string => (names.has(name) ? use(name) : NO_BLOCK);
   const composites = sharedList.filter(entry => entry.level !== 'atom' && entry.level !== 'page');
   const levelRank = ['molecule', 'organism', 'template'];
 
@@ -338,7 +343,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       if (nameWords.length === 0) continue;
       const matched = nameWords.filter(word => context.some(other => sameStem(word, other))).length;
       const score = matched / nameWords.length;
-      if (score < 0.5) continue;
+      if (score < (config.compositeMatch === 'all' ? 1 : 0.5)) continue;
       const better =
         best === undefined ||
         score > best.score ||
@@ -361,8 +366,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       if (nearest === undefined || distance < nearest.distance) nearest = { name: setting.name, distance };
     }
     return nearest !== undefined && nearest.distance <= config.tokens.maxDistance
-      ? `Use the setting ${nearest.name}. It is the closest one in the brand files.`
-      : 'Use a colour setting from the brand files. Do not type colours in.';
+      ? say.nearestColour(nearest.name)
+      : say.anyColour;
   };
 
   for (const path of listFiles(folder, config.include, config.exclude)) {
@@ -407,8 +412,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
           match.index,
           `A backend call written by hand with ${tool}${address === null ? '' : `: ${method} ${shorten(address, 70)}`}.`,
           known !== undefined
-            ? `Use the call ${known.name} from the contract layer.`
-            : 'Go through the contract layer. If the call is not there yet, add it to the contract first.',
+            ? say.knownCall(known)
+            : say.unknownCall,
         );
       }
     }
@@ -421,6 +426,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     if (extension === '.ts') continue;
 
     const jsx = !isTemplate;
+    const imports = sources.length === 0 || !jsx ? new Map<string, { specifier: string; imported: string }>() : readImports(source);
     const labelledIds = new Set<string>();
     const labelFor = /\b(?:htmlFor|for)\s*=\s*\{?\s*["'`]([^"'`]+)["'`]/g;
     for (let match = labelFor.exec(source); match !== null; match = labelFor.exec(source)) labelledIds.add(match[1] ?? '');
@@ -443,11 +449,16 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
         return null;
       }
       // Any other component is the app's own. What it draws is counted where it is written.
+      if (jsx && name !== '' && (name !== lower || name.includes('.'))) {
+        const from = imports.get(name.split('.')[0] ?? '');
+        if (from !== undefined && isSharedSource(from.specifier, sources)) sharedUses += 1;
+        return null;
+      }
       if (name === '' || (jsx && name !== lower) || name.includes('.')) return null;
 
       for (const candidate of tag.attrs) {
         if (wordAttributes.has(candidate.name.toLowerCase()) && candidate.kind === 'text' && candidate.value !== null && looksLikeWords(candidate.value)) {
-          add('typed-in-words', tag.start, `Words typed into the screen: "${shorten(candidate.value)}".`, 'Put the words in the words files and use them by key.');
+          add('typed-in-words', tag.start, `Words typed into the screen: "${shorten(candidate.value)}".`, say.words);
         }
       }
 
@@ -461,7 +472,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       const context = (): string[] => [...classes.flatMap(wordsOf), ...wordsOf(componentAt(lineAt(tag.start))), ...wordsOf(file.split('/').pop() ?? '')];
 
       const button = (how: string): PendingButton => {
-        handRolled(tag, `A button built by hand: ${how}.`, useIfThere('button'));
+        handRolled(tag, `A button built by hand: ${how}.`, useRole('button'));
         const pending: PendingButton = { file, line: lineAt(tag.start), how, label: '', fallbackLabel, classes, inline: inlineStyle(tag) };
         pendingButtons.push(pending);
         return pending;
@@ -475,10 +486,10 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       } else if (lower === 'input' && BUTTON_INPUT_TYPES.has(type)) {
         made = button(`<input type="${type}">`);
       } else if (lower === 'input' && type !== 'hidden') {
-        if (NO_BLOCK_INPUT_TYPES.has(type)) handRolled(tag, `An input of type ${type} built by hand.`, NO_BLOCK);
-        else handRolled(tag, 'A text input built by hand.', useIfThere('text-field'));
+        if (NO_BLOCK_INPUT_TYPES.has(type)) handRolled(tag, `An input of type ${type} built by hand.`, say.noMatch);
+        else handRolled(tag, 'A text input built by hand.', useRole('text-field'));
       } else if (lower === 'select' || lower === 'textarea') {
-        handRolled(tag, `A <${lower}> built by hand.`, NO_BLOCK);
+        handRolled(tag, `A <${lower}> built by hand.`, say.noMatch);
       } else if (lower === 'a') {
         const styledAsButton = classes.some(className => /btn|button|cta/i.test(className));
         if (role === 'button') made = button('<a role="button">');
@@ -489,16 +500,17 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       } else if (hasClick && !INTERACTIVE.has(lower)) {
         made = button(`<${lower}> with a click handler`);
       } else if (/^h[1-6]$/.test(lower)) {
-        if (names.has('heading')) handRolled(tag, `A heading built by hand: <${lower}>.`, use('heading'));
+        const heading = roleOf('heading');
+        if (heading !== undefined) handRolled(tag, `A heading built by hand: <${lower}>.`, say.use(heading));
       } else if (['div', 'section', 'article', 'li'].includes(lower) && classes.some(className => /(?:^|[-_])card(?:--[\w-]+)?$/i.test(className))) {
         const composite = bestComposite(classes.flatMap(wordsOf).filter(word => word !== 'card'), composites.filter(entry => wordsOf(entry.name).includes('card')));
-        if (composite !== undefined) handRolled(tag, `A card built by hand: class "${classes.join(' ')}".`, use(composite.name));
-        else if (names.has('card')) handRolled(tag, `A card built by hand: class "${classes.join(' ')}".`, use('card'));
+        const card = composite ?? roleOf('card');
+        if (card !== undefined) handRolled(tag, `A card built by hand: class "${classes.join(' ')}".`, say.use(card));
       } else if (lower === 'form' || lower === 'table') {
         const wanted = lower === 'form' ? ['form'] : ['table', 'list'];
         const candidates = composites.filter(entry => wordsOf(entry.name).some(word => wanted.includes(word)));
-        const composite = bestComposite(context(), candidates) ?? candidates[0];
-        if (composite !== undefined) handRolled(tag, `A ${lower} built by hand.`, `Use a composite from the shared list, such as ${composite.name}.`);
+        const composite = bestComposite(context(), candidates) ?? (config.compositeMatch === 'half' ? candidates[0] : undefined);
+        if (composite !== undefined) handRolled(tag, `A ${lower} built by hand.`, say.useComposite(composite));
       }
 
       if (isField) {
@@ -508,10 +520,11 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
           (id !== '' && labelledIds.has(id)) ||
           stack.some(open => open.name === 'label');
         if (!labelled) {
+          const field = roleOf('text-field');
           gap(
             tag,
             `A <${lower}> with no label. A screen reader cannot say what it is for.`,
-            lower === 'input' && names.has('text-field') ? 'Use the text-field block. Its label is read aloud.' : 'Give it a label that is tied to it.',
+            lower === 'input' && field !== undefined ? say.labelledField(field) : say.tieLabel,
           );
         }
       }
@@ -519,9 +532,10 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
         gap(tag, 'An image with no description.', 'Add a short description in alt, or an empty alt if it is only decoration.');
       }
       if (lower === 'a' && hasClick && attr(tag, 'href') === undefined) {
-        gap(tag, 'A link with a click handler and no address. A keyboard cannot reach it.', useIfThere('button'));
+        gap(tag, 'A link with a click handler and no address. A keyboard cannot reach it.', useRole('button'));
       } else if ((hasClick || role === 'button') && !INTERACTIVE.has(lower) && !(focusable && hasKeys)) {
-        gap(tag, `A click handler on a <${lower}>. It cannot be reached or pressed with a keyboard.`, names.has('button') ? 'Use the button block. It works with a keyboard.' : 'Use a real button.');
+        const button = roleOf('button');
+        gap(tag, `A click handler on a <${lower}>. It cannot be reached or pressed with a keyboard.`, button === undefined ? say.realButton : say.keyboardButton(button));
       }
       return made;
     };
@@ -551,11 +565,11 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
         const seen: string[] = [];
         if (read.plain !== '' && looksLikeWords(read.plain)) {
           seen.push(read.plain);
-          add('typed-in-words', read.plainOffset, `Words typed into the screen: "${shorten(read.plain)}".`, 'Put the words in the words files and use them by key.');
+          add('typed-in-words', read.plainOffset, `Words typed into the screen: "${shorten(read.plain)}".`, say.words);
         }
         for (const literal of read.literals) {
           seen.push(literal.text);
-          add('typed-in-words', literal.offset, `Words typed into the screen: "${shorten(literal.text)}".`, 'Put the words in the words files and use them by key.');
+          add('typed-in-words', literal.offset, `Words typed into the screen: "${shorten(literal.text)}".`, say.words);
         }
         // A button's label is text written straight inside it, or inside small inline wrappers.
         let owner: PendingButton | null = null;
@@ -588,8 +602,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       what: `${describe(pair.b)} is ${Math.round(pair.alike * 100)}% the same as ${describe(pair.a)}.`,
       instead:
         composite !== undefined
-          ? `Use the ${composite.name} composite from the shared list in both places.`
-          : 'Keep one, add it to the shared list, and use it in both places.',
+          ? say.copyComposite(composite)
+          : say.copyKeepOne,
     });
   }
 
