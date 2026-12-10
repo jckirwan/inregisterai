@@ -4,21 +4,30 @@ The check reads a definition. The scanner reads **ordinary app code** and finds 
 
 The code is in `packages/scan`. The scanner reads source files as text, with patterns. It is not a full parser, so it can miss things, and it reports what it can read.
 
+It works on **any** React codebase, not only InRegisterAi ones. A settings file says what "shared" means in your codebase: your component package, your API layer and your colour tokens. See [Scan a codebase that is not InRegisterAi](#scan-a-codebase-that-is-not-inregisterai).
+
 ## Run it
 
 ```sh
-bun run scan <folder> [--definition <dir>] [--report <file.html>] [--json] [--fail-on <kind,...>]
+bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html>] [--json] [--fail-on <kind,...>]
 ```
 
 | Option | What it does |
 |---|---|
 | `<folder>` | The app code to read. Required. Only one folder at a time |
+| `--config <file>` | The settings file. Without it, the scanner looks for `drift-scan.config.json` in the folder, then in the current folder |
+| `--preset <name>` | `inregister`, `generic-react`, or the path of a preset JSON file. It wins over the preset the settings file names |
+| `--copy-threshold <0-1>` | How alike two pieces of code must be to count as a likely copy. The default is 0.35 |
 | `--definition <dir>` | The definition to check the app against. It makes the advice exact: the closest brand setting for a colour, the contract call for a hand-written request. It also runs the definition's own check and prints the result |
 | `--report <file.html>` | Also write the health report, one HTML file |
 | `--json` | Print the whole result as JSON instead of text |
 | `--fail-on <kinds>` | Exit 1 when any of these kinds of finding is present. A comma-separated list of the kinds below. An unknown kind exits 2 |
 
-It needs `generated/registry/shared-list.json`. If that is missing it runs `generate` first.
+Which preset is used:
+
+1. With a settings file, or `--preset`, the preset it names. A settings file that names none uses `generic-react`.
+2. Otherwise, with `--definition`, or when `generated/registry/shared-list.json` exists in the current folder, the `inregister` preset. It needs that shared list, and runs `generate` first if the list is missing.
+3. Otherwise `generic-react`, with nothing set as shared. The scan says so on its first line.
 
 Try it on the made-up app in `apps/messy-app`:
 
@@ -102,3 +111,81 @@ Blocked. Found: 50 controls built by hand, 114 colours typed in.
 The exit code is 1 when a listed kind has findings, and the message goes to standard error. Start with kinds that are at zero, and add more as you fix them. `--json` gives every finding as data for a script or an AI tool: each has `kind`, `file`, `line`, `what` and `instead`.
 
 See also [accessibility](accessibility.md) for the gate that measures the blocks themselves.
+
+## Scan a codebase that is not InRegisterAi
+
+Put `drift-scan.config.json` in the folder you scan. Every key is optional, and paths are read from the file's own folder.
+
+```json
+{
+  "preset": "generic-react",
+  "include": ["src/**"],
+  "exclude": ["src/dev-tools/**"],
+  "scaffolds": ["bootstrap.tsx", "setupTests.ts"],
+  "shared": {
+    "packageExports": [{ "entry": "../ui/src/index.ts", "importPath": "@acme/ui", "composites": "../ui/src/composites/*/index.tsx" }],
+    "importSources": ["@acme/icons", "!@acme/ui/testing"],
+    "roles": { "text-field": "TextInput" }
+  },
+  "contract": {
+    "markers": [".injectEndpoints(", ".enhanceEndpoints(", "createApi("],
+    "allowCalls": ["https://www.youtube.com/oembed*"]
+  },
+  "tokens": { "css": ["../tokens/*.css"], "maxDistance": 25 },
+  "copies": { "threshold": 0.35, "minWords": 60, "maxShingleUnits": 40 }
+}
+```
+
+| Key | What it does |
+|---|---|
+| `preset` | The preset laid under this file: `generic-react` (the default), `inregister`, or the path of a preset JSON file |
+| `include`, `exclude` | File patterns, from the scanned folder, with `*`, `**` and `?`. Tests, stories, mocks, fixtures, `coverage`, `dist`, `generated` and `.d.ts` files are always skipped |
+| `scaffolds` | File names a generator stamps into every package. They are read, but never reported as likely copies |
+| `shared.packageExports` | A component package. Every component its entry file exports counts as shared, following `export *` and `export { } from`. Types are left out. Files that `composites` matches add composites, imported from `<importPath>/composites/<folder>` |
+| `shared.importSources` | Module names whose imports are shared, with `*`. A leading `!` leaves one out. Package import paths count already |
+| `shared.list` | An explicit list of `{ name, purpose, level, importPath }`, or the path of a JSON file holding one |
+| `shared.roles` | Which component is the button, the text field, the heading and the card, when it is not called `Button`, `TextField`, `TextInput`, `Input`, `Heading` or `Card` |
+| `contract.markers` | A file holding one of these is your API layer. It is never reported for calls written by hand, and its RTK Query endpoints are read, so a hand-written call is told which hook to use |
+| `contract.calls` | Known calls, `{ name, method, path, hook }`, or the path of a JSON file holding them |
+| `contract.allowCalls` | Address patterns that are never reported, for third-party and dev-server calls |
+| `tokens.css` | CSS files of custom properties. A typed-in colour is told the nearest token. These files are never reported themselves |
+| `words.attributes` | The attributes whose text counts as words on screen |
+| `copies` | The likely-copy threshold, the smallest piece compared (in code words), and how common a run of code can be before it stops counting as a sign of a copy |
+
+A tag counts as shared when the file imports it from a shared source, including `import X from`, `import { A as B }` and `import * as UI` with `<UI.Dialog>`. Any other component is the app's own, and is counted neither way.
+
+Advice names the real thing: `Use Button from @acme/ui.` When nothing shared does the job, the advice says so: `Nothing in your component library does this yet. Add one there, then use it here.`
+
+A colour inside a `var(--token, <colour>)` fallback is never reported. Utility classes such as `bg-card` are not read as cards.
+
+### The report in your own brand
+
+Under the generic preset, the health report is drawn in your codebase's colours and fonts. It takes them from the token files in `tokens.css`, by name: `primary` (or `brand`, `action`), `foreground` (or `text`), `background` (or `surface`), `secondary` (or `accent`), and `--font-*`. A colour is used only when the report stays easy to read with it. Without usable tokens, the report is plain. The report's footer says which tool made it.
+
+## Presets
+
+A preset is a settings file that others build on. Two ship with the scanner:
+
+- **`inregister`** reads the definition: the shared list, the contract and the default brand's settings. It counts `ir-*` elements, `Ir*` components and the page renderer as shared, and uses InRegisterAi's words: blocks, brand settings, the contract layer. It is written in code, in `packages/scan/src/presets/inregister.ts`, because it reads the definition's own files.
+- **`generic-react`**, in `packages/scan/src/presets/generic-react.json`, is for a React app with one component package and RTK Query or `fetch`. It speaks of your component library, your token files, your translation files and your API layer.
+
+### Write a preset
+
+A preset is a JSON file with the same keys as `drift-scan.config.json`, plus two more:
+
+| Key | What it does |
+|---|---|
+| `messages` | `generic` or `inregister`: which words the advice uses |
+| `compositeMatch` | `all`: a composite is suggested only when every word of its name matches. `half`: half the words are enough |
+
+A preset can name another preset, so a team can keep its rules in one file:
+
+```json
+{ "preset": "generic-react", "scaffolds": ["bootstrap.tsx"], "contract": { "markers": ["createApi("] } }
+```
+
+Then each app's settings file names it: `{ "preset": "../../scan-preset.json" }`.
+
+## Speed
+
+`bun run scan:bench` writes 1,500 made-up component files and times a scan of them. The target is under 2 seconds. Likely copies are found with an index of uncommon three-word runs, so the time grows with the size of the codebase, not its square.
