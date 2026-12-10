@@ -6,13 +6,13 @@ import { findCopies, unitsOf } from './copies.ts';
 import type { Unit } from './copies.ts';
 import { blankComments, walkMarkup } from './markup.ts';
 import type { Attr, Tag } from './markup.ts';
+import type { ResolvedConfig } from './config.ts';
+import { inregisterDefaults } from './presets/inregister.ts';
 import { FINDING_KINDS } from './types.ts';
 import type { ButtonSeen, Finding, FindingKind, KnownCall, ScanDetail, ScanOptions, ScanResult, SharedEntry } from './types.ts';
 
 const EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.html', '.vue', '.css']);
 const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'generated']);
-/** Files the product writes out start with this line. They are the contract layer, not hand-written code. */
-const WRITTEN_OUT_MARK = 'Written out by InRegisterAi';
 
 const VOID_ELEMENTS = new Set(['input', 'img', 'br', 'hr', 'meta', 'link', 'area', 'base', 'col', 'embed', 'source', 'track', 'wbr']);
 /** Elements a keyboard can already reach and press. */
@@ -20,10 +20,6 @@ const INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summ
 const INLINE_WRAPPERS = new Set(['span', 'strong', 'b', 'em', 'i', 'small', '']);
 const BUTTON_INPUT_TYPES =new Set(['submit', 'button', 'reset', 'image']);
 const NO_BLOCK_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'file', 'color', 'date', 'time', 'datetime-local', 'month', 'week']);
-const WORD_ATTRIBUTES = new Set(['placeholder', 'title', 'alt', 'aria-label', 'aria-placeholder', 'label']);
-/** Names the page renderer may go by. A use of any of them counts as coming from the shared list. */
-const RENDERER_TAGS = new Set(['ir-page', 'ir-app', 'IrPage', 'PageRenderer', 'InRegisterPage']);
-const RENDERER_CALL = /\b(?:renderPage|mountPage)\s*\(/g;
 
 const NO_BLOCK = 'No block in the shared list does this yet. Add one to the definition, then use it here.';
 
@@ -40,6 +36,10 @@ function listFiles(folder: string): string[] {
   };
   visit(folder);
   return found;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function lineFinder(source: string): (offset: number) => number {
@@ -298,6 +298,18 @@ function matchCall(calls: readonly KnownCall[], method: string, address: string 
 
 /** Runs the scan and keeps the detail the health report needs. */
 export function scanInDetail(folder: string, sharedList: readonly SharedEntry[], options: ScanOptions = {}): ScanDetail {
+  const config: ResolvedConfig =
+    options.config === undefined
+      ? inregisterDefaults(sharedList, options)
+      : sharedList.length === 0
+        ? options.config
+        : { ...options.config, shared: { ...options.config.shared, list: [...options.config.shared.list, ...sharedList] } };
+  sharedList = config.shared.list;
+  const wordAttributes = new Set(config.words.attributes.map(name => name.toLowerCase()));
+  const rendererTags = new Set(config.shared.rendererTags);
+  const rendererCall = config.shared.rendererCalls.length === 0 ? null : new RegExp(`\\b(?:${config.shared.rendererCalls.map(escapeRegExp).join('|')})\\s*\\(`, 'g');
+  const elementPrefix = config.shared.customElementPrefix?.toLowerCase() ?? null;
+  const tagPrefixes = config.shared.tagPrefixes.map(prefix => new RegExp(`^${escapeRegExp(prefix)}[A-Z]`));
   const findings: Finding[] = [];
   const pendingButtons: PendingButton[] = [];
   const allColours: ColourHit[] = [];
@@ -332,7 +344,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
   };
 
   const settings: { name: string; rgba: Rgba }[] = [];
-  for (const [name, value] of Object.entries(options.settings ?? {})) {
+  for (const [name, value] of Object.entries(config.tokens.settings)) {
     const rgba = name.startsWith('--palette-') ? null : parseColour(value);
     if (rgba !== null) settings.push({ name, rgba });
   }
@@ -343,14 +355,15 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       const distance = colourDistance(colour, setting.rgba);
       if (nearest === undefined || distance < nearest.distance) nearest = { name: setting.name, distance };
     }
-    return nearest !== undefined && nearest.distance <= 25
+    return nearest !== undefined && nearest.distance <= config.tokens.maxDistance
       ? `Use the setting ${nearest.name}. It is the closest one in the brand files.`
       : 'Use a colour setting from the brand files. Do not type colours in.';
   };
 
   for (const path of listFiles(folder)) {
     const original = readFileSync(path, 'utf8');
-    if (original.slice(0, 200).includes(WRITTEN_OUT_MARK)) continue;
+    const head = original.slice(0, 200);
+    if (config.skipMarks.some(mark => head.includes(mark))) continue;
     filesRead += 1;
     const file = relative(folder, path).split(sep).join('/');
     const extension = extname(path).toLowerCase();
@@ -383,7 +396,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       pattern.lastIndex = 0;
       for (let match = pattern.exec(source); match !== null; match = pattern.exec(source)) {
         const { method, address } = describeCall(match[0], callText(source, match.index, match[0].length));
-        const known = matchCall(options.calls ?? [], method, address);
+        const known = matchCall(config.contract.calls, method, address);
         add(
           'hand-written-call',
           match.index,
@@ -395,8 +408,10 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       }
     }
 
-    RENDERER_CALL.lastIndex = 0;
-    while (RENDERER_CALL.exec(source) !== null) sharedUses += 1;
+    if (rendererCall !== null) {
+      rendererCall.lastIndex = 0;
+      while (rendererCall.exec(source) !== null) sharedUses += 1;
+    }
 
     if (extension === '.ts') continue;
 
@@ -413,19 +428,20 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       const name = tag.name;
       const lower = name.toLowerCase();
 
-      if (lower.startsWith('ir-') || RENDERER_TAGS.has(name)) {
-        if (RENDERER_TAGS.has(name) || RENDERER_TAGS.has(lower) || names.has(lower.slice(3))) sharedUses += 1;
+      if ((elementPrefix !== null && lower.startsWith(elementPrefix)) || rendererTags.has(name)) {
+        if (rendererTags.has(name) || rendererTags.has(lower) || (elementPrefix !== null && names.has(lower.slice(elementPrefix.length)))) sharedUses += 1;
         return null;
       }
-      if (/^Ir[A-Z]/.test(name)) {
-        if (names.has(wordsOf(name.slice(2)).join('-'))) sharedUses += 1;
+      const prefix = tagPrefixes.findIndex(pattern => pattern.test(name));
+      if (prefix !== -1) {
+        if (names.has(wordsOf(name.slice(config.shared.tagPrefixes[prefix]?.length ?? 0)).join('-'))) sharedUses += 1;
         return null;
       }
       // Any other component is the app's own. What it draws is counted where it is written.
       if (name === '' || (jsx && name !== lower) || name.includes('.')) return null;
 
       for (const candidate of tag.attrs) {
-        if (WORD_ATTRIBUTES.has(candidate.name.toLowerCase()) && candidate.kind === 'text' && candidate.value !== null && looksLikeWords(candidate.value)) {
+        if (wordAttributes.has(candidate.name.toLowerCase()) && candidate.kind === 'text' && candidate.value !== null && looksLikeWords(candidate.value)) {
           add('typed-in-words', tag.start, `Words typed into the screen: "${shorten(candidate.value)}".`, 'Put the words in the words files and use them by key.');
         }
       }
@@ -624,7 +640,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
 
 /**
  * Scans a folder of ordinary app code for drift from the shared list.
- * `sharedList` is the content of `generated/registry/shared-list.json`.
+ * `sharedList` is the list of shared components to measure against.
  */
 export function scan(folder: string, sharedList: readonly SharedEntry[], options: ScanOptions = {}): ScanResult {
   const detail = scanInDetail(folder, sharedList, options);

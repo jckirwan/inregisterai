@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { colourDistance, groupColours, looksLikeWords, parseColour, renderReport, scan, scanInDetail } from '../src/index.ts';
 import type { Finding, FindingKind, ScanResult, SharedEntry } from '../src/index.ts';
+import { INREGISTER_BRAND } from '../src/presets/inregister.ts';
 
 const SHARED: readonly SharedEntry[] = [
   { name: 'button', purpose: 'Starts an action when pressed.', level: 'atom' },
@@ -330,6 +331,7 @@ describe('the messy app', () => {
   test('the health report is one self-contained page in plain language', () => {
     const html = renderReport(detail, {
       generatedOn: '7 December 2026',
+      brand: INREGISTER_BRAND,
       check: { definition: 'definition', lines: [{ code: 'x', severity: 'error', message: 'A <made-up> problem.', where: 'blocks/button.json', fix: 'Fix it.' }] },
     });
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
