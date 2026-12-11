@@ -5,7 +5,7 @@
 
 ## Context
 
-Brands name fonts that nothing ships, so a page shows the right font only when the device happens to have it. Icons are a fixed set in code. There are no images. That fails the pixel-perfect bar ([0019](0019-the-pixel-perfect-bar.md)).
+Brands name fonts, but the registry ships no font files. A site shows the brand's fonts only if it bundles them itself, as the React demo does, so a brand change cannot bring a new font. Icons are a fixed set in code. There are no images. That fails the pixel-perfect bar ([0019](0019-the-pixel-perfect-bar.md)).
 
 ## Decision
 

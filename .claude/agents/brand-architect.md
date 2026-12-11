@@ -40,7 +40,7 @@ Read first: decision records [0007](../../docs/decisions/0007-brand-is-a-setting
 
 ## Known traps
 
-- A font named in a brand is not a font shipped. Until the assets registry exists, the page falls back to whatever the device has.
+- A font named in a brand is not a font the registry ships. Until the assets registry exists, each site must bundle the files itself, and a page without them falls back to whatever the device has.
 - Registered SVG can carry script. Clean or refuse it at the door: no script, no event attributes, no outside references.
 - A colour that passes on its own can fail next to its pair. Floors exist for that.
 - Motion is a brand setting too, and must respect reduced motion.

@@ -24,7 +24,7 @@ The components layer, block registry box ([0010](../../../docs/decisions/0010-at
 
 ## 3. The rules (the check enforces most of them)
 
-1. Every value is a brand setting, through the `ir-` utility classes. A missing one is a new setting, not a value (IR709).
+1. Every value is a brand setting, through the `ir-` utility classes. A missing one is a new setting, not a value. The check catches a typed-in colour (IR709); sizes, radii, shadows and timing are on you and the reviewer.
 2. No words in the block. Words arrive by attribute; a word a screen reader needs is a required text slot (IR203). Use `textContent`.
 3. Use atoms, never hand-roll a button, link, field or heading (IR706).
 4. `madeFrom` matches what the code uses (IR710, IR711).
