@@ -1,0 +1,49 @@
+---
+name: add-a-block
+description: 'Add a block (atom, molecule or organism) to InRegisterAi the right way: find first, write the card and the code, hold it to the rules, and prove it with the check, the tests and the WCAG 2.2 AA gate. Use whenever a new block, or a new prop on a block, is being added.'
+---
+
+# Add a block
+
+The components layer, block registry box ([0010](../../../docs/decisions/0010-atomic-levels-and-one-list.md)). The full guide is [docs/blocks-guide.md](../../../docs/blocks-guide.md); this is the order to do it in.
+
+## 0. Is it needed?
+
+- `bun run find <words>`. If something does the job, use it. Its other names are searched too.
+- Check [the left-out list](../../../docs/reference/left-out.md). If the name is there, read why before going on.
+- Name the box and the level (atom, molecule, organism) in the issue.
+- Could it be a composition of existing blocks instead of code? Prefer that: see "A composition or a page" in the guide.
+
+## 1. The card
+
+`definition/blocks/<name>.json` for the product's own blocks (a company's own go in a folder named in `inregister.json`). It says the level, `purpose`, `aliases`, `props`, `text` slots and `madeFrom`. Copy a close neighbour, for example `definition/blocks/icon-button.json`.
+
+## 2. The code
+
+`packages/web/src/blocks/<name>.ts`, a custom element over `IrBlock` from `base.ts`, with `reflect(...)` at the end. Copy a close neighbour, for example `icon.ts`.
+
+## 3. The rules (the check enforces most of them)
+
+1. Every value is a brand setting, through the `ir-` utility classes. A missing one is a new setting, not a value (IR709).
+2. No words in the block. Words arrive by attribute; a word a screen reader needs is a required text slot (IR203). Use `textContent`.
+3. Use atoms, never hand-roll a button, link, field or heading (IR706).
+4. `madeFrom` matches what the code uses (IR710, IR711).
+5. `observedAttributes` is exactly the card's settings and words.
+6. Logical properties only (`start`, `end`), so right to left works.
+7. Icons come from the icon atom, never a hard-coded name list ([0015](../../../docs/decisions/0015-agnostic-icon-atom.md)).
+
+## 4. Prove it
+
+```sh
+bun run format definition
+bun run check          # Check passed: 0 errors, 0 warnings.
+bun run generate
+bun test               # blocks.test.ts checks code exists and attributes match
+bun run docs           # the block reference must list it
+bun run typecheck
+bun run a11y           # WCAG 2.2 AA gate passed: 0 failures
+```
+
+Put it on a page and look at it in all three brands, every language and narrow and wide (`bun run demo:react`). A drawing block needs a DOM test: copy `packages/web/test/more-blocks.test.ts` and `dom/more-blocks.dom.ts`.
+
+Report the real output of each command in the pull request.

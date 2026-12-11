@@ -1,0 +1,81 @@
+# AGENTS.md
+
+Guidance for AI tools working in this repository. People are welcome to read it too. `CLAUDE.md` points here, so this is the one file to keep current.
+
+## What this is
+
+InRegisterAi is **not a component library**. It is a design system delivered as a live service, so that an AI tool can still build quickly but can only build things that fit. It has three layers, each a product **base** plus an **empty registry** the customer fills, all registering into one state registry, checked at one door, and followed live by every site and app.
+
+| Layer | Boxes |
+|---|---|
+| **State** | UI only, API, WebSocket, the state registry (everything registers here, just in time) |
+| **UI config and brand** | Base UI config, assets (fonts, icons, images), the UI config registry, the assets registry, a subscription |
+| **Components** | Atoms, the block registry, the page registry, a subscription |
+
+The diagram and the reasoning are in [docs/decisions/0003](docs/decisions/0003-three-layers-each-a-base-plus-an-empty-registry.md). What is built, partial or missing is in the gap map in [docs/architecture.md](docs/architecture.md#the-three-layers-and-what-holds-them).
+
+## The rule
+
+**Every issue and pull request names the box it serves.** Work that serves no box needs the maintainer's agreement before it starts ([0002](docs/decisions/0002-not-a-component-library.md)). Blocks are the most visible part and the easiest to demo, which is exactly why this rule exists.
+
+Before you design anything, read the decision records for the box you are in: [docs/decisions/](docs/decisions/README.md). If your change goes against one, stop and say so. A record is replaced by a new record, never by a quiet change.
+
+## Who owns what
+
+Specialist agents live in `.claude/agents/`. Pick the one whose box the work is in:
+
+| Work | Specialist |
+|---|---|
+| State registry, UI-only and API state, keys and owners, just-in-time activation, the contract layer | `state-architect` |
+| Brand settings, the UI config registry, the assets registry (fonts, icon sets, images) | `brand-architect` |
+| Atoms, blocks, compositions, pages, the check's block and page rules, accessibility | `components-architect` |
+| The registry service: the door, MCP, storage, sign-in, `/live`, releases | `registry-engineer` |
+| The drift scanner, `packages/scan`, `@inregisterai/scan` | `scanner-engineer` |
+| Any change, before it merges: does it serve a box and keep the decision records? | `architecture-reviewer` |
+
+Task skills live in `.claude/skills/`: `add-a-block`, `add-a-check-rule`, `change-the-scanner`, `release-and-deploy`. `.agents/manifest.yaml` routes work for crew orchestrators.
+
+## Where things are
+
+| Folder | What it holds |
+|---|---|
+| `definition/` | The sample design system as plain files: blocks, brands, words, compositions, pages, contract |
+| `packages/definition` | Reads a definition, its types and shorthand |
+| `packages/check` | The check: every rule, each problem with a code, a place and a fix |
+| `packages/generate` | Writes what each platform needs, plus `find` and the docs reference |
+| `packages/web` | The web target: blocks as custom elements, the page drawer, the contract layer, `followRegistry` |
+| `packages/service` | The registry: the door, MCP, HTTP, `/live`, sign-in, storage |
+| `packages/release` | A release a site can use without this source |
+| `packages/scan` | The drift scanner, independent of the rest |
+| `apps/` | Demo apps, and `messy-app`, drifted code for the scanner |
+| `docs/` | Guides, reference (generated), decision records |
+
+## Commands
+
+```sh
+bun install
+bun run generate            # generated/ is not committed; typecheck reads it
+bun run format definition   # rewrite the definition in the shorthand
+bun run check               # must say: 0 errors, 0 warnings
+bun run docs --check        # the generated reference is current
+bun run typecheck
+bun test
+bun run a11y                # WCAG 2.2 AA gate, for any change a person can see
+```
+
+Report the real output of these, not what you expect them to say.
+
+## How changes get in
+
+- Branch from `main`. Never push to `main`; it is protected.
+- Every commit is signed off (`git commit -s`), for the Developer Certificate of Origin. CI fails a pull request with an unsigned commit.
+- The pull request description says `Closes #N`. The project board then moves the issue to In Code Review, and to Done when it merges.
+- The maintainer merges. An AI tool never merges its own pull request.
+- Deploy order: the registry (Render) first, then the site (Vercel, which deploys from `main`). The site follows the registry, so a site ahead of its registry shows the old definition.
+
+## Writing
+
+- Plain words, short sentences, one idea each. No jargon a reader would not say aloud.
+- No em dashes.
+- Nothing from any other codebase: no code, names or numbers from elsewhere. Ideas only, written for this project.
+- No text typed into a block, and no colour or size typed into one. Words come from content, looks from brand settings.
