@@ -18,6 +18,27 @@ body:
         - Something else
     validations:
       required: true
+  - type: dropdown
+    id: box
+    attributes:
+      label: Which box does this serve?
+      description: The part of the architecture this is about. See docs/decisions/0003 and the gap map in docs/architecture.md.
+      options:
+        - "State: state registry"
+        - "State: UI only"
+        - "State: API"
+        - "State: WebSocket"
+        - "UI config and brand: base UI config"
+        - "UI config and brand: UI config registry"
+        - "UI config and brand: assets or assets registry"
+        - "Components: atoms"
+        - "Components: block registry"
+        - "Components: page registry"
+        - "The registry service"
+        - "The scanner"
+        - "None, or not sure"
+    validations:
+      required: true
   - type: input
     id: version
     attributes:

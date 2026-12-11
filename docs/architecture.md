@@ -16,6 +16,28 @@ InRegisterAi has two paths. The build path turns the definition into what each p
 
 The sample lives in `definition/` and `registered/`. Two demo apps, `apps/react-demo` and `apps/plain-demo`, draw it. `apps/messy-app` is made-up drifted code for the scanner to read.
 
+## The three layers and what holds them
+
+InRegisterAi is three layers, each a product base plus an empty registry the customer fills, all registering into one state registry ([decision 0003](decisions/0003-three-layers-each-a-base-plus-an-empty-registry.md)). Every issue names one of these boxes. This gap map says what holds each box today.
+
+| Layer | Box | Status | What holds it today | What is missing | Issue |
+|---|---|---|---|---|---|
+| State | UI only | Partial | `definition/contract/state.json`: slices with a shape, how long they are kept, and sharing across tabs. `packages/web/src/contract/store.ts`, `keep.ts` | One owner per key; pieces registering themselves instead of one central file | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
+| State | API | Partial | `definition/contract/` calls and actions, the generated typed client, `createContractLayer`, the stand-in backend | A shared cache that is the single source of truth, with invalidation; technologies beyond REST | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
+| State | WebSocket | Built | `/live` in `packages/service/src/live.ts`: sends only keys whose value changed | | |
+| State | State registry (JIT) | Partial | The registry service holds the definition and serves keys live (`stylesheet`, `brands`, `definition`, pages) | App state registering into it; activation tiers; *pending* and *absent*; pages listing what they activate and warm ([0013](decisions/0013-just-in-time-activation.md)) | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
+| UI config and brand | Base UI config | Built | `definition/brands/shared.css`, `floors.json`, `optional.json` | | |
+| UI config and brand | UI config registry | Built | Brands in `definition/brands/`, changed through the door and checked (IR5xx) | | |
+| UI config and brand | Assets | Missing | Brands name fonts, but nothing ships the files. Icons are a fixed set in `packages/web/src/blocks/icons.ts`. No images | Fonts, icon sets and images as registered assets ([0014](decisions/0014-assets-registry.md)) | [#22](https://github.com/jckirwan/inregisterai/issues/22) |
+| UI config and brand | Assets registry | Missing | Nothing | The registry, its check rules, hashed file addresses, per-brand variants | [#22](https://github.com/jckirwan/inregisterai/issues/22) |
+| UI config and brand | Subscription | Built (web) | `followRegistry` takes the `stylesheet` and `brands` keys. Native targets get generated settings | | |
+| Components | Atoms | Built, one gap | The atoms in `definition/blocks/` and `packages/web/src/blocks/` | An Icon atom that draws from any registered icon set ([0015](decisions/0015-agnostic-icon-atom.md)) | [#22](https://github.com/jckirwan/inregisterai/issues/22) |
+| Components | Block registry | Built | `definition/blocks/`, folders named in `registerFrom`, MCP `register` | | |
+| Components | Page registry | Built, one gap | `definition/pages/`, drawn to HTML5 by `render-page.ts` and served at `/pages/<name>` | Pages listing what they activate and warm | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
+| Components | Subscription | Built (web) | Page keys over `/live` | | |
+
+Outside the layers, on purpose: the registry service is the state registry made real, and the scanner (`packages/scan`) measures drift in other codebases ([0018](decisions/0018-the-scanner-measures.md)).
+
 ## The flow
 
 ```mermaid
