@@ -5,7 +5,9 @@
 # pull_request_target runs this file from main, with secrets, for pull requests
 # from forks too. That is safe only because it never checks out or runs code from
 # the pull request: it checks out main and reads the pull request through the API.
-# Keep it that way.
+# Keep it that way. It also acts only for authors with write access (owner,
+# member, collaborator), and only on issues in this repository, so a stranger's
+# "Closes #N" cannot move or add cards.
 name: Board
 
 on:

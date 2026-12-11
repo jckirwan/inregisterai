@@ -8,14 +8,18 @@ export type Status = 'In Code Review' | 'In Progress';
 
 export interface PullRequestEvent {
   action: string;
-  pull_request: { node_id: string; number: number; draft: boolean; merged: boolean };
+  pull_request: { node_id: string; number: number; draft: boolean; merged: boolean; author_association: string };
 }
 
 export type Graphql = (query: string, variables: Record<string, unknown>) => Promise<any>;
 
+/** People with write access. A pull request from anyone else could name any issue in "Closes #N", so it moves nothing. */
+const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+
 /** Which column a pull request event sends its linked issues to, or null for none. Merged is left to the board's built-in Done rule. */
 export function targetStatus(event: PullRequestEvent): Status | null {
   const { action, pull_request: pr } = event;
+  if (!TRUSTED.has(pr.author_association)) return null;
   if (action === 'closed') return pr.merged ? null : 'In Progress';
   if (action === 'converted_to_draft') return 'In Progress';
   if (['opened', 'reopened', 'ready_for_review', 'edited'].includes(action)) {
@@ -29,7 +33,7 @@ const BOARD = `query($owner: String!, $number: Int!) {
     field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name } } } } } }`;
 
 const LINKED = `query($id: ID!) { node(id: $id) { ... on PullRequest {
-  closingIssuesReferences(first: 25) { nodes { id number
+  closingIssuesReferences(first: 25) { nodes { id number repository { nameWithOwner }
     projectItems(first: 50) { nodes { id project { id } } } } } } } }`;
 
 const ADD = `mutation($projectId: ID!, $contentId: ID!) {
@@ -42,7 +46,7 @@ const SET = `mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: S
 /** Moves every issue the pull request closes to the named column, adding it to the board first if needed. Returns one line per issue. */
 export async function moveLinkedIssues(
   graphql: Graphql,
-  target: { owner: string; projectNumber: number; pullRequestId: string; status: Status },
+  target: { owner: string; projectNumber: number; pullRequestId: string; repository: string; status: Status },
 ): Promise<string[]> {
   const board = await graphql(BOARD, { owner: target.owner, number: target.projectNumber });
   const project = board?.user?.projectV2;
@@ -56,12 +60,21 @@ export async function moveLinkedIssues(
   }
 
   const linked = await graphql(LINKED, { id: target.pullRequestId });
-  const issues: { id: string; number: number; projectItems: { nodes: { id: string; project: { id: string } }[] } }[] =
+  const issues: {
+    id: string;
+    number: number;
+    repository: { nameWithOwner: string };
+    projectItems: { nodes: { id: string; project: { id: string } }[] };
+  }[] =
     linked?.node?.closingIssuesReferences?.nodes ?? [];
   if (issues.length === 0) return ['This pull request closes no issue, so no card moves.'];
 
   const lines: string[] = [];
   for (const issue of issues) {
+    if (issue.repository.nameWithOwner !== target.repository) {
+      lines.push(`${issue.repository.nameWithOwner}#${issue.number} is in another repository, so it was left alone.`);
+      continue;
+    }
     let itemId = issue.projectItems.nodes.find((item) => item.project.id === project.id)?.id;
     if (!itemId) {
       const added = await graphql(ADD, { projectId: project.id, contentId: issue.id });
@@ -82,7 +95,7 @@ async function main(): Promise<void> {
   const event = (await Bun.file(process.env.GITHUB_EVENT_PATH ?? '').json()) as PullRequestEvent;
   const status = targetStatus(event);
   if (!status) {
-    console.log(`Nothing to move for "${event.action}".`);
+    console.log(`Nothing to move for "${event.action}" by ${event.pull_request.author_association}.`);
     return;
   }
   const graphql: Graphql = async (query, variables) => {
@@ -101,6 +114,7 @@ async function main(): Promise<void> {
     owner: process.env.BOARD_OWNER ?? '',
     projectNumber: Number(process.env.BOARD_NUMBER),
     pullRequestId: event.pull_request.node_id,
+    repository: process.env.GITHUB_REPOSITORY ?? '',
     status,
   });
   for (const line of lines) console.log(line);

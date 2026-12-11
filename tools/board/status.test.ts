@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { type Graphql, moveLinkedIssues, targetStatus } from './status';
 
-const pr = (over: Partial<{ draft: boolean; merged: boolean }> = {}) => ({
+const pr = (over: Partial<{ draft: boolean; merged: boolean; author_association: string }> = {}) => ({
   node_id: 'PR_1',
   number: 7,
   draft: false,
   merged: false,
+  author_association: 'OWNER',
   ...over,
 });
 
@@ -30,6 +31,15 @@ describe('targetStatus', () => {
     expect(targetStatus({ action: 'closed', pull_request: pr({ merged: true }) })).toBeNull();
   });
 
+  test('a pull request from someone without write access moves nothing', () => {
+    for (const author_association of ['CONTRIBUTOR', 'FIRST_TIME_CONTRIBUTOR', 'NONE']) {
+      expect(targetStatus({ action: 'opened', pull_request: pr({ author_association }) })).toBeNull();
+    }
+    for (const author_association of ['OWNER', 'MEMBER', 'COLLABORATOR']) {
+      expect(targetStatus({ action: 'opened', pull_request: pr({ author_association }) })).toBe('In Code Review');
+    }
+  });
+
   test('other events move nothing', () => {
     expect(targetStatus({ action: 'synchronize', pull_request: pr() })).toBeNull();
     expect(targetStatus({ action: 'labeled', pull_request: pr() })).toBeNull();
@@ -39,7 +49,7 @@ describe('targetStatus', () => {
 /** A stand-in for the GitHub GraphQL API: answers by which query it is sent, and records every call. */
 function fakeGithub(opts: {
   options?: string[];
-  issues: { id: string; number: number; boardItem?: string }[];
+  issues: { id: string; number: number; boardItem?: string; repo?: string }[];
 }) {
   const calls: { query: string; variables: Record<string, unknown> }[] = [];
   const options = (opts.options ?? ['Blocked', 'Todo', 'In Progress', 'In Code Review', 'Done']).map((name, i) => ({
@@ -58,6 +68,7 @@ function fakeGithub(opts: {
             nodes: opts.issues.map((issue) => ({
               id: issue.id,
               number: issue.number,
+              repository: { nameWithOwner: issue.repo ?? 'someone/app' },
               projectItems: {
                 nodes: issue.boardItem
                   ? [
@@ -87,7 +98,7 @@ function fakeGithub(opts: {
   return { graphql, updates, adds };
 }
 
-const target = { owner: 'someone', projectNumber: 3, pullRequestId: 'PR_1' };
+const target = { owner: 'someone', projectNumber: 3, pullRequestId: 'PR_1', repository: 'someone/app' };
 
 describe('moveLinkedIssues', () => {
   test('sets the status of each linked issue already on the board, by column name', async () => {
@@ -111,6 +122,19 @@ describe('moveLinkedIssues', () => {
     await moveLinkedIssues(gh.graphql, { ...target, status: 'In Progress' });
     expect(gh.adds()).toEqual(['I_20']);
     expect(gh.updates()).toEqual([{ item: 'NEW_I_20', option: 'OPT_2' }]);
+  });
+
+  test('leaves alone an issue from another repository', async () => {
+    const gh = fakeGithub({
+      issues: [
+        { id: 'I_1', number: 1, repo: 'stranger/elsewhere' },
+        { id: 'I_10', number: 10, boardItem: 'ITEM_10' },
+      ],
+    });
+    const lines = await moveLinkedIssues(gh.graphql, { ...target, status: 'In Code Review' });
+    expect(gh.adds()).toEqual([]);
+    expect(gh.updates()).toEqual([{ item: 'ITEM_10', option: 'OPT_3' }]);
+    expect(lines).toEqual(['stranger/elsewhere#1 is in another repository, so it was left alone.', '#10 moved to In Code Review.']);
   });
 
   test('says so and changes nothing when the pull request closes no issue', async () => {
