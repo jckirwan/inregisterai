@@ -1,0 +1,55 @@
+name: Bug
+description: Something does not work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting it. For a security problem, do not use this form: see SECURITY.md.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options:
+        - The scanner (@inregisterai/scan)
+        - The definition format or `bun run check`
+        - The site or a block
+        - The registry service or MCP server
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: For the scanner, the npm version (for example 0.1.0) and your Node version. Otherwise the commit you are on.
+      placeholder: "@inregisterai/scan 0.1.0, Node 22"
+    validations:
+      required: true
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+      description: The command you ran or the steps you took.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The output, error or a screenshot. For the scanner, findings.md is handy, with anything private taken out.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Check and test output
+      description: If you work in this repo, the output of a failing `bun run check` or `bun test` helps most.
+      render: shell

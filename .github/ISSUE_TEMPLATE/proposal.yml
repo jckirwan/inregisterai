@@ -1,0 +1,38 @@
+name: Proposal
+description: A new block, a new brand setting, a scanner rule or a change to the definition format.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The definition format is a shared standard, so changes to it are agreed here before anyone writes them.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of change
+      options:
+        - A new block
+        - A new brand setting
+        - A change to the definition format
+        - A scanner rule or option
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem it solves
+      description: What you are trying to do today, and what gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you propose
+      description: A sketch is enough. Example definition JSON or config helps.
+    validations:
+      required: true
+  - type: textarea
+    id: other
+    attributes:
+      label: Other ways you considered
