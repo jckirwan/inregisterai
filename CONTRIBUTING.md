@@ -21,6 +21,8 @@ bun run a11y         # the WCAG 2.2 AA gate, for any change a person can see
 
 Every pull request runs these checks on GitHub (`.github/workflows/checks.yml`), except the a11y gate, which needs a browser: run that yourself.
 
+In the pull request description, name the issue it settles with `Closes #N`. The [project board](https://github.com/users/jckirwan/projects/3) then moves that issue to In Code Review while the pull request waits, and to Done when it merges.
+
 Every block must meet WCAG 2.2 Level AA, proved by the gate, and look right in all three sample brands. Every colour, size, shadow and motion a block draws comes from a brand setting, never a value written into the block.
 
 Write in plain words and short sentences, in code comments and in docs alike.
