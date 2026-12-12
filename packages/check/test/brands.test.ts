@@ -73,10 +73,88 @@ describe('brands', () => {
 
   test('IR506 a value that cannot be measured is a warning, and does not fail the check', () => {
     const problems = checkWith(d => {
-      brand(d, 'a')['--button-text'] = 'rgb(255 255 255)';
+      brand(d, 'a')['--button-text'] = 'linear-gradient(red, blue)';
     });
     expect(problems.map(p => [p.code, p.severity])).toEqual([['IR506', 'warning']]);
+    expect(problems[0]?.message).toContain('"linear-gradient(red, blue)"');
     expect(summarize(problems).passed).toBe(true);
+  });
+
+  test('a var() with a fallback is left over, and is reported as unmeasurable', () => {
+    const problems = checkWith(d => {
+      brand(d, 'a')['--button-text'] = 'var(--nothing, #fff)';
+    });
+    expect(codes(problems)).toEqual(['IR506']);
+  });
+
+  describe('floors measure every colour format', () => {
+    const cases: Array<[string, string]> = [
+      ['rgb', 'rgb(255 255 255)'],
+      ['rgba', 'rgba(255, 255, 255, 1)'],
+      ['hsl', 'hsl(0 0% 100%)'],
+      ['oklch', 'oklch(100% 0 0)'],
+      ['oklab', 'oklab(1 0 0)'],
+      ['a colour name', 'white'],
+      ['hex with alpha', '#ffffffff'],
+    ];
+    for (const [format, value] of cases) {
+      test(`${format} white text is refused like #fff on brand b's pink button`, () => {
+        const problems = checkWith(d => {
+          brand(d, 'b')['--button-text'] = value;
+        });
+        expect(codes(problems)).toEqual(['IR505']);
+        expect(problems[0]?.message).toContain('4.46');
+      });
+    }
+
+    test('a var() chain into a palette setting in another format is followed', () => {
+      const problems = checkWith(d => {
+        brand(d, 'b')['--palette-white'] = 'oklch(100% 0 0)';
+        brand(d, 'b')['--button-text'] = 'var(--palette-white)';
+      });
+      expect(codes(problems)).toEqual(['IR505']);
+    });
+
+    test('a readable colour in another format passes', () => {
+      const problems = checkWith(d => {
+        brand(d, 'a')['--button-text'] = 'oklch(100% 0 0)';
+        brand(d, 'a')['--button-surface'] = 'hsl(0 0% 0%)';
+      });
+      expect(problems).toEqual([]);
+    });
+  });
+
+  test('a settings circle in a floor is reported with IR504, not skipped', () => {
+    const problems = checkWith(d => {
+      brand(d, 'a')['--button-text'] = 'var(--button-surface)';
+      brand(d, 'a')['--button-surface'] = 'var(--button-text)';
+    });
+    expect(codes(problems)).toContain('IR504');
+    expect(codes(problems)).toContain('IR507');
+  });
+
+  test('see-through text is laid over its surface before it is measured', () => {
+    const problems = checkWith(d => {
+      brand(d, 'a')['--button-text'] = 'rgb(255 255 255 / 10%)';
+    });
+    expect(codes(problems)).toEqual(['IR505']);
+  });
+
+  test('a see-through surface is laid over the page colour before it is measured', () => {
+    const problems = checkWith(d => {
+      brand(d, 'a')['--button-surface'] = 'rgb(0 0 0 / 0%)';
+      brand(d, 'a')['--button-text'] = '#ffffff';
+    });
+    expect(codes(problems)).toEqual(['IR505']);
+  });
+
+  test('IR509 a see-through page colour cannot be measured, and is a warning', () => {
+    const problems = checkWith(d => {
+      brand(d, 'a')['--color-surface'] = 'rgb(255 255 255 / 50%)';
+    });
+    expect(problems.every(p => p.code === 'IR509' && p.severity === 'warning')).toBe(true);
+    expect(problems.length).toBeGreaterThan(0);
+    expect(problems[0]?.fix).toContain('solid colour');
   });
 
   test('IR507 a floor names a setting a brand does not have', () => {

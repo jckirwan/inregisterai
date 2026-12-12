@@ -31,9 +31,9 @@ function copySample(): string {
   cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
   for (const [folder, from, to] of [
     [join(tmp, 'definition', 'blocks'), '"../../packages/', '"../../../../packages/'],
-    [join(tmp, 'registered'), "'../packages/", "'../../../packages/"],
+    [join(tmp, 'registered'), "'../../packages/", "'../../../../packages/"],
   ] as const) {
-    for (const file of readdirSync(folder)) {
+    for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.json') || name.endsWith('.ts'))) {
       const path = join(folder, file);
       const text = readFileSync(path, 'utf8');
       if (text.includes(from)) writeFileSync(path, text.replaceAll(from, to));
@@ -147,7 +147,7 @@ describe('PUT /assets/files', () => {
     const reply = await put(big);
     expect(reply.status).toBe(413);
     expect(JSON.parse(reply.bytes.toString()).error).toMatch(/too large/);
-    expect(stored().every(name => /^[0-9a-f]{64}\.woff2$/.test(name))).toBe(true);
+    expect(stored().every(name => /^[0-9a-f]{64}\.(woff2|svg)$/.test(name))).toBe(true);
     expect(stored()).not.toContain(`${sha(big)}.woff2`);
   });
 

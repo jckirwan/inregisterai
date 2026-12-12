@@ -37,7 +37,7 @@ export function typeText(schema: Schema | undefined, depth = 0): string {
   if (schema.type === 'array') return `list of ${typeText(schema.items, depth + 1)}`;
   if (schema.type === 'object' || schema.properties !== undefined) {
     const properties = Object.entries(schema.properties ?? {});
-    if (properties.length === 0) return 'object';
+    if (properties.length === 0) return schema.values === undefined ? 'object' : `map of ${typeText(schema.values, depth + 1)}`;
     if (depth >= 2) return 'object';
     const required = new Set(schema.required ?? []);
     return `{ ${properties.map(([name, inner]) => `${name}${required.has(name) ? '' : '?'}: ${typeText(inner, depth + 1)}`).join(', ')} }`;

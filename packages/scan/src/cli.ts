@@ -3,18 +3,24 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { renderMarkdown } from './markdown.ts';
 import { renderReport } from './report.ts';
-import type { CheckLine } from './report.ts';
+import type { CheckLine, FolderRow } from './report.ts';
 import { ConfigError, findConfigFile, loadConfig } from './config.ts';
 import type { ResolvedConfig } from './config.ts';
 import { INREGISTER_BRAND, inregisterConfig, looksLikeInRegister, PresetError } from './presets/inregister.ts';
 import { filesMatching } from './glob.ts';
 import { readTokenFiles, themeFromTokens } from './tokens.ts';
 import { scanInDetail } from './scan.ts';
+import { BaselineError, compare, makeBaseline, readBaseline } from './baseline.ts';
+import type { Baseline } from './baseline.ts';
+import { isGroupBy } from './folders.ts';
+import { withKeys } from './keys.ts';
+import type { KeyedFinding } from './keys.ts';
+import { renderSarif, SCAN_VERSION_TEXT } from './sarif.ts';
 import { FINDING_KINDS } from './types.ts';
 import type { Finding, FindingKind, ScanResult } from './types.ts';
 
 const USAGE =
-  'Usage: npx @inregisterai/scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html> | --no-report] [--json] [--fail-on <kind,...>]';
+  'Usage: npx @inregisterai/scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html> | --no-report] [--json] [--format <text|json|sarif>] [--fail-on <kind,...>] [--group-by <depth|glob>] [--write-baseline <file>] [--baseline <file> --ratchet]';
 
 /** Where a plain scan writes its report, from the current folder. A folder, so an app's own index.html is never touched. */
 const DEFAULT_FOLDER = 'drift-scan';
@@ -45,6 +51,12 @@ interface Args {
   /** A plain scan also writes findings.json and findings.md next to its report, for scripts and AI tools. */
   readonly findingsFiles: boolean;
   readonly json: boolean;
+  readonly sarif: boolean;
+  /** What a folder is, or null to use the config's (or the baseline's, for a ratchet). */
+  readonly groupBy: string | null;
+  readonly writeBaseline: string | null;
+  readonly baseline: string | null;
+  readonly ratchet: boolean;
   readonly failOn: readonly FindingKind[];
 }
 
@@ -65,6 +77,11 @@ function readArgs(argv: readonly string[]): Args {
   let copyThreshold: number | null = null;
   let report: string | null = null;
   let json = false;
+  let format: string | null = null;
+  let groupBy: string | null = null;
+  let writeBaseline: string | null = null;
+  let baseline: string | null = null;
+  let ratchet = false;
   let noReport = false;
   const failOn: FindingKind[] = [];
   for (let i = 0; i < argv.length; i++) {
@@ -86,6 +103,14 @@ function readArgs(argv: readonly string[]): Args {
     else if (arg === '--report') report = value();
     else if (arg === '--no-report') noReport = true;
     else if (arg === '--json') json = true;
+    else if (arg === '--format') format = value();
+    else if (arg === '--group-by') {
+      groupBy = value();
+      if (!isGroupBy(groupBy)) fail(`--group-by must be a whole number of 1 or more, such as 2, or a pattern with a *, such as apps/plugins/*. It was "${groupBy}".`);
+    }
+    else if (arg === '--write-baseline') writeBaseline = value();
+    else if (arg === '--baseline') baseline = value();
+    else if (arg === '--ratchet') ratchet = true;
     else if (arg === '--fail-on') {
       for (const kind of value().split(',').map(part => part.trim()).filter(part => part !== '')) {
         if (!isKind(kind)) fail(`"${kind}" is not a kind of finding. The kinds are: ${FINDING_KINDS.join(', ')}.`);
@@ -100,10 +125,17 @@ function readArgs(argv: readonly string[]): Args {
   }
   if (folder === null) fail(USAGE);
   if (report !== null && noReport) fail(`--report and --no-report cannot both be given.\n${USAGE}`);
+  if (format !== null && format !== 'text' && format !== 'json' && format !== 'sarif') fail(`--format must be text, json or sarif. It was "${format}".`);
+  const sarif = format === 'sarif';
+  if (format === 'json') json = true;
+  if (sarif && (json || report !== null)) fail(`--format sarif prints to standard output and cannot be combined with --json, --format json or --report.\n${USAGE}`);
+  if (ratchet && baseline === null) fail(`--ratchet needs --baseline <file>, the baseline to compare with.\n${USAGE}`);
+  if (baseline !== null && !ratchet) fail(`--baseline needs --ratchet. To record today's findings, use --write-baseline <file>.\n${USAGE}`);
+  if (ratchet && writeBaseline !== null) fail(`--ratchet and --write-baseline cannot both be given: one compares, the other records.\n${USAGE}`);
   // A plain scan writes the report, so there is always something to open. --json stays data only.
-  const findingsFiles = report === null && !json && !noReport;
+  const findingsFiles = report === null && !json && !sarif && !noReport;
   if (findingsFiles) report = join(DEFAULT_FOLDER, 'index.html');
-  return { folder, definition, config, preset, copyThreshold, report, json, failOn, findingsFiles };
+  return { folder, definition, config, preset, copyThreshold, report, json, sarif, groupBy, writeBaseline, baseline, ratchet, failOn, findingsFiles };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -154,6 +186,21 @@ async function runCheck(definition: string): Promise<CheckLine[] | null> {
   }
 }
 
+/** The findings by folder, most first. */
+function folderRows(findings: readonly KeyedFinding[]): FolderRow[] {
+  const rows = new Map<string, FolderRow & { counts: Record<FindingKind, number>; total: number }>();
+  for (const finding of findings) {
+    let row = rows.get(finding.folder);
+    if (row === undefined) {
+      row = { folder: finding.folder, counts: Object.fromEntries(FINDING_KINDS.map(kind => [kind, 0])) as Record<FindingKind, number>, total: 0 };
+      rows.set(finding.folder, row);
+    }
+    row.counts[finding.kind] += 1;
+    row.total += 1;
+  }
+  return [...rows.values()].sort((a, b) => b.total - a.total || a.folder.localeCompare(b.folder));
+}
+
 /** The first few findings of each kind, so every kind is seen. */
 function topFindings(findings: readonly Finding[], perKind: number): Finding[] {
   return FINDING_KINDS.flatMap(kind => findings.filter(finding => finding.kind === kind).slice(0, perKind));
@@ -197,15 +244,28 @@ async function main(): Promise<void> {
   const context = { definition: args.definition, cwd };
   let config: ResolvedConfig;
   let detail;
+  let keyed: KeyedFinding[];
+  let baseline: Baseline | null = null;
   try {
     const file = args.config ?? findConfigFile(args.folder, cwd);
     if (file !== null || args.preset !== null) config = loadConfig(file, context, args.preset ?? undefined);
     else if (args.definition !== null || looksLikeInRegister(cwd)) config = inregisterConfig(context);
     else config = loadConfig(null, context, 'generic-react');
     if (args.copyThreshold !== null) config = { ...config, copies: { ...config.copies, threshold: args.copyThreshold } };
+    if (args.baseline !== null) {
+      baseline = readBaseline(args.baseline);
+      if (args.groupBy !== null && args.groupBy !== baseline.groupBy) {
+        fail(`--group-by ${args.groupBy} is not what ${args.baseline} was written with (${baseline.groupBy}), so the counts would not compare. Leave --group-by out to use the baseline's, or write the baseline again.`);
+      }
+    }
+    // A ratchet counts folders the way its baseline did, so the counts compare.
+    const groupBy = baseline?.groupBy ?? args.groupBy ?? config.groupBy;
+    if (!isGroupBy(groupBy)) throw new ConfigError(`groupBy must be a whole number of 1 or more, or a pattern with a *. It was "${groupBy}".`);
+    config = { ...config, groupBy };
     detail = scanInDetail(args.folder, [], { config });
+    keyed = withKeys(args.folder, detail.findings, groupBy);
   } catch (problem) {
-    if (problem instanceof ConfigError || problem instanceof PresetError) fail(problem.message);
+    if (problem instanceof ConfigError || problem instanceof PresetError || problem instanceof BaselineError) fail(problem.message);
     // Anything else, such as a file that cannot be read, is still a setup problem, not drift: exit 2, not 1.
     fail(`The scan could not run: ${problem instanceof Error ? problem.message : String(problem)}`);
   }
@@ -219,10 +279,11 @@ async function main(): Promise<void> {
   const shared = config.shared;
   if (shared.list.length === 0 && shared.packageExports.length === 0 && shared.importSources.length === 0 && shared.tagPrefixes.length === 0 && shared.customElementPrefix === null) {
     // Keep --json output parseable: the note goes to the error stream there.
-    if (args.json) console.error(NO_SHARED_NOTE);
+    if (args.json || args.sarif || args.ratchet) console.error(NO_SHARED_NOTE);
     else console.log(NO_SHARED_NOTE);
   }
-  const { sharedUses, builtByHand, buttons: _buttons, colourGroups: _groups, copies: _copies, ...result } = detail;
+  const { sharedUses, builtByHand, buttons: _buttons, colourGroups: _groups, copies: _copies, ...unkeyed } = detail;
+  const result = { ...unkeyed, findings: keyed };
   const checkLines = inregister && args.definition !== null && (args.report !== null || !args.json) ? await runCheck(args.definition) : null;
 
   if (args.report !== null) {
@@ -235,6 +296,7 @@ async function main(): Promise<void> {
             const theme = themeFromTokens(readTokenFiles(config.tokens.css));
             return { brand: { title: 'Drift scan', ...(theme === undefined ? {} : { theme }) }, messages: 'generic' as const, credit: CREDIT };
           })()),
+      folders: folderRows(keyed),
       ...(checkLines !== null && args.definition !== null ? { check: { definition: args.definition, lines: checkLines } } : {}),
     });
     mkdirSync(dirname(resolve(args.report)), { recursive: true });
@@ -250,18 +312,45 @@ async function main(): Promise<void> {
     const words = { title: inregister ? 'InRegisterAi scan' : 'Drift scan', shared: inregister ? 'the shared list' : 'your component library', labels: LABELS, generatedOn };
     writeFileSync(join(DEFAULT_FOLDER, 'findings.md'), renderMarkdown(result, sharedUses + builtByHand, words));
   }
-  if (args.json) process.stdout.write(asJson);
-  else {
+  if (args.writeBaseline !== null) {
+    mkdirSync(dirname(resolve(args.writeBaseline)), { recursive: true });
+    writeFileSync(args.writeBaseline, `${JSON.stringify(makeBaseline(keyed, config.groupBy), null, 2)}\n`);
+  }
+  if (args.sarif) process.stdout.write(`${JSON.stringify(renderSarif(keyed, LABELS, { name: '@inregisterai/scan', version: SCAN_VERSION_TEXT }), null, 2)}\n`);
+  else if (args.json) process.stdout.write(asJson);
+  else if (args.ratchet) {
+    // Only the new findings are printed, so a pull request shows just what it added.
+  } else {
     printText(result, sharedUses + builtByHand, checkLines, inregister);
     if (args.report !== null) console.log(`\nHealth report written to ${args.report}. Open it in a browser.`);
     if (args.findingsFiles) console.log(`For scripts and AI tools: ${join(DEFAULT_FOLDER, 'findings.json')} and ${join(DEFAULT_FOLDER, 'findings.md')}.`);
   }
 
+  let failed = false;
+  if (baseline !== null && args.baseline !== null) {
+    const say = args.json || args.sarif ? console.error : console.log;
+    const outcome = compare(baseline, keyed);
+    if (outcome.passed) {
+      say('Ratchet passed. No new findings since the baseline.');
+      if (outcome.fewer > 0) say(`${outcome.fewer} fewer ${outcome.fewer === 1 ? 'finding' : 'findings'} than the baseline. Run with --write-baseline ${args.baseline} to lock that in.`);
+    } else {
+      failed = true;
+      const n = outcome.newFindings.length;
+      say(`Ratchet failed. ${n} new ${n === 1 ? 'finding' : 'findings'} since the baseline.`);
+      for (const finding of outcome.newFindings) {
+        say(`  ${finding.file}:${finding.line}  ${finding.what}`);
+        say(`      ${finding.instead}`);
+      }
+      for (const rise of outcome.risen) say(`  ${rise.folder}: ${LABELS[rise.kind].toLowerCase()} went from ${rise.was} to ${rise.now}.`);
+      say('Fix these, or run with --write-baseline to accept them.');
+    }
+  }
   const blocking = args.failOn.filter(kind => result.counts[kind] > 0);
   if (blocking.length > 0) {
     console.error(`\nBlocked. Found: ${blocking.map(kind => `${result.counts[kind]} ${LABELS[kind].toLowerCase()}`).join(', ')}.`);
-    process.exit(1);
+    failed = true;
   }
+  if (failed) process.exit(1);
 }
 
 await main();

@@ -34,12 +34,13 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
+import { ASSET_FILE, assetMime } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { brandStylesheet, webBundle } from '../../generate/src/web.ts';
 import { fontHeadTags } from '../../web/src/server/font-links.ts';
@@ -134,8 +135,8 @@ const titleOf = (html: string, purpose: string, site: string): string => {
     .trim();
   return heading === undefined || heading === '' ? purpose : `${heading} | ${site}`;
 };
-/** The name of a stored font file: the SHA-256 of its bytes in lower case hex, then `.woff2`. Nothing else is ever looked up on disk. */
-const ASSET_FILE_NAME = /^([0-9a-f]{64})\.woff2$/;
+/** The name of a stored asset file: the SHA-256 of its bytes in lower case hex, then its type. Nothing else is ever looked up on disk. */
+const ASSET_FILE_NAME = ASSET_FILE;
 const local = (host: string | undefined): boolean => host !== undefined && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
 const hostName = (host: string | undefined): string => (host ?? '').replace(/:\d+$/, '').toLowerCase();
 
@@ -414,13 +415,13 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
     });
 
   const maxAssetBytes = options.maxAssetBytes ?? MAX_ASSET_BYTES;
-  /** Takes a font file in at the door. Needs a writer. See `Registry.addAssetFile`. */
+  /** Takes a font or image file in at the door. Needs a writer. See `Registry.addAssetFile`. */
   const putAssetFile = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const who = identify(request);
     if (who.kind !== 'writer') {
       // The body is not read, however long it is: the answer closes the connection, so the sender is cut off.
       response.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }), connection: 'close' });
-      response.end('Uploading a font file needs the write key.', () => request.destroy());
+      response.end('Uploading a file needs the write key.', () => request.destroy());
       return;
     }
     const body = await readLimited(request, maxAssetBytes);
@@ -428,31 +429,42 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
       response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }), ...(close ? { connection: 'close' } : {}) });
       response.end(JSON.stringify({ error: message }));
     };
-    if (body === 'too-large') return refuse(413, `That file is too large. The most is ${maxAssetBytes} bytes. Use a smaller font file, such as one subset to the letters you need.`, true);
+    if (body === 'too-large') return refuse(413, `That file is too large. The most is ${maxAssetBytes} bytes. Use a smaller file, such as a font subset or a compressed image.`, true);
     const added = registry.addAssetFile(body, { who: who.who, maxBytes: maxAssetBytes });
     if (!added.accepted) return refuse(added.status, added.message);
-    if (added.created) log(`assets: ${who.who} stored the font file ${added.file}`);
+    if (added.created) log(`assets: ${who.who} stored the ${added.type} file ${added.file}`);
     response.writeHead(added.created ? 201 : 200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }) });
-    response.end(JSON.stringify({ file: added.file, url: `/assets/files/${added.file}.woff2` }));
+    response.end(JSON.stringify({ file: added.file, url: `/assets/files/${added.file}.${added.type}` }));
   };
 
   /**
-   * A stored font file. Its address holds the hash of its bytes, so it never changes: it is cached for a year and marked
-   * immutable. Fonts are public brand assets and a font from another origin needs CORS, so any site may load it. Only
-   * `font/woff2` is ever served, and `nosniff` stops a browser from guessing otherwise.
+   * A stored asset file. Its address holds the hash of its bytes, so it never changes: it is cached for a year and marked
+   * immutable. Fonts and images are public brand assets and a font from another origin needs CORS, so any site may load
+   * them. Only the type the file was stored as is ever served, with its own content type, and `nosniff` stops a browser
+   * from guessing otherwise. An SVG is also served locked down (no script, no outside request, no framing of itself),
+   * so a drawing opened on its own cannot do anything but draw.
    */
   const getAssetFile = async (response: ServerResponse, name: string, head: boolean): Promise<void> => {
     // Only a name of exactly this shape is looked up, and it is looked up in the registry's own list, never joined into a path.
-    const hash = ASSET_FILE_NAME.exec(name)?.[1];
+    const match = ASSET_FILE_NAME.exec(name);
+    const hash = match?.[1];
     const found = hash === undefined ? undefined : registry.definition.assetFiles[hash];
-    if (found === undefined) return answer(response, 404, 'text/plain', 'There is no font file with that name. A file is named for the hash its upload answered with, such as <64 hex letters>.woff2.');
+    const type = match?.[2] as string | undefined;
+    if (found === undefined || type === undefined || extname(found.path) !== `.${type}`) return answer(response, 404, 'text/plain', 'There is no file with that name. A file is named for the hash its upload answered with and its type, such as <64 hex letters>.woff2.');
     let bytes: Buffer;
     try {
       bytes = await readFile(found.path);
     } catch {
-      return answer(response, 404, 'text/plain', 'There is no font file with that name.');
+      return answer(response, 404, 'text/plain', 'There is no file with that name.');
     }
-    response.writeHead(200, { 'content-type': 'font/woff2', 'content-length': bytes.length, 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' });
+    response.writeHead(200, {
+      'content-type': assetMime(type) ?? 'application/octet-stream',
+      'content-length': bytes.length,
+      'cache-control': 'public, max-age=31536000, immutable',
+      'access-control-allow-origin': '*',
+      'x-content-type-options': 'nosniff',
+      ...(type === 'svg' ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } : {}),
+    });
     response.end(head ? undefined : bytes);
   };
 

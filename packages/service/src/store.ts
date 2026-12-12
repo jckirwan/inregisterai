@@ -101,7 +101,7 @@ const fingerprint = (text: string): string => createHash('sha256').update(text).
  * A font file is bytes, not text. It is kept as a stored file at this path, its content the bytes in base64, so every
  * store keeps working as it is. Only a path of exactly this shape is read back as bytes.
  */
-const ASSET_FILE = /^assets\/files\/([0-9a-f]{64})\.woff2$/;
+const ASSET_FILE = /^assets\/files\/([0-9a-f]{64})\.(?:woff2|png|jpg|webp|avif|svg)$/;
 const assetBytes = (file: StoredFile): Buffer | undefined => (file.content === null || !ASSET_FILE.test(file.path) ? undefined : Buffer.from(file.content, 'base64'));
 /** The fingerprint of a file's content as the folder would hold it: of the bytes for a font file, of the text for any other. */
 const contentFingerprint = (file: StoredFile & { content: string }): string => {

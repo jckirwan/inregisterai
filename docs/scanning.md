@@ -6,6 +6,8 @@ The code is in `packages/scan`. The scanner reads source files as text, with pat
 
 It works on **any** React codebase, not only InRegisterAi ones. A settings file says what "shared" means in your codebase: your component package, your API layer and your colour tokens. See [Scan a codebase that is not InRegisterAi](#scan-a-codebase-that-is-not-inregisterai).
 
+[See a sample report](https://www.inregisterai.dev/scan/sample/): what `npx @inregisterai/scan` writes for a made-up app, with every kind of finding in it. The site build makes it again on every deploy, from `apps/messy-app` and the settings in `apps/react-demo/scan-sample/`.
+
 ## Run it
 
 Outside this repo, run the published package with Node 22 or later. It needs no install:
@@ -17,7 +19,7 @@ npx @inregisterai/scan <folder>
 In this repo:
 
 ```sh
-bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html>] [--json] [--fail-on <kind,...>]
+bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [--copy-threshold <0-1>] [--report <file.html>] [--json] [--format <text|json|sarif>] [--fail-on <kind,...>] [--group-by <n|glob>] [--write-baseline <file>] [--baseline <file> --ratchet]
 ```
 
 | Option | What it does |
@@ -32,6 +34,11 @@ bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [
 | `--json` | Print the whole result as JSON instead of text. No report is written unless `--report` is given. See [The JSON output](#the-json-output) |
 | `--help` | Print the usage and exit 0 |
 | `--fail-on <kinds>` | Exit 1 when any of these kinds of finding is present. A comma-separated list of the kinds below. An unknown kind exits 2 |
+| `--format <text\|json\|sarif>` | `json` is the same as `--json`. `sarif` prints SARIF 2.1.0 to standard output and writes no files. Not with `--json` or `--report` |
+| `--group-by <n\|glob>` | What a folder is for the counts: the first n folders of a path (default 1), or a pattern such as `apps/plugins/*` |
+| `--write-baseline <file>` | Write today's counts and finding keys to this file, as well as the usual output |
+| `--baseline <file>` | The baseline to compare with. Needs `--ratchet` |
+| `--ratchet` | Print only findings that are new since the baseline, and exit 1 if there are any, or if a folder and kind count went up. Needs `--baseline`. See [Use it as a ratchet in CI](#use-it-as-a-ratchet-in-ci) |
 
 Which preset is used:
 
@@ -104,7 +111,7 @@ For your own app, a plain scan writes the report to `drift-scan/index.html` in t
 bun run scan path/to/your/app --definition definition --report health-report.html
 ```
 
-The React demo's build also writes a health report of `apps/messy-app` to `apps/react-demo/dist/health-report.html`.
+The React demo's build also writes a health report of `apps/messy-app` to `apps/react-demo/dist/health-report.html`, and the sample report (generic preset, `apps/react-demo/scan-sample/drift-scan.config.json`) to `apps/react-demo/dist/scan/sample/index.html`. `vercel.json` serves `/scan/sample` ahead of the single-page fallback.
 
 ## Use it in a pipeline
 
@@ -118,7 +125,59 @@ bun run scan src --definition definition --fail-on hand-rolled-control,typed-in-
 Blocked. Found: 50 controls built by hand, 114 colours typed in.
 ```
 
-The exit code is 1 when a listed kind has findings, and the message goes to standard error. Start with kinds that are at zero, and add more as you fix them. `--json` gives every finding as data for a script or an AI tool: each has `kind`, `file`, `line`, `what` and `instead`.
+The exit code is 1 when a listed kind has findings, and the message goes to standard error. Start with kinds that are at zero, and add more as you fix them. `--json` gives every finding as data for a script or an AI tool: each has `kind`, `file`, `line`, `what`, `instead`, `key` and `folder`.
+
+## Use it as a ratchet in CI
+
+A ratchet lets a team keep today's drift and block new drift. Write a baseline once, commit it, and fail the build only for findings the baseline does not hold. When drift is paid down, write the baseline again to lock the gain in.
+
+```sh
+npx @inregisterai/scan src --no-report --write-baseline drift-baseline.json   # once, then commit the file
+npx @inregisterai/scan src --no-report --baseline drift-baseline.json --ratchet   # in CI
+```
+
+A GitHub Actions step is the second command on its own:
+
+```yaml
+- run: npx @inregisterai/scan src --no-report --baseline drift-baseline.json --ratchet
+```
+
+The ratchet prints only the findings that are new, each with what to do instead, then any folder and kind count that went up. It exits 1 when there is anything new. When there are fewer findings than the baseline, it exits 0 and says how many fewer, and that `--write-baseline` locks the gain in. `--fail-on` still works beside it, for kinds that must always be at zero.
+
+The ratchet is strict. It fails when a folder and kind count goes up, or when any finding has a key the baseline does not hold. So a finding you edit, or move into another function, counts as new. Fix it, or write the baseline again.
+
+### Keys
+
+Every finding has a `key`, a short hash that stays the same when code moves. It is made from the kind, the file, the name of the nearest function, component or class declared at the start of a line above it, the finding's own line with its spaces collapsed, and a number that tells repeats of the same four apart by order. No line number goes in, so moving a block of code, adding lines above it, or changing line endings changes no key. Editing the finding's own line, renaming its function, or moving it to another file does. If two identical findings sit in one function, removing the first gives the second the first's key, so the ratchet sees one fewer finding, never a pass for added drift.
+
+### The baseline file
+
+```json
+{ "version": 1, "groupBy": "1", "counts": { "src": { "hand-rolled-control": 4 } }, "keys": ["0a1b2c3d4e5f6071"] }
+```
+
+Counts are by folder and kind, and keys are sorted, so a diff of the file reads well. A ratchet counts folders the way its baseline did. `--group-by` against a baseline written with another value exits 2.
+
+### Folders
+
+`--group-by <n>` counts a folder as the first n folders of a file's path (default 1). A file at the top of the scanned folder is in `.`. `--group-by <pattern>`, such as `apps/plugins/*`, groups a file under a matching folder by that folder (`apps/plugins/billing`), and any other file by its first folder. The settings file can set `groupBy` too. The health report shows a findings-by-folder table.
+
+### Code scanning (SARIF)
+
+`--format sarif` prints SARIF 2.1.0 to standard output and writes no files, so GitHub code scanning can show findings inline. Each result carries the key as a fingerprint, so a finding keeps its identity when its line moves. File paths are from the scanned folder, so scan from the repository root (`.`) for GitHub to place them.
+
+```yaml
+- run: npx @inregisterai/scan . --format sarif > drift.sarif
+- uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: drift.sarif
+```
+
+`--format` takes `text` (the default), `json` (the same as `--json`) or `sarif`. `sarif` cannot be combined with `--json` or `--report`.
+
+### Likely copies without noise
+
+Two settings make that kind steadier for a ratchet. `copies.minWords` is the smallest piece compared, in code words (default 60), so raise it to leave out small pieces that look alike by chance. `copies.sameFolderOnly` (default false) compares only pieces in the same folder, using the `--group-by` folders.
 
 ### The JSON output
 
@@ -129,7 +188,7 @@ The exit code is 1 when a listed kind has findings, and the message goes to stan
 | `formatVersion` | The version of this shape. It is 1 |
 | `folder` | The folder that was scanned, as given |
 | `filesRead` | How many source files were read |
-| `findings[]` | Every finding: `kind`, `file` (from the scanned folder), `line` (from 1), `what` and `instead` |
+| `findings[]` | Every finding: `kind`, `file` (from the scanned folder), `line` (from 1), `what`, `instead`, `key` (stable when code moves) and `folder` (what `--group-by` says) |
 | `counts` | The number of findings of each kind. Every kind is present, at 0 when there are none |
 | `fromSharedList` | Of the controls and sections on screen, the share that come from the shared list, from 0 to 1 |
 | `colours` | `distinct` colours typed in, and `nearIdenticalGroups` of near-identical ones |
@@ -156,7 +215,7 @@ Put `drift-scan.config.json` in the folder you scan. Every key is optional, and 
     "allowCalls": ["https://www.youtube.com/oembed*"]
   },
   "tokens": { "css": ["../tokens/*.css"], "maxDistance": 25 },
-  "copies": { "threshold": 0.35, "minWords": 60, "maxShingleUnits": 40 }
+  "copies": { "threshold": 0.35, "minWords": 60, "maxShingleUnits": 40, "sameFolderOnly": false }
 }
 ```
 
@@ -174,7 +233,9 @@ Put `drift-scan.config.json` in the folder you scan. Every key is optional, and 
 | `contract.allowCalls` | Address patterns that are never reported, for third-party and dev-server calls |
 | `tokens.css` | CSS files, or folders of them, holding custom properties. A typed-in colour is told the nearest token. Within a file the first value of a name wins, so a `.dark` block does not replace the light theme. These files are never reported themselves, and the scan warns when a pattern matches no file |
 | `words.attributes` | The attributes whose text counts as words on screen |
-| `copies` | The likely-copy threshold, the smallest piece compared (in code words), and how common a run of code can be before it stops counting as a sign of a copy |
+| `words.translatedCalls` | Function names whose result is already translated, such as `t`. Text inside a call to one, in any branch of a conditional, is not reported as typed-in words |
+| `copies` | The likely-copy threshold, the smallest piece compared (in code words, `minWords`), how common a run of code can be before it stops counting as a sign of a copy, and `sameFolderOnly` to compare only pieces in the same folder |
+| `groupBy` | What a folder is for counts and the ratchet: a whole number as text, or a pattern such as `apps/plugins/*`. Default `"1"` |
 
 A tag counts as shared when the file imports it from a shared source, including `import X from`, `import { A as B }` and `import * as UI` with `<UI.Dialog>`. Any other component is the app's own, and is counted neither way.
 
@@ -190,7 +251,7 @@ Under the generic preset, the health report is drawn in your codebase's colours 
 
 A preset is a settings file that others build on. Two ship with the scanner:
 
-- **`inregister`** reads the definition: the shared list, the contract and the default brand's settings. It counts `ir-*` elements, `Ir*` components and the page renderer as shared, and uses InRegisterAi's words: blocks, brand settings, the contract layer. It is written in code, in `packages/scan/src/presets/inregister.ts`, because it reads the definition's own files.
+- **`inregister`** reads the definition: the shared list, the contract and the default brand's settings. It counts `ir-*` elements, `Ir*` components and the page renderer as shared, and uses InRegisterAi's words: blocks, brand settings, the contract layer. When a definition is read, it also leaves the definition's own files out of the colour findings, leaves `blocks` in the definition out of likely copies, counts every `ir-*` element as shared whether or not it is listed, and treats the result of `word(...)` as translated. It is written in code, in `packages/scan/src/presets/inregister.ts`, because it reads the definition's own files.
 - **`generic-react`**, held in `packages/scan/src/config.ts`, is for a React app with one component package and RTK Query or `fetch`. It speaks of your component library, your token files, your translation files and your API layer.
 
 ### Write a preset

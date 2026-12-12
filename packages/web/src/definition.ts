@@ -45,6 +45,29 @@ export interface WebFonts {
   readonly preload: Readonly<Record<string, readonly string[]>>;
 }
 
+/** One picture of an image: where it is served from, and the size it is drawn at, so the page keeps room for it. */
+export interface WebImageVariant {
+  readonly url: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * One registered image. A page asks for it by name. `alt` is the key of the shared word that says what it shows; a
+ * decorative image has none and is hidden from screen readers. `variants.default` is every brand's picture, and a key
+ * that is a brand id is that brand's own.
+ */
+export interface WebImage {
+  readonly alt?: string;
+  readonly decorative?: true;
+  readonly variants: Readonly<Record<string, WebImageVariant>>;
+}
+
+/** The images a site can draw, by name. */
+export interface WebImages {
+  readonly items: Readonly<Record<string, WebImage>>;
+}
+
 /** Everything in `generated/web/definition.json`. */
 export interface WebDefinition {
   readonly manifest: Manifest;
@@ -59,6 +82,8 @@ export interface WebDefinition {
   readonly icons?: WebIcons;
   /** The fonts the brands use. Missing from a bundle written before fonts. */
   readonly fonts?: WebFonts;
+  /** The registered images, by name. Missing from a bundle written before images. */
+  readonly images?: WebImages;
 }
 
 /**

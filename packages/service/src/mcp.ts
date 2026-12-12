@@ -49,6 +49,20 @@ const font = z.object({
   faces: z.array(fontFace),
 });
 
+const imageVariant = z.object({
+  file: z.string().describe('The SHA-256 (64 lowercase hex) of the image file, which must already be uploaded with PUT /assets/files'),
+  width: z.number().int().describe('The width of the file in pixels, so the page keeps room for it'),
+  height: z.number().int().describe('The height of the file in pixels'),
+});
+const image = z.object({
+  name: z.string().describe('Lowercase letters, digits and hyphens. A page asks for the image by this name. It becomes assets/<name>.json'),
+  kind: z.literal('image'),
+  variants: z.record(z.string(), imageVariant).describe('variants.default is shown by every brand. A key that is a brand id (such as "b") replaces it for that brand'),
+  alt: z.string().optional().describe('The key of a shared word that says what the picture shows, in every language. Give this or decorative, not both'),
+  decorative: z.boolean().optional().describe('True when the picture is only decoration, so screen readers skip it'),
+  licence: z.string(),
+});
+
 const changeShape = {
   edits: z
     .array(
@@ -68,13 +82,14 @@ const changeShape = {
   cards: z.array(items).optional().describe('Whole pages or composites, new or replacing one of the same name'),
   removeCards: z.array(z.string()).optional(),
   words: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('words[language][key] = text. A new key needs its text in every language. null removes a key'),
+  remove: z.object({ words: z.array(z.string()).optional().describe('Word keys to remove from every language at once. A word a page still uses is refused') }).optional().describe('Things to take out'),
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting'),
   assets: z
-    .object({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional() })
+    .object({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
     .optional()
-    .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. The font files are uploaded first, over HTTP, with PUT /assets/files'),
+    .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. assets.images = images and logos, each with a variant per brand and alt text or decorative. Font and image files are uploaded first, over HTTP, with PUT /assets/files'),
   state: items.optional().describe('Shared state slices by name'),
   actions: items.optional().describe('Actions by name'),
   calls: items.optional().describe('Calls by name'),

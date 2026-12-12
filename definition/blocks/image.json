@@ -2,19 +2,12 @@
   "name": "image",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A picture. Its description is required.",
+  "purpose": "A registered picture or logo, drawn by its name. The registry holds the file, its size, its alt text and a picture for each brand that has its own.",
   "aliases": ["img", "picture", "photo"],
   "targets": { "web": "../../packages/web/src/blocks/image.ts" },
-  "props": {
-    "src": { "type": "string", "description": "The address of the picture." },
-    "width?": { "type": "number", "description": "The width of the picture file, so the page keeps room for it." },
-    "height?": { "type": "number", "description": "The height of the picture file." }
-  },
-  "text": {
-    "description": {
-      "shape": "plain",
-      "required": true,
-      "purpose": "What the picture shows, for people who cannot see it. Required."
-    }
+  "props": { "name": "string:image" },
+  "events": {
+    "load": { "type": "object", "properties": {}, "required": [] },
+    "error": { "type": "object", "properties": {}, "required": [] }
   }
 }

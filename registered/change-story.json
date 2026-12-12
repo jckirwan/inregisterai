@@ -4,7 +4,7 @@
   "kind": "coded",
   "purpose": "One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view.",
   "aliases": ["change-transcript", "refusal-story"],
-  "targets": { "web": "change-story.ts" },
+  "targets": { "web": "change-story/web.ts" },
   "madeFrom": [],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What this is, for a screen reader." },

@@ -67,6 +67,8 @@ export interface ScanOptions {
   readonly calls?: readonly KnownCall[];
   /** Every rule of the scan. With none, the default preset rules are used with the list, settings and calls given. */
   readonly config?: ResolvedConfig;
+  /** The definition folder, as an absolute path, when the scan reads one. Its brand files and registered blocks are left out of the colour and copy findings. */
+  readonly definition?: string;
 }
 
 /** A button built by hand, with enough about it to draw it in the report. */

@@ -6,6 +6,8 @@ import { IrBlock, reflect } from './base.ts';
  * It draws a real `<fieldset>` with a `<legend>`, so a screen reader reads the title before each field in the set.
  */
 export class IrFieldGroup extends IrBlock {
+  protected override readonly handsOn = true;
+
   static readonly observedAttributes = ['legend'] as const;
 
   declare legend: string;

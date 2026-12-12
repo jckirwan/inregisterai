@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool wrote brand B's button text as oklch white, a format the check used to skip, and it cannot be read on the pink button.",
+  "brands": {
+    "b": { "--button-text": "oklch(100% 0 0)" }
+  }
+}

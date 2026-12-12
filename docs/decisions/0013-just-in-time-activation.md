@@ -1,6 +1,6 @@
 # 0013. Just-in-time activation, asked for by name
 
-**Status:** Accepted, 2026-12-08
+**Status:** Accepted, 2026-12-08. Partly replaced by [0023](0023-state-pieces-tiers-file-and-one-api-cache.md): the answers a caller can get.
 **Box:** State: state registry (JIT mode)
 
 ## Context

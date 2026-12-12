@@ -1,0 +1,15 @@
+{
+  "story": "An AI tool gave the logo a picture for a brand called \"d\", but the sample has no such brand, so the picture would never be shown.",
+  "images": {
+    "logo": {
+      "name": "logo",
+      "kind": "image",
+      "alt": "images.logo.alt",
+      "licence": "Own work",
+      "variants": {
+        "default": { "file": "011f46c15ac5eacf80471e3accd141025eb3170cc0c4857d39a0d9e9b3305efc", "width": 32, "height": 32 },
+        "d": { "file": "011f46c15ac5eacf80471e3accd141025eb3170cc0c4857d39a0d9e9b3305efc", "width": 32, "height": 32 }
+      }
+    }
+  }
+}

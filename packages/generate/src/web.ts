@@ -4,7 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { FONT_FAMILY, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
+import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
+import type { WebImages } from './images.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
+import { jsxTypes } from './jsx.ts';
 
 function block(selector: string, tokens: Tokens): string {
   const lines = Object.entries(tokens).map(([name, value]) => `  ${name}: ${value};`);
@@ -250,17 +253,19 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   const rules = fontRules(definition, cleanFontBase(fontBase), measure);
   // The browser must not invent a bold or an italic the font does not have: the check warns about the weight, and this keeps it honest.
   // The setting is inherited, so it reaches every block, including a block inside a sealed-off section.
-  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), 'font-synthesis': 'none' })];
+  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase), 'font-synthesis': 'none' })];
   for (const id of manifest.brands) {
     const gates = [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`];
     if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])');
     // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id) })}`);
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase) })}`);
   }
   if (sets.length > 0) {
     const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
     parts.push(`/* Icon sets: a set's icons show where the brand in force shows that set. */\n${rulesForSets.join('')}.ir-set-pinned{display:inline-flex}\n`);
   }
+  const pictures = imageRules(definition, fontBase);
+  if (pictures !== '') parts.push(pictures);
   return parts.join('\n');
 }
 
@@ -305,7 +310,7 @@ export function webIcons(definition: Definition): { sets: Record<string, WebIcon
  * The definition as the web target takes it: what `web/definition.json` holds, and what the registry serves live as its
  * `definition` key. One function, so a page registered live brings its icons the same way a build does.
  */
-export function webBundle(definition: Definition, options: FontOptions = {}): Record<string, unknown> & { icons: ReturnType<typeof webIcons>; fonts: { base: string; preload: Record<string, string[]> } } {
+export function webBundle(definition: Definition, options: FontOptions = {}): Record<string, unknown> & { icons: ReturnType<typeof webIcons>; fonts: { base: string; preload: Record<string, string[]> }; images: WebImages } {
   const { manifest, entries, words, content, contract } = definition;
   const cards = Object.fromEntries(
     Object.entries(entries).map(([name, card]) => {
@@ -323,6 +328,7 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
     helpers: definition.helpers,
     icons: webIcons(definition),
     fonts: { base: cleanFontBase(options.fontBase), preload: fontPreload(definition, options) },
+    images: webImages(definition, cleanFontBase(options.fontBase)),
   };
 }
 
@@ -355,9 +361,18 @@ function importPath(from: string, to: string): string {
   return path.startsWith('.') ? path : `./${path}`;
 }
 
+/** A path written into a generated import: no extension, so a bundler and the compiler both resolve it, and TypeScript does not refuse it. */
+function importSpecifier(from: string, to: string): string {
+  return importPath(from, to).replace(/\.(?:[cm]?[jt]s|tsx|jsx)$/, '');
+}
+
 /**
- * The web target's list of registrations: one `register` call for each coded card that names web code.
+ * The web target's list of registrations: `registerOwnBlocks()`, one `register` call for each coded card that names web code.
  * The product's own blocks and a company's blocks are written here the same way, from their cards.
+ *
+ * Registration is a call the site makes, not a side effect of importing the file, so a bundler keeps it even in a
+ * package marked `"sideEffects": false`. Imports carry no extension (the check refuses a code file that sits beside a
+ * file of the same name, IR713).
  */
 export function webRegistrations(definition: Definition, outDir: string): string {
   const from = join(outDir, 'web');
@@ -365,17 +380,25 @@ export function webRegistrations(definition: Definition, outDir: string): string
   const coded = Object.values(definition.entries)
     .filter(card => card.kind === 'coded' && !definition.locked.includes(card.name) && definition.sources[card.name]?.['web'] !== undefined)
     .sort((a, b) => a.name.localeCompare(b.name));
-  const registerFrom = definition.library === undefined ? importPath(from, webRegister()) : definition.library.package;
+  // A library is reached through `release.ts`, written beside this file, so one place says where the release is found.
+  const registerFrom = definition.library === undefined ? importSpecifier(from, webRegister()) : './release';
   const lines = [`// ${GENERATED_NOTE}`];
-  if (coded.length === 0) return `${lines.join('\n')}\n// This definition has no coded blocks of its own.\nexport {};\n`;
+  if (coded.length === 0) return `${lines.join('\n')}\n// This definition has no coded blocks of its own.\nexport function registerOwnBlocks(): void {}\n`;
   lines.push(`import { register } from '${registerFrom}';`);
   for (const card of coded) {
     const source = resolve(definition.root, dirname(card.file), card.targets?.['web'] ?? '');
-    lines.push(`import { ${elementExport(card.name)} } from '${importPath(from, source)}';`);
+    lines.push(`import { ${elementExport(card.name)} } from '${importSpecifier(from, source)}';`);
   }
-  lines.push('');
-  for (const card of coded) lines.push(`register({ name: '${card.name}', element: ${elementExport(card.name)} });`);
-  return `${lines.join('\n')}\n`;
+  lines.push('', '/** Registers every coded block of this definition. Call it once, before the blocks are defined. Safe to call again. */', 'export function registerOwnBlocks(): void {');
+  for (const card of coded) lines.push(`  register({ name: '${card.name}', element: ${elementExport(card.name)} });`);
+  lines.push('}', '');
+  return lines.join('\n');
+}
+
+/** For a definition built on a released library: the release, re-exported from inside the output folder, so its code and the generated files reach it the same way. */
+export function releaseReexport(definition: Definition): string | undefined {
+  if (definition.library === undefined) return undefined;
+  return `// ${GENERATED_NOTE}\n// Where this definition finds the release. Its own code can import from here, so the release need not resolve from the definition folder.\nexport * from '${definition.library.package}';\n`;
 }
 
 /**
@@ -457,6 +480,8 @@ export function webFiles(definition: Definition, outDir: string, options: { font
     // The one list of registrations for the web, and the folders outside the product that Tailwind must read.
     { path: 'web/registered.ts', content: webRegistrations(definition, outDir) },
     { path: 'web/sources.css', content: webSources(definition, outDir) },
+    // Types so a block's element type-checks in a React app.
+    { path: 'web/jsx.d.ts', content: jsxTypes(definition) },
   ];
   for (const language of manifest.languages) {
     files.push({ path: `web/words.${language}.json`, content: `${JSON.stringify(words[language] ?? {}, null, 2)}\n` });
@@ -471,6 +496,9 @@ export function webFiles(definition: Definition, outDir: string, options: { font
       files.push({ path: `web/assets/files/${face.file}.woff2`, content: new Uint8Array(readFileSync(stored.path)) });
     }
   }
+  const release = releaseReexport(definition);
+  if (release !== undefined) files.push({ path: 'web/release.ts', content: release });
+  files.push(...imageFiles(definition));
   const libraryBlocks = libraryBlocksFile(definition, outDir);
   if (libraryBlocks !== undefined) files.push({ path: 'web/blocks.js', content: libraryBlocks });
   return files;

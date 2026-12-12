@@ -79,7 +79,9 @@ describe('the check', () => {
   });
 
   test('IR123 a container must be true or a name of lower-case words', () => {
-    for (const container of ['Page', 'side panel', '']) expect({ container, found: codes(withMasonry('1', container)) }).toEqual({ container, found: ['IR123'] });
-    expect(codes(withMasonry('1', 'side-panel'))).toEqual([]);
+    // The page is rewritten without its words, so IR214 (an unused word) is not what this test is about.
+    const found = (container: string): string[] => codes(withMasonry('1', container)).filter(code => code !== 'IR214');
+    for (const container of ['Page', 'side panel', '']) expect({ container, found: found(container) }).toEqual({ container, found: ['IR123'] });
+    expect(found('side-panel')).toEqual([]);
   });
 });

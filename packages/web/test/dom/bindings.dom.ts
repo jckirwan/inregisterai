@@ -11,7 +11,7 @@ for (const name of names) Reflect.set(globalThis, name, Reflect.get(window, name
 
 const ROOT = join(import.meta.dir, '..', '..', '..', '..');
 const { loadDefinition } = await import('@inregister/definition');
-await import(join(ROOT, 'generated', 'web', 'registered.ts'));
+((await import(join(ROOT, 'generated', 'web', 'registered.ts'))) as { registerOwnBlocks: () => void }).registerOwnBlocks();
 const { drawPage } = await import('../../src/render/render-page.ts');
 const { createStore, initialState, applySets } = await import('../../src/contract/store.ts');
 const { generate } = await import('../../../generate/src/index.ts');
