@@ -126,6 +126,12 @@ A number or a sum of money, written the way the page's language writes it.
 | `value` | number |  | yes |  |
 | `kind` | any | `number`, `money`, `percent` | no |  |
 | `currency` | string |  | no | The three-letter code of the currency, such as EUR. Needed for money. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
+| `numbers` | any | `tabular`, `proportional` | no |  |
 
 ### announce
 
@@ -481,6 +487,14 @@ A date or time, written the way the page's language writes it.
 |---|---|---|---|---|
 | `value` | string |  | yes | The moment in the standard form, such as 2026-12-07 or 2026-12-07T09:30:00Z. |
 | `show` | any | `date`, `time`, `both` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
+| `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
+| `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
+| `numbers` | any | `tabular`, `proportional` | no |  |
 
 ### disclosure
 
@@ -603,6 +617,11 @@ Names a field. Read aloud by screen readers.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `for` | string (field) |  | yes | The "field" setting of the field this belongs to. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
 
@@ -686,7 +705,11 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `rank` | any | `1`, `2`, `3`, `4` | no |  |
-| `display` | boolean |  | no | Sets the heading at the brand's display size, for the one big statement of a page or a section. The rank still says where it sits in the outline. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
 
@@ -848,6 +871,10 @@ Goes to another page.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `to` | string (route) |  | yes | The route of the page to go to. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
 
 **Words**
 
@@ -875,7 +902,7 @@ A list of items: bulleted, numbered or bare.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `kind` | any | `bullets`, `numbered`, `bare`, `plain` | no |  |
+| `kind` | any | `bullets`, `numbered`, `bare` | no |  |
 
 **Slots:** `items`
 
@@ -1060,6 +1087,18 @@ A quotation, with its source.
 - **Other names:** `blockquote`
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/quote.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
+| `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
+| `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
 
 **Words**
 
@@ -1467,8 +1506,14 @@ A line or paragraph of text.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `tone` | any | `body`, `muted` | no |  |
-| `size` | any | `body`, `lede` | no | With lede, the text is set a step larger, for the opening lines of a page or a section. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
+| `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
+| `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
+| `numbers` | any | `tabular`, `proportional` | no |  |
 
 **Words**
 

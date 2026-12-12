@@ -2,7 +2,17 @@
   "scales": {
     "space": {
       "purpose": "Room between and inside blocks. Step 0 is none. Each step reads the brand setting --space-N, so a brand may give every step its own size. The steps must not shrink as they go up.",
-      "steps": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      "steps": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
       "reads": "--space-{step}",
       "ramp": true,
       "css": {
@@ -12,12 +22,142 @@
         "paddinginline": "padding-inline",
         "paddingblock": "padding-block",
         "box": "min-block-size,min-inline-size"
+      },
+      "owns": [
+        "gap",
+        "padding",
+        "paddinginline",
+        "paddingblock"
+      ]
+    },
+    "size": {
+      "purpose": "The size of words. Each step reads its own brand setting, so a brand sets how big a lede or a figure is. The steps must not shrink as they go up.",
+      "steps": [
+        "small",
+        "body",
+        "lede",
+        "title",
+        "heading",
+        "display",
+        "figure"
+      ],
+      "reads": "--text-{step}",
+      "settings": {
+        "heading": "--heading-size",
+        "display": "--display-size"
+      },
+      "ramp": true,
+      "css": {
+        "size": "font-size"
+      }
+    },
+    "weight": {
+      "purpose": "How heavy words are drawn. The font must have a face at each weight a brand sets (IR815).",
+      "steps": [
+        "regular",
+        "medium",
+        "bold",
+        "heavy"
+      ],
+      "reads": "--weight-{step}",
+      "ramp": true,
+      "css": {
+        "weight": "font-weight"
+      },
+      "owns": [
+        "weight"
+      ]
+    },
+    "face": {
+      "purpose": "Which typeface words are drawn in: the body, the heading, the code face or the display face. Fonts are by family, as registered (0021).",
+      "steps": [
+        "body",
+        "heading",
+        "code",
+        "display"
+      ],
+      "reads": "--font-{step}",
+      "css": {
+        "face": "font-family"
+      },
+      "owns": [
+        "face"
+      ]
+    },
+    "tone": {
+      "purpose": "The colour of words. Every step is readable on the page and on a field, so a brand that breaks a floor is refused.",
+      "steps": [
+        "text",
+        "muted",
+        "action",
+        "danger"
+      ],
+      "reads": "--color-{step}",
+      "floors": [
+        {
+          "on": "--color-surface",
+          "min": 4.5
+        },
+        {
+          "on": "--field-surface",
+          "min": 4.5
+        }
+      ],
+      "css": {
+        "tone": "color"
       }
     }
   },
   "renames": [
-    { "block": "stack", "setting": "gap", "old": { "small": 2, "regular": 3, "large": 5 } },
-    { "block": "masonry", "setting": "gap", "old": { "small": 2, "regular": 4, "large": 5 } },
-    { "block": "spacer", "setting": "size", "old": { "small": 2, "regular": 4, "large": 5 } }
+    {
+      "block": "stack",
+      "setting": "gap",
+      "old": {
+        "small": 2,
+        "regular": 3,
+        "large": 5
+      }
+    },
+    {
+      "block": "masonry",
+      "setting": "gap",
+      "old": {
+        "small": 2,
+        "regular": 4,
+        "large": 5
+      }
+    },
+    {
+      "block": "spacer",
+      "setting": "size",
+      "old": {
+        "small": 2,
+        "regular": 4,
+        "large": 5
+      }
+    },
+    {
+      "block": "text",
+      "setting": "tone",
+      "old": {
+        "body": "text"
+      }
+    },
+    {
+      "block": "heading",
+      "setting": "display",
+      "to": "size",
+      "old": {
+        "true": "display",
+        "false": null
+      }
+    },
+    {
+      "block": "list",
+      "setting": "kind",
+      "old": {
+        "plain": "bullets"
+      }
+    }
   ]
 }

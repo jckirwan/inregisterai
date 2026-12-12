@@ -29,8 +29,28 @@ function innerClasses(tag: string, attributes: Readonly<Record<string, string>> 
   return [...(element.querySelector(inner)?.classList ?? [])];
 }
 
+/** The classes of the element a block draws inside itself. */
+function inside(tag: string, attributes: Readonly<Record<string, string>>, inner: string): string[] {
+  const element = document.createElement(`ir-${tag}`);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  document.body.append(element);
+  return [...(element.querySelector(inner)?.classList ?? [])];
+}
+
 console.log(
   JSON.stringify({
+    text: inside('text', { text: 'Hi', size: 'lede', weight: 'bold', face: 'display', tone: 'action', align: 'center', clamp: '3', numbers: 'tabular' }, 'p'),
+    textDefault: inside('text', { text: 'Hi' }, 'p'),
+    textOldTone: inside('text', { text: 'Hi', tone: 'body' }, 'p'),
+    textTruncate: inside('text', { text: 'Hi', truncate: 'true' }, 'p'),
+    textTyped: inside('text', { text: 'Hi', size: '18px', tone: 'url(x)' }, 'p'),
+    heading: inside('heading', { text: 'Hi', rank: '2', size: 'figure', tone: 'danger' }, 'h2'),
+    headingDisplayFlag: inside('heading', { text: 'Hi', rank: '1', display: 'true' }, 'h1'),
+    headingDefault: inside('heading', { text: 'Hi', rank: '2' }, 'h2'),
+    amount: inside('amount', { value: '4', size: 'figure' }, 'data'),
+    amountProportional: inside('amount', { value: '4', numbers: 'proportional' }, 'data'),
+    link: inside('link', { label: 'Go', to: '/x', tone: 'action', weight: 'bold' }, 'a'),
+    fieldLabel: inside('field-label', { text: 'Name', for: 'n', size: 'body', weight: 'heavy' }, 'label'),
     stack: classes('stack', { gap: '6', padding: '4', 'paddinginline': '2' }),
     stackOld: classes('stack', { gap: 'large' }),
     stackDefault: classes('stack'),

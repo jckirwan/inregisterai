@@ -78,7 +78,7 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Badges, marks, avatars, quotes | `--badge-*`, `--mark-surface`, `--mark-text`, `--avatar-surface`, `--avatar-text`, `--quote-style` | Small labels, highlighted words, initials and quoted words (`normal` or `italic`) |
 | Overlays | `--dialog-backdrop`, `--dialog-backdrop-cover`, `--tip-surface`, `--tip-text`, `--overlay-shadow`, `--highlight-surface` | What dims the page behind a dialog and how much, a tooltip, the shadow under a floating panel, and the fill behind a hovered or active row |
 | Motion | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | See below |
-| Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede`, `--ratio-cap` | See below |
+| Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede`, `--text-title`, `--text-figure`, `--weight-regular`, `--weight-medium`, `--weight-bold`, `--weight-heavy`, `--font-display`, `--ratio-cap` | See below |
 | Space | `--space-1` to `--space-8` | The steps of the space scale. Optional, with defaults. See [Scales](#scales) |
 | Shared | `--space-0`, `--tap-min`, `--text-body`, `--text-small`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
 
@@ -92,11 +92,18 @@ A page never types a size or a colour. When one use of a block needs its own loo
 |---|---|---|---|
 | `space` | `0` to `8` | `--space-0` to `--space-8` | `gap`, `padding`, `paddinginline` and `paddingblock` (a setting is one word on a card, as `captionslabel` is) on stack, row, columns, masonry, container, card, region, brand-section and field-group, and the `size` of a spacer (a step, or `fill`) |
 
+| `size` | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | `--text-small`, `--text-body`, `--text-lede`, `--text-title`, `--heading-size`, `--display-size`, `--text-figure` | `size` on text, heading, amount, date-time, quote, link and field-label. `figure` is for large numbers such as scores |
+| `weight` | `regular`, `medium`, `bold`, `heavy` | `--weight-regular`, `--weight-medium`, `--weight-bold`, `--weight-heavy` | `weight` on the same blocks. A brand's font must have a face at each weight it sets |
+| `face` | `body`, `heading`, `code`, `display` | `--font-body`, `--font-heading`, `--font-code`, `--font-display` | `face` on the same blocks. `--font-display` is optional and follows the heading face |
+| `tone` | `text`, `muted`, `action`, `danger` | `--color-text`, `--color-muted`, `--color-action`, `--color-danger` | `tone` on text, heading, amount, date-time, quote, link and field-label. Every tone must be readable on the page and on a field (4.5), so a brand that breaks a floor is refused (IR505, IR511). A link keeps its underline whatever its tone (IR132) |
+
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
 - **Brands choose values.** `--space-1` to `--space-8` are optional settings with defaults, so a brand may set its own. The steps must not shrink as they go up (IR510). `--space-0` is always none.
 - **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class.
 - **Old names.** The old lists (`gap: small | regular | large`) are steps now. `bun run format definition` rewrites them. They warn for one release (IR131), then the check refuses them.
+- **What happens to words is not a look.** `align` (`start`, `center`, `end`), `clamp` (1 to 6 lines), `truncate` (one line) and `numbers` (`tabular` or `proportional`) are fixed lists on the card. They take no scale. A heading, field label, field hint, field error, alert, dialog or drawer never takes `clamp` or `truncate`, because its full words must be read (IR129). An amount lines its numbers up unless asked not to.
+- **Old names.** Text `tone: body` is now `tone: text`, and a heading's `display: true` is now `size: display`. The formatter rewrites both.
 - **Output.** The web stylesheet has a class for each step (`.ir-gap-4{gap:var(--space-4)}`). The phone outputs get each scale as a typed list: `swift/Scales.swift`, `maui/Scales.cs` and `laravel/Scales.php`.
 
 ### Optional settings

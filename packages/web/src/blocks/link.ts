@@ -2,7 +2,7 @@ import { routeOf } from '../routing.ts';
 import { IrBlock, reflect } from './base.ts';
 
 /**
- * `ir-link`: goes to another page. Prop: `to` (a route). Text slot: `label`.
+ * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face` and `tone`. Text slot: `label`.
  *
  * It draws a real `<a href>`, so a normal load always works. An app may catch the click and change
  * page without a full reload.
@@ -13,7 +13,7 @@ import { IrBlock, reflect } from './base.ts';
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone'] as const;
 
   declare label: string;
   declare to: string;
@@ -28,8 +28,8 @@ export class IrLink extends IrBlock {
     else link.setAttribute('href', to);
     if (to !== null && to !== '' && routeOf(to) === routeOf(this.ownerDocument.location.pathname)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
-    link.className =
-      'ir-focus inline-flex min-h-ir-tap items-center font-ir-body text-ir-size-body text-ir-ink underline decoration-(length:--rule-width) underline-offset-(--space-1) aria-[current=page]:text-ir-muted aria-[current=page]:no-underline';
+    // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1).
+    link.className = `ir-focus inline-flex min-h-ir-tap items-center font-ir-body ${this.scaleStep('size', '') === '' ? 'text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} underline decoration-(length:--rule-width) underline-offset-(--space-1) aria-[current=page]:text-ir-muted aria-[current=page]:no-underline`;
     link.textContent = this.getAttribute('label') ?? '';
     if (this.#watched !== link) {
       this.#watched = link;

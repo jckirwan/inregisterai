@@ -5,6 +5,6 @@
   "purpose": "A list of items: bulleted, numbered or bare.",
   "aliases": ["bullet-list"],
   "targets": { "web": "../../packages/web/src/blocks/list.ts" },
-  "props": { "kind?": "bullets | numbered | bare | plain" },
+  "props": { "kind?": "bullets | numbered | bare" },
   "slots": ["items"]
 }

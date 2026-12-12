@@ -13,7 +13,12 @@ export function renameSteps<T>(card: T, renames: readonly Rename[]): T {
       const props: Record<string, Json> = { ...copy['props'] };
       for (const rename of renames) {
         const value = props[rename.setting];
-        if (rename.block === copy['use'] && typeof value === 'string' && value in rename.old) props[rename.setting] = rename.old[value];
+        if (rename.block !== copy['use'] || value === undefined || typeof value === 'object' || !(String(value) in rename.old)) continue;
+        const now = rename.old[String(value)];
+        if (rename.to !== undefined) delete props[rename.setting];
+        else if (now !== null) props[rename.setting] = now;
+        else delete props[rename.setting];
+        if (rename.to !== undefined && now !== null && now !== undefined) props[rename.to] = now;
       }
       copy['props'] = props;
     }

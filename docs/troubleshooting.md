@@ -38,6 +38,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR125 | A look setting was given a typed-in value (`gap: "20px"`, a colour, a percentage, `var()` or `calc()`) where a step is expected | Use one of the steps the message lists. A look is a named step on a brand scale, never a value. See [scales](brands.md#scales) |
 | IR126 | A card gives a look setting (`gap`, `padding` and so on) a list of its own, or names a scale that does not exist | Write the setting as `"scale:space"`, or use a scale from `brands/scales.json` |
 | IR127 | A card has a setting called `style`, `class`, `css` or `margin` | Remove it. Space comes from `gap`, `padding` and the `spacer` block |
+| IR129 | A card gives `clamp` or `truncate` to a block whose full words must be read (a heading, a field label, a field hint or error, an alert, a dialog, a drawer) | Remove the setting. Clamp text, quotes and dates instead |
 | IR131 | Warning. An old step name such as `gap: "large"`. It still works for one release | Run `bun run format definition`. It rewrites the old names to steps. After one release the check refuses them |
 
 ### Words and text (IR2xx)
@@ -84,7 +85,9 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 | Code | What it says | What to do |
 |---|---|---|
+| IR132 | A block that takes a `tone` and is a link is drawn without an underline | Draw it with an underline, so colour alone never marks a link, or take `tone` off the block |
 | IR501 (steps) | `Brand "c" does not set "--space-9", which the steps of the scale "space" read.` A step a customer added has no value in a brand | Add the setting to the brand file. Every brand must give every step a value |
+| IR511 | A scale asks for a readability floor on each step (`brands/scales.json`) and `brands/floors.json` has none for a step | Add a floor for the step against the surface the message names |
 | IR510 | `In brand "c", step 4 of the scale "space" (6px) is smaller than step 3 before it.` | Make the step at least as large as the one before it. A brand may choose its own values, but a bigger step never gives less |
 | IR506 | Warning. `The readability of "--button-text" on "--button-surface" cannot be measured, because "linear-gradient(red, blue)" is not a colour the check can read.` | Write the setting as hex, `rgb()`, `hsl()`, `oklch()`, `oklab()` or a colour name, with no `var()` left in it (a `var(--x, fallback)` is not followed) |
 | IR509 | Warning. `"--color-surface" (rgb(255 255 255 / 50%)) is see-through, and it is the page colour itself, so there is no solid colour behind it to measure against.` | Make the setting a solid colour with no alpha, or give `--color-surface` a solid colour |

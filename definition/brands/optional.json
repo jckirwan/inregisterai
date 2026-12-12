@@ -82,5 +82,33 @@
   "--space-8": {
     "purpose": "Space step 8 of the space scale: the room a block puts between or inside things when a page names step 8. Steps must not shrink as they go up.",
     "default": "96px"
+  },
+  "--text-title": {
+    "purpose": "The size of the title step of the size scale: text a little larger than lede, below a heading. The default is the size of a rank 3 heading.",
+    "default": "calc(var(--heading-size) * 0.85)"
+  },
+  "--text-figure": {
+    "purpose": "The size of the figure step of the size scale: a large number such as a score or a price. The default is the display size.",
+    "default": "var(--display-size)"
+  },
+  "--weight-regular": {
+    "purpose": "The weight of the regular step of the weight scale. A number from 100 to 900. The font must have a face at this weight.",
+    "default": "400"
+  },
+  "--weight-medium": {
+    "purpose": "The weight of the medium step of the weight scale.",
+    "default": "500"
+  },
+  "--weight-bold": {
+    "purpose": "The weight of the bold step of the weight scale.",
+    "default": "700"
+  },
+  "--weight-heavy": {
+    "purpose": "The weight of the heavy step of the weight scale.",
+    "default": "900"
+  },
+  "--font-display": {
+    "purpose": "The typeface of the display step of the face scale, for a big statement or a large number. The default is the heading typeface.",
+    "default": "var(--font-heading)"
   }
 }

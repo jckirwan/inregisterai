@@ -320,7 +320,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 1, "display": true, "text": "@content.title" } },
+                          { "heading": { "rank": 1, "size": "display", "text": "@content.title" } },
                           { "text": { "size": "lede", "text": "@content.lede" } },
                           {
                             "row": {
@@ -403,7 +403,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.words" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.groups.words" } },
                           { "text": { "size": "lede", "text": "@content.ledes.words" } },
                           {
                             "columns": {
@@ -637,7 +637,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.press" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.groups.press" } },
                           { "text": { "size": "lede", "text": "@content.ledes.press" } },
                           {
                             "columns": {
@@ -710,7 +710,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.fill" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.groups.fill" } },
                           { "text": { "size": "lede", "text": "@content.ledes.fill" } },
                           {
                             "columns": {
@@ -1108,7 +1108,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.status" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.groups.status" } },
                           { "text": { "size": "lede", "text": "@content.ledes.status" } },
                           {
                             "columns": {
@@ -1284,7 +1284,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.pictures" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.groups.pictures" } },
                           { "text": { "size": "lede", "text": "@content.ledes.pictures" } },
                           {
                             "columns": {
@@ -1401,7 +1401,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.groups.layout" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.groups.layout" } },
                           { "text": { "size": "lede", "text": "@content.ledes.layout" } },
                           {
                             "columns": {
@@ -1630,7 +1630,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.molecules.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.molecules.title" } },
                           { "text": { "size": "lede", "text": "@content.molecules.intro" } },
                           {
                             "columns": {
@@ -2073,7 +2073,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.organisms.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.organisms.title" } },
                           { "text": { "size": "lede", "text": "@content.organisms.intro" } },
                           {
                             "columns": {

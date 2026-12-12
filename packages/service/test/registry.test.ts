@@ -308,13 +308,13 @@ describe('register: brands', () => {
   test('a setting is changed and the rest of the file and its comments stay', () => {
     const path = join(root, 'brands', 'a.css');
     const before = readFileSync(path, 'utf8');
-    const answer = registry.register({ brands: { a: { '--color-action': '#FF0000' } } });
+    const answer = registry.register({ brands: { a: { '--color-action': '#B00000' } } });
     expect(answer.accepted).toBe(true);
     expect(answer.written).toEqual(['brands/a.css']);
     const after = readFileSync(path, 'utf8');
-    expect(after).toContain('--color-action: #FF0000;');
+    expect(after).toContain('--color-action: #B00000;');
     expect(after).not.toContain('--color-action: var(--palette-blue);');
-    expect(after).toBe(before.replace('--color-action: var(--palette-blue);', '--color-action: #FF0000;'));
+    expect(after).toBe(before.replace('--color-action: var(--palette-blue);', '--color-action: #B00000;'));
     expect(after).toContain('/* Brand A: calm and corporate. */');
   });
 

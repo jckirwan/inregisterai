@@ -13,6 +13,9 @@ import { allCards } from './walk.ts';
  * IR131 (warning) an old per-block step name. It is raised where a page uses a block (structure.ts).
  * IR501 (here) a brand does not set a step of a scale, such as a step a customer added
  * IR510 a ramp scale's steps are out of order in a brand
+ * IR129 clamp or truncate on a block whose full words must be read
+ * IR132 a link that takes a tone but is not underlined
+ * IR511 a step of a scale has no floor in floors.json that the scale asks for
  */
 
 /** Setting names that would let a typed-in look back in. */
@@ -32,7 +35,7 @@ export function isTypedInLook(value: unknown): boolean {
 
 /** The scale a block setting always takes, by the setting's name, or undefined. */
 export function scaleForSetting(definition: Definition, setting: string): string | undefined {
-  return Object.entries(definition.scales).find(([, scale]) => setting in (scale.css ?? {}))?.[0];
+  return Object.entries(definition.scales).find(([, scale]) => (scale.owns ?? []).includes(setting))?.[0];
 }
 
 export function checkScales(definition: Definition): Problem[] {
@@ -41,6 +44,7 @@ export function checkScales(definition: Definition): Problem[] {
     for (const [name, wanted] of Object.entries(card.props?.properties ?? {})) checkSetting(definition, card.name, card.file, name, wanted, out);
   }
   checkSteps(definition, out);
+  out.push(...checkLooks(definition));
   return out;
 }
 
@@ -108,15 +112,61 @@ function checkRamp(id: string, name: string, scale: Scale, tokens: Readonly<Reco
   }
 }
 
+/** Raised by structure.ts: a setting a block no longer has, because a step of a scale replaced it. */
+export function movedSettingProblem(definition: Definition, block: string, name: string, value: unknown, at: string, card: string): Problem | undefined {
+  const rename = definition.renames.find(entry => entry.block === block && entry.setting === name && entry.to !== undefined);
+  if (rename === undefined || typeof value === 'object') return undefined;
+  const now = rename.old[String(value)];
+  const fix = now === null || now === undefined ? `Remove "${name}". Run "bun run format definition" to rewrite every old use.` : `Write ${rename.to}: ${String(now)} instead. Run "bun run format definition" to rewrite every old use.`;
+  return warning('IR131', `"${card}" gives "${block}" the old setting "${name}" (${String(value)}). It is now the setting "${rename.to}", a step of a scale.`, at, `${fix} The old setting stops working in the next release.`);
+}
+
+/** Blocks whose full words must be read, so they may not be clamped or truncated (IR129). */
+export const MUST_BE_READ = ['heading', 'field-label', 'field-hint', 'field-error', 'alert', 'dialog', 'drawer'] as const;
+
+/** Blocks that are links, found by a route setting called `to`. */
+function isLink(card: { props?: Schema }): boolean {
+  return card.props?.properties?.['to']?.format === 'route';
+}
+
+/** IR129, IR132 and IR511. */
+export function checkLooks(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  for (const card of allCards(definition)) {
+    const props = card.props?.properties ?? {};
+    if ((MUST_BE_READ as readonly string[]).includes(card.name)) {
+      for (const name of ['clamp', 'truncate']) {
+        if (name in props) out.push(error('IR129', `"${card.name}" has a setting "${name}", which cuts its words short. Its full words must be read.`, `${card.file}: props.${name}`, `Remove "${name}" from "${card.name}". Clamp and truncate belong on text, quotes and dates, where the full words can be reached another way.`));
+      }
+    }
+    if ('tone' in props && isLink(card)) {
+      const source = definition.sources[card.name]?.['web'];
+      if (source !== undefined && source !== '' && !/(^|[\s'"`])underline([\s'"`]|$)/.test(source)) {
+        out.push(error('IR132', `"${card.name}" takes a tone but its web code never underlines it. Colour alone must not mark a link.`, `${card.file}: props.tone`, `Draw the link with an underline (the "underline" class), or remove "tone" from "${card.name}".`));
+      }
+    }
+  }
+  for (const [name, scale] of Object.entries(definition.scales)) {
+    for (const need of scale.floors ?? []) {
+      const lacking = scale.steps.map(step => stepSetting(scale, step)).filter(setting => !definition.floors.some(floor => floor.text === setting && floor.on === need.on && floor.min >= need.min));
+      if (lacking.length > 0) {
+        out.push(error('IR511', `The scale "${name}" needs a readability floor of ${need.min} on "${need.on}" for ${quoteList(lacking)}, but brands/floors.json has none.`, 'brands/floors.json', `Add a floor for each: { "text": "${lacking[0]}", "on": "${need.on}", "min": ${need.min}, "kind": "text", "why": "..." }.`));
+      }
+    }
+  }
+  return out;
+}
+
 /** Raised by structure.ts: what a page gives a setting that takes a step. */
 export function stepProblem(definition: Definition, block: string, name: string, value: unknown, wanted: Schema, at: string, card: string): Problem | undefined {
   const rename = definition.renames.find(entry => entry.block === block && entry.setting === name);
-  if (typeof value === 'string' && rename !== undefined && value in rename.old) {
+  if (rename !== undefined && rename.to === undefined && (typeof value === 'string' || typeof value === 'number') && String(value) in rename.old) {
+    const now = rename.old[String(value)];
     return warning(
       'IR131',
-      `"${card}" gives "${block}" the old step name "${value}" for "${name}". It is now step ${String(rename.old[value])}.`,
+      `"${card}" gives "${block}" the old step name "${String(value)}" for "${name}". It is now step ${String(now)}.`,
       at,
-      `Write ${String(rename.old[value])}. Run "bun run format definition" to rewrite every old name. The old names stop working in the next release.`,
+      `Write ${String(now)}. Run "bun run format definition" to rewrite every old name. The old names stop working in the next release.`,
     );
   }
   if (wanted.scale !== undefined && isTypedInLook(value)) {

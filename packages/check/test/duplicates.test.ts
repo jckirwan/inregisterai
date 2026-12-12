@@ -20,7 +20,7 @@ function planCardsWith(picked: unknown): CompositionNode {
 }
 const planCards = planCardsWith({ $bind: 'plan.id', via: 'equals', args: { to: { $bind: 'state.session.chosenPlan' } } });
 const headline: CompositionNode = { use: 'heading', props: { rank: 3 }, text: { text: title } };
-const intro: CompositionNode = { use: 'text', props: { tone: 'body' }, text: { text: { $bind: 'content.intro' } } };
+const intro: CompositionNode = { use: 'text', props: { tone: 'text' }, text: { text: { $bind: 'content.intro' } } };
 
 /** The pricing table, rebuilt by hand inside a page, with different values and binding paths. */
 function rebuilt(items: readonly CompositionNode[]): CompositionNode {

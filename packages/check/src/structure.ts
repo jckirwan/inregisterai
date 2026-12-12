@@ -3,7 +3,7 @@ import type { ActionRef, Bind, Definition, Schema } from '@inregister/definition
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { stepProblem } from './scales.ts';
+import { movedSettingProblem, stepProblem } from './scales.ts';
 import { closestNames } from './suggest.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
@@ -172,6 +172,11 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
     const wanted = known[name];
     const at = `${where}.props.${name}`;
     if (wanted === undefined) {
+      const moved = movedSettingProblem(visit.definition, used.name, name, value, at, card.name);
+      if (moved !== undefined) {
+        out.push(moved);
+        continue;
+      }
       const names = Object.keys(known);
       const fix = names.length > 0 ? `"${used.name}" accepts ${quoteList(names)}.` : `"${used.name}" has no settings. Remove this one.`;
       out.push(error('IR105', `"${card.name}" gives "${used.name}" a setting called "${name}", which it does not accept.`, at, fix));

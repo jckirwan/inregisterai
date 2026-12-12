@@ -18,7 +18,7 @@ There are 53. A brand that leaves one out, or sets one the others do not, is ref
 | `--color-text` | `#111A33` | `#000000` | `#F3EBDD` |
 | `--color-muted` | `#55607F` | `#1C1C1C` | `#B9B4A6` |
 | `--color-line` | `#C5CEE6` | `#000000` | `#635F3A` |
-| `--color-action` | `#2447F9` | `#E8007A` | `#C9A45C` |
+| `--color-action` | `#2447F9` | `#C00066` | `#C9A45C` |
 | `--color-danger` | `#B3261E` | `#9E0031` | `#F2A08C` |
 
 ### Colour scheme
@@ -135,6 +135,13 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--space-6` | `48px` | Space step 6 of the space scale: the room a block puts between or inside things when a page names step 6. Steps must not shrink as they go up. | `48px` | `48px` | `48px` |
 | `--space-7` | `64px` | Space step 7 of the space scale: the room a block puts between or inside things when a page names step 7. Steps must not shrink as they go up. | `64px` | `64px` | `64px` |
 | `--space-8` | `96px` | Space step 8 of the space scale: the room a block puts between or inside things when a page names step 8. Steps must not shrink as they go up. | `96px` | `96px` | `96px` |
+| `--text-title` | `calc(var(--heading-size) * 0.85)` | The size of the title step of the size scale: text a little larger than lede, below a heading. The default is the size of a rank 3 heading. | `calc(27px * 0.85)` | `calc(30px * 0.85)` | `calc(28px * 0.85)` |
+| `--text-figure` | `var(--display-size)` | The size of the figure step of the size scale: a large number such as a score or a price. The default is the display size. | `clamp(2.6rem, 7.4vw, 6.5rem)` | `calc(30px * 2.2)` | `calc(28px * 2.2)` |
+| `--weight-regular` | `400` | The weight of the regular step of the weight scale. A number from 100 to 900. The font must have a face at this weight. | `400` | `400` | `400` |
+| `--weight-medium` | `500` | The weight of the medium step of the weight scale. | `500` | `500` | `500` |
+| `--weight-bold` | `700` | The weight of the bold step of the weight scale. | `700` | `700` | `700` |
+| `--weight-heavy` | `900` | The weight of the heavy step of the weight scale. | `900` | `900` | `900` |
+| `--font-display` | `var(--font-heading)` | The typeface of the display step of the face scale, for a big statement or a large number. The default is the heading typeface. | `"Archivo", system-ui, sans-serif` | `"Big Shoulders Display", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
 
 ## Palette
 
@@ -150,6 +157,7 @@ Raw values. Each brand has its own, and only that brand uses them. Everything el
 | `--palette-cream` | - | - | `#F3EBDD` |
 | `--palette-forest` | - | - | `#10261E` |
 | `--palette-ink` | `#111A33` | - | - |
+| `--palette-magenta` | - | `#C00066` | - |
 | `--palette-mist` | `#C5CEE6` | - | - |
 | `--palette-moss` | - | - | `#635F3A` |
 | `--palette-night` | - | - | `#050D0A` |
@@ -204,9 +212,11 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--field-line` | `--color-surface` | 3 | non-text | A field's edge must be visible against the page. | 3.77 | 16.57 | 4.49 |
 | `--color-text` | `--color-surface` | 3 | non-text | The focus ring and the edge of a status dot are drawn in the text colour, and must be visible on the page. | 17.22 | 16.57 | 13.46 |
 | `--color-text` | `--field-surface` | 3 | non-text | The focus ring drawn around a field must be visible against the field. | 17.22 | 21.00 | 13.46 |
-| `--color-action` | `--color-surface` | 3 | non-text | The action colour is used as a fill (ticks, sliders, bars, dots) and must be visible on the page. | 6.28 | 3.52 | 6.79 |
-| `--color-action` | `--pick-surface` | 3 | non-text | A ticked checkbox or radio is filled with the action colour and must be visible on its box. | 6.28 | 4.46 | 6.79 |
+| `--color-action` | `--color-surface` | 3 | non-text | The action colour is used as a fill (ticks, sliders, bars, dots) and must be visible on the page. | 6.28 | 4.83 | 6.79 |
+| `--color-action` | `--pick-surface` | 3 | non-text | A ticked checkbox or radio is filled with the action colour and must be visible on its box. | 6.28 | 6.12 | 6.79 |
 | `--pick-line` | `--pick-surface` | 3 | non-text | The outline of a checkbox, radio or switch must be visible against its own box. | 6.28 | 21.00 | 6.79 |
 | `--pick-line` | `--color-surface` | 3 | non-text | The outline of a checkbox, radio or switch must be visible against the page. | 6.28 | 16.57 | 6.79 |
 | `--color-text` | `--highlight-surface` | 4.5 | text | Words in a hovered, focused or active row of a menu, list or navigation must be readable on the row's fill. | 15.28 | 21.00 | 10.47 |
 | `--button-border-color` | `--color-surface` | 3 | non-text | A button's edge must be visible on the page, where the edge is what marks the button. | 6.28 | 16.57 | 6.79 |
+| `--color-action` | `--color-surface` | 4.5 | text | The action colour used as text (a link or a word in the action tone) must be readable on the page. | 6.28 | 4.83 | 6.79 |
+| `--color-action` | `--field-surface` | 4.5 | text | The action colour used as text beside or inside a field must be readable on the field. | 6.28 | 6.12 | 6.79 |

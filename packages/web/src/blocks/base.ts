@@ -71,6 +71,26 @@ export abstract class IrBlock extends HTMLElement {
   }
 
   /**
+   * The classes for the look settings a block declares: `size`, `weight`, `face` and `tone`, each a step of a brand scale.
+   * A setting left out adds nothing, so the block keeps its own look.
+   */
+  protected looks(names: readonly string[] = ['size', 'weight', 'face', 'tone']): string {
+    return this.space(names);
+  }
+
+  /**
+   * What happens to the words: `align`, `clamp` in lines (or `truncate`, which is one line) and `numbers`. These are fixed
+   * lists, not looks, so they take no scale. A setting a block does not declare is never set, so it adds nothing.
+   */
+  protected behave(defaults: { numbers?: 'tabular' | 'proportional' } = {}): string {
+    const align = this.choice('align', ['start', 'center', 'end'] as const, 'start');
+    const lines = this.flag('truncate') ? '1' : this.choice('clamp', ['1', '2', '3', '4', '5', '6'] as const, '1');
+    const clamped = this.flag('truncate') || this.hasAttribute('clamp');
+    const numbers = this.choice('numbers', ['tabular', 'proportional'] as const, defaults.numbers ?? 'proportional');
+    return [align === 'start' ? '' : align === 'center' ? 'text-center' : 'text-end', clamped ? `ir-clamp-${lines}` : '', numbers === 'tabular' ? 'tabular-nums' : defaults.numbers === undefined ? '' : 'proportional-nums'].filter(text => text !== '').join(' ');
+  }
+
+  /**
    * The classes for the space settings a block declares, such as `gap` or `paddinginline`. A setting left out adds nothing,
    * so the block keeps its own default. Each class reads the brand's step (`ir-padding-4` reads `--space-4`).
    */

@@ -220,7 +220,7 @@
                                           "line": "@content.hero.line"
                                         }
                                       },
-                                      { "heading": { "rank": 1, "display": true, "text": "@content.hero.title" } },
+                                      { "heading": { "rank": 1, "size": "display", "text": "@content.hero.title" } },
                                       { "text": { "size": "lede", "text": "@content.hero.lede" } },
                                       {
                                         "row": [
@@ -276,7 +276,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.drifts.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.drifts.title" } },
                           { "text": { "size": "lede", "text": "@content.drifts.intro" } },
                           {
                             "columns": {
@@ -287,7 +287,7 @@
                                   "stack": {
                                     "gap": 3,
                                     "children": [
-                                      { "heading": { "rank": 3, "display": true, "text": "@item.name" } },
+                                      { "heading": { "rank": 3, "size": "display", "text": "@item.name" } },
                                       { "text": { "text": "@item.what" } },
                                       { "text": { "text": "@item.stops" } },
                                       { "quote": { "text": "@item.says", "source": "@content.drifts.source" } }
@@ -328,7 +328,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.access.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.access.title" } },
                           { "text": { "size": "lede", "text": "@content.access.intro" } },
                           {
                             "columns": {
@@ -369,7 +369,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.how.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.how.title" } },
                           { "text": { "size": "lede", "text": "@content.how.intro" } },
                           { "heading": { "rank": 3, "text": "@content.how.change.title" } },
                           { "text": { "text": "@content.how.change.intro" } },
@@ -421,7 +421,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.mcp.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.mcp.title" } },
                           { "text": { "size": "lede", "text": "@content.mcp.intro" } },
                           {
                             "columns": {
@@ -432,7 +432,7 @@
                                     "gap": 2,
                                     "each": "@content.mcp.items as tool",
                                     "children": [
-                                      { "heading": { "rank": 3, "display": true, "text": "@tool.name" } },
+                                      { "heading": { "rank": 3, "size": "display", "text": "@tool.name" } },
                                       { "text": { "text": "@tool.text" } }
                                     ]
                                   }
@@ -462,7 +462,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.apps.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.apps.title" } },
                           { "text": { "size": "lede", "text": "@content.apps.intro" } },
                           {
                             "columns": {
@@ -503,7 +503,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.live.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.live.title" } },
                           { "text": { "size": "lede", "text": "@content.live.intro" } },
                           {
                             "columns": {
@@ -671,7 +671,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.report.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.report.title" } },
                           { "text": { "size": "lede", "text": "@content.report.intro" } },
                           {
                             "columns": {
@@ -682,7 +682,7 @@
                                     "gap": 2,
                                     "each": "@content.report.items as item",
                                     "children": [
-                                      { "heading": { "rank": 3, "display": true, "text": "@item.figure" } },
+                                      { "heading": { "rank": 3, "size": "display", "text": "@item.figure" } },
                                       { "text": { "text": "@item.label" } }
                                     ]
                                   }
@@ -723,7 +723,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.measured.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.measured.title" } },
                           {
                             "columns": {
                               "columns": "1 md:2",
@@ -732,7 +732,7 @@
                                   "stack": {
                                     "gap": 2,
                                     "children": [
-                                      { "heading": { "rank": 3, "display": true, "text": "@content.measured.zero" } },
+                                      { "heading": { "rank": 3, "size": "display", "text": "@content.measured.zero" } },
                                       { "text": { "text": "@content.measured.zeroNote" } }
                                     ]
                                   }
@@ -741,7 +741,7 @@
                                   "stack": {
                                     "gap": 2,
                                     "children": [
-                                      { "heading": { "rank": 3, "display": true, "text": "@content.measured.six" } },
+                                      { "heading": { "rank": 3, "size": "display", "text": "@content.measured.six" } },
                                       { "text": { "text": "@content.measured.sixNote" } }
                                     ]
                                   }
@@ -772,7 +772,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.why.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.why.title" } },
                           { "text": { "size": "lede", "text": "@content.why.intro" } },
                           {
                             "columns": {
@@ -813,7 +813,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.start.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.start.title" } },
                           { "text": { "size": "lede", "text": "@content.start.intro" } },
                           {
                             "list": {
