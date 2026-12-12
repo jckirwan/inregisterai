@@ -168,7 +168,7 @@ Look at the block's card (`bun run find <name>`) for its exact words. A word the
 
 ## What a framework may do to a block
 
-A framework that owns the page (React, Vue, Svelte) keeps its own picture of it and changes it by adding, removing and moving the children of an element. A block must not disagree with that picture. [0022](decisions/0022-blocks-and-frameworks-that-own-the-dom.md) sets the rule: the block keeps the light DOM and does not move the children a framework owns. Each card with a slot says what the page may do, in `children`, and the check refuses a coded block with a slot that does not say (IR133).
+A framework that owns the page (React, Vue, Svelte) keeps its own picture of it and changes it by adding, removing and moving the children of an element. A block must not disagree with that picture. [0022](decisions/0022-blocks-and-frameworks-that-own-the-dom.md) sets the rule: the block keeps the light DOM and does not move the children a framework owns. Each card with a slot says what the page may do, in `children`, and the check refuses a coded block with a slot that does not say (IR134).
 
 | `children` | What the block does | What the page may do |
 |---|---|---|
