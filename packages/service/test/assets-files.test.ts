@@ -264,9 +264,7 @@ describe('registering a font entry', () => {
     expect(answer.problems[0]?.message).toMatch(/too large/);
   });
 
-  // The check's font rules are written by another specialist, in packages/check. When they land, a face whose file
-  // is not stored is refused by them. Until then the door itself must still refuse it, and this test says so.
-  test.todo('a font naming a file that is not stored is refused', () => {
+  test('a font naming a file that is not stored is refused', () => {
     const root = copySample();
     const registry = new Registry(root);
     const version = registry.version;

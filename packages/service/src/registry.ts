@@ -346,16 +346,12 @@ export class Registry {
       ...(change.brands === undefined ? {} : { brands: change.brands }),
       ...(change.content === undefined ? {} : { content: change.content }),
       ...(change.assets?.iconSets === undefined ? {} : { iconSets: Object.fromEntries(change.assets.iconSets.map(set => [set.name, set])) }),
-      // Fonts registered through the door are checked too. The change's own type gains `fonts` with the door's font support.
-      ...((change.assets as { fonts?: Overlay['fonts'] } | undefined)?.fonts === undefined ? {} : { fonts: (change.assets as { fonts?: Overlay['fonts'] }).fonts }),
+      // Fonts registered through the door are checked too, by name, as the loader would read them.
+      ...(change.assets?.fonts === undefined ? {} : { fonts: Object.fromEntries(change.assets.fonts.map(font => [font.name, font])) }),
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
     if (languages.length !== before.manifest.languages.length) candidate = { ...candidate, manifest: { ...candidate.manifest, languages } };
-    // The check's overlay carries no fonts, so a registered font is laid over the candidate here, as the loader would read it.
-    if (change.assets?.fonts !== undefined) {
-      candidate = { ...candidate, fonts: { ...candidate.fonts, ...Object.fromEntries(change.assets.fonts.map(font => [font.name, { ...font, file: join('assets', `${font.name}.json`) } as FontAsset])) } };
-    }
     candidate = { ...candidate, entries: Object.fromEntries(Object.entries(candidate.entries).map(([name, card]) => [name, cards.has(name) ? ({ ...card, file: fileOf(name, cards.get(name) as WrittenCard) } as Card) : card])) };
 
     const after = check(candidate);
