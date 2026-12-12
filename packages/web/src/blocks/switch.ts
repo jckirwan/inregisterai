@@ -8,7 +8,7 @@ import { IrTick } from './tick.ts';
  * It is a real checkbox with the role of a switch, so a screen reader says on or off. On is shown by where the knob sits as well as by colour.
  */
 export class IrSwitch extends IrTick {
-  static readonly observedAttributes = ['label', 'name', 'checked', 'field'] as const;
+  static readonly observedAttributes = ['label', 'name', 'checked', 'field', 'disabled', 'reason'] as const;
 
   declare label: string;
   declare name: string;

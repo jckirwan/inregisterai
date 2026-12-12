@@ -55,7 +55,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'kind', 'autocomplete', 'field', 'suggestions'] as const;
+  static readonly observedAttributes = ['label', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'density', 'disabled', 'reason'] as const;
 
   declare label: string;
   declare name: string;

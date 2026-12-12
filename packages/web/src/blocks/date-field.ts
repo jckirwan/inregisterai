@@ -6,7 +6,7 @@ import { FIELD_CLASSES, IrInputField } from './field.ts';
  * It is the browser's own date control, as it comes. The browser writes the month names in the person's language.
  */
 export class IrDateField extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'required'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'required', 'disabled', 'reason'] as const;
 
   declare field: string;
   declare name: string;

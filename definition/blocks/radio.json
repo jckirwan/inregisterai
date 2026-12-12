@@ -12,10 +12,19 @@
     "field?": {
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     }
   },
   "text": {
-    "label": { "shape": "plain", "required": true, "purpose": "Names the choice. Pressing the words chooses it too." }
+    "label": { "shape": "plain", "required": true, "purpose": "Names the choice. Pressing the words chooses it too." },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
   },
   "slots": ["content"],
   "children": "stable",

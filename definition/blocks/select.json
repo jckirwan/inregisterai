@@ -12,9 +12,21 @@
     },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "value?": { "type": "string", "description": "The value of the option picked to start with." },
-    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." }
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "density?": "scale:density",
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+    }
   },
   "slots": ["options"],
   "children": "free",
-  "events": { "change": { "value": "string" } }
+  "events": { "change": { "value": "string" } },
+  "text": {
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
+  }
 }

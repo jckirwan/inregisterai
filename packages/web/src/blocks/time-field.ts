@@ -6,7 +6,7 @@ import { FIELD_CLASSES, IrInputField } from './field.ts';
  * It is the browser's own time control, as it comes.
  */
 export class IrTimeField extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'required'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'required', 'disabled', 'reason'] as const;
 
   declare field: string;
   declare name: string;

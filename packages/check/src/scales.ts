@@ -12,6 +12,7 @@ import { allCards, walkCard } from './walk.ts';
  * IR127 a card or page setting called `style`, `class`, `css` or `margin`
  * IR131 (warning) an old per-block step name. It is raised where a page uses a block (structure.ts).
  * IR501 (here) a brand does not set a step of a scale, such as a step a customer added
+ * IR512 a step is under the least size the scale allows (a compact control under 24px)
  * IR510 a ramp scale's steps are out of order in a brand
  * IR129 clamp or truncate on a block whose full words must be read
  * IR132 a link that takes a tone but is not underlined
@@ -73,12 +74,13 @@ function checkSteps(definition: Definition, out: Problem[]): void {
   for (const [id, tokens] of Object.entries(definition.brands)) {
     for (const [name, scale] of Object.entries(definition.scales)) {
       const file = `brands/${id}.css`;
-      const missing = scale.steps.map(step => stepSetting(scale, step)).filter(setting => resolveToken(setting, tokens, definition.sharedTokens) === undefined);
+      const missing = scale.steps.flatMap(step => (scale.suffixes ?? ['']).map(suffix => stepSetting(scale, step) + suffix)).filter(setting => resolveToken(setting, tokens, definition.sharedTokens) === undefined);
       if (missing.length > 0) {
         out.push(error('IR501', `Brand "${id}" does not set ${quoteList(missing)}, which the steps of the scale "${name}" read.`, file, `Add ${quoteList(missing)} to ${file}. A step of a scale needs a value in every brand.`));
         continue;
       }
       if (scale.ramp === true) checkRamp(id, name, scale, tokens, definition, out);
+      if (scale.minPixels !== undefined) checkLeast(id, name, scale, scale.minPixels, tokens, definition, out);
     }
   }
 }
@@ -89,6 +91,17 @@ function pixels(value: string): number | undefined {
   if (match === null) return undefined;
   const size = Number(match[1]);
   return match[2] === 'rem' || match[2] === 'em' ? size * 16 : size;
+}
+
+/** IR512: a step smaller than the least the scale allows, such as a compact control under 24px. */
+function checkLeast(id: string, name: string, scale: Scale, least: number, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {
+  for (const step of scale.steps) {
+    const setting = stepSetting(scale, step);
+    const value = resolveToken(setting, tokens, definition.sharedTokens);
+    const size = value === undefined ? undefined : pixels(value);
+    if (size === undefined || size >= least) continue;
+    out.push(error('IR512', `In brand "${id}", step ${step} of the scale "${name}" (${value}) is under ${least}px, the smallest a target may be (WCAG 2.5.8).`, `brands/${id}.css: ${setting}`, `Make ${setting} at least ${least}px.`));
+  }
 }
 
 function checkRamp(id: string, name: string, scale: Scale, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {

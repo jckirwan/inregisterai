@@ -313,5 +313,40 @@
     "min": 4.5,
     "kind": "text",
     "why": "The words on data colour 8 must be readable on it."
+  },
+  {
+    "text": "--button-secondary-text",
+    "on": "--button-secondary-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a secondary button must be readable on the button."
+  },
+  {
+    "text": "--button-quiet-text",
+    "on": "--button-quiet-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a quiet button must be readable on the button."
+  },
+  {
+    "text": "--button-danger-text",
+    "on": "--button-danger-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a danger button must be readable on the button."
+  },
+  {
+    "text": "--button-secondary-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a secondary button must be visible on the page."
+  },
+  {
+    "text": "--button-danger-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a danger button must be visible on the page."
   }
 ]

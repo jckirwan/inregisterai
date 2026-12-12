@@ -39,7 +39,9 @@ interface Tab {
  * the Tab key's path, and Tab goes on into its panel. The label names the row of tabs. With no label, or no disclosure, nothing is drawn.
  */
 export class IrTabs extends IrBlock {
-  static readonly observedAttributes = ['label', 'selected'] as const;
+  static readonly observedAttributes = ['label', 'selected', 'density'] as const;
+
+  declare density: string;
 
   declare label: string;
   declare selected: string;
@@ -64,6 +66,7 @@ export class IrTabs extends IrBlock {
   /** Makes a tab and a panel for a disclosure the block has not seen. The disclosure stays, out of sight. */
   #adopt(source: HTMLElement): Tab {
     const button = document.createElement(blockTag('button'));
+    if (this.hasAttribute('density')) button.setAttribute('density', this.getAttribute('density') ?? '');
     const panel = document.createElement('div');
     panel.id = nextId('ir-tab-panel');
     panel.setAttribute('role', 'tabpanel');

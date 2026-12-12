@@ -8,7 +8,7 @@ Read [brands](../brands.md) for how to add or change a brand, and what each grou
 
 ## Settings every brand must set
 
-There are 72. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
+There are 81. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
 
 ### Colour
 
@@ -73,6 +73,15 @@ There are 72. A brand that leaves one out, or sets one the others do not, is ref
 | `--button-tracking` | `0` | `0.04em` | `0.18em` |
 | `--button-weight` | `600` | `800` | `400` |
 | `--button-size` | `15px` | `15px` | `12px` |
+| `--button-secondary-surface` | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--button-secondary-text` | `#111A33` | `#000000` | `#F3EBDD` |
+| `--button-secondary-border-color` | `#55607F` | `#000000` | `#B9B4A6` |
+| `--button-quiet-surface` | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-quiet-text` | `#2447F9` | `#000000` | `#C9A45C` |
+| `--button-quiet-border-color` | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-danger-surface` | `#B3261E` | `#9E0031` | `#F2A08C` |
+| `--button-danger-text` | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--button-danger-border-color` | `#B3261E` | `#000000` | `#F2A08C` |
 
 ### Fields and ticks
 
@@ -166,6 +175,8 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--weight-bold` | `700` | The weight of the bold step of the weight scale. | `700` | `700` | `700` |
 | `--weight-heavy` | `900` | The weight of the heavy step of the weight scale. | `900` | `900` | `900` |
 | `--font-display` | `var(--font-heading)` | The typeface of the display step of the face scale, for a big statement or a large number. The default is the heading typeface. | `"Archivo", system-ui, sans-serif` | `"Big Shoulders Display", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
+| `--control-height` | `var(--tap-min)` | The least height of a control at the regular density step. The default is the tap size, so a regular control is as easy to press as ever. | `44px` | `44px` | `44px` |
+| `--control-height-compact` | `32px` | The least height of a control at the compact density step, for dense forms and tables. It may not be under 24px (WCAG 2.5.8). | `32px` | `32px` | `32px` |
 
 ## Palette
 
@@ -266,3 +277,8 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--data-7-text` | `--data-7` | 4.5 | text | The words on data colour 7 must be readable on it. | 6.56 | 8.10 | 9.49 |
 | `--data-8` | `--color-surface` | 3 | non-text | Data colour 8 is drawn as a shape and must be visible on the page. | 6.57 | 6.34 | 7.20 |
 | `--data-8-text` | `--data-8` | 4.5 | text | The words on data colour 8 must be readable on it. | 6.57 | 8.04 | 9.49 |
+| `--button-secondary-text` | `--button-secondary-surface` | 4.5 | text | The label of a secondary button must be readable on the button. | 17.22 | 21.00 | 13.46 |
+| `--button-quiet-text` | `--button-quiet-surface` | 4.5 | text | The label of a quiet button must be readable on the button. | 6.28 | 16.57 | 6.79 |
+| `--button-danger-text` | `--button-danger-surface` | 4.5 | text | The label of a danger button must be readable on the button. | 6.54 | 8.41 | 7.73 |
+| `--button-secondary-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page. | 6.24 | 16.57 | 7.69 |
+| `--button-danger-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page. | 6.54 | 16.57 | 7.73 |

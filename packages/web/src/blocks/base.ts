@@ -1,3 +1,4 @@
+import { nextId } from './ids.ts';
 import { openRuns, whenSettled } from './runs.ts';
 
 /**
@@ -22,6 +23,7 @@ export abstract class IrBlock extends HTMLElement {
   connectedCallback(): void {
     this.#ready = true;
     this.update();
+    this.#settle();
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
     if (this.#watch === undefined && typeof MutationObserver !== 'undefined') {
@@ -72,6 +74,7 @@ export abstract class IrBlock extends HTMLElement {
   attributeChangedCallback(): void {
     if (this.#ready) {
       this.update();
+      this.#settle();
       this.#hand();
     }
   }
@@ -81,6 +84,79 @@ export abstract class IrBlock extends HTMLElement {
    * the one a screen reader or a label should find (the list, the form, the picture). A block that sets its own `aria-*` on itself says no.
    */
   protected readonly handsOn: boolean = false;
+
+  #guarded = false;
+  #reasonId = '';
+
+  /**
+   * After each draw, a block that declares `disabled` or `density` is dressed for them.
+   *
+   * A disabled control is not the browser's `disabled`, which cannot be focused and so cannot say why. It has `aria-disabled`,
+   * stays in the Tab order, ignores presses and typing, and shows its `reason` beside it and ties the reason to the control, so
+   * a screen reader says it with the control (WCAG 2.2). Its colours are the brand's disabled colour, in `styles.css`.
+   * A density step sets the least height of the control the block drew.
+   */
+  #settle(): void {
+    const own = (this.constructor as unknown as { observedAttributes?: readonly string[] }).observedAttributes ?? [];
+    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea')];
+    if (own.includes('density')) {
+      const step = this.scaleStep('density', '');
+      for (const control of controls) {
+        for (const name of [...control.classList].filter(one => one.startsWith('ir-density-'))) control.classList.remove(name);
+        if (step !== '') control.classList.add(`ir-density-${step}`);
+      }
+    }
+    if (!own.includes('disabled')) return;
+    if (!this.#guarded) {
+      this.#guarded = true;
+      // Captured on the block, so a press or a key is stopped before it reaches the control or anything listening to it.
+      for (const type of ['click', 'keydown', 'mousedown', 'beforeinput', 'paste', 'drop']) {
+        this.addEventListener(type, event => {
+          if (!this.flag('disabled')) return;
+          if (type === 'keydown' && ['Tab', 'Shift', 'Escape'].includes((event as KeyboardEvent).key)) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }, true);
+      }
+    }
+    const off = this.flag('disabled');
+    const reason = this.getAttribute('reason') ?? '';
+    let note = this.querySelector<HTMLElement>(':scope > [data-ir-reason]');
+    if (off && reason !== '') {
+      this.#reasonId = this.#reasonId === '' ? nextId('ir-reason') : this.#reasonId;
+      note ??= document.createElement('span');
+      note.dataset['irReason'] = '';
+      note.id = this.#reasonId;
+      note.className = 'block font-ir-body text-ir-size-small text-ir-muted';
+      note.textContent = reason;
+      this.append(note);
+    } else note?.remove();
+    for (const control of controls) {
+      const described = (control.getAttribute('aria-describedby') ?? '').split(' ').filter(one => one !== '' && one !== this.#reasonId);
+      if (off && reason !== '') described.push(this.#reasonId);
+      if (described.length > 0) control.setAttribute('aria-describedby', described.join(' '));
+      else control.removeAttribute('aria-describedby');
+      control.toggleAttribute('data-ir-disabled', off);
+      if (off) control.setAttribute('aria-disabled', 'true');
+      else if (control.hasAttribute('aria-disabled') && !this.hasAttribute('aria-busy')) control.removeAttribute('aria-disabled');
+      // A text box that cannot be typed in still takes focus and is read out. The browser's `readonly` does that.
+      if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement) {
+        if (off && !control.readOnly) {
+          control.readOnly = true;
+          control.dataset['irReadonly'] = '';
+        } else if (!off && control.dataset['irReadonly'] !== undefined) {
+          control.readOnly = false;
+          delete control.dataset['irReadonly'];
+        }
+      }
+    }
+  }
+
+  /** The class for the emphasis of a button, a step of the emphasis scale. The quiet step also loses its shadow and edge. */
+  protected emphasisClass(): string {
+    const step = this.scaleStep('emphasis', '');
+    return step === '' ? '' : `ir-emphasis-${step}${step === 'quiet' ? ' ir-quiet' : ''}`;
+  }
 
   /** Moves `id` and every `aria-*` attribute from the block to the element it drew, when it drew one. */
   #hand(): void {

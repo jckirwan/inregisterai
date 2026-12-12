@@ -10,7 +10,8 @@
     "selected?": {
       "type": "number",
       "description": "The place of the chosen tab, counted from 1. The first when left out. The page can change it at any time; a choice made by a person is raised as change."
-    }
+    },
+    "density?": "scale:density"
   },
   "text": {
     "label": {
