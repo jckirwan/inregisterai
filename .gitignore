@@ -15,3 +15,5 @@ coverage/
 !.env.example
 tools/a11y/out/
 drift-scan/
+.claude/agent-memory/
+.claude/settings.local.json

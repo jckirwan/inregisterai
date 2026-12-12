@@ -7,6 +7,7 @@ Thank you for helping. InRegisterAi is open source under the Apache License 2.0,
 - For a bug, open an issue with what you did, what you expected and what happened. A failing `bun run check` or `bun test` output helps most.
 - For a new block, a new brand setting or a change to the definition format, open an issue first and say what problem it solves. The format is a shared standard, so changes to it are agreed before they are written.
 - For a security problem, do not open an issue. See `SECURITY.md`.
+- Every issue and pull request names the box of the architecture it serves: one of the boxes in [decision 0003](docs/decisions/0003-three-layers-each-a-base-plus-an-empty-registry.md), or the registry service, or the scanner. InRegisterAi is not a component library, and this keeps it that way. Read the [decision records](docs/decisions/README.md) for that box first. AI tools: start at [AGENTS.md](AGENTS.md).
 
 ## Making a change
 
