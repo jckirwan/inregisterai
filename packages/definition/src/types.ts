@@ -218,6 +218,17 @@ export interface Manifest {
   readonly postGenerate?: string;
 }
 
+/**
+ * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
+ * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
+ */
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'library', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+/** Every key `state` in `inregister.json` may have. */
+export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
+// A key added to Manifest and not to the lists above fails the typecheck here, so the check never refuses a key the product reads.
+type UnlistedKeys = Exclude<keyof Manifest, (typeof MANIFEST_KEYS)[number]> | Exclude<keyof NonNullable<Manifest['state']>, (typeof MANIFEST_STATE_KEYS)[number]>;
+export const MANIFEST_KEYS_ARE_LISTED: [UnlistedKeys] extends [never] ? true : UnlistedKeys = true;
+
 /** What a released library says about itself, in its `library.json`. */
 export interface LibraryNote {
   readonly name: string;

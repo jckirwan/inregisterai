@@ -52,6 +52,32 @@ describe('shared list and structure', () => {
     expect(codes(problems)).toContain('IR104');
   });
 
+  test('IR135 inregister.json refuses a key it does not read, and names the keys it may have', () => {
+    const problems = checkWith(d => {
+      (d as { manifest: Record<string, unknown> }).manifest = { ...d.manifest, defaultLangauge: 'es' };
+    });
+    expect(codes(problems)).toEqual(['IR135']);
+    expect(problems[0]?.message).toBe('inregister.json has the key "defaultLangauge", which the product does not read.');
+    expect(problems[0]?.where).toBe('inregister.json: defaultLangauge');
+    expect(problems[0]?.fix).toStartWith('Did you mean "defaultLanguage"? The keys it may have are "$schema", "name", ');
+  });
+
+  test('IR135 a key inside state is held to the keys state may have', () => {
+    const problems = checkWith(d => {
+      (d as { manifest: Record<string, unknown> }).manifest = { ...d.manifest, state: { budjet: 4 } };
+    });
+    expect(codes(problems)).toEqual(['IR135']);
+    expect(problems[0]?.message).toBe('inregister.json has the key "state.budjet", which the product does not read.');
+    expect(problems[0]?.fix).toBe('Did you mean "budget"? The keys it may have in "state" are "budget".');
+  });
+
+  test('IR135 every key the product reads, and $schema, is allowed', () => {
+    const problems = checkWith(d => {
+      (d as { manifest: Record<string, unknown> }).manifest = { ...d.manifest, $schema: './inregister.schema.json', state: { budget: 6 }, postGenerate: 'true' };
+    });
+    expect(codes(problems)).toEqual([]);
+  });
+
   test('IR134 a coded block with a slot must say what a framework may do to its children', () => {
     const problems = checkWith(d => {
       Reflect.deleteProperty(entry(d, 'list'), 'children');
