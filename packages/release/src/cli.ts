@@ -6,6 +6,7 @@
  *   web/index.js     the web runtime and every product block, as one ES module, with no definition of its own
  *   web/blocks.css   the blocks' stylesheet as plain CSS, with no brand in it
  *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
+ *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `useName`), with React left to the site
  *   cli.mjs          check, generate and find, for plain Node
  *   library/         the cards and settings a definition built on the release reads
  *   package.json, README.md
@@ -120,6 +121,14 @@ writeFileSync(
 const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true });
 if (!server.success) throw new AggregateError(server.logs, 'The server drawer did not build.');
 
+// 2a. The React adapter, on its own so a site without React never loads it. React is the site's own: it is left out of
+//     the build, so the site's one copy of React is the one the hooks use. The adapter only reads the layer it is given.
+writeFileSync(join(entryDir, 'react.ts'), [NOTE, `export * from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'react.ts'))}';`, ''].join('\n'));
+for (const [format, naming] of [['esm', 'react.js'], ['cjs', 'react.cjs']] as const) {
+  const built = await Bun.build({ entrypoints: [join(entryDir, 'react.ts')], outdir: join(out, 'web'), naming, target: 'browser', format, minify: true, external: ['react', 'react-dom'] });
+  if (!built.success) throw new AggregateError(built.logs, `The React adapter (${naming}) did not build.`);
+}
+
 // 2b2. The same runtime as CommonJS, for tools that cannot load an ES module (Jest by default). Each file is one piece with
 //      no splitting, so a block's code is in it once. The ES module build above stays the one a bundler should use.
 for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], ['server.ts', 'node']] as const) {
@@ -147,9 +156,9 @@ writeFileSync(
       outDir: join(out, 'web', 'types'),
       types: [],
       baseUrl: '.',
-      paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'] },
+      paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'], react: [relative(entryDir, join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react'))] },
     },
-    files: ['core.ts', 'server.ts'],
+    files: ['core.ts', 'server.ts', 'react.ts'],
   }),
 );
 const tsc = Bun.spawnSync([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(entryDir, 'tsconfig.types.json')], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
@@ -172,6 +181,7 @@ const note = `// ${RELEASE.name} ${RELEASE.version}: types. Written by the relea
 write('web/core.d.ts', `${note}\nexport * from './types/${typeEntry}/core.js';\n`);
 write('web/index.d.ts', `${note}\nexport * from './core.js';\n`);
 write('web/server.d.ts', `${note}\nexport * from './types/${typeEntry}/server.js';\n`);
+write('web/react.d.ts', `${note}\nexport * from './types/${typeEntry}/react.js';\n`);
 
 // 2c. The drawing process the service starts: the same drawer, answering one page at a time.
 writeFileSync(
@@ -224,8 +234,12 @@ write(
         '.': { types: './web/index.d.ts', import: './web/index.js', require: './web/index.cjs' },
         './core': { types: './web/core.d.ts', import: './web/core.js', require: './web/core.cjs' },
         './server': { types: './web/server.d.ts', import: './web/server.js', require: './web/server.cjs' },
+        './react': { types: './web/react.d.ts', import: './web/react.js', require: './web/react.cjs' },
         './blocks.css': './web/blocks.css', './tailwind.css': './web/tailwind.css', './package.json': './package.json' },
       bin: { inregister: './cli.mjs' },
+      // Only `./react` needs it, and it uses the site's own copy.
+      peerDependencies: { react: '>=18' },
+      peerDependenciesMeta: { react: { optional: true } },
       engines: { node: '>=18' },
       license: 'Apache-2.0',
     },

@@ -30,7 +30,7 @@ describe('a release as a site receives it', () => {
 
   test('names a CommonJS file, a module file and the types for the package', () => {
     const pack = JSON.parse(readFileSync(join(out, 'release', 'package.json'), 'utf8')) as { exports: Record<string, { types: string; import: string; require: string }> };
-    for (const entry of ['.', './core', './server']) {
+    for (const entry of ['.', './core', './server', './react']) {
       const files = pack.exports[entry];
       for (const field of ['types', 'import', 'require'] as const) expect(existsSync(join(out, 'release', files?.[field] ?? 'missing'))).toBe(true);
     }
@@ -56,6 +56,18 @@ describe('a release as a site receives it', () => {
     expect(Number(ran.stdout.toString().trim())).toBeGreaterThan(50);
   });
 
+  test('ships the React adapter, which uses the site\'s own React and loads as CommonJS (#88)', () => {
+    const esm = readFileSync(join(out, 'release', 'web', 'react.js'), 'utf8');
+    // React is left out of the build: the site's one copy is the one the hooks use.
+    expect(esm).toContain('from"react"');
+    expect(esm).not.toContain('react.production');
+    const script = join(out, 'react.cjs');
+    writeFileSync(script, [`const r = require(${JSON.stringify(join(out, 'release', 'web', 'react.cjs'))});`, "console.log(['ContractProvider', 'useQuery', 'useQueries', 'useName', 'useContract'].filter(name => typeof r[name] !== 'function').join(','));"].join('\n'));
+    const ran = Bun.spawnSync(['node', script], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, NODE_PATH: join(ROOT, 'packages', 'web', 'node_modules') } });
+    expect(ran.stderr.toString()).toBe('');
+    expect(ran.stdout.toString().trim()).toBe('');
+  });
+
   test('type-checks for a TypeScript site', () => {
     const site = join(out, 'site');
     mkdirSync(site, { recursive: true });
@@ -68,12 +80,15 @@ describe('a release as a site receives it', () => {
         'export const draw: typeof drawPage = drawPage;',
         'export type Drawn = DrawnPage;',
         'export const html: typeof renderPageToHtml = renderPageToHtml;',
+        `import { ContractProvider, useQuery, type QueryResult } from '${join(out, 'release', 'web', 'react.js')}';`,
+        'export const provider: typeof ContractProvider = ContractProvider;',
+        'export function usePlans(): QueryResult { return useQuery("plans.list"); }',
         '',
       ].join('\n'),
     );
     writeFileSync(
       join(site, 'tsconfig.json'),
-      JSON.stringify({ extends: join(ROOT, 'tsconfig.base.json'), compilerOptions: { noEmit: true, types: [], skipLibCheck: false, allowImportingTsExtensions: true }, files: ['use.ts'] }),
+      JSON.stringify({ extends: join(ROOT, 'tsconfig.base.json'), compilerOptions: { noEmit: true, types: [], skipLibCheck: false, allowImportingTsExtensions: true, baseUrl: site, paths: { react: [join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react')] } }, files: ['use.ts'] }),
     );
     const ran = run([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(site, 'tsconfig.json')]);
     expect(ran.stdout.toString()).toBe('');
