@@ -346,3 +346,23 @@ describe('every font file in the sample is taken in at the door', () => {
     expect(reply.status).toBe(415);
   });
 });
+
+describe('a registry that knows its own address', () => {
+  test('writes font addresses on its own origin, so a site that does not proxy still loads them', async () => {
+    const { live, root } = await start();
+    try {
+      for (const key of ['brands', 'stylesheet']) {
+        const reply = await send(live, `/state/${key}`, { host: HOST });
+        expect(reply.status).toBe(200);
+        const value = (JSON.parse(reply.bytes.toString('utf8')) as { value: string }).value;
+        expect(value).toContain(`src: url("https://${HOST}/assets/files/`);
+        expect(value).not.toContain('src: url("/assets/files/');
+      }
+      const definition = JSON.parse((JSON.parse((await send(live, '/state/definition', { host: HOST })).bytes.toString('utf8')) as { value: string }).value) as { fonts: { base: string; preload: Record<string, string[]> } };
+      expect(definition.fonts.base).toBe(`https://${HOST}`);
+      expect(definition.fonts.preload['a']?.[0]?.startsWith(`https://${HOST}/assets/files/`)).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

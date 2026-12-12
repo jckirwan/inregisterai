@@ -151,7 +151,7 @@ const localOrigin = (origin: string | undefined): boolean => origin === undefine
  * What the generator is told about where this registry lives. When the service knows its public address (its first
  * host name), font addresses are written absolute to that origin, so a site that does not proxy `/assets/files/` still
  * loads its fonts from the registry. With no host (only this machine is answered), nothing: addresses stay relative.
- * Every `brandStylesheet` and `webBundle` call goes through this one place once the generator takes the option.
+ * Every `brandStylesheet` and `webBundle` call takes these options.
  */
 export function generatorOptionsFor(hosts: readonly string[]): { fontBase?: string } {
   const host = hosts.map(item => item.trim()).find(item => item !== '');
@@ -197,6 +197,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const tries = new RateWindow(TRIAL_RATE, TRIAL_WINDOW);
   const hosted = options.public;
   const hosts = (hosted?.hosts ?? []).map(host => host.toLowerCase());
+  // Font addresses point at this registry's own origin when it knows it, so a site that does not proxy still loads them.
+  const generatorOptions = generatorOptionsFor(hosts);
 
   /** May this request be answered at all? Locally: this machine only. Hosted: the host names it was given. */
   const allowed = (request: IncomingMessage): boolean => {
@@ -260,14 +262,14 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
 
   /** Works a key's value out from the registry as it stands. `undefined` for a key that names nothing. */
   const compute = async (key: string): Promise<string | undefined> => {
-    if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled())}`;
-    if (key === 'brands') return brandStylesheet(trialled());
-    if (key === 'definition') return JSON.stringify(webDefinition(registry.definition));
+    if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled(), generatorOptions)}`;
+    if (key === 'brands') return brandStylesheet(trialled(), generatorOptions);
+    if (key === 'definition') return JSON.stringify(webDefinition(registry.definition, generatorOptions));
     const [kind, name, language] = key.split(':');
     if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
     if (!registry.definition.manifest.languages.includes(language)) return undefined;
     const content = handedIn.get(name);
-    return options.draw({ definition: webDefinition(registry.definition), page: name, language, data: cannedData(name), ...(content === undefined ? {} : { content }) });
+    return options.draw({ definition: webDefinition(registry.definition, generatorOptions), page: name, language, data: cannedData(name), ...(content === undefined ? {} : { content }) });
   };
 
   const send = (socket: WebSocket, message: Readonly<Record<string, unknown>>): void => {

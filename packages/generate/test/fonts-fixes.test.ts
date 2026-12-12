@@ -4,6 +4,8 @@ import type { Definition, FontAsset, FontMetrics } from '@inregister/definition'
 import type { WebFonts } from '../../web/src/definition.ts';
 import { brandStylesheet, brandStylesheetWith, fontFaces, fontPreload, usedFonts, webBundle } from '../src/web.ts';
 import { join } from 'node:path';
+import { generate } from '../src/index.ts';
+import { fontBaseFromEnv } from '../src/run.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const SAMPLE = loadDefinition(join(ROOT, 'definition'));
@@ -215,5 +217,22 @@ describe('only the fallbacks a stack names are written (finding 8)', () => {
     for (const name of written) expect(css).toContain(`"${name}",`);
     const named = new Set([...css.matchAll(/--font-(?:heading|body|code): [^;]*"([^"]+ Fallback[^"]*)"/g)].map(match => match[1] as string));
     for (const name of named) expect(written).toContain(name);
+  });
+});
+
+describe('a site built to follow a registry', () => {
+  test('writes the same font addresses the registry will send, so nothing is fetched twice and the first message matches', () => {
+    const files = generate(SAMPLE, undefined, { fontBase: 'https://registry.example' });
+    const css = String(files.find(file => file.path === 'web/brands.css')?.content);
+    expect(css).toContain('src: url("https://registry.example/assets/files/');
+    const bundle = JSON.parse(String(files.find(file => file.path === 'web/definition.json')?.content)) as { fonts: { base: string } };
+    expect(bundle.fonts.base).toBe('https://registry.example');
+  });
+
+  test('the font base is the origin of INREGISTER_URL, the registry address the site is built with', () => {
+    expect(fontBaseFromEnv({ INREGISTER_URL: 'https://inregisterai.onrender.com/' })).toBe('https://inregisterai.onrender.com');
+    expect(fontBaseFromEnv({ INREGISTER_URL: 'https://registry.example/some/path' })).toBe('https://registry.example');
+    expect(fontBaseFromEnv({})).toBe('');
+    expect(fontBaseFromEnv({ INREGISTER_URL: 'not a url' })).toBe('');
   });
 });

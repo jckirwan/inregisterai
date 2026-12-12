@@ -445,11 +445,11 @@ export function sharedList(definition: Definition): SharedList {
   };
 }
 
-export function webFiles(definition: Definition, outDir: string): OutputFile[] {
+export function webFiles(definition: Definition, outDir: string, options: { fontBase?: string } = {}): OutputFile[] {
   const { manifest, words } = definition;
-  const bundle ={ note: GENERATED_NOTE, ...webBundle(definition) };
+  const bundle = { note: GENERATED_NOTE, ...webBundle(definition, options) };
   const files: OutputFile[] = [
-    { path: 'web/brands.css', content: brandStylesheet(definition) },
+    { path: 'web/brands.css', content: brandStylesheet(definition, options) },
     { path: 'web/definition.json', content: `${JSON.stringify(bundle, null, 2)}\n` },
     { path: 'tokens/tokens.json', content: `${JSON.stringify({ note: GENERATED_NOTE, brands: resolvedTokens(definition) }, null, 2)}\n` },
     // The shared list on its own: what exists, for people and AI tools to look things up in.
