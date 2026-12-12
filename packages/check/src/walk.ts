@@ -75,6 +75,11 @@ function resolveData(scope: Scope, page: PageCard, rest: readonly string[], path
       fix: listed.length > 0 ? `Use one of ${quoteList(listed)}, or add the call to the page's data.` : `Add the call to the page's data first.`,
     };
   }
+  if (item.map !== undefined) {
+    // The blocks see what the map gives, not the raw answer. A map that does not exist is IR635.
+    const map = scope.definition.contract.maps?.[item.map];
+    return map === undefined ? { ok: true, schema: undefined } : follow(map.shape, rest.slice(1), path, `what the map "${item.map}" gives`);
+  }
   const call = scope.definition.contract.calls[item.call];
   if (call === undefined) return { ok: true, schema: undefined };
   return follow(call.returns, rest.slice(1), path, `what the call "${item.call}" returns`);

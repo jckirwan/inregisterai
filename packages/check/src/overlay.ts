@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, expandCardComposition, expandCardShapes, mergeOwners, ownerFromFile, tiersFrom } from '@inregister/definition';
+import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, mergeOwners, ownerFromFile, tiersFrom } from '@inregister/definition';
 import type { Owner, OwnerFile, WrittenCard } from '@inregister/definition';
-import type { Action, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
+import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
 type CardInFile = Omit<BlockCard, 'file'> | Omit<PageCard, 'file'>;
@@ -49,6 +49,8 @@ export interface Overlay {
   readonly tiers?: Readonly<Record<string, unknown>> | null;
   readonly contract?: {
     readonly calls?: Readonly<Record<string, Call | null>>;
+    readonly apis?: Readonly<Record<string, Api | null>>;
+    readonly maps?: Readonly<Record<string, AnswerMap | null>>;
     readonly actions?: Readonly<Record<string, Action | null>>;
     readonly state?: Readonly<Record<string, StateSlice | null>>;
     /** backend[path][method] */
@@ -173,6 +175,8 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
       calls: merged(definition.contract.calls, contract.calls),
       ...mergeOwners(owners),
       backend: { paths: mergedDeep(definition.contract.backend.paths, contract.backend) },
+      apis: merged(definition.contract.apis, contract.apis),
+      maps: merged(definition.contract.maps, contract.maps === undefined ? undefined : expandItems(contract.maps, file)),
     },
   };
 }

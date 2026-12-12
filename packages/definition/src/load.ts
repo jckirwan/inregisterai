@@ -7,7 +7,7 @@ import { ASSET_FILE } from './images.ts';
 import { mergeScales, resolveScales } from './scales.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
+import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -214,6 +214,8 @@ export function loadDefinition(root: string): Definition {
       calls: expandItems(optionalJson<Record<string, Call>>(join(contractDir, 'calls.json'), {}), 'contract/calls.json', loadProblems),
       ...mergeOwners(owners),
       backend: optionalJson<BackendDescription>(join(contractDir, 'backend.json'), { paths: {} }),
+      apis: optionalJson<Record<string, Api>>(join(contractDir, 'apis.json'), {}),
+      maps: expandItems(optionalJson<Record<string, AnswerMap>>(join(contractDir, 'maps.json'), {}), 'contract/maps.json', loadProblems),
     },
     owners,
     tiers,

@@ -58,6 +58,12 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'call-changes-by-unknown-field.json': ['IR628'],
   'owner-code-leaves-its-folder.json': ['IR630'],
   'owner-code-imports-a-file.json': ['IR631'],
+  // Once for the file on an absolute path, once for the import whose name is worked out when it runs.
+  'owner-code-imports-by-name-at-run.json': ['IR631', 'IR631'],
+  'call-header-typed-in.json': ['IR632'],
+  'call-to-unknown-api.json': ['IR633'],
+  'call-sends-secret-in-address.json': ['IR634'],
+  'map-for-unknown-call.json': ['IR635'],
   'state-name-not-plain.json': ['IR612'],
   'page-warms-an-always-owner.json': ['IR618'],
   'page-uses-a-cold-owner.json': ['IR619'],

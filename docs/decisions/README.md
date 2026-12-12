@@ -32,6 +32,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md) | Migration is a separate tool built on the scan: it drafts a definition from findings.json and applies only codemods with one right answer | None: outside the three layers, by design |
 | [0027](0027-the-migration-loop-is-a-prompt-and-a-doc.md) | The migration loop is a prompt and a guide, not a fourth tool | The registry service: MCP |
 | [0028](0028-the-registry-owners-make-projects.md) | The registry's owners (the write key and `INREGISTER_MAINTAINERS`) make projects and give them new keys. Replaces 0025 point 3 | State: state registry (its door) |
+| [0034](0034-owner-code-changes-need-the-maintainer.md) | Proposed: changing an owner's code through the door needs the maintainer (IR902) | State: state registry (its door), owners |
+| [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md) | Proposed: calls can go to other APIs, send headers from settings or secrets the site gives, fix values, and be turned by registered maps | State: API (the contract layer) |
 
 ## Adding one
 

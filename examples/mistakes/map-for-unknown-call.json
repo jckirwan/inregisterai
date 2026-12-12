@@ -1,0 +1,12 @@
+{
+  "story": "A map turns the answer of a call that does not exist into cards.",
+  "contract": {
+    "maps": {
+      "posts.cards": {
+        "purpose": "Turns posts into the cards a list draws.",
+        "from": "posts.lsit",
+        "shape": [{ "title": "string" }]
+      }
+    }
+  }
+}

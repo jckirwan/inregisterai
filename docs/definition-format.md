@@ -24,6 +24,8 @@ definition/
   state/<owner>.json       one piece of the app: its shared state and its actions (see Owners of state)
   state/tiers.json         the owners that are always active (only the maintainer changes it through the door)
   contract/backend.json    the backend's own description (outside the product)
+  contract/apis.json       APIs other than the app's own backend, such as a content service (optional)
+  contract/maps.json       maps that turn a call's answer into the shape a block draws (optional)
   contract/mock/*.json     canned answers, standing in for a backend
   helpers.json             named helpers a bind can pass a value through (optional)
 ```
@@ -359,6 +361,38 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 - `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it.
 - A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest.
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
+- `headers` names the headers a call sends. Each is filled from what the site gives when it makes the client, never typed into the definition: `{ "$secret": "cms.token", "prefix": "Bearer " }` for a token, `{ "$setting": "cms.locale" }` for anything anyone may see. A header typed in is refused (IR632).
+- `fixed` names values a call always sends, such as a content type or an order: `"fixed": { "content_type": "post", "order": "-sys.createdAt" }`. A fixed value is plain, or a setting (`{ "$setting": "cms.space" }`). It may fill a `{blank}` in the path. A secret is never a fixed value, because it would go in the address or the body, and a field is either fixed or taken, not both (IR634).
+
+### Other APIs
+
+A call may go to an API that is not the app's own backend and has no backend description, such as a content service. Declare the API once in `contract/apis.json`, and name it in the call's `backend.api`:
+
+```json
+{ "cms": { "purpose": "The content service.", "base": { "$setting": "cms.url" }, "headers": { "Authorization": { "$secret": "cms.token", "prefix": "Bearer " } } } }
+```
+
+```json
+{ "cms.posts": { "purpose": "The latest posts.", "backend": { "method": "GET", "path": "/spaces/{space}/entries", "api": "cms" }, "fixed": { "space": { "$setting": "cms.space" }, "content_type": "post" }, "returns": { "items": [{ "fields": { "title": "string" } }] } } }
+```
+
+- `base` is a setting: where the API is. The API's `headers` go with every call to it, and a call's own `headers` add to them.
+- A call to another API is not compared with `contract/backend.json` (no IR601, IR602, IR603 or IR607). What it takes and gives is still checked against every page and action that uses it, and each answer is checked against `returns` when it arrives. A call to an API that is not declared, or an API whose `base` is not a setting, is refused (IR633).
+
+### Maps
+
+A map turns a call's answer (linked entries, a rich text document) into the shape a block draws. Declare it in `contract/maps.json`, with the call it is for and the shape it gives, and name it in a page's `data`:
+
+```json
+{ "posts.cards": { "purpose": "Turns posts into the cards a list draws.", "from": "cms.posts", "shape": [{ "title": "string" }] } }
+```
+
+```json
+"data": { "posts": { "call": "cms.posts", "map": "posts.cards" } }
+```
+
+- The check reads the page's binds against the map's `shape`, not the call's `returns` (IR606 names the map). A map that is not declared, is for another call, or names a call that does not exist is refused (IR635).
+- The map's code is the site's own. It is registered with the contract layer by name (`mappers` or `registerMap`), and what it gives is checked against `shape` before a block sees it.
 - An owner's file lists the named actions and the shared state of one piece of the app (below). An action may be carried out by a call, may set shared state, or both. Each slice has a shape and a starting value.
 - A definition that has not moved may still keep `contract/state.json` and `contract/actions.json`. They are read as one owner called `app`, and the check warns (IR625) until each slice and action is moved.
 
