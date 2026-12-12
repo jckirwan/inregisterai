@@ -98,6 +98,8 @@ export interface Live {
   readonly handle?: (request: IncomingMessage, response: ServerResponse) => Promise<void>;
   /** Takes one web socket upgrade. Only for an attached registry. */
   readonly upgrade?: (request: IncomingMessage, socket: Duplex, head: Buffer) => void;
+  /** Closes every open web socket, so a caller who held one must connect again. */
+  dropSubscribers(): void;
   readonly port: number;
   readonly url: string;
   /** The current value of a key, worked out now if it has not been asked for before. `undefined` for a key that names nothing. */
@@ -751,6 +753,9 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
     port,
     url: publicUrl,
     state,
+    dropSubscribers() {
+      for (const socket of sockets.clients) socket.close(1008, 'the key was changed');
+    },
     watching: key => subscribers.get(key)?.size ?? 0,
     async setContent(page, content) {
       handedIn.set(page, content);

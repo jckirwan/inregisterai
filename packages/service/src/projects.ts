@@ -213,7 +213,7 @@ export class Projects {
     return { ok: true, key };
   }
 
-  /** Gives a project a new key. The old one stops working at once. The project keeps running. */
+  /** Gives a project a new key. The old one stops working at once, with its tickets and open sockets. The project keeps running. */
   rotate(name: string): Promise<string | undefined> {
     return this.#inTurn(async () => {
       const running = this.#running.get(name);
@@ -222,6 +222,9 @@ export class Projects {
       const meta: Meta = { ...running.meta, keyHash: SHA(key) };
       await this.#save(meta);
       running.meta = meta;
+      // What the old key holder was given stops with it: tickets not yet used, and sockets already open.
+      for (const [ticket, held] of this.#tickets) if (held.name === name) this.#tickets.delete(ticket);
+      running.live.dropSubscribers();
       return key;
     });
   }

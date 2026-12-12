@@ -333,3 +333,21 @@ describe('the care a hosted registry takes with projects', () => {
     expect(registry.definition.words['en']?.['k.v']).toBe('Kept');
   });
 });
+
+describe('changing a project key', () => {
+  test('ends the old key\'s unused tickets and its open sockets', async () => {
+    const rotate = async (): Promise<string> => (JSON.parse((await send('/projects/bolt/key', { method: 'POST', key: ADMIN })).body) as { key: string }).key;
+    const oldKey = await rotate();
+    const ticketFor = async (key: string): Promise<string> => (JSON.parse((await send('/p/bolt/live-ticket', { method: 'POST', key })).body) as { ticket: string }).ticket;
+    const open = await ticketFor(oldKey);
+    const unused = await ticketFor(oldKey);
+    const closed = await new Promise<number>((resolve, reject) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${mainLive.port}/p/bolt/live?ticket=${open}`, { headers: { host: HOST } });
+      socket.on('open', () => void rotate().then(() => undefined, reject));
+      socket.on('close', code => resolve(code));
+      socket.on('error', reject);
+    });
+    expect(closed).toBe(1008);
+    expect(await connect('bolt', `?ticket=${unused}`)).toBe('refused');
+  });
+});
