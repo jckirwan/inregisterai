@@ -77,6 +77,11 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 
 See [brands](brands.md#what-the-check-enforces). The most common is IR505, a brand under a readability floor: the message gives both colours and the ratio, and the fix is to pick a darker or lighter colour for one of the two.
 
+| Code | What it says | What to do |
+|---|---|---|
+| IR506 | Warning. `The readability of "--button-text" on "--button-surface" cannot be measured, because "linear-gradient(red, blue)" is not a colour the check can read.` | Write the setting as hex, `rgb()`, `hsl()`, `oklch()`, `oklab()` or a colour name, with no `var()` left in it (a `var(--x, fallback)` is not followed) |
+| IR509 | Warning. `"--color-surface" (rgb(255 255 255 / 50%)) is see-through, and it is the page colour itself, so there is no solid colour behind it to measure against.` | Make the setting a solid colour with no alpha, or give `--color-surface` a solid colour |
+
 ### Assets (IR8xx)
 
 | Code | What it says | What to do |

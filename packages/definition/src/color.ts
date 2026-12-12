@@ -1,4 +1,4 @@
-type Rgb = readonly [number, number, number];
+export type Rgb =readonly [number, number, number];
 
 /** Reads a colour written as #rgb or #rrggbb. Anything else is not a plain colour. */
 export function parseHex(value: string): Rgb | undefined {
@@ -14,7 +14,7 @@ export function parseHex(value: string): Rgb | undefined {
   return undefined;
 }
 
-function luminance([r, g, b]: Rgb): number {
+export function luminance([r, g, b]: Rgb): number {
   const channel = (v: number): number => {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
