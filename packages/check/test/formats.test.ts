@@ -67,8 +67,8 @@ describe('formats', () => {
       d.manifest.brands = ['a', 'b'];
       delete d.brands['c'];
     });
-    // The how-it-works page and the landing page both use brand "c".
-    expect(codes(problems)).toEqual(['IR115', 'IR115']);
+    // The how-it-works page and the landing page both use brand "c", and the logo has a picture for it.
+    expect(codes(problems)).toEqual(['IR115', 'IR115', 'IR823']);
     expect(problems.map(problem => problem.where).join(' ')).toContain('pages/how-it-works.json');
   });
 
@@ -78,7 +78,7 @@ describe('formats', () => {
       if (to !== undefined) (to as { format?: string }).format = 'rout';
     });
     expect(codes(problems)).toEqual(['IR116']);
-    expect(problems[0]?.fix).toBe('Use one of "route", "brand", "field", "columns" and "icon", or remove "format".');
+    expect(problems[0]?.fix).toBe('Use one of "route", "brand", "field", "columns", "icon" and "image", or remove "format".');
   });
 
   test('IR116 a format on a setting that is not a string', () => {

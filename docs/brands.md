@@ -172,6 +172,34 @@ The first family decides. The rest of the stack is yours. A family nobody regist
 
 The check refuses a font that is the wrong shape (IR811), a file that is not stored (IR812) or not a font (IR813), and two fonts with one family (IR814). See [troubleshooting](troubleshooting.md).
 
+## Images and logos
+
+An image is a registered asset, like a font. A page never carries its address: it names the image, and the registry knows the file, its size and what it shows.
+
+**Register an image.** Upload the file (`PUT /assets/files`, see [the registry](registry.md#image-files)), or put it in `assets/files/` named by the sha256 of its bytes. Then write `assets/<name>.json`:
+
+```json
+{
+  "name": "logo",
+  "kind": "image",
+  "alt": "images.logo.alt",
+  "licence": "Own work",
+  "variants": {
+    "default": { "file": "<sha256>", "width": 32, "height": 32 },
+    "b": { "file": "<sha256>", "width": 32, "height": 32 }
+  }
+}
+```
+
+- `variants.default` is what every brand shows. A key that is a brand id (`b`) is that brand's own picture. This is how each brand has its own logo.
+- `alt` is the key of a shared word that says what the picture shows. It has to exist in every language. A picture that is only decoration says `"decorative": true` instead, and a screen reader skips it. An image with neither, or both, is refused (IR821).
+- `width` and `height` are the file's size in pixels. The page keeps that room while the picture loads, so nothing jumps.
+- A page draws it with the `image` block: `{ "image": { "name": "logo" } }`. The block takes no address, no size and no alt text. Showing a picture in another shape (fit, ratio, rounded corners) is not decided yet, and is not a block setting.
+
+The stylesheet carries one rule for each image that has more than one picture, and each brand block says which one it shows, the same way icon sets work. So a page drawn on a server is right for every brand, and a section in another brand shows that brand's logo.
+
+The check refuses an image that is the wrong shape (IR817), a file that is not stored (IR818) or not an image (IR819), an SVG that could run code or reach outside itself (IR820), no alt text or decoration mark (IR821), alt text missing in a language (IR822), a picture for a brand that does not exist (IR823), and a page that asks for an image nobody registered (IR824). See [troubleshooting](troubleshooting.md).
+
 ## Colour scheme
 
 `--color-scheme` is `light` or `dark`. It is passed to the CSS `color-scheme` property inside the blocks, so the parts the browser draws itself, such as date picker icons, player controls and scrollbars, match the brand. A dark brand must set it to `dark`. The sample's `c` brand does.

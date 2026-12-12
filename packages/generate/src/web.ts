@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { FONT_FAMILY, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
+import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
+import type { WebImages } from './images.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { jsxTypes } from './jsx.ts';
 
@@ -251,17 +253,19 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   const rules = fontRules(definition, cleanFontBase(fontBase), measure);
   // The browser must not invent a bold or an italic the font does not have: the check warns about the weight, and this keeps it honest.
   // The setting is inherited, so it reaches every block, including a block inside a sealed-off section.
-  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), 'font-synthesis': 'none' })];
+  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase), 'font-synthesis': 'none' })];
   for (const id of manifest.brands) {
     const gates = [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`];
     if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])');
     // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id) })}`);
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase) })}`);
   }
   if (sets.length > 0) {
     const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
     parts.push(`/* Icon sets: a set's icons show where the brand in force shows that set. */\n${rulesForSets.join('')}.ir-set-pinned{display:inline-flex}\n`);
   }
+  const pictures = imageRules(definition, fontBase);
+  if (pictures !== '') parts.push(pictures);
   return parts.join('\n');
 }
 
@@ -306,7 +310,7 @@ export function webIcons(definition: Definition): { sets: Record<string, WebIcon
  * The definition as the web target takes it: what `web/definition.json` holds, and what the registry serves live as its
  * `definition` key. One function, so a page registered live brings its icons the same way a build does.
  */
-export function webBundle(definition: Definition, options: FontOptions = {}): Record<string, unknown> & { icons: ReturnType<typeof webIcons>; fonts: { base: string; preload: Record<string, string[]> } } {
+export function webBundle(definition: Definition, options: FontOptions = {}): Record<string, unknown> & { icons: ReturnType<typeof webIcons>; fonts: { base: string; preload: Record<string, string[]> }; images: WebImages } {
   const { manifest, entries, words, content, contract } = definition;
   const cards = Object.fromEntries(
     Object.entries(entries).map(([name, card]) => {
@@ -324,6 +328,7 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
     helpers: definition.helpers,
     icons: webIcons(definition),
     fonts: { base: cleanFontBase(options.fontBase), preload: fontPreload(definition, options) },
+    images: webImages(definition, cleanFontBase(options.fontBase)),
   };
 }
 
@@ -493,6 +498,7 @@ export function webFiles(definition: Definition, outDir: string, options: { font
   }
   const release = releaseReexport(definition);
   if (release !== undefined) files.push({ path: 'web/release.ts', content: release });
+  files.push(...imageFiles(definition));
   const libraryBlocks = libraryBlocksFile(definition, outDir);
   if (libraryBlocks !== undefined) files.push({ path: 'web/blocks.js', content: libraryBlocks });
   return files;

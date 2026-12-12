@@ -281,6 +281,10 @@ A server-drawn page writes the tags in its head, before the stylesheet, with `fo
 
 Keep `brands.css` in the document itself, not only inside a shadow root. Browsers ignore `@font-face` rules in a shadow root. The blocks draw in the page with no shadow root, so linking the stylesheet in the head is enough.
 
+## Images
+
+Images and logos are served the same way as fonts, from the same `/assets/files/` address (`<sha256>.png`, `.jpg`, `.webp`, `.avif` or `.svg`), so the proxy or the copied folder above carries them too. A page never writes an address. It draws `{ "image": { "name": "logo" } }`, and the block reads the image from the bundle's `images` (`images.items[name]`: its pictures with their address, width and height, and its alt text key or decorative mark). A brand with its own picture shows it, and swapping a logo in the registry reaches a site that follows the `definition` key, which redraws its open pages. `bun run generate` writes the image files to `generated/web/assets/files/` with the fonts.
+
 ## Words and content from a content system
 
 A page whose card says `"handedIn": true` gets its content from the app while it runs: pass `content` to `renderPage`, or set the `content` property of `ir-page`. It is checked against the page's shape, what does not fit is said on the console field by field, and the page is still drawn. `fromContentfulRichText` turns a Contentful rich text document into the shape `rich-text` takes.

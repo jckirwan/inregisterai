@@ -1,0 +1,20 @@
+{
+  "story": "An AI tool registered a logo whose SVG carries a script and an event attribute, which would run in a visitor's browser.",
+  "assetFiles": {
+    "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc": {
+      "path": "examples/mistakes/files/svg-with-script.svg",
+      "bytes": 1
+    }
+  },
+  "images": {
+    "banner": {
+      "name": "banner",
+      "kind": "image",
+      "alt": "images.logo.alt",
+      "licence": "Own work",
+      "variants": {
+        "default": { "file": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "width": 32, "height": 32 }
+      }
+    }
+  }
+}

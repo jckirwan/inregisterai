@@ -242,12 +242,14 @@ function checkUnusedWords(definition: Definition, out: Problem[]): void {
   const keys = new Set<string>();
   const families = new Set<string>();
   for (const card of allCards(definition)) wordsAsked(card, keys, families);
+  // A registered image's alt text is a word too, asked for wherever the image is drawn.
+  for (const image of Object.values(definition.images ?? {})) if (typeof image.alt === 'string') keys.add(image.alt);
   for (const key of Object.keys(definition.words[language] ?? {})) {
     if (keys.has(key) || [...families].some(family => key.startsWith(`${family}.`))) continue;
     out.push(
       warning(
         'IR214',
-        `The word "${key}" is not used by any page or composite.`,
+        `The word "${key}" is not used by any page, composite or image.`,
         `words/${language}.json: ${key}`,
         `Remove it with register and "remove": { "words": ["${key}"] }, or use it.`,
       ),
