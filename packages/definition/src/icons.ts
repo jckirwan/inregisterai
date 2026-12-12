@@ -2,7 +2,7 @@ import { isBind } from './types.ts';
 import type { CompositionNode, Definition, IconNode, IconSet } from './types.ts';
 
 /** The icons coded blocks draw for themselves, such as a close cross or an open arrow. Every brand's set must have them. */
-export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add'] as const;
+export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add', 'menu'] as const;
 
 /**
  * A value a record holds as its own, never one every object inherits. Icon and set names come from pages, so a name such
