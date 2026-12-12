@@ -5,6 +5,7 @@ import { FONT_FAMILY, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets
 import type { Definition, FontAsset, IconNode, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
+import { jsxTypes } from './jsx.ts';
 
 function block(selector: string, tokens: Tokens): string {
   const lines = Object.entries(tokens).map(([name, value]) => `  ${name}: ${value};`);
@@ -457,6 +458,8 @@ export function webFiles(definition: Definition, outDir: string, options: { font
     // The one list of registrations for the web, and the folders outside the product that Tailwind must read.
     { path: 'web/registered.ts', content: webRegistrations(definition, outDir) },
     { path: 'web/sources.css', content: webSources(definition, outDir) },
+    // Types so a block's element type-checks in a React app.
+    { path: 'web/jsx.d.ts', content: jsxTypes(definition) },
   ];
   for (const language of manifest.languages) {
     files.push({ path: `web/words.${language}.json`, content: `${JSON.stringify(words[language] ?? {}, null, 2)}\n` });
