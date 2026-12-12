@@ -13,8 +13,8 @@
 --color-line: var(--palette-moss);
 --color-action: var(--palette-brass);
 
---font-heading: Georgia, "Times New Roman", serif;
---font-body: Georgia, "Times New Roman", serif;
+--font-heading: "Source Serif 4", Georgia, serif;
+--font-body: "Source Serif 4", Georgia, serif;
 --heading-weight: 400;
 --heading-style: italic;
 --heading-case: none;

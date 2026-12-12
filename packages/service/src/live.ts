@@ -30,6 +30,7 @@
  */
 import { timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -41,8 +42,12 @@ import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import type { Definition } from '@inregister/definition';
 import { brandStylesheet, webBundle } from '../../generate/src/web.ts';
+import { fontHeadTags } from '../../web/src/server/font-links.ts';
+import type { WebFonts } from '../../web/src/definition.ts';
 import type { Auth } from './auth.ts';
+import { readLimited } from './body.ts';
 import { RateWindow, clientAddress } from './rate.ts';
+import { MAX_ASSET_BYTES } from './registry.ts';
 import type { Registry } from './registry.ts';
 
 export interface LiveOptions {
@@ -65,6 +70,8 @@ export interface LiveOptions {
   readonly release?: string;
   /** The commit this registry was built from, when the host says it (Render sets RENDER_GIT_COMMIT). Said by `/health`, so a deploy can wait for it. */
   readonly commit?: string;
+  /** The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2 MB. Bytes are counted as they arrive, and the upload is refused as soon as it goes over. */
+  readonly maxAssetBytes?: number;
   /** Builds the MCP server for one request, served at `/mcp`. `write` is false for a caller who may only look. `signIn` is true when a caller can sign in or show a key, so `register` is listed even to one who has not. `who` is the signed-in login, or "write-key". */
   readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string }) => McpServer;
 }
@@ -127,6 +134,8 @@ const titleOf = (html: string, purpose: string, site: string): string => {
     .trim();
   return heading === undefined || heading === '' ? purpose : `${heading} | ${site}`;
 };
+/** The name of a stored font file: the SHA-256 of its bytes in lower case hex, then `.woff2`. Nothing else is ever looked up on disk. */
+const ASSET_FILE_NAME = /^([0-9a-f]{64})\.woff2$/;
 const local = (host: string | undefined): boolean => host !== undefined && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
 const hostName = (host: string | undefined): string => (host ?? '').replace(/:\d+$/, '').toLowerCase();
 
@@ -137,6 +146,17 @@ function sameKey(given: string, wanted: string): boolean {
   return one.length === two.length && timingSafeEqual(one, two);
 }
 const localOrigin = (origin: string | undefined): boolean => origin === undefined || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
+
+/**
+ * What the generator is told about where this registry lives. When the service knows its public address (its first
+ * host name), font addresses are written absolute to that origin, so a site that does not proxy `/assets/files/` still
+ * loads its fonts from the registry. With no host (only this machine is answered), nothing: addresses stay relative.
+ * Every `brandStylesheet` and `webBundle` call takes these options.
+ */
+export function generatorOptionsFor(hosts: readonly string[]): { fontBase?: string } {
+  const host = hosts.map(item => item.trim()).find(item => item !== '');
+  return host === undefined ? {} : { fontBase: `https://${host.toLowerCase()}` };
+}
 
 /** The definition as the web target's drawer takes it: the same function the build uses for `web/definition.json`. */
 const webDefinition = webBundle;
@@ -177,6 +197,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const tries = new RateWindow(TRIAL_RATE, TRIAL_WINDOW);
   const hosted = options.public;
   const hosts = (hosted?.hosts ?? []).map(host => host.toLowerCase());
+  // Font addresses point at this registry's own origin when it knows it, so a site that does not proxy still loads them.
+  const generatorOptions = generatorOptionsFor(hosts);
 
   /** May this request be answered at all? Locally: this machine only. Hosted: the host names it was given. */
   const allowed = (request: IncomingMessage): boolean => {
@@ -240,14 +262,14 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
 
   /** Works a key's value out from the registry as it stands. `undefined` for a key that names nothing. */
   const compute = async (key: string): Promise<string | undefined> => {
-    if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled())}`;
-    if (key === 'brands') return brandStylesheet(trialled());
-    if (key === 'definition') return JSON.stringify(webDefinition(registry.definition));
+    if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled(), generatorOptions)}`;
+    if (key === 'brands') return brandStylesheet(trialled(), generatorOptions);
+    if (key === 'definition') return JSON.stringify(webDefinition(registry.definition, generatorOptions));
     const [kind, name, language] = key.split(':');
     if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
     if (!registry.definition.manifest.languages.includes(language)) return undefined;
     const content = handedIn.get(name);
-    return options.draw({ definition: webDefinition(registry.definition), page: name, language, data: cannedData(name), ...(content === undefined ? {} : { content }) });
+    return options.draw({ definition: webDefinition(registry.definition, generatorOptions), page: name, language, data: cannedData(name), ...(content === undefined ? {} : { content }) });
   };
 
   const send = (socket: WebSocket, message: Readonly<Record<string, unknown>>): void => {
@@ -323,7 +345,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const refreshAll = (): Promise<unknown> => inTurn(() => refreshKeys([...states.keys()]));
   const stopListening = registry.subscribe(() => void refreshAll());
 
-  const document = async (name: string, language: string, brand: string, live: boolean): Promise<string | undefined> => {
+  const document = async (name: string, language: string, brand: string, live: boolean, pageOrigin?: string): Promise<string | undefined> => {
     // The card, the page and the stylesheet are read in one turn, so they all come from the same version of the registry.
     const pageKey = `page:${name}:${language}`;
     const read = await inTurn(async () => ({
@@ -331,9 +353,13 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       page: states.get(pageKey) ?? (await refresh(pageKey)),
       sheet: states.get('stylesheet') ?? (await refresh('stylesheet')),
       manifest: registry.definition.manifest,
+      // From the cached definition, not worked out again: a page request must not build the whole bundle.
+      fonts: (JSON.parse((states.get('definition') ?? (await refresh('definition')))?.value ?? '{}') as { fonts?: WebFonts }).fonts,
     }));
-    const { card, page, sheet, manifest } = read;
+    const { card, page, sheet, manifest, fonts } = read;
     if (card === undefined || page === undefined || sheet === undefined) return undefined;
+    // Before the stylesheet, so the browser starts the brand's first fonts before it parses the faces.
+    const fontTags = fontHeadTags(fonts, brand, pageOrigin);
     const direction = manifest.rightToLeft.includes(language) ? ' dir="rtl"' : '';
     return `<!doctype html>
 <html lang="${escapeHtml(language)}"${direction} data-brand="${escapeHtml(brand)}">
@@ -341,7 +367,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(titleOf(page.value, card.purpose, manifest.name))}</title>
-<style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
+${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body>
 <div id="ir-page">${page.value}</div>${live ? `\n<script>${liveScript(`page:${name}:${language}`)}</script>` : ''}
@@ -386,6 +412,49 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
       request.on('error', reject);
     });
+
+  const maxAssetBytes = options.maxAssetBytes ?? MAX_ASSET_BYTES;
+  /** Takes a font file in at the door. Needs a writer. See `Registry.addAssetFile`. */
+  const putAssetFile = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    const who = identify(request);
+    if (who.kind !== 'writer') {
+      // The body is not read, however long it is: the answer closes the connection, so the sender is cut off.
+      response.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }), connection: 'close' });
+      response.end('Uploading a font file needs the write key.', () => request.destroy());
+      return;
+    }
+    const body = await readLimited(request, maxAssetBytes);
+    const refuse = (status: number, message: string, close = false): void => {
+      response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }), ...(close ? { connection: 'close' } : {}) });
+      response.end(JSON.stringify({ error: message }));
+    };
+    if (body === 'too-large') return refuse(413, `That file is too large. The most is ${maxAssetBytes} bytes. Use a smaller font file, such as one subset to the letters you need.`, true);
+    const added = registry.addAssetFile(body, { who: who.who, maxBytes: maxAssetBytes });
+    if (!added.accepted) return refuse(added.status, added.message);
+    if (added.created) log(`assets: ${who.who} stored the font file ${added.file}`);
+    response.writeHead(added.created ? 201 : 200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }) });
+    response.end(JSON.stringify({ file: added.file, url: `/assets/files/${added.file}.woff2` }));
+  };
+
+  /**
+   * A stored font file. Its address holds the hash of its bytes, so it never changes: it is cached for a year and marked
+   * immutable. Fonts are public brand assets and a font from another origin needs CORS, so any site may load it. Only
+   * `font/woff2` is ever served, and `nosniff` stops a browser from guessing otherwise.
+   */
+  const getAssetFile = async (response: ServerResponse, name: string, head: boolean): Promise<void> => {
+    // Only a name of exactly this shape is looked up, and it is looked up in the registry's own list, never joined into a path.
+    const hash = ASSET_FILE_NAME.exec(name)?.[1];
+    const found = hash === undefined ? undefined : registry.definition.assetFiles[hash];
+    if (found === undefined) return answer(response, 404, 'text/plain', 'There is no font file with that name. A file is named for the hash its upload answered with, such as <64 hex letters>.woff2.');
+    let bytes: Buffer;
+    try {
+      bytes = await readFile(found.path);
+    } catch {
+      return answer(response, 404, 'text/plain', 'There is no font file with that name.');
+    }
+    response.writeHead(200, { 'content-type': 'font/woff2', 'content-length': bytes.length, 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' });
+    response.end(head ? undefined : bytes);
+  };
 
   /** Puts the trial in place, or clears it, and tells everyone who follows the brand settings. */
   const setTrial = (next: Readonly<Record<string, string>>): Promise<unknown> => {
@@ -459,7 +528,12 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     // A host's own health check does not name the service's public address, so it is answered before the host is looked at.
     if (url.pathname === '/health') return answer(response, 200, 'application/json', JSON.stringify({ ok: true, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
     if (!allowed(request)) return answer(response, 403, 'text/plain', hosted === undefined ? 'This service answers its own machine only.' : 'This service does not answer for that host name.');
-    const parts = url.pathname.split('/').filter(part => part !== '').map(decodeURIComponent);
+    let parts: string[];
+    try {
+      parts = url.pathname.split('/').filter(part => part !== '').map(decodeURIComponent);
+    } catch {
+      return answer(response, 404, 'text/plain', 'Nothing is served at this address.');
+    }
     const manifest = registry.definition.manifest;
 
     // The trial of a brand colour, apart from every real change.
@@ -503,6 +577,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       return nodeMcp(request as unknown as Parameters<typeof nodeMcp>[0], response as unknown as Parameters<typeof nodeMcp>[1], body);
     }
 
+    if (request.method === 'PUT' && parts[0] === 'assets' && parts[1] === 'files' && parts.length === 2) return putAssetFile(request, response);
     if (request.method === 'PUT' && parts[0] === 'content' && parts[1] !== undefined && parts.length === 2) {
       const who = identify(request);
       if (who.kind !== 'writer') return answer(response, 401, 'text/plain', 'Handing in content needs the write key.');
@@ -517,8 +592,9 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       log(`content: ${who.who} handed in content for ${parts[1]}`);
       return answer(response, 200, 'text/plain', `Content for "${parts[1]}" is in place.`);
     }
-    if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, 'text/plain', 'Only GET, and PUT for /content/<page>.');
+    if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, 'text/plain', 'Only GET, and PUT for /content/<page> and /assets/files.');
 
+    if (parts[0] === 'assets' && parts[1] === 'files' && parts.length === 3 && parts[2] !== undefined) return getAssetFile(response, parts[2], request.method === 'HEAD');
     if (parts.length === 0) return answer(response, 200, 'text/html', index());
     if (parts[0] === 'stylesheet.css' && parts.length === 1) return answer(response, 200, 'text/css', (await state('stylesheet'))?.value ?? '');
     if (parts[0] === 'state' && parts.length === 2 && parts[1] !== undefined) {
@@ -529,7 +605,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       const language = url.searchParams.get('lang') ?? manifest.defaultLanguage;
       const brand = url.searchParams.get('brand') ?? manifest.defaultBrand;
       if (!manifest.brands.includes(brand)) return answer(response, 404, 'text/plain', `There is no brand called "${brand}". The brands are ${manifest.brands.join(', ')}.`);
-      const html = await document(parts[1], language, brand, url.searchParams.get('live') !== '0');
+      const html = await document(parts[1], language, brand, url.searchParams.get('live') !== '0', request.headers.host === undefined ? undefined : `${local(request.headers.host) ? 'http' : 'https'}://${request.headers.host}`);
       if (html === undefined) return answer(response, 404, 'text/plain', `There is no page called "${parts[1]}" in the language "${language}".`);
       return answer(response, 200, 'text/html', html);
     }

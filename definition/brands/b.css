@@ -12,8 +12,8 @@
 --color-line: var(--palette-black);
 --color-action: var(--palette-pink);
 
---font-heading: "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", "Arial Narrow", system-ui, sans-serif;
---font-body: "Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+--font-heading: "Big Shoulders Display", system-ui, sans-serif;
+--font-body: "Nunito Sans", system-ui, sans-serif;
 --heading-weight: 800;
 --heading-style: normal;
 --heading-case: uppercase;

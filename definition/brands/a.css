@@ -15,8 +15,8 @@
 --color-line: var(--palette-mist);
 --color-action: var(--palette-blue);
 
---font-heading: "Archivo", "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", "Arial Narrow", system-ui, sans-serif;
---font-body: "Figtree", "Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+--font-heading: "Archivo", system-ui, sans-serif;
+--font-body: "Figtree", system-ui, sans-serif;
 --heading-weight: 900;
 --heading-style: normal;
 --heading-case: none;

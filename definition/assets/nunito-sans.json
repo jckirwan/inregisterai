@@ -1,0 +1,38 @@
+{
+  "name": "nunito-sans",
+  "kind": "font",
+  "family": "Nunito Sans",
+  "fallback": "sans",
+  "display": "swap",
+  "licence": "SIL Open Font Licence 1.1. Nunito Sans, from @fontsource-variable/nunito-sans 5.3.1",
+  "faces": [
+    {
+      "file": "c648ee5bfda70d44b9fb628f4114d1cc4f984d050cbb4881052237ede3638a2e",
+      "weight": "200 1000",
+      "style": "normal",
+      "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF",
+      "subset": "latin-ext"
+    },
+    {
+      "file": "29e3890496844a9ea81975c52771c587c872b4eb317026422d1995b88d21b57d",
+      "weight": "200 1000",
+      "style": "normal",
+      "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+      "subset": "latin"
+    },
+    {
+      "file": "f3093f72aabbc08b8f00f185aef1b9503519a227c3d75a057dc7a3c47d7c6151",
+      "weight": "200 1000",
+      "style": "italic",
+      "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF",
+      "subset": "latin-ext"
+    },
+    {
+      "file": "8904d953726b43ded1a16bfd43398325d2382dd50780c10f18d048e0e73f84a8",
+      "weight": "200 1000",
+      "style": "italic",
+      "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+      "subset": "latin"
+    }
+  ]
+}

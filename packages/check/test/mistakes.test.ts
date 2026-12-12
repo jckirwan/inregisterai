@@ -25,6 +25,14 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'icon-brand-b-lacks.json': ['IR803'],
   'icon-set-with-script.json': ['IR801'],
   'icon-set-wrong-name-and-shape.json': ['IR808', 'IR809'],
+  'font-wrong-shape.json': ['IR811'],
+  'font-css-injection.json': ['IR811'],
+  'font-file-not-stored.json': ['IR812'],
+  'font-file-not-a-font.json': ['IR813'],
+  'font-same-family.json': ['IR814'],
+  'font-weight-missing.json': ['IR815'],
+  'font-button-weight-missing.json': ['IR815'],
+  'font-system-body.json': ['IR816'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {
@@ -44,7 +52,8 @@ describe('mistake files', () => {
       expect(overlay.story).toBeString();
       const problems = check(applyOverlay(SAMPLE, overlay, `examples/mistakes/${file}`));
       expect(codes(problems)).toEqual([...expected]);
-      expect(summarize(problems).passed).toBe(false);
+      // A mistake that only warns (IR815, IR816) does not refuse the change, but it is still reported.
+      expect(summarize(problems).passed).toBe(problems.some(problem => problem.severity === 'warning') && problems.every(problem => problem.severity === 'warning'));
       for (const problem of problems) expect(problem.fix).toBeString();
     });
   }

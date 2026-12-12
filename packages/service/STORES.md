@@ -94,7 +94,7 @@ A module that does not export both is a start-up error. The types `Store`, `Auth
 - `drop(paths)` forgets those paths. A path that is not there is fine.
 - `close()` lets go of the connection.
 
-A `StoredFile` has `path`, `content` (a string, or `null` for a file that was removed; an empty string is different from `null`), `base`, `version`, an optional `by` and `at`. Keep `content` exactly as given.
+A `StoredFile` has `path`, `content` (a string, or `null` for a file that was removed; an empty string is different from `null`), `base`, `version`, an optional `by` and `at`. Keep `content` exactly as given. A font file is kept the same way, with no change to a store: its path is `assets/files/<sha256>.woff2` and its `content` is the file's bytes in base64. Only that path is decoded back to bytes when files are laid over the folder, and a copy whose bytes do not match the hash in its name is dropped.
 
 `AuthStore` keeps sign-in records:
 

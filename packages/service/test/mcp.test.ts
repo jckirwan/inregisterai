@@ -149,4 +149,18 @@ describe('the MCP server over stdio', () => {
     const got = await call('get', { names: ['home-page'] });
     expect(got.text).toContain('0.1  heading');
   });
+
+  test('register takes font entries beside icon sets, and refuses an unsafe name', async () => {
+    const { tools } = await client.listTools();
+    const assets = (tools.find(tool => tool.name === 'register')?.inputSchema.properties as Record<string, { properties?: Record<string, unknown> }>)['assets'];
+    expect(Object.keys(assets?.properties ?? {}).sort()).toEqual(['fonts', 'iconSets']);
+    const file = (JSON.parse(readFileSync(join(tmp, 'definition', 'assets', 'figtree.json'), 'utf8')) as { faces: { file: string; subset?: string }[] }).faces.find(face => face.subset === 'latin')?.file;
+    const font = (name: string): Record<string, unknown> => ({ name, kind: 'font', family: 'Probe', fallback: 'sans', licence: 'Own test file', faces: [{ file, weight: '400', style: 'normal' }] });
+    const refused = await call('register', { assets: { fonts: [font('../evil')] } });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toMatch(/safe file name/);
+    const accepted = await call('register', { assets: { fonts: [font('probe-font')] } });
+    expect(accepted.isError).toBe(false);
+    expect(accepted.text).toContain('probe-font.json');
+  });
 });

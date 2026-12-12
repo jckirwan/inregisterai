@@ -1,0 +1,27 @@
+{
+  "story": "An AI tool stored a file that is not a font and registered it as one.",
+  "assetFiles": {
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+      "path": "definition/inregister.json",
+      "bytes": 1
+    }
+  },
+  "fonts": {
+    "inter": {
+      "name": "inter",
+      "kind": "font",
+      "family": "Inter",
+      "fallback": "sans",
+      "display": "swap",
+      "licence": "SIL Open Font Licence 1.1",
+      "faces": [
+        {
+          "file": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "weight": "100 900",
+          "style": "normal",
+          "subset": "latin"
+        }
+      ]
+    }
+  }
+}

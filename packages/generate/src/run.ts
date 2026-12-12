@@ -9,13 +9,30 @@ export const GENERATE_USAGE = 'generate [definitionDir] [outDir]';
 export const FORMAT_USAGE = 'format [definitionDir] [--long] [--check]';
 export const FIND_USAGE = 'find <words> [--json] [--list <file>]';
 
+/**
+ * The registry origin a site's font files are read from: the origin of `INREGISTER_URL`, the registry address the site is
+ * built with, so the built stylesheet asks for the same addresses the registry later sends. Empty when it is not set.
+ */
+export function fontBaseFromEnv(env: Readonly<Record<string, string | undefined>>): string {
+  const url = (env['INREGISTER_URL'] ?? '').trim();
+  if (url === '') return '';
+  try {
+    const origin = new URL(url).origin;
+    return /^https?:\/\//.test(origin) ? origin : '';
+  } catch {
+    return '';
+  }
+}
+
 /** Writes everything each platform needs from a definition. Gives the exit code. */
 export function runGenerate(args: readonly string[]): number {
   const [definitionDir = 'definition', outDir = 'generated'] = args;
   if (!existsSync(join(definitionDir, 'inregister.json'))) throw new Error(`${definitionDir} is not a definition folder. It has no inregister.json.`);
   const definition = loadDefinition(resolve(definitionDir));
   for (const problem of definition.loadProblems) console.error(`warning: ${problem}`);
-  const written = writeGenerated(definition, resolve(outDir));
+  const fontBase = fontBaseFromEnv(process.env);
+  const written = writeGenerated(definition, resolve(outDir), { fontBase });
+  if (fontBase !== '') console.log(`Font files are read from ${fontBase}, the registry this site follows (INREGISTER_URL).`);
   console.log(`Wrote ${written.length} files to ${outDir}/`);
   for (const path of written) console.log(`  ${path}`);
   return 0;

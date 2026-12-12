@@ -7,7 +7,7 @@
 --tap-min: 44px;
 --text-body: 15px;
 --text-small: 13px;
---font-code: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+--font-code: "JetBrains Mono", ui-monospace, monospace;
 
 /* Sizes the atoms share. */
 --icon-size: 20px;

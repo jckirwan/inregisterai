@@ -228,6 +228,37 @@ It takes the same options as `renderPage`, without `onAction`. The result is the
 
 The registry uses the same drawer to serve pages as HTML5 at `/pages/<name>`.
 
+`server.js` also exports `fontHeadTags(definition.fonts, brand)`. It gives the font preload tags for your page's head. See [Fonts](#fonts).
+
+## Fonts
+
+A site carries no font files of its own. The brand stylesheet names each font by a fixed address, `/assets/files/<hash>.woff2`, and the registry serves those files.
+
+There are two ways to make that address work on your site.
+
+- **Proxy it to the registry.** Send `/assets/files/` on your own origin to the registry's. The files never change under their name, so cache them for good. On Vercel:
+
+  ```json
+  {
+    "rewrites": [
+      { "source": "/assets/files/:path*", "destination": "https://your-registry.example.com/assets/files/:path*" },
+      { "source": "/(.*)", "destination": "/index.html" }
+    ],
+    "headers": [
+      { "source": "/assets/files/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=31536000, immutable" }] }
+    ]
+  }
+  ```
+
+  Put the font rewrite before the catch-all. A static file in the build wins over a rewrite, so a font registered after your build still loads from the registry. Any host can do the same: a reverse proxy rule, a CDN origin or a redirect for that one folder.
+- **Carry the files in the build.** `bun run generate` writes the fonts the brands use to `generated/web/assets/files/`. Copy that folder to `assets/` in your build output.
+
+The bundle's `fonts` says which files to preload. For each brand it lists at most two: the body face and the heading face, Latin, upright. Those are the ones the first screen needs. Preloading more would hold back the rest of the page for faces that may never show. The other faces load when the text needs them.
+
+A server-drawn page writes the tags in its head, before the stylesheet, with `fontHeadTags`. A single page app writes brand A's tags into its HTML at build time, since that is the first screen unless something else is chosen. If `fonts.base` is a full address on another origin, a `preconnect` comes first.
+
+Keep `brands.css` in the document itself, not only inside a shadow root. Browsers ignore `@font-face` rules in a shadow root. The blocks draw in the page with no shadow root, so linking the stylesheet in the head is enough.
+
 ## Words and content from a content system
 
 A page whose card says `"handedIn": true` gets its content from the app while it runs: pass `content` to `renderPage`, or set the `content` property of `ir-page`. It is checked against the page's shape, what does not fit is said on the console field by field, and the page is still drawn. `fromContentfulRichText` turns a Contentful rich text document into the shape `rich-text` takes.

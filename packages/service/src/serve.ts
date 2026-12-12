@@ -88,6 +88,11 @@ export function chooseDatabase(env: Readonly<Record<string, string | undefined>>
   return { kind: 'memory' };
 }
 
+/** The host names this service answers for: `INREGISTER_HOSTS` (a comma list), then the one Render gives it. */
+export function hostsFromEnv(env: Readonly<Record<string, string | undefined>>): string[] {
+  return [...(env['INREGISTER_HOSTS'] ?? '').split(','), env['RENDER_EXTERNAL_HOSTNAME'] ?? ''].map(host => host.trim()).filter(host => host !== '');
+}
+
 /** What a hosted registry is told: who it answers for, how a script may write, and how a person signs in with GitHub. */
 export interface PublicOptions {
   readonly hosts: readonly string[];
@@ -105,11 +110,21 @@ export interface PublicOptions {
   };
 }
 
+/** The most a font file may be, from `INREGISTER_MAX_ASSET_BYTES`. `undefined` (the default, 2 MB) when it is unset or not a whole number above zero. */
+function assetLimit(env: NodeJS.ProcessEnv, log: (line: string) => void): number | undefined {
+  const given = (env['INREGISTER_MAX_ASSET_BYTES'] ?? '').trim();
+  if (given === '') return undefined;
+  const most = Number(given);
+  if (Number.isSafeInteger(most) && most > 0) return most;
+  log(`INREGISTER_MAX_ASSET_BYTES is "${given}", which is not a whole number of bytes above zero, so the default of 2 MB is used.`);
+  return undefined;
+}
+
 /** Starts the live side for a registry: the drawing process, the pages, the stylesheet and the web socket. */
 export async function startLiveFor(
   registry: Registry,
   parts: LiveParts,
-  options: { port?: number; outDir?: string; log?: (line: string) => void; public?: PublicOptions; version?: string; saved?: boolean; commit?: string },
+  options: { port?: number; outDir?: string; log?: (line: string) => void; public?: PublicOptions; version?: string; saved?: boolean; commit?: string; maxAssetBytes?: number },
 ): Promise<Live> {
   const { github, ...hosted } = options.public ?? { hosts: [] };
   const baseUrl = github?.baseUrl ?? (hosted.hosts[0] === undefined ? undefined : `https://${hosted.hosts[0]}`);
@@ -126,6 +141,7 @@ export async function startLiveFor(
     ...(options.log === undefined ? {} : { log: options.log }),
     ...(options.public === undefined ? {} : { public: { ...hosted, ...(auth === undefined ? {} : { auth }) } }),
     saved: options.saved === true,
+    ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }),
     release: options.version ?? '0.0.0',
     ...(options.commit === undefined ? {} : { commit: options.commit }),
     mcp: ({ write, signIn, url, who }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(options.log === undefined ? {} : { log: options.log }) }),
@@ -165,7 +181,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
   if (options.public === true) {
     if (parts === undefined) throw new Error('This build cannot serve pages.');
     const env = process.env;
-    const hosts = [...(env['INREGISTER_HOSTS'] ?? '').split(','), env['RENDER_EXTERNAL_HOSTNAME'] ?? ''].map(host => host.trim()).filter(host => host !== '');
+    const hosts = hostsFromEnv(env);
     const writeKey = env['INREGISTER_WRITE_KEY'];
     const githubId = env['GITHUB_CLIENT_ID'] ?? '';
     const githubSecret = env['GITHUB_CLIENT_SECRET'] ?? '';
@@ -173,6 +189,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
     const signIn = githubId !== '' && githubSecret !== '';
     const authStore = signIn && openAuth !== undefined ? await openAuth() : undefined;
     const port = options.port ?? Number(env['PORT'] ?? 0);
+    const maxAssetBytes = assetLimit(env, log);
     const hosted = await startLiveFor(registry, parts, {
       port,
       version,
@@ -184,6 +201,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
         ...(signIn ? { github: { clientId: githubId, clientSecret: githubSecret, writers: () => writers, ...(authStore === undefined ? {} : { store: authStore }) } } : {}),
       },
       saved: store !== undefined,
+      ...(maxAssetBytes === undefined ? {} : { maxAssetBytes }),
       // Render gives every service the commit it was built from. INREGISTER_COMMIT is for any other host.
       ...((env.RENDER_GIT_COMMIT ?? env.INREGISTER_COMMIT) === undefined ? {} : { commit: (env.RENDER_GIT_COMMIT ?? env.INREGISTER_COMMIT) as string }),
     });

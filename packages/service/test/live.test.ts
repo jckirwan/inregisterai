@@ -184,6 +184,19 @@ describe('HTTP', () => {
     expect(reply.body).not.toContain('Your name');
   });
 
+  test('a served page preloads its brand\'s fonts before the stylesheet', async () => {
+    const state = JSON.parse((await get(live, '/state/definition')).body) as { value: string };
+    const preload = (JSON.parse(state.value) as { fonts: { preload: Record<string, string[]> } }).fonts.preload;
+    for (const brand of ['a', 'c']) {
+      const reply = await get(live, `/pages/pricing-page?brand=${brand}`);
+      const links = reply.body.match(/<link rel="preload"[^>]*>/g) ?? [];
+      expect([...links]).toEqual((preload[brand] ?? []).map(url => `<link rel="preload" href="${url}" as="font" type="font/woff2" crossorigin>`));
+      expect(links.length).toBeGreaterThan(0);
+      expect(reply.body.indexOf(links[0] as string)).toBeLessThan(reply.body.indexOf('<style id="ir-stylesheet">'));
+      expect(reply.body).not.toContain('rel="preconnect"');
+    }
+  });
+
   test('?brand=b sets data-brand', async () => {
     const reply = await get(live, '/pages/pricing-page?brand=b');
     expect(reply.status).toBe(200);

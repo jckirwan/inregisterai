@@ -1,0 +1,8 @@
+{
+  "story": "A brand sets its headings at a weight that its font does not have, so the browser would have to invent one.",
+  "brands": {
+    "a": {
+      "--heading-weight": "950"
+    }
+  }
+}

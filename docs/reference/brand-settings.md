@@ -31,8 +31,8 @@ There are 53. A brand that leaves one out, or sets one the others do not, is ref
 
 | Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
 |---|---|---|---|
-| `--font-heading` | `"Archivo", "Avenir Next Condensed", "Avenir Next", "Helvetica Neue", "Arial Narrow", system-ui, sans-serif` | `"Avenir Next Condensed", "Avenir Next", "Helvetica Neue", "Arial Narrow", system-ui, sans-serif` | `Georgia, "Times New Roman", serif` |
-| `--font-body` | `"Figtree", "Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif` | `"Avenir Next", "Helvetica Neue", "Segoe UI", system-ui, sans-serif` | `Georgia, "Times New Roman", serif` |
+| `--font-heading` | `"Archivo", system-ui, sans-serif` | `"Big Shoulders Display", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
+| `--font-body` | `"Figtree", system-ui, sans-serif` | `"Nunito Sans", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
 | `--heading-weight` | `900` | `800` | `400` |
 | `--heading-style` | `normal` | `normal` | `italic` |
 | `--heading-case` | `none` | `uppercase` | `none` |
@@ -169,7 +169,7 @@ The same in every brand. They live in `brands/shared.css`.
 | `--tap-min` | `44px` |
 | `--text-body` | `15px` |
 | `--text-small` | `13px` |
-| `--font-code` | `ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace` |
+| `--font-code` | `"JetBrains Mono", ui-monospace, monospace` |
 | `--icon-size` | `20px` |
 | `--icon-line` | `2px` |
 | `--avatar-size` | `40px` |

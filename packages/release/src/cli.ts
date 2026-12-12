@@ -23,7 +23,7 @@ const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const WEB_SOURCE = join(ROOT, 'packages', 'web', 'src');
 const out = resolve(ROOT, process.argv[2] ?? join('dist', 'release'));
 
-function write(path: string, content: string): void {
+function write(path: string, content: string | Uint8Array): void {
   const target = join(out, path);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, content);
@@ -109,6 +109,7 @@ writeFileSync(
     "import './index.ts';",
     `export { renderPageToHtml } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
     `export type { ServerPageOptions } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
+    `export { fontHeadTags } from '${from(entryDir, join(WEB_SOURCE, 'server', 'font-links.ts'))}';`,
     `export { fromContentfulRichText } from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'contentful.ts'))}';`,
     `export { contentProblems } from '${from(entryDir, join(WEB_SOURCE, 'render', 'render-page.ts'))}';`,
     '',

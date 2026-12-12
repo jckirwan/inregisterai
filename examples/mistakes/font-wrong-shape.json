@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool registered a font with no faces and a fallback that is not a kind of font.",
+  "fonts": {
+    "inter": {
+      "name": "inter",
+      "kind": "font",
+      "family": "Inter",
+      "fallback": "cursive",
+      "licence": "SIL Open Font Licence 1.1",
+      "faces": []
+    }
+  }
+}

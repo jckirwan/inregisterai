@@ -26,6 +26,14 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `registered-block-rolls-a-button.json` | A registered coded block makes its own button | IR706 |
 | `icon-brand-b-lacks.json` | A page asks for an icon that one brand's icon set does not have | IR803 |
 | `icon-set-with-script.json` | An icon set draws a script element | IR801 |
+| `font-wrong-shape.json` | A font has no faces and an unknown fallback | IR811 |
+| `font-css-injection.json` | A font face carries a character range that would break out of its stylesheet rule | IR811 |
+| `font-file-not-stored.json` | A font face names a file that is not stored | IR812 |
+| `font-file-not-a-font.json` | A font face is a file that is not a font | IR813 |
+| `font-same-family.json` | Two fonts have the same family | IR814 |
+| `font-weight-missing.json` | A brand sets a weight its font does not have | IR815 (warning) |
+| `font-button-weight-missing.json` | A brand sets a button weight its body font does not have | IR815 (warning) |
+| `font-system-body.json` | A brand draws its body in a system font | IR816 (warning) |
 
 ## The format
 
@@ -41,6 +49,8 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `floors` | A list of extra floors, added to the ones in `brands/floors.json` |
 | `content` | `{ "<key>": { "<language>": { ... } } }`. Adds or replaces page content |
 | `iconSets` | `{ "<name>": { "name", "kind": "icon-set", "style", "viewBox", "licence", "icons" } }`. Registers or replaces an icon set |
+| `fonts` | `{ "<name>": { "name", "kind": "font", "family", "fallback", "licence", "faces" } }`. Registers or replaces a font |
+| `assetFiles` | `{ "<sha256>": { "path", "bytes" } }`. Adds a stored file. The path is relative to the repository root |
 | `helpers` | `{ "<name>": { ... } }`. Adds or replaces named helpers |
 | `sources` | `{ "<entry name>": { "web": "the code, as text" } }`. The code that draws a coded entry. This is how a mistake file carries the code half of a registration |
 | `leftOut` | A list of extra things left out on purpose, added to the ones in `left-out.json` |

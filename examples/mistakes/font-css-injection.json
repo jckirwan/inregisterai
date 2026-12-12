@@ -1,0 +1,20 @@
+{
+  "story": "An AI tool registered a font whose character range carries a closing brace and a new rule, which would have been written into the stylesheet as it was.",
+  "fonts": {
+    "inter": {
+      "name": "inter",
+      "kind": "font",
+      "family": "Inter",
+      "fallback": "sans",
+      "licence": "SIL Open Font Licence 1.1",
+      "faces": [
+        {
+          "file": "4ba7d3d096695818fe0686be4f1e82c6b05134e18a22260336130335027462dd",
+          "weight": "300 900",
+          "style": "normal",
+          "unicodeRange": "U+0-FF; } body { display: none } @font-face { font-family: x"
+        }
+      ]
+    }
+  }
+}

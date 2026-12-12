@@ -10,7 +10,7 @@
     "dev": "rspack dev",
     "prebuild": "bun run generate",
     "build": "rspack build",
-    "postbuild": "cd ../.. && bun packages/scan/src/cli.ts apps/messy-app --definition definition --report apps/react-demo/dist/health-report.html > /dev/null",
+    "postbuild": "bun check-build.ts && cd ../.. && bun packages/scan/src/cli.ts apps/messy-app --definition definition --report apps/react-demo/dist/health-report.html > /dev/null",
     "preview": "bun ../../packages/web/mock/serve.ts dist 4311",
     "pretypecheck": "bun run generate",
     "typecheck": "tsc --noEmit -p tsconfig.json"
