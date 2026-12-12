@@ -109,6 +109,15 @@ describe('images', () => {
     expect(codes(withImage(image => { set(image, 'decorative', false); set(image, 'alt', undefined); }))).toEqual(['IR821']);
   });
 
+  test('an alt word only an image uses is not an unused word (IR214)', () => {
+    const used = checkWith(d => {
+      const hash = store(d, PNG, 'png');
+      d.images['photo'] = { name: 'photo', kind: 'image', alt: 'only.photo', licence: 'x', variants: { default: { file: hash, width: 4, height: 4 } } } as Mutable<ImageAsset>;
+      for (const language of ['en', 'es', 'fr']) (d.words[language] as Record<string, unknown>)['only.photo'] = 'A photo';
+    });
+    expect(codes(used)).toEqual([]);
+  });
+
   test('IR822 refuses alt text that is missing in a language', () => {
     expect(codes(withImage(image => set(image, 'alt', 'images.nope')))).toEqual(['IR822']);
     const lacking = checkWith(d => {

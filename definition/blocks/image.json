@@ -5,7 +5,5 @@
   "purpose": "A registered picture or logo, drawn by its name. The registry holds the file, its size, its alt text and a picture for each brand that has its own.",
   "aliases": ["img", "picture", "photo"],
   "targets": { "web": "../../packages/web/src/blocks/image.ts" },
-  "props": {
-    "name": "string:image"
-  }
+  "props": { "name": "string:image" }
 }

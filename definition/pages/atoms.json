@@ -1294,9 +1294,7 @@
                                   "atom-example": {
                                     "name": "@content.atoms.image.name",
                                     "what": "@content.atoms.image.what",
-                                    "children": [
-                                      { "image": { "name": "landscape" } }
-                                    ]
+                                    "children": [{ "image": { "name": "landscape" } }]
                                   }
                                 },
                                 {
@@ -1341,9 +1339,7 @@
                                       {
                                         "figure": {
                                           "caption": "@content.samples.caption",
-                                          "children": [
-                                            { "image": { "name": "landscape" } }
-                                          ]
+                                          "children": [{ "image": { "name": "landscape" } }]
                                         }
                                       }
                                     ]
