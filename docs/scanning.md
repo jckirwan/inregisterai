@@ -6,6 +6,8 @@ The code is in `packages/scan`. The scanner reads source files as text, with pat
 
 It works on **any** React codebase, not only InRegisterAi ones. A settings file says what "shared" means in your codebase: your component package, your API layer and your colour tokens. See [Scan a codebase that is not InRegisterAi](#scan-a-codebase-that-is-not-inregisterai).
 
+[See a sample report](https://www.inregisterai.dev/scan/sample/): what `npx @inregisterai/scan` writes for a made-up app, with every kind of finding in it. The site build makes it again on every deploy, from `apps/messy-app` and the settings in `apps/react-demo/scan-sample/`.
+
 ## Run it
 
 Outside this repo, run the published package with Node 22 or later. It needs no install:
@@ -104,7 +106,7 @@ For your own app, a plain scan writes the report to `drift-scan/index.html` in t
 bun run scan path/to/your/app --definition definition --report health-report.html
 ```
 
-The React demo's build also writes a health report of `apps/messy-app` to `apps/react-demo/dist/health-report.html`.
+The React demo's build also writes a health report of `apps/messy-app` to `apps/react-demo/dist/health-report.html`, and the sample report (generic preset, `apps/react-demo/scan-sample/drift-scan.config.json`) to `apps/react-demo/dist/scan/sample/index.html`. `vercel.json` serves `/scan/sample` ahead of the single-page fallback.
 
 ## Use it in a pipeline
 
