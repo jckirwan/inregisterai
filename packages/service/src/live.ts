@@ -63,6 +63,8 @@ export interface LiveOptions {
   readonly saved?: boolean;
   /** The release of the product this registry runs, such as 0.7.0. Said by `/health`, so a caller can tell which blocks it has. */
   readonly release?: string;
+  /** The commit this registry was built from, when the host says it (Render sets RENDER_GIT_COMMIT). Said by `/health`, so a deploy can wait for it. */
+  readonly commit?: string;
   /** Builds the MCP server for one request, served at `/mcp`. `write` is false for a caller who may only look. `signIn` is true when a caller can sign in or show a key, so `register` is listed even to one who has not. `who` is the signed-in login, or "write-key". */
   readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string }) => McpServer;
 }
@@ -459,7 +461,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     // A host's own health check does not name the service's public address, so it is answered before the host is looked at.
-    if (url.pathname === '/health') return answer(response, 200, 'application/json', JSON.stringify({ ok: true, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true }));
+    if (url.pathname === '/health') return answer(response, 200, 'application/json', JSON.stringify({ ok: true, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
     if (!allowed(request)) return answer(response, 403, 'text/plain', hosted === undefined ? 'This service answers its own machine only.' : 'This service does not answer for that host name.');
     const parts = url.pathname.split('/').filter(part => part !== '').map(decodeURIComponent);
     const manifest = registry.definition.manifest;

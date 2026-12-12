@@ -98,6 +98,14 @@ const textOf = (message: { result?: Record<string, unknown> } | undefined): stri
 const GOOD = { edits: [{ card: 'home-page', at: '0', append: { heading: { rank: 2, text: '#signup.name' } } }] };
 
 describe('/health', () => {
+  test('says the commit the registry was built from, when the host gives one', async () => {
+    // The deploy workflow waits for this before it lets the site go out, so the registry is always first.
+    const live = await startLiveFor(new Registry(copySample()), SOURCE_LIVE, { version: '0.5.0', commit: 'abc1234' });
+    lives.push(live);
+    const reply = await send(live, '/health', {});
+    expect(JSON.parse(reply.body)).toEqual({ ok: true, version: 1, release: '0.5.0', saved: false, commit: 'abc1234' });
+  });
+
   test('answers 200 JSON for any Host, hosted and local', async () => {
     const hosted = await start({ hosts: [HOST], writeKey: KEY });
     const local = await start(undefined);

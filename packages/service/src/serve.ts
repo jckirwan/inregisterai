@@ -109,7 +109,7 @@ export interface PublicOptions {
 export async function startLiveFor(
   registry: Registry,
   parts: LiveParts,
-  options: { port?: number; outDir?: string; log?: (line: string) => void; public?: PublicOptions; version?: string; saved?: boolean },
+  options: { port?: number; outDir?: string; log?: (line: string) => void; public?: PublicOptions; version?: string; saved?: boolean; commit?: string },
 ): Promise<Live> {
   const { github, ...hosted } = options.public ?? { hosts: [] };
   const baseUrl = github?.baseUrl ?? (hosted.hosts[0] === undefined ? undefined : `https://${hosted.hosts[0]}`);
@@ -127,6 +127,7 @@ export async function startLiveFor(
     ...(options.public === undefined ? {} : { public: { ...hosted, ...(auth === undefined ? {} : { auth }) } }),
     saved: options.saved === true,
     release: options.version ?? '0.0.0',
+    ...(options.commit === undefined ? {} : { commit: options.commit }),
     mcp: ({ write, signIn, url, who }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(options.log === undefined ? {} : { log: options.log }) }),
   });
   return {
@@ -183,6 +184,8 @@ export async function runServe(args: readonly string[], version: string, parts?:
         ...(signIn ? { github: { clientId: githubId, clientSecret: githubSecret, writers: () => writers, ...(authStore === undefined ? {} : { store: authStore }) } } : {}),
       },
       saved: store !== undefined,
+      // Render gives every service the commit it was built from. INREGISTER_COMMIT is for any other host.
+      ...((env.RENDER_GIT_COMMIT ?? env.INREGISTER_COMMIT) === undefined ? {} : { commit: (env.RENDER_GIT_COMMIT ?? env.INREGISTER_COMMIT) as string }),
     });
     console.error(`Hosted at ${hosted.url}/ on port ${hosted.port}. ${hosts.length === 0 ? 'No host name is set, so only this machine is answered: set INREGISTER_HOSTS.' : `It answers for ${hosts.join(', ')}.`}`);
     const keyed = writeKey !== undefined && writeKey !== '';

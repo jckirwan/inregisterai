@@ -1,0 +1,70 @@
+# Deploys in the one safe order: the registry first, the site second.
+#
+# The site follows the registry, so a site ahead of its registry shows the old definition, or worse, a change the old
+# registry cannot serve. On every push to main this starts the registry's deploy on Render, waits until the registry
+# says (at /health) that it runs this commit or a later one, and only then starts the site's deploy on Vercel. Vercel's
+# own deploys of main are turned off in vercel.json, so it cannot go first. Pull request previews are untouched.
+#
+# Needs two repository secrets, each a deploy hook address: RENDER_DEPLOY_HOOK and VERCEL_DEPLOY_HOOK.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, in order. A later push waits for the one before it; it is never cancelled half way.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: registry, then site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      REGISTRY_URL: https://inregisterai.onrender.com
+      COMMIT: ${{ github.sha }}
+    steps:
+      - name: Start the registry's deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          if [ -z "$HOOK" ]; then echo "::error::The RENDER_DEPLOY_HOOK secret is not set."; exit 1; fi
+          curl --fail --silent --show-error --max-time 30 -X POST "$HOOK" > /dev/null
+          echo "Registry deploy started for $COMMIT."
+
+      - name: Wait until the registry runs this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A deploy hook builds the newest commit on main, which may already be later than this one. Later counts:
+          # it holds this commit too. GitHub's compare says so without a checkout.
+          deadline=$(( $(date +%s) + 25 * 60 ))
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            running=$(curl --silent --max-time 10 "$REGISTRY_URL/health" | jq -r '.commit // empty' || true)
+            # Only a commit id is used, never whatever else the reply might hold.
+            if [[ "$running" =~ ^[0-9a-f]{7,40}$ ]]; then
+              if [ "$running" = "$COMMIT" ]; then echo "The registry runs $COMMIT."; exit 0; fi
+              status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$COMMIT...$running" --jq .status 2>/dev/null || true)
+              if [ "$status" = "ahead" ]; then echo "The registry runs $running, which is later than $COMMIT."; exit 0; fi
+            fi
+            sleep 20
+          done
+          echo "::error::After 25 minutes the registry at $REGISTRY_URL still does not run $COMMIT. The site was not deployed. Check the deploy on Render."
+          exit 1
+
+      - name: Start the site's deploy
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          if [ -z "$HOOK" ]; then echo "::error::The VERCEL_DEPLOY_HOOK secret is not set."; exit 1; fi
+          curl --fail --silent --show-error --max-time 30 -X POST "$HOOK" > /dev/null
+          echo "Site deploy started, after the registry."
