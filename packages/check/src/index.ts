@@ -1,4 +1,5 @@
 import type { Definition } from '@inregister/definition';
+import { checkAssets } from './assets.ts';
 import { checkBrands } from './brands.ts';
 import { checkContract } from './contract.ts';
 import { checkDuplicates } from './duplicates.ts';
@@ -31,6 +32,7 @@ export function check(definition: Definition): Problem[] {
     ...checkBrands(definition),
     ...checkContract(definition),
     ...checkRegistry(definition),
+    ...checkAssets(definition),
   ];
   return problems.sort((a, b) => a.code.localeCompare(b.code));
 }

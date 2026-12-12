@@ -24,6 +24,8 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `link-to-nowhere.json` | A page links to a route no page has | IR114 |
 | `asks-for-a-toast.json` | A page asks for a toast, which is left out on purpose | IR120 |
 | `registered-block-rolls-a-button.json` | A registered coded block makes its own button | IR706 |
+| `icon-brand-b-lacks.json` | A page asks for an icon that one brand's icon set does not have | IR803 |
+| `icon-set-with-script.json` | An icon set draws a script element | IR801 |
 
 ## The format
 
@@ -38,6 +40,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `brands` | `{ "<brand>": { "--setting": "value" } }`. Adds or replaces brand settings. Use the brand id `shared` for `brands/shared.css` |
 | `floors` | A list of extra floors, added to the ones in `brands/floors.json` |
 | `content` | `{ "<key>": { "<language>": { ... } } }`. Adds or replaces page content |
+| `iconSets` | `{ "<name>": { "name", "kind": "icon-set", "style", "viewBox", "licence", "icons" } }`. Registers or replaces an icon set |
 | `helpers` | `{ "<name>": { ... } }`. Adds or replaces named helpers |
 | `sources` | `{ "<entry name>": { "web": "the code, as text" } }`. The code that draws a coded entry. This is how a mistake file carries the code half of a registration |
 | `leftOut` | A list of extra things left out on purpose, added to the ones in `left-out.json` |

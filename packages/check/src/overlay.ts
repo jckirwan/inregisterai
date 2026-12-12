@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expandCardComposition, expandCardShapes } from '@inregister/definition';
 import type { WrittenCard } from '@inregister/definition';
-import type { Action, BlockCard, Call, Definition, Floor, Helper, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
+import type { Action, BlockCard, Call, Definition, Floor, Helper, IconSet, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
 type CardInFile = Omit<BlockCard, 'file'> | Omit<PageCard, 'file'>;
@@ -32,6 +32,8 @@ export interface Overlay {
   readonly sources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** Extra things left out on purpose, added to the existing ones. */
   readonly leftOut?: readonly LeftOut[];
+  /** iconSets[name]: icon sets to register. A set with the name of an existing set replaces it. */
+  readonly iconSets?: Readonly<Record<string, Omit<IconSet, 'file'> | null>>;
   readonly contract?: {
     readonly calls?: Readonly<Record<string, Call | null>>;
     readonly actions?: Readonly<Record<string, Action | null>>;
@@ -75,6 +77,15 @@ function overlayEntries(definition: Definition, overlay: Overlay, file: string):
   return entries;
 }
 
+function overlayIconSets(definition: Definition, overlay: Overlay, file: string): Definition['iconSets'] {
+  const sets: Record<string, IconSet> = { ...definition.iconSets };
+  for (const [name, set] of Object.entries(overlay.iconSets ?? {})) {
+    if (set === null) delete sets[name];
+    else sets[name] = { ...set, file };
+  }
+  return sets;
+}
+
 /** Returns a new definition with the overlay applied. `file` is shown as the place the overlay's cards came from. */
 export function applyOverlay(definition: Definition, overlay: Overlay, file: string): Definition {
   const { shared, ...brandChanges } = overlay.brands ?? {};
@@ -90,6 +101,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     helpers: merged(definition.helpers, overlay.helpers),
     sources: mergedDeep(definition.sources, overlay.sources),
     leftOut: [...definition.leftOut, ...(overlay.leftOut ?? [])],
+    iconSets: overlayIconSets(definition, overlay, file),
     contract: {
       calls: merged(definition.contract.calls, contract.calls),
       actions: merged(definition.contract.actions, contract.actions),

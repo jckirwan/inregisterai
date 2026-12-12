@@ -77,6 +77,18 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 
 See [brands](brands.md#what-the-check-enforces). The most common is IR505, a brand under a readability floor: the message gives both colours and the ratio, and the fix is to pick a darker or lighter colour for one of the two.
 
+### Assets (IR8xx)
+
+| Code | What it says | What to do |
+|---|---|---|
+| IR801 | `The icon "close" in the set "sneaky" uses the element "script", which an icon may not do.` An icon set uses an element, attribute or value outside the short allowed list | Draw the icon with only `path`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse` and `g`. Values are plain numbers and letters, never `url`. `fill` may only be `currentColor` |
+| IR802 | `Brand "b" uses the icon set "nowhere", which is not registered.` | Set `--icon-set` in the brand file to a registered set, or register the set first |
+| IR803 | `"launch-page" asks for the icon "rocket", but brand "b" uses the set "material", which does not have it.` Every brand must have every icon a page uses | Use an icon in the closest names the fix lists, add the icon to that set, or pin it to a set that has it as `set:name` |
+| IR804 | `"home-page" pins the icon "star" to the set "nowhere", which is not registered.` Or the set is there but lacks the icon | Pin to a registered set, with an icon it has |
+| IR805 | `Brand "b" uses the icon set "material", which lacks "close". The blocks draw it themselves.` | Add the icon to the set, under its own name or as an alias, or pick another set for the brand |
+| IR806 | `"home-page" gives an icon a value that is bound, not a name typed in.` The check cannot see a bound value, so it cannot promise the icon exists in every brand | Type the icon name in. To choose between two icons, put each on its own node and show one with `when` |
+| IR807 | `The alias "sparkle" in the set "material" points at "sparkles_gone", which the set does not have.` | Point the alias at an icon the set has, or add the icon |
+
 ### Contract (IR6xx)
 
 | Code | What it says | What to do |

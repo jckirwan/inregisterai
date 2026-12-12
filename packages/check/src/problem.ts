@@ -32,6 +32,7 @@ export const AREAS: Readonly<Record<string, string>> = {
   '5': 'Brands',
   '6': 'Contract',
   '7': 'The registry',
+  '8': 'Assets',
 };
 
 export function areaOf(code: string): string {
