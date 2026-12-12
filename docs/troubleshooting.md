@@ -51,6 +51,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR211 | A language has a word the default language does not | Add it to the default language, or remove it |
 | IR212 | A word with number forms is missing a form its language needs | English needs `one` and `other`. Spanish and French need `one`, `many` and `other` |
 | IR213 | A translation has a blank the default language does not | Use only the default language's blanks |
+| IR214 | A word in the default language that no page or composite uses. A warning | Remove it with `register` and `remove`, or use it |
 | IR220 | A page's content is missing for a language | Add `content/<key>.<language>.json` |
 | IR221 | A page's content does not fit the shape the page expects | Make the content match the shape on the page card |
 
@@ -77,6 +78,11 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 
 See [brands](brands.md#what-the-check-enforces). The most common is IR505, a brand under a readability floor: the message gives both colours and the ratio, and the fix is to pick a darker or lighter colour for one of the two.
 
+| Code | What it says | What to do |
+|---|---|---|
+| IR506 | Warning. `The readability of "--button-text" on "--button-surface" cannot be measured, because "linear-gradient(red, blue)" is not a colour the check can read.` | Write the setting as hex, `rgb()`, `hsl()`, `oklch()`, `oklab()` or a colour name, with no `var()` left in it (a `var(--x, fallback)` is not followed) |
+| IR509 | Warning. `"--color-surface" (rgb(255 255 255 / 50%)) is see-through, and it is the page colour itself, so there is no solid colour behind it to measure against.` | Make the setting a solid colour with no alpha, or give `--color-surface` a solid colour |
+
 ### Assets (IR8xx)
 
 | Code | What it says | What to do |
@@ -97,6 +103,14 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR814 | `The fonts "figtree" and "figtree-copy" both have the family "Figtree".` A brand picks a font by its family, so it could not tell them apart | Give one font its own family, or take one out. To add weights or styles, add faces to the font that is already there |
 | IR815 | Warning. `Brand "a" sets heading text at 950 (--heading-weight), but the font "archivo" has no normal face at that weight. Its weights are "100 900".` Or the same for the body font at normal (400), medium (500, `font-medium`), semibold (600, `font-semibold`) or bold (700, `font-bold`) text, or at `--button-weight`. `--heading-weight: bold` is read as 700. Blocks never let the browser invent a weight, so the text would be drawn at the nearest weight the font has | Pick a weight the font has, add a face at that weight to the font, or pick another font |
 | IR816 | Warning. `Brand "b" draws its body in "Helvetica Neue", which is not a registered font, so it looks different on each device.` A system font fails the pixel-perfect bar. It is allowed, and warned about | Register the font with its WOFF2 files, or keep the system font and accept that it will differ between devices |
+| IR817 | `The image "photo" has no "default" variant. It has 1 more shape problem.` The image is not the shape an image has: `kind`, `name`, `licence`, `alt` or `decorative` is wrong, or a variant lacks a `file` (a sha256), a `width` or a `height` (whole pixels, 1 to 20000) | Give it `"kind": "image"`, a `name` of lowercase letters, numbers and hyphens, a `licence`, and `variants` with a `default` that gives a `file`, a `width` and a `height`. Add `alt` or `decorative` |
+| IR818 | `The image "logo" has a variant "b" whose file aaaaaaaaaaaa is not stored.` | Upload the file first with `PUT /assets/files`, then give the sha256 it answers with as the variant `file` |
+| IR819 | `The image "logo" has a variant "default" whose file bbbbbbbbbbbb is not a readable PNG image.` The bytes are not the image their stored name says (a web page named `.png`, or an empty file) | Use a PNG, JPEG, WebP, AVIF or SVG file, whole, as it was exported |
+| IR820 | `The image "logo" has a variant "default" whose SVG has a <script>, which could run code.` Or an event attribute (`onload`), a link that points outside the drawing, a `<style>`, a `<foreignObject>`, an entity or a DOCTYPE. The file is refused, never cleaned | Export the SVG again with only plain shapes, paths, gradients and links to its own parts (`#id`). Remove scripts, event attributes, styles and anything that points at another address |
+| IR821 | `The image "banner" has no alt text and is not marked decorative.` Or it has both | Add `"alt": "<a shared word key>"` saying what the picture shows, or `"decorative": true` if a screen reader should skip it. Not both |
+| IR822 | `The alt text "images.logo.alt" of the image "logo" is missing in "es" and "fr".` | Add the key to every words file, as plain text saying what the picture shows |
+| IR823 | `The image "logo" has a variant for "d", which is not a brand.` | Name a brand from `inregister.json`, or `default`. The default is what every brand without its own shows |
+| IR824 | `"welcome-page" asks for the image "banner", which is not registered.` | Use a registered image (the message names the closest), or register it first: upload its file, then register its entry |
 
 ### Contract (IR6xx)
 
@@ -112,10 +126,11 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR610 | A value an action sets does not fit the state's shape | Set a value with the shape `state.json` gives |
 | IR611 | State asks to be kept or shared in a way no target knows | `keep` is `page`, `tab` or `browser`. `shareAcrossTabs` is true or false |
 | IR612 | A state slice name, or a field name in one, is not a plain name | Use letters and digits only, starting with a letter |
+| IR613 | `The call "team.remove" goes to /v2/team/members/{id}, but what it takes has no required "id" to fill the blank {id}.` | Add the field to `takes` as a required string or number. The client puts it in the path |
 
 ### The registry (IR7xx)
 
-See [the blocks guide](blocks-guide.md#what-the-check-reads). Most common: IR706, a block's code makes its own `<button>`, `<a>`, `<input>` or `<h1>`. Make the atom's element instead. IR702: export the element as `IrName`. IR708 and IR709: no words or colours in code.
+See [the blocks guide](blocks-guide.md#what-the-check-reads). Most common: IR706, a block's code makes its own `<button>`, `<a>`, `<input>` or `<h1>`. Make the atom's element instead. IR702: export the element as `IrName`. IR708 and IR709: no words or colours in code. IR713: the code sits beside a file with the same name, usually its card (`tooltip.json` and `tooltip.ts`). A bundler asked for `tooltip` without an extension can pick the card. Move the code into a folder of its own and point the card at it: `{ "web": "tooltip/web.ts" }`.
 
 ### IR900
 

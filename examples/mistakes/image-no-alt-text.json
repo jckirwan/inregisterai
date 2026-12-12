@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool registered a banner picture but gave it no alt text and did not mark it as decoration, so a screen reader would say nothing about it.",
+  "images": {
+    "banner": {
+      "name": "banner",
+      "kind": "image",
+      "licence": "Own work",
+      "variants": {
+        "default": { "file": "a709ba3adc92260050d60ff9afe9d2e1ab0beb7bd35c71ba79bc1c6f20f2aa4c", "width": 320, "height": 180 }
+      }
+    }
+  }
+}

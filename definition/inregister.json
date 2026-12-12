@@ -11,5 +11,6 @@
   "defaultLanguage": "en",
   "rightToLeft": [],
   "targets": ["web"],
+  "rtk": true,
   "registerFrom": ["../registered"]
 }

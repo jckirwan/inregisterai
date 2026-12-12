@@ -9,6 +9,8 @@ const KINDS = ['plain', 'numbered'] as const;
  * so a screen reader says how many items there are.
  */
 export class IrList extends IrBlock {
+  protected override readonly handsOn = true;
+
   static readonly observedAttributes = ['kind'] as const;
 
   declare kind: string;

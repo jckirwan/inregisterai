@@ -1,0 +1,14 @@
+{
+  "story": "An AI tool registered a logo whose file was never uploaded, so the page would ask for a file that is not there.",
+  "images": {
+    "banner": {
+      "name": "banner",
+      "kind": "image",
+      "alt": "images.logo.alt",
+      "licence": "Own work",
+      "variants": {
+        "default": { "file": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "width": 32, "height": 32 }
+      }
+    }
+  }
+}

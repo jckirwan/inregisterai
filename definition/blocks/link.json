@@ -6,5 +6,6 @@
   "aliases": ["anchor", "hyperlink"],
   "targets": { "web": "../../packages/web/src/blocks/link.ts" },
   "props": { "to": { "type": "string", "format": "route", "description": "The route of the page to go to." } },
+  "events": { "navigate": { "to": "string" } },
   "text": { "label": { "shape": "plain", "required": true, "purpose": "What the link says." } }
 }

@@ -57,9 +57,10 @@ A value of `null` removes a setting. The brand name `shared` stands for `brands/
 | IR503 | A setting points at another setting that is not in the same brand or the shared file |
 | IR504 | A value cannot be worked out: settings point at each other in a circle |
 | IR505 | A brand breaks a readability floor |
-| IR506 | Warning. A floor cannot be measured because a value is not a plain hex colour |
+| IR506 | Warning. A floor cannot be measured because a value is not a colour the check can read |
 | IR507 | A floor names a setting the brand does not have |
 | IR508 | A brand does not set something the blocks of a released library read |
+| IR509 | Warning. A floor cannot be measured because a see-through colour has no solid colour behind it |
 
 ## The settings, by purpose
 
@@ -171,6 +172,34 @@ The first family decides. The rest of the stack is yours. A family nobody regist
 
 The check refuses a font that is the wrong shape (IR811), a file that is not stored (IR812) or not a font (IR813), and two fonts with one family (IR814). See [troubleshooting](troubleshooting.md).
 
+## Images and logos
+
+An image is a registered asset, like a font. A page never carries its address: it names the image, and the registry knows the file, its size and what it shows.
+
+**Register an image.** Upload the file (`PUT /assets/files`, see [the registry](registry.md#image-files)), or put it in `assets/files/` named by the sha256 of its bytes. Then write `assets/<name>.json`:
+
+```json
+{
+  "name": "logo",
+  "kind": "image",
+  "alt": "images.logo.alt",
+  "licence": "Own work",
+  "variants": {
+    "default": { "file": "<sha256>", "width": 32, "height": 32 },
+    "b": { "file": "<sha256>", "width": 32, "height": 32 }
+  }
+}
+```
+
+- `variants.default` is what every brand shows. A key that is a brand id (`b`) is that brand's own picture. This is how each brand has its own logo.
+- `alt` is the key of a shared word that says what the picture shows. It has to exist in every language. A picture that is only decoration says `"decorative": true` instead, and a screen reader skips it. An image with neither, or both, is refused (IR821).
+- `width` and `height` are the file's size in pixels. The page keeps that room while the picture loads, so nothing jumps.
+- A page draws it with the `image` block: `{ "image": { "name": "logo" } }`. The block takes no address, no size and no alt text. Showing a picture in another shape (fit, ratio, rounded corners) is not decided yet, and is not a block setting.
+
+The stylesheet carries one rule for each image that has more than one picture, and each brand block says which one it shows, the same way icon sets work. So a page drawn on a server is right for every brand, and a section in another brand shows that brand's logo.
+
+The check refuses an image that is the wrong shape (IR817), a file that is not stored (IR818) or not an image (IR819), an SVG that could run code or reach outside itself (IR820), no alt text or decoration mark (IR821), alt text missing in a language (IR822), a picture for a brand that does not exist (IR823), and a page that asks for an image nobody registered (IR824). See [troubleshooting](troubleshooting.md).
+
 ## Colour scheme
 
 `--color-scheme` is `light` or `dark`. It is passed to the CSS `color-scheme` property inside the blocks, so the parts the browser draws itself, such as date picker icons, player controls and scrollbars, match the brand. A dark brand must set it to `dark`. The sample's `c` brand does.
@@ -191,7 +220,7 @@ A floor is a pair that must stay readable. `definition/brands/floors.json` lists
 IR505 brands/a.css: --button-text on --button-surface: In brand "a", "--button-text" (#c2185b) on "--button-surface" (#c2185b) has a contrast of 1.00. The least allowed is 4.5. A button's label must be readable on the button. Fix: Pick a darker or lighter colour for one of the two, until the contrast is at least 4.5.
 ```
 
-- Contrast is measured only for plain hex colours (`#1A2B3C` or `#abc`). For anything else the check warns (IR506) and does not measure. Use plain hex for the settings in a floor.
+- Contrast is measured for hex (3, 4, 6 or 8 digits), `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`, `oklab()` and colour names, after every `var()` is followed. A colour outside what a screen can draw is clamped to the nearest one it can. A see-through surface is laid over `--color-surface`, and see-through text over its surface, before measuring. For anything else (a gradient, a `var()` with a fallback) the check warns (IR506). If a see-through surface has no solid page colour behind it, the check warns (IR509). Neither warning measures the pair.
 - A floor that names a setting the brand lacks is IR507.
 
 To add a floor, add an entry to `floors.json`. The check applies it to every brand at once. The current floors, with each sample brand's measured ratio, are in [brand settings](reference/brand-settings.md#readability-floors). The same standard is held in the browser by `bun run a11y`, which measures what is really drawn: see [accessibility](accessibility.md).

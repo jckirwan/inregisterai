@@ -51,5 +51,7 @@
   "team.seats.side.title": "Seats",
   "team.seats.side.body": "You are on the Team plan, which has room for 10 people.",
   "team.seats.side.link": "Compare plans",
-  "nav.scan": "Starting from a scan"
+  "nav.scan": "Starting from a scan",
+  "images.logo.alt": "The InRegisterAi mark",
+  "images.landscape.alt": "A hill under a pale sun."
 }

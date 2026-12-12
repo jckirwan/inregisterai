@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool made brand A's page colour half see-through. There is no solid colour behind it, so the readability limits on it cannot be measured.",
+  "brands": {
+    "a": { "--color-surface": "rgb(255 255 255 / 50%)" }
+  }
+}

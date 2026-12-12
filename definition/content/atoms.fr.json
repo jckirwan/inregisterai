@@ -204,7 +204,7 @@
     },
     "image": {
       "name": "image",
-      "what": "Une image. Sa description est obligatoire."
+      "what": "Une image ou un logo enregistré, dessiné par son nom."
     },
     "icon": {
       "name": "icon",
@@ -350,7 +350,6 @@
     "offline": "Hors ligne",
     "announce": "Trois résultats trouvés.",
     "announceNote": "Un lecteur d'écran vient d'apprendre combien il y a de résultats.",
-    "imageAlt": "Une colline sous un soleil pâle.",
     "favourite": "Favori",
     "warning": "Attention",
     "person": "Ana Ruiz",

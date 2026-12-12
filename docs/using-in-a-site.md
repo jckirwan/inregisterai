@@ -23,7 +23,10 @@ What `dist/release/` holds:
 | `web/index.js` | The runtime and every block together, for a site that does not use generate's list |
 | `web/server.js` | Draws a page to HTML under Node, with the same blocks and drawer |
 | `web/draw-worker.js` | The drawing process the registry starts |
-| `web/blocks.css` | The blocks' stylesheet as plain CSS. It holds no brand |
+| `web/core.cjs`, `web/index.cjs`, `web/server.cjs` | The same three as CommonJS, so Jest and other tools that cannot load an ES module can `require` the release. A bundler should use the ES module files. Each is one piece, with no splitting |
+| `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed |
+| `web/blocks.css` | The blocks' stylesheet as plain CSS. It holds no brand. The build parses it, so a site's CSS tools can too |
+| `web/tailwind.css` | The same look as a Tailwind v4 preset, for a site's own coded blocks. See below |
 | `cli.mjs` | The tool, for plain Node 18 or later: `check`, `generate`, `find`, `format`, `serve` |
 | `library/` | The blocks' cards (locked), the settings every brand must set, the optional ones, the floors, the helpers, the shared list |
 | `package.json`, `README.md` | The package. The README is a short guide, written by `packages/release/src/readme.ts` |
@@ -157,6 +160,24 @@ React keeps what it is good at here: the frame of the app, the store and fetchin
 
 React 19 passes properties to custom elements, so a block can be used as an element in JSX too. React does not draw the blocks.
 
+`generate` writes `web/jsx.d.ts`, worked out from the cards, so `<ir-button label="Save" onpress={...}>` type-checks, with each block's settings, words and events. Include it in the app's `tsconfig.json` (`"include": ["src", "src/inregister/web/jsx.d.ts"]`). A boolean setting is the string `"true"` or `"false"`, because that is what a block reads. An event is `on` plus its name in lower case, the way React 19 listens to a custom element. The file adds to `react`'s own `JSX.IntrinsicElements`, so `react` must be installed.
+
+### Jest and other CommonJS tools
+
+The release has CommonJS files and types, so `import { drawPage } from '@inregister/release'` works in Jest with no transform. Jest's `jsdom` environment gives it the DOM the blocks need. Types resolve from the `types` field, and a TypeScript setup that reads `exports` conditions finds the same declarations for both `import` and `require`.
+
+### Classes in a site's own coded blocks
+
+`web/blocks.css` holds only the classes the product's own blocks use, so it cannot know a class a site's own block writes. Put the preset in the site's Tailwind v4 stylesheet and Tailwind builds the rest:
+
+```css
+@import "tailwindcss";
+@import "@inregister/release/tailwind.css";
+@source "./src/blocks";   /* where the site's coded blocks are */
+```
+
+The preset is the product's own theme: `bg-ir-surface`, `gap-ir-4`, `rounded-ir-card` and the rest. Each one reads a brand setting, such as `var(--space-4)`, so a site's blocks still take every look from the brand and a colour or a size is never typed into a block. It is preferred over copying classes into the brand stylesheet, which would make `generate` carry a Tailwind compiler.
+
 ## The backend contract client
 
 Pages reach the backend only through the contract layer. `generate` writes a typed client from `contract/calls.json`:
@@ -175,7 +196,8 @@ const layer = createContractLayer({
 
 - `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
 - The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`.
-- `generate` also writes `contract/rtk.ts`, the same calls on Redux Toolkit.
+- The client fills `{blanks}` in a call's path, sends the rest of a GET, HEAD or DELETE as a query string, and throws an `ApiError` with `.status` when the backend says no.
+- Put `"rtk": true` in `inregister.json` and `generate` also writes `contract/rtk.ts`, the same calls on Redux Toolkit. It is left out otherwise, so an app without `@reduxjs/toolkit` still compiles.
 - Shared state can be kept as long as the page (the default), the tab, or the browser, and can be shared across tabs. That is set per slice in `contract/state.json`.
 
 The check compares the contract with the backend's own description in `contract/backend.json`, so a renamed backend field is found before it ships.
@@ -259,9 +281,23 @@ A server-drawn page writes the tags in its head, before the stylesheet, with `fo
 
 Keep `brands.css` in the document itself, not only inside a shadow root. Browsers ignore `@font-face` rules in a shadow root. The blocks draw in the page with no shadow root, so linking the stylesheet in the head is enough.
 
+## Images
+
+Images and logos are served the same way as fonts, from the same `/assets/files/` address (`<sha256>.png`, `.jpg`, `.webp`, `.avif` or `.svg`), so the proxy or the copied folder above carries them too. A page never writes an address. It draws `{ "image": { "name": "logo" } }`, and the block reads the image from the bundle's `images` (`images.items[name]`: its pictures with their address, width and height, and its alt text key or decorative mark). A brand with its own picture shows it, and swapping a logo in the registry reaches a site that follows the `definition` key, which redraws its open pages. `bun run generate` writes the image files to `generated/web/assets/files/` with the fonts.
+
 ## Words and content from a content system
 
 A page whose card says `"handedIn": true` gets its content from the app while it runs: pass `content` to `renderPage`, or set the `content` property of `ir-page`. It is checked against the page's shape, what does not fit is said on the console field by field, and the page is still drawn. `fromContentfulRichText` turns a Contentful rich text document into the shape `rich-text` takes.
+
+## Upgrading from 0.7
+
+Five changes a site may feel:
+
+- **Your own blocks register by a call.** `generated/web/registered.ts` no longer registers blocks when it is imported. Call `registerOwnBlocks()` from it. An import kept only for its side effect now gives no blocks and no error. Keep each block's code in a folder of its own, `registered/<name>/web.ts`; the check refuses code beside its card (IR713).
+- **Images are drawn by name.** `ir-image` takes only `name`, the name of a registered image. Register each picture as an image asset with its alt text, then replace `src`, `width`, `height` and `description` with `name`. A page that still uses the old settings draws nothing.
+- **A DELETE call sends its fields in the address.** The contract client puts what a GET, HEAD or DELETE call takes in the query string, not in a body. Check that your backend reads a DELETE's fields from there.
+- **Rows wrap on narrow screens.** A row with `grow="first"` still stacks when narrow. Any other row now wraps, so small groups share a line on a phone. Set `narrow` on the row to choose.
+- **`targets` is honoured.** `generate` writes only the targets `inregister.json` names, and removes the files it wrote for a target you take out. Leaving out `web` removes `web/`.
 
 ## On Windows and in .NET
 

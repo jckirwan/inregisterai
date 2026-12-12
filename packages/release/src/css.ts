@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { compile, optimize } from '@tailwindcss/node';
 import { Scanner } from '@tailwindcss/oxide';
+import postcss from 'postcss';
 
 /**
  * Takes the cascade layers out of a stylesheet, keeping what is inside them in the same order.
@@ -19,6 +20,12 @@ export function withoutLayers(css: string): string {
   const opened: boolean[] = [];
   while (index < css.length) {
     const char = css.charAt(index);
+    // An escaped character is part of a name, such as the class `before\:content-\[\'x\'\]`. Its quote does not open a string.
+    if (char === '\\') {
+      out += css.slice(index, index + 2);
+      index += 2;
+      continue;
+    }
     if (char === '"' || char === "'") {
       let end = index + 1;
       while (end < css.length && css.charAt(end) !== char) end += css.charAt(end) === '\\' ? 2 : 1;
@@ -58,6 +65,15 @@ export function withoutLayers(css: string): string {
   return out.replace(/\n{3,}/g, '\n\n');
 }
 
+/** Throws when the stylesheet is not whole CSS: an unmatched brace, an open string or comment. The same parser site builds use. */
+export function assertParses(css: string, name = 'The blocks stylesheet'): void {
+  try {
+    postcss.parse(css);
+  } catch (problem) {
+    throw new Error(`${name} is not valid CSS, so a site's build would refuse it: ${problem instanceof Error ? problem.message : String(problem)}`);
+  }
+}
+
 /**
  * Compiles the blocks' one stylesheet to plain CSS, with Tailwind v4, without its page reset and without any brand.
  * Brand settings arrive separately, from the site's own `generate`, so one release serves every brand.
@@ -74,5 +90,30 @@ export async function blocksStylesheet(webSource: string, extraSources: readonly
   const compiler = await compile(withExtra, { base: webSource, onDependency: () => undefined });
   const scanner = new Scanner({ sources: compiler.sources.map(entry => ({ base: entry.base, pattern: entry.pattern, negated: entry.negated })) });
   const built = compiler.build(scanner.scan());
-  return withoutLayers(optimize(built, { minify: false }).code);
+  const css = withoutLayers(optimize(built, { minify: false }).code);
+  assertParses(css);
+  return css;
+}
+
+/**
+ * The blocks' look as a Tailwind v4 preset: the `ir-` theme names, the utilities and the animations, with no brand in it.
+ *
+ * A site's own coded blocks write classes such as `gap-ir-4` or `bg-ir-surface`. The release's `blocks.css` holds only the
+ * classes the product's own blocks use, so the site's build makes the rest, with this file. Every utility here still reads a
+ * brand setting (`var(--space-4)`), so a site's blocks take their looks from brand settings and no value is typed anywhere.
+ * It is the same text the product's own stylesheet is built from, so a name means the same in both.
+ */
+export function tailwindPreset(webSource: string): string {
+  const source = readFileSync(join(webSource, 'styles.css'), 'utf8');
+  const preset = source
+    // What the product itself needs and a site brings its own: Tailwind, the brand stylesheets, and where to look for classes.
+    .replace(/^@import "[^"]*";\n/gm, '')
+    .replace(/^@source "[^"]*";\n/gm, '')
+    .replace(/^\/\* The blocks write their utility classes[^\n]*\n/m, '')
+    .replace(/^\/\* Blocks registered from outside[^\n]*\n/m, '')
+    .replace(/^\/\*\n \* The one stylesheet for the web blocks\.[\s\S]*?\*\/\n/, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trimStart();
+  if (preset.includes('generated/') || /^@import/m.test(preset)) throw new Error('The Tailwind preset still names a file of the product. The release builder must be told about it.');
+  return preset;
 }

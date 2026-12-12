@@ -43,3 +43,18 @@ cd <out-dir> && npm publish --access public
 ```
 
 Raise the version for any change a user can see. See `docs/scanning.md`, "Publish the package".
+
+## 4. The listing in the official MCP registry
+
+Only when a release is wanted in the directory, never on its own. Do not run this unasked: it is an outward action, so the maintainer does it from a real terminal after the registry (step 2) is live and `/mcp` answers.
+
+1. Make sure `server.json` at the top of the repository has the release's `version` (the test compares it with `RELEASE.version` in `packages/release/src/library.ts`) and the hosted `/mcp` address.
+2. Run the test: `bun test packages/service/test/server-json.test.ts`. It validates against the copy of the registry's schema in `packages/service/test/server.schema.json`. When the registry moves to a newer schema, replace that file and the `$schema` address in `server.json` together.
+3. Publish, under the `io.github.jckirwan` namespace the GitHub sign-in proves:
+
+```sh
+mcp-publisher login github
+mcp-publisher publish
+```
+
+The registry accepts each version once, so raise `version` for every new publish. See `docs/self-hosting.md`, "List it in the official MCP registry". Smithery, mcp.so and awesome-mcp-servers are separate, by hand, and are not part of this skill.

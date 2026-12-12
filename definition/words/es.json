@@ -53,5 +53,7 @@
   "team.seats.side.title": "Plazas",
   "team.seats.side.body": "Tienes el plan Equipo, con sitio para 10 personas.",
   "team.seats.side.link": "Comparar planes",
-  "nav.scan": "Empezar desde un escaneo"
+  "nav.scan": "Empezar desde un escaneo",
+  "images.logo.alt": "El símbolo de InRegisterAi",
+  "images.landscape.alt": "Una colina bajo un sol pálido."
 }

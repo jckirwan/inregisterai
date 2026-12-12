@@ -16,6 +16,8 @@ export class IrFieldError extends IrNote {
   protected override readonly look = 'flex items-center gap-ir-1 font-ir-body text-ir-size-small text-ir-danger';
 
   protected override decorate(note: HTMLParagraphElement): void {
+    // A live role, so an error that appears after the page has loaded is spoken.
+    note.setAttribute('role', 'alert');
     note.prepend(drawIcon('warning'));
   }
 }

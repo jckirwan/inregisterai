@@ -86,6 +86,8 @@ export interface CopyOptions {
   readonly minWords?: number;
   /** A shingle found in more units than this is too common to say two units are alike. Default 40. */
   readonly maxShingleUnits?: number;
+  /** When set, only units whose files are in the same folder are compared. */
+  readonly folderOf?: (file: string) => string;
 }
 
 export const MAX_SHINGLE_UNITS = 40;
@@ -124,6 +126,7 @@ export function findCopies(units: readonly Unit[], options: CopyOptions = {}): C
     const setA = sets[i];
     const setB = sets[j];
     if (a === undefined || b === undefined || setA == null || setB == null) continue;
+    if (options.folderOf !== undefined && options.folderOf(a.file) !== options.folderOf(b.file)) continue;
     const alike = overlap(setA, setB);
     if (alike >= threshold) {
       pairs.push({ a: { file: a.file, name: a.name, line: a.line }, b: { file: b.file, name: b.name, line: b.line }, alike });

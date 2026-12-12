@@ -5,6 +5,13 @@
   "purpose": "Places blocks side by side when there is room, and stacks them when there is not.",
   "aliases": ["hstack", "inline"],
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
-  "props": { "spread?": "start | apart", "grow?": "none | first", "narrow?": "stack | wrap" },
+  "props": {
+    "spread?": "start | apart",
+    "grow?": "none | first",
+    "narrow?": {
+      "enum": ["stack", "wrap"],
+      "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. Left out, a row with grow set to first stacks and any other row wraps."
+    }
+  },
   "slots": ["items"]
 }
