@@ -148,7 +148,7 @@ export async function run(): Promise<Report> {
     await redraw(['e', 'x', 'd']);
     checks['sortableChanged'] = shown(list);
     checks['sortableButtonsFollow'] = buttonLabels(list);
-    checks['sortableOwns'] = (list.getAttribute('aria-owns') ?? '').split(' ').map(id => list.querySelector(`[id="${id}"]`)?.getAttribute('text')).join(',');
+    checks['sortableOwns'] = (list.querySelector('[role=list]')?.getAttribute('aria-owns') ?? '').split(' ').map(id => list.querySelector(`[id="${id}"]`)?.getAttribute('text')).join(',');
     await s.end();
   }
   {

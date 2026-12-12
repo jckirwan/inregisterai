@@ -9,8 +9,9 @@ let counter = 0;
  * `ir-sortable-list`: a list a person can put in order. Text slots: `label`, `moveuplabel`, `movedownlabel`, `positionlabel`,
  * `oflabel` (all required). Slot: `items` (one block for each item). Event: `reorder` with `{ from, to, order }`. Children: `free`.
  *
- * The block never moves or wraps the blocks it was given. The block is the list (`role="list"`) and each child is a list item
- * (`role="listitem"`) where it already stands, the way `list` does it. The block draws its own move up and move down buttons
+ * The block never moves or wraps the blocks it was given. Each child is a list item (`role="listitem"`) where it already stands,
+ * the way `list` does it. The list itself is a small empty node of the block's own that owns the children with `aria-owns`: a list may
+ * only hold list items, and the block's buttons stand beside the children, so the block itself cannot carry the list role. The block draws its own move up and move down buttons
  * beside each child, and sets the shown order with a flex-like `order` on every child and its buttons. A framework that owns the
  * children can add, remove and reorder them.
  *
@@ -20,8 +21,8 @@ let counter = 0;
  *
  * Reading and Tab order follow the shown order, not the order in the page's markup:
  * - The block's own buttons are the block's to move, so they are kept in the document in the shown order. Tab follows them.
- * - A screen reader is given the shown order with `aria-owns` on the list (the items, in the shown order) and on each item (its own
- *   buttons). The page's children are not moved to do this.
+ * - A screen reader is given the shown order with `aria-owns` on the list node (the items, in the shown order) and on each item
+ *   (its own buttons). The page's children are not moved to do this.
  * - A child that holds a control of its own (a link, a field) keeps its place in the page's markup, so Tab reaches that control in
  *   the page's order. Items should hold words, not controls.
  *
@@ -45,6 +46,8 @@ export class IrSortableList extends IrBlock {
   /** The block's own buttons for each child. */
   readonly #controls = new Map<HTMLElement, HTMLElement>();
   #voice: HTMLElement | undefined;
+  /** The list as a screen reader finds it: an empty node of the block's own that owns the children, in the shown order. */
+  #list: HTMLElement | undefined;
   #wired = false;
 
   protected override update(): void {
@@ -55,9 +58,10 @@ export class IrSortableList extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center ir-gap-2 [&>[data-ir-kid]]:col-start-1 [&>[data-ir-kid]]:min-w-0 [&>[data-ir-controls]]:col-start-2 [&>[data-ir-controls]]:flex [&>[data-ir-held]]:opacity-70');
-    this.setAttribute('role', 'list');
-    this.setAttribute('aria-label', this.getAttribute('label') ?? '');
+    this.paint('relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center ir-gap-2 [&>[data-ir-kid]]:col-start-1 [&>[data-ir-kid]]:min-w-0 [&>[data-ir-controls]]:col-start-2 [&>[data-ir-controls]]:flex [&>[data-ir-held]]:opacity-70');
+    this.removeAttribute('role');
+    this.#list ??= this.#makeList();
+    this.#list.setAttribute('aria-label', this.getAttribute('label') ?? '');
     if (!this.#wired) {
       this.#wired = true;
       this.#keys();
@@ -79,7 +83,8 @@ export class IrSortableList extends IrBlock {
     }
     this.#shown = [];
     this.#seen = [];
-    this.removeAttribute('aria-owns');
+    this.#list?.remove();
+    this.#list = undefined;
   }
 
   /** The page's own children: every child that is not something the block drew. */
@@ -127,7 +132,7 @@ export class IrSortableList extends IrBlock {
       const order = { kid: String(place * 2), controls: String(place * 2 + 1) };
       if (kid.style.order !== order.kid) kid.style.order = order.kid;
       if (controls.style.order !== order.controls) controls.style.order = order.controls;
-      kid.setAttribute('aria-owns', place === 0 && this.#voice !== undefined ? `${controls.id} ${this.#voice.id}` : controls.id);
+      kid.setAttribute('aria-owns', controls.id);
       const words = (kid.textContent ?? '').trim();
       for (const [way, key] of [['up', 'moveuplabel'], ['down', 'movedownlabel']] as const) {
         const button = controls.querySelector(`[data-ir-move=${way}]`);
@@ -139,7 +144,7 @@ export class IrSortableList extends IrBlock {
       }
     }
     // The screen reader's order is the shown order.
-    this.setAttribute('aria-owns', shown.map(kid => kid.id).join(' '));
+    this.#list?.setAttribute('aria-owns', shown.map(kid => kid.id).join(' '));
     // So is Tab's: the buttons are the block's own, so they stand in the document in the shown order.
     const wanted = shown.map(kid => this.#controls.get(kid)).filter((one): one is HTMLElement => one !== undefined);
     const own = [...this.children].filter(child => wanted.includes(child as HTMLElement));
@@ -148,6 +153,19 @@ export class IrSortableList extends IrBlock {
       for (const controls of wanted) this.append(controls);
       this.#refocus(kept);
     }
+  }
+
+  /**
+   * The list a screen reader finds. A list may only hold list items, and the block's buttons stand beside the children inside the
+   * block, so the block itself is not the list. This empty node of its own is, and it owns the children (`aria-owns`) in the shown order.
+   */
+  #makeList(): HTMLElement {
+    const list = document.createElement('div');
+    list.setAttribute('data-ir-own', '');
+    list.setAttribute('role', 'list');
+    list.className = 'absolute size-0 overflow-hidden';
+    this.prepend(list);
+    return list;
   }
 
   /** The two buttons for one child. */
@@ -175,7 +193,6 @@ export class IrSortableList extends IrBlock {
       const voice = document.createElement(blockTag('announce'));
       voice.setAttribute('data-ir-own', '');
       voice.setAttribute('urgency', 'polite');
-      voice.id = `ir-sortable-${++counter}`;
       this.#voice = voice;
       this.append(voice);
     }

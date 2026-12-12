@@ -62,7 +62,7 @@ list.querySelector('[data-ir-move=down]')?.dispatchEvent(new CustomEvent('press'
 const afterButton = shownOrder(list);
 const markupAfterButton = markup(list);
 const tabAfterButton = tabOrder(list);
-const readingOrder = (list.getAttribute('aria-owns') ?? '').split(' ').map(id => kids.find(one => one.id === id)?.getAttribute('text'));
+const readingOrder = (list.querySelector('[role=list]')?.getAttribute('aria-owns') ?? '').split(' ').map(id => kids.find(one => one.id === id)?.getAttribute('text'));
 const focusKept = document.activeElement === firstDown;
 
 // Alt and the Up key on the last item moves it up.
@@ -118,8 +118,8 @@ console.log(
     wrapped: list.querySelector('[data-ir-item]') !== null,
     heard,
     spoken,
-    name: list.getAttribute('aria-label'),
-    role: list.getAttribute('role'),
+    name: list.querySelector('[role=list]')?.getAttribute('aria-label'),
+    role: list.querySelector('[role=list]')?.getAttribute('role'),
     bareMissing: bare.dataset['irMissing'],
     bareDrawn: bare.querySelector('[data-ir-controls]') !== null,
   }),
