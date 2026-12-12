@@ -66,17 +66,33 @@ function badValue(value: string): boolean {
 export function unsafeSvg(bytes: Uint8Array): string | undefined {
   let source = new TextDecoder('utf-8', { fatal: false }).decode(bytes).replace(/^﻿/, '');
   if (source.includes('\u0000')) return 'is not text';
+  // An XML declaration is allowed only as the very first thing in the file, and only as `<?xml` and a space. Anything
+  // else that starts `<?`, such as `<?xml-stylesheet ...?>`, stays in and is refused below, because the stored file keeps it.
+  const declaration = /^<\?xml\s([^<>?]*)\?>/.exec(source);
+  if (declaration !== null) {
+    const encoding = /encoding\s*=\s*["']([^"']*)["']/i.exec(declaration[1] ?? '');
+    if (encoding !== null && (encoding[1] ?? '').toLowerCase() !== 'utf-8') return `declares the encoding "${encoding[1]}", but only UTF-8 is read`;
+    source = source.slice(declaration[0].length);
+  }
   // Comments hold nothing that runs, but they hide markup from a reader, so they are taken out before reading.
-  while (source.includes('<!--')) {
-    const start = source.indexOf('<!--');
+  // One pass from left to right, so the time grows with the size of the file, not with its size times its comments.
+  const kept: string[] = [];
+  let from = 0;
+  for (;;) {
+    const start = source.indexOf('<!--', from);
+    if (start === -1) {
+      kept.push(source.slice(from));
+      break;
+    }
     const end = source.indexOf('-->', start + 4);
     if (end === -1) return 'has a comment that never ends';
     // A comment must be well formed as XML. A malformed one is read differently by different readers, which can hide markup.
     const body = source.slice(start + 4, end);
     if (body.includes('--') || body.startsWith('>') || body.startsWith('->') || body.endsWith('-')) return 'has a comment that is not well formed';
-    source = `${source.slice(0, start)} ${source.slice(end + 3)}`;
+    kept.push(source.slice(from, start), ' ');
+    from = end + 3;
   }
-  source = source.replace(/^\s*<\?xml[^>]*\?>/i, '');
+  source = kept.join('');
   const stack: string[] = [];
   let seenRoot = false;
   let rest = source;
