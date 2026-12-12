@@ -37,14 +37,16 @@ const VALUE = /^[0-9a-zA-Z.,\s\-+()]*$/;
 
 export function checkAssets(definition: Definition): Problem[] {
   const out: Problem[] = [];
+  // A set that is not the right shape cannot be read by the rules below, so it is left out of them, and only it: every
+  // other set is still held to them, or one broken set would let a later set with a script in through the door.
+  const readable: Record<string, IconSet> = {};
+  for (const [key, set] of Object.entries(definition.iconSets)) if (checkSetHeader(definition, key, set, out)) readable[key] = set;
   const setNames = Object.keys(definition.iconSets);
-  for (const [key, set] of Object.entries(definition.iconSets)) checkSetHeader(definition, key, set, out);
-  // A set that is not the right shape cannot be read by the rules below, so say so and stop.
-  if (out.some(problem => problem.code === 'IR809')) return out;
-  for (const set of Object.values(definition.iconSets)) {
+  for (const set of Object.values(readable)) {
     checkSet(set, out);
     checkAliases(set, out);
   }
+  definition = { ...definition, iconSets: readable };
   const brandSets = new Map<string, string>();
   for (const id of Object.keys(definition.brands)) {
     const name = brandIconSet(definition, id);
@@ -98,8 +100,8 @@ function shapeProblems(set: unknown): string[] {
   return found;
 }
 
-/** The rules about a set as a whole: its name, its weight and its shape. */
-function checkSetHeader(definition: Definition, key: string, set: IconSet, out: Problem[]): void {
+/** The rules about a set as a whole: its name, its weight and its shape. Says whether the set is the shape the other rules can read. */
+function checkSetHeader(definition: Definition, key: string, set: IconSet, out: Problem[]): boolean {
   const name = isRecord(set) && typeof set['name'] === 'string' ? set['name'] : key;
   const file = isRecord(set) && typeof set['file'] === 'string' ? set['file'] : `icons/${key}.json`;
   if (!SET_NAME.test(name)) {
@@ -117,6 +119,7 @@ function checkSetHeader(definition: Definition, key: string, set: IconSet, out: 
     const more = shape.length > 1 ? ` It has ${shape.length - 1} more shape problem${shape.length > 2 ? 's' : ''}.` : '';
     out.push(error('IR809', `The icon set "${name}" ${shape[0]}.${more}`, file, 'An icon set has "kind": "icon-set", a "style" of "line" or "fill", a "viewBox" of four numbers, a "licence", "icons" as lists of [tag, attributes], and optional "aliases" and "flip".'));
   }
+  return shape.length === 0;
 }
 
 function checkSet(set: IconSet, out: Problem[]): void {

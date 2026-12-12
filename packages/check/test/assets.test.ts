@@ -24,6 +24,25 @@ describe('assets', () => {
     expect(Object.keys(SAMPLE.iconSets.lucide?.icons ?? {}).length).toBeGreaterThan(2000);
   });
 
+  test('a malformed set does not switch off the rules for the other sets', () => {
+    // One set with no icons is already in the definition; a second set carries a script. Both must be reported,
+    // or the door, which takes any change that adds no new problem, would let the script in.
+    const problems = checkWith(d => {
+      const broken = structuredClone(SAMPLE.iconSets.material) as Mutable<IconSet>;
+      broken.name = 'broken';
+      broken.file = 'assets/broken.json';
+      delete (broken as { icons?: unknown }).icons;
+      d.iconSets['broken'] = broken;
+      const shady = structuredClone(SAMPLE.iconSets.material) as Mutable<IconSet>;
+      shady.name = 'shady';
+      shady.file = 'assets/shady.json';
+      shady.icons.close = [['script', {}]];
+      d.iconSets['shady'] = shady;
+    });
+    expect(codes(problems)).toContain('IR809');
+    expect(codes(problems)).toContain('IR801');
+  });
+
   test('IR801 refuses a script element', () => {
     const problems = withSet('shady', set => {
       set.icons.close = [['script', {}]];
