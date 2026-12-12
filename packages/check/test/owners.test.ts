@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { ownerOfName, planOf, sliceOfPath } from '@inregister/definition';
 import { SAMPLE, checkWith, codes } from './helpers.ts';
-import { codePathProblem } from '../src/owners.ts';
+import { codePathProblem, relativeImports } from '../src/owners.ts';
 
 describe('the sample is moved to owners', () => {
   test('five owners, each name starting with its owner, and no old central files', () => {
@@ -102,5 +102,30 @@ describe('IR630: an owner code path stays inside', () => {
   });
   test('a script beside or below the owner file is fine', () => {
     for (const path of ['signup.ts', 'code/signup.tsx', 'a.mjs']) expect(codePathProblem(path)).toBeUndefined();
+  });
+});
+
+describe('IR631: an owner code file imports nothing relative', () => {
+  test.each([
+    ["import { a } from './a.ts';", ['./a.ts']],
+    ["import './side.js';", ['./side.js']],
+    ["export * from '../up';", ['../up']],
+    ["const m = await import('./lazy.js');", ['./lazy.js']],
+    ['import {\n  a,\n  b,\n} from "./multi";', ['./multi']],
+  ])('%s is found', (text, found) => {
+    expect(relativeImports(text)).toEqual(found);
+  });
+
+  test('packages, type imports and comments are fine', () => {
+    expect(relativeImports("import { x } from 'zod';\nimport type { T } from './types.ts';\n// import a from './a';\n/* import('./b') */\nconst s = 'from ./c';")).toEqual([]);
+  });
+
+  test('the sample passes, and an owner that imports a file is refused with the file named', () => {
+    expect(codes(checkWith(() => {}))).toEqual([]);
+    const found = checkWith(d => {
+      (d as { ownerSources: Record<string, Record<string, string>> }).ownerSources = { signup: { web: "import { h } from './helper.ts';" } };
+    });
+    expect(codes(found)).toEqual(['IR631']);
+    expect(found[0]?.message).toContain('./helper.ts');
   });
 });

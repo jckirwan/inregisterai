@@ -3,6 +3,7 @@ import type { Definition, Owner, PageCard } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
+import { withoutComments } from './registry.ts';
 import { allCards } from './walk.ts';
 
 /**
@@ -21,6 +22,7 @@ import { allCards } from './walk.ts';
  * IR625 the definition still uses `contract/state.json` or `contract/actions.json`
  * IR626 a name an owner publishes does not start with the owner's name
  * IR630 an owner's `code` path is absolute, climbs out of its folder, or is not a script file
+ * IR631 an owner's code imports a relative file, though it stands alone at its own address
  * IR627 `runs` names an action that does not exist, one of the same owner, or one that itself has `runs`
  */
 
@@ -31,7 +33,7 @@ export function checkOwners(definition: Definition, out: Problem[]): void {
   const owners = Object.values(definition.owners);
   checkLegacy(owners, out);
   for (const owner of owners) {
-    checkOwnerFile(owner, out);
+    checkOwnerFile(definition, owner, out);
     checkOwnerNames(owner, out);
   }
   checkOneOwner(owners, out);
@@ -65,11 +67,26 @@ export function codePathProblem(path: unknown): string | undefined {
   return undefined;
 }
 
-function checkOwnerFile(owner: Owner, out: Problem[]): void {
+/** The relative files a script imports: `import x from './a'`, `import './a'`, `export * from './a'` and `import('./a')`. Type-only imports leave no trace in the code that is served, so they are not counted. */
+export function relativeImports(source: string): string[] {
+  const code = withoutComments(source);
+  const found = new Set<string>();
+  const patterns = [/\b(?:import|export)\s+(?!type\b)[^;'"`]*?\bfrom\s*(['"])(\.{1,2}(?:\/[^'"]*)?)\1/g, /\bimport\s*(['"])(\.{1,2}(?:\/[^'"]*)?)\1/g, /\bimport\s*\(\s*(['"])(\.{1,2}(?:\/[^'"]*)?)\1\s*\)/g];
+  for (const pattern of patterns) for (const match of code.matchAll(pattern)) found.add(match[2] ?? '');
+  return [...found];
+}
+
+function checkOwnerFile(definition: Definition, owner: Owner, out: Problem[]): void {
   for (const [target, path] of Object.entries(owner.code ?? {})) {
     const problem = codePathProblem(path);
     if (problem !== undefined) {
       out.push(error('IR630', `The owner "${owner.name}" names its ${target} code as ${JSON.stringify(path)}, which ${problem}.`, `${owner.file}: code.${target}`, "Name a script file beside the owner's file or below it, such as \"signup.ts\"."));
+    }
+  }
+  for (const [target, text] of Object.entries(definition.ownerSources?.[owner.name] ?? {})) {
+    const found = relativeImports(text);
+    if (found.length > 0) {
+      out.push(error('IR631', `The ${target} code of the owner "${owner.name}" imports ${quoteList(found)}, but it stands alone at its own address and nothing beside it is served.`, `${owner.file}: code.${target}`, 'Take the import out and put what it brings into this file, or import a package by its name.'));
     }
   }
   for (const field of owner.extra) {

@@ -31,6 +31,8 @@ export interface Overlay {
   readonly helpers?: Readonly<Record<string, Helper | null>>;
   /** sources[entry name][target]: the code that draws a coded entry, as text. */
   readonly sources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** ownerSources[owner name][target]: the code of an owner of state, as text. */
+  readonly ownerSources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** Extra things left out on purpose, added to the existing ones. */
   readonly leftOut?: readonly LeftOut[];
   /** iconSets[name]: icon sets to register. A set with the name of an existing set replaces it. */
@@ -161,6 +163,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     tiers: overlay.tiers === undefined ? definition.tiers : tiersFrom(overlay.tiers ?? {}, overlay.tiers !== null),
     helpers: merged(definition.helpers, overlay.helpers),
     sources: mergedDeep(definition.sources, overlay.sources),
+    ownerSources: mergedDeep(definition.ownerSources ?? {}, overlay.ownerSources),
     leftOut: [...definition.leftOut, ...(overlay.leftOut ?? [])],
     iconSets: overlayIconSets(definition, overlay, file),
     fonts: overlayFonts(definition, overlay, file),

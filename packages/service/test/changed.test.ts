@@ -37,8 +37,18 @@ function copySample(): string {
   return realpathSync(join(tmp, 'definition'));
 }
 
-async function start(backendKey: string | undefined): Promise<Live> {
-  const registry = new Registry(copySample());
+/** The sample's `team.list`, made to take a team and to say its entries are picked out by it. The sample itself has no call that takes fields and can be told it changed. */
+function withTeamFields(root: string): void {
+  const file = join(root, 'contract', 'calls.json');
+  const calls = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Record<string, unknown>>;
+  calls['team.list'] = { ...calls['team.list'], takes: { teamId: 'string' }, changes: { by: ['teamId'] } };
+  writeFileSync(file, `${JSON.stringify(calls, null, 2)}\n`);
+}
+
+async function start(backendKey: string | undefined, withFields = false): Promise<Live> {
+  const root = copySample();
+  if (withFields) withTeamFields(root);
+  const registry = new Registry(root);
   const live = await startLiveFor(registry, SOURCE_LIVE, { public: { hosts: ['demo.example'], writeKey: WRITE, ...(backendKey === undefined ? {} : { backendKey }) } });
   lives.push(live);
   return live;
@@ -181,6 +191,43 @@ describe('what a signal does on /live', () => {
     const end = Date.now() + 10_000;
     while (seen.filter(message => message.type === 'error').length < 2 && Date.now() < end) await Bun.sleep(10);
     expect(seen.filter(message => message.type === 'error').length).toBe(2);
+    socket.close();
+  });
+});
+
+describe('a signal with `where`', () => {
+  test('only the entry it names hears it, over /live, and the fields never leave the registry', async () => {
+    const live = await start(BACKEND, true);
+    const socket = new WebSocket(`ws://127.0.0.1:${live.port}/live`, { headers: { host: 'demo.example' } });
+    const seen: { key?: string; value?: string }[] = [];
+    socket.on('message', data => seen.push(JSON.parse(data.toString()) as (typeof seen)[number]));
+    await new Promise<void>(resolve => socket.once('open', () => resolve()));
+    const hashes = { a: await entryHash('team.list', ['teamId'], { teamId: 'team-a' }), b: await entryHash('team.list', ['teamId'], { teamId: 'team-b' }) };
+    const keys = { a: changedKey('team.list', hashes.a), b: changedKey('team.list', hashes.b), any: changedKey('team.list', 'any') };
+    socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [keys.a, keys.b, keys.any] }));
+    const until = async (check: () => boolean): Promise<void> => {
+      const end = Date.now() + 10_000;
+      while (!check()) {
+        if (Date.now() > end) throw new Error('timed out');
+        await Bun.sleep(10);
+      }
+    };
+    const valueOf = (key: string): string | undefined => seen.filter(message => message.key === key).at(-1)?.value;
+    await until(() => [keys.a, keys.b, keys.any].every(key => valueOf(key) === '0'));
+    expect((await post(live, { changes: [{ call: 'team.list', where: { teamId: 'team-a' } }] }, bearer(BACKEND))).status).toBe(202);
+    await until(() => valueOf(keys.a) === '1');
+    // Give a wrong signal time to arrive, then see that it did not.
+    await Bun.sleep(400);
+    expect(valueOf(keys.a)).toBe('1');
+    expect(valueOf(keys.b)).toBe('0');
+    // The call's `any` key is for sites that follow the whole call, so it hears every entry's signal.
+    expect(valueOf(keys.any)).toBe('1');
+    expect(JSON.stringify(seen)).not.toContain('team-a');
+    // A signal for the other team reaches the other entry, and the first one stays where it was.
+    expect((await post(live, { changes: [{ call: 'team.list', where: { teamId: 'team-b' } }] }, bearer(BACKEND))).status).toBe(202);
+    await until(() => valueOf(keys.b) === '1');
+    await Bun.sleep(400);
+    expect(valueOf(keys.a)).toBe('1');
     socket.close();
   });
 });

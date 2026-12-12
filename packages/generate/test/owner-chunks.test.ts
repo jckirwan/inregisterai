@@ -73,4 +73,18 @@ describe('an owner code path cannot reach outside the definition', () => {
     if (owner === undefined) throw new Error('the sample has no signup owner');
     expect(ownerCode({ ...SAMPLE, root: inside, owners: { ...SAMPLE.owners, signup: { ...owner, file: 'state/signup.json', code: { web: 'broken.ts' } } } }, 'signup')).toBeUndefined();
   });
+
+  test('a .tsx owner file with JSX is turned into plain JavaScript', () => {
+    const inside = mkdtempSync(join(tmpdir(), 'ir-tsx-'));
+    made.push(inside);
+    mkdirSync(join(inside, 'state'));
+    writeFileSync(join(inside, 'state', 'view.tsx'), 'export function activate(): unknown {\n  return <div className="x">hello</div>;\n}\n');
+    const owner = SAMPLE.owners['signup'];
+    if (owner === undefined) throw new Error('the sample has no signup owner');
+    const code = ownerCode({ ...SAMPLE, root: inside, owners: { ...SAMPLE.owners, signup: { ...owner, file: 'state/signup.json', code: { web: 'view.tsx' } } } }, 'signup');
+    expect(code).toBeDefined();
+    expect(code).toContain('export function activate');
+    expect(code).not.toContain('): unknown');
+    expect(code).not.toContain('<div');
+  });
 });

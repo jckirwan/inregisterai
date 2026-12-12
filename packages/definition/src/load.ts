@@ -85,6 +85,7 @@ export function loadDefinition(root: string): Definition {
   // Every card is read the same way, whether it sits in the definition or in a folder named in `registerFrom`.
   const entries: Record<string, BlockCard | PageCard> = {};
   const sources: Record<string, Record<string, string>> = {};
+  const ownerSources: Record<string, Record<string, string>> = {};
   const locked: string[] = [];
   const libraryBlocks = libraryRoot === undefined ? undefined : join(libraryRoot, 'blocks');
   const folders = [
@@ -194,6 +195,8 @@ export function loadDefinition(root: string): Definition {
     owners[name] = owner;
     for (const [target, path] of Object.entries(owner.code ?? {})) {
       if (typeof path !== 'string' || !existsSync(resolve(dirname(file), path))) loadProblems.push(`the owner "${name}" names its ${target} code as ${JSON.stringify(path)}, which is missing`);
+      // Only a path that stays below the owner's folder is read; the check refuses any other (IR630).
+      else if (/\.(?:js|ts|tsx|mjs)$/.test(path) && !path.startsWith('/') && !path.startsWith('\\') && !/^[A-Za-z]:/.test(path) && !path.split(/[\\/]/).includes('..')) (ownerSources[name] ??= {})[target] = readFileSync(resolve(dirname(file), path), 'utf8');
     }
   }
   const tiersFile = join(root, 'state', 'tiers.json');
@@ -217,6 +220,7 @@ export function loadDefinition(root: string): Definition {
     helpers: expandItems({ ...fromLibrary<Record<string, Helper>>('helpers.json', {}), ...optionalJson<Record<string, Helper>>(join(root, 'helpers.json'), {}) }, 'helpers.json', loadProblems),
     leftOut: [...fromLibrary<readonly LeftOut[]>('left-out.json', []), ...optionalJson<readonly LeftOut[]>(join(root, 'left-out.json'), [])],
     sources,
+    ownerSources,
     optionalSettings,
     scales: scaleFile.scales,
     renames: scaleFile.renames ?? [],
