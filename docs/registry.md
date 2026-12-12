@@ -53,6 +53,7 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`.
 | `INREGISTER_MAX_ASSET_BYTES` | The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2097152 (2 MB). A value that is not a whole number above zero is said in the log and the default is used |
 | `INREGISTER_PROJECTS` | `1` turns on projects: a registry of its own for each team, on this service. See [projects](#projects) |
 | `INREGISTER_MAX_PROJECTS` | The most projects. Default 20 |
+| `INREGISTER_PROJECT_MAX_BYTES`, `INREGISTER_PROJECT_MAX_FILES` | The most a project may hold, in bytes and in files. Defaults 8388608 and 1000 |
 | `INREGISTER_PROJECTS_DIR` | Where projects keep their working copies. Default a temporary folder. They are made again from the database at every start |
 | `INREGISTER_LIBRARY` | The release's library folder, which a project is built on. Default `library/` in the release, or `dist/release/library` |
 | `INREGISTER_BUILD_HOOK` | A web address called with `POST` after accepted changes, so the site builds again |
@@ -73,6 +74,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/assets/files/<sha256>.<type>` | GET, HEAD | A stored font or image file, as bytes. The type is `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. `404` for a hash that is not stored, for a type the file was not stored as, and for any name that is not 64 lower case hex letters and a type |
 | `/projects` | GET, POST | Only with projects on, and only for a writer of the shared registry. `GET` lists project names. `POST {"name":"acme"}` makes one and answers `201` with its `key` (shown once), `url` and `mcp` address. A name is 3 to 40 lower case letters, digits and hyphens. `422` for a bad name, `409` for a taken one, `429` over the limit |
 | `/projects/<name>/key` | POST | A writer of the shared registry gives a project a new key. The old key stops working at once |
+| `/p/<name>/live-ticket` | POST | A ticket for the project's `/live` socket, for a caller who shows the key. See [projects](#projects) |
 | `/p/<name>/...` | any | One project: every route on this page, under its own address. Every request needs the project's key as `Authorization: Bearer <key>`, even to read. `401` for a wrong key and for a project that does not exist. See [projects](#projects) |
 | `/mcp` | POST and the rest | The MCP server over streamable HTTP |
 | `/live` | WebSocket | Subscribers. See below |
@@ -142,7 +144,8 @@ Point an AI tool at the `mcp` address with the project key as its bearer token. 
 
 What to know:
 
-- A project's pages are fetched with its key, by a build. A browser cannot send the key, so the page viewer at `/p/<name>/pages/<page>` is for tools, not people. The `/live` socket also takes the key as `?access_token=`, because a browser cannot set a header on a web socket.
+- A project's pages are fetched with its key, by a build. A browser cannot send the key, so the page viewer at `/p/<name>/pages/<page>` is for tools, not people. A browser follows the `/live` socket with a ticket: `POST /p/<name>/live-ticket` (key in the `Authorization` header) answers `{"ticket":"...","expiresIn":30}`, and the socket is opened at `/live?ticket=<ticket>`. A ticket works once, for its own project, for 30 seconds. The key itself is never accepted in an address.
+- A project holds at most `INREGISTER_PROJECT_MAX_BYTES` (default 8 MB) and `INREGISTER_PROJECT_MAX_FILES` (default 1000). A change past either is refused and writes nothing.
 - Projects are saved in the same database as the shared registry, under their own paths. With no database they are lost at a restart.
 - The service needs the release's library. With none, projects stay off and the log says where it looked.
 

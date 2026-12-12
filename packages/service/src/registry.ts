@@ -9,7 +9,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
@@ -113,6 +113,14 @@ export interface RegistryOptions {
    * machine asks, because the command is a shell command and a hosted registry must never run one.
    */
   readonly runPostGenerate?: boolean;
+  /** Where to say how a `postGenerate` command ended, and what to do with the answer (for tests). */
+  readonly log?: (line: string) => void;
+  readonly onPostGenerate?: (result: { readonly ok: boolean; readonly message: string }) => void;
+  /**
+   * Asked before any write, with what the change would add: how many bytes and how many files that are not there yet.
+   * Answer a sentence to refuse the change, with nothing written.
+   */
+  readonly room?: (added: { readonly bytes: number; readonly files: number }) => string | undefined;
 }
 
 /** How long a `postGenerate` command may run. */
@@ -200,6 +208,9 @@ export class Registry {
   #stamp = 0;
   readonly #outDir: string | undefined;
   readonly #runPostGenerate: boolean;
+  readonly #options: RegistryOptions;
+  #postRunning = false;
+  #postAgain = false;
   readonly #listeners = new Set<(event: RegistryEvent) => void>();
 
   constructor(root: string, options: RegistryOptions = {}) {
@@ -207,6 +218,7 @@ export class Registry {
     if (!existsSync(join(this.root, 'inregister.json'))) throw new Error(`${root} is not a definition folder. It has no inregister.json.`);
     this.#outDir = options.outDir === undefined ? undefined : resolve(options.outDir);
     this.#runPostGenerate = options.runPostGenerate === true;
+    this.#options = options;
     this.#definition = loadDefinition(this.root);
     this.#problems = check(this.#definition);
     this.#stamp = this.#stampNow();
@@ -435,6 +447,9 @@ export class Registry {
       writes.set(join('contract', `${kind}.json`), print(shortenItems(candidate.contract[kind] as unknown as Record<string, Json>)));
     }
 
+    const adding = { bytes: [...writes.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0), files: [...writes.keys()].filter(path => !existsSync(join(this.root, path))).length };
+    const full = this.#options.room?.(adding);
+    if (full !== undefined) return { accepted: false, version: this.#version, problems: [refusal(full, '(the definition folder)', 'Remove something that is not needed, then send the change again.')], written: [] };
     const failure = this.#putInPlace(writes, removals);
     if (failure !== undefined) return { accepted: false, version: this.#version, problems: [refusal(`Nothing was written. ${failure}`, '(the definition folder)', 'Check that the folder can be written to, then send the change again.')], written: [] };
     written.push(...writes.keys(), ...removals);
@@ -448,20 +463,62 @@ export class Registry {
         warnings.push({ code: 'IR900', severity: 'warning', message: `The change was accepted and written, but the generated files could not be written: ${problem instanceof Error ? problem.message : String(problem)}`, where: this.#outDir });
       }
     }
-    const ranAfter = this.#postGenerate();
-    if (ranAfter !== undefined) warnings.push(ranAfter);
+    this.#postGenerate();
     return { accepted: true, version: this.#version, problems: warnings, written };
   }
 
-  /** Runs the manifest's `postGenerate` command, when this registry may. A failure is a warning: the change is already in. */
-  #postGenerate(): Problem | undefined {
+  /**
+   * Runs the manifest's `postGenerate` command, when this registry was asked to. It runs on its own: the answer to the
+   * change does not wait for it, and how it ended is said in the log. A change that comes while it runs asks for one more
+   * run after it, so two never run together. It gets a short list of environment variables, not the service's own.
+   */
+  #postGenerate(): void {
     const command = this.#definition.manifest.postGenerate;
-    if (!this.#runPostGenerate || command === undefined || command.trim() === '') return undefined;
-    const ran = spawnSync(command, { cwd: this.root, shell: true, encoding: 'utf8', timeout: POST_GENERATE_MS, env: { ...process.env, INREGISTER_VERSION: String(this.#version), ...(this.#outDir === undefined ? {} : { INREGISTER_OUT_DIR: this.#outDir }) } });
-    if (ran.status === 0) return undefined;
-    const said = `${ran.stdout ?? ''}${ran.stderr ?? ''}`.trim().split('\n').slice(-6).join('\n');
-    const why = ran.error !== undefined ? ran.error.message : `it exited with ${String(ran.status)}`;
-    return { code: 'IR134', severity: 'warning', message: `The change was accepted and written, but the postGenerate command failed: ${why}.${said === '' ? '' : `\n${said}`}`, where: 'inregister.json: postGenerate', fix: `Run "${command}" yourself in ${this.root} and fix what it says.` };
+    if (!this.#runPostGenerate || command === undefined || command.trim() === '') return;
+    if (this.#postRunning) {
+      this.#postAgain = true;
+      return;
+    }
+    this.#postRunning = true;
+    const env: Record<string, string> = {};
+    for (const name of ['PATH', 'HOME', 'USERPROFILE', 'SystemRoot', 'ComSpec', 'TMPDIR', 'TEMP', 'TMP', 'LANG', 'SHELL']) {
+      const value = process.env[name];
+      if (value !== undefined) env[name] = value;
+    }
+    env['INREGISTER_VERSION'] = String(this.#version);
+    if (this.#outDir !== undefined) env['INREGISTER_OUT_DIR'] = this.#outDir;
+    let said = '';
+    let finished = false;
+    const done = (ok: boolean, why: string): void => {
+      if (finished) return;
+      finished = true;
+      this.#postRunning = false;
+      const tail = said.trim().split('\n').slice(-6).join('\n');
+      const message = ok ? 'the postGenerate command ran' : `the postGenerate command failed: ${why}.${tail === '' ? '' : `\n${tail}`} Run "${command}" yourself in ${this.root} and fix what it says.`;
+      this.#options.log?.(`postGenerate: ${message}`);
+      this.#options.onPostGenerate?.({ ok, message });
+      if (this.#postAgain) {
+        this.#postAgain = false;
+        this.#postGenerate();
+      }
+    };
+    try {
+      const child = spawn(command, { cwd: this.root, shell: true, env, stdio: ['ignore', 'pipe', 'pipe'] });
+      const timer = setTimeout(() => child.kill('SIGKILL'), POST_GENERATE_MS);
+      timer.unref();
+      child.stdout.on('data', (chunk: Buffer) => (said = `${said}${chunk.toString()}`.slice(-2000)));
+      child.stderr.on('data', (chunk: Buffer) => (said = `${said}${chunk.toString()}`.slice(-2000)));
+      child.once('error', problem => {
+        clearTimeout(timer);
+        done(false, problem.message);
+      });
+      child.once('close', code => {
+        clearTimeout(timer);
+        done(code === 0, `it exited with ${String(code)}`);
+      });
+    } catch (problem) {
+      done(false, problem instanceof Error ? problem.message : String(problem));
+    }
   }
 
   /**
@@ -494,6 +551,8 @@ export class Registry {
     const path = `assets/files/${file}.${type}`;
     const target = join(this.root, path);
     if (this.#definition.assetFiles[file] !== undefined && existsSync(target)) return { accepted: true, file, type, created: false, version: this.#version };
+    const full = this.#options.room?.({ bytes: bytes.length, files: 1 });
+    if (full !== undefined) return { accepted: false, status: 413, message: full };
     const temp = join(dirname(target), `.ir-tmp-${process.pid}-file`);
     try {
       mkdirSync(dirname(target), { recursive: true });
