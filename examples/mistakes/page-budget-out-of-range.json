@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool gave a page a budget of nothing.",
+  "entries": [
+    {
+      "name": "empty-budget-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/empty-budget-page",
+      "purpose": "A page made to show a mistake.",
+      "budget": {
+        "activates": 0
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": []
+          }
+        }
+      ]
+    }
+  ]
+}

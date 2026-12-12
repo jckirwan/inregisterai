@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool made a page warm the session owner, which is always active, so there is nothing to download.",
+  "entries": [
+    {
+      "name": "warm-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/warm-page",
+      "purpose": "A page made to show a mistake.",
+      "warms": [
+        "session"
+      ],
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": []
+          }
+        }
+      ]
+    }
+  ]
+}

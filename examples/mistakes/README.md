@@ -49,6 +49,10 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `name-without-owner-prefix.json` | An action does not start with its owner's name | IR626 |
 | `action-runs-its-own-owner.json` | An action runs another action of its own owner | IR627 |
 | `state-name-not-plain.json` | A slice name has three parts | IR612 |
+| `page-warms-an-always-owner.json` | A page warms an owner that is always active (a warning) | IR618 |
+| `page-uses-a-cold-owner.json` | A page shows state whose owner it does not activate (a warning) | IR619 |
+| `page-over-its-budget.json` | A page activates more owners than its budget | IR624 |
+| `page-budget-out-of-range.json` | A page has a budget of nothing | IR623 |
 | `image-file-not-stored.json` | An image names a file that is not stored | IR818 |
 | `image-not-registered.json` | A page asks for an image that is not registered | IR824 |
 | `image-wrong-brand.json` | An image has a picture for a brand that does not exist | IR823 |

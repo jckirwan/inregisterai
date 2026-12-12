@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FONT_FAMILY, aliasOwner, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
+import { FONT_FAMILY, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -341,6 +341,8 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
     words,
     content,
     contract: { calls: contract.calls, actions: contract.actions, state: contract.state },
+    // What the registry knows before anything loads: who provides each name, the tiers, and what each page activates and warms.
+    plan: planOf(definition),
     helpers: definition.helpers,
     icons: webIcons(definition),
     fonts: { base: cleanFontBase(options.fontBase), preload: fontPreload(definition, options) },
@@ -408,6 +410,23 @@ export function webRegistrations(definition: Definition, outDir: string): string
   lines.push('', '/** Registers every coded block of this definition. Call it once, before the blocks are defined. Safe to call again. */', 'export function registerOwnBlocks(): void {');
   for (const card of coded) lines.push(`  register({ name: '${card.name}', element: ${elementExport(card.name)} });`);
   lines.push('}', '');
+  return lines.join('\n');
+}
+
+/**
+ * The code of each owner that has some, as lazy imports, so an owner's code is only fetched when it activates.
+ * `chunks` is where the build puts each one, for warming. The bundler decides that, so it is left empty here and a site
+ * fills it in from its own build's manifest.
+ */
+export function webOwners(definition: Definition, outDir: string): string {
+  const from = join(outDir, 'web');
+  const coded = Object.values(definition.owners)
+    .filter(owner => owner.code?.['web'] !== undefined)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const lines = [`// ${GENERATED_NOTE}`, '// The code of each owner of state that has some. Loaded when the owner activates, never before.'];
+  lines.push('export const modules: Record<string, () => Promise<unknown>> = {');
+  for (const owner of coded) lines.push(`  ${JSON.stringify(owner.name)}: () => import('${importSpecifier(from, resolve(definition.root, dirname(owner.file), owner.code?.['web'] ?? ''))}'),`);
+  lines.push('};', '', '/** Where each owner\'s code is served from, to warm it. Fill this in from the build\'s own manifest. */', 'export const chunks: Record<string, string> = {};', '');
   return lines.join('\n');
 }
 
@@ -497,6 +516,7 @@ export function webFiles(definition: Definition, outDir: string, options: { font
     // The one list of registrations for the web, and the folders outside the product that Tailwind must read.
     { path: 'web/registered.ts', content: webRegistrations(definition, outDir) },
     { path: 'web/sources.css', content: webSources(definition, outDir) },
+    { path: 'web/owners.ts', content: webOwners(definition, outDir) },
     // Types so a block's element type-checks in a React app.
     { path: 'web/jsx.d.ts', content: jsxTypes(definition) },
   ];

@@ -132,7 +132,7 @@ for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], 
 const DEFINITION_SRC = join(ROOT, 'packages', 'definition', 'src');
 writeFileSync(
   join(entryDir, 'definition-types.ts'),
-  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, ''].join('\n'),
+  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
 );
 writeFileSync(
   join(entryDir, 'tsconfig.types.json'),
@@ -146,7 +146,7 @@ writeFileSync(
       outDir: join(out, 'web', 'types'),
       types: [],
       baseUrl: '.',
-      paths: { '@inregister/definition': ['./definition-types.ts'] },
+      paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'] },
     },
     files: ['core.ts', 'server.ts'],
   }),
@@ -163,7 +163,8 @@ for (const file of new Bun.Glob('**/*.d.ts').scanSync(typesDir)) {
     readFileSync(path, 'utf8')
       .replace(/(from '\.[^']*)\.ts'/g, "$1.js'")
       .replace(/(import\('\.[^']*)\.ts'\)/g, "$1.js')")
-      .replaceAll("'@inregister/definition'", `'${stand}'`),
+      .replaceAll("'@inregister/definition'", `'${stand}'`)
+      .replaceAll("'@inregister/definition/plan'", `'${stand}'`),
   );
 }
 const note = `// ${RELEASE.name} ${RELEASE.version}: types. Written by the release builder.`;

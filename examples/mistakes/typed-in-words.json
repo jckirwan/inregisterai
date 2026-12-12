@@ -6,6 +6,7 @@
       "level": "page",
       "kind": "composition",
       "route": "/welcome-back",
+      "activates": ["signup.start"],
       "purpose": "Greets someone who has signed in again.",
       "composition": [
         {

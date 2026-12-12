@@ -3,6 +3,7 @@
   "level": "page",
   "kind": "composition",
   "route": "/atoms",
+  "activates": ["atoms"],
   "purpose": "Shows every atom, group by group, each with a live example.",
   "content": {
     "key": "atoms",

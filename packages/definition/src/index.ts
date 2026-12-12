@@ -22,5 +22,6 @@ export { mergeScales, resolveScales, stepSetting } from './scales.ts';
 export { renameSteps } from './rename.ts';
 export { formatDefinition } from './format.ts';
 export type { FormatOptions, FormatResult } from './format.ts';
-export { DEFAULT_WAIT, LEGACY_OWNER, OWNER_FIELDS, WAIT_RANGE, mergeOwners, ownerFromFile, ownerOfName, ownerToFile, planOf, sliceOfPath, tiersFrom } from './owners.ts';
-export type { Plan } from './owners.ts';
+export { BUDGET_RANGE, DEFAULT_BUDGET, DEFAULT_WAIT, LEGACY_OWNER, OWNER_FIELDS, WAIT_RANGE, mergeOwners, ownerFromFile, ownerToFile, planOf, tiersFrom } from './owners.ts';
+export { ownerOfName, sliceOfPath } from './plan.ts';
+export type { Plan } from './plan.ts';

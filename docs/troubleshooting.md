@@ -139,8 +139,11 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR615 | `"cart-page" activates "cart.add", but no owner declares that name.` | Declare the name in `state/<owner>.json` first, or use one of the closest names it lists |
 | IR616 | `The owner "trial" sets "tier", which only the registry may set.` | Take it out. Tiers are set in `state/tiers.json`, and a page lists what it activates and warms on its own card |
 | IR617 | `state/tiers.json lists "cart" as always, but there is no owner called that.` | Use `always`, and only owners that exist |
+| IR618 | Warning: `"warm-page" warms "session", but the owner "session" is always active.` Also when the page activates the name, or the owner has no code | Take it out of `warms`. There is nothing to download |
+| IR619 | Warning: `"cold-page" shows or runs "trial.message", whose owner "trial" is not in its "activates".` | Add the name to the page's `activates`, or the page draws it as pending first |
 | IR620 | `The action "team.forgetPlan" of "team" sets "session.chosenPlan", which belongs to "session".` | Run the other owner's action by name with `runs`, or move the action to the owner whose state it changes |
-| IR623 | `The owner "signup" waits 10, which is outside 100 to 15000 milliseconds.` | Use a number of milliseconds inside the range |
+| IR623 | `The owner "signup" waits 10, which is outside 100 to 15000 milliseconds.` Also a page `budget.activates`, or `state.budget` in `inregister.json`, outside 1 to 50 | Use a value inside the range |
+| IR624 | `"heavy-page" activates 3 owners, which is over its budget of 1.` The count is the always owners plus the owners of the page's `activates` | Take a name out of `activates` so it activates when asked for, or raise the page's `budget.activates` |
 | IR625 | Warning: `The definition still keeps its shared state and actions in contract/state.json and contract/actions.json.` | Move each slice and action into `state/<owner>.json`, with every name starting with the owner's name |
 | IR626 | `The owner "team" publishes the action "sendInvite", which does not start with its name.` | Rename it `<owner>.<name>`, such as `team.invite`. A slice is named the owner, or `<owner>.<name>`, and is never also a field of another slice |
 | IR627 | `The action "signup.again" runs "signup.start", which belongs to the same owner.` | Run another owner's action that runs nothing further, or set the state directly if it is your own |

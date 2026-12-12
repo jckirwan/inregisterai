@@ -190,7 +190,11 @@ export function loadDefinition(root: string): Definition {
       loadProblems.push(`the owner "${name}" is in two files: ${earlier.file} and ${relative(root, file)}`);
       continue;
     }
-    owners[name] = ownerFromFile(name, relative(root, file), readJson<OwnerFile>(file), loadProblems);
+    const owner = ownerFromFile(name, relative(root, file), readJson<OwnerFile>(file), loadProblems);
+    owners[name] = owner;
+    for (const [target, path] of Object.entries(owner.code ?? {})) {
+      if (typeof path !== 'string' || !existsSync(resolve(dirname(file), path))) loadProblems.push(`the owner "${name}" names its ${target} code as ${JSON.stringify(path)}, which is missing`);
+    }
   }
   const tiersFile = join(root, 'state', 'tiers.json');
   const tiers = tiersFrom(optionalJson<unknown>(tiersFile, {}), existsSync(tiersFile));

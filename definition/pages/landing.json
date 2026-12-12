@@ -3,6 +3,7 @@
   "level": "page",
   "kind": "composition",
   "route": "/",
+  "activates": ["trial"],
   "purpose": "The front door: what InRegisterAi is for, the three kinds of drift it stops, how it works, the same blocks in three brands, and how to start on the free tier.",
   "content": {
     "key": "landing",

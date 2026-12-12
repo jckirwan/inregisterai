@@ -192,6 +192,8 @@ export interface Manifest {
    * The blocks in it are locked: their code was checked when the release was made, and is not read again.
    */
   readonly library?: string;
+  /** How state activates. `budget` is the most owners that may be active right after entering a page unless the page says its own. Default 6. */
+  readonly state?: { readonly budget?: number };
   /** Write `generated/contract/rtk.ts`, the contract on Redux Toolkit. Off unless this is true, so an app without Redux Toolkit still compiles. */
   readonly rtk?: boolean;
   /**

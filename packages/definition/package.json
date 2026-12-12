@@ -4,5 +4,5 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./schema": "./src/schema.ts", "./responsive": "./src/responsive.ts" }
+  "exports": { ".": "./src/index.ts", "./schema": "./src/schema.ts", "./responsive": "./src/responsive.ts", "./plan": "./src/plan.ts" }
 }

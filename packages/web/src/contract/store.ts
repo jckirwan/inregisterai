@@ -30,9 +30,14 @@ export function createStore<T>(initial: T): Store<T> {
   };
 }
 
-/** The starting shared state the contract describes. */
+/**
+ * The starting shared state the contract describes. A slice named `cart.draft` sits inside `cart`, as its field
+ * `draft`, so a path such as `state.cart.draft.title` reads the same way everywhere. The check keeps the two apart.
+ */
 export function initialState(slices: Readonly<Record<string, StateSlice>>): ContractState {
-  return Object.fromEntries(Object.entries(slices).map(([name, slice]) => [name, slice.initial]));
+  let state: ContractState = {};
+  for (const name of Object.keys(slices).sort((a, b) => a.length - b.length)) state = withStateAt(state, name, slices[name]?.initial);
+  return state;
 }
 
 function asRecord(value: unknown): Readonly<Record<string, unknown>> {
