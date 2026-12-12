@@ -16,6 +16,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'missing-spanish.json': ['IR210', 'IR210', 'IR214'],
   'unused-word.json': ['IR214'],
   'unreadable-brand.json': ['IR505'],
+  'unreadable-brand-oklch.json': ['IR505'],
+  // IR509 comes once for each floor that sits on the page colour.
+  'see-through-page-colour.json': Array(8).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],

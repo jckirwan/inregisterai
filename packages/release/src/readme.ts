@@ -14,7 +14,10 @@ A release of InRegisterAi: the web runtime, ${blockCount} blocks, and the check.
 | \`web/blocks/<name>.js\` | One block each. Importing one registers it. \`generate\` writes \`web/blocks.js\`, which imports only the blocks your pages use. |
 | \`web/index.js\` | The runtime and every block, for a site that does not use \`generate\`'s list. |
 | \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same blocks and drawer. Also gives \`fromContentfulRichText\` and \`fontHeadTags\`. |
+| \`web/core.cjs\`, \`web/index.cjs\`, \`web/server.cjs\` | The same as CommonJS, for Jest and other tools that cannot load an ES module. |
+| \`web/*.d.ts\`, \`web/types/\` | Type declarations. \`package.json\` points at them. |
 | \`web/blocks.css\` | The blocks' stylesheet, as plain CSS. It holds no brand. Your brand comes from your own \`generate\`. |
+| \`web/tailwind.css\` | The same look as a Tailwind v4 preset, for a site's own coded blocks: \`@import "${RELEASE.package}/tailwind.css";\`. Every class reads a brand setting. |
 | \`cli.mjs\` | The tool: \`check\`, \`generate\`, \`find\`, \`format\` and \`serve\`. |
 | \`library/\` | What your definition is built on: the blocks' cards (locked), the settings every brand must give, the ones it may give, and the shared list. |
 

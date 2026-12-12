@@ -5,6 +5,7 @@
  *
  *   web/index.js     the web runtime and every product block, as one ES module, with no definition of its own
  *   web/blocks.css   the blocks' stylesheet as plain CSS, with no brand in it
+ *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
  *   cli.mjs          check, generate and find, for plain Node
  *   library/         the cards and settings a definition built on the release reads
  *   package.json, README.md
@@ -15,7 +16,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
-import { blocksStylesheet } from './css.ts';
+import { blocksStylesheet, tailwindPreset } from './css.ts';
 import { RELEASE, libraryFiles, productBlocks } from './library.ts';
 import { readme } from './readme.ts';
 
@@ -118,6 +119,58 @@ writeFileSync(
 const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true });
 if (!server.success) throw new AggregateError(server.logs, 'The server drawer did not build.');
 
+// 2b2. The same runtime as CommonJS, for tools that cannot load an ES module (Jest by default). Each file is one piece with
+//      no splitting, so a block's code is in it once. The ES module build above stays the one a bundler should use.
+for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], ['server.ts', 'node']] as const) {
+  const built = await Bun.build({ entrypoints: [join(entryDir, entry)], outdir: join(out, 'web'), naming: entry.replace(/\.ts$/, '.cjs'), target, format: 'cjs', minify: true });
+  if (!built.success) throw new AggregateError(built.logs, `The CommonJS build of ${entry} did not build.`);
+}
+
+// 2b3. Type declarations for the core and the server drawer, so a TypeScript site gets types with no setup. Written by
+//      tsc from the same entry files, into web/types, with the specifiers that name a .ts file made to name the .js it stands for.
+//      The web code takes only types from the definition package, so a file of those types stands in for it.
+const DEFINITION_SRC = join(ROOT, 'packages', 'definition', 'src');
+writeFileSync(
+  join(entryDir, 'definition-types.ts'),
+  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, ''].join('\n'),
+);
+writeFileSync(
+  join(entryDir, 'tsconfig.types.json'),
+  JSON.stringify({
+    extends: relative(entryDir, join(ROOT, 'tsconfig.base.json')),
+    compilerOptions: {
+      noEmit: false,
+      declaration: true,
+      emitDeclarationOnly: true,
+      rootDir: ROOT,
+      outDir: join(out, 'web', 'types'),
+      types: [],
+      baseUrl: '.',
+      paths: { '@inregister/definition': ['./definition-types.ts'] },
+    },
+    files: ['core.ts', 'server.ts'],
+  }),
+);
+const tsc = Bun.spawnSync([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(entryDir, 'tsconfig.types.json')], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
+if (!tsc.success) throw new Error(`The type declarations did not build.\n${tsc.stdout.toString()}${tsc.stderr.toString()}`);
+const typesDir = join(out, 'web', 'types');
+const typeEntry = relative(ROOT, entryDir).split('\\').join('/');
+for (const file of new Bun.Glob('**/*.d.ts').scanSync(typesDir)) {
+  const path = join(typesDir, file);
+  const stand = from(dirname(path), join(typesDir, typeEntry, 'definition-types.js'));
+  writeFileSync(
+    path,
+    readFileSync(path, 'utf8')
+      .replace(/(from '\.[^']*)\.ts'/g, "$1.js'")
+      .replace(/(import\('\.[^']*)\.ts'\)/g, "$1.js')")
+      .replaceAll("'@inregister/definition'", `'${stand}'`),
+  );
+}
+const note = `// ${RELEASE.name} ${RELEASE.version}: types. Written by the release builder.`;
+write('web/core.d.ts', `${note}\nexport * from './types/${typeEntry}/core.js';\n`);
+write('web/index.d.ts', `${note}\nexport * from './core.js';\n`);
+write('web/server.d.ts', `${note}\nexport * from './types/${typeEntry}/server.js';\n`);
+
 // 2c. The drawing process the service starts: the same drawer, answering one page at a time.
 writeFileSync(
   join(entryDir, 'draw-worker.ts'),
@@ -136,6 +189,10 @@ if (!drawWorker.success) throw new AggregateError(drawWorker.logs, 'The drawing 
 
 // 3. The blocks' stylesheet, as plain CSS.
 write('web/blocks.css', `/* ${RELEASE.name} ${RELEASE.version}: the blocks' stylesheet. Brand settings arrive separately. */\n${await blocksStylesheet(WEB_SOURCE)}`);
+
+// 3b. The same look as a Tailwind v4 preset, so a site's own coded blocks can use the `ir-` classes and keep brand settings
+//     as the only source of looks.
+write('web/tailwind.css', `/* ${RELEASE.name} ${RELEASE.version}: the blocks' Tailwind v4 preset. It holds no brand. */\n${tailwindPreset(WEB_SOURCE)}`);
 
 // 4. The command line tool, for plain Node.
 const cli = await Bun.build({
@@ -158,7 +215,14 @@ write(
       description: 'InRegisterAi: the web runtime, the blocks, and the check, as one release.',
       private: true,
       type: 'module',
-      exports: { '.': './web/index.js', './blocks.css': './web/blocks.css', './package.json': './package.json' },
+      main: './web/index.cjs',
+      module: './web/index.js',
+      types: './web/index.d.ts',
+      exports: {
+        '.': { types: './web/index.d.ts', import: './web/index.js', require: './web/index.cjs' },
+        './core': { types: './web/core.d.ts', import: './web/core.js', require: './web/core.cjs' },
+        './server': { types: './web/server.d.ts', import: './web/server.js', require: './web/server.cjs' },
+        './blocks.css': './web/blocks.css', './tailwind.css': './web/tailwind.css', './package.json': './package.json' },
       bin: { inregister: './cli.mjs' },
       engines: { node: '>=18' },
       license: 'Apache-2.0',

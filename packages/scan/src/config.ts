@@ -27,6 +27,8 @@ export interface ResolvedConfig {
   readonly messages: Messages;
   /** `all`: a composite is suggested only when every word of its name matches. `half`: half the words are enough. */
   readonly compositeMatch: 'all' | 'half';
+  /** What a folder is for the counts and the ratchet: a whole number of leading folders, or a glob such as `apps/plugins/*`. */
+  readonly groupBy: string;
   /** Patterns relative to the scanned folder. */
   readonly include: readonly string[];
   readonly exclude: readonly string[];
@@ -43,6 +45,8 @@ export interface ResolvedConfig {
     readonly tagPrefixes: readonly string[];
     /** A custom element prefix, such as `ir-` in `<ir-button>`. */
     readonly customElementPrefix: string | null;
+    /** When true, every element with the custom element prefix counts as shared, listed or not. A preset sets it. */
+    readonly anyCustomElement: boolean;
     readonly rendererTags: readonly string[];
     /** Function names whose every call counts as one shared use, such as `mountApp`. */
     readonly rendererCalls: readonly string[];
@@ -60,10 +64,23 @@ export interface ResolvedConfig {
     readonly settings: Readonly<Record<string, string>>;
     readonly css: readonly string[];
     readonly maxDistance: number;
+    /** Absolute folders where no colour is reported, such as a definition's brand files. A preset sets them. */
+    readonly skip: readonly string[];
   };
   /** Attributes whose text is read as words on screen. */
-  readonly words: { readonly attributes: readonly string[] };
-  readonly copies: { readonly threshold: number; readonly minWords: number; readonly maxShingleUnits: number };
+  readonly words: {
+    readonly attributes: readonly string[];
+    /** Function names whose result is already translated, such as `word`. Text inside such a call is not typed-in words. */
+    readonly translatedCalls: readonly string[];
+  };
+  readonly copies: {
+    readonly threshold: number;
+    readonly minWords: number;
+    readonly maxShingleUnits: number;
+    readonly sameFolderOnly: boolean;
+    /** Absolute folders left out of likely copies, such as a definition's registered blocks. A preset sets them. */
+    readonly skip: readonly string[];
+  };
 }
 
 /** A settings file as written. Every key may be left out. */
@@ -71,6 +88,7 @@ export interface RawConfig {
   readonly preset?: string;
   readonly messages?: Messages;
   readonly compositeMatch?: 'all' | 'half';
+  readonly groupBy?: string;
   readonly include?: readonly string[];
   readonly exclude?: readonly string[];
   readonly scaffolds?: readonly string[];
@@ -87,8 +105,8 @@ export interface RawConfig {
   };
   readonly contract?: { readonly markers?: readonly string[]; readonly calls?: string | readonly KnownCall[]; readonly allowCalls?: readonly string[] };
   readonly tokens?: { readonly css?: readonly string[]; readonly maxDistance?: number };
-  readonly words?: { readonly attributes?: readonly string[] };
-  readonly copies?: { readonly threshold?: number; readonly minWords?: number; readonly maxShingleUnits?: number };
+  readonly words?: { readonly attributes?: readonly string[]; readonly translatedCalls?: readonly string[] };
+  readonly copies?: { readonly threshold?: number; readonly minWords?: number; readonly maxShingleUnits?: number; readonly sameFolderOnly?: boolean };
 }
 
 /** A settings problem. The message names the key and says what was expected. */
@@ -101,15 +119,16 @@ export const EMPTY_CONFIG: ResolvedConfig = {
   preset: 'generic-react',
   messages: 'generic',
   compositeMatch: 'all',
+  groupBy: '1',
   include: [],
   exclude: [],
   scaffolds: [],
   skipMarks: [],
-  shared: { list: [], packageExports: [], importSources: [], tagPrefixes: [], customElementPrefix: null, rendererTags: [], rendererCalls: [], roles: {} },
+  shared: { list: [], packageExports: [], importSources: [], tagPrefixes: [], customElementPrefix: null, anyCustomElement: false, rendererTags: [], rendererCalls: [], roles: {} },
   contract: { markers: [], calls: [], allowCalls: [] },
-  tokens: { settings: {}, css: [], maxDistance: 25 },
-  words: { attributes: DEFAULT_WORD_ATTRIBUTES },
-  copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40 },
+  tokens: { settings: {}, css: [], maxDistance: 25, skip: [] },
+  words: { attributes: DEFAULT_WORD_ATTRIBUTES, translatedCalls: [] },
+  copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40, sameFolderOnly: false, skip: [] },
 };
 
 // ---- checking a settings file -------------------------------------------------------------------------------
@@ -119,6 +138,7 @@ type Shape =
   | 'number'
   | 'strings'
   | 'nullableString'
+  | 'boolean'
   | { readonly oneOf: readonly string[] }
   | { readonly object: Readonly<Record<string, Shape>> }
   | { readonly list: Readonly<Record<string, Shape>>; readonly optional?: readonly string[] }
@@ -132,6 +152,7 @@ const SCHEMA: Readonly<Record<string, Shape>> = {
   preset: 'string',
   messages: { oneOf: ['inregister', 'generic'] },
   compositeMatch: { oneOf: ['all', 'half'] },
+  groupBy: 'string',
   include: 'strings',
   exclude: 'strings',
   scaffolds: 'strings',
@@ -150,8 +171,8 @@ const SCHEMA: Readonly<Record<string, Shape>> = {
   },
   contract: { object: { markers: 'strings', calls: { fileOrList: CALL, optional: ['hook'] }, allowCalls: 'strings' } },
   tokens: { object: { css: 'strings', maxDistance: 'number' } },
-  words: { object: { attributes: 'strings' } },
-  copies: { object: { threshold: 'number', minWords: 'number', maxShingleUnits: 'number' } },
+  words: { object: { attributes: 'strings', translatedCalls: 'strings' } },
+  copies: { object: { threshold: 'number', minWords: 'number', maxShingleUnits: 'number', sameFolderOnly: 'boolean' } },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -175,6 +196,8 @@ function checkShape(value: unknown, shape: Shape, where: string, source: string)
     if (typeof value !== 'string') throw new ConfigError(`${source}: ${where} must be text.`);
   } else if (shape === 'nullableString') {
     if (value !== null && typeof value !== 'string') throw new ConfigError(`${source}: ${where} must be text or null.`);
+  } else if (shape === 'boolean') {
+    if (typeof value !== 'boolean') throw new ConfigError(`${source}: ${where} must be true or false.`);
   } else if (shape === 'number') {
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new ConfigError(`${source}: ${where} must be a number.`);
   } else if (shape === 'strings') {
@@ -261,6 +284,7 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
     preset: base.preset,
     messages: raw.messages ?? base.messages,
     compositeMatch: raw.compositeMatch ?? base.compositeMatch,
+    groupBy: raw.groupBy ?? base.groupBy,
     include: raw.include ?? base.include,
     exclude: raw.exclude ?? base.exclude,
     scaffolds: raw.scaffolds ?? base.scaffolds,
@@ -278,6 +302,7 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
       importSources: shared.importSources ?? base.shared.importSources,
       tagPrefixes: shared.tagPrefixes ?? base.shared.tagPrefixes,
       customElementPrefix: shared.customElementPrefix === undefined ? base.shared.customElementPrefix : shared.customElementPrefix,
+      anyCustomElement: base.shared.anyCustomElement,
       rendererTags: shared.rendererTags ?? base.shared.rendererTags,
       rendererCalls: shared.rendererCalls ?? base.shared.rendererCalls,
       roles: { ...base.shared.roles, ...shared.roles },
@@ -291,8 +316,12 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
       settings: base.tokens.settings,
       css: raw.tokens?.css === undefined ? base.tokens.css : fromConfigDir(raw.tokens.css, configDir),
       maxDistance: raw.tokens?.maxDistance ?? base.tokens.maxDistance,
+      skip: base.tokens.skip,
     },
-    words: { attributes: raw.words?.attributes ?? base.words.attributes },
+    words: {
+      attributes: raw.words?.attributes ?? base.words.attributes,
+      translatedCalls: raw.words?.translatedCalls ?? base.words.translatedCalls,
+    },
     copies: { ...base.copies, ...raw.copies },
   };
 }
