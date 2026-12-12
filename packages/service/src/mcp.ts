@@ -9,6 +9,7 @@ import { formatFound } from '../../generate/src/find.ts';
 import { print } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import type { Change, Registry } from './registry.ts';
+import { migrationSteps } from './migrate.ts';
 
 const text = (said: string, isError = false): { content: { type: 'text'; text: string }[]; isError?: boolean } => ({ content: [{ type: 'text', text: said }], ...(isError ? { isError: true } : {}) });
 
@@ -137,6 +138,23 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       });
       return text(parts.join('\n\n'), parts.every(part => part.startsWith('There is no ')));
     },
+  );
+
+  // A prompt, not a tool, so the tool list stays at three. The agent still changes the registry only with `register`.
+  server.registerPrompt(
+    'migrate-finding',
+    {
+      title: 'Clear one drift finding',
+      description: 'Turns one finding from the drift scanner (findings.json) into the steps: find, get, register if needed, edit the code, scan again, check.',
+      argsSchema: z.object({
+        kind: z.string().describe('The finding kind, such as typed-in-words'),
+        file: z.string(),
+        line: z.string().describe('The line, as text'),
+        what: z.string(),
+        instead: z.string(),
+      }),
+    },
+    async args => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: migrationSteps(args) } }] }),
   );
 
   // A caller who has not shown the key can look, and cannot change anything.

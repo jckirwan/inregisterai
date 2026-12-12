@@ -124,6 +124,8 @@ curl -X PUT https://registry.example/assets/files \
 
 ## The MCP tools
 
+The server also offers one prompt, `migrate-finding`. It is not a tool. It takes one scanner finding (`kind`, `file`, `line`, `what`, `instead`) and returns the steps to clear it. It reads and writes nothing. See [Migrating a drifted app](migrating.md).
+
 Three tools, on purpose: every tool's description is read by the agent in every session. A caller with no sign-in sees `find` and `get`, and is told to sign in when it calls `register`.
 
 ### `find`
