@@ -2,9 +2,9 @@
   "name": "list",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A list of items, numbered or not.",
+  "purpose": "A list of items: bulleted, numbered or bare.",
   "aliases": ["bullet-list"],
   "targets": { "web": "../../packages/web/src/blocks/list.ts" },
-  "props": { "kind?": "plain | numbered" },
+  "props": { "kind?": "bullets | numbered | bare | plain" },
   "slots": ["items"]
 }
