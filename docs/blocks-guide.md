@@ -195,7 +195,7 @@ React example, tabs with items the app adds and removes:
 </ir-tabs>
 ```
 
-The scenario that proves this is `apps/react-demo/test/scenario.ts`. `bun test` runs it in a fake DOM and `bun run frameworks` runs it in Chromium.
+The scenario that proves this is `apps/react-demo/test/scenario.ts`. `bun test` runs it in a fake DOM and `bun run frameworks` runs it in Chromium, on every pull request. The sortable list is also proved under Vue, whose keyed patch moves nodes its own way: `tools/frameworks/vue-scenario.ts`, run the same two ways. Neither proves what a real screen reader says; that needs a person with VoiceOver and NVDA.
 
 ## The rules a block must follow
 

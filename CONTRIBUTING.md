@@ -20,7 +20,7 @@ bun test
 bun run a11y         # the WCAG 2.2 AA gate, for any change a person can see
 ```
 
-Every pull request runs these checks on GitHub (`.github/workflows/checks.yml`), except the a11y gate, which needs a browser: run that yourself.
+Every pull request runs these checks on GitHub (`.github/workflows/checks.yml`), except the a11y gate: run that yourself. The `frameworks` job runs `bun run frameworks` in Chromium on every pull request too: the blocks under React and Vue, and the release stylesheet beside a Tailwind 3 site. Branch protection on `main` requires the `checks` and `sign-off` jobs by name. Requiring `frameworks` as well is a repository setting (Settings, Branches, the rule for `main`, required status checks), which only the maintainer can change.
 
 In the pull request description, name the issue it settles with `Closes #N`. The [project board](https://github.com/users/jckirwan/projects/3) then moves that issue to In Code Review while the pull request waits, and to Done when it merges.
 
