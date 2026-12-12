@@ -6,6 +6,8 @@ import { IrBlock, reflect } from './base.ts';
  * It draws a real `<figure>` with a `<figcaption>`, so the caption belongs to what it describes.
  */
 export class IrFigure extends IrBlock {
+  protected override readonly handsOn = true;
+
   static readonly observedAttributes = ['caption'] as const;
 
   declare caption: string;

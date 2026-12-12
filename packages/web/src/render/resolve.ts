@@ -95,10 +95,24 @@ export interface Language {
   readonly words: Words;
 }
 
+const said = new Set<string>();
+
+/** A word the page asks for and the language does not have shows as nothing. In development that is said once in the console, with the key. */
+function warnMissing(key: string, language: string): void {
+  if (globalThis.process?.env?.['NODE_ENV'] === 'production') return;
+  const note = `${language}:${key}`;
+  if (said.has(note)) return;
+  said.add(note);
+  console.warn(`InRegisterAi: the word "${key}" has no text in the language "${language}", so it shows as nothing. Add it to the words for "${language}".`);
+}
+
 function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
   const key = ref.select === undefined ? ref.$word : `${ref.$word}.${asText(resolveValue(ref.select, scope))}`;
   const word = language.words[key];
-  if (word === undefined) return '';
+  if (word === undefined) {
+    warnMissing(key, language.id);
+    return '';
+  }
 
   const values: Record<string, unknown> = {};
   for (const [name, bind] of Object.entries(ref.values ?? {})) values[name] = resolveValue(bind, scope);

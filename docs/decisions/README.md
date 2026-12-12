@@ -25,6 +25,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0019](0019-the-pixel-perfect-bar.md) | The pixel-perfect bar | All three layers |
 | [0020](0020-any-label-can-carry-an-icon.md) | Any label can carry an icon | Components: atoms, block registry; UI config and brand: assets registry |
 | [0021](0021-fonts-load-the-right-way.md) | Fonts are named by family and load the right way | UI config and brand: assets registry |
+| [0022](0022-blocks-and-frameworks-that-own-the-dom.md) | Blocks and frameworks that own the DOM (proposed) | Components: atoms, block registry |
 
 ## Adding one
 

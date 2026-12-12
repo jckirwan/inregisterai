@@ -7,6 +7,8 @@ import { IrBlock, reflect } from './base.ts';
  * `<dl>` with a `<dt>` and a `<dd>` for each pair, so a screen reader reads them as pairs.
  */
 export class IrTermList extends IrBlock {
+  protected override readonly handsOn = true;
+
   static readonly observedAttributes = [] as const;
 
   protected override update(): void {

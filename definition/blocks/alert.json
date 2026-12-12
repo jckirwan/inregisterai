@@ -2,7 +2,7 @@
   "name": "alert",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is not spoken unless asked to be.",
+  "purpose": "A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty.",
   "aliases": ["banner", "callout", "inline-message"],
   "targets": { "web": "../../packages/web/src/blocks/alert.ts" },
   "madeFrom": ["icon", "hidden-text", "text", "announce"],

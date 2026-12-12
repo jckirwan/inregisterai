@@ -6,18 +6,50 @@ import { openRuns, whenSettled } from './runs.ts';
  * Blocks are standard custom elements in the light DOM. A block reads its props and its text
  * from attributes (or the matching properties), draws semantic HTML, and styles itself with
  * utility classes that resolve to brand settings. A block's source holds no words.
+ *
+ * On the blocks that draw one real element for the page to point at (the list, the form, the picture), an `id` or an `aria-*` attribute
+ * set on the block is handed to that element, because that is the one a screen reader and a label find. The block's own element no longer carries it.
  */
 export abstract class IrBlock extends HTMLElement {
   #ready = false;
   #painted: readonly string[] = [];
+  #target: Element | undefined;
+  #watch: MutationObserver | undefined;
 
   connectedCallback(): void {
     this.#ready = true;
     this.update();
+    this.#hand();
+    if (this.#watch === undefined && typeof MutationObserver !== 'undefined') {
+      this.#watch = new MutationObserver(() => this.#hand());
+      this.#watch.observe(this, { attributes: true });
+    }
   }
 
   attributeChangedCallback(): void {
-    if (this.#ready) this.update();
+    if (this.#ready) {
+      this.update();
+      this.#hand();
+    }
+  }
+
+  /**
+   * Whether `id` and `aria-*` set on the block belong to the element it drew. A block says yes when the drawn element is
+   * the one a screen reader or a label should find (the list, the form, the picture). A block that sets its own `aria-*` on itself says no.
+   */
+  protected readonly handsOn: boolean = false;
+
+  /** Moves `id` and every `aria-*` attribute from the block to the element it drew, when it drew one. */
+  #hand(): void {
+    const target = this.#target;
+    if (!this.handsOn || target === undefined || target.parentNode === null) return;
+    for (const name of this.getAttributeNames()) {
+      if (name !== 'id' && !name.startsWith('aria-')) continue;
+      const value = this.getAttribute(name);
+      if (value === null) continue;
+      target.setAttribute(name, value);
+      this.removeAttribute(name);
+    }
   }
 
   /** Draws the block from its current attributes. Called on connect and on every change. */
@@ -59,7 +91,10 @@ export abstract class IrBlock extends HTMLElement {
    */
   protected wrap<K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] {
     const old = [...this.children].find((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irWrap !== undefined);
-    if (old !== undefined && old.localName === tag) return old as HTMLElementTagNameMap[K];
+    if (old !== undefined && old.localName === tag) {
+      this.#target = old;
+      return old as HTMLElementTagNameMap[K];
+    }
     const made = document.createElement(tag);
     made.dataset.irWrap = '';
     if (old === undefined) {
@@ -69,6 +104,7 @@ export abstract class IrBlock extends HTMLElement {
       made.append(...old.childNodes);
       old.replaceWith(made);
     }
+    this.#target = made;
     return made;
   }
 
@@ -83,10 +119,12 @@ export abstract class IrBlock extends HTMLElement {
   protected inner<K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] {
     const current = this.firstElementChild;
     if (current !== null && current.localName === tag && this.childElementCount === 1) {
+      this.#target = current;
       return current as HTMLElementTagNameMap[K];
     }
     const made = document.createElement(tag);
     this.replaceChildren(made);
+    this.#target = made;
     return made;
   }
 

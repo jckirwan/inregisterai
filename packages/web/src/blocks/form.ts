@@ -12,6 +12,8 @@ import { blockTag } from './register.ts';
  * While that action runs, the form does not send again, and each of its `submits` buttons shows that it is working, as a button does.
  */
 export class IrForm extends IrBlock {
+  protected override readonly handsOn = true;
+
   static readonly observedAttributes = [] as const;
 
   #form: HTMLFormElement | undefined;

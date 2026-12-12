@@ -152,6 +152,24 @@ For a coded block above atom level, the check reads the card and the code, with 
 
 So the code may make its `builtOn` element, plain wrappers (`div`, `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`. Write each element name out in full so it can be read.
 
+## Word keys and their roles
+
+A block receives each word as an attribute. The name is set by the job the word does, so the same job can have different names on different blocks. This is on purpose and the names are not changed:
+
+| Role | Name | Blocks |
+|---|---|---|
+| What a control or link says | `label` | button, link, badge |
+| A line or paragraph | `text` | text, heading, field label, field hint, field error |
+| The one line a box is about | `headline` | alert |
+| What a picture shows | `description` | image |
+| The tone, said in words | `toneword` | alert |
+
+Look at the block's card (`bun run find <name>`) for its exact words. A word the page asks for that the language does not have shows as nothing. In development the console says so once, naming the key and the language. A required word is also caught by the check (IR203).
+
+## What a framework may do to a block
+
+A block draws into its own element. An `id` or an `aria-*` attribute set on the block is handed to the real element inside it, so `aria-label` on `ir-list` reaches the `<ul>`. A block with a slot moves the children it is given into the element it draws once, when it first draws. A framework that owns those children and later adds or removes one can disagree with the block. The plan for this is in [0022](decisions/0022-blocks-and-frameworks-that-own-the-dom.md).
+
 ## The rules a block must follow
 
 1. **Every value is a brand setting.** No colour, size, radius, shadow, font or timing is typed into a block. Use the utility classes the stylesheet maps onto settings: `bg-ir-button-surface`, `rounded-ir-control`, `text-ir-size-small`, `p-ir-2`. A value the stylesheet does not map yet needs a setting. See [brands](brands.md#when-a-block-needs-a-setting-that-does-not-exist). The check holds code to this (IR709), and a test holds the product's blocks to it.

@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { nextId } from './ids.ts';
 import { blockTag } from './register.ts';
 
 const TONES = ['info', 'success', 'warning', 'danger'] as const;
@@ -126,6 +127,12 @@ export class IrAlert extends IrBlock {
     if (box.parentElement !== this) this.prepend(box);
     const tone = this.choice('tone', TONES, 'info');
     const look = TONE_LOOK[tone];
+    // The box is a named group, so a screen reader finds the alert as one thing. It is not live: `announce` does that.
+    box.setAttribute('role', 'group');
+    if (this.#head !== undefined) {
+      this.#head.id = this.#head.id || nextId('ir-alert');
+      box.setAttribute('aria-labelledby', this.#head.id);
+    }
     box.className = `flex items-start gap-ir-3 rounded-ir-card border-(length:--rule-width) border-solid border-ir-line border-s-[length:max(4px,var(--rule-width))] bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink ${look.frame}`;
     this.#mark?.setAttribute('name', look.icon);
     this.#mark?.classList.remove('text-ir-ink', 'text-ir-muted', 'text-ir-action', 'text-ir-danger');

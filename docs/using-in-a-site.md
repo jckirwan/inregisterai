@@ -289,6 +289,16 @@ Images and logos are served the same way as fonts, from the same `/assets/files/
 
 A page whose card says `"handedIn": true` gets its content from the app while it runs: pass `content` to `renderPage`, or set the `content` property of `ir-page`. It is checked against the page's shape, what does not fit is said on the console field by field, and the page is still drawn. `fromContentfulRichText` turns a Contentful rich text document into the shape `rich-text` takes.
 
+## Upgrading from 0.7
+
+Five changes a site may feel:
+
+- **Your own blocks register by a call.** `generated/web/registered.ts` no longer registers blocks when it is imported. Call `registerOwnBlocks()` from it. An import kept only for its side effect now gives no blocks and no error. Keep each block's code in a folder of its own, `registered/<name>/web.ts`; the check refuses code beside its card (IR713).
+- **Images are drawn by name.** `ir-image` takes only `name`, the name of a registered image. Register each picture as an image asset with its alt text, then replace `src`, `width`, `height` and `description` with `name`. A page that still uses the old settings draws nothing.
+- **A DELETE call sends its fields in the address.** The contract client puts what a GET, HEAD or DELETE call takes in the query string, not in a body. Check that your backend reads a DELETE's fields from there.
+- **Rows wrap on narrow screens.** A row with `grow="first"` still stacks when narrow. Any other row now wraps, so small groups share a line on a phone. Set `narrow` on the row to choose.
+- **`targets` is honoured.** `generate` writes only the targets `inregister.json` names, and removes the files it wrote for a target you take out. Leaving out `web` removes `web/`.
+
 ## On Windows and in .NET
 
 Everything here works from a Windows machine: see [Windows](windows.md) for the PowerShell forms. A .NET app (MAUI, Blazor, ASP.NET Core) can follow a registry and write to it too: see [using a registry from .NET](dotnet-and-signalr.md). The generated MAUI files are brand settings and words only.

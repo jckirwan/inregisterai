@@ -19,8 +19,11 @@ function wordsFor(definition: WebDefinition, language: string): Readonly<Record<
  *
  * What a screen reader says is the image's alt text, from the shared words in the page's language. A decorative image has
  * none and is hidden from screen readers. An image that is not registered, or has no alt text in this language, draws nothing.
+ * The block raises `load` and `error` when a picture file arrives or fails.
  */
 export class IrImage extends IrBlock {
+  protected override readonly handsOn = true;
+
   static readonly observedAttributes = ['name'] as const;
 
   declare name: string;
@@ -54,6 +57,8 @@ export class IrImage extends IrBlock {
         picture.alt = alt;
         picture.loading = 'lazy';
         picture.decoding = 'async';
+        picture.addEventListener('load', () => this.raise('load', {}));
+        picture.addEventListener('error', () => this.raise('error', {}));
         this.pass(picture, 'width', variant?.width);
         this.pass(picture, 'height', variant?.height);
         this.pass(picture, 'src', variant?.url);
