@@ -174,6 +174,7 @@ Put `drift-scan.config.json` in the folder you scan. Every key is optional, and 
 | `contract.allowCalls` | Address patterns that are never reported, for third-party and dev-server calls |
 | `tokens.css` | CSS files, or folders of them, holding custom properties. A typed-in colour is told the nearest token. Within a file the first value of a name wins, so a `.dark` block does not replace the light theme. These files are never reported themselves, and the scan warns when a pattern matches no file |
 | `words.attributes` | The attributes whose text counts as words on screen |
+| `words.translatedCalls` | Function names whose result is already translated, such as `t`. Text inside a call to one, in any branch of a conditional, is not reported as typed-in words |
 | `copies` | The likely-copy threshold, the smallest piece compared (in code words), and how common a run of code can be before it stops counting as a sign of a copy |
 
 A tag counts as shared when the file imports it from a shared source, including `import X from`, `import { A as B }` and `import * as UI` with `<UI.Dialog>`. Any other component is the app's own, and is counted neither way.
@@ -190,7 +191,7 @@ Under the generic preset, the health report is drawn in your codebase's colours 
 
 A preset is a settings file that others build on. Two ship with the scanner:
 
-- **`inregister`** reads the definition: the shared list, the contract and the default brand's settings. It counts `ir-*` elements, `Ir*` components and the page renderer as shared, and uses InRegisterAi's words: blocks, brand settings, the contract layer. It is written in code, in `packages/scan/src/presets/inregister.ts`, because it reads the definition's own files.
+- **`inregister`** reads the definition: the shared list, the contract and the default brand's settings. It counts `ir-*` elements, `Ir*` components and the page renderer as shared, and uses InRegisterAi's words: blocks, brand settings, the contract layer. When a definition is read, it also leaves the definition's own files out of the colour findings, leaves `blocks` in the definition out of likely copies, counts every `ir-*` element as shared whether or not it is listed, and treats the result of `word(...)` as translated. It is written in code, in `packages/scan/src/presets/inregister.ts`, because it reads the definition's own files.
 - **`generic-react`**, held in `packages/scan/src/config.ts`, is for a React app with one component package and RTK Query or `fetch`. It speaks of your component library, your token files, your translation files and your API layer.
 
 ### Write a preset
