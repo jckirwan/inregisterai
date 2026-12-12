@@ -129,3 +129,29 @@ describe('text and words', () => {
     expect(codes(problems)).toEqual(['IR221']);
   });
 });
+
+describe('words the app reads (app-words.json, #105)', () => {
+  const withAppWord = (listed: readonly string[] | undefined) =>
+    checkWith(definition => {
+      for (const language of definition.manifest.languages) {
+        const words = definition.words[language];
+        if (words !== undefined) Object.assign(words, { 'app.greeting': 'Hi', 'footer.legal': 'Legal', 'footer.contact': 'Contact' });
+      }
+      if (listed !== undefined) definition.appWords = [...listed];
+    });
+
+  test('IR214 warns for words only the app reads, when no list says so', () => {
+    expect(codes(withAppWord(undefined))).toEqual(['IR214', 'IR214', 'IR214']);
+  });
+
+  test('a listed key, or a listed family, counts as used', () => {
+    expect(codes(withAppWord(['app.greeting', 'footer.*']))).toEqual([]);
+  });
+
+  test('IR216 a listed key or family that names no word', () => {
+    const problems = withAppWord(['app.greeting', 'footer.*', 'app.gone', 'nowhere.*']);
+    expect(codes(problems)).toEqual(['IR216', 'IR216']);
+    expect(problems[0]?.where).toBe('app-words.json: app.gone');
+    expect(problems[1]?.message).toContain('starts with that family');
+  });
+});

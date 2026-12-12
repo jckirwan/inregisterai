@@ -60,7 +60,8 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR211 | A language has a word the default language does not | Add it to the default language, or remove it |
 | IR212 | A word with number forms is missing a form its language needs | English needs `one` and `other`. Spanish and French need `one`, `many` and `other` |
 | IR213 | A translation has a blank the default language does not | Use only the default language's blanks |
-| IR214 | A word in the default language that no page or composite uses. A warning | Remove it with `register` and `remove`, or use it |
+| IR214 | A word in the default language that no page, composite or image uses, and that `app-words.json` does not list. Example: `The word "header.menu" is not used by any page, composite or image, and app-words.json does not list it.` A warning | Remove it with `register` and `remove`, or use it. If the app's own code reads it, add the key (or its family, `header.*`) to `app-words.json` |
+| IR216 | `app-words.json` lists a key, or a family, that no word in the default language has. Example: `app-words.json lists "header.menu-button", but no word in "en" has that key.` A warning | Take it out of `app-words.json`, or add the word the app reads |
 | IR220 | A page's content is missing for a language | Add `content/<key>.<language>.json` |
 | IR221 | A page's content does not fit the shape the page expects | Make the content match the shape on the page card |
 

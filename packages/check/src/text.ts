@@ -20,6 +20,8 @@ import type { Visit } from './walk.ts';
  * IR211 a language has a word the default language does not have
  * IR212 a word with number forms is missing a form its language needs
  * IR213 a translation has a blank the default language does not have
+ * IR214 a word in the default language nothing uses: no page, composite or image, and not app-words.json (a warning)
+ * IR216 app-words.json lists a key or family that no word has (a warning)
  * IR220 a page's content is missing for a language
  * IR221 a page's content does not fit the shape the page expects
  */
@@ -244,14 +246,31 @@ function checkUnusedWords(definition: Definition, out: Problem[]): void {
   for (const card of allCards(definition)) wordsAsked(card, keys, families);
   // A registered image's alt text is a word too, asked for wherever the image is drawn.
   for (const image of Object.values(definition.images ?? {})) if (typeof image.alt === 'string') keys.add(image.alt);
-  for (const key of Object.keys(definition.words[language] ?? {})) {
+  // Words the app's own code reads, listed in app-words.json: a key, or a family written `nav.*`.
+  const appWords = definition.appWords ?? [];
+  for (const listed of appWords) (listed.endsWith('.*') ? families : keys).add(listed.endsWith('.*') ? listed.slice(0, -2) : listed);
+  const known = Object.keys(definition.words[language] ?? {});
+  for (const key of known) {
     if (keys.has(key) || [...families].some(family => key.startsWith(`${family}.`))) continue;
     out.push(
       warning(
         'IR214',
-        `The word "${key}" is not used by any page, composite or image.`,
+        `The word "${key}" is not used by any page, composite or image, and app-words.json does not list it.`,
         `words/${language}.json: ${key}`,
-        `Remove it with register and "remove": { "words": ["${key}"] }, or use it.`,
+        `Remove it with register and "remove": { "words": ["${key}"] }, or use it. If the app's own code reads it, add "${key}" to app-words.json.`,
+      ),
+    );
+  }
+  // A listed key that names no word is a list gone stale, and it would hide nothing.
+  for (const listed of appWords) {
+    const family = listed.endsWith('.*') ? listed.slice(0, -2) : undefined;
+    if (family === undefined ? known.includes(listed) : known.some(key => key.startsWith(`${family}.`))) continue;
+    out.push(
+      warning(
+        'IR216',
+        `app-words.json lists "${listed}", but no word in "${language}" ${family === undefined ? 'has that key' : 'starts with that family'}.`,
+        `app-words.json: ${listed}`,
+        `Take "${listed}" out of app-words.json, or add the word the app reads to words/${language}.json.`,
       ),
     );
   }

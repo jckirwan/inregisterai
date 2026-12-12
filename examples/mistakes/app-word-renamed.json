@@ -1,0 +1,9 @@
+{
+  "story": "The app's own header reads a word for its menu button. An AI tool renamed the word in every language and left app-words.json naming the old key.",
+  "words": {
+    "en": { "header.menu": "Menu" },
+    "es": { "header.menu": "Menú" },
+    "fr": { "header.menu": "Menu" }
+  },
+  "appWords": ["header.menu-button"]
+}

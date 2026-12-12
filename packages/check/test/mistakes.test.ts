@@ -15,6 +15,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // The new word is also not used by any page yet, so IR214 warns beside the two errors.
   'missing-spanish.json': ['IR210', 'IR210', 'IR214'],
   'unused-word.json': ['IR214'],
+  // One listed key is a word that was renamed, so the list names nothing; the renamed word is then unused.
+  'app-word-renamed.json': ['IR214', 'IR216'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
   'brand-value-with-css.json': [...Array(24).fill('IR506'), 'IR514'],

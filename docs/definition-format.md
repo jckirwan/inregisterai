@@ -10,6 +10,7 @@ The definition is the design system written down once, as plain files. Everythin
 definition/
   inregister.json          brands, languages, defaults, targets, and folders of registrations kept elsewhere
   left-out.json            things kept off the shared list on purpose (optional)
+  app-words.json           word keys the app's own code reads, so the check counts them as used (optional)
   brands/shared.css        settings every brand shares, such as spacing and the font for code
   brands/<id>.css          one brand's settings
   brands/floors.json       limits no brand may break
@@ -316,6 +317,18 @@ Words may be split by area so that changing one word means reading one small fil
 ```
 
 Every language must have every key. A word with number forms must give every form its language needs. English needs `one` and `other`. Spanish and French need `one`, `many` and `other`.
+
+### Words the app's own code reads
+
+The check warns about a word nothing uses (IR214). It knows the words pages, composites and images ask for. It cannot see the words an app's own code reads, such as the label of a menu the app draws itself. List those in `app-words.json`, at the top of the definition:
+
+```json
+{ "keys": ["header.menu", "footer.*"] }
+```
+
+Each item is a key, or a family written `area.*`, which counts every key that starts with `area.`. A listed key or family that matches no word is a warning (IR216), so the list does not go stale when a word is renamed or removed.
+
+Write the list by hand, or have a script write it from the app's code: any tool that can find the keys the app passes to its word lookup can write this file. The scanner (`@inregisterai/scan`) does not write it yet.
 
 In Spanish and French, `many` is the form for very large round numbers, such as a million ("1.000.000 de personas"). The sample gives `many` the same text as `other` for `team.count`. That is fine for a prototype with a team of three, and a real product would write the proper form.
 

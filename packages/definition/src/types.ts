@@ -444,6 +444,11 @@ export interface Definition {
   readonly helpers: Readonly<Record<string, Helper>>;
   /** Things kept off the shared list on purpose, from `left-out.json`. */
   readonly leftOut: readonly LeftOut[];
+  /**
+   * Word keys the app's own code reads, from `app-words.json`. A key, or a family such as `nav.*`. The check counts them as used,
+   * like the words a page asks for. Absent when the file is not there.
+   */
+  readonly appWords?: readonly string[];
   /** The code that draws each coded entry: sources[entry name][target] is the text of the file. A file that is missing has no item. */
   readonly sources: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** The code of each owner of state: ownerSources[owner name][target] is the text of the file. A file that is missing, or whose path leaves the owner's folder, has no item. */
