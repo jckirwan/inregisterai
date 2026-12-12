@@ -1,7 +1,6 @@
 import type { IconNode } from '@inregister/definition';
 import { currentDefinition } from '../defaults.ts';
 import type { WebIconSet } from '../definition.ts';
-import { OLD_ICON_NAMES } from './icon-names.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -60,10 +59,10 @@ export function drawIcon(name: string): HTMLElement {
     const bare = name.slice(colon + 1);
     const data = own(icons.sets, set);
     const nodes = own(data?.icons, name) ?? own(data?.icons, bare);
-    if (data !== undefined && nodes !== undefined) box.append(drawSet('ir-set-pinned', data, nodes, data.flip.includes(bare)));
+    if (data !== undefined && nodes !== undefined) box.append(drawSet('ir-set-pinned', data, nodes, data.flip.includes(name)));
     return box;
   }
-  const shared = own(OLD_ICON_NAMES, name) ?? name;
+  const shared = own(icons.aliases, name) ?? name;
   for (const [set, data] of Object.entries(icons.sets)) {
     const nodes = own(data.icons, shared);
     if (nodes !== undefined) box.append(drawSet(`ir-set-${set}`, data, nodes, data.flip.includes(shared)));

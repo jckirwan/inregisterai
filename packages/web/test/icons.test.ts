@@ -1,12 +1,10 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { OLD_NAMES } from '../../../tools/icons/names.ts';
-import { OLD_ICON_NAMES } from '../src/blocks/icon-names.ts';
 
 interface Svg { classes: string; viewBox: string; focusable: string; caps: string; d: string[] }
 interface Drawn { tag: string; icon: string; hidden: string; classes: string; svgs: Svg[]; children: number }
 interface Seen {
-  close: Drawn; add: Drawn; x: Drawn; next: Drawn; star: Drawn; pin: Drawn; nope: Drawn; behind: Drawn; builtIns: Drawn[];
+  close: Drawn; add: Drawn; x: Drawn; next: Drawn; star: Drawn; pin: Drawn; pinFlip: Drawn; pinStill: Drawn; nope: Drawn; behind: Drawn; builtIns: Drawn[];
   labelled: { role: string; icon: string; svgs: number };
   unnamed: string;
   button: { icon: string; svgs: number };
@@ -58,6 +56,12 @@ describe('drawing an icon from the brand sets', () => {
     expect(seen.pin.svgs[0]?.classes).toContain('fill-current');
   });
 
+  test('a pinned icon turns round when its set lists the full key, and only then', () => {
+    expect(seen.pinFlip.svgs).toHaveLength(1);
+    expect(seen.pinFlip.svgs[0]?.classes).toContain('rtl:-scale-x-100');
+    expect(seen.pinStill.svgs[0]?.classes).not.toContain('rtl:-scale-x-100');
+  });
+
   test('a built-in property name such as constructor is not an icon', () => {
     expect(seen.builtIns.length).toBe(6);
     for (const drawn of seen.builtIns) expect({ ...drawn, icon: null }).toEqual({ ...seen.nope, icon: null });
@@ -85,11 +89,5 @@ describe('drawing an icon from the brand sets', () => {
   test('pagination removes its edge icon whole, with no box left behind', () => {
     expect(seen.pagination.before).toBe(1);
     expect(seen.pagination.after).toBe(0);
-  });
-});
-
-describe('the old names', () => {
-  test('mirror the table the icon builder uses', () => {
-    expect(OLD_ICON_NAMES).toEqual(OLD_NAMES);
   });
 });

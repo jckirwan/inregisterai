@@ -25,9 +25,10 @@ const withIcons = (icons: unknown): typeof sample => ({ ...sample, icons } as un
 const fixture = withIcons({
   base: 'lucide',
   brands: {},
+  aliases: { add: 'plus', close: 'x', next: 'chevron-right' },
   sets: {
     lucide: { style: 'line', viewBox: '0 0 24 24', flip: ['chevron-right', 'chevron-left'], icons: { x: cross, plus, star, 'chevron-right': plus, 'chevron-left': plus } },
-    material: { style: 'fill', viewBox: '0 -960 960 960', flip: ['chevron-right', 'chevron-left'], icons: { x: cross, plus, star, 'chevron-right': plus, 'chevron-left': plus, 'material:close': cross } },
+    material: { style: 'fill', viewBox: '0 -960 960 960', flip: ['chevron-right', 'chevron-left', 'material:chevron_right'], icons: { x: cross, plus, star, 'chevron-right': plus, 'chevron-left': plus, 'material:close': cross, 'material:chevron_right': plus, 'material:star': star } },
   },
 });
 
@@ -57,6 +58,8 @@ seen.x = describe(drawIcon('x'));
 seen.next = describe(drawIcon('next'));
 seen.star = describe(drawIcon('star'));
 seen.pin = describe(drawIcon('material:close'));
+seen.pinFlip = describe(drawIcon('material:chevron_right'));
+seen.pinStill = describe(drawIcon('material:star'));
 seen.nope = describe(drawIcon('nope'));
 // Names that are built-in properties of every JavaScript object must not be read as icons.
 seen.builtIns = ['constructor', '__proto__', 'toString', 'material:constructor', 'constructor:x', 'hasOwnProperty'].map(name => describe(drawIcon(name)));

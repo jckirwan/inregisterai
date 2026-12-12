@@ -18,7 +18,7 @@ export interface WebContract {
 export interface WebIconSet {
   readonly style: 'line' | 'fill';
   readonly viewBox: string;
-  /** Shared names of the icons that turn round in a language read right to left. */
+  /** Keys (shared names, or `set:name` for a pin) of the icons that turn round in a language read right to left. */
   readonly flip: readonly string[];
   readonly icons: Readonly<Record<string, readonly IconNode[]>>;
 }
@@ -30,6 +30,8 @@ export interface WebIcons {
   readonly brands: Readonly<Record<string, string>>;
   /** The base set, whose names are the shared names. */
   readonly base: string;
+  /** The base set's older names, each with the shared name it stands for (`close` is `x`). */
+  readonly aliases: Readonly<Record<string, string>>;
 }
 
 /** Everything in `generated/web/definition.json`. */

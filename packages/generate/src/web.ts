@@ -45,11 +45,11 @@ function iconSetNames(definition: Definition): string[] {
     const set = splitIconName(name).set;
     if (set !== undefined) names.add(set);
   }
-  return [...names].filter(name => definition.iconSets[name] !== undefined).sort();
+  return [...names].filter(name => ownValue(definition.iconSets, name) !== undefined).sort();
 }
 
 /** The icons in use, in each set the web target carries, keyed by shared name (a pin by `set:name`, only in the pinned set). */
-export function webIcons(definition: Definition): { sets: Record<string, WebIconSetData>; brands: Record<string, string>; base: string } {
+export function webIcons(definition: Definition): { sets: Record<string, WebIconSetData>; brands: Record<string, string>; base: string; aliases: Record<string, string> } {
   const used = iconsUsed(definition);
   const sets: Record<string, WebIconSetData> = {};
   for (const name of iconSetNames(definition)) {
@@ -63,12 +63,14 @@ export function webIcons(definition: Definition): { sets: Record<string, WebIcon
       const found = findIcon(definition, name, key);
       if (found === undefined) continue;
       icons[key] = [...found.nodes];
-      if (pin === undefined && set.flip?.includes(found.own)) flip.push(key);
+      if (set.flip?.includes(found.own)) flip.push(key);
     }
     sets[name] = { style: set.style, viewBox: set.viewBox, flip, icons };
   }
   const brands = Object.fromEntries(definition.manifest.brands.map(id => [id, brandIconSet(definition, id)]));
-  return { sets, brands, base: definition.baseIconSet };
+  // All of the base set's aliases, not only those whose target is used: there are few, and an old name must still be found.
+  const aliases = { ...(ownValue(definition.iconSets, definition.baseIconSet)?.aliases ?? {}) };
+  return { sets, brands, base: definition.baseIconSet, aliases };
 }
 
 /**
