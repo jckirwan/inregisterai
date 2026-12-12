@@ -56,7 +56,7 @@ export class IrCombobox extends IrBlock {
   #active = -1;
   #applied: string | null = null;
   #bound: HTMLInputElement | undefined;
-  #chevron: SVGSVGElement | undefined;
+  #chevron: HTMLElement | undefined;
 
   /** The real input inside the text field. */
   #input(): HTMLInputElement | null {

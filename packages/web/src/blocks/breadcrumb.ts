@@ -47,7 +47,7 @@ export class IrBreadcrumb extends IrBlock {
     // Each item but the last ends with a small chevron. It is made once and kept.
     const items = [...(this.#list?.querySelectorAll('li') ?? [])];
     items.forEach((item, index) => {
-      const there = item.querySelector(':scope > svg');
+      const there = item.querySelector(':scope > [data-ir-icon]');
       if (index === items.length - 1) there?.remove();
       else if (there === null) {
         const icon = drawIcon('next');

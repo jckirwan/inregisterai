@@ -160,6 +160,7 @@ So the code may make its `builtOn` element, plain wrappers (`div`, `span`), and 
 6. **Watch exactly what the card lists.** `observedAttributes` must be every setting and every word on the card, and nothing else. A test checks this for every block.
 7. **Work with every brand and language.** Right to left included: use logical properties (`start`, `end`, `ms`, `me`).
 8. **Left out on purpose?** If the name is on [the left-out list](reference/left-out.md), registering a block with that name is allowed, and is your decision. Read the reason first.
+9. **Icons are drawn by name.** Call `drawIcon` with a name, from the brand's set; never a path or a list in the block.
 
 ## Test a block
 

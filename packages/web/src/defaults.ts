@@ -16,3 +16,8 @@ export function defaultDefinition(): WebDefinition {
   if (fallback === undefined) throw new Error('No definition was handed over. Give renderPage a "definition", or call useDefinition once with the generated definition.');
   return fallback;
 }
+
+/** The definition in use, or nothing when none was handed over. Drawing an icon reads this, and must not throw. */
+export function currentDefinition(): WebDefinition | undefined {
+  return fallback;
+}

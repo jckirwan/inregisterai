@@ -30,7 +30,7 @@ The components layer, block registry box ([0010](../../../docs/decisions/0010-at
 4. `madeFrom` matches what the code uses (IR710, IR711).
 5. `observedAttributes` is exactly the card's settings and words.
 6. Logical properties only (`start`, `end`), so right to left works.
-7. Icons come from the icon atom, never a hard-coded name list ([0015](../../../docs/decisions/0015-agnostic-icon-atom.md)).
+7. Icons are drawn by name through `drawIcon`, from the brand's set; never a path or a list in the block ([0015](../../../docs/decisions/0015-agnostic-icon-atom.md)).
 
 ## 4. Prove it
 

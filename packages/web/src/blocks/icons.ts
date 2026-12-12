@@ -1,43 +1,67 @@
-/**
- * The small set of symbols the blocks can draw. Each is one path on a 24 by 24 grid, drawn as a line
- * in the colour of the text around it. The line's width and the symbol's size are settings.
- */
-export const ICONS = {
-  add: 'M12 5v14M5 12h14',
-  close: 'M6 6l12 12M18 6L6 18',
-  check: 'M5 12.5l4.5 4.5L19 7.5',
-  search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16 16l4.5 4.5',
-  menu: 'M4 7h16M4 12h16M4 17h16',
-  next: 'M9 5l7 7l-7 7',
-  back: 'M15 5l-7 7l7 7',
-  up: 'M5 15l7-7l7 7',
-  down: 'M5 9l7 7l7-7',  person: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0',
-  info: 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM12 11v6M12 7.5v.5',
-  warning: 'M12 4l9.5 16h-19zM12 10v4.5M12 17v.5',
-  star: 'M12 3.5l2.6 5.4l5.9.8l-4.3 4.1l1 5.9L12 16.9l-5.2 2.8l1-5.9l-4.3-4.1l5.9-.8z',
-  heart: 'M12 20s-7.5-4.6-7.5-10a4.2 4.2 0 0 1 7.5-2.6A4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z',
-} as const;
-
-export type IconName = keyof typeof ICONS;
-
-export const ICON_NAMES = Object.keys(ICONS) as readonly IconName[];
-
-/** Symbols that point along the reading direction, so they turn round in a language that reads the other way. */
-const DIRECTIONAL: readonly IconName[] = ['next', 'back'];
+import type { IconNode } from '@inregister/definition';
+import { currentDefinition } from '../defaults.ts';
+import type { WebIconSet } from '../definition.ts';
+import { OLD_ICON_NAMES } from './icon-names.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-/** Draws one symbol. It is hidden from screen readers. A block that gives it meaning adds the spoken label itself. */
-export function drawIcon(name: IconName): SVGSVGElement {
+/*
+ * The classes are written out whole, so Tailwind's scan finds them. A line set is stroked and a fill set is filled.
+ * `rtl:-scale-x-100` turns a symbol round in a language read right to left.
+ */
+const LINE = 'fill-none stroke-current stroke-(length:--icon-line) size-full';
+const FILL = 'fill-current size-full';
+const LINE_FLIPPED = 'fill-none stroke-current stroke-(length:--icon-line) size-full rtl:-scale-x-100';
+const FILL_FLIPPED = 'fill-current size-full rtl:-scale-x-100';
+
+function drawSet(which: string, data: WebIconSet, nodes: readonly IconNode[], flipped: boolean): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
+  const look = data.style === 'line' ? (flipped ? LINE_FLIPPED : LINE) : flipped ? FILL_FLIPPED : FILL;
+  // The set's class lets the brand's CSS show the one set it draws from. A pin is always shown.
+  svg.setAttribute('class', `${which} ${look}`);
+  svg.setAttribute('viewBox', data.viewBox);
   svg.setAttribute('focusable', 'false');
-  svg.setAttribute('class', `inline-block size-ir-icon shrink-0 fill-none stroke-current stroke-(length:--icon-line) ${DIRECTIONAL.includes(name) ? 'rtl:-scale-x-100' : ''}`);
-  const path = document.createElementNS(SVG, 'path');
-  path.setAttribute('d', ICONS[name]);
-  path.setAttribute('stroke-linecap', 'round');
-  path.setAttribute('stroke-linejoin', 'round');
-  svg.append(path);
+  // Only the listed elements and attributes reach the page. The check refuses anything else when a set is registered.
+  for (const [tag, attributes] of nodes) {
+    const part = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attributes)) part.setAttribute(name, value);
+    if (data.style === 'line') {
+      part.setAttribute('stroke-linecap', 'round');
+      part.setAttribute('stroke-linejoin', 'round');
+    }
+    svg.append(part);
+  }
   return svg;
+}
+
+/**
+ * Draws one symbol, by name, from the brand's icon set. It is hidden from screen readers.
+ * A block that gives it meaning adds the spoken label itself.
+ *
+ * A plain name (`close`, or the shared `x`) draws once for every set that has it, and the brand's own CSS shows the one
+ * it uses, so server drawing is right for every brand. A pinned name (`material:close`) draws that one set, always.
+ * A name nothing has, or a definition with no icons, gives an empty box of icon size.
+ */
+export function drawIcon(name: string): HTMLElement {
+  const box = document.createElement('span');
+  box.setAttribute('data-ir-icon', name);
+  box.setAttribute('class', 'inline-flex size-ir-icon shrink-0');
+  box.setAttribute('aria-hidden', 'true');
+  const icons = currentDefinition()?.icons;
+  if (icons === undefined) return box;
+  const colon = name.indexOf(':');
+  if (colon > 0) {
+    const set = name.slice(0, colon);
+    const own = name.slice(colon + 1);
+    const data = icons.sets[set];
+    const nodes = data?.icons[name] ?? data?.icons[own];
+    if (data !== undefined && nodes !== undefined) box.append(drawSet('ir-set-pinned', data, nodes, data.flip.includes(own)));
+    return box;
+  }
+  const shared = OLD_ICON_NAMES[name] ?? name;
+  for (const [set, data] of Object.entries(icons.sets)) {
+    const nodes = data.icons[shared];
+    if (nodes !== undefined) box.append(drawSet(`ir-set-${set}`, data, nodes, data.flip.includes(shared)));
+  }
+  return box;
 }

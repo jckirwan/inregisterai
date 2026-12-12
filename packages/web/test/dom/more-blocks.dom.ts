@@ -151,7 +151,7 @@ console.log(
       items: trail.querySelectorAll('li').length,
       current: [...trail.querySelectorAll('a')].map(anchor => anchor.getAttribute('aria-current')),
       unlabelledDrawn: unlabelled.querySelector('nav') !== null,
-      separators: [...trail.querySelectorAll('li')].map(item => item.querySelectorAll(':scope > svg[aria-hidden=true]').length),
+      separators: [...trail.querySelectorAll('li')].map(item => item.querySelectorAll(':scope > [data-ir-icon][aria-hidden=true]').length),
     },
     pagination: {
       nav: pages.querySelector('nav')?.getAttribute('aria-label'),
@@ -159,7 +159,7 @@ console.log(
       links: pages.querySelectorAll('a').length,
       buttons: pages.querySelectorAll('button').length,
       current: [...pages.querySelectorAll('a')].map(anchor => anchor.getAttribute('aria-current')),
-      chevrons: [...pages.querySelectorAll('a')].map(anchor => anchor.querySelectorAll('svg[aria-hidden=true]').length),
+      chevrons: [...pages.querySelectorAll('a')].map(anchor => anchor.querySelectorAll('[data-ir-icon][aria-hidden=true]').length),
     },
     alert: {
       word: alert.querySelector('ir-hidden-text')?.getAttribute('text'),
