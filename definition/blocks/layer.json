@@ -1,0 +1,9 @@
+{
+  "name": "layer",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones.",
+  "aliases": ["overlay", "zstack", "stack-on-top"],
+  "targets": { "web": "../../packages/web/src/blocks/layer.ts" },
+  "slots": ["fill", "top-start", "top", "top-end", "start", "center", "end", "bottom-start", "bottom", "bottom-end"]
+}

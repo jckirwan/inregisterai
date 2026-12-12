@@ -30,6 +30,21 @@ const plainBox = make('ratio-box', {});
 const video = make('video', { label: 'Demo', src: 'http://localhost/a.mp4', ratio: 'square', fit: 'cover', round: 'none' });
 const typed = make('avatar', { name: 'Ada', initials: 'A', width: '300px' });
 
+const layer = make('layer', {});
+for (const place of ['fill', 'top-end', 'bottom-start']) {
+  const child = document.createElement('span');
+  child.dataset['irSlot'] = place;
+  layer.append(child);
+}
+const stray = document.createElement('span');
+layer.append(stray);
+const bar = make('bar', { stick: 'bottom' });
+const topBar = make('bar', {});
+const drawerBottom = make('drawer', { title: 'Filters', closelabel: 'Close', side: 'bottom' });
+
+// A watcher places blocks that arrive after the first draw, a moment later.
+await new Promise(done => setTimeout(done, 20));
+
 console.log(
   JSON.stringify({
     avatar: list(avatar.firstElementChild),
@@ -39,5 +54,9 @@ console.log(
     plainBox: list(plainBox),
     video: list(video.querySelector('video')),
     typed: list(typed.firstElementChild),
+    layer: [...layer.children].map(child => list(child).join(' ')),
+    bar: list(bar),
+    topBar: list(topBar),
+    drawerBottom: list(drawerBottom.querySelector('dialog')),
   }),
 );

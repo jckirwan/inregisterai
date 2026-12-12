@@ -1,0 +1,75 @@
+{
+  "story": "An AI tool added a second header bar to a page that already had one held to the top edge, so the second would sit over the first.",
+  "entries": [
+    {
+      "name": "settings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/settings",
+      "purpose": "Lets someone change their settings.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "bar",
+                "slots": {
+                  "body": [
+                    {
+                      "use": "heading",
+                      "props": {
+                        "rank": 2
+                      },
+                      "text": {
+                        "text": {
+                          "$bind": "content.title"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "use": "bar",
+                "slots": {
+                  "body": [
+                    {
+                      "use": "heading",
+                      "props": {
+                        "rank": 2
+                      },
+                      "text": {
+                        "text": {
+                          "$bind": "content.title"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

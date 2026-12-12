@@ -230,6 +230,14 @@
       "name": "stack",
       "what": "Places blocks one under another."
     },
+    "layer": {
+      "name": "layer",
+      "what": "Draws blocks on top of each other in one place, such as a badge over a picture."
+    },
+    "bar": {
+      "name": "bar",
+      "what": "A bar held to the top or the bottom of the page while the rest scrolls."
+    },
     "row": {
       "name": "row",
       "what": "Places blocks side by side when there is room."

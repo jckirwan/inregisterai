@@ -230,6 +230,14 @@
       "name": "stack",
       "what": "Coloca los bloques uno debajo de otro."
     },
+    "layer": {
+      "name": "layer",
+      "what": "Dibuja bloques uno sobre otro en un mismo lugar, como una etiqueta sobre una imagen."
+    },
+    "bar": {
+      "name": "bar",
+      "what": "Una barra fija en la parte de arriba o de abajo de la página mientras el resto se desplaza."
+    },
     "row": {
       "name": "row",
       "what": "Coloca los bloques uno al lado de otro cuando hay sitio."

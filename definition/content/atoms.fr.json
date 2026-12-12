@@ -230,6 +230,14 @@
       "name": "stack",
       "what": "Place les blocs l'un sous l'autre."
     },
+    "layer": {
+      "name": "layer",
+      "what": "Dessine des blocs les uns sur les autres au même endroit, comme une pastille sur une image."
+    },
+    "bar": {
+      "name": "bar",
+      "what": "Une barre fixée en haut ou en bas de la page pendant que le reste défile."
+    },
     "row": {
       "name": "row",
       "what": "Place les blocs côte à côte quand il y a de la place."
