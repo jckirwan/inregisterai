@@ -1,0 +1,20 @@
+{
+  "story": "An AI tool typed a picture's address and alt text straight into a page, instead of taking them from content or registering the image.",
+  "entries": [
+    {
+      "name": "welcome-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/welcome",
+      "purpose": "Greets someone who has just signed up.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [{ "use": "image", "props": { "picture": { "src": "https://pictures.example.com/hello.jpg", "alt": "A wave hello" } } }]
+          }
+        }
+      ]
+    }
+  ]
+}

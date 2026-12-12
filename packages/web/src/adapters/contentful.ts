@@ -1,4 +1,37 @@
+import type { ContentPicture } from '../blocks/image.ts';
 import type { RichPart, RichParagraph, RichText } from '../blocks/rich-text.ts';
+
+/**
+ * Turns a Contentful asset into the picture the `image` block's `picture` takes: `{ src, alt, width, height }` (0031).
+ *
+ * The address is the file's `url`, made a full `https:` address when Contentful gives it without a scheme (`//host/path`).
+ * The alt text is the asset's description, then its title. An asset with no file, or with neither, gives undefined and one
+ * warning, so the page draws no picture rather than one a screen reader cannot name. The host must still be listed in
+ * `pictureHosts`: the image block refuses any other.
+ */
+export function fromContentfulAsset(asset: unknown, warn: (message: string) => void = message => console.warn(message)): ContentPicture | undefined {
+  const fields = record(record(asset)?.['fields']);
+  const file = record(fields?.['file']);
+  const url = typeof file?.['url'] === 'string' ? file['url'].trim() : '';
+  if (url === '') {
+    if (asset !== undefined && asset !== null) warn('InRegisterAi: this Contentful asset has no file address. No picture is drawn.');
+    return undefined;
+  }
+  const alt = [fields?.['description'], fields?.['title']].find((words): words is string => typeof words === 'string' && words.trim() !== '');
+  if (alt === undefined) {
+    warn(`InRegisterAi: the Contentful asset at ${url} has no description or title for its alt text. No picture is drawn.`);
+    return undefined;
+  }
+  const image = record(record(file?.['details'])?.['image']);
+  const size = (value: unknown): number | undefined => (typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined);
+  const width = size(image?.['width']);
+  const height = size(image?.['height']);
+  return { src: url.startsWith('//') ? `https:${url}` : url, alt: alt.trim(), ...(width === undefined ? {} : { width }), ...(height === undefined ? {} : { height }) };
+}
+
+function record(value: unknown): Readonly<Record<string, unknown>> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Readonly<Record<string, unknown>>) : undefined;
+}
 
 /**
  * Turns a Contentful rich text document into the structured rich text the `rich-text` atom draws.

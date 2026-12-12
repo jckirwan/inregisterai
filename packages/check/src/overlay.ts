@@ -45,6 +45,8 @@ export interface Overlay {
   readonly assetFiles?: Readonly<Record<string, AssetFile>>;
   /** owners[name]: an owner of state, as its file is written. An owner with the name of an existing one replaces it. */
   readonly owners?: Readonly<Record<string, OwnerFile | null>>;
+  /** The hosts content pictures may come from, in place of the list in inregister.json (0031). `null` takes the list away. */
+  readonly pictureHosts?: readonly string[] | null;
   /** What `state/tiers.json` holds. `null` takes the file away. */
   readonly tiers?: Readonly<Record<string, unknown>> | null;
   readonly contract?: {
@@ -151,8 +153,10 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
   const { shared, ...brandChanges } = overlay.brands ?? {};
   const contract = overlay.contract ?? {};
   const owners = overlayOwners(definition, overlay, file);
+  const { pictureHosts: _hosts, ...manifest } = definition.manifest;
   return {
     ...definition,
+    manifest: overlay.pictureHosts === undefined ? definition.manifest : overlay.pictureHosts === null ? manifest : { ...manifest, pictureHosts: overlay.pictureHosts },
     entries: overlayEntries(definition, overlay, file),
     words: mergedDeep(definition.words, overlay.words),
     sharedTokens: merged(definition.sharedTokens, shared),

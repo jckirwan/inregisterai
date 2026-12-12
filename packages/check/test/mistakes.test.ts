@@ -81,6 +81,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-without-underline.json': ['IR132'],
   'disabled-without-reason.json': ['IR215'],
   'compact-too-small.json': ['IR512'],
+  // The tap size, and the regular control height that reads it, are both under 24px.
+  'tap-size-too-small.json': ['IR512', 'IR512', 'IR512'],
+  'body-text-too-small.json': ['IR512'],
+  'picture-from-another-host.json': ['IR827'],
+  'picture-typed-in.json': ['IR826'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

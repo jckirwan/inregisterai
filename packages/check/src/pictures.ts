@@ -1,0 +1,151 @@
+import { isBind, isPage } from '@inregister/definition';
+import type { CompositionNode, Definition } from '@inregister/definition';
+import { error, quoteList } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { allCards } from './walk.ts';
+import type { Card } from './walk.ts';
+
+/**
+ * Pictures from content (0031). The `image` block draws a registered image by `name`, or a `picture` whose address and
+ * alt text come from content. The address must be `https:` on a host listed in `pictureHosts` in inregister.json.
+ *
+ * IR825 an image is given both `name` and `picture`, or neither
+ * IR826 a `picture` is typed in, comes through a helper, or comes from somewhere other than content
+ * IR827 a picture in a content file has an address that is not `https:` on a listed host
+ * IR828 a picture in a content file has no alt text
+ * IR829 `pictureHosts` in inregister.json holds something that is not a plain host name
+ */
+
+/** The block that draws pictures, and its two ways of naming one. */
+const IMAGE = 'image';
+
+/** A plain host name in lower case: letters, digits and hyphens, in two or more parts joined by dots. */
+const HOST = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+/**
+ * Says why a picture's address may not be drawn, or undefined when it may: it must be a full `https:` address with no
+ * name or password and no port of its own, on one of `hosts` exactly. The web image block holds the same rule at draw time.
+ */
+export function pictureAddressProblem(src: string, hosts: readonly string[]): string | undefined {
+  let address: URL;
+  try {
+    address = new URL(src.trim());
+  } catch {
+    return 'is not a full address';
+  }
+  if (address.protocol !== 'https:') return `starts with "${address.protocol}", and only https: is allowed`;
+  if (address.username !== '' || address.password !== '') return 'carries a name or a password';
+  if (address.port !== '') return 'names a port of its own';
+  if (!hosts.includes(address.hostname)) return hosts.length === 0 ? 'is on a host, and inregister.json lists no picture hosts' : `is on "${address.hostname}", which is not one of ${quoteList(hosts)}`;
+  return undefined;
+}
+
+/** A path into content, with `[]` for every item of a list. Undefined when it does not start in content. */
+type ContentPath = readonly string[] | undefined;
+
+interface Use {
+  readonly card: Card;
+  readonly node: CompositionNode;
+  readonly where: string;
+  /** Where each loop variable's list comes from in content. */
+  readonly loops: Readonly<Record<string, ContentPath>>;
+}
+
+/** Works out where in content a bound path points, following loop variables back to their lists. */
+function contentPath(path: string, loops: Readonly<Record<string, ContentPath>>): { readonly head: string; readonly path: ContentPath } {
+  const [head = '', ...rest] = path.split('.');
+  if (head in loops) {
+    const base = loops[head];
+    return { head: base === undefined ? head : 'content', path: base === undefined ? undefined : [...base, ...rest] };
+  }
+  return { head, path: head === 'content' ? rest : undefined };
+}
+
+function imageUses(card: Card): Use[] {
+  const found: Use[] = [];
+  const visit = (nodes: readonly CompositionNode[], where: string, loops: Readonly<Record<string, ContentPath>>): void => {
+    nodes.forEach((node, index) => {
+      const here = `${where}[${index}]`;
+      let inner = loops;
+      if (isBind(node.each) && typeof node.as === 'string') {
+        const list = contentPath(node.each.$bind, loops).path;
+        inner = { ...loops, [node.as]: list === undefined ? undefined : [...list, '[]'] };
+      }
+      if (node.use === IMAGE) found.push({ card, node, where: here, loops: inner });
+      for (const [slot, children] of Object.entries(node.slots ?? {})) {
+        if (Array.isArray(children)) visit(children as readonly CompositionNode[], `${here}.slots.${slot}`, inner);
+      }
+    });
+  };
+  visit(card.composition ?? [], `${card.file}: composition`, {});
+  return found;
+}
+
+/** Every value at a path, going into each item of a list at `[]`. */
+function valuesAt(value: unknown, path: readonly string[]): { readonly value: unknown; readonly at: string }[] {
+  let found: { value: unknown; at: string }[] = [{ value, at: '' }];
+  for (const step of path) {
+    found = found.flatMap(({ value: here, at }) => {
+      if (step === '[]') return Array.isArray(here) ? here.map((item, index) => ({ value: item, at: `${at}[${index}]` })) : [];
+      if (typeof here !== 'object' || here === null || Array.isArray(here) || !Object.hasOwn(here, step)) return [];
+      return [{ value: (here as Record<string, unknown>)[step], at: at === '' ? step : `${at}.${step}` }];
+    });
+  }
+  return found;
+}
+
+function checkHosts(definition: Definition, out: Problem[]): void {
+  const hosts = definition.manifest.pictureHosts;
+  if (hosts === undefined) return;
+  const bad = (Array.isArray(hosts) ? hosts : [hosts]).filter(host => typeof host !== 'string' || !HOST.test(host));
+  if (!Array.isArray(hosts) || bad.length > 0) {
+    out.push(error('IR829', `"pictureHosts" in inregister.json holds ${bad.length > 0 ? quoteList(bad.map(String)) : 'something that is not a list'}, which ${bad.length === 1 ? 'is' : 'are'} not a plain host name.`, 'inregister.json: pictureHosts', 'List each host exactly, in lower case, such as "pictures.example.com": no https://, no port, no path and no * wildcard.'));
+  }
+}
+
+export function checkPictures(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  checkHosts(definition, out);
+  const hosts = (definition.manifest.pictureHosts ?? []).filter(host => typeof host === 'string');
+  for (const card of allCards(definition)) {
+    for (const use of imageUses(card)) checkUse(definition, use, hosts, out);
+  }
+  return out;
+}
+
+function checkUse(definition: Definition, use: Use, hosts: readonly string[], out: Problem[]): void {
+  const props = use.node.props ?? {};
+  const name = props['name'];
+  const picture = props['picture'];
+  const at = `${use.where}.props`;
+  if ((name === undefined) === (picture === undefined)) {
+    out.push(error('IR825', name === undefined ? `"${use.card.name}" uses "image" with neither "name" nor "picture", so there is nothing to draw.` : `"${use.card.name}" gives "image" both "name" and "picture". It draws one or the other.`, at, 'Give "name" for a registered image, or bind "picture" to a picture in content, such as { "$bind": "content.photo" }.'));
+  }
+  if (picture === undefined) return;
+  if (!isBind(picture)) {
+    out.push(error('IR826', `"${use.card.name}" types a picture straight into "image". A picture's address comes from content, never from a page.`, `${at}.picture`, 'Put the picture (its src and alt) in the page\'s content and write "picture": { "$bind": "content.<field>" }. Or register the image and give its "name".'));
+    return;
+  }
+  const from = contentPath(picture.$bind, use.loops);
+  if (picture.via !== undefined || (from.head !== 'content' && from.head !== 'props')) {
+    const how = picture.via !== undefined ? `through the helper "${String(picture.via)}"` : `from "${picture.$bind}"`;
+    out.push(error('IR826', `"${use.card.name}" gives "image" a picture ${how}. A picture's address may come only from content (0031).`, `${at}.picture`, 'Bind "picture" straight to content, such as { "$bind": "content.photo" }, with no helper. In a composite, take it in a setting and let the page bind that setting to content.'));
+    return;
+  }
+  if (from.path === undefined || !isPage(use.card) || use.card.content === undefined || use.card.content.handedIn === true) return;
+  const key = use.card.content.key;
+  for (const language of definition.manifest.languages) {
+    const file = `content/${key}.${language}.json`;
+    for (const found of valuesAt(definition.content[key]?.[language], from.path)) {
+      if (typeof found.value !== 'object' || found.value === null) continue;
+      const { src, alt } = found.value as { src?: unknown; alt?: unknown };
+      const why = typeof src === 'string' ? pictureAddressProblem(src, hosts) : 'is missing';
+      if (why !== undefined) {
+        out.push(error('IR827', `The picture at "${found.at}" in the "${language}" content of "${use.card.name}" has an address that ${why}.`, `${file}: ${found.at}.src`, hosts.length === 0 ? 'Add the picture\'s host to "pictureHosts" in inregister.json, or register the image and draw it by name.' : `Use an https: address on ${quoteList(hosts)}, or add the host to "pictureHosts" in inregister.json.`));
+      }
+      if (typeof alt !== 'string' || alt.trim() === '') {
+        out.push(error('IR828', `The picture at "${found.at}" in the "${language}" content of "${use.card.name}" has no alt text.`, `${file}: ${found.at}.alt`, `Add "alt" beside "src": plain words in ${language} that say what the picture shows. A picture from content always has alt text.`));
+      }
+    }
+  }
+}

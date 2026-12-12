@@ -42,7 +42,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
 | [icon-button](#icon-button) | atom | A button that shows only an icon. Its spoken label is required. |
-| [image](#image) | atom | A registered picture or logo, drawn by its name. The registry holds the file, its size, its alt text and a picture for each brand that has its own. |
+| [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
 | [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. |
@@ -876,7 +876,7 @@ A button that shows only an icon. Its spoken label is required.
 
 ### image
 
-A registered picture or logo, drawn by its name. The registry holds the file, its size, its alt text and a picture for each brand that has its own.
+A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own.
 
 - **Level:** atom
 - **Web element:** `<ir-image>`, exported as `IrImage`
@@ -888,7 +888,8 @@ A registered picture or logo, drawn by its name. The registry holds the file, it
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `name` | string (image) |  | yes |  |
+| `name` | string (image) |  | no |  |
+| `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content, bound with $bind and never typed in (0031). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both. |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
@@ -994,6 +995,7 @@ A list of items: bulleted, numbered or bare.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `kind` | any | `bullets`, `numbered`, `bare` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 
 **Slots:** `items`
 
@@ -1314,6 +1316,7 @@ Paragraphs of words with bold, emphasis, links and line breaks, drawn from struc
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `value` | list of { parts: list of object } |  | yes | The paragraphs. Each has parts: words with bold, emphasis or a link, or a line break. |
 
 **Not a copy of**

@@ -33,11 +33,12 @@ export type { ContractState, SetSources, Store } from './contract/store.ts';
 
 export { clickedRoute, inSiteRoute, routeOf } from './routing.ts';
 
-export { isSafeAddress } from './address.ts';
+export { isSafeAddress, pictureAddressProblem } from './address.ts';
+export type { ContentPicture } from './blocks/image.ts';
 export { followRegistry } from './follow.ts';
 export type { FollowOptions, RegistryState } from './follow.ts';
 export type { RichParagraph, RichPart, RichText } from './blocks/rich-text.ts';
-export { fromContentfulRichText } from './adapters/contentful.ts';
+export { fromContentfulAsset, fromContentfulRichText } from './adapters/contentful.ts';
 
 export { HELPERS, runHelper } from './helpers.ts';
 export type { HelperCode } from './helpers.ts';

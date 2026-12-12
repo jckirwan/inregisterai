@@ -11,5 +11,6 @@
   "defaultLanguage": "en",
   "rightToLeft": [],
   "targets": ["web"],
-  "registerFrom": ["../registered"]
+  "registerFrom": ["../registered"],
+  "pictureHosts": ["pictures.example.com"]
 }

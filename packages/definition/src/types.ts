@@ -216,6 +216,11 @@ export interface Manifest {
    * so a project's own types and bundles are not left stale. Run by a registry on your own machine only, never by a hosted one.
    */
   readonly postGenerate?: string;
+  /**
+   * The hosts a picture's address may come from when content supplies it (record 0031), such as `pictures.example.com`.
+   * Exact host names only: no scheme, port, path or wildcard. Left out, content may supply no picture addresses.
+   */
+  readonly pictureHosts?: readonly string[];
 }
 
 /** What a released library says about itself, in its `library.json`. */
