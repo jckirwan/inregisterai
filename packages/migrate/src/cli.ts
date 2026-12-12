@@ -1,60 +1,118 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { draftDefinition, readFindingsFile } from './draft-definition.ts';
 import { FindingsError, parseFindings } from './findings.ts';
+import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
+import type { FixOptions } from './fix.ts';
 import { ProjectError } from './project.ts';
 
-const USAGE =
-  'Usage: migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--against <definition>] [--name <text>]';
+const USAGE = [
+  'Usage:',
+  '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--against <definition>] [--name <text>]',
+  '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--words <words.json> --word-call <name>] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
+  '  migrate verify <before.json> <after.json> --keys <file>',
+].join('\n');
 
 function fail(message: string): never {
   console.error(message);
   process.exit(2);
 }
 
-/** Reads `--flag value` pairs. A flag may repeat. */
-function flags(args: readonly string[]): { positional: string[]; values: Map<string, string[]> } {
+/** Reads `--flag value` pairs and bare `--flag` switches. A flag may repeat. */
+function flags(args: readonly string[], switches: readonly string[]): { positional: string[]; values: Map<string, string[]>; on: Set<string> } {
   const positional: string[] = [];
   const values = new Map<string, string[]>();
+  const on = new Set<string>();
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] as string;
-    if (!arg.startsWith('--')) {
-      positional.push(arg);
-      continue;
+    if (!arg.startsWith('--')) positional.push(arg);
+    else if (switches.includes(arg)) on.add(arg);
+    else {
+      const value = args[++i];
+      if (value === undefined) fail(`${arg} needs a value.\n${USAGE}`);
+      values.set(arg, [...(values.get(arg) ?? []), value]);
     }
-    const value = args[++i];
-    if (value === undefined) fail(`${arg} needs a value.\n${USAGE}`);
-    values.set(arg, [...(values.get(arg) ?? []), value]);
   }
-  return { positional, values };
+  return { positional, values, on };
 }
 
 const [command, ...rest] = process.argv.slice(2);
-if (command !== 'draft') fail(USAGE);
-const { positional, values } = flags(rest);
-const input = positional[0];
-const out = values.get('--out')?.[0];
-if (input === undefined || out === undefined) fail(USAGE);
+const { positional, values, on } = flags(rest, ['--write']);
+const one = (name: string): string | undefined => values.get(name)?.[0];
+const spread = <K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } => (value === undefined ? {} : ({ [key]: value } as { [P in K]?: V }));
 
-try {
+function runDraft(): void {
+  const input = positional[0];
+  const out = one('--out');
+  if (input === undefined || out === undefined) fail(USAGE);
   const file = parseFindings(readFindingsFile(input));
-  const project = values.get('--project')?.[0] ?? file.folder;
-  const against = values.get('--against')?.[0];
-  const name = values.get('--name')?.[0];
-  const tokens = values.get('--tokens');
-  const library = values.get('--library');
   const result = draftDefinition(file, {
-    project: resolve(project),
+    project: resolve(one('--project') ?? file.folder),
     out,
-    ...(tokens === undefined ? {} : { tokens }),
-    ...(library === undefined ? {} : { library }),
-    ...(against === undefined ? {} : { against }),
-    ...(name === undefined ? {} : { name }),
+    ...spread('tokens', values.get('--tokens')),
+    ...spread('library', values.get('--library')),
+    ...spread('against', one('--against')),
+    ...spread('name', one('--name')),
   });
   const count = (m: string): number => result.cards.filter(c => c.match === m).length;
   console.log(`Wrote a draft definition to ${result.out}.`);
   console.log(`  ${result.settings} brand settings, ${result.words} words (${result.wordsLeftOut} left out because the scan cut them short), ${result.calls.length} calls.`);
   console.log(`  ${result.cards.length} library components: ${count('matched')} matched, ${count('probable')} probable, ${count('new')} new.`);
   console.log(`  ${result.todo.length} things for the check to be happy about. They are in ${result.out}/TODO.md, most findings first.`);
+}
+
+function control(tag: string | undefined, from: string | undefined): FixOptions['button'] {
+  if (tag === undefined) return undefined;
+  return { tag, ...(from === undefined ? {} : { importLine: `import { ${tag} } from '${from}';` }) };
+}
+
+function runFix(): void {
+  const input = positional[0];
+  if (input === undefined) fail(USAGE);
+  const file = parseFindings(readFindingsFile(input));
+  const project = resolve(one('--project') ?? file.folder);
+  const options: FixOptions = {
+    project,
+    ...spread('tokens', values.get('--tokens')),
+    ...spread('words', one('--words')),
+    ...spread('wordCall', one('--word-call')),
+    ...spread('button', control(one('--button'), one('--button-from'))),
+    ...spread('textField', control(one('--text-field'), one('--text-field-from'))),
+  };
+  if ((options.words === undefined) !== (options.wordCall === undefined)) fail('--words and --word-call go together.');
+  const result = planFixes(file, options);
+  const write = on.has('--write');
+  console.log(result.changes.length === 0 ? 'Nothing is certain enough to change.' : formatDiff(result));
+  if (write) writeFixes(project, result);
+  const edits = result.changes.reduce((n, c) => n + c.findings.length, 0);
+  console.log(`${write ? 'Changed' : 'Would change'} ${edits} findings in ${result.changes.length} files.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
+  console.log(`Left alone on purpose: ${result.left.length}. Not looked at: ${result.untouched}. They stay in the report for the AI loop or a person.`);
+  for (const l of result.left.slice(0, 20)) console.log(`  ${l.finding.file}:${l.finding.line} ${l.reason}`);
+  const keysOut = one('--keys-out');
+  if (keysOut !== undefined) writeFileSync(keysOut, `${JSON.stringify({ expected: result.expected }, null, 2)}\n`);
+}
+
+function runVerify(): void {
+  const [beforePath, afterPath] = positional;
+  const keysPath = one('--keys');
+  if (beforePath === undefined || afterPath === undefined || keysPath === undefined) fail(USAGE);
+  const before = parseFindings(readFindingsFile(beforePath));
+  const after = parseFindings(readFindingsFile(afterPath));
+  const expected = (JSON.parse(readFileSync(keysPath, 'utf8')) as { expected?: string[] }).expected ?? [];
+  const result = verifyCleared(before, after, expected);
+  if (result.keyless) fail('The findings have no keys, so a re-scan cannot confirm anything. Scan again with a version that writes keys.');
+  console.log(`${result.cleared.length} of ${expected.length} findings are cleared.`);
+  if (result.stillThere.length > 0) {
+    console.log(`${result.stillThere.length} are still there: ${result.stillThere.join(', ')}.`);
+    process.exit(1);
+  }
+}
+
+try {
+  if (command === 'draft') runDraft();
+  else if (command === 'fix') runFix();
+  else if (command === 'verify') runVerify();
+  else fail(USAGE);
 } catch (error) {
   if (error instanceof FindingsError || error instanceof ProjectError) fail(error.message);
   throw error;
