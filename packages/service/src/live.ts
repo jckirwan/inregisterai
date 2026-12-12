@@ -44,7 +44,8 @@ import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import { ASSET_FILE, assetMime, changedKey, entryHash, MAX_BY_VALUE, planOf } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
-import { brandStylesheet, webBundle } from '../../generate/src/web.ts';
+import { brandStylesheet, ownerChunkAddress, ownerCode, webBundle } from '../../generate/src/web.ts';
+import { ownerHeadTags } from '../../web/src/server/owner-links.ts';
 import { fontHeadTags } from '../../web/src/server/font-links.ts';
 import type { WebFonts } from '../../web/src/definition.ts';
 import type { Auth } from './auth.ts';
@@ -405,6 +406,9 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     if (card === undefined || page === undefined || sheet === undefined) return undefined;
     // Before the stylesheet, so the browser starts the brand's first fonts before it parses the faces.
     const fontTags = fontHeadTags(fonts, brand, pageOrigin);
+    // The code of the owners this page warms is downloaded, not run. Same address the page loads it from when the owner activates.
+    const plan = planOf(registry.definition);
+    const ownerTags = ownerHeadTags(plan, Object.fromEntries(Object.keys(plan.owners).map(owner => [owner, ownerChunkAddress(owner)])), name);
     const direction = manifest.rightToLeft.includes(language) ? ' dir="rtl"' : '';
     return `<!doctype html>
 <html lang="${escapeHtml(language)}"${direction} data-brand="${escapeHtml(brand)}">
@@ -412,7 +416,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(titleOf(page.value, card.purpose, manifest.name))}</title>
-${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
+${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}\n`}<style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body>
 <div id="ir-page">${page.value}</div>${live ? `\n<script>${liveScript(`page:${name}:${language}`)}</script>` : ''}
@@ -737,6 +741,13 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
 
     if (parts[0] === 'assets' && parts[1] === 'files' && parts.length === 3 && parts[2] !== undefined) return getAssetFile(response, parts[2], request.method === 'HEAD');
     if (parts.length === 0) return answer(response, 200, 'text/html', index());
+    // One owner's code at its stable address, for a page to warm and to load. Anyone may read it, from any site.
+    if (parts[0] === 'owners' && parts.length === 2 && parts[1] !== undefined && /^[A-Za-z0-9_-]+\.js$/.test(parts[1])) {
+      const code = request.method === 'GET' || request.method === 'HEAD' ? ownerCode(registry.definition, parts[1].slice(0, -3)) : undefined;
+      if (code === undefined) return answer(response, 404, 'text/plain', 'There is no code for that owner.');
+      response.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' });
+      return void response.end(request.method === 'HEAD' ? undefined : code);
+    }
     if (parts[0] === 'stylesheet.css' && parts.length === 1) return answer(response, 200, 'text/css', (await state('stylesheet'))?.value ?? '');
     if (parts[0] === 'state' && parts.length === 2 && parts[1] !== undefined) {
       const found = await state(parts[1]);

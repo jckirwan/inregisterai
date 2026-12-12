@@ -125,6 +125,8 @@ function defaultGate(): Gate {
 
 function defaultWarm(_owner: string, address: string): void {
   if (typeof document === 'undefined') return;
+  // The page may already carry this link, written by the server. Once is enough.
+  for (const existing of document.querySelectorAll('link[rel="modulepreload"]')) if (existing.getAttribute('href') === address) return;
   const link = document.createElement('link');
   link.rel = 'modulepreload';
   link.href = address;
