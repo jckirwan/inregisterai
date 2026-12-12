@@ -13,5 +13,6 @@
       "description": "A name a link on the same page can jump to, such as start for #start."
     }
   },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "free"
 }

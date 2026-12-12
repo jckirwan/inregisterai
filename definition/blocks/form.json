@@ -5,5 +5,6 @@
   "purpose": "Gathers fields and sends them. Pressing Enter in a field sends it.",
   "targets": { "web": "../../packages/web/src/blocks/form.ts" },
   "slots": ["body"],
+  "children": "stable",
   "events": { "submit": { "type": "object", "properties": {}, "required": [] } }
 }

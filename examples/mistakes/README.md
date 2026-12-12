@@ -20,6 +20,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
 | `backend-renamed-field.json` | The backend renames a field the pricing page uses | IR602, IR607 |
 | `wrong-level.json` | A molecule uses an organism | IR103 |
+| `children-not-said.json` | A block with a slot that does not say what a framework may do to its children | IR134 |
 | `state-in-a-composite.json` | A composite reads shared state itself | IR303 |
 | `unknown-helper.json` | A bind is passed through a helper that was made up | IR310 |
 | `link-to-nowhere.json` | A page links to a route no page has | IR114 |

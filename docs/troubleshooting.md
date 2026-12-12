@@ -40,6 +40,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR127 | A card has a setting called `style`, `class`, `css` or `margin` | Remove it. Space comes from `gap`, `padding` and the `spacer` block |
 | IR131 | Warning. An old step name such as `gap: "large"`. It still works for one release | Run `bun run format definition`. It rewrites the old names to steps. After one release the check refuses them |
 | IR133 | A block you registered has the name, or another name, of a released block's other name (a warning) | Nothing, if you meant it: yours wins. To reach the released block, use its own name |
+| IR134 | A coded block with a slot does not say `children`, or gives a value that is not `stable`, `keyed` or `free` | Add `"children"` to the card. `free`: the block never moves its children. `keyed`: the page may add, remove and reorder them. `stable`: the block takes a fixed set once |
 
 ### Words and text (IR2xx)
 

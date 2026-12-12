@@ -52,6 +52,18 @@ describe('shared list and structure', () => {
     expect(codes(problems)).toContain('IR104');
   });
 
+  test('IR134 a coded block with a slot must say what a framework may do to its children', () => {
+    const problems = checkWith(d => {
+      Reflect.deleteProperty(entry(d, 'list'), 'children');
+      Reflect.set(entry(d, 'form'), 'children', 'sometimes');
+    });
+    expect(codes(problems)).toEqual(['IR134', 'IR134']);
+  });
+
+  test('IR134 a composition with a slot is not asked', () => {
+    expect(codes(checkWith(d => Reflect.deleteProperty(entry(d, 'team-list'), 'children')))).toEqual([]);
+  });
+
   test('IR105 a literal setting that does not fit', () => {
     expect(codes(checkPage([{ ...heading, props: { rank: 7 } }]))).toEqual(['IR105']);
   });

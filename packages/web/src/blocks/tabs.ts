@@ -17,7 +17,7 @@ const FADE = 'ir-motion-panel';
 /** The panel sits a little way under the row of tabs. */
 const PANEL = 'pt-ir-4';
 
-/** One tab: its button, its panel, and the block it was made from. */
+/** One tab: its button, its panel, and the block it was made from. The block stays where the page put it. */
 interface Tab {
   readonly source: HTMLElement;
   readonly button: HTMLElement;
@@ -25,24 +25,29 @@ interface Tab {
 }
 
 /**
- * `ir-tabs`: one panel of several shown at a time, chosen by a row of tabs. Text slot: `label` (required).
- * Slot: `items` (its children, `disclosure` blocks).
+ * `ir-tabs`: one panel of several shown at a time, chosen by a row of tabs. Prop: `selected`. Text slot: `label` (required).
+ * Slot: `items` (its children, `disclosure` blocks). Event: `change` with `{ selected }`. Children: `keyed`.
  *
  * It follows the tabs pattern. Each `disclosure` you give is one tab: its summary is what the tab says, and what is inside it
- * is the panel. The disclosure itself is not drawn. The tabs are `button` blocks with the role `tab`, in a `tablist`, and each
- * panel has the role `tabpanel` and is named by its tab. The first tab starts chosen. The Left and Right keys move to the next
- * and last tab and choose it at once (they turn round in a language that reads the other way), and Home and End go to the
- * first and last. Only the chosen tab is in the Tab key's path, and Tab goes on into its panel. The label names the row of tabs.
- * With no label, or no disclosure, nothing is drawn.
+ * is the panel. The disclosure stays where the page put it, out of sight, and the block builds the tab and the panel beside it. So a
+ * framework that owns the disclosures can add, remove and reorder them, each with a stable key, and the tab and panel follow. What
+ * is inside a disclosure is taken once, so keep it to one wrapper child and change what is inside that.
+ * The tabs are `button` blocks with the role `tab`, in a `tablist`, and each panel has the role `tabpanel` and is named by its
+ * tab. `selected` is the place of the chosen tab, counted from 1 (the first when it is left out). The page can change it at any time,
+ * and a choice made with the mouse or the keys is raised as `change`. The Left and Right keys move to the next and last tab and choose it
+ * at once (they turn round in a language that reads the other way), and Home and End go to the first and last. Only the chosen tab is in
+ * the Tab key's path, and Tab goes on into its panel. The label names the row of tabs. With no label, or no disclosure, nothing is drawn.
  */
 export class IrTabs extends IrBlock {
-  static readonly observedAttributes = ['label'] as const;
+  static readonly observedAttributes = ['label', 'selected'] as const;
 
   declare label: string;
+  declare selected: string;
 
   #list: HTMLElement | undefined;
   readonly #tabs: Tab[] = [];
-  #chosen = 0;
+  #chosen: HTMLElement | undefined;
+  #applied: string | null = null;
   #watch: MutationObserver | undefined;
 
   /** Builds the row of tabs once. */
@@ -56,22 +61,37 @@ export class IrTabs extends IrBlock {
     return list;
   }
 
-  /** Takes each disclosure the page gave and turns it into a tab and a panel. The disclosure leaves the page. */
-  #adopt(): void {
-    for (const source of [...this.children].filter((child): child is HTMLElement => child.localName === blockTag('disclosure'))) {
-      const button = document.createElement(blockTag('button'));
-      const panel = document.createElement('div');
-      panel.id = nextId('ir-tab-panel');
-      panel.setAttribute('role', 'tabpanel');
-      panel.tabIndex = 0;
-      panel.className = PANEL;
-      // A disclosure that has already drawn itself keeps its body in the details. One that has not holds it directly.
-      const body = source.querySelector('details')?.lastElementChild ?? source;
-      panel.append(...body.childNodes);
-      button.addEventListener('press', () => this.#choose(this.#tabs.findIndex(tab => tab.button === button), false));
-      source.remove();
-      this.#watch?.observe(source, { attributes: true, attributeFilter: ['summary'] });
-      this.#tabs.push({ source, button, panel });
+  /** Makes a tab and a panel for a disclosure the block has not seen. The disclosure stays, out of sight. */
+  #adopt(source: HTMLElement): Tab {
+    const button = document.createElement(blockTag('button'));
+    const panel = document.createElement('div');
+    panel.id = nextId('ir-tab-panel');
+    panel.setAttribute('role', 'tabpanel');
+    panel.tabIndex = 0;
+    panel.className = PANEL;
+    // A disclosure that has already drawn itself keeps its body in the details. One that has not holds it directly.
+    const body = source.querySelector('details')?.lastElementChild ?? source;
+    panel.append(...body.childNodes);
+    button.addEventListener('press', () => this.#choose(this.#tabs.find(tab => tab.button === button)?.source, true));
+    source.style.display = 'none';
+    return { source, button, panel };
+  }
+
+  /** Brings the tabs in line with the disclosures the page has now: new ones are adopted, ones that left take their tab and panel with them, and the order follows the page. */
+  #sync(): void {
+    const sources = [...this.children].filter((child): child is HTMLElement => child.localName === blockTag('disclosure'));
+    for (const tab of [...this.#tabs]) {
+      if (sources.includes(tab.source)) continue;
+      tab.button.remove();
+      tab.panel.remove();
+      this.#tabs.splice(this.#tabs.indexOf(tab), 1);
+    }
+    for (const source of sources) if (!this.#tabs.some(tab => tab.source === source)) this.#tabs.push(this.#adopt(source));
+    this.#tabs.sort((a, b) => sources.indexOf(a.source) - sources.indexOf(b.source));
+    if (this.#chosen === undefined || !sources.includes(this.#chosen)) this.#chosen = sources[0];
+    if (this.#watch !== undefined) {
+      this.#watch.disconnect();
+      for (const source of sources) this.#watch.observe(source, { attributes: true, attributeFilter: ['summary'] });
     }
   }
 
@@ -82,8 +102,8 @@ export class IrTabs extends IrBlock {
 
   /** Gives each real button its role, and shows only the chosen panel. */
   #dress(): void {
-    for (const [place, tab] of this.#tabs.entries()) {
-      const chosen = place === this.#chosen;
+    for (const tab of this.#tabs) {
+      const chosen = tab.source === this.#chosen;
       const control = tab.button.querySelector('button');
       if (control !== null) {
         control.setAttribute('role', 'tab');
@@ -97,39 +117,65 @@ export class IrTabs extends IrBlock {
     }
   }
 
-  #choose(place: number, focus: boolean): void {
-    if (place < 0 || place >= this.#tabs.length) return;
-    this.#chosen = place;
+  /** Puts the row of tabs first and the panels after it, moving only what is out of place. */
+  #place(list: HTMLElement): void {
+    const buttons = this.#tabs.map(tab => tab.button);
+    if (list.childElementCount !== buttons.length || buttons.some((button, index) => list.children[index] !== button)) list.replaceChildren(...buttons);
+    if (this.firstElementChild !== list) this.prepend(list);
+    const panels = this.#tabs.map(tab => tab.panel);
+    const there = [...this.children].filter(child => panels.includes(child as HTMLElement));
+    if (there.length !== panels.length || panels.some((panel, index) => there[index] !== panel)) this.append(...panels);
+  }
+
+  #choose(source: HTMLElement | undefined, byPerson: boolean): void {
+    if (source === undefined || !this.#tabs.some(tab => tab.source === source)) return;
+    const changed = source !== this.#chosen;
+    this.#chosen = source;
     this.#dress();
+    const tab = this.#tabs.find(item => item.source === source);
     // A panel the person has just chosen fades in. The one shown at the start does not.
-    this.#tabs[place]?.panel.classList.add(FADE);
-    if (focus) this.#tabs[place]?.button.querySelector('button')?.focus();
+    if (changed && byPerson) tab?.panel.classList.add(FADE);
+    if (byPerson) tab?.button.querySelector('button')?.focus();
+    if (byPerson && changed) {
+      const place = this.#tabs.findIndex(item => item.source === source) + 1;
+      // The setting follows the choice, so a page that sets it again to the same place changes nothing.
+      this.#applied = String(place);
+      this.setAttribute('selected', String(place));
+      this.raise('change', { selected: place });
+    }
   }
 
   #onKey(event: KeyboardEvent): void {
     const backwards = this.closest('[dir]')?.getAttribute('dir') === 'rtl';
     const last = this.#tabs.length - 1;
+    const at = this.#tabs.findIndex(tab => tab.source === this.#chosen);
     const places: Readonly<Record<string, number>> = {
-      ArrowRight: this.#chosen + (backwards ? -1 : 1),
-      ArrowLeft: this.#chosen + (backwards ? 1 : -1),
+      ArrowRight: at + (backwards ? -1 : 1),
+      ArrowLeft: at + (backwards ? 1 : -1),
       Home: 0,
       End: last,
     };
     const next = places[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    this.#choose(next < 0 ? last : next > last ? 0 : next, true);
+    this.#choose(this.#tabs[next < 0 ? last : next > last ? 0 : next]?.source, true);
   }
 
-  disconnectedCallback(): void {
-    this.#watch?.disconnect();
+  /** Follows the `selected` setting when it changes, not on every draw, so a choice made since is kept. */
+  #follow(): void {
+    const given = this.getAttribute('selected');
+    if (given === this.#applied) return;
+    this.#applied = given;
+    const place = this.count('selected');
+    if (place !== undefined) this.#choose(this.#tabs[Math.round(place) - 1]?.source, false);
   }
 
   protected override update(): void {
     this.paint('flex min-w-0 flex-col');
     const label = this.getAttribute('label') ?? '';
     const list = this.#list ?? this.#build();
-    this.#adopt();
+    this.#sync();
+    this.watchChildren(() => this.update());
     if (label === '' || this.#tabs.length === 0) {
       list.remove();
       for (const tab of this.#tabs) tab.panel.remove();
@@ -138,10 +184,9 @@ export class IrTabs extends IrBlock {
     }
     delete this.dataset.irMissing;
     list.setAttribute('aria-label', label);
-    list.replaceChildren(...this.#tabs.map(tab => tab.button));
-    this.prepend(list);
-    for (const tab of this.#tabs) if (tab.panel.parentElement !== this) this.append(tab.panel);
+    this.#place(list);
     this.#words();
+    this.#follow();
     this.#dress();
     // The buttons draw their real controls a moment after they arrive, so the roles are given again then.
     queueMicrotask(() => this.#dress());

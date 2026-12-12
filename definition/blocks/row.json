@@ -13,5 +13,6 @@
       "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. Left out, a row with grow set to first stacks and any other row wraps."
     }
   },
-  "slots": ["items"]
+  "slots": ["items"],
+  "children": "free"
 }

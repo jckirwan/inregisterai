@@ -12,5 +12,6 @@
       "purpose": "The title of the set. Read aloud before each field in it."
     }
   },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "stable"
 }

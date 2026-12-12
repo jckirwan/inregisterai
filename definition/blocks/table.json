@@ -22,5 +22,6 @@
       "purpose": "Says what the table shows. Required, because it also names the scrolling box for a screen reader."
     }
   },
-  "slots": ["headers", "cells"]
+  "slots": ["headers", "cells"],
+  "children": "stable"
 }

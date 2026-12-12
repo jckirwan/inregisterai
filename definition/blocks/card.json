@@ -9,5 +9,6 @@
     "emphasis?": "normal | picked | plain | dashed",
     "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." }
   },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "free"
 }

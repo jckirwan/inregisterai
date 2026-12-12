@@ -17,5 +17,7 @@
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the choice. Pressing the words chooses it too." }
   },
+  "slots": ["content"],
+  "children": "stable",
   "events": { "change": { "value": "string" } }
 }

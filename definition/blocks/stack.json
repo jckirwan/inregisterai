@@ -6,5 +6,6 @@
   "aliases": ["vstack", "column"],
   "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
   "props": { "gap?": "scale:space", "push?": "none | last-down", "align?": "start | center" },
-  "slots": ["items"]
+  "slots": ["items"],
+  "children": "free"
 }

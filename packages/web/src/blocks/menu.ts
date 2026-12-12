@@ -115,6 +115,7 @@ export class IrMenu extends IrBlock {
     this.#trigger = trigger;
     this.#panel = panel;
     this.append(trigger, panel);
+    this.guardChildren(() => [trigger, panel]);
     this.#overlay = new Overlay({
       panel,
       anchor: trigger,

@@ -11,5 +11,6 @@
       "description": "The widest it grows: the width of one of Tailwind's breakpoints, or the full width."
     }
   },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "free"
 }

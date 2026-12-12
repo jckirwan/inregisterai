@@ -6,5 +6,6 @@
   "aliases": ["aspect-ratio"],
   "targets": { "web": "../../packages/web/src/blocks/ratio-box.ts" },
   "props": { "ratio?": "square | wide | classic | tall", "cap?": "none | screen" },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "free"
 }

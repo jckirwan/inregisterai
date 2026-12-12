@@ -8,5 +8,6 @@
   "props": {
     "name": { "type": "string", "description": "The name a text-field gives as its \"suggestions\" setting." }
   },
-  "slots": ["options"]
+  "slots": ["options"],
+  "children": "free"
 }

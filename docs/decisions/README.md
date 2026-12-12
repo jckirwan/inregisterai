@@ -25,7 +25,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0019](0019-the-pixel-perfect-bar.md) | The pixel-perfect bar | All three layers |
 | [0020](0020-any-label-can-carry-an-icon.md) | Any label can carry an icon | Components: atoms, block registry; UI config and brand: assets registry |
 | [0021](0021-fonts-load-the-right-way.md) | Fonts are named by family and load the right way | UI config and brand: assets registry |
-| [0022](0022-blocks-and-frameworks-that-own-the-dom.md) | Blocks and frameworks that own the DOM (proposed) | Components: atoms, block registry |
+| [0022](0022-blocks-and-frameworks-that-own-the-dom.md) | Blocks and frameworks that own the DOM | Components: atoms, block registry |
 | [0023](0023-state-pieces-tiers-file-and-one-api-cache.md) | State pieces register by owner, tiers live in one registry file, one API cache in the core, and the backend can say its data changed. Replaces 0013's answer set | State: state registry (JIT), UI only, API, WebSocket; components: page registry |
 | [0024](0024-per-use-looks-are-named-steps.md) | A look set on one use is a named step from the brand | UI config and brand: base UI config, UI config registry; Components: atoms, block registry |
 | [0025](0025-a-hosted-registry-holds-projects.md) | A hosted registry holds projects, one key each, and says which blocks are not in its release | State: state registry (its door, MCP); components: block registry |

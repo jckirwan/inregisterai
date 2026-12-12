@@ -6,6 +6,12 @@
   "aliases": ["tab-bar", "tab-list", "tabbed-panel"],
   "targets": { "web": "../../packages/web/src/blocks/tabs.ts" },
   "madeFrom": ["button", "disclosure"],
+  "props": {
+    "selected?": {
+      "type": "number",
+      "description": "The place of the chosen tab, counted from 1. The first when left out. The page can change it at any time; a choice made by a person is raised as change."
+    }
+  },
   "text": {
     "label": {
       "shape": "plain",
@@ -13,5 +19,7 @@
       "purpose": "What a screen reader calls the row of tabs, such as \"Plan details\". Required, because a page can hold more than one set of tabs."
     }
   },
-  "slots": ["items"]
+  "slots": ["items"],
+  "children": "keyed",
+  "events": { "change": { "selected": "number" } }
 }

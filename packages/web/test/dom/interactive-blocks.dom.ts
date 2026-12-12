@@ -190,7 +190,7 @@ const tabsStatic = {
   panelNames: tabPanels.map((panel, at) => attr(panel, 'aria-labelledby') === tabButtons()[at]?.id),
   controls: tabButtons().map((button, at) => button.getAttribute('aria-controls') === tabPanels[at]?.id),
   panelWords: tabPanels.map(panel => panel.textContent),
-  disclosuresGone: tabs.querySelectorAll('ir-disclosure, details').length,
+  disclosuresShown: [...tabs.querySelectorAll<HTMLElement>('ir-disclosure')].filter(item => item.style.display !== 'none').length,
   panelTabindex: tabPanels.map(panel => panel.tabIndex),
 };
 const tabsWalk: string[] = [];
@@ -353,8 +353,8 @@ const sidebarShape = {
   navLabel: attr(sideNav, 'aria-label'),
   groups: sideNav.querySelectorAll(':scope > div').length,
   headings: [...sideNavBlock.querySelectorAll('ir-heading')].map(heading => heading.getAttribute('text')),
-  listItems: [...sideNavBlock.querySelectorAll('ir-list')].map(list => list.querySelectorAll('li').length),
-  listNames: [...sideNavBlock.querySelectorAll('ul')].map(list => attr(list, 'aria-labelledby') !== null),
+  listItems: [...sideNavBlock.querySelectorAll('ir-list')].map(list => list.querySelectorAll(':scope > [role=listitem]').length),
+  listNames: [...sideNavBlock.querySelectorAll('ir-list')].map(list => attr(list, 'aria-labelledby') !== null),
   current: [...sideNavBlock.querySelectorAll('a')].map(link => link.getAttribute('aria-current')),
   expanded: attr(sideToggle, 'aria-expanded'),
   controls: attr(sideToggle, 'aria-controls') === sideNavBlock.id,

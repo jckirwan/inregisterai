@@ -4,35 +4,32 @@ import { IrBlock, reflect } from './base.ts';
 const KINDS = ['bullets', 'numbered', 'bare', 'plain'] as const;
 
 /**
- * `ir-list`: a list of items: bulleted, numbered or bare. Prop: `kind`. Slot: `items` (its children).
+ * `ir-list`: a list of items: bulleted, numbered or bare. Prop: `kind`. Slot: `items` (its children). Children: `free`.
  *
- * It draws a real `<ul>` or `<ol>` and puts each block it was given in its own `<li>`,
- * so a screen reader says how many items there are.
+ * The block is the list. It carries `role="list"` and gives each block it was given `role="listitem"` where it already stands,
+ * so a screen reader says how many items there are, and nothing is moved. A framework that owns the children can add, remove
+ * and reorder them. A marker comes from each item showing as a list item. A bare list keeps its role, so it is still a list.
  */
 export class IrList extends IrBlock {
-  protected override readonly handsOn = true;
-
   static readonly observedAttributes = ['kind'] as const;
 
   declare kind: string;
 
+  /** Gives every child its role. */
+  #mirror(): void {
+    for (const child of this.children) {
+      if (child instanceof HTMLElement && child.getAttribute('role') !== 'listitem') child.setAttribute('role', 'listitem');
+    }
+  }
+
   protected override update(): void {
-    this.paint('block min-w-0');
     const kind = this.choice('kind', KINDS, 'bullets');
     const numbered = kind === 'numbered';
-    const bare = kind === 'bare';
-    const list = this.wrap(numbered ? 'ol' : 'ul');
-    // A list with no markers loses its list meaning in Safari, so the role says it again.
-    if (bare) list.setAttribute('role', 'list');
-    else list.removeAttribute('role');
-    const marks = bare ? 'list-none' : `ps-ir-5 marker:text-ir-muted ${numbered ? 'list-decimal' : 'list-disc'}`;
-    list.className = `flex flex-col gap-ir-1 font-ir-body text-ir-size-body leading-[1.6] text-ir-ink ${marks}`;
-    for (const child of [...list.children]) {
-      if (child.localName === 'li') continue;
-      const item = document.createElement('li');
-      child.replaceWith(item);
-      item.append(child);
-    }
+    const marks = kind === 'bare' ? '[&>*]:list-none!' : `ps-ir-5 marker:text-ir-muted [&>*]:list-item! ${numbered ? 'list-decimal' : 'list-disc'}`;
+    this.paint(`flex min-w-0 flex-col gap-ir-1 font-ir-body text-ir-size-body leading-[1.6] text-ir-ink ${marks}`);
+    this.setAttribute('role', 'list');
+    this.#mirror();
+    this.watchChildren(() => this.#mirror());
   }
 }
 

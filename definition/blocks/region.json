@@ -16,5 +16,6 @@
       "purpose": "What a screen reader calls the region. Give it when a page has two of the same kind."
     }
   },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "stable"
 }
