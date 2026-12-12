@@ -1,7 +1,7 @@
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { drawableTargets, elementExport, isPage, knownTargets, resolveToken, usedNames } from '@inregister/definition';
-import type { Definition, Tokens } from '@inregister/definition';
+import { brandIconSet, drawableTargets, elementExport, findIcon, iconsUsed, isPage, knownTargets, resolveToken, splitIconName, usedNames } from '@inregister/definition';
+import type { Definition, IconNode, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 
@@ -19,13 +19,80 @@ function block(selector: string, tokens: Tokens): string {
  */
 export function brandStylesheet(definition: Definition): string {
   const { manifest, brands, sharedTokens } = definition;
-  const parts = [`/* ${GENERATED_NOTE} */\n`, block(':root, :host', sharedTokens)];
+  const sets = iconSetNames(definition);
+  // Each brand block says which set is shown. Nested brand sections work because the variable is inherited, so no selector
+  // below ever joins a brand to a set class.
+  const shown = (id: string): Tokens => Object.fromEntries(sets.map(set => [`--ir-show-${set}`, set === brandIconSet(definition, id) ? 'inline-flex' : 'none']));
+  const parts = [`/* ${GENERATED_NOTE} */\n`, block(':root, :host', { ...sharedTokens, ...shown(manifest.defaultBrand) })];
   for (const id of manifest.brands) {
     const gates = [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`];
     if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])');
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), brands[id] ?? {})}`);
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...(brands[id] ?? {}), ...shown(id) })}`);
+  }
+  if (sets.length > 0) {
+    const rules = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
+    parts.push(`/* Icon sets: a set's icons show where the brand in force shows that set. */\n${rules.join('')}.ir-set-pinned{display:inline-flex}\n`);
   }
   return parts.join('\n');
+}
+
+type WebIconSetData = { style: 'line' | 'fill'; viewBox: string; flip: string[]; icons: Record<string, IconNode[]> };
+
+/** The sets the web target carries: each one some brand picks, or some icon in use is pinned to. Sorted. */
+function iconSetNames(definition: Definition): string[] {
+  const names = new Set(definition.manifest.brands.map(id => brandIconSet(definition, id)));
+  for (const name of iconsUsed(definition)) {
+    const set = splitIconName(name).set;
+    if (set !== undefined) names.add(set);
+  }
+  return [...names].filter(name => definition.iconSets[name] !== undefined).sort();
+}
+
+/** The icons in use, in each set the web target carries, keyed by shared name (a pin by `set:name`, only in the pinned set). */
+export function webIcons(definition: Definition): { sets: Record<string, WebIconSetData>; brands: Record<string, string>; base: string } {
+  const used = iconsUsed(definition);
+  const sets: Record<string, WebIconSetData> = {};
+  for (const name of iconSetNames(definition)) {
+    const set = definition.iconSets[name];
+    if (set === undefined) continue;
+    const icons: Record<string, IconNode[]> = {};
+    const flip: string[] = [];
+    for (const key of used) {
+      const pin = splitIconName(key).set;
+      if (pin !== undefined && pin !== name) continue;
+      const found = findIcon(definition, name, key);
+      if (found === undefined) continue;
+      icons[key] = [...found.nodes];
+      if (pin === undefined && set.flip?.includes(found.own)) flip.push(key);
+    }
+    sets[name] = { style: set.style, viewBox: set.viewBox, flip, icons };
+  }
+  const brands = Object.fromEntries(definition.manifest.brands.map(id => [id, brandIconSet(definition, id)]));
+  return { sets, brands, base: definition.baseIconSet };
+}
+
+/**
+ * The definition as the web target takes it: what `web/definition.json` holds, and what the registry serves live as its
+ * `definition` key. One function, so a page registered live brings its icons the same way a build does.
+ */
+export function webBundle(definition: Definition): Record<string, unknown> & { icons: ReturnType<typeof webIcons> } {
+  const { manifest, entries, words, content, contract } = definition;
+  const cards = Object.fromEntries(
+    Object.entries(entries).map(([name, card]) => {
+      const { file: _file, ...rest } = card;
+      return [name, rest];
+    }),
+  );
+  // Everything the web target needs to draw pages, in one file. The backend's own description is left out.
+  return {
+    manifest,
+    entries: cards,
+    words,
+    content,
+    contract: { calls: contract.calls, actions: contract.actions, state: contract.state },
+    helpers: definition.helpers,
+    icons: webIcons(definition),
+  };
 }
 
 /** Every setting's final value, per brand, as plain data. This is what other platforms read. */
@@ -148,23 +215,8 @@ export function sharedList(definition: Definition): SharedList {
 }
 
 export function webFiles(definition: Definition, outDir: string): OutputFile[] {
-  const { manifest, entries, words, content, contract } = definition;
-  const cards = Object.fromEntries(
-    Object.entries(entries).map(([name, card]) => {
-      const { file: _file, ...rest } = card;
-      return [name, rest];
-    }),
-  );
-  // Everything the web target needs to draw pages, in one file. The backend's own description is left out.
-  const bundle = {
-    note: GENERATED_NOTE,
-    manifest,
-    entries: cards,
-    words,
-    content,
-    contract: { calls: contract.calls, actions: contract.actions, state: contract.state },
-    helpers: definition.helpers,
-  };
+  const { manifest, words } = definition;
+  const bundle ={ note: GENERATED_NOTE, ...webBundle(definition) };
   const files: OutputFile[] = [
     { path: 'web/brands.css', content: brandStylesheet(definition) },
     { path: 'web/definition.json', content: `${JSON.stringify(bundle, null, 2)}\n` },
