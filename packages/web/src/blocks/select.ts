@@ -18,7 +18,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
   declare required: string;
 
   #drawn = false;
-  #chevron: SVGSVGElement | undefined;
+  #chevron: HTMLElement | undefined;
 
   protected override make(): HTMLSelectElement {
     const select = document.createElement('select');

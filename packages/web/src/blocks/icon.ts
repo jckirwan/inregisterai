@@ -1,5 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
-import { ICON_NAMES, drawIcon } from './icons.ts';
+import { drawIcon } from './icons.ts';
 
 /**
  * `ir-icon`: a small symbol. Prop: `name`. Text slot: `label`, for an icon that carries meaning.
@@ -22,7 +22,7 @@ export class IrIcon extends IrBlock {
     const label = this.getAttribute('label') ?? '';
     this.pass(box, 'role', label === '' ? null : 'img');
     this.pass(box, 'aria-label', label);
-    box.replaceChildren(drawIcon(this.choice('name', ICON_NAMES, 'info')));
+    box.replaceChildren(drawIcon(this.getAttribute('name') || 'info'));
   }
 }
 

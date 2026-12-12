@@ -32,7 +32,7 @@ export class IrTag extends IrBlock {
     const button = document.createElement('button');
     button.type = 'button';
     button.className =
-      'ir-focus ir-motion-colour inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-ir-control text-ir-badge-ink hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] [&_svg]:size-[0.875rem]';
+      'ir-focus ir-motion-colour inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-ir-control text-ir-badge-ink hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] [&_[data-ir-icon]]:size-[0.875rem]';
     button.setAttribute('aria-label', spoken);
     button.append(drawIcon('close'));
     button.addEventListener('click', () => this.raise('remove', {}));

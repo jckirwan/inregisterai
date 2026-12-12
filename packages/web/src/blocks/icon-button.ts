@@ -1,7 +1,7 @@
 import { IrBlock, reflect } from './base.ts';
 import { BUTTON_LOOK } from './button.ts';
 import { Hold } from './hold.ts';
-import { ICON_NAMES, drawIcon } from './icons.ts';
+import { drawIcon } from './icons.ts';
 
 const SIZES = ['regular', 'small'] as const;
 
@@ -66,7 +66,7 @@ export class IrIconButton extends IrBlock {
     }
     this.#button.className = `${BUTTON_LOOK} relative ${SIZE_CLASSES[this.choice('size', SIZES, 'regular')]}`;
     this.#button.setAttribute('aria-label', label);
-    const icon = drawIcon(this.choice('icon', ICON_NAMES, 'add'));
+    const icon = drawIcon(this.getAttribute('icon') || 'plus');
     this.#icon = icon;
     this.#button.replaceChildren(icon);
     this.#hold.paint();
