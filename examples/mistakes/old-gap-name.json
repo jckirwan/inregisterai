@@ -1,0 +1,39 @@
+{
+  "story": "An AI tool copied an old page and gave a stack the gap name large, which is now step 5 of the space scale.",
+  "entries": [
+    {
+      "name": "settings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/settings",
+      "purpose": "Lets someone change their settings.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": { "title": { "type": "string" }, "intro": { "type": "string" } },
+          "required": ["title", "intro"]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "stack",
+                "props": { "gap": "large" },
+                "slots": {
+                  "items": [
+                    { "use": "heading", "props": { "rank": 1 }, "text": { "text": { "$bind": "content.title" } } },
+                    { "use": "heading", "props": { "rank": 2 }, "text": { "text": { "$bind": "content.intro" } } }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

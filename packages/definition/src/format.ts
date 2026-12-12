@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { loadDefinition } from './load.ts';
+import { renameSteps } from './rename.ts';
 import { expandCardComposition, expandCardShapes, expandItems, print, shortenCard, shortenItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
 
@@ -38,7 +39,7 @@ export function formatDefinition(root: string, options: FormatOptions = {}): For
     for (const name of readdirSync(folder).filter(file => file.endsWith('.json')).sort()) {
       const file = join(folder, name);
       const written = JSON.parse(readFileSync(file, 'utf8')) as WrittenCard;
-      const long = expandCardComposition(expandCardShapes(written, problems), definition.entries, problems);
+      const long = renameSteps(expandCardComposition(expandCardShapes(written, problems), definition.entries, problems), definition.renames);
       texts.set(file, print(options.long === true ? long : shortenCard(long, definition.entries)));
     }
   }

@@ -1,0 +1,40 @@
+import { describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { loadDefinition } from '@inregister/definition';
+import type { Definition } from '@inregister/definition';
+import { generate } from '../src/index.ts';
+import { phoneFiles } from '../src/phones.ts';
+import { scaleRules } from '../src/web.ts';
+
+const SAMPLE = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
+
+describe('scales in the output', () => {
+  test('the web stylesheet has one class for each step of each look setting, reading the step\'s brand setting', () => {
+    const css = scaleRules(SAMPLE);
+    expect(css).toContain('.ir-gap-0{gap:var(--space-0)}');
+    expect(css).toContain('.ir-gap-4{gap:var(--space-4)}');
+    expect(css).toContain('.ir-gap-x-8{column-gap:var(--space-8)}');
+    expect(css).toContain('.ir-padding-inline-3{padding-inline:var(--space-3)}');
+    expect(css).not.toMatch(/\d+px/);
+  });
+
+  test('a step a customer adds gets its class', () => {
+    const more = { ...SAMPLE, scales: { ...SAMPLE.scales, space: { ...SAMPLE.scales['space']!, steps: [...(SAMPLE.scales['space']?.steps ?? []), 9] } } } as Definition;
+    expect(scaleRules(more)).toContain('.ir-gap-9{gap:var(--space-9)}');
+  });
+
+  test('the stylesheet carries the scale classes', () => {
+    const css = generate(SAMPLE).find(file => file.path === 'web/brands.css')?.content;
+    expect(String(css)).toContain('.ir-gap-4{');
+  });
+
+  test('each phone target gets every scale as a typed list', () => {
+    const files = new Map(phoneFiles(SAMPLE).map(file => [file.path, String(file.content)]));
+    expect(files.get('swift/Scales.swift')).toContain('public enum ScaleSpace: String, CaseIterable');
+    expect(files.get('swift/Scales.swift')).toContain('case step4 = "4"');
+    expect(files.get('maui/Scales.cs')).toContain('public static class Space');
+    expect(files.get('maui/Scales.cs')).toContain('public const string Step4 = "4";');
+    expect(files.get('laravel/Scales.php')).toContain('enum ScaleSpace: string');
+    expect(files.get('laravel/Scales.php')).toContain("case Step4 = '4';");
+  });
+});

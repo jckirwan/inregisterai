@@ -94,6 +94,7 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `"on press": "session.choosePlan"` | Ask for a named action. With args: `"on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }` |
 | `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes |
 | `"string"`, `"number"`, `"integer"`, `"boolean"`, `"object"`, `"array"`, `"string:route"` | A shape |
+| `"scale:space"` | One step of a brand scale. The loader fills in the steps. See [brands](brands.md#scales) |
 | `"small \| regular \| large"` | One of these values |
 | `["string"]` | A list |
 | `{ "title": "string", "coverWidth?": "number" }` | An object. `?` marks a field that may be left out |

@@ -41,7 +41,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 1, "display": true, "text": "@content.title" } },
                           { "text": { "size": "lede", "text": "@content.intro" } }
@@ -348,7 +348,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 2, "display": true, "text": "@content.closing.title" } },
                           { "text": { "size": "lede", "text": "@content.closing.intro" } },

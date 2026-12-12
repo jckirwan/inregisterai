@@ -15,7 +15,7 @@
         "children": [
           {
             "stack": {
-              "gap": "small",
+              "gap": 2,
               "children": [
                 { "inline-code": { "code": "@text.name" } },
                 { "text": { "tone": "muted", "text": "@text.what" } },

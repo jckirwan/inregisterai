@@ -79,9 +79,25 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Overlays | `--dialog-backdrop`, `--dialog-backdrop-cover`, `--tip-surface`, `--tip-text`, `--overlay-shadow`, `--highlight-surface` | What dims the page behind a dialog and how much, a tooltip, the shadow under a floating panel, and the fill behind a hovered or active row |
 | Motion | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | See below |
 | Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede`, `--ratio-cap` | See below |
-| Shared | `--space-1` to `--space-5`, `--tap-min`, `--text-body`, `--text-small`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
+| Space | `--space-1` to `--space-8` | The steps of the space scale. Optional, with defaults. See [Scales](#scales) |
+| Shared | `--space-0`, `--tap-min`, `--text-body`, `--text-small`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
 
 `--tap-min` is the least size of anything pressed. It is 44px in the sample, above the 24px WCAG 2.2 asks for.
+
+### Scales
+
+A page never types a size or a colour. When one use of a block needs its own look, it names a **step** on a scale: `gap: 4`, not `gap: 20px`. The steps are the same in every brand, and each brand gives every step its own value. `brands/scales.json` lists the scales:
+
+| Scale | Steps | Each step reads | Used by |
+|---|---|---|---|
+| `space` | `0` to `8` | `--space-0` to `--space-8` | `gap`, `padding`, `padding-inline` and `padding-block` |
+
+A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
+
+- **Brands choose values.** `--space-1` to `--space-8` are optional settings with defaults, so a brand may set its own. The steps must not shrink as they go up (IR510). `--space-0` is always none.
+- **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class.
+- **Old names.** The old lists (`gap: small | regular | large`) are steps now. `bun run format definition` rewrites them. They warn for one release (IR131), then the check refuses them.
+- **Output.** The web stylesheet has a class for each step (`.ir-gap-4{gap:var(--space-4)}`). The phone outputs get each scale as a typed list: `swift/Scales.swift`, `maui/Scales.cs` and `laravel/Scales.php`.
 
 ### Optional settings
 

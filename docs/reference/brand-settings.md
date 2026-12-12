@@ -127,6 +127,14 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action is still running, so an action that ends at once never flashes one. A time such as 150ms. 0s shows it straight away. | `150ms` | `120ms` | `250ms` |
 | `--icon-set` | `lucide` | The icon set the brand draws every icon from, by the set's registered name, such as material. lucide, the base set, is used when a brand does not pick one. | `lucide` | `material` | `lucide` |
 | `--ratio-cap` | `100vh` | How much of the screen height a box set to cap: screen may take, such as 70vh. The box keeps its shape, so it grows narrower as it is capped. 100vh is the whole screen. | `100vh` | `100vh` | `100vh` |
+| `--space-1` | `4px` | Space step 1 of the space scale: the room a block puts between or inside things when a page names step 1. Steps must not shrink as they go up. | `4px` | `4px` | `4px` |
+| `--space-2` | `8px` | Space step 2 of the space scale: the room a block puts between or inside things when a page names step 2. Steps must not shrink as they go up. | `8px` | `8px` | `8px` |
+| `--space-3` | `14px` | Space step 3 of the space scale: the room a block puts between or inside things when a page names step 3. Steps must not shrink as they go up. | `14px` | `14px` | `14px` |
+| `--space-4` | `20px` | Space step 4 of the space scale: the room a block puts between or inside things when a page names step 4. Steps must not shrink as they go up. | `20px` | `20px` | `20px` |
+| `--space-5` | `32px` | Space step 5 of the space scale: the room a block puts between or inside things when a page names step 5. Steps must not shrink as they go up. | `32px` | `32px` | `32px` |
+| `--space-6` | `48px` | Space step 6 of the space scale: the room a block puts between or inside things when a page names step 6. Steps must not shrink as they go up. | `48px` | `48px` | `48px` |
+| `--space-7` | `64px` | Space step 7 of the space scale: the room a block puts between or inside things when a page names step 7. Steps must not shrink as they go up. | `64px` | `64px` | `64px` |
+| `--space-8` | `96px` | Space step 8 of the space scale: the room a block puts between or inside things when a page names step 8. Steps must not shrink as they go up. | `96px` | `96px` | `96px` |
 
 ## Palette
 
@@ -162,11 +170,7 @@ The same in every brand. They live in `brands/shared.css`.
 
 | Setting | Value |
 |---|---|
-| `--space-1` | `4px` |
-| `--space-2` | `8px` |
-| `--space-3` | `14px` |
-| `--space-4` | `20px` |
-| `--space-5` | `32px` |
+| `--space-0` | `0px` |
 | `--tap-min` | `44px` |
 | `--text-body` | `15px` |
 | `--text-small` | `13px` |
