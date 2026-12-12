@@ -10,13 +10,14 @@ export interface Schema {
    * On a string setting: what the text must name. `route` is the route of a page in the definition,
    * `brand` is a brand in `inregister.json`, and `field` is the `field` setting of a field placed in the same card.
    * `columns` is a number of columns from 1 to 6 that may change at Tailwind's breakpoints, written `"1 md:2 xl:3"`.
+   * `icon` is an icon every brand's icon set has, by its shared name, or pinned to one set as `"set:name"`.
    * The check enforces it. `validate` does not look at it.
    */
   readonly format?: Format;
 }
 
 /** The things a string setting can be required to name. */
-export const FORMATS = ['route', 'brand', 'field', 'columns'] as const;
+export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon'] as const;
 export type Format = (typeof FORMATS)[number];
 
 /** The sizes a building block can be, smallest first. */
@@ -297,8 +298,36 @@ export interface Definition {
   readonly locked: readonly string[];
   /** The released library this definition is built on, when it names one. */
   readonly library?: LibraryNote;
+  /** Every registered icon set, by name: the base set first, then the library's, then the definition's own `assets/`. */
+  readonly iconSets: Readonly<Record<string, IconSet>>;
+  /** The set whose names are the shared names, and which a brand uses when it does not pick one. */
+  readonly baseIconSet: string;
   /** Problems found while reading, such as two entries with one name. */
   readonly loadProblems: readonly string[];
+}
+
+/** One drawing element of an icon: its tag and its attributes, such as `["path", { "d": "M6 6l12 12" }]`. */
+export type IconNode = readonly [tag: string, attrs: Readonly<Record<string, string>>];
+
+/**
+ * A set of icons, registered as an asset. Icons are lists of drawing elements, never markup, so nothing has to read
+ * markup and no script can hide in one. The check holds every element and attribute to a short list.
+ */
+export interface IconSet {
+  readonly name: string;
+  readonly kind: 'icon-set';
+  /** `line` icons are drawn as a line the width of the brand's `--icon-line`; `fill` icons are filled. */
+  readonly style: 'line' | 'fill';
+  readonly viewBox: string;
+  readonly licence: string;
+  /** Each icon by this set's own name. */
+  readonly icons: Readonly<Record<string, readonly IconNode[]>>;
+  /** A shared name, or an older name, and the icon in this set that stands for it. */
+  readonly aliases?: Readonly<Record<string, string>>;
+  /** This set's own names of icons that point along the reading direction, so they turn round right to left. */
+  readonly flip?: readonly string[];
+  /** Where the set was read from, relative to the definition. The base set has none. */
+  readonly file?: string;
 }
 
 export function isBind(value: unknown): value is Bind {

@@ -717,7 +717,7 @@ A small symbol.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `name` | any | `add`, `close`, `check`, `search`, `menu`, `next`, `back`, `up`, `down`, `person`, `info`, `warning`, `star`, `heart` | yes |  |
+| `name` | string (icon) |  | yes |  |
 | `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message or an empty page. |
 
 **Words**
@@ -740,7 +740,7 @@ A button that shows only an icon. Its spoken label is required.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `icon` | any | `add`, `close`, `check`, `search`, `menu`, `next`, `back`, `up`, `down`, `person`, `info`, `warning`, `star`, `heart` | yes |  |
+| `icon` | string (icon) |  | yes |  |
 | `size` | any | `regular`, `small` | no |  |
 
 **Words**

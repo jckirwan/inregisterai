@@ -1,9 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseTokens } from './brand.ts';
+import baseLucide from '../base/icons/lucide.json';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, BackendDescription, BlockCard, Call, Definition, Floor, Helper, LeftOut, LibraryNote, Manifest, OptionalSetting, PageCard, StateSlice, Tokens, Words } from './types.ts';
+import type { Action, BackendDescription, BlockCard, Call, Definition, Floor, Helper, IconSet, LeftOut, LibraryNote, Manifest, OptionalSetting, PageCard, StateSlice, Tokens, Words } from './types.ts';
+
+/** The base icon set every definition has. Its names are the shared names. */
+export const BASE_ICON_SET = baseLucide as unknown as IconSet;
 
 function readJson<T>(file: string): T {
   return JSON.parse(readFileSync(file, 'utf8')) as T;
@@ -119,6 +123,21 @@ export function loadDefinition(root: string): Definition {
     (content[key] ??= {})[language] = readJson<unknown>(file);
   }
 
+  // Icon sets: the base set, then a library's, then the definition's own. A later set of the same name replaces an earlier one.
+  const iconSets: Record<string, IconSet> = { [BASE_ICON_SET.name]: BASE_ICON_SET };
+  const assetFolders = [...(libraryRoot === undefined ? [] : [join(libraryRoot, 'assets')]), join(root, 'assets')];
+  for (const folder of assetFolders) {
+    for (const file of jsonFiles(folder)) {
+      const asset = readJson<{ kind?: unknown; name?: unknown }>(file);
+      if (asset.kind !== 'icon-set') continue;
+      if (typeof asset.name !== 'string' || asset.name === '') {
+        loadProblems.push(`${relative(root, file)}: an icon set needs a "name"`);
+        continue;
+      }
+      iconSets[asset.name] = { ...(asset as unknown as IconSet), file: relative(root, file) };
+    }
+  }
+
   const contractDir = join(root, 'contract');
   return {
     root,
@@ -141,6 +160,8 @@ export function loadDefinition(root: string): Definition {
     optionalSettings,
     requiredSettings,
     locked,
+    iconSets,
+    baseIconSet: BASE_ICON_SET.name,
     ...(library === undefined ? {} : { library }),
     loadProblems,
   };

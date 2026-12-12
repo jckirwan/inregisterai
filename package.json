@@ -24,8 +24,10 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@material-symbols/svg-400": "^0.51.0",
     "@types/bun": "latest",
     "ajv": "^8.20.0",
+    "lucide-static": "^1.90.0",
     "playwright": "^1.65.2",
     "pngjs": "^7.0.0",
     "typescript": "^5.9.0"

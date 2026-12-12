@@ -4,10 +4,7 @@
   "kind": "coded",
   "purpose": "A button that shows only an icon. Its spoken label is required.",
   "targets": { "web": "../../packages/web/src/blocks/icon-button.ts" },
-  "props": {
-    "icon": "add | close | check | search | menu | next | back | up | down | person | info | warning | star | heart",
-    "size?": "regular | small"
-  },
+  "props": { "icon": "string:icon", "size?": "regular | small" },
   "text": {
     "label": {
       "shape": "plain",

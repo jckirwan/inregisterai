@@ -6,7 +6,7 @@
   "aliases": ["glyph", "svg"],
   "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
   "props": {
-    "name": "add | close | check | search | menu | next | back | up | down | person | info | warning | star | heart",
+    "name": "string:icon",
     "framed?": {
       "type": "boolean",
       "description": "Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message or an empty page."
