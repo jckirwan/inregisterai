@@ -8,6 +8,8 @@ export { FALLBACK_FONTS, isReadableFont, readFontMetrics } from './font-metrics.
 export type { FontInstance, FontMetrics } from './font-metrics.ts';
 export { provides, schemaAt, toTypeScript, validate } from './schema.ts';
 export { contrast, parseHex } from './color.ts';
+export { composite, contrastOfColours, measureContrast, parseColour } from './measure.ts';
+export type { Colour, Measured } from './measure.ts';
 export { aliasOwner, drawableTargets, elementExport, knownTargets, leftOutFor, usedNames } from './registry.ts';
 export { parseTokens, referencesIn, resolveToken } from './brand.ts';
 export { BREAKPOINTS, BREAKPOINT_NAMES, CONTAINERS, isContainerName, parseResponsive, valueAt } from './responsive.ts';

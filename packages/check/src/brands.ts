@@ -1,4 +1,4 @@
-import { contrast, referencesIn, resolveToken } from '@inregister/definition';
+import { measureContrast, referencesIn, resolveToken } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -11,9 +11,10 @@ import type { Problem } from './problem.ts';
  * IR503 a setting points at another setting that is not in the same brand or the shared file
  * IR504 a setting's value cannot be worked out (the settings point at each other in a circle)
  * IR505 a brand breaks a floor: text is not readable enough on its background
- * IR506 (warning) a floor cannot be measured, because a value is not a plain hex colour
+ * IR506 (warning) a floor cannot be measured, because a value is not a colour the check can read
  * IR507 a floor names a setting a brand does not have
  * IR508 a brand does not set something the blocks of the released library read
+ * IR509 (warning) a floor cannot be measured, because a see-through colour has no solid colour behind it
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -84,11 +85,18 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, floor: Floor, ou
     out.push(error('IR507', `Brand "${id}" has no usable value for ${quoteList(missing)}, so a readability limit cannot be checked. ${floor.why}`, where, `Set ${quoteList(missing)} in brands/${id}.css.`));
     return;
   }
-  const measured = contrast(text, surface);
-  if (measured === undefined) {
-    out.push(warning('IR506', `In brand "${id}", the readability of "${floor.text}" on "${floor.on}" cannot be measured, because "${text}" or "${surface}" is not a plain hex colour.`, where, 'Use plain hex colours such as #1A2B3C for these two, or check the pair by eye.'));
+  const page = floor.on === '--color-surface' ? undefined : resolveToken('--color-surface', tokens, shared);
+  const result = measureContrast(text, surface, page);
+  if (result.kind === 'not-a-colour') {
+    out.push(warning('IR506', `In brand "${id}", the readability of "${floor.text}" on "${floor.on}" cannot be measured, because ${quoteList(result.values)} ${result.values.length === 1 ? 'is' : 'are'} not ${result.values.length === 1 ? 'a colour' : 'colours'} the check can read.`, where, 'Write these as hex, rgb(), hsl(), oklch(), oklab() or a colour name, with no var() left in them, or check the pair by eye.'));
     return;
   }
+  if (result.kind === 'see-through') {
+    const why = floor.on === '--color-surface' ? 'it is the page colour itself' : '"--color-surface" is not a solid colour either';
+    out.push(warning('IR509', `In brand "${id}", "${floor.on}" (${result.values.join(', ')}) is see-through, and ${why}, so there is no solid colour behind it to measure against.`, where, `Make "${floor.on}" a solid colour with no alpha, or give "--color-surface" a solid colour in brands/${id}.css.`));
+    return;
+  }
+  const measured = result.ratio;
   if (measured >= floor.min) return;
   out.push(
     error(

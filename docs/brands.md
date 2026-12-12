@@ -57,9 +57,10 @@ A value of `null` removes a setting. The brand name `shared` stands for `brands/
 | IR503 | A setting points at another setting that is not in the same brand or the shared file |
 | IR504 | A value cannot be worked out: settings point at each other in a circle |
 | IR505 | A brand breaks a readability floor |
-| IR506 | Warning. A floor cannot be measured because a value is not a plain hex colour |
+| IR506 | Warning. A floor cannot be measured because a value is not a colour the check can read |
 | IR507 | A floor names a setting the brand does not have |
 | IR508 | A brand does not set something the blocks of a released library read |
+| IR509 | Warning. A floor cannot be measured because a see-through colour has no solid colour behind it |
 
 ## The settings, by purpose
 
@@ -191,7 +192,7 @@ A floor is a pair that must stay readable. `definition/brands/floors.json` lists
 IR505 brands/a.css: --button-text on --button-surface: In brand "a", "--button-text" (#c2185b) on "--button-surface" (#c2185b) has a contrast of 1.00. The least allowed is 4.5. A button's label must be readable on the button. Fix: Pick a darker or lighter colour for one of the two, until the contrast is at least 4.5.
 ```
 
-- Contrast is measured only for plain hex colours (`#1A2B3C` or `#abc`). For anything else the check warns (IR506) and does not measure. Use plain hex for the settings in a floor.
+- Contrast is measured for hex (3, 4, 6 or 8 digits), `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`, `oklab()` and colour names, after every `var()` is followed. A colour outside what a screen can draw is clamped to the nearest one it can. A see-through surface is laid over `--color-surface`, and see-through text over its surface, before measuring. For anything else (a gradient, a `var()` with a fallback) the check warns (IR506). If a see-through surface has no solid page colour behind it, the check warns (IR509). Neither warning measures the pair.
 - A floor that names a setting the brand lacks is IR507.
 
 To add a floor, add an entry to `floors.json`. The check applies it to every brand at once. The current floors, with each sample brand's measured ratio, are in [brand settings](reference/brand-settings.md#readability-floors). The same standard is held in the browser by `bun run a11y`, which measures what is really drawn: see [accessibility](accessibility.md).
