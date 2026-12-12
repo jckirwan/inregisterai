@@ -145,6 +145,9 @@ const TIERS_FILE = 'state/tiers.json';
 const OWNER_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
 const sameProblem = (one: Problem, two: Problem): boolean => one.code === two.code && one.where === two.where && one.message === two.message;
 const isObject = (value: Json): value is Record<string, Json> => typeof value === 'object' && value !== null && !Array.isArray(value);
+/** The same text for the same value, whatever order its fields were written in. `undefined` for nothing. */
+const stableJson = (value: unknown): string | undefined =>
+  value === undefined ? undefined : JSON.stringify(value, (_key, inner: unknown) => (typeof inner === 'object' && inner !== null && !Array.isArray(inner) ? Object.fromEntries(Object.entries(inner).sort(([a], [b]) => a.localeCompare(b))) : inner));
 
 /** The placed blocks directly inside one, slot by slot in the order the block lists its slots. */
 function childLists(node: CompositionNode): CompositionNode[][] {
@@ -355,6 +358,16 @@ export class Registry {
     // The tiers file decides what loads on every page, so only the maintainer may change it. It is the door's first rule about which file.
     if (change.tiers !== undefined && options.maintainer !== true) {
       refused.push({ code: 'IR901', severity: 'error', message: `Only the maintainer may change ${TIERS_FILE}, which decides what loads on every page.`, where: TIERS_FILE, fix: `Leave ${TIERS_FILE} out of this change, and ask the maintainer to make the tier change while signed in.` });
+    }
+    // An owner's code runs on every site that activates it, so only the maintainer may add it, point it elsewhere or take it away (proposed record 0034).
+    if (options.maintainer !== true) {
+      for (const [name, value] of Object.entries(change.owners ?? {})) {
+        const had = before.owners[name]?.code;
+        const wants = isObject(value) ? (value as Record<string, unknown>)['code'] : undefined;
+        if (stableJson(had) !== stableJson(wants)) {
+          refused.push({ code: 'IR902', severity: 'error', message: `Only the maintainer may change the code of the owner "${name}", which runs on every site that activates it.`, where: `state/${name}.json: code`, fix: `Leave "code" as it is in this change, and ask the maintainer to make the code change while signed in.` });
+        }
+      }
     }
     for (const name of Object.keys(change.owners ?? {})) {
       if (!OWNER_NAME.test(name) || name === 'tiers' || name === LEGACY_OWNER) refused.push(refusal(`"${name}" cannot be the name of an owner.`, `state/${name}.json`, 'Use letters and digits only, starting with a letter, such as "cart". "tiers" and "app" are taken.'));
