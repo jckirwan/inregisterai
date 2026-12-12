@@ -1,6 +1,6 @@
 # 0023. State pieces register by owner, tiers live in one registry file, one API cache sits in the core, and the backend can say its data changed
 
-**Status:** Proposed, 2026-12-12. Answers decided 2026-12-13; the backend change signal still needs the maintainer's review.
+**Status:** Accepted, 2026-12-13.
 **Box:** State: state registry (JIT), UI only, API, WebSocket. Components: page registry.
 
 Adds to [0012](0012-state-slices-keys-and-owners.md) and [0013](0013-just-in-time-activation.md), saying where each of their rules lives. **It replaces one part of 0013: the answers a caller can get.** 0013 names three (ready, pending, absent); this record adds a fourth, `error`. The rest of 0013 stands. Issue [#23](https://github.com/jckirwan/inregisterai/issues/23).
@@ -18,7 +18,7 @@ Adds to [0012](0012-state-slices-keys-and-owners.md) and [0013](0013-just-in-tim
 - **Calls are owned by the contract, not by a feature.** They are declared once in `contract/calls.json` (0011). The API slice's keys are call names plus their input. Calls do not activate; they are fetched when first asked for.
 - **One API cache, in the core.** It lives beside the store in the contract layer, knows no framework, and is the single source of truth for backend data. Answers are checked against the call's `returns` before they are kept. Actions name the reading calls they make out of date with `invalidates`. An action whose call only reads may not set UI state from its result.
 - **The generated Redux Toolkit client is retired.** `generated/contract/rtk.ts` is no longer written. React reads the core cache through an adapter (`useName`, `useQuery`). A site that set `"rtk": true` in `inregister.json` takes it out, and swaps each generated hook for `useQuery(call, input)` and each mutation for `run(action)`. Until it does, the check warns and the generator writes nothing for it.
-- **The backend can say "this data changed".** It posts to the registry's `POST /changed` with its own backend key, never a write key, and never from a page. The message names a call and the input fields that pick out the entries, never the data itself. `/live` passes it to the sites that follow that call. Each site's cache marks the matching entries out of date and fetches again only those in use. A call must declare `changes` in `contract/calls.json` to be told it changed.
+- **The backend can say "this data changed".** It posts to the registry's `POST /changed` with its own backend key, never a write key, and never from a page. The message names a call and the input fields that pick out the entries, never the data. Those fields never leave the registry: it turns them into an entry hash, and `/live` sends the signal only to sites subscribed to that hash, which are the sites already holding that entry. Nothing readable is broadcast. `/live` passes it to the sites that follow that call. Each site's cache marks the matching entries out of date and fetches again only those in use. A call must declare `changes` in `contract/calls.json` to be told it changed.
 - **One plan for everyone.** `planOf(definition)` works out owners, names, tiers and each page's activates and warms. The check, the generator, the service and the web runtime all use it. `/live` carries it as the `plan` key, and the snapshot carries it for first paint. The registry serves declarations only, never owner code; owner code comes from the site's own build.
 - **One slot per action name** for a cold call: a newer call of the same action supersedes the older at once. Each owner has a `wait` (default 5 seconds, 100 milliseconds to 15 seconds); a call that waits longer is answered `timeout`. A call can be withdrawn with an `AbortSignal`.
 - **Four answers for a name:** `ready`, `pending`, `absent`, and `error`, which carries the reason an activation failed. `error` is not for good. The next ask from an event or an effect tries the activation again, so the answer moves from `error` to `pending` to `ready`. Asking while drawing only reads, and never retries.
@@ -34,7 +34,7 @@ Adds to [0012](0012-state-slices-keys-and-owners.md) and [0013](0013-just-in-tim
 5. Changing `state/tiers.json` needs the maintainer's sign-in. A plain write key is refused (IR901).
 6. An action changes only its own owner's state; to affect another owner it runs that owner's action by name (IR620, IR627).
 7. Every name an owner publishes starts with the owner's name (IR626).
-8. The backend can say its data changed, over `/live`, in this record rather than a separate one (IR628).
+8. The backend can say its data changed, over `/live`, in this record rather than a separate one (IR628). The fields stay in the registry; the signal goes only to sites subscribed to that entry's hash.
 
 ## Consequences
 
