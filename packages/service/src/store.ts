@@ -97,6 +97,17 @@ export async function mongoStore(uri: string, collectionName = 'definition_files
 }
 
 const fingerprint = (text: string): string => createHash('sha256').update(text).digest('hex');
+/**
+ * A font file is bytes, not text. It is kept as a stored file at this path, its content the bytes in base64, so every
+ * store keeps working as it is. Only a path of exactly this shape is read back as bytes.
+ */
+const ASSET_FILE = /^assets\/files\/([0-9a-f]{64})\.woff2$/;
+const assetBytes = (file: StoredFile): Buffer | undefined => (file.content === null || !ASSET_FILE.test(file.path) ? undefined : Buffer.from(file.content, 'base64'));
+/** The fingerprint of a file's content as the folder would hold it: of the bytes for a font file, of the text for any other. */
+const contentFingerprint = (file: StoredFile & { content: string }): string => {
+  const bytes = assetBytes(file);
+  return bytes === undefined ? fingerprint(file.content) : createHash('sha256').update(bytes).digest('hex');
+};
 const slashes = (path: string): string => path.split('\\').join('/');
 
 /** A fingerprint of every file in the definition folder, by path. Taken before any stored copy is laid over it. */
@@ -106,7 +117,8 @@ function fingerprints(root: string): Map<string, string> {
   for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const path = join(entry.parentPath, entry.name);
-    found.set(slashes(relative(root, path)), fingerprint(readFileSync(path, 'utf8')));
+    const name = slashes(relative(root, path));
+    found.set(name, ASSET_FILE.test(name) ? createHash('sha256').update(readFileSync(path)).digest('hex') : fingerprint(readFileSync(path, 'utf8')));
   }
   return found;
 }
@@ -141,10 +153,13 @@ export async function restore(root: string, store: Store, log: (line: string) =>
   const unusable = (file: StoredFile): boolean => {
     // A path that climbs out of the folder is never written, whatever the store holds.
     if (file.path.startsWith('/') || file.path.split('/').includes('..')) return true;
+    // A font file is named for the hash of its bytes. A copy whose bytes do not match its name is damaged, and is never written.
+    const bytes = assetBytes(file);
+    if (bytes !== undefined && createHash('sha256').update(bytes).digest('hex') !== ASSET_FILE.exec(file.path)?.[1]) return true;
     const onDisk = original.get(file.path);
     // The folder may already hold the saved copy: a container restarted in place keeps what the registry wrote.
     // That is not a change to the repository's file, so the stored copy stays, with the base it was saved against.
-    const alreadyThere = file.content === null ? onDisk === undefined : onDisk === fingerprint(file.content);
+    const alreadyThere = file.content === null ? onDisk === undefined : onDisk === contentFingerprint({ ...file, content: file.content });
     return !alreadyThere && (onDisk ?? '') !== file.base;
   };
   const failedFiles = new Map<number, string>();
@@ -168,7 +183,7 @@ export async function restore(root: string, store: Store, log: (line: string) =>
     if (file.content === null) rmSync(target, { force: true });
     else {
       mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, file.content);
+      writeFileSync(target, assetBytes(file) ?? file.content);
     }
     bases.set(file.path, file.base);
     restored.push(file.path);
@@ -196,7 +211,8 @@ export async function restore(root: string, store: Store, log: (line: string) =>
           const target = join(registry.root, written);
           const base = bases.get(path) ?? original.get(path) ?? '';
           bases.set(path, base);
-          return { path, content: existsSync(target) ? readFileSync(target, 'utf8') : null, base, version: event.version, ...(event.who === undefined ? {} : { by: event.who }), at };
+          const content = !existsSync(target) ? null : ASSET_FILE.test(path) ? readFileSync(target).toString('base64') : readFileSync(target, 'utf8');
+          return { path, content, base, version: event.version, ...(event.who === undefined ? {} : { by: event.who }), at };
         });
         // One save at a time, in the order the changes were accepted. Files that failed earlier go first.
         saving = saving.then(async () => {

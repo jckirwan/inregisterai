@@ -31,6 +31,24 @@ const iconSet = z.object({
   flip: z.array(z.string()).optional().describe('Icons to mirror in right-to-left languages'),
 });
 
+const fontFace = z.object({
+  file: z.string().describe('The SHA-256 (64 lowercase hex) of the WOFF2 file, which must already be uploaded with PUT /assets/files'),
+  weight: z.string().describe('"400", or a range such as "100 900" for a variable font'),
+  style: z.enum(['normal', 'italic']),
+  stretch: z.string().optional().describe('A width range such as "62 125", for a font with a width axis'),
+  unicodeRange: z.string().optional().describe('The range this file covers, such as "U+0000-00FF"'),
+  subset: z.string().optional().describe('A name for the range, such as "latin"'),
+});
+const font = z.object({
+  name: z.string().describe('Lowercase letters, digits and hyphens. It becomes assets/<name>.json'),
+  kind: z.literal('font'),
+  family: z.string().describe('The family name, such as "Figtree"'),
+  fallback: z.enum(['sans', 'serif', 'mono']).describe('The system font shown while this one loads'),
+  display: z.enum(['swap', 'optional']).optional().describe('Default swap'),
+  licence: z.string(),
+  faces: z.array(fontFace),
+});
+
 const changeShape = {
   edits: z
     .array(
@@ -53,7 +71,10 @@ const changeShape = {
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting'),
-  assets: z.object({ iconSets: z.array(iconSet).optional() }).optional().describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set"'),
+  assets: z
+    .object({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional() })
+    .optional()
+    .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. The font files are uploaded first, over HTTP, with PUT /assets/files'),
   state: items.optional().describe('Shared state slices by name'),
   actions: items.optional().describe('Actions by name'),
   calls: items.optional().describe('Calls by name'),

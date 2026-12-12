@@ -4,7 +4,8 @@
  * file with a way to open your store. See packages/service/STORES.md.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Registry } from '../src/registry.ts';
@@ -206,6 +207,29 @@ export function storeContract(name: string, harness: StoreHarness): void {
       expect(fresh.definition.words['es']?.['probe.new']).toBe('Hola');
       expect(readFileSync(join(root, 'brands', 'a.css'), 'utf8')).toContain('--color-action: #123456;');
       expect(lines.some(line => line.includes('laid 5 saved file(s)'))).toBe(true);
+    });
+
+    it('a font file kept as base64 round trips and is laid back byte for byte', async key => {
+      // Bytes that are not valid text in any encoding, so a copy that went through text would be spoiled.
+      const bytes = Buffer.from([0x77, 0x4f, 0x46, 0x32, 0x00, 0xff, 0xfe, 0x80, 0xc3, 0x28, 0x0d, 0x0a, 0x00, 0x1a]);
+      const hash = createHash('sha256').update(bytes).digest('hex');
+      const path = `assets/files/${hash}.woff2`;
+      const store = await open(key);
+      await store.save([file(path, bytes.toString('base64'), 3)]);
+      const loaded = await (await open(key)).load();
+      expect(Buffer.from(loaded[0]?.content ?? '', 'base64')).toEqual(bytes);
+      const tmp = mkdtempSync(join(tmpdir(), 'inregister-contract-file-'));
+      folders.push(tmp);
+      cpSync(join(ROOT, 'definition'), join(tmp, 'definition'), { recursive: true });
+      const kept = await restore(join(tmp, 'definition'), store);
+      expect(kept.restored).toEqual([path]);
+      expect(new Uint8Array(readFileSync(join(tmp, 'definition', path)))).toEqual(new Uint8Array(bytes));
+      // A copy whose bytes do not match the hash in its name is damaged, and is not laid back.
+      const bad = `assets/files/${'a'.repeat(64)}.woff2`;
+      await store.save([file(bad, bytes.toString('base64'), 4)]);
+      const second = await restore(join(tmp, 'definition'), store);
+      expect(second.dropped).toEqual([bad]);
+      expect(existsSync(join(tmp, 'definition', bad))).toBe(false);
     });
 
     it('a stale copy is dropped from the store too', async key => {

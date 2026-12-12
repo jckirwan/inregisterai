@@ -50,11 +50,12 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`.
 | `DATABASE_URL` | Where to keep accepted changes and sign-ins. The scheme picks the store: `postgres://` or `postgresql://`, `mongodb://` or `mongodb+srv://`, `sqlite:<path>`, `file:<folder>`. See [storage](#storage) |
 | `MONGODB_URI` | A MongoDB address, as before. Setting both this and `DATABASE_URL` is an error and the service will not start |
 | `INREGISTER_STORE_MODULE` | A module of your own that opens the stores, for any other database. `DATABASE_URL` is handed to it with any scheme. See [storage](#storage) |
+| `INREGISTER_MAX_ASSET_BYTES` | The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2097152 (2 MB). A value that is not a whole number above zero is said in the log and the default is used |
 | `INREGISTER_BUILD_HOOK` | A web address called with `POST` after accepted changes, so the site builds again |
 
 ## Routes
 
-All answers are `no-store`. On a hosted service, public answers carry `access-control-allow-origin: *`.
+All answers are `no-store`, except a font file (see below). On a hosted service, public answers carry `access-control-allow-origin: *`.
 
 | Route | Method | What it does |
 |---|---|---|
@@ -64,6 +65,8 @@ All answers are `no-store`. On a hosted service, public answers carry `access-co
 | `/stylesheet.css` | GET | The `stylesheet` key as CSS |
 | `/state/<key>` | GET | One key as JSON: `{"key", "version", "value"}`. `404` for a key that names nothing |
 | `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise |
+| `/assets/files` | PUT | Stores one font file. The body is the raw WOFF2 bytes. Needs a writer (`401` otherwise). Answers `201` with `{"file":"<sha256>","url":"/assets/files/<sha256>.woff2"}`, or `200` with the same answer when these bytes were already stored. See [font files](#font-files) |
+| `/assets/files/<sha256>.woff2` | GET, HEAD | A stored font file, as bytes. `404` for a hash that is not stored and for any name that is not 64 lower case hex letters and `.woff2` |
 | `/mcp` | POST and the rest | The MCP server over streamable HTTP |
 | `/live` | WebSocket | Subscribers. See below |
 | `/backend/<path>` | any | The stand-in backend: each call's canned answer from `contract/mock/<call>.json`, matched by the call's own method and path. `404` when there is none. Nothing sent to it is kept |
@@ -71,6 +74,34 @@ All answers are `no-store`. On a hosted service, public answers carry `access-co
 | `/register`, `/authorize`, `/authorize/decision`, `/token`, `/oauth/github/callback`, `/.well-known/oauth-*` | | Sign-in. Only on a `--public` service with GitHub sign-in set. See below |
 
 Any other path is `404`. Methods other than GET and HEAD are `405`, except where the table says.
+
+### Font files
+
+A font is two things. The file, which is bytes, goes up over HTTP. The entry, which is text, goes through `register` like everything else and names each face by the hash of its file. An AI tool registers the entry. The bytes are sent by a script or a person with the write key.
+
+```sh
+curl -X PUT https://registry.example/assets/files \
+  -H "Authorization: Bearer $INREGISTER_WRITE_KEY" -H "Content-Type: font/woff2" \
+  --data-binary @figtree-latin.woff2
+```
+
+What the door does with a file:
+
+- Only WOFF2 gets in. The first four bytes must be `wOF2` and the file must be readable as a font. Anything else (a renamed TTF, an HTML file, an empty body) is refused with `415`, and nothing is stored.
+- A file is at most 2 MB, or `INREGISTER_MAX_ASSET_BYTES`. A body that says it is longer is refused with `413` before a byte is read. One that does not say is counted as it arrives and refused at the limit, so the service never holds more than the limit.
+- The file is kept as `assets/files/<sha256>.woff2`, where the name is the SHA-256 of its bytes. The same bytes sent twice are stored once. A new file raises the registry's version by one and is saved to the database like any accepted change (as base64, in the same store, so no store needs to change). The name is never taken from the caller.
+- A font entry that names a file that is not stored is refused by the check, so a site never gets a broken `@font-face`.
+
+What `GET` and `HEAD` answer, and why:
+
+| Header | Value | Why |
+|---|---|---|
+| `content-type` | `font/woff2` | Only this type is ever served, whatever was sent |
+| `x-content-type-options` | `nosniff` | A browser may not guess another type |
+| `cache-control` | `public, max-age=31536000, immutable` | The address holds the hash of the bytes, so the file at it never changes. A new font is a new address, and browsers and CDNs keep the old one for a year without asking |
+| `access-control-allow-origin` | `*` | Fonts are public brand assets, and a browser loads a font from another origin only with CORS. A site that does not proxy `/assets/files/` to its registry still gets its fonts |
+
+Font files are answered after the host check, like every other page, so a hosted registry answers for its own host names only. A site on another origin reaches them by the registry's host name.
 
 ### The trial of a brand colour
 
@@ -115,7 +146,7 @@ Hand over a change. It is checked first. A change that would add a problem is re
 | `languages` | Languages to add, such as `["es"]`. Give every word in the new language in the same change |
 | `content` | `content[content key][language]`, for a page whose content is kept in the definition |
 | `brands` | `brands[brand]["--setting"] = value`. `null` removes a setting. The brand `shared` is the shared file |
-| `assets` | `assets.iconSets`: a list of icon sets, each `{ name, kind: "icon-set", style: "line" or "fill", viewBox, licence, icons, aliases?, flip? }`. `icons[name]` is a list of `[element, { attribute: value }]`. The name is lowercase letters, digits and hyphens, and becomes `assets/<name>.json`. A set over 2 MB is refused. The check refuses scripts and other unsafe drawing (IR801). A brand then picks the set with `--icon-set`, and a page may pin one icon as `set:name` |
+| `assets` | `assets.fonts`: a list of font entries, each `{ name, kind: "font", family, fallback: "sans", "serif" or "mono", display?: "swap" or "optional", licence, faces }`. Each face is `{ file, weight, style, stretch?, unicodeRange?, subset? }` and `file` is the SHA-256 of a WOFF2 file already uploaded to `PUT /assets/files`. The name has the same rule as an icon set's and the entry becomes `assets/<name>.json`. An entry over 2 MB is refused. `assets.iconSets`: a list of icon sets, each `{ name, kind: "icon-set", style: "line" or "fill", viewBox, licence, icons, aliases?, flip? }`. `icons[name]` is a list of `[element, { attribute: value }]`. The name is lowercase letters, digits and hyphens, and becomes `assets/<name>.json`. A set over 2 MB is refused. The check refuses scripts and other unsafe drawing (IR801). A brand then picks the set with `--icon-set`, and a page may pin one icon as `set:name` |
 | `state`, `actions`, `calls` | Contract items by name. `null` removes one |
 
 Placed blocks may be written in the shorthand: `{ "text": { "tone": "muted", "text": "#docs.hello" } }`. See [the definition format](definition-format.md#the-shorthand).

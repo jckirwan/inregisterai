@@ -30,6 +30,7 @@
  */
 import { timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -42,7 +43,9 @@ import type { WebSocket } from 'ws';
 import type { Definition } from '@inregister/definition';
 import { brandStylesheet, webBundle } from '../../generate/src/web.ts';
 import type { Auth } from './auth.ts';
+import { readLimited } from './body.ts';
 import { RateWindow, clientAddress } from './rate.ts';
+import { MAX_ASSET_BYTES } from './registry.ts';
 import type { Registry } from './registry.ts';
 
 export interface LiveOptions {
@@ -65,6 +68,8 @@ export interface LiveOptions {
   readonly release?: string;
   /** The commit this registry was built from, when the host says it (Render sets RENDER_GIT_COMMIT). Said by `/health`, so a deploy can wait for it. */
   readonly commit?: string;
+  /** The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2 MB. Bytes are counted as they arrive, and the upload is refused as soon as it goes over. */
+  readonly maxAssetBytes?: number;
   /** Builds the MCP server for one request, served at `/mcp`. `write` is false for a caller who may only look. `signIn` is true when a caller can sign in or show a key, so `register` is listed even to one who has not. `who` is the signed-in login, or "write-key". */
   readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string }) => McpServer;
 }
@@ -127,6 +132,8 @@ const titleOf = (html: string, purpose: string, site: string): string => {
     .trim();
   return heading === undefined || heading === '' ? purpose : `${heading} | ${site}`;
 };
+/** The name of a stored font file: the SHA-256 of its bytes in lower case hex, then `.woff2`. Nothing else is ever looked up on disk. */
+const ASSET_FILE_NAME = /^([0-9a-f]{64})\.woff2$/;
 const local = (host: string | undefined): boolean => host !== undefined && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
 const hostName = (host: string | undefined): string => (host ?? '').replace(/:\d+$/, '').toLowerCase();
 
@@ -387,6 +394,47 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       request.on('error', reject);
     });
 
+  const maxAssetBytes = options.maxAssetBytes ?? MAX_ASSET_BYTES;
+  /** Takes a font file in at the door. Needs a writer. See `Registry.addAssetFile`. */
+  const putAssetFile = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    const who = identify(request);
+    if (who.kind !== 'writer') {
+      request.resume();
+      return answer(response, 401, 'text/plain', 'Uploading a font file needs the write key.');
+    }
+    const body = await readLimited(request, maxAssetBytes);
+    const refuse = (status: number, message: string, close = false): void => {
+      response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }), ...(close ? { connection: 'close' } : {}) });
+      response.end(JSON.stringify({ error: message }));
+    };
+    if (body === 'too-large') return refuse(413, `That file is too large. The most is ${maxAssetBytes} bytes. Use a smaller font file, such as one subset to the letters you need.`, true);
+    const added = registry.addAssetFile(body, { who: who.who, maxBytes: maxAssetBytes });
+    if (!added.accepted) return refuse(added.status, added.message);
+    if (added.created) log(`assets: ${who.who} stored the font file ${added.file}`);
+    response.writeHead(added.created ? 201 : 200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }) });
+    response.end(JSON.stringify({ file: added.file, url: `/assets/files/${added.file}.woff2` }));
+  };
+
+  /**
+   * A stored font file. Its address holds the hash of its bytes, so it never changes: it is cached for a year and marked
+   * immutable. Fonts are public brand assets and a font from another origin needs CORS, so any site may load it. Only
+   * `font/woff2` is ever served, and `nosniff` stops a browser from guessing otherwise.
+   */
+  const getAssetFile = async (response: ServerResponse, name: string, head: boolean): Promise<void> => {
+    // Only a name of exactly this shape is looked up, and it is looked up in the registry's own list, never joined into a path.
+    const hash = ASSET_FILE_NAME.exec(name)?.[1];
+    const found = hash === undefined ? undefined : registry.definition.assetFiles[hash];
+    if (found === undefined) return answer(response, 404, 'text/plain', 'There is no font file with that name. A file is named for the hash its upload answered with, such as <64 hex letters>.woff2.');
+    let bytes: Buffer;
+    try {
+      bytes = await readFile(found.path);
+    } catch {
+      return answer(response, 404, 'text/plain', 'There is no font file with that name.');
+    }
+    response.writeHead(200, { 'content-type': 'font/woff2', 'content-length': bytes.length, 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' });
+    response.end(head ? undefined : bytes);
+  };
+
   /** Puts the trial in place, or clears it, and tells everyone who follows the brand settings. */
   const setTrial = (next: Readonly<Record<string, string>>): Promise<unknown> => {
     trial = next;
@@ -459,7 +507,12 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     // A host's own health check does not name the service's public address, so it is answered before the host is looked at.
     if (url.pathname === '/health') return answer(response, 200, 'application/json', JSON.stringify({ ok: true, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
     if (!allowed(request)) return answer(response, 403, 'text/plain', hosted === undefined ? 'This service answers its own machine only.' : 'This service does not answer for that host name.');
-    const parts = url.pathname.split('/').filter(part => part !== '').map(decodeURIComponent);
+    let parts: string[];
+    try {
+      parts = url.pathname.split('/').filter(part => part !== '').map(decodeURIComponent);
+    } catch {
+      return answer(response, 404, 'text/plain', 'Nothing is served at this address.');
+    }
     const manifest = registry.definition.manifest;
 
     // The trial of a brand colour, apart from every real change.
@@ -503,6 +556,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       return nodeMcp(request as unknown as Parameters<typeof nodeMcp>[0], response as unknown as Parameters<typeof nodeMcp>[1], body);
     }
 
+    if (request.method === 'PUT' && parts[0] === 'assets' && parts[1] === 'files' && parts.length === 2) return putAssetFile(request, response);
     if (request.method === 'PUT' && parts[0] === 'content' && parts[1] !== undefined && parts.length === 2) {
       const who = identify(request);
       if (who.kind !== 'writer') return answer(response, 401, 'text/plain', 'Handing in content needs the write key.');
@@ -517,8 +571,9 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       log(`content: ${who.who} handed in content for ${parts[1]}`);
       return answer(response, 200, 'text/plain', `Content for "${parts[1]}" is in place.`);
     }
-    if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, 'text/plain', 'Only GET, and PUT for /content/<page>.');
+    if (request.method !== 'GET' && request.method !== 'HEAD') return answer(response, 405, 'text/plain', 'Only GET, and PUT for /content/<page> and /assets/files.');
 
+    if (parts[0] === 'assets' && parts[1] === 'files' && parts.length === 3 && parts[2] !== undefined) return getAssetFile(response, parts[2], request.method === 'HEAD');
     if (parts.length === 0) return answer(response, 200, 'text/html', index());
     if (parts[0] === 'stylesheet.css' && parts.length === 1) return answer(response, 200, 'text/css', (await state('stylesheet'))?.value ?? '');
     if (parts[0] === 'state' && parts.length === 2 && parts[1] !== undefined) {
