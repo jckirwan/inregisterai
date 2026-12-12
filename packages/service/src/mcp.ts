@@ -19,6 +19,18 @@ function problemLines(problems: readonly Problem[]): string {
 const placed = z.unknown().describe('A placed block, such as { "outside-link": { "look": "button", "href": "@content.bio.link", "text": "#bio.link" } }');
 const items = z.record(z.string(), z.unknown());
 
+const iconNode = z.tuple([z.string(), z.record(z.string(), z.string())]);
+const iconSet = z.object({
+  name: z.string().describe('Lowercase letters, digits and hyphens. It becomes assets/<name>.json'),
+  kind: z.literal('icon-set'),
+  style: z.enum(['line', 'fill']),
+  viewBox: z.string(),
+  licence: z.string(),
+  icons: z.record(z.string(), z.array(iconNode)).describe('icons[name] = a list of [element, { attribute: value }]. Only plain drawing elements are allowed'),
+  aliases: z.record(z.string(), z.string()).optional().describe('aliases[shared name] = this set\'s own name'),
+  flip: z.array(z.string()).optional().describe('Icons to mirror in right-to-left languages'),
+});
+
 const changeShape = {
   edits: z
     .array(
@@ -41,6 +53,7 @@ const changeShape = {
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting'),
+  assets: z.object({ iconSets: z.array(iconSet).optional() }).optional().describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set"'),
   state: items.optional().describe('Shared state slices by name'),
   actions: items.optional().describe('Actions by name'),
   calls: items.optional().describe('Calls by name'),
