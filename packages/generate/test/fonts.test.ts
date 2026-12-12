@@ -47,24 +47,27 @@ describe('the font rules', () => {
     expect(brandStylesheet(stretched)).toContain('font-stretch: 75% 125%;');
   });
 
-  test('each used family has one fallback face with all four overrides, in sane numbers', () => {
+  test('each used family has fallback faces with all four overrides, in sane numbers', () => {
     for (const name of usedFonts(SAMPLE).keys()) {
       const family = (SAMPLE.fonts[name] as FontAsset).family;
-      const rules = facesOf(`${family} Fallback`);
-      expect(rules.length).toBe(1);
-      const rule = rules[0] ?? '';
-      expect(rule).toMatch(/src: local\("(Arial|Times New Roman|Courier New)"\);/);
-      for (const property of ['size-adjust', 'ascent-override', 'descent-override', 'line-gap-override']) {
-        const found = new RegExp(`${property}: (\\d+\\.\\d{2})%;`).exec(rule);
-        expect(found).not.toBeNull();
-        const value = Number(found?.[1]);
-        // A real font sits within these (a condensed font such as Big Shoulders is narrow, so its local stand-in is scaled down and its ascent scaled up): letters about as wide as the local font's, a line that rises well above and a little below.
-        const [low, high] = property === 'size-adjust' ? [40, 160] : property === 'ascent-override' ? [40, 250] : property === 'descent-override' ? [5, 60] : [0, 40];
-        expect(value).toBeGreaterThanOrEqual(low);
-        expect(value).toBeLessThan(high);
-      }
+      const rules = css.split('@font-face').filter(rule => rule.includes(`font-family: "${family} Fallback`));
+      expect(rules.length).toBeGreaterThan(0);
+      for (const rule of rules) checkFallback(rule);
     }
   });
+
+  function checkFallback(rule: string): void {
+    expect(rule).toMatch(/src: local\("(Arial|Times New Roman|Courier New)( Italic)?"\);/);
+    for (const property of ['size-adjust', 'ascent-override', 'descent-override', 'line-gap-override']) {
+      const found = new RegExp(`${property}: (\\d+\\.\\d{2})%;`).exec(rule);
+      expect(found).not.toBeNull();
+      const value = Number(found?.[1]);
+      // A real font sits within these (a condensed font such as Big Shoulders is narrow, so its local stand-in is scaled down and its ascent scaled up): letters about as wide as the local font's, a line that rises well above and a little below.
+      const [low, high] = property === 'size-adjust' ? [40, 160] : property === 'ascent-override' ? [40, 250] : property === 'descent-override' ? [5, 60] : [0, 40];
+      expect(value).toBeGreaterThanOrEqual(low);
+      expect(value).toBeLessThan(high);
+    }
+  }
 
   test('a brand puts the fallback right after its family', () => {
     expect(blockOf('[data-brand="a"]')).toContain('--font-body: "Figtree", "Figtree Fallback", system-ui, sans-serif;');
@@ -78,11 +81,11 @@ describe('the font rules', () => {
     // Brand A draws headings at weight 900 and --heading-stretch 75%. The fallback is measured from the font at exactly that instance.
     const rules = facesOf('Archivo Fallback 900 75');
     expect(rules.length).toBe(1);
-    const expected = fallbackFace(fontMetrics(SAMPLE, 'archivo', { wght: 900, wdth: 75 }) as FontMetrics, 'sans');
+    const expected = fallbackFace(fontMetrics(SAMPLE, 'archivo', { wght: 900, wdth: 75 }) as FontMetrics, 'sans')!;
     expect(rules[0]).toContain(`size-adjust: ${(expected.sizeAdjust * 100).toFixed(2)}%;`);
     expect(rules[0]).toContain(`ascent-override: ${(expected.ascentOverride * 100).toFixed(2)}%;`);
-    // And it differs from the body fallback: a black, narrow heading is not the same width as regular text.
-    expect(facesOf('Archivo Fallback')[0]).not.toContain(`size-adjust: ${(expected.sizeAdjust * 100).toFixed(2)}%;`);
+    // Nothing draws Archivo as body text, so it has no plain body fallback: only the faces a stack names are written.
+    expect(facesOf('Archivo Fallback')).toEqual([]);
   });
 
   test('a width the font cannot draw is held to the widths it has, and a font with no width of its own is not narrowed', () => {
@@ -93,8 +96,8 @@ describe('the font rules', () => {
     const sheet = brandStylesheet(def);
     // Archivo's widths run from 62% to 125%, so 50% is drawn at 62%.
     expect(sheet).toContain('--font-heading: "Archivo", "Archivo Fallback 900 62", system-ui, sans-serif;');
-    // Source Serif 4 has one width, so the browser draws it as it comes, and its fallback stays as it is.
-    expect(sheet).toContain('--font-heading: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;');
+    // Source Serif 4 has one width, so the browser draws it as it comes, and its fallback keeps the full width. Its heading is italic.
+    expect(sheet).toContain('--font-heading: "Source Serif 4", "Source Serif 4 Fallback 400 italic", Georgia, serif;');
   });
 
   test('a stack that starts with a family nobody registered is left alone', () => {

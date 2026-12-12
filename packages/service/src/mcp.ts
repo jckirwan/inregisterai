@@ -35,14 +35,14 @@ const fontFace = z.object({
   file: z.string().describe('The SHA-256 (64 lowercase hex) of the WOFF2 file, which must already be uploaded with PUT /assets/files'),
   weight: z.string().describe('"400", or a range such as "100 900" for a variable font'),
   style: z.enum(['normal', 'italic']),
-  stretch: z.string().optional().describe('A width range such as "62 125", for a font with a width axis'),
-  unicodeRange: z.string().optional().describe('The range this file covers, such as "U+0000-00FF"'),
-  subset: z.string().optional().describe('A name for the range, such as "latin"'),
+  stretch: z.string().optional().describe('A width range such as "62% 125%", for a font with a width axis. Percentages or a CSS width keyword only'),
+  unicodeRange: z.string().optional().describe('The range this file covers, such as "U+0000-00FF,U+0131". Hex ranges only'),
+  subset: z.string().optional().describe('A name for the range, such as "latin". Lowercase letters, digits and hyphens'),
 });
 const font = z.object({
   name: z.string().describe('Lowercase letters, digits and hyphens. It becomes assets/<name>.json'),
   kind: z.literal('font'),
-  family: z.string().describe('The family name, such as "Figtree"'),
+  family: z.string().describe('The family name, such as "Figtree". Letters, digits, spaces and hyphens only'),
   fallback: z.enum(['sans', 'serif', 'mono']).describe('The system font shown while this one loads'),
   display: z.enum(['swap', 'optional']).optional().describe('Default swap'),
   licence: z.string(),

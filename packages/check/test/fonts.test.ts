@@ -45,6 +45,34 @@ describe('fonts', () => {
     for (const change of wrong) expect(codes(withFont(change))).toEqual(['IR811']);
   });
 
+  test('IR811 refuses a family, stretch, range or subset that could break out of a font rule', () => {
+    const wrong: ((font: Mutable<FontAsset>) => void)[] = [
+      font => set(font, 'family', 'Inter"; } body { display: none } @font-face { font-family: "x'),
+      font => set(font, 'family', 'Inter, Arial'),
+      font => set(font, 'family', '-Inter'),
+      font => set(font.faces[0] as object, 'stretch', '62 125'),
+      font => set(font.faces[0] as object, 'stretch', '62%; } body { display: none } @font-face { x: y'),
+      font => set(font.faces[0] as object, 'stretch', 'wide'),
+      font => set(font.faces[0] as object, 'unicodeRange', 'U+0-FF; } body { display: none } @font-face { font-family: x'),
+      font => set(font.faces[0] as object, 'unicodeRange', 'U+0-FF,'),
+      font => set(font.faces[0] as object, 'unicodeRange', 'U+1234567'),
+      font => set(font.faces[0] as object, 'unicodeRange', 'U+4?5'),
+      font => set(font.faces[0] as object, 'unicodeRange', '0-FF'),
+      font => set(font.faces[0] as object, 'subset', 'latin; }'),
+      font => set(font.faces[0] as object, 'subset', 'Latin'),
+    ];
+    for (const change of wrong) expect(codes(withFont(change))).toEqual(['IR811']);
+  });
+
+  test('IR811 takes the stretch, range and subset a real font file comes with', () => {
+    expect(withFont(font => set(font.faces[0] as object, 'stretch', '62.5% 125%'))).toEqual([]);
+    expect(withFont(font => set(font.faces[0] as object, 'stretch', '75%'))).toEqual([]);
+    expect(withFont(font => set(font.faces[0] as object, 'stretch', 'condensed'))).toEqual([]);
+    expect(withFont(font => set(font.faces[0] as object, 'unicodeRange', 'U+0000-00FF, U+0131, U+4??, U+25-2F'))).toEqual([]);
+    expect(withFont(font => set(font, 'family', 'Public Sans 4'))).toEqual([]);
+    expect(withFont(font => set(font, 'family', 'Big-Shoulders Display'))).toEqual([]);
+  });
+
   test('IR811 takes a single weight and a range within 1 to 1000', () => {
     expect(withFont(font => set(font.faces[0] as object, 'weight', '400'))).toEqual([]);
     expect(withFont(font => set(font.faces[0] as object, 'weight', '1 1000'))).toEqual([]);
@@ -111,6 +139,37 @@ describe('fonts', () => {
     });
     expect(codes(problems)).toEqual(['IR815']);
     expect(problems[0]?.message).toContain('bold text');
+  });
+
+  test('IR815 warns when --button-weight is outside the body font', () => {
+    const problems = checkWith(d => set(d.brands['a'] as object, '--button-weight', '950'));
+    expect(codes(problems)).toEqual(['IR815']);
+    expect(problems[0]?.severity).toBe('warning');
+    expect(problems[0]?.message).toContain('--button-weight');
+    expect(problems[0]?.message).toContain('"figtree"');
+  });
+
+  test('IR815 warns for the medium and semibold weights the blocks ask for through font-medium and font-semibold', () => {
+    const problems = checkWith(d => {
+      const font = d.fonts['figtree'] as Mutable<FontAsset>;
+      for (const face of font.faces) set(face, 'weight', '300 400');
+    });
+    // Medium, semibold and bold text, and brand A's own --button-weight of 600.
+    expect(codes(problems)).toEqual(['IR815', 'IR815', 'IR815', 'IR815']);
+    const text = problems.map(problem => problem.message).join('\n');
+    expect(text).toContain('medium text');
+    expect(text).toContain('semibold text');
+    expect(text).toContain('bold text');
+  });
+
+  test('IR815 reads --heading-weight: bold as 700, as the stylesheet does', () => {
+    const problems = checkWith(d => {
+      set(d.brands['a'] as object, '--heading-weight', 'bold');
+      const font = d.fonts['archivo'] as Mutable<FontAsset>;
+      for (const face of font.faces) set(face, 'weight', '100 600');
+    });
+    expect(codes(problems)).toEqual(['IR815']);
+    expect(problems[0]?.message).toContain('heading text at 700');
   });
 
   test('IR815 counts only upright faces', () => {

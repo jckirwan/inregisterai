@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, measuredFace, iconsUsed, isPage, knownTargets, ownValue, resolveToken, splitIconName, usedNames } from '@inregister/definition';
+import { FONT_FAMILY, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
@@ -16,7 +16,24 @@ const FONT_ROLES = ['heading', 'body', 'code'] as const;
 /** Where the web target serves font files from, in front of `/assets/files/<sha256>.woff2`. Empty is the site's own address. */
 export const FONT_BASE = '';
 
-/** The registered fonts some brand draws text in, by name, sorted. A font nobody uses writes nothing. */
+/** What the font rules can be told. */
+export interface FontOptions {
+  /** An origin such as `https://registry.example`, with no path. Anything else is taken as the site's own address. */
+  readonly fontBase?: string;
+}
+
+const ORIGIN = /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/;
+
+/** The base the font files are served from: empty, or an http or https origin with no path, query, quote or space. Else empty. */
+export function cleanFontBase(base: string | undefined): string {
+  return base !== undefined && ORIGIN.test(base) ? base : FONT_BASE;
+}
+
+/**
+ * The registered fonts some brand draws text in, by name, sorted. A font nobody uses writes nothing. Each font keeps only
+ * the faces whose file is stored and whose values are safe to write into a stylesheet, and a font whose family is not
+ * safe, or that has no such face, is left out: the check refuses all of it at the door, and this holds if one slips by.
+ */
 export function usedFonts(definition: Definition): Map<string, FontAsset> {
   const names = new Set<string>();
   for (const id of definition.manifest.brands) {
@@ -25,58 +42,20 @@ export function usedFonts(definition: Definition): Map<string, FontAsset> {
       if (name !== undefined) names.add(name);
     }
   }
-  return new Map([...names].sort().flatMap(name => (Object.hasOwn(definition.fonts, name) ? [[name, definition.fonts[name] as FontAsset] as const] : [])));
+  const out = new Map<string, FontAsset>();
+  for (const name of [...names].sort()) {
+    const font = Object.hasOwn(definition.fonts, name) ? definition.fonts[name] : undefined;
+    if (font === undefined || !FONT_FAMILY.test(font.family)) continue;
+    const faces = storedFaces(definition, font).filter(isSafeFace);
+    if (faces.length > 0) out.set(name, { ...font, faces });
+  }
+  return out;
 }
 
 /** A ratio as the percentage CSS wants, to two places. */
 const percent = (ratio: number): string => `${(ratio * 100).toFixed(2)}%`;
 
-function fontUrl(file: string): string {
-  return `${FONT_BASE}/assets/files/${file}.woff2`;
-}
-
-/** The fonts with a fallback: one whose measurements could be read. */
-function fallbackFamilies(definition: Definition): Set<string> {
-  const out = new Set<string>();
-  for (const [name, font] of usedFonts(definition)) if (fontMetrics(definition, name) !== undefined) out.add(font.family);
-  return out;
-}
-
-/**
- * The font rules: one `@font-face` for each face of each font a brand uses, and for each family one more face, named
- * "<family> Fallback", that draws a local font sized and shifted to take the same room. While the real font loads,
- * the page is set in the fallback, so the real font arriving moves nothing.
- */
-export function fontFaces(definition: Definition): string {
-  const parts: string[] = [];
-  const drawn = fallbackInstances(definition);
-  for (const [name, font] of usedFonts(definition)) {
-    for (const face of font.faces) {
-      const lines = [`  font-family: "${font.family}";`, `  src: url("${fontUrl(face.file)}") format("woff2");`, `  font-weight: ${face.weight};`, `  font-style: ${face.style};`];
-      if (face.stretch !== undefined) lines.push(`  font-stretch: ${face.stretch};`);
-      if (face.unicodeRange !== undefined) lines.push(`  unicode-range: ${face.unicodeRange};`);
-      lines.push(`  font-display: ${font.display ?? 'swap'};`);
-      parts.push(`@font-face {\n${lines.join('\n')}\n}\n`);
-    }
-    // One fallback for each weight and width the font is drawn at: a bold or narrow heading takes more or less room than body text.
-    for (const at of drawn.get(font.family)?.values() ?? []) {
-      const metrics = fontMetrics(definition, name, { wght: at.weight, wdth: at.width });
-      if (metrics === undefined) continue;
-      const fallback = fallbackFace(metrics, font.fallback, at.caps);
-      parts.push(
-        `@font-face {\n${[
-          `  font-family: "${fallbackName(font.family, at)}";`,
-          `  src: local("${fallback.local}");`,
-          `  size-adjust: ${percent(fallback.sizeAdjust)};`,
-          `  ascent-override: ${percent(fallback.ascentOverride)};`,
-          `  descent-override: ${percent(fallback.descentOverride)};`,
-          `  line-gap-override: ${percent(fallback.lineGapOverride)};`,
-        ].join('\n')}\n}\n`,
-      );
-    }
-  }
-  return parts.join('\n');
-}
+const fontUrl = (fontBase: string, file: string): string => `${fontBase}/assets/files/${file}.woff2`;
 
 /** A weight and width a font is drawn at. */
 interface DrawnAt {
@@ -84,21 +63,17 @@ interface DrawnAt {
   readonly width: number;
   /** Set in capitals, as a heading with `--heading-case: uppercase` is. */
   readonly caps: boolean;
+  /** Set in italic, as a heading with `--heading-style: italic` is. */
+  readonly italic: boolean;
 }
 
-const BODY: DrawnAt = { weight: 400, width: 100, caps: false };
+const BODY: DrawnAt = { weight: 400, width: 100, caps: false, italic: false };
 
-/** The fallback face of a family drawn at a weight and width: "<family> Fallback" for body text, else "<family> Fallback 900 75". */
+/** The fallback face of a family drawn at a weight and width: "<family> Fallback" for body text, else "<family> Fallback 900 75 caps italic". */
 function fallbackName(family: string, at: DrawnAt): string {
-  if (at.weight === BODY.weight && at.width === BODY.width && !at.caps) return `${family} Fallback`;
-  return `${family} Fallback ${at.weight}${at.width === 100 ? '' : ` ${at.width}`}${at.caps ? ' caps' : ''}`;
+  if (at.weight === BODY.weight && at.width === BODY.width && !at.caps && !at.italic) return `${family} Fallback`;
+  return `${family} Fallback ${at.weight}${at.width === 100 ? '' : ` ${at.width}`}${at.caps ? ' caps' : ''}${at.italic ? ' italic' : ''}`;
 }
-
-/** The widths CSS names by keyword, as percentages. */
-const STRETCH_KEYWORDS: Readonly<Record<string, number>> = {
-  'ultra-condensed': 50, 'extra-condensed': 62.5, condensed: 75, 'semi-condensed': 87.5, normal: 100,
-  'semi-expanded': 112.5, expanded: 125, 'extra-expanded': 150, 'ultra-expanded': 200,
-};
 
 /** A brand setting, its own or the shared one. */
 function setting(definition: Definition, brand: string, name: string): string | undefined {
@@ -113,8 +88,9 @@ function coverage(font: FontAsset, read: (face: FontAsset['faces'][number]) => s
 }
 
 /**
- * The weight and width a brand draws its headings at, as the browser will draw this font: `--heading-weight` and
- * `--heading-stretch`, each held to what the font's faces cover. A font with no range of its own is drawn as it comes.
+ * The weight, width, case and style a brand draws its headings at, as the browser will draw this font: `--heading-weight`
+ * and `--heading-stretch`, each held to what the font's faces cover, and `--heading-style` when the font has an italic.
+ * A font with no range of its own is drawn as it comes.
  */
 function headingDrawnAt(definition: Definition, brand: string, font: FontAsset): DrawnAt {
   const weightValue = (setting(definition, brand, '--heading-weight') ?? '400').trim();
@@ -126,58 +102,129 @@ function headingDrawnAt(definition: Definition, brand: string, font: FontAsset):
   const widths = coverage(font, face => face.stretch);
   const width = widths === undefined ? 100 : Math.round(Math.min(widths[1], Math.max(widths[0], askedWidth)));
   const caps = (setting(definition, brand, '--heading-case') ?? 'none').trim() === 'uppercase';
-  return { weight, width, caps };
+  // The browser must not invent an italic (font-synthesis is off), so a font with none is drawn upright.
+  const italic = /^(italic|oblique)(\s|$)/.test((setting(definition, brand, '--heading-style') ?? 'normal').trim()) && font.faces.some(face => face.style === 'italic');
+  return { weight, width, caps, italic };
 }
 
-/** For each family, every weight and width some brand draws it at, so each gets a fallback that takes the same room. */
-function fallbackInstances(definition: Definition): Map<string, Map<string, DrawnAt>> {
+/** What a brand draws one role in: its font, and how. Nothing when the role's first family is not a registered font that is written. */
+function drawing(definition: Definition, fonts: ReadonlyMap<string, FontAsset>, brand: string, role: (typeof FONT_ROLES)[number]): { name: string; font: FontAsset; at: DrawnAt } | undefined {
+  const name = brandFont(definition, brand, role);
+  const font = name === undefined ? undefined : fonts.get(name);
+  if (name === undefined || font === undefined) return undefined;
+  return { name, font, at: role === 'heading' ? headingDrawnAt(definition, brand, font) : BODY };
+}
+
+/** For each font, every way some brand draws it, so each gets exactly the fallback faces a stack will name. */
+function fallbackInstances(definition: Definition, fonts: ReadonlyMap<string, FontAsset>): Map<string, Map<string, DrawnAt>> {
   const out = new Map<string, Map<string, DrawnAt>>();
-  const add = (family: string, at: DrawnAt): void => {
-    const known = out.get(family) ?? new Map<string, DrawnAt>();
-    known.set(fallbackName(family, at), at);
-    out.set(family, known);
-  };
-  for (const font of usedFonts(definition).values()) add(font.family, BODY);
   for (const id of definition.manifest.brands) {
-    const name = brandFont(definition, id, 'heading');
-    const font = name === undefined ? undefined : definition.fonts[name];
-    if (font !== undefined) add(font.family, headingDrawnAt(definition, id, font));
+    for (const role of FONT_ROLES) {
+      const found = drawing(definition, fonts, id, role);
+      if (found === undefined) continue;
+      const known = out.get(found.name) ?? new Map<string, DrawnAt>();
+      known.set(fallbackName(found.font.family, found.at), found.at);
+      out.set(found.name, known);
+    }
   }
   return out;
 }
 
-/**
- * A brand's font setting with its font's fallback put right after the family. A stack that starts with a family nobody
- * registered is left as it is.
- */
-function withFallback(name: string, value: string, withFallbacks: ReadonlySet<string>, headingAt: (family: string) => DrawnAt): string {
-  if (!name.startsWith('--font-')) return value;
-  const family = firstFamily(value);
-  if (family === undefined || !withFallbacks.has(family)) return value;
-  const rest = value.slice(value.indexOf(',') + 1).trim();
-  const own = value.indexOf(',') === -1 ? '' : `, ${rest}`;
-  return `"${family}", "${fallbackName(family, name === '--font-heading' ? headingAt(family) : BODY)}"${own}`;
+type Measure = typeof fontMetrics;
+
+interface FontRules {
+  readonly css: string;
+  /** The names of the fallback families that were written. A stack may name one of these and no other. */
+  readonly written: ReadonlySet<string>;
+  readonly fonts: ReadonlyMap<string, FontAsset>;
 }
 
-function fontStacks(definition: Definition, brand: string, tokens: Tokens, withFallbacks: ReadonlySet<string>): Tokens {
-  const headingAt = (family: string): DrawnAt => {
-    const font = Object.values(definition.fonts).find(candidate => candidate.family === family);
-    return font === undefined ? BODY : headingDrawnAt(definition, brand, font);
-  };
-  return Object.fromEntries(Object.entries(tokens).map(([name, value]) => [name, withFallback(name, value, withFallbacks, headingAt)]));
+/**
+ * The font rules: one `@font-face` for each face of each font a brand uses, and for each way a brand draws a font one
+ * more face, named "<family> Fallback ...", that draws a local font sized and shifted to take the same room. While the
+ * real font loads, the page is set in the fallback, so the real font arriving moves nothing. A fallback is written only
+ * when its measurements make a face a browser would take.
+ */
+function fontRules(definition: Definition, fontBase: string, measure: Measure): FontRules {
+  const parts: string[] = [];
+  const written = new Set<string>();
+  const fonts = usedFonts(definition);
+  const drawn = fallbackInstances(definition, fonts);
+  for (const [name, font] of fonts) {
+    for (const face of font.faces) {
+      const lines = [`  font-family: "${font.family}";`, `  src: url("${fontUrl(fontBase, face.file)}") format("woff2");`, `  font-weight: ${face.weight};`, `  font-style: ${face.style};`];
+      if (face.stretch !== undefined) lines.push(`  font-stretch: ${face.stretch};`);
+      if (face.unicodeRange !== undefined) lines.push(`  unicode-range: ${face.unicodeRange};`);
+      lines.push(`  font-display: ${font.display === 'optional' ? 'optional' : 'swap'};`);
+      parts.push(`@font-face {\n${lines.join('\n')}\n}\n`);
+    }
+    // One fallback for each weight, width, case and style the font is drawn at: a bold, narrow or italic heading takes more or less room than body text.
+    for (const at of drawn.get(name)?.values() ?? []) {
+      const metrics = measure(definition, name, { wght: at.weight, wdth: at.width }, at.italic ? 'italic' : 'normal');
+      const fallback = metrics === undefined ? undefined : fallbackFace(metrics, font.fallback, at.caps, at.italic);
+      if (fallback === undefined) continue;
+      const family = fallbackName(font.family, at);
+      written.add(family);
+      parts.push(
+        `@font-face {\n${[
+          `  font-family: "${family}";`,
+          `  src: local("${fallback.local}");`,
+          ...(at.italic ? ['  font-style: italic;'] : []),
+          `  size-adjust: ${percent(fallback.sizeAdjust)};`,
+          `  ascent-override: ${percent(fallback.ascentOverride)};`,
+          `  descent-override: ${percent(fallback.descentOverride)};`,
+          `  line-gap-override: ${percent(fallback.lineGapOverride)};`,
+        ].join('\n')}\n}\n`,
+      );
+    }
+  }
+  return { css: parts.join('\n'), written, fonts };
+}
+
+/** The font rules as the web target writes them. */
+export function fontFaces(definition: Definition, options: FontOptions = {}): string {
+  return fontRules(definition, cleanFontBase(options.fontBase), fontMetrics).css;
+}
+
+/**
+ * A brand's font setting with its font's fallback put right after the family. A stack that starts with a family nobody
+ * registered, or whose exact fallback face was not written, is left as it is.
+ */
+function withFallback(definition: Definition, rules: FontRules, brand: string, role: (typeof FONT_ROLES)[number], value: string): string {
+  const family = firstFamily(value);
+  const font = family === undefined ? undefined : [...rules.fonts.values()].find(candidate => candidate.family === family);
+  if (family === undefined || font === undefined) return value;
+  const fallback = fallbackName(family, role === 'heading' ? headingDrawnAt(definition, brand, font) : BODY);
+  if (!rules.written.has(fallback)) return value;
+  const rest = value.indexOf(',') === -1 ? '' : `, ${value.slice(value.indexOf(',') + 1).trim()}`;
+  return `"${family}", "${fallback}"${rest}`;
+}
+
+/** Tokens with each font setting, resolved for this brand (its own, else the shared one), given its font's fallback. */
+function fontStacks(definition: Definition, rules: FontRules, brand: string, tokens: Tokens, resolve: boolean): Tokens {
+  const out: Record<string, string> = { ...tokens };
+  for (const role of FONT_ROLES) {
+    const name = `--font-${role}`;
+    const value = resolve ? setting(definition, brand, name) : Object.hasOwn(tokens, name) ? tokens[name] : undefined;
+    if (value !== undefined) out[name] = withFallback(definition, rules, brand, role, value);
+  }
+  return out;
 }
 
 /** What each brand's first screen preloads: its body font's Latin upright face, and its heading font's when that is another file. */
-export function fontPreload(definition: Definition): Record<string, string[]> {
+export function fontPreload(definition: Definition, options: FontOptions = {}): Record<string, string[]> {
+  const fontBase = cleanFontBase(options.fontBase);
+  const fonts = usedFonts(definition);
   const out: Record<string, string[]> = {};
   for (const id of definition.manifest.brands) {
     const files: string[] = [];
     for (const role of ['body', 'heading'] as const) {
       const name = brandFont(definition, id, role);
-      const face = name === undefined ? undefined : measuredFace(definition.fonts[name] as FontAsset);
+      const font = name === undefined ? undefined : fonts.get(name);
+      const face = font === undefined ? undefined : measuredFace(font);
       if (face !== undefined && !files.includes(face.file)) files.push(face.file);
     }
-    out[id] = files.map(fontUrl);
+    out[id] = files.map(file => fontUrl(fontBase, file));
   }
   return out;
 }
@@ -189,25 +236,30 @@ export function fontPreload(definition: Definition): Record<string, string[]> {
  * or on the host of a sealed-off section. The default brand also applies to a page that sets none.
  * An author never writes these selectors. They come from the list of brands.
  */
-export function brandStylesheet(definition: Definition): string {
+export function brandStylesheet(definition: Definition, options: FontOptions = {}): string {
+  return brandStylesheetWith(definition, cleanFontBase(options.fontBase), fontMetrics);
+}
+
+/** The stylesheet, with the font base and the way fonts are measured given. The measuring is a seam, so a test can feed it a bad font. */
+export function brandStylesheetWith(definition: Definition, fontBase: string, measure: Measure): string {
   const { manifest, brands, sharedTokens } = definition;
   const sets = iconSetNames(definition);
   // Each brand block says which set is shown. Nested brand sections work because the variable is inherited, so no selector
   // below ever joins a brand to a set class.
   const shown = (id: string): Tokens => Object.fromEntries(sets.map(set => [`--ir-show-${set}`, set === brandIconSet(definition, id) ? 'inline-flex' : 'none']));
-  const withFallbacks = fallbackFamilies(definition);
-  const faces = fontFaces(definition);
+  const rules = fontRules(definition, cleanFontBase(fontBase), measure);
   // The browser must not invent a bold or an italic the font does not have: the check warns about the weight, and this keeps it honest.
   // The setting is inherited, so it reaches every block, including a block inside a sealed-off section.
-  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(faces === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${faces}`]), block(':root, :host', { ...fontStacks(definition, manifest.defaultBrand, sharedTokens, withFallbacks), ...shown(manifest.defaultBrand), 'font-synthesis': 'none' })];
+  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), 'font-synthesis': 'none' })];
   for (const id of manifest.brands) {
     const gates = [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`];
     if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])');
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, id, brands[id] ?? {}, withFallbacks), ...shown(id) })}`);
+    // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id) })}`);
   }
   if (sets.length > 0) {
-    const rules = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
-    parts.push(`/* Icon sets: a set's icons show where the brand in force shows that set. */\n${rules.join('')}.ir-set-pinned{display:inline-flex}\n`);
+    const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
+    parts.push(`/* Icon sets: a set's icons show where the brand in force shows that set. */\n${rulesForSets.join('')}.ir-set-pinned{display:inline-flex}\n`);
   }
   return parts.join('\n');
 }
@@ -253,7 +305,7 @@ export function webIcons(definition: Definition): { sets: Record<string, WebIcon
  * The definition as the web target takes it: what `web/definition.json` holds, and what the registry serves live as its
  * `definition` key. One function, so a page registered live brings its icons the same way a build does.
  */
-export function webBundle(definition: Definition): Record<string, unknown> & { icons: ReturnType<typeof webIcons>; fonts: { base: string; preload: Record<string, string[]> } } {
+export function webBundle(definition: Definition, options: FontOptions = {}): Record<string, unknown> & { icons: ReturnType<typeof webIcons>; fonts: { base: string; preload: Record<string, string[]> } } {
   const { manifest, entries, words, content, contract } = definition;
   const cards = Object.fromEntries(
     Object.entries(entries).map(([name, card]) => {
@@ -270,7 +322,7 @@ export function webBundle(definition: Definition): Record<string, unknown> & { i
     contract: { calls: contract.calls, actions: contract.actions, state: contract.state },
     helpers: definition.helpers,
     icons: webIcons(definition),
-    fonts: { base: FONT_BASE, preload: fontPreload(definition) },
+    fonts: { base: cleanFontBase(options.fontBase), preload: fontPreload(definition, options) },
   };
 }
 

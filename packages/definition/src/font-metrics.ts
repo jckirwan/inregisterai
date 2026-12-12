@@ -19,14 +19,14 @@ export interface FontMetrics {
 
 /**
  * The measurements of the local fonts a fallback face is drawn over, read from the fonts themselves with
- * `readFontMetrics` (Arial.ttf, Times New Roman.ttf and Courier New.ttf as macOS ships them). Run
+ * `readFontMetrics` (Arial.ttf, Times New Roman.ttf and Courier New.ttf as macOS ships them) and their italics (Arial Italic.ttf and so on). Run
  * `bun packages/definition/test/measure-fallbacks.ts` to measure them again.
  */
 export const FALLBACK_FONTS = {
-  sans: { local: 'Arial', metrics: { unitsPerEm: 2048, ascent: 1854, descent: -434, lineGap: 67, avgWidth: 904.818, capsWidth: 1220.871 } },
-  serif: { local: 'Times New Roman', metrics: { unitsPerEm: 2048, ascent: 1825, descent: -443, lineGap: 87, avgWidth: 819.647, capsWidth: 1187.227 } },
-  mono: { local: 'Courier New', metrics: { unitsPerEm: 2048, ascent: 1705, descent: -615, lineGap: 0, avgWidth: 1229, capsWidth: 1229 } },
-} as const satisfies Record<string, { local: string; metrics: FontMetrics }>;
+  sans: { local: 'Arial', metrics: { unitsPerEm: 2048, ascent: 1854, descent: -434, lineGap: 67, avgWidth: 904.818, capsWidth: 1220.871 }, italic: { local: 'Arial Italic', metrics: { unitsPerEm: 2048, ascent: 1854, descent: -434, lineGap: 67, avgWidth: 904.818, capsWidth: 1220.871 } } },
+  serif: { local: 'Times New Roman', metrics: { unitsPerEm: 2048, ascent: 1825, descent: -443, lineGap: 87, avgWidth: 819.647, capsWidth: 1187.227 }, italic: { local: 'Times New Roman Italic', metrics: { unitsPerEm: 2048, ascent: 1825, descent: -443, lineGap: 87, avgWidth: 822.849, capsWidth: 1129.782 } } },
+  mono: { local: 'Courier New', metrics: { unitsPerEm: 2048, ascent: 1705, descent: -615, lineGap: 0, avgWidth: 1229, capsWidth: 1229 }, italic: { local: 'Courier New Italic', metrics: { unitsPerEm: 2048, ascent: 1705, descent: -615, lineGap: 0, avgWidth: 1229, capsWidth: 1229 } } },
+} as const satisfies Record<string, { local: string; metrics: FontMetrics; italic: { local: string; metrics: FontMetrics } }>;
 
 /** The tables WOFF2 names by number rather than by tag, in the order the format gives them. */
 const KNOWN_TAGS = [

@@ -26,10 +26,12 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'icon-set-with-script.json': ['IR801'],
   'icon-set-wrong-name-and-shape.json': ['IR808', 'IR809'],
   'font-wrong-shape.json': ['IR811'],
+  'font-css-injection.json': ['IR811'],
   'font-file-not-stored.json': ['IR812'],
   'font-file-not-a-font.json': ['IR813'],
   'font-same-family.json': ['IR814'],
   'font-weight-missing.json': ['IR815'],
+  'font-button-weight-missing.json': ['IR815'],
   'font-system-body.json': ['IR816'],
 };
 

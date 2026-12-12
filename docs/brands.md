@@ -163,9 +163,9 @@ The first family decides. The rest of the stack is yours. A family nobody regist
 
 - One `@font-face` for each face of each font some brand uses. A font no brand uses writes nothing.
 - `font-display: swap`, unless the font says `optional`. Text shows at once in the stand-in, then changes to the real font.
-- A matched stand-in for each family, named "<family> Fallback". It is a local font made to take the same room as the real one (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`), measured from the font file. The page does not jump when the real font arrives.
-- Each brand's font setting with that stand-in put right after the family, so you never write it.
-- `font-synthesis: none` on every block, so the browser never invents a bold or an italic the font does not have. The check warns when a brand asks for a weight the font lacks (IR815).
+- A matched stand-in for each way a brand draws a font, named "<family> Fallback" for body text and "<family> Fallback 900 75 caps italic" for a heading at that weight, width, case and style (`--heading-weight`, `--heading-stretch`, `--heading-case`, `--heading-style`). It is a local font made to take the same room as the real one (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`), measured from the font file at that weight, width and style. The page does not jump when the real font arrives. Only a stand-in some stack names is written, and a stack names only one that was written.
+- Each brand block holds that brand's own `--font-heading`, `--font-body` and `--font-code`, from its own setting or the shared one, with the stand-in put right after the family, so you never write it. A face whose file is not stored, or whose values could break out of a rule, is never written.
+- `font-synthesis: none` on every block, so the browser never invents a bold or an italic the font does not have. The check warns when a brand asks for a weight the font lacks (IR815): `--heading-weight`, `--button-weight`, and the normal, medium, semibold and bold weights the blocks use for body text.
 - A list of files each brand's first screen should preload: its body font's plain Latin face, and its heading font's when that is another file. A site puts these in `<link rel="preload">` in the head. `web/definition.json` carries them as `fonts.preload`.
 - The files themselves, under `/assets/files/<sha256>.woff2`, byte for byte. The name is the hash of the bytes, so a file never changes. A site can cache it for as long as it likes.
 

@@ -2,7 +2,7 @@ export * from './types.ts';
 export { BASE_ICON_SET, loadDefinition } from './load.ts';
 export { BLOCK_ICONS, ownValue, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, splitIconName } from './icons.ts';
 export type { FoundIcon } from './icons.ts';
-export { brandFont, fallbackFace, firstFamily, fontMetrics, measuredFace } from './fonts.ts';
+export { FONT_FAMILY, FONT_SUBSET, STRETCH_KEYWORDS, brandFont, fallbackFace, firstFamily, fontMetrics, isFontStretch, isSafeFace, isUnicodeRange, measuredFace, storedFaces } from './fonts.ts';
 export type { FallbackFace, FontRole } from './fonts.ts';
 export { FALLBACK_FONTS, isReadableFont, readFontMetrics } from './font-metrics.ts';
 export type { FontInstance, FontMetrics } from './font-metrics.ts';
