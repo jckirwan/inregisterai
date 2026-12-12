@@ -52,6 +52,8 @@ export class IrMasonry extends IrBlock {
     this.#watch.observe(this);
     for (const item of this.#items()) this.#watch.observe(item);
     this.#queue();
+    // A block the page adds, removes or moves is placed again.
+    this.watchChildren(() => this.update());
   }
 
   #items(): HTMLElement[] {

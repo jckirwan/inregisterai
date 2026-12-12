@@ -15,15 +15,58 @@ export abstract class IrBlock extends HTMLElement {
   #painted: readonly string[] = [];
   #target: Element | undefined;
   #watch: MutationObserver | undefined;
+  #kids: MutationObserver | undefined;
+  #guard: MutationObserver | undefined;
+  #warned = false;
 
   connectedCallback(): void {
     this.#ready = true;
     this.update();
     this.#hand();
+    // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
     if (this.#watch === undefined && typeof MutationObserver !== 'undefined') {
-      this.#watch = new MutationObserver(() => this.#hand());
+      this.#watch = new MutationObserver(() => {
+        this.#restore();
+        this.#hand();
+      });
       this.#watch.observe(this, { attributes: true });
     }
+  }
+
+  /** Puts back any of the block's own classes that the page's framework took off the block. */
+  #restore(): void {
+    if (this.#painted.every(name => this.classList.contains(name))) return;
+    this.classList.add(...this.#painted);
+  }
+
+  /**
+   * Calls `run` on the next turn after the page adds, removes or moves a child of the block, so a block that keeps its children where
+   * they are (`free` or `keyed`, see the card's `children`) can keep what it mirrors onto them true. `run` must settle: it
+   * may change the block's own children, but only when something is out of date, or it would be called again for ever.
+   */
+  protected watchChildren(run: () => void): void {
+    if (this.#kids !== undefined || typeof MutationObserver === 'undefined') return;
+    this.#kids = new MutationObserver(() => run());
+    this.#kids.observe(this, { childList: true });
+  }
+
+  /**
+   * For a block whose card says `children: stable`. The block took its children once, so a child the page adds to the block
+   * later cannot be placed. This says so once in the console, naming the block, instead of leaving a page that quietly
+   * shows the child in the wrong place. `owned` lists the nodes the block put in itself, which are not the page's.
+   */
+  protected guardChildren(owned: () => readonly (Node | undefined)[]): void {
+    if (this.#guard !== undefined || typeof MutationObserver === 'undefined') return;
+    this.#guard = new MutationObserver(records => {
+      const mine = new Set<Node | undefined>([...owned(), this.#target]);
+      const strange = records.flatMap(record => [...record.addedNodes]).filter(node => node instanceof HTMLElement && !mine.has(node) && node.dataset.irWrap === undefined);
+      if (strange.length === 0 || this.#warned) return;
+      this.#warned = true;
+      console.warn(
+        `InRegisterAi: a child was added to <${this.localName}> after it was drawn. This block takes its children once ("children": "stable"), so it cannot place the new one. Give it one wrapper child and change what is inside that, or draw the block again with a new key.`,
+      );
+    });
+    this.#guard.observe(this, { childList: true });
   }
 
   attributeChangedCallback(): void {
@@ -93,6 +136,7 @@ export abstract class IrBlock extends HTMLElement {
     const old = [...this.children].find((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irWrap !== undefined);
     if (old !== undefined && old.localName === tag) {
       this.#target = old;
+      this.guardChildren(() => []);
       return old as HTMLElementTagNameMap[K];
     }
     const made = document.createElement(tag);
@@ -105,6 +149,7 @@ export abstract class IrBlock extends HTMLElement {
       old.replaceWith(made);
     }
     this.#target = made;
+    this.guardChildren(() => []);
     return made;
   }
 

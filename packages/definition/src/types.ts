@@ -123,6 +123,13 @@ export interface BlockCard {
   readonly props?: Schema;
   readonly text?: Readonly<Record<string, TextSlot>>;
   readonly slots?: readonly string[];
+  /**
+   * What a framework that owns the page may do to the block's children (0022). Required on a coded block with a slot.
+   * `stable`: the block takes its children once and holds them, so the page gives it a fixed set.
+   * `keyed`: the block keeps every child where the page put it and builds its own parts beside them, so the page may add, remove and reorder.
+   * `free`: the block never moves or wraps its children, so the page may do anything.
+   */
+  readonly children?: 'stable' | 'keyed' | 'free';
   /** Events the block can raise, each with the shape of what it carries. */
   readonly events?: Readonly<Record<string, Schema>>;
   /** Present when kind is "composition". */

@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { resolveText, type Language, type Scope } from '../src/render/resolve.ts';
 
 interface Seen {
-  list: { hostAria: string | null; hostId: string | null; innerTag: string; innerAria: string | null; innerId: string | null };
+  list: { hostAria: string | null; hostId: string | null; role: string | null; itemRole: string | null };
+  form: { hostAria: string | null; hostId: string | null; innerTag: string; innerAria: string | null; innerId: string | null };
   navigate: { heard: { to: string; cancelable: boolean }[]; firstPrevented: boolean; secondPrevented: boolean; modifiedHeard: boolean };
   image: { events: string[]; alt: string | null; decorativeAlt: string | null; decorativeDrawn: boolean };
   alert: { role: string | null; labelled: boolean };
@@ -20,8 +21,12 @@ beforeAll(() => {
 });
 
 describe('blocks in an app whose framework owns the page', () => {
-  test('id and aria-* on the block reach the element it drew, and leave the block', () => {
-    expect(seen.list).toEqual({ hostAria: null, hostId: null, innerTag: 'ul', innerAria: 'Steps again', innerId: 'steps' });
+  test('a block that is itself the list keeps its id and aria-*, and gives each child its role', () => {
+    expect(seen.list).toEqual({ hostAria: 'Steps again', hostId: 'steps', role: 'list', itemRole: 'listitem' });
+  });
+
+  test('id and aria-* on a block that draws a real element reach that element, and leave the block', () => {
+    expect(seen.form).toEqual({ hostAria: null, hostId: null, innerTag: 'form', innerAria: 'Sign up', innerId: 'signup' });
   });
 
   test('a plain click on a link raises a cancelable navigate with the route; a router that cancels it stops the page load', () => {

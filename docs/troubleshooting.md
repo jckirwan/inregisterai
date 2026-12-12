@@ -34,6 +34,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR121 | A left-out item says to use a block that is not on the list | Name a block that exists |
 | IR122 | A `columns` setting cannot be read | Write it the Tailwind way: `"1 md:2 xl:3"`, `"1 @md:2"`, `"1 @3xl/page:2"` |
 | IR123 | `container` on a node is not `true` and not a lower-case-words name | Use `true` or a name such as `page` |
+| IR133 | A coded block with a slot does not say `children`, or gives a value that is not `stable`, `keyed` or `free` | Add `"children"` to the card. `free`: the block never moves its children. `keyed`: the page may add, remove and reorder them. `stable`: the block takes a fixed set once |
 | IR124 | A value follows a named container that no page or composition names | Mark a node with that `container` name |
 
 ### Words and text (IR2xx)

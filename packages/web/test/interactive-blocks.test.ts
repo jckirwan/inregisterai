@@ -200,7 +200,7 @@ describe('tabs', () => {
       panelNames: [true, true, true],
       controls: [true, true, true],
       panelWords: ['Overview words', 'Features words', 'Pricing words'],
-      disclosuresGone: 0,
+      disclosuresShown: 0,
       panelTabindex: [0, 0, 0],
     });
     expect(seen['tabs']?.['start']).toMatchObject({ selected: ['true', 'false', 'false'], tabindex: [0, -1, -1], hidden: [false, true, true] });

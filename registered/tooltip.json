@@ -13,5 +13,6 @@
       "purpose": "The note. Keep it short. A screen reader reads it after the trigger's own name."
     }
   },
-  "slots": ["trigger"]
+  "slots": ["trigger"],
+  "children": "free"
 }

@@ -12,5 +12,6 @@
       "description": "The id of the brand, as listed in inregister.json."
     }
   },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "free"
 }

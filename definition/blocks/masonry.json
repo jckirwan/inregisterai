@@ -23,5 +23,6 @@
       "description": "Where the next block goes: in the column that ends highest, or in the next column along."
     }
   },
-  "slots": ["items"]
+  "slots": ["items"],
+  "children": "free"
 }

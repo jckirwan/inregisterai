@@ -228,6 +228,8 @@ Puts everything inside it in a named brand, so one page can show more than one b
 
 **Slots:** `body`
 
+**Children:** `free`: the page may do anything to the children
+
 ### busy
 
 Shows that something is loading.
@@ -291,6 +293,8 @@ A framed surface that holds other blocks.
 | `picked` | boolean |  | no | Marks the card as the one the person chose. |
 
 **Slots:** `body`
+
+**Children:** `free`: the page may do anything to the children
 
 ### checkbox
 
@@ -406,6 +410,8 @@ Lays blocks out in equal columns: a set number at each of Tailwind's breakpoints
 
 **Slots:** `items`
 
+**Children:** `free`: the page may do anything to the children
+
 ### container
 
 Holds what is inside to a set width, centred, stepping up at Tailwind's breakpoints like Tailwind's container.
@@ -423,6 +429,8 @@ Holds what is inside to a set width, centred, stepping up at Tailwind's breakpoi
 | `max` | any | `sm`, `md`, `lg`, `xl`, `2xl`, `full` | no | The widest it grows: the width of one of Tailwind's breakpoints, or the full width. |
 
 **Slots:** `body`
+
+**Children:** `free`: the page may do anything to the children
 
 ### date-field
 
@@ -482,7 +490,7 @@ Words that open to show more. The browser's own details and summary, so it works
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `open` | boolean |  | no | Starts open. After that the person decides. |
+| `open` | boolean |  | no | Whether it is open. The page can change it at any time, and the person opening or closing it sets it too; that is raised as change. |
 | `group` | string |  | no | Disclosures with the same group open one at a time. It is the browser's own name for a details element. |
 
 **Words**
@@ -492,6 +500,14 @@ Words that open to show more. The browser's own details and summary, so it works
 | `summary` | plain | yes | What is pressed to open or close it. Required, because nothing else names the control. |
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `open`: boolean |
 
 ### divider
 
@@ -542,6 +558,8 @@ A set of fields that belong together, with a title.
 | `legend` | plain | yes | The title of the set. Read aloud before each field in it. |
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 ### field-hint
 
@@ -605,6 +623,8 @@ A picture or chart with its caption.
 
 **Slots:** `body`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### file-field
 
 Choose a file to send. It uses the browser's own file control.
@@ -641,6 +661,8 @@ Gathers fields and sends them. Pressing Enter in a field sends it.
 - **Defined in:** `definition/blocks/form.json`
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 **Events**
 
@@ -856,6 +878,8 @@ A list of items, numbered or not.
 
 **Slots:** `items`
 
+**Children:** `free`: the page may do anything to the children
+
 ### masonry
 
 Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks.
@@ -875,6 +899,8 @@ Lays out blocks of different heights in columns, each column packed close with n
 | `fill` | any | `shortest`, `in-turn` | no | Where the next block goes: in the column that ends highest, or in the next column along. |
 
 **Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
 
 **Not a copy of**
 
@@ -1067,6 +1093,10 @@ One choice out of a few. Radios with the same name work as a set.
 |---|---|---|---|
 | `label` | plain | yes | Names the choice. Pressing the words chooses it too. |
 
+**Slots:** `content`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 **Events**
 
 | Name | Carries |
@@ -1090,6 +1120,8 @@ Keeps a fixed shape, such as 16 by 9.
 | `ratio` | any | `square`, `wide`, `classic`, `tall` | no |  |
 
 **Slots:** `body`
+
+**Children:** `free`: the page may do anything to the children
 
 ### region
 
@@ -1115,6 +1147,8 @@ A named part of a page: header, navigation, main, side, footer or search.
 | `label` | plain | no | What a screen reader calls the region. Give it when a page has two of the same kind. |
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 ### rich-text
 
@@ -1156,6 +1190,8 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 **Slots:** `items`
 
+**Children:** `free`: the page may do anything to the children
+
 ### scroll-box
 
 An area that scrolls inside itself.
@@ -1173,6 +1209,8 @@ An area that scrolls inside itself.
 | `label` | plain | yes | What a screen reader calls the area. Required, because the area can be reached with the keyboard. |
 
 **Slots:** `body`
+
+**Children:** `free`: the page may do anything to the children
 
 ### select
 
@@ -1194,6 +1232,8 @@ Pick one from a list.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 
 **Slots:** `options`
+
+**Children:** `free`: the page may do anything to the children
 
 **Events**
 
@@ -1286,6 +1326,8 @@ Places blocks one under another.
 
 **Slots:** `items`
 
+**Children:** `free`: the page may do anything to the children
+
 ### status-dot
 
 A small mark for online, away or offline. The marks differ in shape, never in colour alone.
@@ -1325,6 +1367,8 @@ A list of suggestions a text-field can offer as you type. The browser draws the 
 | `name` | string |  | yes | The name a text-field gives as its "suggestions" setting. |
 
 **Slots:** `options`
+
+**Children:** `free`: the page may do anything to the children
 
 ### switch
 
@@ -1381,6 +1425,8 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 
 **Slots:** `headers`, `cells`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### tag
 
 A label that can be removed.
@@ -1415,6 +1461,8 @@ Pairs of a name and its value.
 - **Defined in:** `definition/blocks/term-list.json`
 
 **Slots:** `names`, `values`
+
+**Children:** `free`: the page may do anything to the children
 
 ### text
 
@@ -1545,6 +1593,10 @@ A button that stays pressed or not pressed.
 |---|---|---|---|
 | `label` | plain | yes | What the button says. |
 
+**Slots:** `content`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 **Events**
 
 | Name | Carries |
@@ -1597,6 +1649,8 @@ A stack of disclosures where only one is open at a time. The browser closes the 
 
 **Slots:** `items`
 
+**Children:** `free`: the page may do anything to the children
+
 ### alert
 
 A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty.
@@ -1624,6 +1678,8 @@ A message in the page that stays until it is dealt with. The tone shows as a sym
 
 **Slots:** `body`, `actions`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### band
 
 A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone.
@@ -1644,6 +1700,8 @@ A section that runs the full width of the page in one of the brand's tones: plai
 
 **Slots:** `body`
 
+**Children:** `free`: the page may do anything to the children
+
 ### breadcrumb
 
 The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown.
@@ -1652,7 +1710,7 @@ The way back up from this page to the front of the site: a navigation holding an
 - **Web element:** `<ir-breadcrumb>`, exported as `IrBreadcrumb`
 - **Other names:** `breadcrumbs`, `trail`
 - **Drawn by:** web
-- **Made from:** [region](#region), [list](#list), [link](#link)
+- **Made from:** [link](#link)
 - **Defined in:** `definition/blocks/breadcrumb.json`
 
 **Words**
@@ -1662,6 +1720,8 @@ The way back up from this page to the front of the site: a navigation holding an
 | `label` | plain | yes | What a screen reader calls the navigation, such as "Breadcrumb". Required, because a page can hold more than one navigation. |
 
 **Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
 
 ### change-story
 
@@ -1717,6 +1777,8 @@ A field you type in, with a list of choices that narrows as you type. The person
 
 **Slots:** `options`
 
+**Children:** `free`: the page may do anything to the children
+
 **Events**
 
 | Name | Carries |
@@ -1749,6 +1811,8 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `closelabel` | plain | yes | What a screen reader says for the close button. |
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 **Events**
 
@@ -1783,6 +1847,8 @@ A panel that slides in from one side of the screen and must be dealt with before
 | `closelabel` | plain | yes | What a screen reader says for the close button. |
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 **Events**
 
@@ -1853,6 +1919,8 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 
 **Slots:** `items`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### mosaic
 
 A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand.
@@ -1878,7 +1946,7 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 - **Web element:** `<ir-pagination>`, exported as `IrPagination`
 - **Other names:** `pager`, `page-links`
 - **Drawn by:** web
-- **Made from:** [region](#region), [list](#list), [link](#link)
+- **Made from:** [link](#link)
 - **Defined in:** `definition/blocks/pagination.json`
 
 **Settings**
@@ -1894,6 +1962,8 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 | `label` | plain | yes | What a screen reader calls the navigation, such as "Pages". Required, because a page can hold more than one navigation. |
 
 **Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
 
 ### popover
 
@@ -1914,6 +1984,8 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 
 **Slots:** `body`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### tabs
 
 A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together.
@@ -1925,6 +1997,12 @@ A row of tabs that chooses one panel to show out of several. Give it disclosure 
 - **Made from:** [button](#button), [disclosure](#disclosure)
 - **Defined in:** `definition/blocks/tabs.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `selected` | number |  | no | The place of the chosen tab, counted from 1. The first when left out. The page can change it at any time; a choice made by a person is raised as change. |
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
@@ -1932,6 +2010,14 @@ A row of tabs that chooses one panel to show out of several. Give it disclosure 
 | `label` | plain | yes | What a screen reader calls the row of tabs, such as "Plan details". Required, because a page can hold more than one set of tabs. |
 
 **Slots:** `items`
+
+**Children:** `keyed`: the page may add, remove and reorder children, each with a stable key
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `selected`: number |
 
 ### tooltip
 
@@ -1951,6 +2037,8 @@ A short note that shows while the thing it describes is pointed at or has keyboa
 | `text` | plain | yes | The note. Keep it short. A screen reader reads it after the trigger's own name. |
 
 **Slots:** `trigger`
+
+**Children:** `free`: the page may do anything to the children
 
 ### wordmark
 
@@ -1993,6 +2081,8 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 
 **Slots:** `brand`, `links`, `actions`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### sidebar
 
 A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it heading and link blocks in order: a heading starts a group and the links after it belong to that group.
@@ -2019,3 +2109,5 @@ A navigation down the side of a page, with its links in groups that have heading
 | `togglelabel` | plain | yes | What a screen reader says for the button that folds and opens the sidebar, such as "Menu". |
 
 **Slots:** `groups`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)

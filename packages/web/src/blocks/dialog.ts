@@ -52,6 +52,7 @@ export class IrDialog extends IrBlock {
     });
     this.append(dialog);
     this.#dialog = dialog;
+    this.guardChildren(() => [this.#dialog]);
     this.#heading = heading;
     this.#closer = closer;
     return dialog;

@@ -12,5 +12,6 @@
       "purpose": "What a screen reader calls the area. Required, because the area can be reached with the keyboard."
     }
   },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "free"
 }

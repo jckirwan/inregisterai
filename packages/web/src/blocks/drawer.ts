@@ -61,6 +61,7 @@ export class IrDrawer extends IrBlock {
       if (this.flag('open')) this.raise('close', {});
     });
     this.append(dialog);
+    this.guardChildren(() => [dialog]);
     this.#dialog = dialog;
     this.#heading = heading;
     this.#closer = closer;

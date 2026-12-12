@@ -29,6 +29,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR119 and IR121 are about other names and the left-out list. They are in registry.ts.
  * IR120 a node asks for something that is left out of the shared list on purpose
  * IR123 `container` on a node is not true and not a container name
+ * IR133 a coded block with a slot does not say what a framework may do to its children, or says something that is not `stable`, `keyed` or `free`
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -40,6 +41,7 @@ export function checkStructure(definition: Definition): Problem[] {
   );
   for (const card of allCards(definition)) {
     checkAtom(card, out);
+    checkChildren(card, out);
     checkCardFormats(card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
@@ -55,6 +57,23 @@ function checkAtom(card: Card, out: Problem[]): void {
       `"${card.name}" is an atom, but it is built out of other blocks.`,
       card.file,
       'An atom is the smallest kind of block. Make this a molecule, or make it a coded block with no composition.',
+    ),
+  );
+}
+
+const CHILDREN = ['stable', 'keyed', 'free'] as const;
+
+function checkChildren(card: Card, out: Problem[]): void {
+  if (card.kind === 'composition' || (card.slots ?? []).length === 0) return;
+  // The file is plain JSON, so the value can be anything, whatever the type says.
+  const given: unknown = card.children;
+  if (typeof given === 'string' && (CHILDREN as readonly string[]).includes(given)) return;
+  out.push(
+    error(
+      'IR133',
+      given === undefined ? `"${card.name}" has a slot but its card does not say what a framework may do to its children.` : `"${card.name}" gives "children" as ${JSON.stringify(given)}, which is not "stable", "keyed" or "free".`,
+      `${card.file}.children`,
+      `Add "children" to the card with "stable", "keyed" or "free": "free" if the block never moves its children, "keyed" if the page may add, remove and reorder them, "stable" if the block takes a fixed set once.`,
     ),
   );
 }

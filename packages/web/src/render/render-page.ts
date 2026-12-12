@@ -146,7 +146,12 @@ function detailsKeys(nodes: readonly Node[]): Map<string, HTMLDetailsElement> {
 /** The `open` prop only says how a disclosure starts. What a person did with it is kept the way typed values are. */
 function keepOpen(nodes: readonly Node[]): ReadonlyMap<string, Opened> {
   const kept = new Map<string, Opened>();
-  for (const [key, details] of detailsKeys(nodes)) kept.set(key, { open: details.open, started: details.closest('ir-disclosure')?.getAttribute('open') ?? null });
+  for (const [key, details] of detailsKeys(nodes)) {
+    const host = details.closest('ir-disclosure');
+    // A disclosure keeps the start the page gave it in `data-ir-started` once a person has changed its `open` setting.
+    const started = host?.getAttribute('data-ir-started') ?? host?.getAttribute('open') ?? null;
+    kept.set(key, { open: details.open, started: started === '' ? null : started });
+  }
   return kept;
 }
 

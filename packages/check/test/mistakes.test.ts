@@ -22,6 +22,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
+  'children-not-said.json': ['IR133'],
   'state-in-a-composite.json': ['IR303'],
   'unknown-helper.json': ['IR310'],
   'link-to-nowhere.json': ['IR114'],

@@ -6,5 +6,7 @@
   "targets": { "web": "../../packages/web/src/blocks/toggle-button.ts" },
   "props": { "pressed?": { "type": "boolean", "description": "Whether it starts pressed." } },
   "text": { "label": { "shape": "plain", "required": true, "purpose": "What the button says." } },
+  "slots": ["content"],
+  "children": "stable",
   "events": { "change": { "value": "boolean" } }
 }
