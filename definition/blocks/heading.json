@@ -7,10 +7,11 @@
   "targets": { "web": "../../packages/web/src/blocks/heading.ts" },
   "props": {
     "rank?": "1 | 2 | 3 | 4",
-    "display?": {
-      "type": "boolean",
-      "description": "Sets the heading at the brand's display size, for the one big statement of a page or a section. The rank still says where it sits in the outline."
-    }
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "face?": "scale:face",
+    "tone?": "scale:tone",
+    "align?": "start | center | end"
   },
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The words of the heading." } }
 }

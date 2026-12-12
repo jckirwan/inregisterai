@@ -1,0 +1,34 @@
+{
+  "story": "An AI tool wanted long headings to fit on one line and gave the heading block a clamp setting, so a heading can be cut short and its full words are lost.",
+  "entries": [
+    {
+      "name": "heading",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections.",
+      "aliases": [
+        "title",
+        "header"
+      ],
+      "targets": {
+        "web": "../../packages/web/src/blocks/heading.ts"
+      },
+      "props": {
+        "rank?": "1 | 2 | 3 | 4",
+        "size?": "scale:size",
+        "weight?": "scale:weight",
+        "face?": "scale:face",
+        "tone?": "scale:tone",
+        "align?": "start | center | end",
+        "clamp?": "1 | 2 | 3"
+      },
+      "text": {
+        "text": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "The words of the heading."
+        }
+      }
+    }
+  ]
+}

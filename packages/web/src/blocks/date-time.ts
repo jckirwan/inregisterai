@@ -5,22 +5,30 @@ const SHOWS = ['date', 'time', 'both'] as const;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * `ir-date-time`: a date or time, written the way the page's language writes it. Props: `value`, `show`.
+ * `ir-date-time`: a date or time, written the way the page's language writes it. Props: `value`, `show`, and the look and words settings of text.
  *
  * It takes a value, never words. The browser's own `Intl` writes it out for the language of the page.
  * It draws a real `<time>` that keeps the value in its standard form for other programs to read.
  * A value that is a date with no time is a calendar day, so it is the same day everywhere.
  */
 export class IrDateTime extends IrBlock {
-  static readonly observedAttributes = ['value', 'show'] as const;
+  static readonly observedAttributes = ['value', 'show', 'size', 'weight', 'face', 'tone', 'align', 'clamp', 'truncate', 'numbers'] as const;
 
   declare value: string;
   declare show: string;
+  declare size: string;
+  declare weight: string;
+  declare face: string;
+  declare tone: string;
+  declare align: string;
+  declare clamp: string;
+  declare truncate: string;
+  declare numbers: string;
 
   protected override update(): void {
     this.paint('inline');
     const time = this.inner('time');
-    time.className = 'font-ir-body text-ir-ink';
+    time.className = `font-ir-body ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
     const value = this.getAttribute('value') ?? '';
     const dateOnly = DATE_ONLY.test(value);
     const show = dateOnly ? 'date' : this.choice('show', SHOWS, 'date');

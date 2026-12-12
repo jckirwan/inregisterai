@@ -1,23 +1,163 @@
 [
-  { "text": "--color-text", "on": "--color-surface", "min": 4.5, "kind": "text", "why": "Body text must be readable on its background." },
-  { "text": "--color-muted", "on": "--color-surface", "min": 4.5, "kind": "text", "why": "Quieter text must still be readable." },
-  { "text": "--button-text", "on": "--button-surface", "min": 4.5, "kind": "text", "why": "A button's label must be readable on the button." },
-  { "text": "--badge-text", "on": "--badge-surface", "min": 4.5, "kind": "text", "why": "A badge's label must be readable on the badge." },
-  { "text": "--color-danger", "on": "--color-surface", "min": 4.5, "kind": "text", "why": "An error message must be readable on its background." },
-  { "text": "--mark-text", "on": "--mark-surface", "min": 4.5, "kind": "text", "why": "Highlighted words must be readable on the highlight." },
-  { "text": "--avatar-text", "on": "--avatar-surface", "min": 4.5, "kind": "text", "why": "Initials must be readable on the avatar." },
-  { "text": "--tip-text", "on": "--tip-surface", "min": 4.5, "kind": "text", "why": "A tooltip's words must be readable on the tooltip." },
-  { "text": "--color-text", "on": "--field-surface", "min": 4.5, "kind": "text", "why": "What is typed in a field must be readable on the field." },
-  { "text": "--color-muted", "on": "--field-surface", "min": 4.5, "kind": "text", "why": "Hint words inside a field must be readable on the field." },
-  { "text": "--color-danger", "on": "--field-surface", "min": 4.5, "kind": "text", "why": "An error shown with a field must be readable on the field." },
-  { "text": "--field-line", "on": "--field-surface", "min": 3, "kind": "non-text", "why": "A field's edge must be visible against the field itself." },
-  { "text": "--field-line", "on": "--color-surface", "min": 3, "kind": "non-text", "why": "A field's edge must be visible against the page." },
-  { "text": "--color-text", "on": "--color-surface", "min": 3, "kind": "non-text", "why": "The focus ring and the edge of a status dot are drawn in the text colour, and must be visible on the page." },
-  { "text": "--color-text", "on": "--field-surface", "min": 3, "kind": "non-text", "why": "The focus ring drawn around a field must be visible against the field." },
-  { "text": "--color-action", "on": "--color-surface", "min": 3, "kind": "non-text", "why": "The action colour is used as a fill (ticks, sliders, bars, dots) and must be visible on the page." },
-  { "text": "--color-action", "on": "--pick-surface", "min": 3, "kind": "non-text", "why": "A ticked checkbox or radio is filled with the action colour and must be visible on its box." },
-  { "text": "--pick-line", "on": "--pick-surface", "min": 3, "kind": "non-text", "why": "The outline of a checkbox, radio or switch must be visible against its own box." },
-  { "text": "--pick-line", "on": "--color-surface", "min": 3, "kind": "non-text", "why": "The outline of a checkbox, radio or switch must be visible against the page." },
-  { "text": "--color-text", "on": "--highlight-surface", "min": 4.5, "kind": "text", "why": "Words in a hovered, focused or active row of a menu, list or navigation must be readable on the row's fill." },
-  { "text": "--button-border-color", "on": "--color-surface", "min": 3, "kind": "non-text", "why": "A button's edge must be visible on the page, where the edge is what marks the button." }
+  {
+    "text": "--color-text",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Body text must be readable on its background."
+  },
+  {
+    "text": "--color-muted",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Quieter text must still be readable."
+  },
+  {
+    "text": "--button-text",
+    "on": "--button-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A button's label must be readable on the button."
+  },
+  {
+    "text": "--badge-text",
+    "on": "--badge-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A badge's label must be readable on the badge."
+  },
+  {
+    "text": "--color-danger",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "An error message must be readable on its background."
+  },
+  {
+    "text": "--mark-text",
+    "on": "--mark-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Highlighted words must be readable on the highlight."
+  },
+  {
+    "text": "--avatar-text",
+    "on": "--avatar-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Initials must be readable on the avatar."
+  },
+  {
+    "text": "--tip-text",
+    "on": "--tip-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A tooltip's words must be readable on the tooltip."
+  },
+  {
+    "text": "--color-text",
+    "on": "--field-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "What is typed in a field must be readable on the field."
+  },
+  {
+    "text": "--color-muted",
+    "on": "--field-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Hint words inside a field must be readable on the field."
+  },
+  {
+    "text": "--color-danger",
+    "on": "--field-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "An error shown with a field must be readable on the field."
+  },
+  {
+    "text": "--field-line",
+    "on": "--field-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A field's edge must be visible against the field itself."
+  },
+  {
+    "text": "--field-line",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A field's edge must be visible against the page."
+  },
+  {
+    "text": "--color-text",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The focus ring and the edge of a status dot are drawn in the text colour, and must be visible on the page."
+  },
+  {
+    "text": "--color-text",
+    "on": "--field-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The focus ring drawn around a field must be visible against the field."
+  },
+  {
+    "text": "--color-action",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The action colour is used as a fill (ticks, sliders, bars, dots) and must be visible on the page."
+  },
+  {
+    "text": "--color-action",
+    "on": "--pick-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A ticked checkbox or radio is filled with the action colour and must be visible on its box."
+  },
+  {
+    "text": "--pick-line",
+    "on": "--pick-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The outline of a checkbox, radio or switch must be visible against its own box."
+  },
+  {
+    "text": "--pick-line",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The outline of a checkbox, radio or switch must be visible against the page."
+  },
+  {
+    "text": "--color-text",
+    "on": "--highlight-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in a hovered, focused or active row of a menu, list or navigation must be readable on the row's fill."
+  },
+  {
+    "text": "--button-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A button's edge must be visible on the page, where the edge is what marks the button."
+  },
+  {
+    "text": "--color-action",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The action colour used as text (a link or a word in the action tone) must be readable on the page."
+  },
+  {
+    "text": "--color-action",
+    "on": "--field-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The action colour used as text beside or inside a field must be readable on the field."
+  }
 ]

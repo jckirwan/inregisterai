@@ -9,7 +9,7 @@ import type { Scale, ScaleFile, Schema } from './types.ts';
 
 /** The brand setting a step reads, such as `--space-4` for step 4 of `space`. */
 export function stepSetting(scale: Scale, step: string | number): string {
-  return scale.reads.replace('{step}', String(step));
+  return scale.settings?.[String(step)] ?? scale.reads.replace('{step}', String(step));
 }
 
 /** Puts a customer's own scale file over the base one. A scale in both gets the customer's extra steps added at the end. */

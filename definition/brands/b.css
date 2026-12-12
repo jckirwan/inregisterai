@@ -2,6 +2,7 @@
 
 --palette-yellow: #FFE600;
 --palette-pink: #E8007A;
+--palette-magenta: #C00066;
 --palette-black: #000000;
 --palette-soot: #1C1C1C;
 --palette-white: #FFFFFF;
@@ -10,7 +11,7 @@
 --color-text: var(--palette-black);
 --color-muted: var(--palette-soot);
 --color-line: var(--palette-black);
---color-action: var(--palette-pink);
+--color-action: var(--palette-magenta);
 
 --font-heading: "Big Shoulders Display", system-ui, sans-serif;
 --font-body: "Nunito Sans", system-ui, sans-serif;

@@ -226,6 +226,12 @@ export interface Scale {
   readonly steps: readonly (string | number)[];
   /** The brand setting a step reads. `{step}` stands for the step name, so `--space-{step}` is `--space-4` for step 4. */
   readonly reads: string;
+  /** Block settings that always take this scale, so a card may not give them a list of its own (IR126). A name another block uses for something else, such as `size` or `tone`, is left out. */
+  readonly owns?: readonly string[];
+  /** A step whose brand setting does not follow `reads`, by step name: `{ "display": "--display-size" }`. */
+  readonly settings?: Readonly<Record<string, string>>;
+  /** The floors every step of this scale needs, each against a surface. The check refuses a step with no matching floor in `floors.json` (IR511). */
+  readonly floors?: readonly { readonly on: string; readonly min: number }[];
   /** True when the steps must not shrink: each step's value is at least the one before, in every brand. */
   readonly ramp?: boolean;
   /** For each block setting that draws this scale: the CSS property its generated class sets, such as `{ "gap": "gap" }`. The names are the settings that always take this scale. */
@@ -236,8 +242,10 @@ export interface Scale {
 export interface Rename {
   readonly block: string;
   readonly setting: string;
-  /** Old name, then the step it is rewritten to. */
-  readonly old: Readonly<Record<string, string | number>>;
+  /** Old value, then the step it is rewritten to. `null` drops the setting. A value is read as text, so `true` is `"true"`. */
+  readonly old: Readonly<Record<string, string | number | null>>;
+  /** When the old setting was replaced by another, the name of the new one. */
+  readonly to?: string;
 }
 
 /** `brands/scales.json`. */

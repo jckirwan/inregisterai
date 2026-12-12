@@ -17,7 +17,7 @@
                 "stack": {
                   "gap": 5,
                   "children": [
-                    { "heading": { "rank": 1, "display": true, "text": "#signup.pitch.title" } },
+                    { "heading": { "rank": 1, "size": "display", "text": "#signup.pitch.title" } },
                     { "text": { "size": "lede", "text": "#signup.pitch.lede" } },
                     {
                       "list": [

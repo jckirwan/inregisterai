@@ -23,7 +23,7 @@
             "stack": {
               "gap": 2,
               "children": [
-                { "heading": { "rank": 2, "display": true, "text": "@text.title" } },
+                { "heading": { "rank": 2, "size": "display", "text": "@text.title" } },
                 { "text": { "size": "lede", "text": "@text.body" } }
               ]
             }

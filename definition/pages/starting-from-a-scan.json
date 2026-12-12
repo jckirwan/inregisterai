@@ -41,7 +41,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 1, "display": true, "text": "@content.title" } },
+                          { "heading": { "rank": 1, "size": "display", "text": "@content.title" } },
                           { "text": { "size": "lede", "text": "@content.intro" } }
                         ]
                       }
@@ -108,7 +108,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.homes.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.homes.title" } },
                           { "text": { "size": "lede", "text": "@content.homes.body" } },
                           {
                             "term-list": {
@@ -151,7 +151,7 @@
                       "stack": {
                         "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.closing.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.closing.title" } },
                           { "text": { "size": "lede", "text": "@content.closing.intro" } },
                           { "row": [{ "link": { "to": "/how-it-works", "label": "@content.closing.link" } }] }
                         ]

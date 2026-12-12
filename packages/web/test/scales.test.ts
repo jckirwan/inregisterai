@@ -66,6 +66,47 @@ describe('blocks take a step, and write a class for it', () => {
     has('spacerOld', 'ir-box-2');
   });
 
+  test('text takes a step of size, weight, face and tone, and the fixed settings', () => {
+    has('text', 'ir-size-lede', 'ir-weight-bold', 'ir-face-display', 'ir-tone-action', 'text-center', 'ir-clamp-3', 'tabular-nums', 'leading-snug');
+    lacks('text', /^text-ir-/);
+  });
+
+  test('text with nothing set keeps its own size and tone', () => {
+    has('textDefault', 'text-ir-size-body', 'text-ir-ink');
+    lacks('textDefault', /^ir-(size|weight|face|tone|clamp)/);
+  });
+
+  test('the old tone name body draws as text, and truncate is one line', () => {
+    has('textOldTone', 'ir-tone-text');
+    has('textTruncate', 'ir-clamp-1');
+  });
+
+  test('a typed-in size or tone draws nothing', () => {
+    lacks('textTyped', /18px|url|^ir-(size|tone)/);
+    has('textTyped', 'text-ir-size-body', 'text-ir-ink');
+  });
+
+  test('a heading takes a step, and the old display switch still draws display', () => {
+    has('heading', 'ir-size-figure', 'ir-tone-danger');
+    lacks('heading', /^text-ir-size-heading/);
+    expect(seen['headingDisplayFlag']).toContain('text-balance');
+    expect(seen['headingDefault']).toContain('text-ir-size-heading');
+  });
+
+  test('an amount lines its numbers up unless asked not to', () => {
+    has('amount', 'tabular-nums', 'ir-size-figure');
+    lacks('amountProportional', /tabular/);
+  });
+
+  test('a link keeps its underline whatever its tone', () => {
+    has('link', 'underline', 'ir-tone-action', 'ir-weight-bold');
+  });
+
+  test('a field label takes steps and drops its own size and weight for them', () => {
+    has('fieldLabel', 'ir-size-body', 'ir-weight-heavy');
+    lacks('fieldLabel', /^(font-medium|text-ir-size-small)/);
+  });
+
   test('a field group puts its steps on the drawn set', () => {
     has('fieldGroup', 'ir-gap-2', 'ir-padding-5');
     lacks('fieldGroup', /^p-ir/);

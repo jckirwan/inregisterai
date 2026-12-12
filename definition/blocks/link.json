@@ -5,7 +5,13 @@
   "purpose": "Goes to another page.",
   "aliases": ["anchor", "hyperlink"],
   "targets": { "web": "../../packages/web/src/blocks/link.ts" },
-  "props": { "to": { "type": "string", "format": "route", "description": "The route of the page to go to." } },
+  "props": {
+    "to": { "type": "string", "format": "route", "description": "The route of the page to go to." },
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "face?": "scale:face",
+    "tone?": "scale:tone"
+  },
   "events": { "navigate": { "to": "string" } },
   "text": { "label": { "shape": "plain", "required": true, "purpose": "What the link says." } }
 }
