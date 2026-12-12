@@ -2175,6 +2175,8 @@ One choice out of a few, drawn as joined segments, such as month or year. Give i
 
 **Slots:** `items`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### tabs
 
 A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together.
