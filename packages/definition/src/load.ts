@@ -151,7 +151,10 @@ export function loadDefinition(root: string): Definition {
   const images: Record<string, ImageAsset> = {};
   const assetFiles: Record<string, AssetFile> = {};
   const assetFolders = [...(libraryRoot === undefined ? [] : [join(libraryRoot, 'assets')]), join(root, 'assets')];
-  for (const folder of assetFolders) {
+  // What the library brought, so nothing it brought can be removed through the door. An own asset of the same name replaces it.
+  const lockedAssets = new Set<string>();
+  for (const [index, folder] of assetFolders.entries()) {
+    const fromLibrary = libraryRoot !== undefined && index === 0;
     for (const file of jsonFiles(folder)) {
       const asset = readJson<{ kind?: unknown; name?: unknown }>(file);
       if (asset.kind !== 'icon-set' && asset.kind !== 'font' && asset.kind !== 'image') continue;
@@ -159,6 +162,8 @@ export function loadDefinition(root: string): Definition {
         loadProblems.push(`${relative(root, file)}: ${asset.kind === 'font' ? 'a font' : asset.kind === 'image' ? 'an image' : 'an icon set'} needs a "name"`);
         continue;
       }
+      if (fromLibrary) lockedAssets.add(asset.name);
+      else lockedAssets.delete(asset.name);
       // A font the site loads itself may leave its faces out: it has none here.
       if (asset.kind === 'font') fonts[asset.name] = { ...(asset as unknown as FontAsset), ...((asset as { faces?: unknown }).faces === undefined && (asset as { loaded?: unknown }).loaded === 'site' ? { faces: [] } : {}), file: relative(root, file) };
       else if (asset.kind === 'image') images[asset.name] = { ...(asset as unknown as ImageAsset), file: relative(root, file) };
@@ -171,6 +176,7 @@ export function loadDefinition(root: string): Definition {
       if (match === null) continue;
       const path = join(filesDir, name);
       assetFiles[match[1] as string] = { path, bytes: statSync(path).size };
+      if (fromLibrary) lockedAssets.add(match[1] as string);
     }
   }
 
@@ -227,6 +233,7 @@ export function loadDefinition(root: string): Definition {
     renames: scaleFile.renames ?? [],
     requiredSettings,
     locked,
+    ...(libraryRoot === undefined ? {} : { lockedAssets: [...lockedAssets].sort() }),
     iconSets,
     baseIconSet: BASE_ICON_SET.name,
     fonts,

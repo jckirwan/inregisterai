@@ -15,6 +15,7 @@ import type { Problem } from './problem.ts';
  */
 export function checkUnusedAssets(definition: Definition): Problem[] {
   const out: Problem[] = [];
+  const locked = new Set(definition.lockedAssets ?? []);
   const own = (file: string | undefined): boolean => file !== undefined && !file.startsWith('..');
 
   const families = new Set<string>();
@@ -26,7 +27,7 @@ export function checkUnusedAssets(definition: Definition): Problem[] {
     }
   }
   for (const [name, font] of Object.entries(definition.fonts)) {
-    if (!own(font.file) || families.has(font.family)) continue;
+    if (!own(font.file) || locked.has(name) || families.has(font.family)) continue;
     out.push(warning('IR825', `The font "${name}" (${font.family}) is registered, but no brand draws in it.`, font.file ?? `assets/${name}.json`, `Remove it with register, "remove": { "assets": ["${name}"] }, or put "${font.family}" first in a brand's --font-* setting.`));
   }
 
@@ -36,13 +37,13 @@ export function checkUnusedAssets(definition: Definition): Problem[] {
     if (set !== undefined) sets.add(set);
   }
   for (const [name, set] of Object.entries(definition.iconSets)) {
-    if (!own(set.file) || name === definition.baseIconSet || sets.has(name)) continue;
+    if (!own(set.file) || locked.has(name) || name === definition.baseIconSet || sets.has(name)) continue;
     out.push(warning('IR825', `The icon set "${name}" is registered, but no brand picks it and no icon is pinned to it.`, set.file ?? `assets/${name}.json`, `Remove it with register, "remove": { "assets": ["${name}"] }, or pick it in a brand with "--icon-set: ${name};".`));
   }
 
   const pictures = new Set(imageUses(definition).flatMap(use => (use.name === undefined ? [] : [use.name])));
   for (const [name, image] of Object.entries(definition.images)) {
-    if (!own(image.file) || pictures.has(name)) continue;
+    if (!own(image.file) || locked.has(name) || pictures.has(name)) continue;
     out.push(warning('IR825', `The image "${name}" is registered, but no page or composite shows it.`, image.file ?? `assets/${name}.json`, `Remove it with register, "remove": { "assets": ["${name}"] }, or show it with the image block.`));
   }
 
@@ -51,7 +52,7 @@ export function checkUnusedAssets(definition: Definition): Problem[] {
   for (const image of Object.values(definition.images)) for (const variant of Object.values(image.variants ?? {})) named.add(variant.file);
   for (const [hash, stored] of Object.entries(definition.assetFiles)) {
     const where = relative(definition.root, stored.path);
-    if (where.startsWith('..') || named.has(hash)) continue;
+    if (where.startsWith('..') || locked.has(hash) || named.has(hash)) continue;
     out.push(warning('IR826', `The stored file ${hash.slice(0, 12)} is named by no font face and no image.`, where, `Remove it with register, "remove": { "files": ["${hash}"] }, or name it in a font face or an image variant.`));
   }
   return out;

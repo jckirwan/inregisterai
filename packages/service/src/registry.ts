@@ -7,10 +7,10 @@
  *
  * The files stay the source of truth, so the command line and a build still work with no service running.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { firstFamily, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
@@ -431,19 +431,21 @@ export class Registry {
     }
     // Assets and stored files to take out. Each must be this definition's own: a library's asset or the base icon set cannot go.
     const goneAssets: { kind: 'fonts' | 'iconSets' | 'images'; name: string; path: string }[] = [];
+    const lockedAssets = new Set(before.lockedAssets ?? []);
     for (const name of change.remove?.assets ?? []) {
       const kind = Object.hasOwn(before.fonts, name) ? 'fonts' : Object.hasOwn(before.iconSets, name) ? 'iconSets' : Object.hasOwn(before.images, name) ? 'images' : undefined;
       const file = kind === undefined ? undefined : before[kind][name]?.file;
+      const path = file === undefined ? undefined : this.#ownAssetPath(join(this.root, file), 'assets');
       if (kind === undefined) refused.push(refusal(`There is no font, icon set or image called "${name}" to remove.`, `assets/${name}.json`, 'Run the check: IR825 names each asset nothing uses.'));
-      else if (file === undefined || file.startsWith('..') || name === before.baseIconSet) refused.push(refusal(`"${name}" is not this definition's own asset, so it cannot be removed here.`, file ?? name));
-      else goneAssets.push({ kind, name, path: file });
+      else if (path === undefined || lockedAssets.has(name) || name === before.baseIconSet) refused.push(refusal(`"${name}" is not this definition's own asset, so it cannot be removed here.`, file ?? name));
+      else goneAssets.push({ kind, name, path });
     }
     const goneFiles: { hash: string; path: string }[] = [];
     for (const hash of change.remove?.files ?? []) {
       const stored = Object.hasOwn(before.assetFiles, hash) ? before.assetFiles[hash] : undefined;
-      const path = stored === undefined ? undefined : relative(this.root, stored.path);
-      if (path === undefined) refused.push(refusal(`There is no stored file ${hash.slice(0, 12)} to remove.`, 'assets/files', 'Give the whole sha256 of a stored file. Run the check: IR826 names each file nothing uses.'));
-      else if (path.startsWith('..')) refused.push(refusal(`The file ${hash.slice(0, 12)} is not this definition's own, so it cannot be removed here.`, path));
+      const path = stored === undefined ? undefined : this.#ownAssetPath(stored.path, join('assets', 'files'));
+      if (stored === undefined) refused.push(refusal(`There is no stored file ${hash.slice(0, 12)} to remove.`, 'assets/files', 'Give the whole sha256 of a stored file. Run the check: IR826 names each file nothing uses.'));
+      else if (path === undefined || lockedAssets.has(hash)) refused.push(refusal(`The file ${hash.slice(0, 12)} is not this definition's own, so it cannot be removed here.`, 'assets/files'));
       else goneFiles.push({ hash, path });
     }
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
@@ -744,6 +746,30 @@ export class Registry {
       }
       return problem instanceof Error ? problem.message : String(problem);
     }
+  }
+
+  /**
+   * The path of an asset file relative to the definition, when the file is the definition's own: it lies inside `folder`
+   * of the definition (followed through any link), and not inside the released library. Undefined for anything else, so
+   * a crafted path into the library, or one that climbs out with `..`, can never be removed.
+   */
+  #ownAssetPath(path: string, folder: string): string | undefined {
+    const real = (target: string): string => {
+      try {
+        return realpathSync(target);
+      } catch {
+        return resolve(target);
+      }
+    };
+    const inside = (outer: string, inner: string): boolean => {
+      const step = relative(outer, inner);
+      return step !== '' && !step.startsWith('..') && !isAbsolute(step);
+    };
+    const target = real(path);
+    if (!inside(real(join(this.root, folder)), target)) return undefined;
+    const library = this.#definition.manifest.library;
+    if (library !== undefined && inside(real(resolve(this.root, library)), target)) return undefined;
+    return relative(real(this.root), target);
   }
 
   /** Contract items as they will be laid over the definition: shapes in the long form, `null` kept as "remove". */

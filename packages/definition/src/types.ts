@@ -458,6 +458,11 @@ export interface Definition {
   readonly requiredSettings: readonly string[];
   /** Names of the entries that came from a released library. Their code is locked and is not read by the check. */
   readonly locked: readonly string[];
+  /**
+   * Assets that came from a released library: the names of its fonts, icon sets and images that the definition does not
+   * replace with its own, and the hashes of its stored files. They can be used, never removed. Absent with no library.
+   */
+  readonly lockedAssets?: readonly string[];
   /** The released library this definition is built on, when it names one. */
   readonly library?: LibraryNote;
   /** Every registered icon set, by name: the base set first, then the library's, then the definition's own `assets/`. */
