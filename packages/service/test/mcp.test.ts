@@ -154,7 +154,7 @@ describe('the MCP server over stdio', () => {
     const { tools } = await client.listTools();
     const assets = (tools.find(tool => tool.name === 'register')?.inputSchema.properties as Record<string, { properties?: Record<string, unknown> }>)['assets'];
     expect(Object.keys(assets?.properties ?? {}).sort()).toEqual(['fonts', 'iconSets']);
-    const file = (JSON.parse(readFileSync(join(tmp, 'definition', 'assets', 'figtree.json'), 'utf8')) as { faces: { file: string }[] }).faces[0]?.file;
+    const file = (JSON.parse(readFileSync(join(tmp, 'definition', 'assets', 'figtree.json'), 'utf8')) as { faces: { file: string; subset?: string }[] }).faces.find(face => face.subset === 'latin')?.file;
     const font = (name: string): Record<string, unknown> => ({ name, kind: 'font', family: 'Probe', fallback: 'sans', licence: 'Own test file', faces: [{ file, weight: '400', style: 'normal' }] });
     const refused = await call('register', { assets: { fonts: [font('../evil')] } });
     expect(refused.isError).toBe(true);
