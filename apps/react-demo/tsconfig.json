@@ -3,8 +3,9 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "paths": {
+      "react": ["./node_modules/@types/react"],
       "@reduxjs/toolkit/*": ["./node_modules/@reduxjs/toolkit/*"]
     }
   },
-  "include": ["src", "rspack.config.ts"]
+  "include": ["src", "rspack.config.ts", "../../generated/web/jsx.d.ts"]
 }

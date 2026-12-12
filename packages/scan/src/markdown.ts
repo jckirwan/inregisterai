@@ -41,7 +41,8 @@ export function renderMarkdown(result: ScanResult, onScreen: number, words: Mark
   for (const file of [...byFile.keys()].sort()) {
     out.push(`### ${file}`, '');
     for (const finding of [...(byFile.get(file) ?? [])].sort((a, b) => a.line - b.line)) {
-      out.push(`- Line ${finding.line}, ${finding.kind}: ${finding.what}`, `  Instead: ${finding.instead}`);
+      const key = (finding as Finding & { readonly key?: string }).key;
+      out.push(`- Line ${finding.line}, ${finding.kind}: ${finding.what}`, `  Instead: ${finding.instead}${key === undefined ? '' : ` (key ${key})`}`);
     }
     out.push('');
   }
