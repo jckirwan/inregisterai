@@ -107,6 +107,17 @@ describe('blocks take a step, and write a class for it', () => {
     lacks('fieldLabel', /^(font-medium|text-ir-size-small)/);
   });
 
+  test('a badge takes a data fill and brings its own text colour with it', () => {
+    has('badge', 'ir-fill-data-2');
+    lacks('badgeDefault', /^ir-fill/);
+  });
+
+  test('a dot takes a fill and a bar takes a bar colour', () => {
+    has('dot', 'ir-fill-data-5');
+    has('bar', 'ir-bar-data-7');
+    lacks('barDefault', /^ir-bar-/);
+  });
+
   test('a field group puts its steps on the drawn set', () => {
     has('fieldGroup', 'ir-gap-2', 'ir-padding-5');
     lacks('fieldGroup', /^p-ir/);

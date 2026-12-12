@@ -88,3 +88,24 @@
 
 /* Icons: drawn from the Material Symbols set, registered in assets/material.json. */
 --icon-set: material;
+
+/* Added for the tone scale and the data palette: success and warning words, a disabled control, and eight data colours with the text that goes on each. */
+--color-disabled: #70747E;
+--color-warning: #7D480A;
+--color-success: #145C2C;
+--data-1: #224F8F;
+--data-1-text: #FFFFFF;
+--data-2: #165C33;
+--data-2-text: #FFFFFF;
+--data-3: #A57127;
+--data-3-text: #000000;
+--data-4: #932352;
+--data-4-text: #FFFFFF;
+--data-5: #6D29B1;
+--data-5-text: #FFFFFF;
+--data-6: #208989;
+--data-6-text: #000000;
+--data-7: #575114;
+--data-7-text: #FFFFFF;
+--data-8: #982424;
+--data-8-text: #FFFFFF;

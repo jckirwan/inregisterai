@@ -18,7 +18,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unreadable-brand.json': ['IR505'],
   'unreadable-brand-oklch.json': ['IR505'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(9).fill('IR509'),
+  'see-through-page-colour.json': Array(20).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
@@ -50,6 +50,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'ramp-out-of-order.json': ['IR510'],
   'look-setting-with-margin.json': ['IR126', 'IR127'],
   'clamped-heading.json': ['IR129'],
+  'data-colour-as-words.json': ['IR513'],
   'link-without-underline.json': ['IR132'],
 };
 

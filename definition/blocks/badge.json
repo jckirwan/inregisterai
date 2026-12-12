@@ -5,5 +5,6 @@
   "purpose": "A short label that marks a status or a role.",
   "aliases": ["pill"],
   "targets": { "web": "../../packages/web/src/blocks/badge.ts" },
-  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the badge says." } }
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the badge says." } },
+  "props": { "fill?": "scale:fill" }
 }

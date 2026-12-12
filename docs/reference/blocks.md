@@ -129,7 +129,7 @@ A number or a sum of money, written the way the page's language writes it.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `numbers` | any | `tabular`, `proportional` | no |  |
 
@@ -192,6 +192,7 @@ A person's picture, or their initials.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `src` | string |  | no | The address of the picture. Without it the initials are shown. |
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -209,6 +210,12 @@ A short label that marks a status or a role.
 - **Other names:** `pill`
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/badge.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -490,7 +497,7 @@ A date or time, written the way the page's language writes it.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
@@ -620,7 +627,7 @@ Names a field. Read aloud by screen readers.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
@@ -708,7 +715,7 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
@@ -874,7 +881,7 @@ Goes to another page.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -953,6 +960,7 @@ A reading within a known range, such as storage used.
 | `low` | number |  | no | Below this the reading counts as low. |
 | `high` | number |  | no | Above this the reading counts as high. |
 | `optimum` | number |  | no | The best reading. |
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -1071,6 +1079,7 @@ How far along a task is.
 |---|---|---|---|---|
 | `value` | number |  | no | How far it has got. Leave it out when that is not known. |
 | `max` | number |  | no | The value that means finished. |
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -1095,7 +1104,7 @@ A quotation, with its source.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
@@ -1377,6 +1386,7 @@ A small mark for online, away or offline. The marks differ in shape, never in co
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `state` | any | `online`, `away`, `offline` | yes |  |
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -1467,6 +1477,12 @@ A label that can be removed.
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/tag.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
@@ -1509,7 +1525,7 @@ A line or paragraph of text.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |

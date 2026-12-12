@@ -14,5 +14,18 @@
       { "value": "2", "args": { "to": 2 }, "gives": false },
       { "value": "", "args": { "to": "" }, "gives": true }
     ]
+  },
+  "tone-for": {
+    "purpose": "Turns a stable id (a person, a team, a topic) into one of the eight data colours, so the same id always gets the same colour in every brand and on every platform.",
+    "returns": "data-1 | data-2 | data-3 | data-4 | data-5 | data-6 | data-7 | data-8",
+    "cases": [
+      { "value": "ada", "args": {}, "gives": "data-7" },
+      { "value": "grace", "args": {}, "gives": "data-1" },
+      { "value": "", "args": {}, "gives": "data-1" },
+      { "value": "user-42", "args": {}, "gives": "data-1" },
+      { "value": "team/blue", "args": {}, "gives": "data-5" },
+      { "value": "é", "args": {}, "gives": "data-2" },
+      { "value": 7, "args": {}, "gives": "data-8" }
+    ]
   }
 }

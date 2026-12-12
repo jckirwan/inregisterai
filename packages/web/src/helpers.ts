@@ -22,6 +22,12 @@ function same(a: unknown, b: unknown): boolean {
  */
 export const HELPERS = {
   equals: (value, args) => same(value, args['to']),
+  // The same hash on every platform: multiply by 31 and add each character's code, in 32 bits, then take the remainder of 8.
+  'tone-for': value => {
+    let hash = 0;
+    for (const character of String(value)) hash = (Math.imul(hash, 31) + (character.codePointAt(0) ?? 0)) >>> 0;
+    return `data-${(hash % 8) + 1}`;
+  },
 } as const satisfies Readonly<Record<HelperName, HelperCode>>;
 
 /** Passes a value through a named helper. A name with no code is a mistake the check should have caught. */

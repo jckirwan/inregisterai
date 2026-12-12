@@ -85,26 +85,112 @@
       ]
     },
     "tone": {
-      "purpose": "The colour of words. Every step is readable on the page and on a field, so a brand that breaks a floor is refused.",
+      "purpose": "The colour of words. Every step but a data step is readable on the page and on a field, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
       "steps": [
         "text",
         "muted",
         "action",
-        "danger"
+        "danger",
+        "success",
+        "warning",
+        "disabled",
+        "data-1",
+        "data-2",
+        "data-3",
+        "data-4",
+        "data-5",
+        "data-6",
+        "data-7",
+        "data-8"
       ],
       "reads": "--color-{step}",
       "floors": [
         {
           "on": "--color-surface",
-          "min": 4.5
+          "min": 4.5,
+          "steps": [
+            "text",
+            "muted",
+            "action",
+            "danger",
+            "success",
+            "warning"
+          ]
         },
         {
           "on": "--field-surface",
-          "min": 4.5
+          "min": 4.5,
+          "steps": [
+            "text",
+            "muted",
+            "action",
+            "danger",
+            "success",
+            "warning"
+          ]
+        },
+        {
+          "on": "--color-surface",
+          "min": 3,
+          "steps": [
+            "disabled"
+          ]
+        },
+        {
+          "on": "--field-surface",
+          "min": 3,
+          "steps": [
+            "disabled"
+          ]
         }
       ],
       "css": {
         "tone": "color"
+      },
+      "settings": {
+        "data-1": "--data-1",
+        "data-2": "--data-2",
+        "data-3": "--data-3",
+        "data-4": "--data-4",
+        "data-5": "--data-5",
+        "data-6": "--data-6",
+        "data-7": "--data-7",
+        "data-8": "--data-8"
+      }
+    },
+    "fill": {
+      "purpose": "A data colour drawn as a shape (a badge, a tag, an avatar, a dot, a bar). Each step brings its own text colour, so words on it are always readable.",
+      "steps": [
+        "data-1",
+        "data-2",
+        "data-3",
+        "data-4",
+        "data-5",
+        "data-6",
+        "data-7",
+        "data-8"
+      ],
+      "reads": "--{step}",
+      "floors": [
+        {
+          "on": "--color-surface",
+          "min": 3
+        },
+        {
+          "text": "{setting}-text",
+          "on": "{setting}",
+          "min": 4.5
+        }
+      ],
+      "css": {
+        "fill": {
+          "background-color": "{setting}",
+          "color": "{setting}-text",
+          "accent-color": "{setting}"
+        },
+        "bar": {
+          "--ir-bar": "{setting}"
+        }
       }
     }
   },

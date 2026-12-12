@@ -93,3 +93,24 @@
 /* Added for display blocks: the shape of an avatar, and whether quoted words are set in italic. */
 --radius-avatar: 9999px;
 --quote-style: normal;
+
+/* Added for the tone scale and the data palette: success and warning words, a disabled control, and eight data colours with the text that goes on each. */
+--color-disabled: #888D96;
+--color-warning: #92540C;
+--color-success: #176B33;
+--data-1: #275DA7;
+--data-1-text: #FFFFFF;
+--data-2: #196B3B;
+--data-2-text: #FFFFFF;
+--data-3: #B47B2A;
+--data-3-text: #000000;
+--data-4: #AB285F;
+--data-4-text: #FFFFFF;
+--data-5: #7F30CD;
+--data-5-text: #FFFFFF;
+--data-6: #239595;
+--data-6-text: #000000;
+--data-7: #655F18;
+--data-7-text: #FFFFFF;
+--data-8: #B02929;
+--data-8-text: #FFFFFF;

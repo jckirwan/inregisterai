@@ -17,7 +17,7 @@
       "file": "src/App.tsx",
       "line": 26,
       "what": "A colour typed in: #888.",
-      "instead": "Use the setting --field-line. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "03af4af46bbf420f",
       "folder": "src"
     },
@@ -863,7 +863,7 @@
       "file": "src/components/TeamTable.tsx",
       "line": 31,
       "what": "A colour typed in: #333333.",
-      "instead": "Use the setting --color-text. It is the closest one in the brand files.",
+      "instead": "Use the setting --data-3-text. It is the closest one in the brand files.",
       "key": "3766adb20eb285a2",
       "folder": "src"
     },
@@ -944,7 +944,7 @@
       "file": "src/components/TeamTable.tsx",
       "line": 49,
       "what": "A colour typed in: #999.",
-      "instead": "Use the setting --field-line. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "00286760064ac2f3",
       "folder": "src"
     },
@@ -1034,7 +1034,7 @@
       "file": "src/pages/PricingPage.tsx",
       "line": 30,
       "what": "A colour typed in: #6b7280.",
-      "instead": "Use the setting --color-muted. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "fd3b5ea4446e0519",
       "folder": "src"
     },
@@ -1151,7 +1151,7 @@
       "file": "src/pages/SettingsPage.tsx",
       "line": 27,
       "what": "A colour typed in: #212121.",
-      "instead": "Use the setting --color-text. It is the closest one in the brand files.",
+      "instead": "Use the setting --data-3-text. It is the closest one in the brand files.",
       "key": "d3cec0d0b7d1a328",
       "folder": "src"
     },
@@ -1304,7 +1304,7 @@
       "file": "src/pages/SettingsPage.tsx",
       "line": 48,
       "what": "A colour typed in: #212121.",
-      "instead": "Use the setting --color-text. It is the closest one in the brand files.",
+      "instead": "Use the setting --data-3-text. It is the closest one in the brand files.",
       "key": "4984adce4f00c85b",
       "folder": "src"
     },
@@ -1349,7 +1349,7 @@
       "file": "src/pages/SettingsPage.tsx",
       "line": 56,
       "what": "A colour typed in: hsl(142, 71%, 35%).",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-success. It is the closest one in the brand files.",
       "key": "1210e1f093b64937",
       "folder": "src"
     },
@@ -1466,7 +1466,7 @@
       "file": "src/pages/SignupPage.tsx",
       "line": 27,
       "what": "A colour typed in: #2e7d32.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-success. It is the closest one in the brand files.",
       "key": "7bb5438a101a13ce",
       "folder": "src"
     },
@@ -1529,7 +1529,7 @@
       "file": "src/pages/SignupPage.tsx",
       "line": 33,
       "what": "A colour typed in: #757575.",
-      "instead": "Use the setting --color-muted. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "666de0235457aecb",
       "folder": "src"
     },
@@ -1754,7 +1754,7 @@
       "file": "src/pages/TeamPage.tsx",
       "line": 33,
       "what": "A colour typed in: rgb(21, 101, 192).",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --data-1. It is the closest one in the brand files.",
       "key": "b97084efc3e782ab",
       "folder": "src"
     },
@@ -1772,7 +1772,7 @@
       "file": "src/pages/TeamPage.tsx",
       "line": 44,
       "what": "A colour typed in: #666666.",
-      "instead": "Use the setting --color-muted. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "13bb40c0e201ed2b",
       "folder": "src"
     },
@@ -1862,7 +1862,7 @@
       "file": "src/pages/TeamPage.tsx",
       "line": 58,
       "what": "A colour typed in: #1967d2.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --data-1. It is the closest one in the brand files.",
       "key": "42fd18015681012a",
       "folder": "src"
     },
@@ -1871,7 +1871,7 @@
       "file": "src/styles/app.css",
       "line": 5,
       "what": "A colour typed in: #333.",
-      "instead": "Use the setting --color-text. It is the closest one in the brand files.",
+      "instead": "Use the setting --data-3-text. It is the closest one in the brand files.",
       "key": "2404045b65cd827d",
       "folder": "src"
     },
@@ -1916,7 +1916,7 @@
       "file": "src/styles/app.css",
       "line": 50,
       "what": "A colour typed in: #1976d2.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --data-1. It is the closest one in the brand files.",
       "key": "21cee3b247e6a203",
       "folder": "src"
     },
@@ -1925,7 +1925,7 @@
       "file": "src/styles/app.css",
       "line": 51,
       "what": "A colour typed in: #1976d2.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --data-1. It is the closest one in the brand files.",
       "key": "a224ca24827c55ad",
       "folder": "src"
     },
@@ -2087,7 +2087,7 @@
       "file": "src/styles/app.css",
       "line": 130,
       "what": "A colour typed in: #3451b2.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --data-1. It is the closest one in the brand files.",
       "key": "332d59998ed83560",
       "folder": "src"
     },
@@ -2132,7 +2132,7 @@
       "file": "src/styles/app.css",
       "line": 171,
       "what": "A colour typed in: #6b7280.",
-      "instead": "Use the setting --color-muted. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "3e5b1ea5e8293ad7",
       "folder": "src"
     },
@@ -2141,7 +2141,7 @@
       "file": "src/styles/app.css",
       "line": 177,
       "what": "A colour typed in: #9e9e9e.",
-      "instead": "Use the setting --color-line. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "46c1b3dddc80cd3b",
       "folder": "src"
     },
@@ -2168,7 +2168,7 @@
       "file": "src/styles/app.css",
       "line": 203,
       "what": "A colour typed in: #616161.",
-      "instead": "Use the setting --color-muted. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "7972185bc95eb4a3",
       "folder": "src"
     },
@@ -2186,7 +2186,7 @@
       "file": "src/styles/app.css",
       "line": 215,
       "what": "A colour typed in: #202124.",
-      "instead": "Use the setting --color-text. It is the closest one in the brand files.",
+      "instead": "Use the setting --data-3-text. It is the closest one in the brand files.",
       "key": "38118e9e17ff626d",
       "folder": "src"
     },
@@ -2240,7 +2240,7 @@
       "file": "src/styles/pricing.css",
       "line": 29,
       "what": "A colour typed in: #111.",
-      "instead": "Use the setting --color-text. It is the closest one in the brand files.",
+      "instead": "Use the setting --data-3-text. It is the closest one in the brand files.",
       "key": "ea2af22ee2b09461",
       "folder": "src"
     },
@@ -2249,7 +2249,7 @@
       "file": "src/styles/pricing.css",
       "line": 33,
       "what": "A colour typed in: #6b7280.",
-      "instead": "Use the setting --color-muted. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "eb55891bf8bee777",
       "folder": "src"
     },
@@ -2303,7 +2303,7 @@
       "file": "src/styles/pricing.css",
       "line": 57,
       "what": "A colour typed in: #000.",
-      "instead": "Use the setting --color-text. It is the closest one in the brand files.",
+      "instead": "Use the setting --data-3-text. It is the closest one in the brand files.",
       "key": "81b761be39f430ed",
       "folder": "src"
     },
@@ -2312,7 +2312,7 @@
       "file": "src/styles/pricing.css",
       "line": 61,
       "what": "A colour typed in: #71717a.",
-      "instead": "Use the setting --color-muted. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "7e9f166e9ca55a96",
       "folder": "src"
     },
@@ -2447,7 +2447,7 @@
       "file": "src/styles/pricing.css",
       "line": 128,
       "what": "A colour typed in: #9ca3af.",
-      "instead": "Use the setting --color-line. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-disabled. It is the closest one in the brand files.",
       "key": "126f8ca993af4f9a",
       "folder": "src"
     }
