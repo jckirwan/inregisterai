@@ -146,6 +146,72 @@
         "density": "min-block-size"
       }
     },
+    "ratio": {
+      "purpose": "The shape of a picture or a box. The ratios are fixed by the product, as width over height.",
+      "steps": [
+        "square",
+        "wide",
+        "classic",
+        "tall",
+        "portrait"
+      ],
+      "reads": "--ratio-{step}",
+      "owns": [
+        "ratio"
+      ],
+      "css": {
+        "ratio": {
+          "aspect-ratio": "{setting}",
+          "--ir-ratio": "{setting}"
+        }
+      }
+    },
+    "radius": {
+      "purpose": "How round a corner is. None is square and round is the brand's avatar shape.",
+      "steps": [
+        "none",
+        "control",
+        "card",
+        "round"
+      ],
+      "reads": "--radius-{step}",
+      "settings": {
+        "none": "--radius-none",
+        "control": "--radius-control",
+        "card": "--radius-card",
+        "round": "--radius-avatar"
+      },
+      "owns": [
+        "round"
+      ],
+      "css": {
+        "round": "border-radius"
+      }
+    },
+    "media": {
+      "purpose": "How wide a picture is, from an icon to the full width of its place.",
+      "steps": [
+        "icon",
+        "avatar",
+        "thumb",
+        "card",
+        "full"
+      ],
+      "reads": "--media-{step}",
+      "settings": {
+        "icon": "--icon-size",
+        "avatar": "--avatar-size",
+        "thumb": "--media-thumb",
+        "card": "--media-card",
+        "full": "--media-full"
+      },
+      "owns": [
+        "width"
+      ],
+      "css": {
+        "width": "inline-size"
+      }
+    },
     "tone": {
       "purpose": "The colour of words. Every step but a data step is readable on the page and on a field, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
       "steps": [

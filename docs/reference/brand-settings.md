@@ -177,6 +177,8 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--font-display` | `var(--font-heading)` | The typeface of the display step of the face scale, for a big statement or a large number. The default is the heading typeface. | `"Archivo", system-ui, sans-serif` | `"Big Shoulders Display", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
 | `--control-height` | `var(--tap-min)` | The least height of a control at the regular density step. The default is the tap size, so a regular control is as easy to press as ever. | `44px` | `44px` | `44px` |
 | `--control-height-compact` | `32px` | The least height of a control at the compact density step, for dense forms and tables. It may not be under 24px (WCAG 2.5.8). | `32px` | `32px` | `32px` |
+| `--media-thumb` | `96px` | The width of a picture at the thumb step. | `96px` | `96px` | `96px` |
+| `--media-card` | `320px` | The width of a picture at the card step. | `320px` | `320px` | `320px` |
 
 ## Palette
 
@@ -225,6 +227,13 @@ The same in every brand. They live in `brands/shared.css`.
 | `--tick-size` | `20px` |
 | `--text-area-min` | `96px` |
 | `--scroll-max` | `240px` |
+| `--radius-none` | `0px` |
+| `--media-full` | `100%` |
+| `--ratio-square` | `1` |
+| `--ratio-wide` | `1.7778` |
+| `--ratio-classic` | `1.3333` |
+| `--ratio-tall` | `0.75` |
+| `--ratio-portrait` | `0.6667` |
 
 ## Readability floors
 

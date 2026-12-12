@@ -9,7 +9,10 @@
     "src": { "type": "string", "description": "The address of the video." },
     "poster?": { "type": "string", "description": "The address of a picture to show before it plays." },
     "captions?": { "type": "string", "description": "The address of a captions file." },
-    "cap?": "none | screen"
+    "cap?": "none | screen",
+    "fit?": "cover | contain",
+    "ratio?": "scale:ratio",
+    "round?": "scale:radius"
   },
   "text": {
     "label": {

@@ -5,7 +5,7 @@
   "purpose": "Keeps a fixed shape, such as 16 by 9.",
   "aliases": ["aspect-ratio"],
   "targets": { "web": "../../packages/web/src/blocks/ratio-box.ts" },
-  "props": { "ratio?": "square | wide | classic | tall", "cap?": "none | screen" },
+  "props": { "ratio?": "scale:ratio", "cap?": "none | screen", "round?": "scale:radius" },
   "slots": ["body"],
   "children": "free"
 }
