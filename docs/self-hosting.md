@@ -86,6 +86,21 @@ The database tables are made when the service starts if they are not there, and 
 
 A site built on an older release keeps working against a newer registry for what it already has. A change that needs a block the site was not built with needs a new build of the site.
 
+## List it in the official MCP registry
+
+`server.json` at the top of the repository is the listing for the [official MCP registry](https://registry.modelcontextprotocol.io). It describes the hosted registry as one remote server over streamable HTTP, at `https://inregisterai.onrender.com/mcp`. A test (`packages/service/test/server-json.test.ts`) checks it against the registry's own schema, a copy of which is kept in `packages/service/test/server.schema.json` so the test needs no network. Reading is open, so a listed client can connect and use `find` and `get` at once. `register` needs a sign-in or a write key.
+
+If you host your own registry, copy `server.json`, change `name` to a namespace you can prove (`io.github.<your login>/<name>`, or a domain you own as `com.example/<name>`), and change the `url` in `remotes` to your own `/mcp` address. Raise `version` when the listing changes. The registry accepts a version only once.
+
+Publishing is a manual step for the maintainer, from a real terminal, because signing in is interactive:
+
+```sh
+mcp-publisher login github     # prints a code to enter at github.com/login/device
+mcp-publisher publish          # reads server.json in the current directory
+```
+
+Install `mcp-publisher` from the [registry's releases](https://github.com/modelcontextprotocol/registry/releases) or with `brew install mcp-publisher`. Then check the listing: `curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=inregister"`.
+
 ## One replica only
 
 Run one copy of the registry. The people and sites watching for changes over the WebSocket are held inside the registry process. A second copy would not tell them about changes made on the first. The database could be shared, but a change made on one copy would only reach the other after a restart. Keep one replica, and let Docker (or your host) restart it if it stops. The service is also the only writer to its definition files.
