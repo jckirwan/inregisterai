@@ -20,12 +20,19 @@ const asSent = (definition: WebDefinition): string => {
 let current: WebDefinition = built;
 let currentText = asSent(built);
 const listeners = new Set<() => void>();
+const planListeners = new Set<(plan: string) => void>();
+let planText: string | undefined;
 
 if (REGISTRY !== '') {
   // The site shows what it was built with first, then takes every change its registry accepts as it lands.
   followRegistry(REGISTRY, {
-    keys: ['definition', 'brands'],
+    keys: ['definition', 'brands', 'plan'],
     onState: ({ key, value }) => {
+      if (key === 'plan') {
+        planText = value;
+        for (const listener of planListeners) listener(value);
+        return;
+      }
       if (key === 'brands') {
         let sheet = document.getElementById('ir-live-brands');
         if (sheet === null) {
@@ -45,6 +52,13 @@ if (REGISTRY !== '') {
     },
   });
 }
+
+/** Hear the registry's plan (which owner of state each name belongs to, and what each page activates) as JSON text. A plan already received is handed over at once. */
+export const onLivePlan = (listener: (plan: string) => void): (() => void) => {
+  planListeners.add(listener);
+  if (planText !== undefined) listener(planText);
+  return () => planListeners.delete(listener);
+};
 
 /** Hear every definition the registry sends that differs from the one drawn. Listeners run in the order they were added. */
 export const onLiveDefinition = (listener: () => void): (() => void) => {

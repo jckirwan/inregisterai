@@ -7,6 +7,7 @@
  *   stylesheet                 the blocks' stylesheet and every brand's settings, as one CSS text
  *   brands                     every brand's settings alone, for a site that already has the blocks' stylesheet
  *   definition                 the definition as the web runtime takes it, as JSON, for a site to draw its own pages from
+ *   plan                       which owner of state each name belongs to, who is always active, and what each page activates
  *   page:<name>:<language>     one page, drawn to HTML
  *
  * It also stands in for the backend. A definition may keep a canned answer for each of its calls, in
@@ -40,7 +41,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { ASSET_FILE, assetMime } from '@inregister/definition';
+import { ASSET_FILE, assetMime, planOf } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { brandStylesheet, webBundle } from '../../generate/src/web.ts';
 import { fontHeadTags } from '../../web/src/server/font-links.ts';
@@ -290,6 +291,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled(), generatorOptions)}`;
     if (key === 'brands') return brandStylesheet(trialled(), generatorOptions);
     if (key === 'definition') return JSON.stringify(webDefinition(registry.definition, generatorOptions));
+    if (key === 'plan') return JSON.stringify(planOf(registry.definition));
     const [kind, name, language] = key.split(':');
     if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
     if (!registry.definition.manifest.languages.includes(language)) return undefined;

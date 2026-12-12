@@ -20,6 +20,7 @@ export { resolveBind, resolveText, resolveValue } from './render/resolve.ts';
 export type { Language, Scope } from './render/resolve.ts';
 
 export { createContractLayer } from './contract/layer.ts';
+export type { Plan } from '@inregister/definition/plan';
 export type { ActionOutcome, ContractClient, ContractLayer, ContractLayerOptions, RunRequest } from './contract/layer.ts';
 export { RETRY_GAP, createActivation } from './contract/activation.ts';
 export type { Activation, Answer, Gate, OwnerContext, OwnerModule, Reason, Report } from './contract/activation.ts';

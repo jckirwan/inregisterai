@@ -1,7 +1,9 @@
 import { createContractLayer, definition } from '@inregister/web';
+import type { Plan } from '@inregister/web';
+
 import { createClient } from '../../../generated/contract/client.ts';
 import { chunks, modules } from '../../../generated/web/owners.ts';
-import { REGISTRY } from './live.ts';
+import { onLivePlan, REGISTRY } from './live.ts';
 
 /** The start of the names kept state is stored under, and of the channel tabs share it on. */
 const KEEP_AS = 'inregister-react';
@@ -21,3 +23,6 @@ export const layer = createContractLayer({
   chunks,
   keepAs: KEEP_AS,
 });
+
+// The registry's plan, followed over the one live socket: tiers and page lists change without a new build.
+onLivePlan(text => layer.setPlan(JSON.parse(text) as Plan));

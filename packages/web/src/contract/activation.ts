@@ -79,6 +79,8 @@ export const RETRY_GAP = 2000;
 
 export interface Activation {
   ask(name: string): Answer;
+  /** Takes a newer plan: tiers, pages, waits. Owners already active stay active; new `always` owners start. */
+  setPlan(next: Plan): void;
   need(name: string, why: Reason): Promise<Answer>;
   /** Makes the owner of this name active, or says why not. For actions that are asked for cold. */
   ensure(name: string, why: Reason): Promise<'ready' | { readonly error: string } | 'absent'>;
@@ -138,7 +140,9 @@ function defaultIdle(then: () => void): void {
 const underTest = (): boolean => typeof process !== 'undefined' && process.env?.['NODE_ENV'] === 'test';
 
 export function createActivation(options: ActivationOptions): Activation {
-  const { plan, slices, store, keepAs } = options;
+  const { slices, store, keepAs } = options;
+  // The plan can be replaced while the page runs (the registry's live `plan` key). The active set only grows.
+  let plan = options.plan;
   const now = options.now ?? Date.now;
   const gate = options.gate ?? defaultGate();
   const warm = options.warm ?? defaultWarm;
@@ -292,6 +296,10 @@ export function createActivation(options: ActivationOptions): Activation {
 
   return {
     ask,
+    setPlan(next) {
+      plan = next;
+      for (const owner of plan.always) void activate(owner, 'always', 'start');
+    },
     async need(name, why) {
       if (refuseWhileDrawing(name)) return ask(name);
       const owner = ownerOfName(plan.names, name);

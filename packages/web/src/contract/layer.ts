@@ -88,6 +88,8 @@ export interface ContractLayer {
   readonly state: Store<ContractState>;
   /** What is known of a name, without activating anything. Safe while drawing. */
   ask(name: string): Answer;
+  /** Takes a newer plan, such as the registry's live `plan` key. Active owners stay active; their code and slices come from the build. */
+  setPlan(next: Plan): void;
   /** Activates the owner of a name, and answers. For events and effects only: refused while a page is drawing. */
   need(name: string, why: Reason): Promise<Answer>;
   /** The route's effect: activates the page's `activates` and warms its `warms` at idle. Waits while the page is prefetched or hidden. */
@@ -124,7 +126,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   // The store holds only the slices of owners that are active. Each slice is kept and shared across tabs as its owner says.
   const keepAs = options.keepAs ?? 'inregister';
   const state = createStore<ContractState>({});
-  const plan = options.plan ?? fallbackPlan(options);
+  let plan = options.plan ?? fallbackPlan(options);
   const cache: Cache = createCache({ calls: () => calls, client });
   const activation = createActivation({
     plan,
@@ -286,6 +288,10 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     query: cache.query,
     invalidate: calls => cache.invalidate(calls),
     ask: activation.ask,
+    setPlan(next) {
+      plan = next;
+      activation.setPlan(next);
+    },
     need: activation.need,
     enter: activation.enter,
     active: activation.active,

@@ -236,3 +236,17 @@ describe('an action whose owner is cold', () => {
     layer.close();
   });
 });
+
+describe('a newer plan', () => {
+  test('a new always owner starts, and an owner already active stays active', () => {
+    const layer = layerWith();
+    void layer.need('wizard', 'event');
+    layer.setPlan({ ...PLAN, always: ['session', 'wizard'] });
+    expect(layer.active()).toContain('wizard');
+    // Taking an owner out of the always list does not drop it: the active set only grows.
+    layer.setPlan({ ...PLAN, always: [] });
+    expect(layer.active()).toContain('session');
+    expect(layer.active()).toContain('wizard');
+    layer.close();
+  });
+});
