@@ -75,7 +75,7 @@ The author of a brand never writes a selector. The same settings are also worked
 
 **The page descriptions.** Every card, the words and the content are bundled into `generated/web/definition.json` for the web target to load.
 
-**The backend calls.** `definition/contract/calls.json` becomes `generated/contract/client.ts`, a typed client, and `generated/contract/rtk.ts`, the same calls on Redux Toolkit. Nobody writes a call by hand.
+**The backend calls.** `definition/contract/calls.json` becomes `generated/contract/client.ts`, a typed client, and, when `inregister.json` has `"rtk": true`, `generated/contract/rtk.ts`, the same calls on Redux Toolkit. Nobody writes a call by hand.
 
 ## 4. Styling is prepared at build time
 
@@ -132,14 +132,14 @@ The product does not simply build a block such as a dialog. It builds the regist
 A registration is a card plus the code that draws it on a target. The card names the code:
 
 ```json
-{ "name": "tooltip", "level": "molecule", "kind": "coded", "targets": { "web": "tooltip.ts" }, "madeFrom": [] }
+{ "name": "tooltip", "level": "molecule", "kind": "coded", "targets": { "web": "tooltip/web.ts" }, "madeFrom": [] }
 ```
 
 There is one way in, and it is the same for everyone.
 
 1. `loadDefinition` reads the cards in `definition/` and in every folder named under `registerFrom` in `definition/inregister.json`. It also reads the code each card names, as text.
 2. The check reads both halves. See below.
-3. The generator writes `generated/web/registered.ts`: one `register` call for each coded card. The web target loads that file and nothing else. No list is kept by hand.
+3. The generator writes `generated/web/registered.ts`: `registerOwnBlocks()`, one `register` call for each coded card. The web target calls it and nothing else. No list is kept by hand.
 
 The atoms come in this way. So does `dialog`, which lives in the product (`definition/blocks/dialog.json` and `packages/web/src/blocks/dialog.ts`). So does `tooltip`, which lives in `registered/`, outside the product's packages, the way a company's own block would.
 

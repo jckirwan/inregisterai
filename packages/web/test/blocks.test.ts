@@ -15,7 +15,7 @@ beforeAll(async () => {
   const globals = globalThis as { HTMLElement?: unknown };
   globals.HTMLElement ??= class {};
   // The generated list of registrations is the only way a block gets in, so it is what the tests load.
-  await import('../../../generated/web/registered.ts');
+  (await import('../../../generated/web/registered.ts')).registerOwnBlocks();
   const registered: ReadonlyMap<string, object> = (await import('../src/blocks/register.ts')).registeredBlocks();
   blocks = Object.fromEntries(registered) as Readonly<Record<string, Watched>>;
 });
@@ -38,7 +38,6 @@ describe('coded blocks on the web', () => {
     const spoken: Readonly<Record<string, readonly string[]>> = {
       'icon-button': ['label'],
       'close-button': ['label'],
-      image: ['description'],
       busy: ['label'],
       'status-dot': ['label'],
       avatar: ['name'],
@@ -64,6 +63,12 @@ describe('coded blocks on the web', () => {
     // Any icon in a brand's set may be asked for; the check holds the name to the sets, not a list in the card.
     expect(SAMPLE.entries['icon']?.props?.properties?.['name']?.format).toBe('icon');
     expect(SAMPLE.entries['icon-button']?.props?.properties?.['icon']?.format).toBe('icon');
+  });
+
+  test('the image block takes a registered image by name, and no address, size or words of its own', () => {
+    expect(SAMPLE.entries['image']?.props?.properties?.['name']?.format).toBe('image');
+    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name']);
+    expect(SAMPLE.entries['image']?.text).toBeUndefined();
   });
 
   test('a setting or text slot of a coded block is one lower-case word, so it can be an attribute', () => {

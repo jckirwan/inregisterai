@@ -1,0 +1,11 @@
+{
+  "name": "logo",
+  "kind": "image",
+  "alt": "images.logo.alt",
+  "licence": "Own work, made for this sample. Free to use.",
+  "variants": {
+    "default": { "file": "011f46c15ac5eacf80471e3accd141025eb3170cc0c4857d39a0d9e9b3305efc", "width": 32, "height": 32 },
+    "b": { "file": "425c3959087e751065a86f85a280a6d5914000b6210ed2e25bb5f5e812c6288c", "width": 32, "height": 32 },
+    "c": { "file": "fe87e47af9cf70ea3e8ee540cfdaaf09a31cae1389ed7fab5e508e71d1aa1aa9", "width": 32, "height": 32 }
+  }
+}

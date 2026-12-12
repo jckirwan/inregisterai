@@ -53,5 +53,7 @@
   "team.seats.side.title": "Places",
   "team.seats.side.body": "Vous avez la formule Équipe, qui accueille 10 personnes.",
   "team.seats.side.link": "Comparer les formules",
-  "nav.scan": "Partir d'une analyse"
+  "nav.scan": "Partir d'une analyse",
+  "images.logo.alt": "Le symbole d'InRegisterAi",
+  "images.landscape.alt": "Une colline sous un soleil pâle."
 }

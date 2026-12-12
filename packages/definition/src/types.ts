@@ -5,19 +5,22 @@ export interface Schema {
   readonly properties?: Readonly<Record<string, Schema>>;
   readonly required?: readonly string[];
   readonly items?: Schema;
+  /** On an object: every field not named in `properties` is allowed, and has this shape. A map, written `{ "[key]": shape }`. */
+  readonly values?: Schema;
   readonly description?: string;
   /**
    * On a string setting: what the text must name. `route` is the route of a page in the definition,
    * `brand` is a brand in `inregister.json`, and `field` is the `field` setting of a field placed in the same card.
    * `columns` is a number of columns from 1 to 6 that may change at Tailwind's breakpoints, written `"1 md:2 xl:3"`.
    * `icon` is an icon every brand's icon set has, by its shared name, or pinned to one set as `"set:name"`.
+   * `image` is the name of a registered image.
    * The check enforces it. `validate` does not look at it.
    */
   readonly format?: Format;
 }
 
 /** The things a string setting can be required to name. */
-export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon'] as const;
+export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image'] as const;
 export type Format = (typeof FORMATS)[number];
 
 /** The sizes a building block can be, smallest first. */
@@ -174,6 +177,8 @@ export interface Manifest {
    * The blocks in it are locked: their code was checked when the release was made, and is not read again.
    */
   readonly library?: string;
+  /** Write `generated/contract/rtk.ts`, the contract on Redux Toolkit. Off unless this is true, so an app without Redux Toolkit still compiles. */
+  readonly rtk?: boolean;
 }
 
 /** What a released library says about itself, in its `library.json`. */
@@ -306,6 +311,8 @@ export interface Definition {
   readonly fonts: Readonly<Record<string, FontAsset>>;
   /** Every stored asset file, by the SHA-256 of its bytes: where it is on disk and how big it is. */
   readonly assetFiles: Readonly<Record<string, AssetFile>>;
+  /** Every registered image, by name: the library's, then the definition's own `assets/`. */
+  readonly images: Readonly<Record<string, ImageAsset>>;
   /** Problems found while reading, such as two entries with one name. */
   readonly loadProblems: readonly string[];
 }
@@ -372,6 +379,31 @@ export interface FontAsset {
   readonly licence: string;
   readonly faces: readonly FontFace[];
   /** Where the font was read from, relative to the definition. */
+  readonly file?: string;
+}
+
+/** One file of an image, and the size it is drawn at: the page keeps room for it, so nothing jumps while it loads. */
+export interface ImageVariant {
+  /** The SHA-256 of the stored file. */
+  readonly file: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * An image or a logo, registered as an asset. A page asks for it by `name`, never by address. `variants.default` is
+ * what every brand shows; a key that is a brand id replaces it for that brand. It has alt text, as a key of the shared
+ * words (so it has every language), or it is `decorative`, so a screen reader skips it. Exactly one of the two.
+ */
+export interface ImageAsset {
+  readonly name: string;
+  readonly kind: 'image';
+  readonly variants: Readonly<Record<string, ImageVariant>>;
+  /** The key of the shared words that says what the picture shows. */
+  readonly alt?: string;
+  readonly decorative?: boolean;
+  readonly licence: string;
+  /** Where the image was read from, relative to the definition. */
   readonly file?: string;
 }
 

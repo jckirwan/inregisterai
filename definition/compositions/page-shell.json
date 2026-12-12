@@ -14,7 +14,7 @@
             "navbar": {
               "label": "#nav.label",
               "togglelabel": "#nav.menu",
-              "brand": [{ "text": { "text": "#nav.brand" } }],
+              "brand": [{ "image": { "name": "logo" } }, { "text": { "text": "#nav.brand" } }],
               "links": [
                 { "link": { "to": "/", "label": "#nav.home" } },
                 { "link": { "to": "/how-it-works", "label": "#nav.how" } },

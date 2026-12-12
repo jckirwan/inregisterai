@@ -22,6 +22,7 @@ export const INREGISTER_RULES = {
   skipMarks: ['Written out by InRegisterAi'],
   tagPrefixes: ['Ir'],
   customElementPrefix: 'ir-',
+  translatedCalls: ['word'],
   /** Names the page renderer may go by. A use of any of them counts as coming from the shared list. */
   rendererTags: ['ir-page', 'ir-app', 'IrPage', 'PageRenderer', 'InRegisterPage'],
   rendererCalls: ['renderPage', 'mountPage'],
@@ -29,7 +30,7 @@ export const INREGISTER_RULES = {
 } as const;
 
 /** The rules for an InRegisterAi scan, given the shared list and what was read from the definition. */
-export function inregisterDefaults(sharedList: readonly SharedEntry[], options: Pick<ScanOptions, 'settings' | 'calls'> = {}): ResolvedConfig {
+export function inregisterDefaults(sharedList: readonly SharedEntry[], options: Pick<ScanOptions, 'settings' | 'calls' | 'definition'> = {}): ResolvedConfig {
   return {
     ...EMPTY_CONFIG,
     preset: 'inregister',
@@ -41,12 +42,18 @@ export function inregisterDefaults(sharedList: readonly SharedEntry[], options: 
       list: sharedList,
       tagPrefixes: INREGISTER_RULES.tagPrefixes,
       customElementPrefix: INREGISTER_RULES.customElementPrefix,
+      // With a definition, every ir-* element is a block it holds or one it will register, so it is shared.
+      anyCustomElement: options.definition !== undefined,
       rendererTags: INREGISTER_RULES.rendererTags,
       rendererCalls: INREGISTER_RULES.rendererCalls,
       roles: INREGISTER_RULES.roles,
     },
     contract: { ...EMPTY_CONFIG.contract, calls: options.calls ?? [] },
-    tokens: { ...EMPTY_CONFIG.tokens, settings: options.settings ?? {} },
+    tokens: { ...EMPTY_CONFIG.tokens, settings: options.settings ?? {}, skip: options.definition === undefined ? [] : [options.definition] },
+    // The words function of the contract layer returns text already translated.
+    words: { ...EMPTY_CONFIG.words, translatedCalls: INREGISTER_RULES.translatedCalls },
+    // Registered coded blocks are built from the same atoms on purpose. Their card, not their code, says what they are.
+    copies: { ...EMPTY_CONFIG.copies, skip: options.definition === undefined ? [] : [join(options.definition, 'blocks')] },
     // InRegisterAi apps do not use the generic API-layer markers. The written-out mark covers its contract files.
   };
 }
@@ -128,6 +135,7 @@ export function inregisterConfig(context: LoadContext): ResolvedConfig {
   return inregisterDefaults(readSharedList(context.definition, context.cwd), {
     settings: readSettings(context.definition, context.cwd),
     calls: readCalls(context.definition, context.cwd),
+    ...(context.definition !== null && existsSync(resolve(context.cwd, context.definition, 'inregister.json')) ? { definition: resolve(context.cwd, context.definition) } : {}),
   });
 }
 

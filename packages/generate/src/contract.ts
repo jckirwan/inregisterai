@@ -16,7 +16,7 @@ function endpointName(call: string): string {
  *
  * `names.ts` lists what exists, so a wrong name is a type error.
  * `client.ts` is a plain client any web code can use.
- * `rtk.ts` is the same contract for React, on Redux Toolkit.
+ * `rtk.ts` is the same contract for React, on Redux Toolkit. It is written only when `inregister.json` has `"rtk": true`.
  */
 export function contractFiles(definition: Definition): OutputFile[] {
   const { entries, words, contract, manifest } = definition;
@@ -66,6 +66,49 @@ export function contractFiles(definition: Definition): OutputFile[] {
     ...callTable,
     '} as const satisfies Record<keyof Calls, { method: string; path: string }>;',
     '',
+    '/** A call the backend answered with a status that is not a success. `status` is the HTTP status. */',
+    'export class ApiError extends Error {',
+    '  readonly call: string;',
+    '  readonly status: number;',
+    '  constructor(call: string, status: number) {',
+    '    super(`The call "${call}" failed with status ${status}.`);',
+    "    this.name = 'ApiError';",
+    '    this.call = call;',
+    '    this.status = status;',
+    '  }',
+    '}',
+    '',
+    '/** GET, HEAD and DELETE carry what a call takes in the address. The others carry it as a JSON body. */',
+    "const IN_THE_ADDRESS = new Set(['GET', 'HEAD', 'DELETE']);",
+    '',
+    '/**',
+    ' * The address, method and body for one call. A `{blank}` in the path is filled from the field of the same name,',
+    ' * and that field is not sent again. Anything left goes in the query string or the body, by method.',
+    ' */',
+    'export function buildRequest<K extends keyof Calls>(name: K, input?: Calls[K]["takes"]): { url: string; method: string; body?: string } {',
+    '  const target = CALLS[name];',
+    '  const rest: Record<string, unknown> = { ...(input as Record<string, unknown> | undefined) };',
+    '  const path = target.path.replace(/\\{([^}]*)\\}/g, (_blank: string, field: string) => {',
+    '    const value = rest[field];',
+    '    if (value === undefined || value === null) throw new Error(`The call "${String(name)}" needs "${field}" to fill its path ${target.path}.`);',
+    '    if (typeof value !== "string" && typeof value !== "number") throw new Error(`The call "${String(name)}" fills "${field}" in its path, so "${field}" must be a string or a number.`);',
+    '    const text = String(value);',
+    '    if (text === "" || text === "." || text === "..") throw new Error(`The call "${String(name)}" cannot put "${text}" in its path: it would change which address is called.`);',
+    '    delete rest[field];',
+    '    return encodeURIComponent(text);',
+    '  });',
+    '  const left = Object.entries(rest).filter(([, value]) => value !== undefined);',
+    '  if (left.length === 0) return { url: path, method: target.method };',
+    '  if (!IN_THE_ADDRESS.has(target.method)) return { url: path, method: target.method, body: JSON.stringify(Object.fromEntries(left)) };',
+    '  const query = new URLSearchParams();',
+    '  for (const [field, value] of left) {',
+    '    if (value === null) continue;',
+    '    for (const one of Array.isArray(value) ? value : [value]) query.append(field, typeof one === "object" && one !== null ? JSON.stringify(one) : String(one));',
+    '  }',
+    '  const text = query.toString();',
+    '  return { url: text === "" ? path : `${path}?${text}`, method: target.method };',
+    '}',
+    '',
     'export interface ClientOptions {',
     '  readonly baseUrl: string;',
     '  readonly fetch?: typeof fetch;',
@@ -76,13 +119,13 @@ export function contractFiles(definition: Definition): OutputFile[] {
     '  const send = options.fetch ?? fetch;',
     '  return {',
     '    async call<K extends keyof Calls>(name: K, input?: Calls[K]["takes"], init?: { signal?: AbortSignal }): Promise<Calls[K]["returns"]> {',
-    '      const target = CALLS[name];',
-    '      const response = await send(`${options.baseUrl}${target.path}`, {',
-    '        method: target.method,',
-    '        ...(input === undefined ? {} : { body: JSON.stringify(input), headers: { "content-type": "application/json" } }),',
+    '      const request = buildRequest(name, input);',
+    '      const response = await send(`${options.baseUrl}${request.url}`, {',
+    '        method: request.method,',
+    '        ...(request.body === undefined ? {} : { body: request.body, headers: { "content-type": "application/json" } }),',
     '        ...(init?.signal === undefined ? {} : { signal: init.signal }),',
     '      });',
-    '      if (!response.ok) throw new Error(`The call "${String(name)}" failed with status ${response.status}.`);',
+    '      if (!response.ok) throw new ApiError(String(name), response.status);',
     '      return (await response.json()) as Calls[K]["returns"];',
     '    },',
     '  };',
@@ -95,15 +138,13 @@ export function contractFiles(definition: Definition): OutputFile[] {
     if (call === undefined) return '';
     const kind = call.backend.method === 'GET' ? 'query' : 'mutation';
     const takes = call.takes === undefined ? 'void' : `Calls[${JSON.stringify(name)}]["takes"]`;
-    const request =
-      call.takes === undefined
-        ? `() => ({ url: ${JSON.stringify(call.backend.path)}, method: ${JSON.stringify(call.backend.method)} })`
-        : `body => ({ url: ${JSON.stringify(call.backend.path)}, method: ${JSON.stringify(call.backend.method)}, body })`;
+    const request = call.takes === undefined ? `() => buildRequest(${JSON.stringify(name)})` : `input => buildRequest(${JSON.stringify(name)}, input)`;
     return `      ${endpointName(name)}: build.${kind}<Calls[${JSON.stringify(name)}]["returns"], ${takes}>({ query: ${request} }),`;
   });
   const rtk = [
     `// ${GENERATED_NOTE}`,
     "import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';",
+    "import { buildRequest } from './client.ts';",
     "import type { Calls } from './client.ts';",
     '',
     '/** The contract layer for React, on Redux Toolkit. One instance per app. */',
@@ -127,6 +168,7 @@ export function contractFiles(definition: Definition): OutputFile[] {
   return [
     { path: 'contract/names.ts', content: names },
     { path: 'contract/client.ts', content: client },
-    { path: 'contract/rtk.ts', content: rtk },
+    // Only written when `inregister.json` says `"rtk": true`, because it needs `@reduxjs/toolkit`.
+    ...(manifest.rtk === true ? [{ path: 'contract/rtk.ts', content: rtk }] : []),
   ];
 }

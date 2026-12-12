@@ -4,7 +4,7 @@
   "kind": "coded",
   "purpose": "A picture of how the system fits together: three layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet.",
   "aliases": ["architecture-picture", "layers-diagram"],
-  "targets": { "web": "layers-picture.ts" },
+  "targets": { "web": "layers-picture/web.ts" },
   "madeFrom": [],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the picture shows, for a screen reader." },

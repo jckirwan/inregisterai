@@ -7,7 +7,7 @@
  *
  * Every process it starts (the server, the audit and its browser) is stopped when it finishes, on success, on failure and on Ctrl-C.
  *
- * `section` is one of `axe`, `states`, `checks`, `controls`, `bands` or `all` (the default).
+ * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout` or `all` (the default).
  */
 import { resolve } from 'node:path';
 

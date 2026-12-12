@@ -4,7 +4,7 @@
   "kind": "coded",
   "purpose": "The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading.",
   "aliases": ["logo", "brand-mark", "logotype", "masthead"],
-  "targets": { "web": "wordmark.ts" },
+  "targets": { "web": "wordmark/web.ts" },
   "madeFrom": [],
   "text": {
     "name": { "shape": "plain", "required": true, "purpose": "The first part of the name, such as InRegister." },

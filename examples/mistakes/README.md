@@ -16,6 +16,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `recomposed-pricing.json` | A page rebuilds the pricing table from small blocks | IR402 |
 | `typed-in-words.json` | A page has words typed straight in | IR201 |
 | `missing-spanish.json` | A new word exists in English only, not in Spanish or French | IR210 |
+| `unused-word.json` | A shared word that no page or composite uses (a warning) | IR214 |
 | `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
 | `backend-renamed-field.json` | The backend renames a field the pricing page uses | IR602, IR607 |
 | `wrong-level.json` | A molecule uses an organism | IR103 |
@@ -28,12 +29,18 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `icon-set-with-script.json` | An icon set draws a script element | IR801 |
 | `font-wrong-shape.json` | A font has no faces and an unknown fallback | IR811 |
 | `font-css-injection.json` | A font face carries a character range that would break out of its stylesheet rule | IR811 |
+| `path-blank-not-taken.json` | A call has `{id}` in its path, but what it takes has no `id` to fill it | IR613 |
 | `font-file-not-stored.json` | A font face names a file that is not stored | IR812 |
 | `font-file-not-a-font.json` | A font face is a file that is not a font | IR813 |
 | `font-same-family.json` | Two fonts have the same family | IR814 |
 | `font-weight-missing.json` | A brand sets a weight its font does not have | IR815 (warning) |
 | `font-button-weight-missing.json` | A brand sets a button weight its body font does not have | IR815 (warning) |
 | `font-system-body.json` | A brand draws its body in a system font | IR816 (warning) |
+| `image-no-alt-text.json` | An image has no alt text and is not marked decorative | IR821 |
+| `image-svg-with-script.json` | A logo's SVG carries a script and an event attribute | IR820 |
+| `image-file-not-stored.json` | An image names a file that is not stored | IR818 |
+| `image-not-registered.json` | A page asks for an image that is not registered | IR824 |
+| `image-wrong-brand.json` | An image has a picture for a brand that does not exist | IR823 |
 
 ## The format
 
@@ -50,6 +57,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `content` | `{ "<key>": { "<language>": { ... } } }`. Adds or replaces page content |
 | `iconSets` | `{ "<name>": { "name", "kind": "icon-set", "style", "viewBox", "licence", "icons" } }`. Registers or replaces an icon set |
 | `fonts` | `{ "<name>": { "name", "kind": "font", "family", "fallback", "licence", "faces" } }`. Registers or replaces a font |
+| `images` | `{ "<name>": { "name", "kind": "image", "variants", "alt" or "decorative", "licence" } }`. Registers or replaces an image |
 | `assetFiles` | `{ "<sha256>": { "path", "bytes" } }`. Adds a stored file. The path is relative to the repository root |
 | `helpers` | `{ "<name>": { ... } }`. Adds or replaces named helpers |
 | `sources` | `{ "<entry name>": { "web": "the code, as text" } }`. The code that draws a coded entry. This is how a mistake file carries the code half of a registration |
@@ -69,3 +77,5 @@ Example:
 ```
 
 In the report, a card that came from a mistake file shows the mistake file as its place.
+
+Two codes cannot be shown by a mistake file, because a mistake file cannot place files: IR713 (code beside its card) and IR819 (a file that is not the image its name says). IR817 (an image entry's shape) and IR822 (alt text missing in a language) have no mistake file yet. All four are proved by tests in `packages/check/test`.

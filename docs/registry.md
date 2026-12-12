@@ -65,8 +65,8 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/stylesheet.css` | GET | The `stylesheet` key as CSS |
 | `/state/<key>` | GET | One key as JSON: `{"key", "version", "value"}`. `404` for a key that names nothing |
 | `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise |
-| `/assets/files` | PUT | Stores one font file. The body is the raw WOFF2 bytes. Needs a writer (`401` otherwise). Answers `201` with `{"file":"<sha256>","url":"/assets/files/<sha256>.woff2"}`, or `200` with the same answer when these bytes were already stored. See [font files](#font-files) |
-| `/assets/files/<sha256>.woff2` | GET, HEAD | A stored font file, as bytes. `404` for a hash that is not stored and for any name that is not 64 lower case hex letters and `.woff2` |
+| `/assets/files` | PUT | Stores one font or image file. The body is the raw bytes. Needs a writer (`401` otherwise). Answers `201` with `{"file":"<sha256>","url":"/assets/files/<sha256>.<type>"}`, or `200` with the same answer when these bytes were already stored. See [font files](#font-files) and [image files](#image-files) |
+| `/assets/files/<sha256>.<type>` | GET, HEAD | A stored font or image file, as bytes. The type is `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. `404` for a hash that is not stored, for a type the file was not stored as, and for any name that is not 64 lower case hex letters and a type |
 | `/mcp` | POST and the rest | The MCP server over streamable HTTP |
 | `/live` | WebSocket | Subscribers. See below |
 | `/backend/<path>` | any | The stand-in backend: each call's canned answer from `contract/mock/<call>.json`, matched by the call's own method and path. `404` when there is none. Nothing sent to it is kept |
@@ -102,6 +102,21 @@ What `GET` and `HEAD` answer, and why:
 | `access-control-allow-origin` | `*` | Fonts are public brand assets, and a browser loads a font from another origin only with CORS. The registry writes font addresses as absolute addresses on its own origin when it knows its public address (the first of `INREGISTER_HOSTS`, or the host Render gives it), and a page drawn for another origin carries a `preconnect` to it. So a site that does not proxy `/assets/files/` loads its fonts from the registry, and CORS allows it. A site may instead proxy `/assets/files/` to keep fonts on its own origin. When the registry knows no public address (only this machine is answered), the addresses stay relative and the site must proxy |
 
 Font files are answered after the host check, like every other page, so a hosted registry answers for its own host names only. A site on another origin reaches them by the registry's host name.
+
+### Image files
+
+An image is two things, like a font. The file goes up over HTTP, the same way. The entry goes through `register` as `assets.images`. A page never names the file. It names the image.
+
+```sh
+curl -X PUT https://registry.example/assets/files \
+  -H "Authorization: Bearer $INREGISTER_WRITE_KEY" --data-binary @logo.svg
+```
+
+- What a file is, is found from its bytes, never from its name or its `content-type`. PNG, JPEG, WebP, AVIF and SVG get in. A web page, a font renamed `.png`, an empty body or anything else is refused with `415`, and nothing is stored. The same size limit applies as for fonts.
+- An SVG is read as a short list of drawing elements and attributes. It is refused, never cleaned, if it has a `<script>`, a `<style>`, a `<foreignObject>`, an event attribute such as `onload`, a link or `url(...)` that points anywhere but a part of itself (`#id`), a DOCTYPE, an entity or a CDATA section. The `415` answer names the first reason. The check holds the same line for a file already stored (IR820).
+- The file is kept as `assets/files/<sha256>.<type>`. `GET` answers it with its own type, the same year-long `immutable` cache, `nosniff` and `access-control-allow-origin: *`. An SVG is also answered with `content-security-policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`, so a drawing opened on its own can do nothing but draw.
+- The entry is `assets/<name>.json`: `variants.default` (a `file`, a `width` and a `height`), a variant for each brand that has its own picture, `alt` (the key of a shared word, so it has every language) or `decorative: true`, and a `licence`. A brand without its own picture shows `default`.
+- A swapped logo is a new entry with a new file: the `definition` key changes, and every site that follows it redraws the page with the new address. The brand stylesheet changes too when a brand gains or loses a picture of its own.
 
 ### The trial of a brand colour
 
@@ -143,10 +158,11 @@ Hand over a change. It is checked first. A change that would add a problem is re
 | `cards` | Whole pages or compositions, new or replacing one of the same name. They must have `kind: "composition"`. A coded block cannot be registered here |
 | `removeCards` | Names of pages or compositions to remove |
 | `words` | `words[language][key] = text`. A new key needs its text in every language. `null` removes a key |
+| `remove` | `remove.words`: word keys to take out of every language at once. A key that does not exist, or that a page still uses, is refused. The check warns about a word nothing uses (IR214) |
 | `languages` | Languages to add, such as `["es"]`. Give every word in the new language in the same change |
 | `content` | `content[content key][language]`, for a page whose content is kept in the definition |
 | `brands` | `brands[brand]["--setting"] = value`. `null` removes a setting. The brand `shared` is the shared file |
-| `assets` | `assets.fonts`: a list of font entries, each `{ name, kind: "font", family, fallback: "sans", "serif" or "mono", display?: "swap" or "optional", licence, faces }`. Each face is `{ file, weight, style, stretch?, unicodeRange?, subset? }` and `file` is the SHA-256 of a WOFF2 file already uploaded to `PUT /assets/files`. The name has the same rule as an icon set's and the entry becomes `assets/<name>.json`. An entry over 2 MB is refused. `assets.iconSets`: a list of icon sets, each `{ name, kind: "icon-set", style: "line" or "fill", viewBox, licence, icons, aliases?, flip? }`. `icons[name]` is a list of `[element, { attribute: value }]`. The name is lowercase letters, digits and hyphens, and becomes `assets/<name>.json`. A set over 2 MB is refused. The check refuses scripts and other unsafe drawing (IR801). A brand then picks the set with `--icon-set`, and a page may pin one icon as `set:name` |
+| `assets` | `assets.fonts`: a list of font entries, each `{ name, kind: "font", family, fallback: "sans", "serif" or "mono", display?: "swap" or "optional", licence, faces }`. Each face is `{ file, weight, style, stretch?, unicodeRange?, subset? }` and `file` is the SHA-256 of a WOFF2 file already uploaded to `PUT /assets/files`. The name has the same rule as an icon set's and the entry becomes `assets/<name>.json`. An entry over 2 MB is refused. `assets.images`: a list of image entries, each `{ name, kind: "image", variants, alt?, decorative?, licence }`. A variant is `{ file, width, height }`, and `file` is the SHA-256 of a file already uploaded. `variants.default` is required, and a key that is a brand id is that brand's own picture. Give `alt` (a shared word key, in every language) or `decorative: true`, never neither. The check refuses a missing file (IR818), an SVG that could run code (IR820) and a missing alt (IR821). `assets.iconSets`: a list of icon sets, each `{ name, kind: "icon-set", style: "line" or "fill", viewBox, licence, icons, aliases?, flip? }`. `icons[name]` is a list of `[element, { attribute: value }]`. The name is lowercase letters, digits and hyphens, and becomes `assets/<name>.json`. A set over 2 MB is refused. The check refuses scripts and other unsafe drawing (IR801). A brand then picks the set with `--icon-set`, and a page may pin one icon as `set:name` |
 | `state`, `actions`, `calls` | Contract items by name. `null` removes one |
 
 Placed blocks may be written in the shorthand: `{ "text": { "tone": "muted", "text": "#docs.hello" } }`. See [the definition format](definition-format.md#the-shorthand).

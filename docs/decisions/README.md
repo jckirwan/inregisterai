@@ -16,7 +16,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0010](0010-atomic-levels-and-one-list.md) | Atomic levels and one list of building blocks | Components: atoms, block registry |
 | [0011](0011-one-doorway-to-the-backend.md) | One doorway to the backend | State: API |
 | [0012](0012-state-slices-keys-and-owners.md) | State slices, unique keys, one owner | State: UI only, API, state registry |
-| [0013](0013-just-in-time-activation.md) | Just-in-time activation, asked for by name | State: state registry (JIT mode) |
+| [0013](0013-just-in-time-activation.md) | Just-in-time activation, asked for by name. Partly replaced by 0023: the answers a caller can get | State: state registry (JIT mode) |
 | [0014](0014-assets-registry.md) | An assets registry in the brand layer | UI config and brand: assets, assets registry |
 | [0015](0015-agnostic-icon-atom.md) | An agnostic Icon atom over registered icon sets | Components: atoms; UI config and brand: assets registry |
 | [0016](0016-html-first-and-agnostic.md) | HTML first, and agnostic of the app's stack | Components: atoms; all targets |
@@ -25,7 +25,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0019](0019-the-pixel-perfect-bar.md) | The pixel-perfect bar | All three layers |
 | [0020](0020-any-label-can-carry-an-icon.md) | Any label can carry an icon | Components: atoms, block registry; UI config and brand: assets registry |
 | [0021](0021-fonts-load-the-right-way.md) | Fonts are named by family and load the right way | UI config and brand: assets registry |
-| [0024](0024-per-use-looks-are-named-steps.md) | A look set on one use is a named step from the brand (Proposed) | UI config and brand: base UI config, UI config registry; Components: atoms, block registry |
+| [0022](0022-blocks-and-frameworks-that-own-the-dom.md) | Blocks and frameworks that own the DOM (proposed) | Components: atoms, block registry |
+| [0023](0023-state-pieces-tiers-file-and-one-api-cache.md) | State pieces register by owner, tiers live in one registry file, one API cache in the core, and the backend can say its data changed. Replaces 0013's answer set | State: state registry (JIT), UI only, API, WebSocket; components: page registry |
+| [0024](0024-per-use-looks-are-named-steps.md) | A look set on one use is a named step from the brand | UI config and brand: base UI config, UI config registry; Components: atoms, block registry |
 
 ## Adding one
 

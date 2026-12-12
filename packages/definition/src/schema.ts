@@ -31,7 +31,7 @@ export function validate(value: unknown, schema: Schema, path = ''): string[] {
       if (!(key in record)) problems.push(`${at} is missing "${key}"`);
     }
     for (const [key, inner] of Object.entries(record)) {
-      const propertySchema = properties[key];
+      const propertySchema = properties[key] ?? schema.values;
       if (propertySchema === undefined) {
         problems.push(`${at} has "${key}", which is not allowed here`);
         continue;
@@ -88,6 +88,13 @@ export function provides(given: Schema, wanted: Schema, path = ''): string[] {
       problems.push(...provides(givenProp, wantedProp, inner));
     }
   }
+  if (wanted.type === 'object' && wanted.values !== undefined) {
+    const named = new Set(Object.keys(wanted.properties ?? {}));
+    for (const [key, givenProp] of Object.entries(given.properties ?? {})) {
+      if (!named.has(key)) problems.push(...provides(givenProp, wanted.values, path === '' ? key : `${path}.${key}`));
+    }
+    if (given.values !== undefined) problems.push(...provides(given.values, wanted.values, path === '' ? '[key]' : `${path}.[key]`));
+  }
   if (wanted.type === 'array' && wanted.items !== undefined) {
     problems.push(...provides(given.items ?? {}, wanted.items, path === '' ? '[]' : `${path}[]`));
   }
@@ -105,7 +112,7 @@ export function schemaAt(schema: Schema | undefined, segments: readonly string[]
       continue;
     }
     if (current.type !== 'object') return undefined;
-    current = current.properties?.[segment];
+    current = current.properties?.[segment] ?? current.values;
   }
   return current;
 }
@@ -130,7 +137,12 @@ export function toTypeScript(schema: Schema | undefined, indent = ''): string {
       const lines = Object.entries(schema.properties ?? {}).map(
         ([key, value]) => `${inner}readonly ${JSON.stringify(key)}${required.has(key) ? '' : '?'}: ${toTypeScript(value, inner)};`,
       );
-      return lines.length === 0 ? 'Record<string, never>' : `{\n${lines.join('\n')}\n${indent}}`;
+      const fields = lines.length === 0 ? undefined : `{\n${lines.join('\n')}\n${indent}}`;
+      if (schema.values !== undefined) {
+        const map = `Readonly<Record<string, ${toTypeScript(schema.values, indent)}>>`;
+        return fields === undefined ? map : `${fields} & ${map}`;
+      }
+      return fields ?? 'Record<string, never>';
     }
     default:
       return 'unknown';

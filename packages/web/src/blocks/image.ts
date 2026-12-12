@@ -1,37 +1,70 @@
+import { currentDefinition } from '../defaults.ts';
+import type { WebDefinition, WebImage } from '../definition.ts';
 import { IrBlock, reflect } from './base.ts';
 
+/** The words for one language, falling back to the language without its region (`pt` for `pt-BR`), then the default language. */
+function wordsFor(definition: WebDefinition, language: string): Readonly<Record<string, unknown>> {
+  const words = definition.words;
+  return words[language] ?? words[language.split('-')[0] ?? ''] ?? words[definition.manifest.defaultLanguage] ?? {};
+}
+
 /**
- * `ir-image`: a picture. Props: `src`, `width`, `height`. Text slot: `description` (required).
+ * `ir-image`: a registered picture or logo, drawn by name. Prop: `name`.
  *
- * The description is what people who cannot see the picture get. With no description the picture is not drawn at all.
- * `width` and `height` are the size of the picture file. With them the page keeps room for the picture while it loads.
- * The picture never grows wider than the space it is in.
+ * The page names the image; the registry says what file it is, how big it is and what it shows. Nothing else about the
+ * picture is on the page: no address, no alt text typed in. A brand that has its own picture of the image shows that one:
+ * every picture is drawn, and the brand's stylesheet shows the one it has, so a page drawn on a server is right for
+ * every brand. Each picture carries its width and height, so the page keeps room for it while it loads. It never grows
+ * wider than the space it is in.
+ *
+ * What a screen reader says is the image's alt text, from the shared words in the page's language. A decorative image has
+ * none and is hidden from screen readers. An image that is not registered, or has no alt text in this language, draws nothing.
+ * The block raises `load` and `error` when a picture file arrives or fails.
  */
 export class IrImage extends IrBlock {
-  static readonly observedAttributes = ['description', 'src', 'width', 'height'] as const;
+  protected override readonly handsOn = true;
 
-  declare description: string;
-  declare src: string;
-  declare width: string;
-  declare height: string;
+  static readonly observedAttributes = ['name'] as const;
+
+  declare name: string;
 
   protected override update(): void {
-    const description = this.getAttribute('description') ?? '';
-    if (description === '') {
+    const definition = currentDefinition();
+    const name = this.getAttribute('name') ?? '';
+    const items = definition?.images?.items;
+    const image: WebImage | undefined = items !== undefined && Object.hasOwn(items, name) ? items[name] : undefined;
+    if (definition === undefined || image === undefined) {
       this.replaceChildren();
-      this.dataset.irMissing = 'description';
+      this.dataset.irMissing = 'name';
+      return;
+    }
+    const word = image.alt === undefined ? undefined : wordsFor(definition, this.language())[image.alt];
+    const alt = image.decorative === true ? '' : typeof word === 'string' ? word : '';
+    if (image.decorative !== true && alt === '') {
+      this.replaceChildren();
+      this.dataset.irMissing = 'alt';
       return;
     }
     delete this.dataset.irMissing;
     this.paint('block min-w-0');
-    const image = this.inner('img');
-    image.alt = description;
-    image.loading = 'lazy';
-    image.decoding = 'async';
-    image.className = 'block h-auto max-w-full';
-    this.pass(image, 'width', this.count('width'));
-    this.pass(image, 'height', this.count('height'));
-    this.pass(image, 'src', this.getAttribute('src'));
+    const keys = Object.keys(image.variants);
+    this.replaceChildren(
+      ...keys.map(key => {
+        const variant = image.variants[key];
+        const picture = document.createElement('img');
+        // With one picture it is always shown. With several, the brand's own stylesheet shows the one the brand has.
+        picture.className = keys.length > 1 ? `ir-img-${name}-${key} h-auto max-w-full` : 'block h-auto max-w-full';
+        picture.alt = alt;
+        picture.loading = 'lazy';
+        picture.decoding = 'async';
+        picture.addEventListener('load', () => this.raise('load', {}));
+        picture.addEventListener('error', () => this.raise('error', {}));
+        this.pass(picture, 'width', variant?.width);
+        this.pass(picture, 'height', variant?.height);
+        this.pass(picture, 'src', variant?.url);
+        return picture;
+      }),
+    );
   }
 }
 

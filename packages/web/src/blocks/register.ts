@@ -2,7 +2,7 @@
  * The one way a coded block reaches the web target.
  *
  * A registration is a card plus the element that draws it. The card names the file that holds the element,
- * the generator writes one `register` call for each card into `generated/web/registered.ts`, and nothing else
+ * the generator writes one `register` call for each card into `registerOwnBlocks()` in `generated/web/registered.ts`, and nothing else
  * adds to this list. The product's own blocks come in this way too. There is no second, private way in.
  */
 export interface Registration {

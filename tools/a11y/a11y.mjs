@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -429,6 +429,46 @@ if (mode === 'bands' || mode === 'all') {
   dump('bands', store);
   for (const e of Object.values(store)) if (e.kind === 'violations') fail('bands', `${e.rule} brand ${e.brand} ${e.target} [${[...e.seen].join(', ')}] ${e.summary}`);
   console.log('bands done', Object.keys(store).length);
+}
+
+// ---------- 6. layout: what jsdom and happy-dom cannot see ----------
+// A row inside a row or a centred stack must not collapse, small items must share lines on a phone, and a centred stack must not shrink its rows.
+if (mode === 'layout' || mode === 'all') {
+  for (const width of WIDTHS) {
+    const { ctx, page } = await open('/atoms', width);
+    const seen = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.id = 'layout-fixture';
+      const button = (label) => `<ir-button label="${label}"></ir-button>`;
+      const link = (label) => `<ir-link label="${label}" to="/${label}"></ir-link>`;
+      host.innerHTML = `
+        <ir-row id="lf-outer"><ir-row id="lf-inner">${button('One')}${button('Two')}</ir-row>${button('Three')}</ir-row>
+        <ir-stack id="lf-centre" align="center"><ir-row id="lf-centred-row">${button('Four')}${button('Five')}</ir-row></ir-stack>
+        <ir-row id="lf-links">${link('Home')}${link('About')}${link('Help')}</ir-row>`;
+      document.body.prepend(host);
+      const box = (id) => document.getElementById(id).getBoundingClientRect();
+      const tops = [...document.querySelectorAll('#lf-links ir-link')].map((e) => Math.round(e.getBoundingClientRect().top));
+      const out = {
+        inner: box('lf-inner').width,
+        innerButtons: [...document.querySelectorAll('#lf-inner ir-button')].map((e) => e.getBoundingClientRect().width),
+        centredRow: box('lf-centred-row').width,
+        centre: box('lf-centre').width,
+        centredButtons: [...document.querySelectorAll('#lf-centred-row ir-button')].map((e) => e.getBoundingClientRect().width),
+        linkTops: tops,
+      };
+      host.remove();
+      return out;
+    });
+    const where = `layout at ${width}px`;
+    if (!(seen.inner > 0)) fail('layout', `${where}: a row inside a row is ${seen.inner}px wide`);
+    if (seen.innerButtons.some((w) => !(w > 0))) fail('layout', `${where}: a button in a nested row has no width (${seen.innerButtons})`);
+    if (!(seen.centredRow > 0) || Math.abs(seen.centredRow - seen.centre) > 1) fail('layout', `${where}: a row in a centred stack is ${seen.centredRow}px in a stack ${seen.centre}px wide`);
+    if (seen.centredButtons.some((w) => !(w > 0))) fail('layout', `${where}: a button in a centred stack has no width (${seen.centredButtons})`);
+    // Home and About are short, so they share a line even on a phone.
+    if (seen.linkTops[0] !== seen.linkTops[1]) fail('layout', `${where}: short links in a row stack one per line (${seen.linkTops})`);
+    await ctx.close();
+  }
+  console.log('layout done');
 }
 } finally {
   await browser.close();
