@@ -5,7 +5,8 @@ import { dirname, join } from 'node:path';
 import { loadDefinition, resolveToken } from '@inregister/definition';
 import { check } from '../../check/src/index.ts';
 import { libraryBlocksFile, usedBlocks, webRegistrations } from '../../generate/src/web.ts';
-import { withoutLayers } from '../src/css.ts';
+import { compile } from '@tailwindcss/node';
+import { assertParses, blocksStylesheet, tailwindPreset, withoutLayers } from '../src/css.ts';
 import { libraryFiles, productBlocks, requiredSettings } from '../src/library.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -126,5 +127,34 @@ describe('the release stylesheet', () => {
     expect(flat).toContain('"@layer x {"');
     const unquoted = flat.replace(/"[^"]*"/g, '');
     expect(unquoted.split('{').length).toBe(unquoted.split('}').length);
+  });
+
+  // A class with an escaped quote, such as `before:content-['x']`, once made the layer remover read the rest as a string.
+  test('does not read an escaped quote in a class name as the start of a string', () => {
+    const css = "@layer utilities { .before\\:content-\\[\\'x\\'\\]:before { content: 'x'; } .b { color: red; } }";
+    const flat = withoutLayers(css);
+    expect(flat).toContain('.b { color: red; }');
+    expect(() => assertParses(flat)).not.toThrow();
+  });
+
+  test('refuses CSS a site build would refuse', () => {
+    expect(() => assertParses('.a { color: red; } }')).toThrow('not valid CSS');
+  });
+
+  test('the real blocks stylesheet parses', async () => {
+    const css = await blocksStylesheet(join(import.meta.dir, '..', '..', 'web', 'src'));
+    expect(css.length).toBeGreaterThan(1000);
+    expect(() => assertParses(css)).not.toThrow();
+  });
+
+  test('the Tailwind preset lets a site build classes its own blocks use, all from brand settings', async () => {
+    const webSource = join(import.meta.dir, '..', '..', 'web', 'src');
+    const preset = tailwindPreset(webSource);
+    expect(preset).not.toContain('generated/');
+    const compiler = await compile(`@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/utilities.css" layer(utilities);\n${preset}`, { base: webSource, onDependency: () => undefined });
+    const css = compiler.build(['gap-ir-4', 'bg-ir-surface', 'rounded-ir-card']);
+    expect(css).toContain('var(--space-4)');
+    expect(css).toContain('var(--color-surface)');
+    expect(css).toContain('var(--radius-card)');
   });
 });

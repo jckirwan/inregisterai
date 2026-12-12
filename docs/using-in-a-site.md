@@ -23,7 +23,10 @@ What `dist/release/` holds:
 | `web/index.js` | The runtime and every block together, for a site that does not use generate's list |
 | `web/server.js` | Draws a page to HTML under Node, with the same blocks and drawer |
 | `web/draw-worker.js` | The drawing process the registry starts |
-| `web/blocks.css` | The blocks' stylesheet as plain CSS. It holds no brand |
+| `web/core.cjs`, `web/index.cjs`, `web/server.cjs` | The same three as CommonJS, so Jest and other tools that cannot load an ES module can `require` the release. A bundler should use the ES module files. Each is one piece, with no splitting |
+| `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed |
+| `web/blocks.css` | The blocks' stylesheet as plain CSS. It holds no brand. The build parses it, so a site's CSS tools can too |
+| `web/tailwind.css` | The same look as a Tailwind v4 preset, for a site's own coded blocks. See below |
 | `cli.mjs` | The tool, for plain Node 18 or later: `check`, `generate`, `find`, `format`, `serve` |
 | `library/` | The blocks' cards (locked), the settings every brand must set, the optional ones, the floors, the helpers, the shared list |
 | `package.json`, `README.md` | The package. The README is a short guide, written by `packages/release/src/readme.ts` |
@@ -156,6 +159,24 @@ Links between pages are real `<a href>` elements, so addresses, reloads and the 
 React keeps what it is good at here: the frame of the app, the store and fetching data. The page itself is drawn by the shared renderer into an element you give it. See `apps/react-demo/src/PageView.tsx` for the whole component: it asks for the page's data, waits until every answer has arrived, calls `drawPage`, and hands new shared state to `drawn.update`.
 
 React 19 passes properties to custom elements, so a block can be used as an element in JSX too. React does not draw the blocks.
+
+`generate` writes `web/jsx.d.ts`, worked out from the cards, so `<ir-button label="Save" onpress={...}>` type-checks, with each block's settings, words and events. Include it in the app's `tsconfig.json` (`"include": ["src", "src/inregister/web/jsx.d.ts"]`). A boolean setting is the string `"true"` or `"false"`, because that is what a block reads. An event is `on` plus its name in lower case, the way React 19 listens to a custom element. The file adds to `react`'s own `JSX.IntrinsicElements`, so `react` must be installed.
+
+### Jest and other CommonJS tools
+
+The release has CommonJS files and types, so `import { drawPage } from '@inregister/release'` works in Jest with no transform. Jest's `jsdom` environment gives it the DOM the blocks need. Types resolve from the `types` field, and a TypeScript setup that reads `exports` conditions finds the same declarations for both `import` and `require`.
+
+### Classes in a site's own coded blocks
+
+`web/blocks.css` holds only the classes the product's own blocks use, so it cannot know a class a site's own block writes. Put the preset in the site's Tailwind v4 stylesheet and Tailwind builds the rest:
+
+```css
+@import "tailwindcss";
+@import "@inregister/release/tailwind.css";
+@source "./src/blocks";   /* where the site's coded blocks are */
+```
+
+The preset is the product's own theme: `bg-ir-surface`, `gap-ir-4`, `rounded-ir-card` and the rest. Each one reads a brand setting, such as `var(--space-4)`, so a site's blocks still take every look from the brand and a colour or a size is never typed into a block. It is preferred over copying classes into the brand stylesheet, which would make `generate` carry a Tailwind compiler.
 
 ## The backend contract client
 
