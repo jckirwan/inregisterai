@@ -278,7 +278,19 @@ function checkBoundProp(visit: Visit, used: Card, name: string, bind: Bind, want
     );
     return;
   }
-  const callName = isPage(card) && path.startsWith('data.') ? card.data?.[path.split('.')[1] ?? '']?.call : undefined;
+  const dataItem = isPage(card) && path.startsWith('data.') ? card.data?.[path.split('.')[1] ?? ''] : undefined;
+  const callName = dataItem?.call;
+  if (dataItem?.map !== undefined) {
+    out.push(
+      error(
+        'IR606',
+        `"${card.name}" hands "${used.name}" what the map "${dataItem.map}" gives, but it does not fit what "${used.name}" expects: ${plainIssues(issues)}.`,
+        at,
+        `Make the map "${dataItem.map}" in contract/maps.json give what "${used.name}" needs, or change what "${used.name}" expects.`,
+      ),
+    );
+    return;
+  }
   if (callName !== undefined) {
     out.push(
       error(

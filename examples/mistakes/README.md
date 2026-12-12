@@ -56,6 +56,11 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `call-changes-by-unknown-field.json` | A call picks out entries by a field it does not take | IR628 |
 | `owner-code-leaves-its-folder.json` | An owner's code path climbs out of the definition | IR630 |
 | `owner-code-imports-a-file.json` | An owner's code imports a file beside it, which is not served | IR631 |
+| `owner-code-imports-by-name-at-run.json` | An owner's code imports a file by an absolute path, and another by a name worked out when it runs | IR631 |
+| `call-header-typed-in.json` | A call types its access token into the definition as a header | IR632 |
+| `call-to-unknown-api.json` | A call goes to an API that `contract/apis.json` does not declare | IR633 |
+| `call-sends-secret-in-address.json` | A call sends a secret as a fixed value, which would put it in the address | IR634 |
+| `map-for-unknown-call.json` | A map turns the answer of a call that does not exist | IR635 |
 | `state-name-not-plain.json` | A slice name has three parts | IR612 |
 | `page-warms-an-always-owner.json` | A page warms an owner that is always active (a warning) | IR618 |
 | `page-uses-a-cold-owner.json` | A page shows state whose owner it does not activate (a warning) | IR619 |

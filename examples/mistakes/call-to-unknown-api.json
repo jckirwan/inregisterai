@@ -1,0 +1,12 @@
+{
+  "story": "A call goes to a content service that contract/apis.json does not declare.",
+  "contract": {
+    "calls": {
+      "cms.posts": {
+        "purpose": "The latest posts.",
+        "backend": { "method": "GET", "path": "/entries", "api": "cms" },
+        "returns": { "items": [{ "title": "string" }] }
+      }
+    }
+  }
+}

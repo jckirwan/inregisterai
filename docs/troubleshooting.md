@@ -165,7 +165,11 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR620 | `The action "team.forgetPlan" of "team" sets "session.chosenPlan", which belongs to "session".` | Run the other owner's action by name with `runs`, or move the action to the owner whose state it changes |
 | IR623 | `The owner "signup" waits 10, which is outside 100 to 15000 milliseconds.` Also a page `budget.activates`, or `state.budget` in `inregister.json`, outside 1 to 50 | Use a value inside the range |
 | IR628 | `The call "team.invite" says the backend can tell it changed, but it does not read.` | Put `changes` only on a GET call, and list in `by` only fields from what the call takes |
-| IR631 | `The web code of the owner "signup" imports "./helper.ts", but it stands alone at its own address and nothing beside it is served.` | Put what the import brings into the owner's file, or import a package by its name |
+| IR631 | `The web code of the owner "signup" imports "./helper.ts", but it stands alone at its own address and nothing beside it is served.` Also for an absolute path (`/srv/a.js`, `C:/a.js`, `file:///a.js`), and `The web code of the owner "signup" imports with "import(name)", whose name is only known when it runs, so the check cannot tell what it loads.` | Put what the import brings into the owner's file, or import a package by its name, written out in quotes |
+| IR632 | `The header "Authorization" is typed into the definition, where everyone who reads it can see it.` | Fill it from what the site gives: `{ "$secret": "cms.token", "prefix": "Bearer " }`, or `{ "$setting": "<name>" }`. A fixed value such as a content type goes in `fixed` |
+| IR633 | `The call "cms.posts" goes to the API "cms", which contract/apis.json does not have.` Also an API whose `base` is not a setting | Add the API to `contract/apis.json` with `"base": { "$setting": "cms.url" }` |
+| IR634 | `The call "cms.posts" sends the secret "cms.token" as the fixed value "access_token", which would put it in the address or the body.` Also a field both fixed and taken, or an object that is not a setting | Send a secret only in a header. Keep a field in `fixed` or in `takes`, not both |
+| IR635 | `The map "posts.cards" turns the answer of "posts.lsit", but there is no call named that.` Also a page that names a map that does not exist, or one for another call | Declare the map in `contract/maps.json` with the right `from`, and register its code with the contract layer |
 | IR630 | `The owner "signup" names its web code as "../../../outside.ts", which climbs out of its folder.` | Name a script file (.js, .ts, .tsx or .mjs) beside the owner's file or below it |
 | IR624 | `"heavy-page" activates 3 owners, which is over its budget of 1.` The count is the always owners plus the owners of the page's `activates` | Take a name out of `activates` so it activates when asked for, or raise the page's `budget.activates` |
 | IR625 | Warning: `The definition still keeps its shared state and actions in contract/state.json and contract/actions.json.` | Move each slice and action into `state/<owner>.json`, with every name starting with the owner's name |
@@ -179,6 +183,10 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 ### The door (IR901)
 
 `IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS` as `login:id` (a bare login matches no one), cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in.
+
+### The door (IR902)
+
+`IR902: Only the maintainer may change the code of the owner "signup", which runs on every site that activates it.` Adding `code` to an owner, pointing it at another file, taking it away, or removing an owner that has code needs the maintainer's sign-in, as for the tiers file (record [0034](decisions/0034-owner-code-changes-need-the-maintainer.md)). A change that keeps `code` as it is goes on as before. Leave `code` as it is, and ask the maintainer to make the code change while signed in.
 
 ### The registry (IR7xx)
 

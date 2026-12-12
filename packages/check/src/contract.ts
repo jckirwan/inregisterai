@@ -1,5 +1,5 @@
 import { STATE_KEEPS, isBind, isPage, provides, schemaAt, sliceOfPath, validate } from '@inregister/definition';
-import type { Action, Bind, Definition, PageCard, Schema } from '@inregister/definition';
+import type { Action, Bind, Call, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
@@ -28,10 +28,16 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR629 `inregister.json` still has "rtk": true; the Redux Toolkit client is no longer written
  * IR614 to IR627 owners, tiers and what a page activates (owners.ts)
  * IR613 a call's path has a {blank} that what the call takes does not name
+ * IR632 a header is not filled from a setting or a secret the site gives (a value typed into the definition, or a malformed one)
+ * IR633 a call names an API that contract/apis.json does not have, or an API's base is not a setting
+ * IR634 a fixed value is a secret, is not a plain value or a setting, or is also something the call takes
+ * IR635 a page's data names a map that does not exist or is not for its call, or a map names a call that does not exist
  */
 export function checkContract(definition: Definition): Problem[] {
   const out: Problem[] = [];
   checkCalls(definition, out);
+  checkApis(definition, out);
+  checkMaps(definition, out);
   checkNames(definition, out);
   checkSets(definition, out);
   checkSlices(definition, out);
@@ -121,7 +127,8 @@ type Operation = { readonly takes?: Schema; readonly returns: Schema };
 
 function backendFor(definition: Definition, callName: string): Operation | undefined {
   const call = definition.contract.calls[callName];
-  if (call === undefined) return undefined;
+  // A call to another API has no backend description to compare with.
+  if (call === undefined || call.backend.api !== undefined) return undefined;
   return definition.contract.backend.paths[call.backend.path]?.[call.backend.method.toLowerCase()];
 }
 
@@ -146,6 +153,7 @@ function checkCalls(definition: Definition, out: Problem[]): void {
     for (const blank of call.backend.path.matchAll(/\{([^}]*)\}/g)) {
       const field = blank[1] ?? '';
       const named = call.takes?.properties?.[field];
+      if (call.fixed !== undefined && Object.hasOwn(call.fixed, field)) continue;
       if (named === undefined || !(call.takes?.required ?? []).includes(field)) {
         out.push(
           error(
@@ -156,6 +164,17 @@ function checkCalls(definition: Definition, out: Problem[]): void {
           ),
         );
       }
+    }
+    checkHeaders(call.headers, `${where}.headers`, out);
+    checkFixed(name, call, where, out);
+    if (call.backend.api !== undefined) {
+      if (!Object.hasOwn(definition.contract.apis ?? {}, call.backend.api)) {
+        const close = closestNames(call.backend.api, Object.keys(definition.contract.apis ?? {}));
+        out.push(error('IR633', `The call "${name}" goes to the API "${call.backend.api}", which contract/apis.json does not have.`, `${where}.backend.api`, close.length > 0 ? `Use an API that exists. The closest are ${quoteList(close)}.` : `Add "${call.backend.api}" to contract/apis.json, with its purpose and the setting that gives its address.`));
+      }
+      // Another API has no backend description. What the call takes and gives is still checked against every page and
+      // action that uses it, and each answer against "returns" when it arrives.
+      continue;
     }
     if (backend === undefined) {
       out.push(error('IR601', `The call "${name}" goes to ${address}, which the backend does not have.${affected(definition, name)}`, where, 'Check the method and path against contract/backend.json.'));
@@ -175,6 +194,99 @@ function checkCalls(definition: Definition, out: Problem[]): void {
     const sent = backend.takes === undefined ? [] : provides(call.takes ?? {}, backend.takes);
     if (sent.length > 0) {
       out.push(error('IR603', `The call "${name}" does not send what the backend needs at ${address}: ${plainIssues(sent)}.`, where, `Make what "${name}" takes match what the backend takes.`));
+    }
+  }
+}
+
+/** Is this `{ "$setting": name }` or `{ "$secret": name }`, with nothing else but the fields allowed? */
+function providedKind(value: unknown, extra: readonly string[] = []): 'setting' | 'secret' | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const record = value as Record<string, unknown>;
+  const kind = '$setting' in record ? 'setting' : '$secret' in record ? 'secret' : undefined;
+  if (kind === undefined) return undefined;
+  const name = record[`$${kind}`];
+  if (typeof name !== 'string' || !/^[A-Za-z][A-Za-z0-9._-]*$/.test(name)) return undefined;
+  if (Object.keys(record).some(field => field !== `$${kind}` && !extra.includes(field))) return undefined;
+  if ('prefix' in record && typeof record['prefix'] !== 'string') return undefined;
+  return kind;
+}
+
+/** A header comes from a setting or a secret the site gives. A value typed into the definition would be seen by everyone who reads it. */
+function checkHeaders(headers: unknown, where: string, out: Problem[]): void {
+  if (headers === undefined) return;
+  if (typeof headers !== 'object' || headers === null || Array.isArray(headers)) {
+    out.push(error('IR632', 'The headers are not an object of header names.', where, 'Write "headers": { "Authorization": { "$secret": "cms.token", "prefix": "Bearer " } }.'));
+    return;
+  }
+  for (const [header, value] of Object.entries(headers)) {
+    if (!/^[A-Za-z0-9-]+$/.test(header)) {
+      out.push(error('IR632', `"${header}" is not a header name.`, `${where}.${header}`, 'Use letters, digits and hyphens, such as "Authorization".'));
+    } else if (providedKind(value, ['prefix']) === undefined) {
+      out.push(
+        error(
+          'IR632',
+          typeof value === 'string' ? `The header "${header}" is typed into the definition, where everyone who reads it can see it.` : `The header "${header}" is not a setting or a secret the site gives.`,
+          `${where}.${header}`,
+          'Fill it from what the site gives: { "$secret": "<name>" } for a token, { "$setting": "<name>" } for anything else, with "prefix" for text before it. A fixed value such as a content type goes in "fixed".',
+        ),
+      );
+    }
+  }
+}
+
+/** Fixed values: plain values or settings, never a secret, and not something the call also takes. */
+function checkFixed(name: string, call: Call, where: string, out: Problem[]): void {
+  const fixed: unknown = call.fixed;
+  if (fixed === undefined) return;
+  if (typeof fixed !== 'object' || fixed === null || Array.isArray(fixed)) {
+    out.push(error('IR634', `The call "${name}" has a "fixed" that is not an object of fields.`, `${where}.fixed`, 'Write "fixed": { "content_type": "page" }.'));
+    return;
+  }
+  for (const [field, value] of Object.entries(fixed)) {
+    const at = `${where}.fixed.${field}`;
+    const isObjectValue = typeof value === 'object' && value !== null && !Array.isArray(value);
+    if (isObjectValue && '$secret' in value) {
+      const secret = String((value as { $secret: unknown }).$secret);
+      out.push(error('IR634', `The call "${name}" sends the secret "${secret}" as the fixed value "${field}", which would put it in the address or the body.`, at, `Send a secret only in a header, such as "headers": { "Authorization": { "$secret": "${secret}", "prefix": "Bearer " } }.`));
+    } else if (isObjectValue && providedKind(value) !== 'setting') {
+      out.push(error('IR634', `The fixed value "${field}" of the call "${name}" is an object that is not a setting.`, at, 'Use a plain value (text, a number, yes or no, or a list of them), or { "$setting": "<name>" }.'));
+    } else if (call.takes?.properties?.[field] !== undefined) {
+      out.push(error('IR634', `The call "${name}" fixes "${field}" and also takes it, so it is not clear which is sent.`, at, `Take "${field}" out of what "${name}" takes, or out of "fixed".`));
+    }
+  }
+}
+
+/** Each API says where it is with a setting, and its headers come from what the site gives. */
+function checkApis(definition: Definition, out: Problem[]): void {
+  for (const [name, api] of Object.entries(definition.contract.apis ?? {})) {
+    const where = `contract/apis.json: ${name}`;
+    if (providedKind(api.base) !== 'setting') {
+      out.push(error('IR633', `The API "${name}" does not say where it is with a setting.`, `${where}.base`, `Write "base": { "$setting": "${name}.url" }, and give that setting when the site makes the client.`));
+    }
+    checkHeaders(api.headers, `${where}.headers`, out);
+  }
+}
+
+/** A map names the call it is for, and a page that uses a map uses it with that call. */
+function checkMaps(definition: Definition, out: Problem[]): void {
+  const maps = definition.contract.maps ?? {};
+  for (const [name, map] of Object.entries(maps)) {
+    if (definition.contract.calls[map.from] === undefined) {
+      out.push(error('IR635', `The map "${name}" turns the answer of "${map.from}", but there is no call named that.`, `contract/maps.json: ${name}.from`, missingCallFix(definition, map.from)));
+    }
+  }
+  for (const card of allCards(definition)) {
+    if (!isPage(card)) continue;
+    for (const [dataName, item] of Object.entries(card.data ?? {})) {
+      if (item.map === undefined) continue;
+      const map = Object.hasOwn(maps, item.map) ? maps[item.map] : undefined;
+      const where = `${card.file}: data.${dataName}.map`;
+      if (map === undefined) {
+        const close = closestNames(item.map, Object.keys(maps));
+        out.push(error('IR635', `"${card.name}" turns its "${dataName}" data with a map named "${item.map}", which contract/maps.json does not have.`, where, close.length > 0 ? `Use a map that exists. The closest are ${quoteList(close)}.` : 'Add the map to contract/maps.json, with the call it is for and the shape it gives, and register its code with the contract layer.'));
+      } else if (map.from !== item.call) {
+        out.push(error('IR635', `"${card.name}" turns the answer of "${item.call}" with the map "${item.map}", which is for "${map.from}".`, where, `Use a map whose "from" is "${item.call}", or get "${dataName}" from "${map.from}".`));
+      }
     }
   }
 }
@@ -269,7 +381,8 @@ function checkPageAgainstBackend(definition: Definition, page: PageCard, out: Pr
       // A value passed through a helper is the helper's own answer, not the backend's data.
       if (wanted === undefined || !isBind(value) || value.via !== undefined || !value.$bind.startsWith('data.')) continue;
       const [, dataName = '', ...rest] = value.$bind.split('.');
-      const callName = page.data?.[dataName]?.call;
+      // A map's answer is its own shape, not the backend's.
+      const callName = page.data?.[dataName]?.map === undefined ? page.data?.[dataName]?.call : undefined;
       const backend = callName === undefined ? undefined : backendFor(definition, callName);
       const given = schemaAt(backend?.returns, rest);
       if (callName === undefined || given === undefined) continue;

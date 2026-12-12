@@ -30,7 +30,7 @@
  * of the MCP server. Changing anything needs a sign-in (see auth.ts) or the write key, either sent as
  * `Authorization: Bearer <token or key>`. With neither set up, nothing can be changed at all.
  */
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -95,6 +95,13 @@ export interface LiveOptions {
   readonly release?: string;
   /** The commit this registry was built from, when the host says it (Render sets RENDER_GIT_COMMIT). Said by `/health`, so a deploy can wait for it. */
   readonly commit?: string;
+  /**
+   * The salt for entry hashes. Each registry has its own; `/live` gives it to sites with the plan. Left out, a new one is
+   * made each time the registry starts, and sites take it up with the plan when they connect again.
+   */
+  readonly signalSalt?: string;
+  /** The most `changed:` keys whose signal count is kept. Default 10000. */
+  readonly maxSignalCounts?: number;
   /** The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2 MB. Bytes are counted as they arrive, and the upload is refused as soon as it goes over. */
   readonly maxAssetBytes?: number;
   /** Builds the MCP server for one request, served at `/mcp`. `write` is false for a caller who may only look. `signIn` is true when a caller can sign in or show a key, so `register` is listed even to one who has not. `who` is the signed-in login, or "write-key". */
@@ -145,6 +152,8 @@ const MAX_MESSAGE = 64 * 1024;
 const MAX_KEYS = 64;
 /** The most `changed:` keys the service holds at once, each kept only while a socket follows it. A key no socket follows is let go first; when every key is followed, a new follow is refused. */
 const MAX_HELD_CHANGED = 1000;
+/** The most `changed:` keys whose signal count the service keeps. Held keys always keep theirs; past this, the oldest of the rest is let go. */
+const MAX_SIGNAL_COUNTS = 10_000;
 /** The most `changed:` keys the sockets of one client address (an IPv6 /64 counts as one) may follow together: a fiftieth of the pool, so filling the pool takes at least 50 address groups. */
 const MAX_CHANGED_PER_ADDRESS = MAX_HELD_CHANGED / 50;
 /** The most new `changed:` follows one client address may start in a minute. */
@@ -324,8 +333,28 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     return Object.keys(trial).length === 0 ? definition : { ...definition, brands: { ...definition.brands, [TRIAL_BRAND]: { ...(definition.brands[TRIAL_BRAND] ?? {}), ...trial } } };
   };
 
-  /** How many signals each `changed:` key has had. Joined signals count once. */
+  /**
+   * How many signals each `changed:` key has had. Joined signals count once. A key nobody follows is counted too, so a
+   * later follower sees it, but the counts are bounded: past `maxSignalCounts`, the oldest count of a key no socket holds
+   * is let go first. A key that is held is never let go from under its socket.
+   */
   const signalCounts = new Map<string, number>();
+  const maxSignalCounts = options.maxSignalCounts ?? MAX_SIGNAL_COUNTS;
+  const countSignal = (key: string): void => {
+    const before = signalCounts.get(key);
+    // Kept in the order last signalled, so the oldest is first.
+    signalCounts.delete(key);
+    if (before === undefined && signalCounts.size >= maxSignalCounts) {
+      for (const old of signalCounts.keys()) {
+        if (heldChanged.has(old)) continue;
+        signalCounts.delete(old);
+        break;
+      }
+    }
+    signalCounts.set(key, (before ?? 0) + 1);
+  };
+  /** This registry's salt for entry hashes, so a hash means nothing on any other registry. */
+  const signalSalt = options.signalSalt ?? randomBytes(16).toString('hex');
   const signalJoin = new Map<string, ReturnType<typeof setTimeout>>();
   const backendRate = new RateWindow(CHANGED_RATE, 60_000);
 
@@ -340,7 +369,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled(), generatorOptions)}`;
     if (key === 'brands') return brandStylesheet(trialled(), generatorOptions);
     if (key === 'definition') return JSON.stringify(webDefinition(registry.definition, generatorOptions));
-    if (key === 'plan') return JSON.stringify(planOf(registry.definition));
+    if (key === 'plan') return JSON.stringify({ ...planOf(registry.definition), salt: signalSalt });
     const [kind, name, language] = key.split(':');
     if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
     if (!registry.definition.manifest.languages.includes(language)) return undefined;
@@ -725,7 +754,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
         if (!card.changes.by.includes(field)) return say(400, { error: `${at}.where names "${field}", which is not in the call's "changes.by": ${card.changes.by.join(', ') || 'nothing'}.` });
         if ((typeof value !== 'string' && typeof value !== 'number') || String(value).length > MAX_BY_VALUE) return say(400, { error: `${at}.where.${field} must be a string or number of at most ${MAX_BY_VALUE} characters.` });
       }
-      keys.push(changedKey(call, await entryHash(call, card.changes.by, fields)));
+      keys.push(changedKey(call, await entryHash(call, card.changes.by, fields, signalSalt)));
     }
     // Only the call and the count are logged, never the values.
     log(`live: change signal for ${new Set(list.map(item => String((item as { call?: unknown }).call))).size} call(s), ${list.length} item(s)`);
@@ -733,7 +762,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     const calls = new Set(list.map(item => String((item as { call?: unknown }).call)));
     for (const signalKey of new Set([...keys, ...[...calls].map(call => changedKey(call, 'any'))])) {
       // Signals for one key close together are joined into one send.
-      signalCounts.set(signalKey, (signalCounts.get(signalKey) ?? 0) + 1);
+      countSignal(signalKey);
       if (signalJoin.has(signalKey)) continue;
       const timer = setTimeout(() => {
         signalJoin.delete(signalKey);

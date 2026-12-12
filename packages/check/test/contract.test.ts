@@ -168,3 +168,68 @@ describe('names in shared state', () => {
     ).toEqual([]);
   });
 });
+
+describe('other APIs, headers, fixed values and maps (#85, #86)', () => {
+  const cms = { purpose: 'The content service.', base: { $setting: 'cms.url' }, headers: { Authorization: { $secret: 'cms.token', prefix: 'Bearer ' } } };
+  const posts = (extra: Record<string, unknown> = {}): Call =>
+    ({
+      purpose: 'Posts.',
+      backend: { method: 'GET', path: '/spaces/{space}/entries', api: 'cms' },
+      fixed: { space: { $setting: 'cms.space' }, content_type: 'post' },
+      returns: { type: 'object', properties: { items: { type: 'array' } }, required: ['items'] },
+      ...extra,
+    }) as unknown as Call;
+  const withCms = (one: Call, apis: Record<string, unknown> = { cms }): string[] =>
+    codes(
+      checkWith(d => {
+        (d.contract as { apis?: unknown }).apis = apis;
+        (d.contract.calls as Record<string, unknown>)['cms.posts'] = one;
+      }),
+    );
+
+  test('a call to another API needs no backend description, and a fixed value may fill a path blank', () => {
+    expect(withCms(posts())).toEqual([]);
+  });
+
+  test('IR632 a header typed into the definition, or one that is neither a setting nor a secret', () => {
+    expect(withCms(posts({ headers: { Accept: 'application/json' } }))).toEqual(['IR632']);
+    expect(withCms(posts({ headers: { Authorization: { $secret: 'cms.token', extra: 1 } } }))).toEqual(['IR632']);
+    expect(withCms(posts(), { cms: { ...cms, headers: { 'X-Token': 'abc' } } })).toEqual(['IR632']);
+  });
+
+  test('IR633 a call to an API that is not declared, and an API whose address is not a setting', () => {
+    expect(withCms(posts(), {})).toEqual(['IR633']);
+    expect(withCms(posts(), { cms: { ...cms, base: 'https://cms.example' } })).toEqual(['IR633']);
+  });
+
+  test('IR634 a secret as a fixed value, a fixed value that is also taken, and an object that is not a setting', () => {
+    expect(withCms(posts({ fixed: { space: 's', token: { $secret: 'cms.token' } } }))).toEqual(['IR634']);
+    expect(withCms(posts({ fixed: { space: 's', limit: 3 }, takes: { type: 'object', properties: { limit: { type: 'integer' } } } }))).toEqual(['IR634']);
+    expect(withCms(posts({ fixed: { space: 's', where: { a: 1 } } }))).toEqual(['IR634']);
+  });
+
+  const plansShape = (d: Mutable<Definition>): Schema => call(d, 'plans.list').returns as Schema;
+  const withMap = (change: (d: Mutable<Definition>) => { from: string; shape: Schema }): ReturnType<typeof checkWith> =>
+    checkWith(d => {
+      const map = change(d);
+      (d.contract as { maps?: unknown }).maps = { 'plans.cards': { purpose: 'x', ...map } };
+      const pricing = d.entries['pricing-page'] as { data?: Record<string, { call: string; map?: string }> };
+      if (pricing.data?.['plans'] !== undefined) pricing.data['plans'].map = 'plans.cards';
+    });
+
+  test('a page that turns its data with a map is checked against what the map gives', () => {
+    expect(codes(withMap(d => ({ from: 'plans.list', shape: plansShape(d) })))).toEqual([]);
+    const problems = withMap(() => ({ from: 'plans.list', shape: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } } }));
+    expect(codes(problems)).toEqual(['IR606']);
+    expect(problems[0]?.message).toContain('the map "plans.cards"');
+  });
+
+  test('IR635 a map that is for another call, or one the page names that does not exist', () => {
+    expect(codes(withMap(d => ({ from: 'team.list', shape: plansShape(d) })))).toEqual(['IR635']);
+    const problems = checkWith(d => {
+      const pricing = d.entries['pricing-page'] as { data?: Record<string, { call: string; map?: string }> };
+      if (pricing.data?.['plans'] !== undefined) pricing.data['plans'].map = 'plans.cards';
+    });
+    expect(codes(problems)).toEqual(['IR635']);
+  });
+});

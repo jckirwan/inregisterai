@@ -1,4 +1,5 @@
-import type { Action, Call, StateSlice } from '@inregister/definition';
+import type { Action, AnswerMap, Call, StateSlice } from '@inregister/definition';
+import { validate } from '@inregister/definition/schema';
 import { ownerOfName } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
@@ -50,6 +51,10 @@ export interface ContractLayerOptions {
   readonly actions: Readonly<Record<string, Action>>;
   /** `contract.calls` from the definition. Used to know which calls exist, and which fields each must be given. */
   readonly calls?: Readonly<Record<string, Call>>;
+  /** `contract.maps` from the definition: what each map is for and the shape it gives. */
+  readonly maps?: Readonly<Record<string, AnswerMap>>;
+  /** The code of each map, by name. More can be registered later with `registerMap`. */
+  readonly mappers?: Readonly<Record<string, Mapper>>;
   /**
    * The start of the names kept state is stored under, and of the channel tabs share state on. One per site, so two sites
    * on the same address do not mix. Defaults to `inregister`.
@@ -76,6 +81,9 @@ export interface ContractLayerOptions {
   /** Say each report on the console. */
   readonly debug?: boolean;
 }
+
+/** The code of a map: it turns a call's answer into the shape a block draws. It must not change the answer it is given. */
+export type Mapper = (answer: unknown) => unknown;
 
 /** What `run` is given. `origin` is left out when the action is run by code and not by a person at a page. */
 export type RunRequest = Omit<ActionRequest, 'origin'> & {
@@ -111,8 +119,15 @@ export interface ContractLayer {
   invalidate(calls: readonly string[]): void;
   /** After the live connection came back: marks the entries of calls the backend can signal as old, since a signal may have been missed. */
   catchUp(): void;
-  /** Fetches the data a page lists on its card, by the names the page gave. It reads through the cache. */
+  /** Fetches the data a page lists on its card, by the names the page gave. It reads through the cache, and turns each answer with its map. */
   load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>>;
+  /**
+   * Registers the code of a map the definition declares in `contract/maps.json`. Registering a name again with the same
+   * code changes nothing; with other code, the first is kept and a warning is said. An undeclared name is refused.
+   */
+  registerMap(name: string, mapper: Mapper): void;
+  /** Turns an answer with a registered map, and checks the result against the shape the map gives. Throws, naming the map, when it does not fit. */
+  map(name: string, answer: unknown): unknown;
   /** Carries out a named action. Hand this to `renderPage` as `onAction`. */
   run(request: RunRequest): Promise<ActionOutcome>;
   /** Hear what became of each action. Returns a function that stops the listening. */
@@ -122,7 +137,7 @@ export interface ContractLayer {
 }
 
 export function createContractLayer(options: ContractLayerOptions): ContractLayer {
-  const { actions, calls = {} } = options;
+  const { actions, calls = {}, maps = {} } = options;
   // The names were typed when the client was generated. Here each is checked against the contract's list before it is used.
   const client = options.client as AnyCall | undefined;
   const isCallName = (name: string): boolean => client !== undefined && Object.hasOwn(calls, name);
@@ -131,7 +146,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const keepAs = options.keepAs ?? 'inregister';
   const state = createStore<ContractState>({});
   let plan = options.plan ?? fallbackPlan(options);
-  const cache: Cache = createCache({ calls: () => calls, client, ...(options.follow === undefined ? {} : { follow: options.follow }) });
+  const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, ...(options.follow === undefined ? {} : { follow: options.follow }) });
   const activation = createActivation({
     plan,
     slices: options.state,
@@ -274,12 +289,49 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     }
   }
 
+  // Maps are asked for by name: the definition declares them, the site registers their code.
+  const mappers = new Map<string, Mapper>();
+  /** The same answer turned by the same map gives the same object, so a block is not drawn again for nothing. */
+  const turned = new Map<string, WeakMap<object, unknown>>();
+
+  function registerMap(name: string, mapper: Mapper): void {
+    if (!Object.hasOwn(maps, name)) throw new Error(`There is no map named "${name}" in contract/maps.json. Declare it there first, with the call it is for and the shape it gives.`);
+    const before = mappers.get(name);
+    if (before === mapper) return;
+    if (before !== undefined) {
+      if (typeof console !== 'undefined') console.warn(`InRegisterAi: the map "${name}" was registered again with other code. The first is kept.`);
+      return;
+    }
+    mappers.set(name, mapper);
+  }
+  for (const [name, mapper] of Object.entries(options.mappers ?? {})) registerMap(name, mapper);
+
+  function map(name: string, answer: unknown): unknown {
+    const declared = Object.hasOwn(maps, name) ? maps[name] : undefined;
+    const mapper = mappers.get(name);
+    if (declared === undefined) throw new Error(`There is no map named "${name}" in contract/maps.json.`);
+    if (mapper === undefined) throw new Error(`The map "${name}" is declared but its code was not registered. Give it to the contract layer as "mappers", or with registerMap.`);
+    const kept = typeof answer === 'object' && answer !== null ? turned.get(name)?.get(answer) : undefined;
+    if (kept !== undefined) return kept;
+    const value = mapper(answer);
+    // What the map gives is checked against what it says it gives, so a block never draws a shape it did not ask for.
+    const issues = validate(value, declared.shape, name);
+    if (issues.length > 0) throw new Error(`The map "${name}" gave something that does not fit its shape: ${issues.slice(0, 3).join('; ')}.`);
+    if (typeof answer === 'object' && answer !== null) {
+      let byAnswer = turned.get(name);
+      if (byAnswer === undefined) turned.set(name, (byAnswer = new WeakMap()));
+      byAnswer.set(answer, value);
+    }
+    return value;
+  }
+
   async function load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>> {
     const wanted = Object.entries(page.data ?? {});
     const answers = await Promise.all(
-      wanted.map(async ([name, { call, input }]): Promise<[string, unknown]> => {
-        if (client === undefined || !isCallName(call)) throw new Error(`The page "${page.name}" asks for a call the contract does not have: "${call}".`);
-        return [name, await cache.read(call, input)];
+      wanted.map(async ([name, item]): Promise<[string, unknown]> => {
+        if (client === undefined || !isCallName(item.call)) throw new Error(`The page "${page.name}" asks for a call the contract does not have: "${item.call}".`);
+        const answer = await cache.read(item.call, item.input);
+        return [name, item.map === undefined ? answer : map(item.map, answer)];
       }),
     );
     return Object.fromEntries(answers);
@@ -288,14 +340,19 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   return {
     state,
     load,
+    registerMap,
+    map,
     run,
     query: cache.query,
     invalidate: calls => cache.invalidate(calls),
     catchUp: () => cache.catchUp(),
     ask: activation.ask,
     setPlan(next) {
+      const saltChanged = next.salt !== plan.salt;
       plan = next;
       activation.setPlan(next);
+      // A new salt means new entry hashes: the old keys will never be signalled again.
+      if (saltChanged) cache.rewatch();
     },
     need: activation.need,
     enter: activation.enter,

@@ -6,6 +6,7 @@
  *   web/index.js     the web runtime and every product block, as one ES module, with no definition of its own
  *   web/blocks.css   the blocks' stylesheet as plain CSS, with no brand in it
  *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
+ *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `useName`), with React left to the site
  *   cli.mjs          check, generate and find, for plain Node
  *   library/         the cards and settings a definition built on the release reads
  *   package.json, README.md
@@ -121,6 +122,14 @@ writeFileSync(
 const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true });
 if (!server.success) throw new AggregateError(server.logs, 'The server drawer did not build.');
 
+// 2a. The React adapter, on its own so a site without React never loads it. React is the site's own: it is left out of
+//     the build, so the site's one copy of React is the one the hooks use. The adapter only reads the layer it is given.
+writeFileSync(join(entryDir, 'react.ts'), [NOTE, `export * from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'react.ts'))}';`, ''].join('\n'));
+for (const [format, naming] of [['esm', 'react.js'], ['cjs', 'react.cjs']] as const) {
+  const built = await Bun.build({ entrypoints: [join(entryDir, 'react.ts')], outdir: join(out, 'web'), naming, target: 'browser', format, minify: true, external: ['react', 'react-dom'] });
+  if (!built.success) throw new AggregateError(built.logs, `The React adapter (${naming}) did not build.`);
+}
+
 // 2b2. The same runtime as CommonJS, for tools that cannot load an ES module (Jest by default). Each file is one piece with
 //      no splitting, so a block's code is in it once. The ES module build above stays the one a bundler should use.
 for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], ['server.ts', 'node']] as const) {
@@ -148,9 +157,9 @@ writeFileSync(
       outDir: join(out, 'web', 'types'),
       types: [],
       baseUrl: '.',
-      paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'] },
+      paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'], react: [relative(entryDir, join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react'))] },
     },
-    files: ['core.ts', 'server.ts'],
+    files: ['core.ts', 'server.ts', 'react.ts'],
   }),
 );
 const tsc = Bun.spawnSync([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(entryDir, 'tsconfig.types.json')], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
@@ -186,6 +195,8 @@ write('web/server.d.ts', `${note}\nexport * from './types/${typeEntry}/server.js
 write('web/core.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/core.cjs';\n`);
 write('web/index.d.cts', `${note}\nexport * from './core.cjs';\n`);
 write('web/server.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/server.cjs';\n`);
+write('web/react.d.ts', `${note}\nexport * from './types/${typeEntry}/react.js';\n`);
+write('web/react.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/react.cjs';\n`);
 
 // 2c. The drawing process the service starts: the same drawer, answering one page at a time.
 writeFileSync(
@@ -247,7 +258,7 @@ write(
       // moduleResolution bundler, node16 and nodenext. typesVersions does the same for the older node10 setting,
       // which does not read exports.
       exports: Object.fromEntries([
-        ...(['index', 'core', 'server'] as const).map(name => [
+        ...(['index', 'core', 'server', 'react'] as const).map(name => [
           name === 'index' ? '.' : `./${name}`,
           {
             import: { types: `./web/${name}.d.ts`, default: `./web/${name}.js` },
@@ -258,8 +269,11 @@ write(
         ['./tailwind.css', './web/tailwind.css'],
         ['./package.json', './package.json'],
       ]),
-      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'] } },
+      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'] } },
       bin: { inregister: './cli.mjs' },
+      // Only `./react` needs it, and it uses the site's own copy.
+      peerDependencies: { react: '>=18' },
+      peerDependenciesMeta: { react: { optional: true } },
       engines: { node: '>=18' },
       license: 'Apache-2.0',
     },

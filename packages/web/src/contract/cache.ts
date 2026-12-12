@@ -22,13 +22,20 @@ export interface QuerySnapshot {
   readonly stale: boolean;
   /** True while a fetch is on its way. */
   readonly fetching: boolean;
+  /**
+   * After a failed fetch: when, in milliseconds, it will be tried again. Until then nobody's ask fetches it, however many
+   * subscribe. It is tried again by itself at that time while someone is listening, or at the next ask after it.
+   */
+  readonly retryAt?: number;
+  /** How many fetches in a row have failed. Each one doubles the wait before the next, up to the most. */
+  readonly failures?: number;
 }
 
 export interface QueryHandle {
   get(): QuerySnapshot;
-  /** Hear changes. The first listener starts the fetch, or a fetch again when the value is old. */
+  /** Hear changes. The first listener starts the fetch, or a fetch again when the value is old, unless a failure is waiting out its back-off. */
   subscribe(listener: () => void): () => void;
-  /** Fetch again now. */
+  /** Fetch again now. After a failure it waits until `retryAt`, like every other ask. */
   refetch(): void;
 }
 
@@ -49,6 +56,10 @@ export interface CacheOptions {
    * Given, the cache follows the keys of calls that declare `changes`, so the backend can mark entries old.
    */
   readonly follow?: (key: string, onSignal: () => void) => () => void;
+  /** The registry's salt for entry hashes, from the plan `/live` gives. Read each time an entry starts following. */
+  readonly salt?: () => string | undefined;
+  /** How long a failed call waits before it is asked again, in milliseconds: the first wait, doubled each failure up to the most. Default 1 second to 1 minute. */
+  readonly backoff?: { readonly first: number; readonly most: number };
 }
 
 export interface Cache {
@@ -59,6 +70,8 @@ export interface Cache {
   invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>): void;
   /** After a connection was lost: marks every entry of every call that declares `changes` old, because a signal may have been missed. */
   catchUp(): void;
+  /** The registry's salt changed (it started again): every entry follows its key again under the new salt. A reconnect's `catchUp` covers any signal missed meanwhile. */
+  rewatch(): void;
   /** How many fetches have been started. For tests and reports. */
   fetches(): number;
   close(): void;
@@ -69,6 +82,8 @@ export const DEFAULT_FRESH = 30;
 /** The default most a call may take, in milliseconds. */
 export const DEFAULT_CALL_WAIT = 10_000;
 const FIVE_MINUTES = 5 * 60_000;
+/** The first wait after a failed call, and the most it grows to, in milliseconds. */
+export const DEFAULT_BACKOFF = { first: 1000, most: 60_000 } as const;
 /** How many entries of one call are followed each by its own key. Past this, the call's `any` key stands for all of them. */
 export const FOLLOW_SHARE = 16;
 
@@ -95,6 +110,8 @@ interface Entry {
   dropTimer: ReturnType<typeof setTimeout> | undefined;
   /** Stops following this entry's live key, once one is followed. */
   unwatch: (() => void) | undefined;
+  /** Tries a failed entry again when its back-off is over, while someone listens. */
+  retryTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
 interface Group {
@@ -106,6 +123,7 @@ interface Group {
 export function createCache(options: CacheOptions): Cache {
   const now = options.now ?? Date.now;
   const keepIdle = options.keepIdle ?? FIVE_MINUTES;
+  const backoff = options.backoff ?? DEFAULT_BACKOFF;
   const warn = options.warn ?? ((message: string): void => console.warn(`InRegisterAi: ${message}`));
   const entries = new Map<string, Entry>();
   let started = 0;
@@ -162,7 +180,7 @@ export function createCache(options: CacheOptions): Cache {
     let stopHash: (() => void) | undefined;
     if (mine.entries > FOLLOW_SHARE) mine.any ??= follow(changedKey(entry.call, 'any'), () => markCall(entry.call));
     else {
-      void entryHash(entry.call, by, entry.input as Record<string, unknown> | undefined).then(hash => {
+      void entryHash(entry.call, by, entry.input as Record<string, unknown> | undefined, options.salt?.()).then(hash => {
         if (!stopped) stopHash = follow(changedKey(entry.call, hash), () => markOld(entry));
       });
     }
@@ -182,6 +200,7 @@ export function createCache(options: CacheOptions): Cache {
   };
 
   const drop = (key: string, entry: Entry): void => {
+    if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
     entry.unwatch?.();
     entry.unwatch = undefined;
     entries.delete(key);
@@ -191,7 +210,7 @@ export function createCache(options: CacheOptions): Cache {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
-      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, again: false, dropTimer: undefined, unwatch: undefined };
+      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, again: false, dropTimer: undefined, unwatch: undefined, retryTimer: undefined };
       entries.set(key, entry);
       watch(entry);
       scheduleDrop(key, entry);
@@ -201,13 +220,38 @@ export function createCache(options: CacheOptions): Cache {
 
   const isOld = (entry: Entry): boolean => entry.snapshot.stale || (entry.snapshot.at !== undefined && now() - entry.snapshot.at > freshMs(entry.call));
 
-  /** Starts one fetch for an entry. Two askers share it. A change that comes while it runs gives one more after it, never more. */
+  /** Is a failed entry still waiting out its back-off? */
+  const waiting = (entry: Entry): boolean => entry.snapshot.retryAt !== undefined && now() < entry.snapshot.retryAt;
+
+  /** Tries the entry again when its back-off is over, if someone is still listening then. One timer per entry. */
+  const scheduleRetry = (entry: Entry): void => {
+    if (entry.retryTimer !== undefined || entry.listeners.size === 0 || closed || entry.snapshot.retryAt === undefined) return;
+    entry.retryTimer = setTimeout(() => {
+      entry.retryTimer = undefined;
+      if (entry.listeners.size > 0 && !closed) void fetchEntry(entry);
+    }, Math.max(0, entry.snapshot.retryAt - now()));
+    (entry.retryTimer as { unref?: () => void }).unref?.();
+  };
+
+  /** A failed fetch: the reason, and when it may be asked again. Each failure in a row doubles the wait, up to the most. */
+  const fail = (entry: Entry, error: string): void => {
+    const failures = (entry.snapshot.failures ?? 0) + 1;
+    const wait = Math.min(backoff.most, backoff.first * 2 ** (failures - 1));
+    publish(entry, { status: 'failed', error, fetching: false, failures, retryAt: now() + wait });
+    scheduleRetry(entry);
+  };
+
+  /** Starts one fetch for an entry. Two askers share it. A change that comes while it runs gives one more after it, never more. A failure waits out its back-off first. */
   const fetchEntry = (entry: Entry): Promise<void> => {
     if (entry.inflight !== undefined) return entry.inflight;
+    if (waiting(entry)) {
+      scheduleRetry(entry);
+      return Promise.resolve();
+    }
     const call = callOf(entry.call);
     const client = options.client;
     if (call === undefined || client === undefined || closed) {
-      publish(entry, { status: 'failed', error: call === undefined ? `There is no call named "${entry.call}".` : 'There is no client to make the call.', fetching: false });
+      fail(entry, call === undefined ? `There is no call named "${entry.call}".` : 'There is no client to make the call.');
       return Promise.resolve();
     }
     started += 1;
@@ -224,13 +268,13 @@ export function createCache(options: CacheOptions): Cache {
         if (issues.length > 0) {
           const error = `The answer of "${entry.call}" does not fit what the call returns: ${issues.slice(0, 3).join('; ')}.`;
           warn(error);
-          publish(entry, { status: 'failed', error, fetching: false });
+          fail(entry, error);
         } else {
           entry.snapshot = { status: 'ready', value, at: now(), stale: false, fetching: false };
           for (const listener of [...entry.listeners]) listener();
         }
       } catch (problem) {
-        publish(entry, { status: 'failed', error: problem instanceof Error ? problem.message : String(problem), fetching: false });
+        fail(entry, problem instanceof Error ? problem.message : String(problem));
       } finally {
         if (timer !== undefined) clearTimeout(timer);
         entry.inflight = undefined;
@@ -255,9 +299,14 @@ export function createCache(options: CacheOptions): Cache {
           entry.listeners.add(listener);
           if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
           entries.set(key, entry);
+          // A failed entry is not asked again by each new listener: it waits out its back-off, then is tried once for all of them.
           if (entry.snapshot.status !== 'ready' || isOld(entry)) void fetchEntry(entry);
           return () => {
             entry.listeners.delete(listener);
+            if (entry.listeners.size === 0 && entry.retryTimer !== undefined) {
+              clearTimeout(entry.retryTimer);
+              entry.retryTimer = undefined;
+            }
             scheduleDrop(key, entry);
           };
         },
@@ -286,11 +335,20 @@ export function createCache(options: CacheOptions): Cache {
     catchUp() {
       for (const entry of entries.values()) if (callOf(entry.call)?.changes !== undefined) markOld(entry);
     },
+    rewatch() {
+      for (const entry of entries.values()) {
+        if (entry.unwatch === undefined) continue;
+        entry.unwatch();
+        entry.unwatch = undefined;
+        watch(entry);
+      }
+    },
     fetches: () => started,
     close() {
       closed = true;
       for (const entry of entries.values()) {
         if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
+        if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
         entry.unwatch?.();
       }
       entries.clear();

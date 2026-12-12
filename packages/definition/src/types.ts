@@ -185,7 +185,7 @@ export interface PageCard extends BlockCard {
    */
   readonly content?: { readonly key: string; readonly shape: Schema; readonly handedIn?: boolean };
   /** Data the page needs, each from a named call. */
-  readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>> }>>;
+  readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>>; /** A registered map, from `contract/maps.json`, that turns the answer into what the page's blocks draw. */ readonly map?: string }>>;
   /** Names (a slice, a field of one, or an action) whose owners activate when this page is reached. */
   readonly activates?: readonly string[];
   /** Names whose owners' code is downloaded at idle and not run. */
@@ -346,9 +346,47 @@ export type PluralForms = Readonly<Partial<Record<PluralCase, string>>>;
 export type Words = Readonly<Record<string, string | PluralForms>>;
 
 /** A call the frontends use, under a name the frontend chose. */
+/**
+ * A value the site gives when it makes the client, by name. It is never typed into the definition.
+ * A setting may be seen by anyone (a base address, a space id). A secret is private (an access token): it may only go in a header.
+ */
+export type Provided = { readonly $setting: string } | { readonly $secret: string };
+
+/** A header's value: a setting or a secret the site gives, with text put before it, such as "Bearer ". */
+export type HeaderValue = Provided & { readonly prefix?: string };
+
+/**
+ * An API that is not the app's own backend, such as a content service. It has no backend description, so the check
+ * cannot compare a call to it with what it takes and gives; it still checks the call's own shapes against every use.
+ */
+export interface Api {
+  readonly purpose: string;
+  /** Where the API is, from a setting the site gives. */
+  readonly base: { readonly $setting: string };
+  /** Headers every call to this API sends. */
+  readonly headers?: Readonly<Record<string, HeaderValue>>;
+}
+
+/**
+ * A registered step that turns a call's answer into the shape a block draws, such as linked entries or a rich text
+ * document. The code is registered by name with the contract layer; the definition says only what it takes and gives.
+ */
+export interface AnswerMap {
+  readonly purpose: string;
+  /** The call whose answer it is given. */
+  readonly from: string;
+  /** What it gives. Its answer is checked against this before a block sees it. */
+  readonly shape: Schema;
+}
+
 export interface Call {
   readonly purpose: string;
-  readonly backend: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly path: string };
+  /** Where the call goes. `api` names an API in `contract/apis.json`; left out, the call goes to the app's own backend. */
+  readonly backend: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly path: string; readonly api?: string };
+  /** Headers this call sends, each from a setting or a secret the site gives. Added to the API's own. */
+  readonly headers?: Readonly<Record<string, HeaderValue>>;
+  /** Values the call always sends, such as a content type or an order. A literal, or a setting the site gives. Never a secret. */
+  readonly fixed?: Readonly<Record<string, unknown>>;
   readonly takes?: Schema;
   readonly returns: Schema;
   /** Seconds an answer counts as new. After that it is still shown, and fetched again in the background when someone asks. Default 30. */
@@ -454,6 +492,10 @@ export interface Contract {
   readonly actions: Readonly<Record<string, Action>>;
   readonly state: Readonly<Record<string, StateSlice>>;
   readonly backend: BackendDescription;
+  /** APIs other than the app's own backend, from `contract/apis.json`. */
+  readonly apis?: Readonly<Record<string, Api>>;
+  /** Maps from an answer to a block's shape, from `contract/maps.json`. */
+  readonly maps?: Readonly<Record<string, AnswerMap>>;
 }
 
 export type Tokens = Readonly<Record<string, string>>;

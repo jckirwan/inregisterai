@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { ownerOfName, planOf, sliceOfPath } from '@inregister/definition';
 import { SAMPLE, checkWith, codes } from './helpers.ts';
-import { codePathProblem, relativeImports } from '../src/owners.ts';
+import { codePathProblem, relativeImports, unservedImports } from '../src/owners.ts';
 
 describe('the sample is moved to owners', () => {
   test('five owners, each name starting with its owner, and no old central files', () => {
@@ -114,6 +114,38 @@ describe('IR631: an owner code file imports nothing relative', () => {
     ['import {\n  a,\n  b,\n} from "./multi";', ['./multi']],
   ])('%s is found', (text, found) => {
     expect(relativeImports(text)).toEqual(found);
+  });
+
+  test.each([
+    ["import { a } from '/srv/app/a.js';", ['/srv/app/a.js']],
+    ["import 'C:/app/side.js';", ['C:/app/side.js']],
+    ["export * from 'file:///app/up.js';", ['file:///app/up.js']],
+    ["const m = await import('/abs/lazy.js');", ['/abs/lazy.js']],
+    ['const m = await import(`./tpl.js`);', ['./tpl.js']],
+    ["const m = require('../up.cjs');", ['../up.cjs']],
+  ])('%s is found as a file (#94)', (text, found) => {
+    expect(unservedImports(text)).toEqual({ files: found, unread: [] });
+  });
+
+  test.each([
+    ['const m = await import(name);', ['import(name)']],
+    ['const m = await import(`./parts/${name}.js`);', ['import(`./parts/${name}.js`)']],
+    ["const m = await import('./a' + suffix);", ["import('./a' + suffix)"]],
+    ['const m = require(where);', ['require(where)']],
+  ])('%s cannot be read, and is refused (#94)', (text, unread) => {
+    expect(unservedImports(text).unread).toEqual(unread);
+  });
+
+  test('import.meta, a method called require, and a package by name are fine', () => {
+    expect(unservedImports("const u = import.meta.url;\nconst r = loader.require(x);\nconst z = await import('zod');\nimport w from 'https://cdn.example/w.js';")).toEqual({ files: [], unread: [] });
+  });
+
+  test('an owner that imports by a name worked out when it runs is refused with IR631', () => {
+    const found = checkWith(d => {
+      (d as { ownerSources: Record<string, Record<string, string>> }).ownerSources = { signup: { web: 'export const load = (name) => import(name);' } };
+    });
+    expect(codes(found)).toEqual(['IR631']);
+    expect(found[0]?.message).toContain('import(name)');
   });
 
   test('packages, type imports and comments are fine', () => {
