@@ -1,4 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
 import { generate } from '../src/index.ts';
@@ -27,5 +29,48 @@ describe("each owner's code is its own chunk at a stable address", () => {
     expect(text).toContain('"signup": "/owners/signup.js"');
     expect(text).toContain('import(/* webpackIgnore: true */');
     expect(text).toContain('chunks["signup"]');
+  });
+});
+
+describe('an owner code path cannot reach outside the definition', () => {
+  const made: string[] = [];
+  afterEach(() => {
+    for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** The sample with the signup owner's code pointed at `path`. */
+  const pointedAt = (path: string): typeof SAMPLE => {
+    const owner = SAMPLE.owners['signup'];
+    if (owner === undefined) throw new Error('the sample has no signup owner');
+    return { ...SAMPLE, owners: { ...SAMPLE.owners, signup: { ...owner, code: { web: path } } } };
+  };
+
+  test('a path that climbs out, an absolute path and a file that is not a script give nothing', () => {
+    expect(ownerCode(pointedAt('../../../../../../etc/hosts'), 'signup')).toBeUndefined();
+    expect(ownerCode(pointedAt('/etc/hosts'), 'signup')).toBeUndefined();
+    expect(ownerCode(pointedAt('signup.json'), 'signup')).toBeUndefined();
+  });
+
+  test('a link inside the definition that leads outside gives nothing', () => {
+    const outside = mkdtempSync(join(tmpdir(), 'ir-outside-'));
+    const inside = mkdtempSync(join(tmpdir(), 'ir-inside-'));
+    made.push(outside, inside);
+    writeFileSync(join(outside, 'secret.ts'), 'export const secret = 1;');
+    mkdirSync(join(inside, 'state'));
+    symlinkSync(join(outside, 'secret.ts'), join(inside, 'state', 'link.ts'));
+    const owner = SAMPLE.owners['signup'];
+    if (owner === undefined) throw new Error('the sample has no signup owner');
+    const trapped = { ...SAMPLE, root: inside, owners: { ...SAMPLE.owners, signup: { ...owner, file: 'state/signup.json', code: { web: 'link.ts' } } } };
+    expect(ownerCode(trapped, 'signup')).toBeUndefined();
+  });
+
+  test('code that does not parse gives nothing instead of stopping generate', () => {
+    const inside = mkdtempSync(join(tmpdir(), 'ir-broken-'));
+    made.push(inside);
+    mkdirSync(join(inside, 'state'));
+    writeFileSync(join(inside, 'state', 'broken.ts'), 'export function (((');
+    const owner = SAMPLE.owners['signup'];
+    if (owner === undefined) throw new Error('the sample has no signup owner');
+    expect(ownerCode({ ...SAMPLE, root: inside, owners: { ...SAMPLE.owners, signup: { ...owner, file: 'state/signup.json', code: { web: 'broken.ts' } } } }, 'signup')).toBeUndefined();
   });
 });

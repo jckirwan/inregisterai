@@ -51,6 +51,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `call-fresh-out-of-range.json` | A call keeps its answer new for far too long | IR623 |
 | `call-changes-on-a-write.json` | A call that writes says the backend can signal its data changed | IR628 |
 | `call-changes-by-unknown-field.json` | A call picks out entries by a field it does not take | IR628 |
+| `owner-code-leaves-its-folder.json` | An owner's code path climbs out of the definition | IR630 |
 | `state-name-not-plain.json` | A slice name has three parts | IR612 |
 | `page-warms-an-always-owner.json` | A page warms an owner that is always active (a warning) | IR618 |
 | `page-uses-a-cold-owner.json` | A page shows state whose owner it does not activate (a warning) | IR619 |

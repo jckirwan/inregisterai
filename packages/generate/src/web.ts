@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FONT_FAMILY, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
@@ -416,10 +416,18 @@ export function ownerCode(definition: Definition, name: string): string | undefi
   const owner = Object.hasOwn(definition.owners, name) ? definition.owners[name] : undefined;
   const file = owner?.code?.['web'];
   if (owner === undefined || file === undefined) return undefined;
-  const path = resolve(definition.root, dirname(owner.file), file);
-  if (!existsSync(path)) return undefined;
-  const source = readFileSync(path, 'utf8');
-  return new Bun.Transpiler({ loader: /\.tsx?$/.test(path) ? 'ts' : 'js' }).transformSync(source);
+  // The file must be a script that stays inside the definition. The path is followed to the real file first, so a link out is no way round.
+  if (typeof file !== 'string' || !/\.(?:js|ts|tsx|mjs)$/.test(file)) return undefined;
+  try {
+    const path = resolve(definition.root, dirname(owner.file), file);
+    if (!existsSync(path)) return undefined;
+    const real = realpathSync(path);
+    const inside = relative(realpathSync(definition.root), real);
+    if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) return undefined;
+    return new Bun.Transpiler({ loader: /\.tsx?$/.test(real) ? 'ts' : 'js' }).transformSync(readFileSync(real, 'utf8'));
+  } catch {
+    return undefined;
+  }
 }
 
 /**

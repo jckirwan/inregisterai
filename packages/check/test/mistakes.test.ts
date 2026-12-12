@@ -53,6 +53,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'call-fresh-out-of-range.json': ['IR623'],
   'call-changes-on-a-write.json': ['IR628'],
   'call-changes-by-unknown-field.json': ['IR628'],
+  'owner-code-leaves-its-folder.json': ['IR630'],
   'state-name-not-plain.json': ['IR612'],
   'page-warms-an-always-owner.json': ['IR618'],
   'page-uses-a-cold-owner.json': ['IR619'],

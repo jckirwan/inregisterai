@@ -20,6 +20,7 @@ import { allCards } from './walk.ts';
  * IR624 a page activates more owners than its budget
  * IR625 the definition still uses `contract/state.json` or `contract/actions.json`
  * IR626 a name an owner publishes does not start with the owner's name
+ * IR630 an owner's `code` path is absolute, climbs out of its folder, or is not a script file
  * IR627 `runs` names an action that does not exist, one of the same owner, or one that itself has `runs`
  */
 
@@ -55,7 +56,22 @@ function checkLegacy(owners: readonly Owner[], out: Problem[]): void {
   }
 }
 
+/** A code path must stay beside the owner's file, below it, and name a script. */
+export function codePathProblem(path: unknown): string | undefined {
+  if (typeof path !== 'string' || path === '') return 'is not a file name';
+  if (path.startsWith('/') || path.startsWith('\\') || /^[A-Za-z]:/.test(path)) return 'is an absolute path';
+  if (path.split(/[\\/]/).includes('..')) return 'climbs out of its folder';
+  if (!/\.(?:js|ts|tsx|mjs)$/.test(path)) return 'is not a .js, .ts, .tsx or .mjs file';
+  return undefined;
+}
+
 function checkOwnerFile(owner: Owner, out: Problem[]): void {
+  for (const [target, path] of Object.entries(owner.code ?? {})) {
+    const problem = codePathProblem(path);
+    if (problem !== undefined) {
+      out.push(error('IR630', `The owner "${owner.name}" names its ${target} code as ${JSON.stringify(path)}, which ${problem}.`, `${owner.file}: code.${target}`, "Name a script file beside the owner's file or below it, such as \"signup.ts\"."));
+    }
+  }
   for (const field of owner.extra) {
     const registryOnly = REGISTRY_ONLY.includes(field);
     out.push(

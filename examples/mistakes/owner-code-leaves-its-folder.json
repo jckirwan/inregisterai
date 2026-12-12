@@ -1,0 +1,17 @@
+{
+  "story": "An AI tool pointed an owner's code at a file outside the definition.",
+  "owners": {
+    "signup": {
+      "purpose": "Starting a free trial.",
+      "actions": {
+        "signup.start": {
+          "purpose": "Starts a free trial with what was typed.",
+          "call": "signup.start"
+        }
+      },
+      "code": {
+        "web": "../../../outside.ts"
+      }
+    }
+  }
+}

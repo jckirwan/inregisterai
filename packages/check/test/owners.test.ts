@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { ownerOfName, planOf, sliceOfPath } from '@inregister/definition';
 import { SAMPLE, checkWith, codes } from './helpers.ts';
+import { codePathProblem } from '../src/owners.ts';
 
 describe('the sample is moved to owners', () => {
   test('five owners, each name starting with its owner, and no old central files', () => {
@@ -86,5 +87,20 @@ describe('owners and the check', () => {
       (d.owners['team']?.actions as Record<string, unknown>)['team.second'] = { purpose: 'Second.', runs: [{ action: 'signup.start' }] };
     });
     expect(codes(found)).toEqual([]);
+  });
+});
+
+describe('IR630: an owner code path stays inside', () => {
+  test.each([
+    ['/etc/hosts', 'absolute'],
+    ['../outside.ts', 'climbs'],
+    ['a/../../b.ts', 'climbs'],
+    ['C:\\x.ts', 'absolute'],
+    ['signup.json', 'not a .js'],
+  ])('%s is refused', path => {
+    expect(codePathProblem(path)).toBeDefined();
+  });
+  test('a script beside or below the owner file is fine', () => {
+    for (const path of ['signup.ts', 'code/signup.tsx', 'a.mjs']) expect(codePathProblem(path)).toBeUndefined();
   });
 });
