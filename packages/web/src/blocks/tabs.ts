@@ -76,7 +76,8 @@ export class IrTabs extends IrBlock {
     const body = source.querySelector('details')?.lastElementChild ?? source;
     panel.append(...body.childNodes);
     button.addEventListener('press', () => this.#choose(this.#tabs.find(tab => tab.button === button)?.source, true));
-    source.style.display = 'none';
+    // Important, because the blocks' stylesheet is (see generate/src/layer.ts), and a host element's own style must still hide it.
+    source.style.setProperty('display', 'none', 'important');
     return { source, button, panel };
   }
 

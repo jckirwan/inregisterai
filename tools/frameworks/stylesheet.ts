@@ -1,22 +1,24 @@
 /**
- * The release's `blocks.css` beside a site's own Tailwind 3, in a real browser (#78).
+ * The release's `blocks.css` on four kinds of host page, in a real browser (#78, record 0016).
  *
- * A Tailwind 3 site has utilities with the same names as the blocks' (`.flex`, `.hidden`, `.shadow`), and sets Tailwind's own
- * custom properties on every element. This builds the release's stylesheet the way `bun run release` does, builds a real
- * Tailwind 3 stylesheet holding every class name the blocks' stylesheet has, and draws one document three times:
+ * A site may use no CSS framework, Tailwind 3, Tailwind 4 with its own theme, or a plain reset. This builds the release's
+ * stylesheet the way `bun run release` does, and four host stylesheets:
  *
- *   site      the site's Tailwind 3 alone
- *   both      the site's Tailwind 3, then the blocks' stylesheet and the brand
- *   reset     only the site's Tailwind 3 reset (its base), then the blocks' stylesheet and the brand
+ *   none         nothing at all
+ *   tailwind-3   a real Tailwind 3 build, its reset (preflight) on, holding every class name the blocks' stylesheet has
+ *   tailwind-4   a real Tailwind 4 build with a theme of its own (other spacing, fonts and colours), the same class names
+ *   normalize    modern-normalize
  *
- * The document holds the site's own elements, one for each shared class name, and two pages drawn by the blocks.
+ * Each host page holds two pages drawn by the blocks, and the host's own elements: one with each class name the blocks'
+ * stylesheet has, and one with `class="flex hidden"`.
  *
- * - The site's elements look exactly the same in `site` and `both`: the blocks' stylesheet changes nothing of the site's.
- * - The blocks look exactly the same in `reset` and `both`: the site's utilities change nothing of the blocks'.
- * - With the scope taken off the blocks' stylesheet, the site's elements do change. So the check can see a clash.
+ * - The blocks look exactly the same on all four hosts: every computed property of every element they draw.
+ * - The host's own elements look exactly the same with and without `blocks.css`, on every host.
+ * - With the scope taken off the blocks' stylesheet, a host's elements do change. So the check can see a clash.
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { compile } from '@tailwindcss/node';
 import postcss from 'postcss';
 import tailwind3 from 'tailwindcss-3';
 import type { Browser } from 'playwright';
@@ -28,6 +30,8 @@ const root = resolve(import.meta.dir, '..', '..');
 const WEB_SOURCE = join(root, 'packages', 'web', 'src');
 /** The pages drawn by the blocks. Between them they use most of the blocks. */
 const PAGES = ['atoms-page', 'home-page'];
+/** The host element the brief names: two utilities a host's own framework may have, or may not. */
+const FLEX_HIDDEN = '<div id="flex-hidden" class="flex hidden"><span>Host</span></div>';
 
 /** Every class name a stylesheet's selectors use, unescaped. */
 function classNames(css: string): string[] {
@@ -40,25 +44,42 @@ function classNames(css: string): string[] {
   return [...names];
 }
 
-async function tailwind3Stylesheet(input: string, content: readonly string[]): Promise<string> {
-  const plugin = tailwind3({ content: [{ raw: content.join(' '), extension: 'html' }], corePlugins: {} });
-  return (await postcss([plugin]).process(input, { from: undefined })).css;
+async function tailwind3Host(content: readonly string[]): Promise<string> {
+  const plugin = tailwind3({ content: [{ raw: content.join(' '), extension: 'html' }] });
+  return (await postcss([plugin]).process('@tailwind base;\n@tailwind components;\n@tailwind utilities;', { from: undefined })).css;
 }
 
-function documentFor(sheets: readonly string[], siteMarkup: string): string {
+/** Tailwind 4 with a theme of the host's own: other spacing, other fonts, other colours. */
+async function tailwind4Host(content: readonly string[]): Promise<string> {
+  const input = [
+    '@import "tailwindcss";',
+    '@theme {',
+    '  --spacing: 0.3rem;',
+    '  --font-sans: Georgia, "Times New Roman", serif;',
+    '  --default-font-family: var(--font-sans);',
+    '  --color-gray-900: #301010;',
+    '  --radius-lg: 1.5rem;',
+    '}',
+    'body { color: var(--color-gray-900); }',
+  ].join('\n');
+  const compiler = await compile(input, { base: root, onDependency: () => undefined });
+  return compiler.build([...content]);
+}
+
+function documentFor(sheets: readonly string[], hostMarkup: string): string {
   return [
-    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Blocks beside a Tailwind 3 site</title>',
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Blocks on a host page</title>',
     ...sheets.map(sheet => `<style>${sheet}</style>`),
     '</head><body data-brand="a">',
-    // The pages first, so the size of the site part, which differs between the documents, does not move them.
-    ...PAGES.map(page => `<div data-draw="${page}"></div>`),
-    // Its own containing block, so a fixed or absolute box of the site is placed the same whatever the pages above it measure.
-    `<section id="site" style="contain: layout">${siteMarkup}</section>`,
+    // The host's own boxes. Each has its own containing block and a fixed width, so a host's margins and the other part's height
+    // move nothing inside it. A host's layout choices are not what is measured.
+    `<main style="width: 1200px; contain: layout">${PAGES.map(page => `<div data-draw="${page}"></div>`).join('')}</main>`,
+    `<section id="host" style="width: 1200px; contain: layout">${FLEX_HIDDEN}${hostMarkup}</section>`,
     '</body></html>',
   ].join('\n');
 }
 
-/** Every computed property of every element under `selector`, keyed by its place in the document. */
+/** Every computed property of every element under `selector`, keyed by its place in the document. Custom properties are left out. */
 const MEASURE = (selector: string): Record<string, string> => {
   const out: Record<string, string> = {};
   const all = [...document.querySelectorAll(selector)].flatMap(top => [top, ...top.querySelectorAll('*')]);
@@ -68,7 +89,7 @@ const MEASURE = (selector: string): Record<string, string> => {
       const values: string[] = [];
       for (let i = 0; i < style.length; i += 1) {
         const name = style.item(i);
-        values.push(`${name}:${style.getPropertyValue(name)}`);
+        if (!name.startsWith('--')) values.push(`${name}:${style.getPropertyValue(name)}`);
       }
       out[`${index} ${element.localName}.${[...element.classList].join('.')}${pseudo ?? ''}`] = values.join(';');
     }
@@ -76,19 +97,10 @@ const MEASURE = (selector: string): Record<string, string> => {
   return out;
 };
 
-/**
- * What a site's Tailwind 3 may leave on a block without changing how it looks or reads:
- * - its own custom properties (`--tw-shadow`), which it sets on every element. The blocks read only theirs (`--ir-tw-shadow`);
- * - the old `clip` its `.sr-only` adds. The block's `.sr-only` already hides the element the same way, with `clip-path`.
- */
-const leftByTheSite = (property: string, box: string): boolean => property.startsWith('--tw-') || (property === 'clip' && box.includes('.sr-only'));
+/** Tailwind 3's `.sr-only` adds the old `clip`. The block's own `.sr-only` hides the element the same way, with `clip-path`. */
+const leftByTailwind3 = (property: string, box: string): boolean => property === 'clip' && box.includes('.sr-only');
 
-/** The blocks' own settings (`--ir-bar-top`, set on the page by a sticky bar) are `ir-` names, which a site does not have. */
-const blocksOwn = (property: string): boolean => property.startsWith('--ir-');
-
-type Ignore = (property: string, box: string) => boolean;
-
-function differences(a: Record<string, string>, b: Record<string, string>, ignore: Ignore = () => false): string[] {
+function differences(a: Record<string, string>, b: Record<string, string>, ignore: (property: string, box: string) => boolean = () => false): string[] {
   const found: string[] = [];
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
     const left = (a[key] ?? '').split(';');
@@ -105,50 +117,57 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
   const tags = [...productBlocks(definition).map(card => `ir-${card.name}`), 'ir-page'];
   const blocks = await blocksStylesheet(WEB_SOURCE, tags);
   const brand = readFileSync(join(root, 'generated', 'web', 'brands.css'), 'utf8');
-  const ours = classNames(blocks);
-  const site = await tailwind3Stylesheet('@tailwind base;\n@tailwind components;\n@tailwind utilities;', ours);
-  const siteReset = await tailwind3Stylesheet('@tailwind base;', ours);
-  const theirs = new Set(classNames(site));
-  const shared = ours.filter(name => theirs.has(name)).sort();
-  // The site's own elements: a box and a button for each class name both stylesheets have, in a row the shared layout classes can act on.
-  const siteMarkup = shared.map(name => `<div class="${name}"><span>Site</span><button class="${name}">Site</button></div>`).join('\n');
-  const unscoped = blocks.replace(/^:where\(ir-[^)]*\) \{$/m, ':where(html) {');
+  const ours = classNames(blocks).sort();
+  const content = [...ours, 'flex', 'hidden'];
+  const hosts: Readonly<Record<string, string>> = {
+    none: '',
+    'tailwind-3': await tailwind3Host(content),
+    'tailwind-4': await tailwind4Host(content),
+    normalize: readFileSync(join(root, 'node_modules', 'modern-normalize', 'modern-normalize.css'), 'utf8'),
+  };
+  // The host's own elements: a box and a button with each class name the blocks' stylesheet has.
+  const hostMarkup = ours.map(name => `<div class="${name.replaceAll('"', '&quot;')}"><span>Host</span><button class="${name.replaceAll('"', '&quot;')}">Host</button></div>`).join('\n');
+  const unscoped = blocks.replace(/^(\s*):where\(ir-[^)]*\) \{$/gm, '$1:where(html) {');
 
   const failures: string[] = [];
-  if (shared.length < 50) failures.push(`expected many class names shared with Tailwind 3, found ${shared.length}`);
   if (unscoped === blocks) failures.push('could not find the scope rule of the blocks stylesheet');
+  if (!/^@layer inregister \{$/m.test(blocks)) failures.push('the blocks stylesheet is not in the inregister layer');
 
-  const measure = async (sheets: readonly string[], selector: string): Promise<Record<string, string>> => {
+  const measure = async (sheets: readonly string[], selectors: readonly string[]): Promise<Record<string, string>[]> => {
     // Reduced motion, so nothing is caught half way through an animation.
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
     try {
       page.on('pageerror', error => failures.push(`page error: ${error.message}`));
-      await page.setContent(documentFor(sheets, siteMarkup));
+      await page.setContent(documentFor(sheets, hostMarkup));
       await page.addScriptTag({ content: script, type: 'module' });
       await page.waitForFunction(() => Reflect.get(window, 'drawn') === true, undefined, { timeout: 30_000 });
-      return await page.evaluate(MEASURE, selector);
+      const out: Record<string, string>[] = [];
+      for (const selector of selectors) out.push(await page.evaluate(MEASURE, selector));
+      return out;
     } finally {
       await page.close();
     }
   };
 
-  const siteAlone = await measure([site, brand], '#site');
-  const siteWithBlocks = await measure([site, blocks, brand], '#site');
-  const siteWithUnscoped = await measure([site, unscoped, brand], '#site');
-  const blocksBesideReset = await measure([siteReset, blocks, brand], '[data-ir-page]');
-  const blocksBesideSite = await measure([site, blocks, brand], '[data-ir-page]');
-
-  const siteChanged = differences(siteAlone, siteWithBlocks, blocksOwn);
-  const blocksChanged = differences(blocksBesideReset, blocksBesideSite, leftByTheSite);
-  const controlChanged = differences(siteAlone, siteWithUnscoped, blocksOwn);
-  for (const one of siteChanged.slice(0, 20)) failures.push(`the blocks' stylesheet changed a site element: ${one}`);
-  for (const one of blocksChanged.slice(0, 20)) failures.push(`the site's Tailwind 3 changed a block: ${one}`);
-  if (Object.keys(blocksBesideSite).length < 200) failures.push(`expected the pages to draw many elements, saw ${Object.keys(blocksBesideSite).length}`);
-  if (controlChanged.length === 0) failures.push('with the scope taken off, the site should change, and it did not: the check cannot see a clash');
-  console.log(
-    `${shared.length} class names shared with Tailwind 3; ${Object.keys(siteAlone).length} site and ${Object.keys(blocksBesideSite).length} block boxes measured; ` +
-      `${siteChanged.length} site and ${blocksChanged.length} block changes; ${controlChanged.length} site changes with the scope taken off`,
-  );
+  let reference: Record<string, string> | undefined;
+  const lines: string[] = [];
+  for (const [name, host] of Object.entries(hosts)) {
+    const [hostAlone = {}] = await measure([host, brand], ['#host']);
+    const [hostWithBlocks = {}, drawn = {}] = await measure([host, blocks, brand], ['#host', '[data-ir-page]']);
+    reference ??= drawn;
+    const hostChanged = differences(hostAlone, hostWithBlocks);
+    const blocksChanged = differences(reference, drawn, name === 'tailwind-3' ? leftByTailwind3 : undefined);
+    for (const one of hostChanged.slice(0, 10)) failures.push(`${name}: the blocks' stylesheet changed a host element: ${one}`);
+    for (const one of blocksChanged.slice(0, 10)) failures.push(`${name}: a block looks different than on a page with no CSS: ${one}`);
+    if (Object.keys(drawn).length < 1000) failures.push(`${name}: expected the pages to draw many elements, saw ${Object.keys(drawn).length}`);
+    lines.push(`${name}: ${Object.keys(hostAlone).length} host and ${Object.keys(drawn).length} block boxes, ${hostChanged.length} host and ${blocksChanged.length} block changes`);
+  }
+  const [hostAlone = {}] = await measure([hosts['none'] ?? '', brand], ['#host']);
+  const [hostWithUnscoped = {}] = await measure([hosts['none'] ?? '', unscoped, brand], ['#host']);
+  const controlChanged = differences(hostAlone, hostWithUnscoped);
+  if (controlChanged.length === 0) failures.push('with the scope taken off, the host should change, and it did not: the check cannot see a clash');
+  lines.push(`control: ${controlChanged.length} host changes with the scope taken off`);
+  console.log(`Stylesheet on four hosts, ${ours.length} class names:\n  ${lines.join('\n  ')}`);
   return failures;
 }
 

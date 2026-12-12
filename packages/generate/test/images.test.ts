@@ -80,8 +80,9 @@ describe('the brand stylesheet shows each brand its own picture', () => {
   });
 
   test('each picture has one rule that shows it where the brand says, and an image with one picture needs none', () => {
-    expect(css).toContain('.ir-img-logo-b{display:var(--ir-img-logo-b,none)}');
-    expect(css).toContain('.ir-img-logo-default{display:var(--ir-img-logo-default,none)}');
+    // In the blocks' layer, important, so a host's reset (an svg or img set to block) cannot show a hidden picture.
+    expect(css).toContain('.ir-img-logo-b{display:var(--ir-img-logo-b,none)!important}');
+    expect(css).toContain('.ir-img-logo-default{display:var(--ir-img-logo-default,none)!important}');
     expect(css).not.toContain('ir-img-landscape');
   });
 

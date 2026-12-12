@@ -4,6 +4,7 @@ import { compile, optimize } from '@tailwindcss/node';
 import { Scanner } from '@tailwindcss/oxide';
 import postcss from 'postcss';
 import type { Definition } from '@inregister/definition';
+import { BLOCKS_LAYER, madeImportant } from '../../generate/src/layer.ts';
 
 /**
  * Takes the cascade layers out of a stylesheet, keeping what is inside them in the same order.
@@ -117,11 +118,14 @@ export function splitPseudoElement(selector: string): [string, string] {
   return [selector, ''];
 }
 
+
 /** One selector of the stylesheet, made to match only the scope (`&`) and what is inside it, with the same specificity. */
-function scopedSelector(selector: string): string[] {
+function scopedSelector(selector: string, outermost: string): string[] {
   const trimmed = selector.trim();
   // The theme's names (`--spacing`) are set on each scope, not on the page's root, so a site's own names of the same spelling are left alone.
   if (trimmed === ':root' || trimmed === ':host') return ['&'];
+  // The reset's settings for the whole page (font, line height) go on the outermost block instead, so a page's own are not read.
+  if (trimmed === 'html') return [outermost];
   const [before, pseudo] = splitPseudoElement(trimmed);
   // `.a ::marker` is the marker of anything inside `.a`. Inside `:is()` that needs a `*` to stand on.
   const base = /[\s>+~]$/.test(before) ? `${before.trimEnd()} *` : before;
@@ -130,52 +134,86 @@ function scopedSelector(selector: string): string[] {
 }
 
 /**
- * Makes the blocks' stylesheet unable to touch anything but the blocks.
+ * Makes the blocks' stylesheet self-contained: it touches nothing but the blocks, and nothing a page brings can undo it.
  *
- * The utilities have Tailwind's names (`.flex`, `.hidden`, `.shadow`), and a site may have its own Tailwind with the same names
- * and other meanings. So every rule is put inside one rule for the blocks' own elements (`ir-button`, `ir-card` and the rest) and
- * the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. The scope is written with
- * `:where()`, so each rule keeps the specificity it had and the brand stylesheet still wins where it did.
+ * - **Kept to the blocks.** Every rule is put inside one rule for the blocks' own elements (`ir-button`, `ir-card` and the rest)
+ *   and the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. The utilities keep
+ *   Tailwind's names (`.flex`), but a page's own `.flex` or `.hidden` is never matched. The scope is written with `:where()`, so each
+ *   rule keeps the weight it had against the others.
+ * - **Its own reset.** Tailwind's reset is built in and kept to the blocks too, so a block looks the same on a page with no reset,
+ *   with Tailwind 3's or 4's, or with modern-normalize. Its settings for the whole page (font, line height) go on the outermost block.
+ * - **In its own layer, and important.** It all sits in the `inregister` cascade layer. A page's styles in no layer beat every
+ *   layered style, so a page's reset (`button { background: transparent }`) would win. So each declaration is `!important`, which
+ *   in a layer beats any style in no layer. Custom properties, and the few properties `layer.ts` in the generator names, are left as they are.
+ * - **Tailwind's own names renamed.** Its custom properties (`--tw-shadow`) and animation names (`spin`) start with `ir-tw-`.
+ *   Where a block moves, turns or scales, `transform` is set to none: Tailwind 3 moves with `transform`, and a page's `.rotate-180`
+ *   on a block's element would turn it twice.
  *
- * Tailwind's own custom properties (`--tw-shadow`) and animation names (`spin`) are renamed with `ir-tw-`, because a site's
- * Tailwind sets the same ones on every element (`*`). What only names a thing (`@property`, `@keyframes`) stays at the top, and so
- * does the one rule for `html`, which reads only the blocks' own settings.
- *
- * It is not put in a cascade layer. A site's own styles are mostly in no layer, and a style in no layer beats every style in a
- * layer, so a site's reset (`button { background: transparent }`) would beat the blocks' look. A site whose own styles are all in
- * layers can put this file in one of its own: `@import url(blocks.css) layer(inregister);`.
+ * What only names a thing (`@property`, `@keyframes`) stays at the top. The one rule for the page's `html` is kept to a page with a
+ * sticky bar (`html:has(ir-bar)`), and reads only the blocks' own settings.
  */
 export function scopedToBlocks(css: string, tags: readonly string[]): string {
   const root = postcss.parse(withTailwindNamesRenamed(css));
   const scopes = [...new Set(tags)].sort().concat('[data-ir-page]');
-  const scope = postcss.rule({ selector: `:where(${scopes.join(', ')})` });
+  const list = scopes.join(', ');
+  const outermost = `&:not(:where(${list}) *)`;
+  const scope = postcss.rule({ selector: `:where(${list})` });
+  const layer = postcss.atRule({ name: 'layer', params: BLOCKS_LAYER });
   for (const node of [...(root.nodes ?? [])]) {
     if (node.type === 'atrule' && NAMING_RULES.has(node.name.toLowerCase())) continue;
-    if (node.type === 'rule' && node.selectors.every(selector => selector.trim() === 'html')) continue;
     if (node.type === 'comment') {
       node.remove();
+      continue;
+    }
+    if (node.type === 'rule' && node.selectors.every(selector => selector.trim() === 'html')) {
+      node.selectors = ['html:has(ir-bar)'];
+      layer.append(node);
       continue;
     }
     scope.append(node);
   }
   scope.walkRules(rule => {
-    const parent = rule.parent;
-    if (parent?.type === 'atrule' && /keyframes$/i.test((parent as postcss.AtRule).name)) return;
-    if (rule === scope) return;
-    rule.selectors = [...new Set(rule.selectors.flatMap(scopedSelector))];
+    const selectors = rule.selectors.map(selector => selector.trim());
+    // `html, :host` is the reset's rule for the whole page. It is for the outermost block only, not for every block inside it.
+    const own = selectors.includes('html') ? selectors.filter(selector => selector !== ':host') : selectors;
+    rule.selectors = [...new Set(own.flatMap(selector => scopedSelector(selector, outermost)))];
   });
   scope.walkAtRules(rule => {
     if (NAMING_RULES.has(rule.name.toLowerCase())) throw new Error(`The blocks stylesheet has @${rule.name} inside another rule. It must be at the top, so it cannot be scoped to the blocks.`);
   });
-  // Tailwind 3 moves, turns and scales with `transform`, Tailwind 4 with `translate`, `rotate` and `scale`. A site's `.rotate-180`
-  // on a block's element would add its turn to the block's, and turn it twice. Where a block moves, turns or scales, `transform` is
-  // set to none, so only the block's own move counts. No rule of the blocks sets `transform` outside an animation.
+  // What was important already (the reset's `[hidden]`, a `!` utility) must still beat the rest, now that the rest is important
+  // too. Important styles in an earlier layer win, so those go in a first layer inside the blocks' own.
+  const first = scope.clone();
+  first.walkDecls(decl => {
+    if (!decl.important) decl.remove();
+  });
+  scope.walkDecls(decl => {
+    if (decl.important) decl.remove();
+  });
+  for (const part of [first, scope]) {
+    // A rule left with nothing in it goes, and then the at-rule around it, so it is done until nothing more goes.
+    let emptied = true;
+    while (emptied) {
+      emptied = false;
+      part.walk(node => {
+        if ((node.type === 'rule' || node.type === 'atrule') && node.nodes !== undefined && node.nodes.length === 0) {
+          node.remove();
+          emptied = true;
+        }
+      });
+    }
+  }
+  scope.walkDecls(decl => {
+    if (madeImportant(decl.prop)) decl.important = true;
+  });
   scope.walkRules(rule => {
     const moves = rule.nodes.some(node => node.type === 'decl' && ['translate', 'rotate', 'scale'].includes(node.prop));
     const transforms = rule.nodes.some(node => node.type === 'decl' && node.prop === 'transform');
-    if (moves && !transforms) rule.append({ prop: 'transform', value: 'none' });
+    if (moves && !transforms) rule.append({ prop: 'transform', value: 'none', important: true });
   });
-  root.append(scope);
+  if ((first.nodes ?? []).length > 0) layer.prepend(postcss.atRule({ name: 'layer', params: 'first', nodes: [first] }));
+  layer.append(scope);
+  root.append(layer);
   return root.toString();
 }
 
@@ -198,14 +236,15 @@ function withTailwindNamesRenamed(css: string): string {
 }
 
 /**
- * Compiles the blocks' one stylesheet to plain CSS, with Tailwind v4, without its page reset and without any brand.
+ * Compiles the blocks' one stylesheet to plain CSS, with Tailwind v4 and its reset, kept to the blocks, and without any brand.
  * Brand settings arrive separately, from the site's own `generate`, so one release serves every brand.
  * `extraSources` are folders of a company's own coded blocks, for the service to compile along with the product's.
  * `tags` are the blocks' element names (`ir-button`). Every rule is scoped to them, see `scopedToBlocks`.
  */
 export async function blocksStylesheet(webSource: string, tags: readonly string[], extraSources: readonly string[] = []): Promise<string> {
   const source = readFileSync(join(webSource, 'styles.css'), 'utf8')
-    .replace('@import "tailwindcss";', '@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/utilities.css" layer(utilities);')
+    // Tailwind's reset is built in and kept to the blocks (see `scopedToBlocks`), so the blocks do not lean on a page's reset.
+    .replace('@import "tailwindcss";', '@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/preflight.css" layer(base);\n@import "tailwindcss/utilities.css" layer(utilities);')
     // The sample's brands and the folders of the sample company's own blocks are not part of a release.
     .replace(/^@import "[^"]*generated\/web\/(?:brands|sources)\.css";\n/gm, '');
   if (source.includes('generated/')) throw new Error('The blocks stylesheet still names a generated file. The release builder must be told about it.');

@@ -25,7 +25,7 @@ What `dist/release/` holds:
 | `web/draw-worker.js` | The drawing process the registry starts |
 | `web/core.cjs`, `web/index.cjs`, `web/server.cjs` | The same three as CommonJS, so Jest and other tools that cannot load an ES module can `require` the release. A bundler should use the ES module files. Each is one piece, with no splitting |
 | `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed |
-| `web/blocks.css` | The blocks' stylesheet as plain CSS. It holds no brand, and every rule in it is kept to the blocks' own elements, so it cannot change a site's (see "Beside a site's own styles"). The build parses it, so a site's CSS tools can too |
+| `web/blocks.css` | The blocks' stylesheet as plain CSS, in its own cascade layer, with its own reset. It holds no brand, needs no CSS framework, and touches only the blocks' own elements (see "Beside a site's own styles"). The build parses it, so a site's CSS tools can too |
 | `web/tailwind.css` | The same look as a Tailwind v4 preset, for a site's own coded blocks. See below |
 | `cli.mjs` | The tool, for plain Node 18 or later: `check`, `generate`, `find`, `format`, `serve` |
 | `library/` | The blocks' cards (locked), the settings every brand must set, the optional ones, the floors, the helpers, the shared list |
@@ -119,21 +119,23 @@ This was run against a release under Node with a DOM, and gave a real `<button>`
 
 ### Beside a site's own styles
 
-`web/blocks.css` is built with Tailwind v4, so its classes have Tailwind's names: `.flex`, `.hidden`, `.shadow`. A site with its own Tailwind (3 or 4) has the same names. The release keeps the two apart:
+A site may use no CSS framework, Tailwind 3, Tailwind 4 with its own theme, or another tool. `web/blocks.css` works the same in all of them ([0016](decisions/0016-html-first-and-agnostic.md)). It is plain CSS: it is built with Tailwind v4, but a site needs no Tailwind to use it.
 
-- **Every rule is kept to the blocks.** The whole file sits inside one rule for the blocks' elements (`ir-button`, `ir-card` and the rest) and the element a page is drawn into (`[data-ir-page]`). A `.hidden` of the site's own is never touched. The scope is written with `:where()`, so each rule keeps its usual weight, and the brand stylesheet still wins where it should.
-- **Tailwind's own names are renamed.** Its custom properties (`--tw-shadow`) are `--ir-tw-shadow`, and its animations (`spin`, `pulse`) are `ir-tw-spin` and `ir-tw-pulse`. A Tailwind 3 site sets its own `--tw-` values on every element, and they no longer meet the blocks'.
-- **A site's class on a block's element changes nothing it should not.** Where a block moves, turns or scales an element, the release also sets `transform: none` there, because Tailwind 3 does the same with `transform` and the two would add up.
-- **Load `blocks.css` after the site's own stylesheet.** A site's utility and the block's utility of the same name have the same weight, so the later one wins inside a block.
+What it does:
 
-It is not in a cascade layer. A site's own styles are mostly in no layer, and a style in no layer beats every style in a layer, so a site's reset (`button { background: transparent }`) would beat the blocks. A site whose own styles are all in layers can put the file in one of its own, after its reset:
+- **It sits in its own cascade layer, `inregister`.** So does the part of the brand stylesheet that a block's element carries (the scale step classes, such as `ir-gap-4`, and the icon set and picture classes).
+- **It touches only the blocks.** Every rule sits inside one rule for the blocks' own elements (`ir-button`, `ir-card` and the rest) and the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. Its utilities keep Tailwind's names (`flex`, `hidden`), but they never reach a site's element: a site's `<div class="flex hidden">` is left exactly as the site's own CSS draws it.
+- **It brings its own reset.** Tailwind's reset is built in and kept to the blocks, so a block does not lean on a site's reset, and does not care whether there is one. The reset's settings for a whole page (the font, the line height) go on the outermost block, not on the site's `html`.
+- **A site's reset or utilities cannot undo it.** A site's styles are mostly in no layer, and a style in no layer beats every layered one. So the blocks' declarations are `!important`, which in a layer beats any style in no layer. Custom properties are never important, and neither are the few properties a block's code or animation sets on an element (listed in `packages/generate/src/layer.ts`), which no common reset touches.
+- **Tailwind's own names are renamed.** Its custom properties (`--tw-shadow`) are `--ir-tw-shadow`, and its animations (`spin`, `pulse`) are `ir-tw-spin` and `ir-tw-pulse`, so a site's own Tailwind and the blocks never share a value. Where a block moves, turns or scales an element, `transform` is set to none there, because Tailwind 3 moves with `transform` and a site's `rotate-180` would otherwise turn it twice.
 
-```css
-@layer reset, inregister, site;
-@import url("/vendor/inregister/web/blocks.css") layer(inregister);
-```
+What it does not touch: any element outside the blocks, the site's `html` and `body`, and the site's own custom properties. The one rule that reaches outside is `html:has(ir-bar)`, which sets scroll padding from the blocks' own settings only on a page that has a sticky bar.
 
-`bun run frameworks` proves this in a real browser: it builds the release's stylesheet and a real Tailwind 3 stylesheet holding every class name the two share (about 300), and checks that the site's elements look exactly the same with and without `blocks.css`, and that the blocks look exactly the same with and without the site's utilities. A site's own coded blocks are not on the release's list of elements; their classes come from the site's own build with the preset, below.
+Load `blocks.css`, then the brand stylesheet `generate` wrote. Both write into the `inregister` layer, and the brand's classes must come second. Where the site's own stylesheet goes does not matter.
+
+`bun run frameworks` proves this in Chromium, on every pull request. It draws the same two pages on four host pages: no CSS at all, a real Tailwind 3 build with its reset on, a real Tailwind 4 build with a theme of its own (other spacing, fonts and colours), and modern-normalize. Every host page also has its own elements: one with `class="flex hidden"` and one with each of the 532 class names `blocks.css` has. The blocks' every computed property is the same on all four hosts, and the host's elements are the same with and without `blocks.css`. With the scope taken off, the host's elements change, so the check can see a clash.
+
+A site's own coded blocks are not on the release's list of elements. Their classes come from the site's own build with the preset, below.
 
 Inside this repository the demos call `defineBlocks()` from `@inregister/web` instead, which defines everything `generate` registered.
 

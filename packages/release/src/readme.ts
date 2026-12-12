@@ -34,7 +34,7 @@ inregister find "download link"
 inregister format definition
 \`\`\`
 
-4. In the browser, load \`${RELEASE.package}/blocks.css\` after your own stylesheet, and the brand stylesheet \`generate\` wrote, then draw a page. Every rule in \`blocks.css\` is kept to the blocks, so it cannot change your own elements:
+4. In the browser, load \`${RELEASE.package}/blocks.css\`, then the brand stylesheet \`generate\` wrote, then draw a page. \`blocks.css\` needs no CSS framework and brings its own reset. It sits in the \`inregister\` layer and touches only the blocks, so your own CSS and the blocks leave each other alone:
 
 \`\`\`js
 const [ir] = await Promise.all([

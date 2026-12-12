@@ -5,7 +5,8 @@
  *    (`apps/react-demo/test/scenario.ts`), loads it in a headless browser, and holds the page to the same list of promises
  *    (`expected.ts`). Row and stack sizing, which also needs a real browser, is checked by the layout section of `bun run a11y`.
  * 2. Vue owns the children of the sortable list (`vue-scenario.ts`), held to its own list of promises.
- * 3. The release's `blocks.css` beside a site's own Tailwind 3 (`stylesheet.ts`): neither changes the other.
+ * 3. The release's `blocks.css` on four host pages (`stylesheet.ts`): no CSS, Tailwind 3, Tailwind 4 with its own theme, and
+ *    modern-normalize. The blocks look the same on all four, and the host's own elements are left alone.
  *
  * CI runs it on every pull request (the `frameworks` job in `.github/workflows/checks.yml`). Exits 1 on any failure.
  */
@@ -77,4 +78,4 @@ if (failures.length > 0) {
   for (const failure of failures) console.error(`FAIL ${failure}`);
   process.exit(1);
 }
-console.log('Blocks survive React and Vue, and their stylesheet sits beside a Tailwind 3 site, in a real browser: 0 failures.');
+console.log('Blocks survive React and Vue, and their stylesheet works on every host page, in a real browser: 0 failures.');
