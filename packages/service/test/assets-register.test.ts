@@ -97,4 +97,13 @@ describe('registering an icon set', () => {
     for (let index = 0; index < 20000; index++) icons[`icon-${index}`] = [['path', { d: 'M'.repeat(120) }]];
     expectRefused({ assets: { iconSets: [brandmarks({ icons })] } }, /too large/);
   });
+
+  test('refuses a set that takes the base set name', () => {
+    expectRefused({ assets: { iconSets: [brandmarks({ name: 'lucide' })] } }, /IR810|base set/);
+    expect(existsSync(join(tmp, 'assets', 'lucide.json'))).toBe(false);
+  });
+
+  test('refuses a set with no icons without crashing', () => {
+    expectRefused({ assets: { iconSets: [brandmarks({ icons: undefined })] } }, /IR809|"icons"/);
+  });
 });

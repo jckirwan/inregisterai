@@ -13,6 +13,7 @@ import { checkText } from './text.ts';
 export type { Problem } from './problem.ts';
 export { AREAS, areaOf } from './problem.ts';
 export { MIN_NODES, NEAR_MATCH } from './duplicates.ts';
+export { MAX_SET_BYTES, SET_NAME } from './assets.ts';
 export { applyOverlay, readOverlay } from './overlay.ts';
 export type { Overlay } from './overlay.ts';
 export { formatReport, summarize } from './report.ts';

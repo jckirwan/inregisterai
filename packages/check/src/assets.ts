@@ -14,7 +14,18 @@ import { closestNames } from './suggest.ts';
  * IR805 a brand's icon set lacks an icon the blocks draw for themselves
  * IR806 an icon setting is given a bound value, not a name typed in
  * IR807 an alias in an icon set points at an icon the set does not have
+ * IR808 an icon set's name is not lowercase letters, digits and hyphens, or the set is over 2 MB
+ * IR809 an icon set is not the shape an icon set has
+ * IR810 an icon set takes the name of the base set, which would change the shared names under every page
  */
+
+/** The name of an icon set. It goes into CSS class and variable names and a file name. */
+export const SET_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** The most an icon set may weigh as JSON, in bytes. It matches the 2 MB the HTTP door reads. */
+export const MAX_SET_BYTES = 2 * 1024 * 1024;
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The only drawing elements an icon may use. */
 export const ICON_ELEMENTS: readonly string[] = ['path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse', 'g'];
@@ -27,6 +38,9 @@ const VALUE = /^[0-9a-zA-Z.,\s\-+()]*$/;
 export function checkAssets(definition: Definition): Problem[] {
   const out: Problem[] = [];
   const setNames = Object.keys(definition.iconSets);
+  for (const [key, set] of Object.entries(definition.iconSets)) checkSetHeader(definition, key, set, out);
+  // A set that is not the right shape cannot be read by the rules below, so say so and stop.
+  if (out.some(problem => problem.code === 'IR809')) return out;
   for (const set of Object.values(definition.iconSets)) {
     checkSet(set, out);
     checkAliases(set, out);
@@ -60,6 +74,51 @@ function elementProblem(node: unknown): string | undefined {
   return undefined;
 }
 
+/** What is wrong with the shape of a set, one short phrase each. */
+function shapeProblems(set: unknown): string[] {
+  if (!isRecord(set)) return ['is not an object'];
+  const found: string[] = [];
+  if (set['kind'] !== 'icon-set') found.push('has a "kind" that is not "icon-set"');
+  if (set['style'] !== 'line' && set['style'] !== 'fill') found.push('has a "style" that is not "line" or "fill"');
+  const box = typeof set['viewBox'] === 'string' ? set['viewBox'].trim().split(/\s+/) : [];
+  if (box.length !== 4 || box.some(part => part === '' || !Number.isFinite(Number(part)))) found.push('has a "viewBox" that is not four numbers');
+  if (typeof set['licence'] !== 'string' || set['licence'].trim() === '') found.push('has no "licence"');
+  const icons = set['icons'];
+  if (!isRecord(icons)) found.push('has "icons" that is not an object of icons');
+  else {
+    for (const [name, nodes] of Object.entries(icons)) {
+      const ok = Array.isArray(nodes) && nodes.every(node => Array.isArray(node) && node.length === 2 && typeof node[0] === 'string' && isRecord(node[1]) && Object.values(node[1]).every(value => typeof value === 'string'));
+      if (!ok) found.push(`has an icon "${name}" that is not a list of [tag, attributes] with text values`);
+    }
+  }
+  const aliases = set['aliases'];
+  if (aliases !== undefined && !(isRecord(aliases) && Object.values(aliases).every(value => typeof value === 'string'))) found.push('has "aliases" that is not an object of names');
+  const flip = set['flip'];
+  if (flip !== undefined && !(Array.isArray(flip) && flip.every(item => typeof item === 'string'))) found.push('has "flip" that is not a list of names');
+  return found;
+}
+
+/** The rules about a set as a whole: its name, its weight and its shape. */
+function checkSetHeader(definition: Definition, key: string, set: IconSet, out: Problem[]): void {
+  const name = isRecord(set) && typeof set['name'] === 'string' ? set['name'] : key;
+  const file = isRecord(set) && typeof set['file'] === 'string' ? set['file'] : `icons/${key}.json`;
+  if (!SET_NAME.test(name)) {
+    out.push(error('IR808', `The icon set name "${name}" is not lowercase letters, digits and hyphens.`, file, 'Name the set with lowercase letters, digits and hyphens, such as "brandmarks". The name goes into style names and file names.'));
+  }
+  // The base set is the only one with no file of its own. Any other set with its name would replace it.
+  if ((key === definition.baseIconSet || name === definition.baseIconSet) && isRecord(set) && set['file'] !== undefined) {
+    out.push(error('IR810', `The icon set "${name}" takes the name of the base set, which would change the shared names under every page.`, file, `Pick another name for this set. To use its icons, set "--icon-set" in a brand, or pin an icon as "set:name". To change what a shared name draws, add an alias in this set.`));
+  }
+  if ((JSON.stringify(set) ?? '').length > MAX_SET_BYTES) {
+    out.push(error('IR808', `The icon set "${name}" is too large. The most is 2 MB.`, file, 'Put fewer icons in the set, or split them into more than one set.'));
+  }
+  const shape = shapeProblems(set);
+  if (shape.length > 0) {
+    const more = shape.length > 1 ? ` It has ${shape.length - 1} more shape problem${shape.length > 2 ? 's' : ''}.` : '';
+    out.push(error('IR809', `The icon set "${name}" ${shape[0]}.${more}`, file, 'An icon set has "kind": "icon-set", a "style" of "line" or "fill", a "viewBox" of four numbers, a "licence", "icons" as lists of [tag, attributes], and optional "aliases" and "flip".'));
+  }
+}
+
 function checkSet(set: IconSet, out: Problem[]): void {
   for (const [name, nodes] of Object.entries(set.icons)) {
     const list: readonly unknown[] = Array.isArray(nodes) ? nodes : [];
@@ -78,7 +137,7 @@ function checkSet(set: IconSet, out: Problem[]): void {
 
 function checkAliases(set: IconSet, out: Problem[]): void {
   for (const [alias, target] of Object.entries(set.aliases ?? {})) {
-    if (target in set.icons) continue;
+    if (ownValue(set.icons, target) !== undefined) continue;
     out.push(
       error(
         'IR807',
