@@ -34,6 +34,11 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `font-weight-missing.json` | A brand sets a weight its font does not have | IR815 (warning) |
 | `font-button-weight-missing.json` | A brand sets a button weight its body font does not have | IR815 (warning) |
 | `font-system-body.json` | A brand draws its body in a system font | IR816 (warning) |
+| `image-no-alt-text.json` | An image has no alt text and is not marked decorative | IR821 |
+| `image-svg-with-script.json` | A logo's SVG carries a script and an event attribute | IR820 |
+| `image-file-not-stored.json` | An image names a file that is not stored | IR818 |
+| `image-not-registered.json` | A page asks for an image that is not registered | IR824 |
+| `image-wrong-brand.json` | An image has a picture for a brand that does not exist | IR823 |
 
 ## The format
 
@@ -50,6 +55,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `content` | `{ "<key>": { "<language>": { ... } } }`. Adds or replaces page content |
 | `iconSets` | `{ "<name>": { "name", "kind": "icon-set", "style", "viewBox", "licence", "icons" } }`. Registers or replaces an icon set |
 | `fonts` | `{ "<name>": { "name", "kind": "font", "family", "fallback", "licence", "faces" } }`. Registers or replaces a font |
+| `images` | `{ "<name>": { "name", "kind": "image", "variants", "alt" or "decorative", "licence" } }`. Registers or replaces an image |
 | `assetFiles` | `{ "<sha256>": { "path", "bytes" } }`. Adds a stored file. The path is relative to the repository root |
 | `helpers` | `{ "<name>": { ... } }`. Adds or replaces named helpers |
 | `sources` | `{ "<entry name>": { "web": "the code, as text" } }`. The code that draws a coded entry. This is how a mistake file carries the code half of a registration |

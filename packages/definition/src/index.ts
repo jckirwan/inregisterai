@@ -6,6 +6,8 @@ export { FONT_FAMILY, FONT_SUBSET, STRETCH_KEYWORDS, brandFont, fallbackFace, fi
 export type { FallbackFace, FontRole } from './fonts.ts';
 export { FALLBACK_FONTS, isReadableFont, readFontMetrics } from './font-metrics.ts';
 export type { FontInstance, FontMetrics } from './font-metrics.ts';
+export { ASSET_EXTENSIONS, ASSET_FILE, IMAGE_TYPES, SVG_ELEMENTS, assetMime, imageUses, sniffImage, unsafeSvg } from './images.ts';
+export type { ImageType } from './images.ts';
 export { provides, schemaAt, toTypeScript, validate } from './schema.ts';
 export { contrast, parseHex } from './color.ts';
 export { aliasOwner, drawableTargets, elementExport, knownTargets, leftOutFor, usedNames } from './registry.ts';

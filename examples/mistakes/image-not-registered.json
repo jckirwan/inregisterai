@@ -1,0 +1,20 @@
+{
+  "story": "An AI tool put a banner image on a new page, but no image called \"banner\" is registered.",
+  "entries": [
+    {
+      "name": "welcome-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/welcome",
+      "purpose": "Greets someone who has just signed up.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [{ "use": "image", "props": { "name": "banner" } }]
+          }
+        }
+      ]
+    }
+  ]
+}
