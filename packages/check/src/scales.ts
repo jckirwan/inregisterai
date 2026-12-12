@@ -14,6 +14,7 @@ import { allCards, walkCard } from './walk.ts';
  * IR501 (here) a brand does not set a step of a scale, such as a step a customer added
  * IR512 a step is under the least size the scale allows (a compact control under 24px)
  * IR510 a ramp scale's steps are out of order in a brand
+ * IR128 two sticky bars on the same edge of one page
  * IR129 clamp or truncate on a block whose full words must be read
  * IR132 a link that takes a tone but is not underlined
  * IR513 a data colour used as words where it is not readable
@@ -48,6 +49,7 @@ export function checkScales(definition: Definition): Problem[] {
   checkSteps(definition, out);
   out.push(...checkLooks(definition));
   out.push(...checkDataText(definition));
+  out.push(...checkBars(definition));
   return out;
 }
 
@@ -227,6 +229,27 @@ export function checkDataText(definition: Definition): Problem[] {
       if (failing.length > 0) {
         out.push(error('IR513', `"${card.name}" colours words with the data colour "${value}", which is not readable as words (4.5) in ${failing.length === 1 ? 'brand' : 'brands'} ${quoteList(failing)}.`, at, `Use the data colour as a fill with "fill: ${value}" (it brings its own text colour), or use a tone such as "text", "muted" or "action" for words.`));
       }
+    });
+  }
+  return out;
+}
+
+/** IR128: two `bar` blocks held to the same edge in one page or composition. The second would cover the first. */
+function checkBars(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  for (const card of allCards(definition)) {
+    const seen = new Map<string, string>();
+    walkCard(definition, card, visit => {
+      if (visit.node.use !== 'bar') return;
+      const given = visit.node.props?.['stick'];
+      if (given !== undefined && typeof given !== 'string') return;
+      const edge = given ?? 'top';
+      const first = seen.get(edge);
+      if (first === undefined) {
+        seen.set(edge, visit.where);
+        return;
+      }
+      out.push(error('IR128', `"${card.name}" has two bars held to the ${edge} edge. The second would sit over the first.`, `${visit.where}`, `Keep one bar on each edge. Put both rows inside one bar, or hold this one to the ${edge === 'top' ? 'bottom' : 'top'} with "stick".`));
     });
   }
   return out;

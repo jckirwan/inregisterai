@@ -2,7 +2,7 @@ import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
 import { blockTag } from './register.ts';
 
-const SIDES = ['end', 'start'] as const;
+const SIDES = ['end', 'start', 'bottom', 'top'] as const;
 
 /**
  * Where the drawer sits and which way it slides in from (`--ir-from`, read by `ir-motion-drawer`). It turns round in a language that reads
@@ -11,6 +11,16 @@ const SIDES = ['end', 'start'] as const;
 const SIDE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
   end: 'ms-auto me-0 [--ir-from:100%] rtl:[--ir-from:-100%]',
   start: 'me-auto ms-0 [--ir-from:-100%] rtl:[--ir-from:100%]',
+  bottom: 'mt-auto mb-0 [--ir-from:0%] [--ir-from-y:100%]',
+  top: 'mb-auto mt-0 [--ir-from:0%] [--ir-from-y:-100%]',
+};
+
+/** A side sheet fills the height and a narrow width. A sheet from the top or the bottom fills the width and grows only as tall as the brand allows. */
+const SIZE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
+  end: 'h-dvh w-[min(24rem,100%)]',
+  start: 'h-dvh w-[min(24rem,100%)]',
+  bottom: 'h-auto max-h-(--sheet-max) w-full',
+  top: 'h-auto max-h-(--sheet-max) w-full',
 };
 
 /**
@@ -20,7 +30,7 @@ const SIDE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
  * It is the side version of the dialog, and works the same way. It is the browser's own `<dialog>`, opened with `showModal()`,
  * so the browser keeps focus inside it, makes the page behind it out of reach, and closes it on Escape. Its heading and its
  * close button are the `heading` and `close-button` blocks. `side` is `end` (the default) or `start`, which follow the reading
- * direction. It raises `close`, and the page ties that to a named action that sets `open` back.
+ * direction, or `bottom` or `top`, a sheet across the width that grows only as tall as `--sheet-max`. It raises `close`, and the page ties that to a named action that sets `open` back.
  * With no title or no close label nothing is drawn.
  */
 export class IrDrawer extends IrBlock {
@@ -80,7 +90,7 @@ export class IrDrawer extends IrBlock {
     this.paint('contents');
     const dialog = this.#dialog ?? this.#build();
     if (dialog.parentElement !== this) this.append(dialog);
-    dialog.className = `ir-frame-card m-0 h-dvh max-h-none w-[min(24rem,100%)] max-w-none overflow-auto bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ir-motion-drawer ${SIDE_LOOK[this.choice('side', SIDES, 'end')]}`;
+    dialog.className = `ir-frame-card m-0 ${SIZE_LOOK[this.choice('side', SIDES, 'end')]} max-w-none overflow-auto bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ir-motion-drawer ${SIDE_LOOK[this.choice('side', SIDES, 'end')]}`;
     this.#heading?.setAttribute('rank', '2');
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);

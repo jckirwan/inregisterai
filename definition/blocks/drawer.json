@@ -2,7 +2,7 @@
   "name": "drawer",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A panel that slides in from one side of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion.",
+  "purpose": "A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion.",
   "aliases": ["side-sheet", "sheet", "slide-over", "offcanvas"],
   "targets": { "web": "../../packages/web/src/blocks/drawer.ts" },
   "madeFrom": ["heading", "close-button"],
@@ -10,8 +10,8 @@
   "props": {
     "open?": "boolean",
     "side?": {
-      "enum": ["end", "start"],
-      "description": "Which side it slides in from. It follows the reading direction: end is the right in English and the left in Arabic. The default is end."
+      "enum": ["end", "start", "bottom", "top"],
+      "description": "Which edge it slides in from. End and start follow the reading direction: end is the right in English and the left in Arabic. Bottom is a sheet that rises from the bottom, and top comes down from the top. They may grow as tall as the brand's --sheet-max. The default is end."
     }
   },
   "text": {

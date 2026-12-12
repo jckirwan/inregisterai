@@ -179,6 +179,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--control-height-compact` | `32px` | The least height of a control at the compact density step, for dense forms and tables. It may not be under 24px (WCAG 2.5.8). | `32px` | `32px` | `32px` |
 | `--media-thumb` | `96px` | The width of a picture at the thumb step. | `96px` | `96px` | `96px` |
 | `--media-card` | `320px` | The width of a picture at the card step. | `320px` | `320px` | `320px` |
+| `--sheet-max` | `80dvh` | How tall a sheet that slides in from the top or the bottom may grow. | `80dvh` | `80dvh` | `80dvh` |
 
 ## Palette
 

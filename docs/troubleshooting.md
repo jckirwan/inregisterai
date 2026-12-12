@@ -38,6 +38,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR125 | A look setting was given a typed-in value (`gap: "20px"`, a colour, a percentage, `var()` or `calc()`) where a step is expected | Use one of the steps the message lists. A look is a named step on a brand scale, never a value. See [scales](brands.md#scales) |
 | IR126 | A card gives a look setting (`gap`, `padding` and so on) a list of its own, or names a scale that does not exist | Write the setting as `"scale:space"`, or use a scale from `brands/scales.json` |
 | IR127 | A card has a setting called `style`, `class`, `css` or `margin` | Remove it. Space comes from `gap`, `padding` and the `spacer` block |
+| IR128 | A page or composition has two `bar` blocks held to the same edge. The second would sit over the first | Keep one bar on each edge, or put both rows in one bar |
 | IR129 | A card gives `clamp` or `truncate` to a block whose full words must be read (a heading, a field label, a field hint or error, an alert, a dialog, a drawer) | Remove the setting. Clamp text, quotes and dates instead |
 | IR131 | Warning. An old step name such as `gap: "large"`. It still works for one release | Run `bun run format definition`. It rewrites the old names to steps. After one release the check refuses them |
 

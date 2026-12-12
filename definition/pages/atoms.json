@@ -79,6 +79,8 @@
         "video": { "name": "string", "what": "string" },
         "audio": { "name": "string", "what": "string" },
         "stack": { "name": "string", "what": "string" },
+        "layer": { "name": "string", "what": "string" },
+        "bar": { "name": "string", "what": "string" },
         "row": { "name": "string", "what": "string" },
         "columns": { "name": "string", "what": "string" },
         "card": { "name": "string", "what": "string" },
@@ -1420,6 +1422,41 @@
                                             { "badge": { "label": "@content.samples.two" } },
                                             { "badge": { "label": "@content.samples.three" } }
                                           ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.layer.name",
+                                    "what": "@content.atoms.layer.what",
+                                    "children": [
+                                      {
+                                        "layer": {
+                                          "fill": [
+                                            {
+                                              "avatar": {
+                                                "name": "@content.samples.person",
+                                                "initials": "@content.samples.initials"
+                                              }
+                                            }
+                                          ],
+                                          "bottom-end": [{ "badge": { "label": "@content.samples.one" } }]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.bar.name",
+                                    "what": "@content.atoms.bar.what",
+                                    "children": [
+                                      {
+                                        "bar": {
+                                          "stick": "top",
+                                          "children": [{ "badge": { "label": "@content.samples.two" } }]
                                         }
                                       }
                                     ]

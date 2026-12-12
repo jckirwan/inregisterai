@@ -126,5 +126,9 @@
   "--media-card": {
     "purpose": "The width of a picture at the card step.",
     "default": "320px"
+  },
+  "--sheet-max": {
+    "purpose": "How tall a sheet that slides in from the top or the bottom may grow.",
+    "default": "80dvh"
   }
 }

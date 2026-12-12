@@ -839,6 +839,35 @@
   }
 }
 
+/*
+ * The stacking order is fixed by the product and is never a brand setting or a number on a page: the page, then sticky bars,
+ * badges, drawers, dialogs and toasts. A brand that could reorder it would put a dialog behind a bar.
+ */
+@utility ir-layer-page {
+  z-index: 0;
+}
+@utility ir-layer-sticky {
+  z-index: 10;
+}
+@utility ir-layer-badge {
+  z-index: 20;
+}
+@utility ir-layer-drawer {
+  z-index: 30;
+}
+@utility ir-layer-dialog {
+  z-index: 40;
+}
+@utility ir-layer-toast {
+  z-index: 50;
+}
+
+/* A sticky bar tells the page how much room it takes, so a control that gets focus is never hidden under it (WCAG 2.4.11). */
+html {
+  scroll-padding-block-start: var(--ir-bar-top, 0px);
+  scroll-padding-block-end: var(--ir-bar-bottom, 0px);
+}
+
 /* A drawer slides in from the side the block sets in --ir-from, and slides back out. */
 @utility ir-motion-drawer {
   @media (prefers-reduced-motion: no-preference) {
@@ -847,12 +876,12 @@
     transition-timing-function: var(--motion-ease);
     transition-behavior: allow-discrete;
     &:not([open]) {
-      translate: var(--ir-from, 100%) 0;
+      translate: var(--ir-from, 100%) var(--ir-from-y, 0);
     }
     &[open] {
       translate: 0 0;
       @starting-style {
-        translate: var(--ir-from, 100%) 0;
+        translate: var(--ir-from, 100%) var(--ir-from-y, 0);
       }
     }
   }

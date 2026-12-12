@@ -41,3 +41,24 @@ describe('pictures take steps for shape, corner and width', () => {
     expect((seen['typed'] ?? []).filter(one => one.startsWith('ir-width'))).toEqual([]);
   });
 });
+
+describe('layer, bar and the sheet from the edge', () => {
+  test('a layer puts each slot at its spot, and an unknown one fills', () => {
+    const placed = (seen['layer'] ?? []) as unknown as string[];
+    expect(placed[0]).toContain('justify-self-stretch');
+    expect(placed[1]).toContain('self-start');
+    expect(placed[1]).toContain('justify-self-end');
+    expect(placed[2]).toContain('self-end');
+    expect(placed[3]).toContain('justify-self-stretch');
+  });
+  test('a bar sticks to its edge, in the fixed sticky layer', () => {
+    expect(seen['bar']).toContain('sticky');
+    expect(seen['bar']).toContain('ir-layer-sticky');
+    expect(seen['bar']?.some(one => one.includes('inset-block-end'))).toBe(true);
+    expect(seen['topBar']?.some(one => one.includes('inset-block-start'))).toBe(true);
+  });
+  test('a drawer from the bottom grows only as tall as the brand allows', () => {
+    expect(seen['drawerBottom']?.some(one => one.includes('--sheet-max'))).toBe(true);
+    expect(seen['drawerBottom']?.some(one => one.includes('--ir-from-y:100%'))).toBe(true);
+  });
+});
