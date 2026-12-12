@@ -22,7 +22,7 @@ import { allCards } from './walk.ts';
  * IR625 the definition still uses `contract/state.json` or `contract/actions.json`
  * IR626 a name an owner publishes does not start with the owner's name
  * IR630 an owner's `code` path is absolute, climbs out of its folder, or is not a script file
- * IR631 an owner's code imports a relative file, though it stands alone at its own address
+ * IR631 an owner's code imports a relative or absolute file, though it stands alone at its own address, or imports what the check cannot read (`import(name)`)
  * IR627 `runs` names an action that does not exist, one of the same owner, or one that itself has `runs`
  */
 
@@ -67,13 +67,42 @@ export function codePathProblem(path: unknown): string | undefined {
   return undefined;
 }
 
-/** The relative files a script imports: `import x from './a'`, `import './a'`, `export * from './a'` and `import('./a')`. Type-only imports leave no trace in the code that is served, so they are not counted. */
-export function relativeImports(source: string): string[] {
+/** A file on a path: relative (`./a`, `../a`) or absolute (`/a`, `\\a`, `C:/a`, `file:///a`). A package name or a web address is not. */
+function isFilePath(specifier: string): boolean {
+  return /^\.{1,2}(?:[\\/]|$)/.test(specifier) || /^[\\/]/.test(specifier) || /^[A-Za-z]:[\\/]/.test(specifier) || /^file:/i.test(specifier);
+}
+
+/**
+ * What a script imports that is not served beside it: files on a relative or absolute path, from `import x from '...'`,
+ * `import '...'`, `export * from '...'`, `import('...')` and `require('...')`; and every `import(...)` or `require(...)`
+ * whose name is worked out when it runs, which the check cannot read. Type-only imports leave no trace in the code that
+ * is served, so they are not counted.
+ */
+export function unservedImports(source: string): { files: string[]; unread: string[] } {
   const code = withoutComments(source);
-  const found = new Set<string>();
-  const patterns = [/\b(?:import|export)\s+(?!type\b)[^;'"`]*?\bfrom\s*(['"])(\.{1,2}(?:\/[^'"]*)?)\1/g, /\bimport\s*(['"])(\.{1,2}(?:\/[^'"]*)?)\1/g, /\bimport\s*\(\s*(['"])(\.{1,2}(?:\/[^'"]*)?)\1\s*\)/g];
-  for (const pattern of patterns) for (const match of code.matchAll(pattern)) found.add(match[2] ?? '');
-  return [...found];
+  const files = new Set<string>();
+  const unread = new Set<string>();
+  const statics = [/\b(?:import|export)\s+(?!type\b)[^;'"`]*?\bfrom\s*(['"])([^'"]*)\1/g, /\bimport\s*(['"])([^'"]*)\1/g];
+  for (const pattern of statics) for (const match of code.matchAll(pattern)) if (isFilePath(match[2] ?? '')) files.add(match[2] ?? '');
+  // A call: `import(` or `require(`, but not `import.meta` or a method such as `x.require(`.
+  for (const match of code.matchAll(/(?<![.\w$])(import|require)\s*\(/g)) {
+    const after = code.slice((match.index ?? 0) + match[0].length);
+    const literal = /^\s*(?:(['"])([^'"\n]*)\1|`([^`$]*)`)\s*[,)]/.exec(after);
+    if (literal !== null) {
+      const specifier = literal[2] ?? literal[3] ?? '';
+      if (isFilePath(specifier)) files.add(specifier);
+      continue;
+    }
+    const end = after.indexOf(')');
+    const inside = (end === -1 ? after : after.slice(0, end)).trim().replace(/\s+/g, ' ');
+    unread.add(`${match[1] ?? 'import'}(${inside.length > 40 ? `${inside.slice(0, 40)}...` : inside})`);
+  }
+  return { files: [...files], unread: [...unread] };
+}
+
+/** The relative and absolute files a script imports. Kept for callers that only want the files; see `unservedImports`. */
+export function relativeImports(source: string): string[] {
+  return unservedImports(source).files;
 }
 
 function checkOwnerFile(definition: Definition, owner: Owner, out: Problem[]): void {
@@ -84,9 +113,12 @@ function checkOwnerFile(definition: Definition, owner: Owner, out: Problem[]): v
     }
   }
   for (const [target, text] of Object.entries(definition.ownerSources?.[owner.name] ?? {})) {
-    const found = relativeImports(text);
-    if (found.length > 0) {
-      out.push(error('IR631', `The ${target} code of the owner "${owner.name}" imports ${quoteList(found)}, but it stands alone at its own address and nothing beside it is served.`, `${owner.file}: code.${target}`, 'Take the import out and put what it brings into this file, or import a package by its name.'));
+    const { files, unread } = unservedImports(text);
+    if (files.length > 0) {
+      out.push(error('IR631', `The ${target} code of the owner "${owner.name}" imports ${quoteList(files)}, but it stands alone at its own address and nothing beside it is served.`, `${owner.file}: code.${target}`, 'Take the import out and put what it brings into this file, or import a package by its name.'));
+    }
+    if (unread.length > 0) {
+      out.push(error('IR631', `The ${target} code of the owner "${owner.name}" imports with ${quoteList(unread)}, whose name is only known when it runs, so the check cannot tell what it loads.`, `${owner.file}: code.${target}`, "Import a package by its name, written out in quotes, such as import('zod'). An owner's code may not load files."));
     }
   }
   for (const field of owner.extra) {
