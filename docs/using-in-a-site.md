@@ -25,7 +25,7 @@ What `dist/release/` holds:
 | `web/draw-worker.js` | The drawing process the registry starts |
 | `web/core.cjs`, `web/index.cjs`, `web/server.cjs` | The same three as CommonJS, so Jest and other tools that cannot load an ES module can `require` the release. A bundler should use the ES module files. Each is one piece, with no splitting |
 | `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed |
-| `web/blocks.css` | The blocks' stylesheet as plain CSS. It holds no brand. The build parses it, so a site's CSS tools can too |
+| `web/blocks.css` | The blocks' stylesheet as plain CSS. It holds no brand, and every rule in it is kept to the blocks' own elements, so it cannot change a site's (see "Beside a site's own styles"). The build parses it, so a site's CSS tools can too |
 | `web/tailwind.css` | The same look as a Tailwind v4 preset, for a site's own coded blocks. See below |
 | `cli.mjs` | The tool, for plain Node 18 or later: `check`, `generate`, `find`, `format`, `serve` |
 | `library/` | The blocks' cards (locked), the settings every brand must set, the optional ones, the floors, the helpers, the shared list |
@@ -116,6 +116,24 @@ Load the stylesheets, then the runtime, then define the blocks you loaded. A bra
 ```
 
 This was run against a release under Node with a DOM, and gave a real `<button>` inside `<ir-button>` with the words from `label`. Load only the blocks you use: that is what the per-block files are for.
+
+### Beside a site's own styles
+
+`web/blocks.css` is built with Tailwind v4, so its classes have Tailwind's names: `.flex`, `.hidden`, `.shadow`. A site with its own Tailwind (3 or 4) has the same names. The release keeps the two apart:
+
+- **Every rule is kept to the blocks.** The whole file sits inside one rule for the blocks' elements (`ir-button`, `ir-card` and the rest) and the element a page is drawn into (`[data-ir-page]`). A `.hidden` of the site's own is never touched. The scope is written with `:where()`, so each rule keeps its usual weight, and the brand stylesheet still wins where it should.
+- **Tailwind's own names are renamed.** Its custom properties (`--tw-shadow`) are `--ir-tw-shadow`, and its animations (`spin`, `pulse`) are `ir-tw-spin` and `ir-tw-pulse`. A Tailwind 3 site sets its own `--tw-` values on every element, and they no longer meet the blocks'.
+- **A site's class on a block's element changes nothing it should not.** Where a block moves, turns or scales an element, the release also sets `transform: none` there, because Tailwind 3 does the same with `transform` and the two would add up.
+- **Load `blocks.css` after the site's own stylesheet.** A site's utility and the block's utility of the same name have the same weight, so the later one wins inside a block.
+
+It is not in a cascade layer. A site's own styles are mostly in no layer, and a style in no layer beats every style in a layer, so a site's reset (`button { background: transparent }`) would beat the blocks. A site whose own styles are all in layers can put the file in one of its own, after its reset:
+
+```css
+@layer reset, inregister, site;
+@import url("/vendor/inregister/web/blocks.css") layer(inregister);
+```
+
+`bun run frameworks` proves this in a real browser: it builds the release's stylesheet and a real Tailwind 3 stylesheet holding every class name the two share (about 300), and checks that the site's elements look exactly the same with and without `blocks.css`, and that the blocks look exactly the same with and without the site's utilities. A site's own coded blocks are not on the release's list of elements; their classes come from the site's own build with the preset, below.
 
 Inside this repository the demos call `defineBlocks()` from `@inregister/web` instead, which defines everything `generate` registered.
 

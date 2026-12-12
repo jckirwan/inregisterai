@@ -6,7 +6,8 @@ import { loadDefinition, resolveToken } from '@inregister/definition';
 import { check } from '../../check/src/index.ts';
 import { libraryBlocksFile, usedBlocks, webRegistrations } from '../../generate/src/web.ts';
 import { compile } from '@tailwindcss/node';
-import { assertParses, blocksStylesheet, tailwindPreset, withoutLayers } from '../src/css.ts';
+import postcss from 'postcss';
+import { assertParses, blocksStylesheet, scopedToBlocks, splitPseudoElement, tailwindPreset, withoutLayers } from '../src/css.ts';
 import { libraryFiles, productBlocks, requiredSettings } from '../src/library.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -141,10 +142,45 @@ describe('the release stylesheet', () => {
     expect(() => assertParses('.a { color: red; } }')).toThrow('not valid CSS');
   });
 
-  test('the real blocks stylesheet parses', async () => {
-    const css = await blocksStylesheet(join(import.meta.dir, '..', '..', 'web', 'src'));
+  test('the real blocks stylesheet parses, and every rule in it is kept to the blocks (#78)', async () => {
+    const css = await blocksStylesheet(join(import.meta.dir, '..', '..', 'web', 'src'), ['ir-button', 'ir-page']);
     expect(css.length).toBeGreaterThan(1000);
     expect(() => assertParses(css)).not.toThrow();
+    const top = postcss.parse(css).nodes ?? [];
+    // Only names (properties, animations) and the one rule for `html` stay outside the scope.
+    const outside = top.filter(node => !(node.type === 'atrule' && ['property', 'keyframes'].includes(node.name)) && !(node.type === 'rule' && node.selector === 'html'));
+    expect(outside.map(node => (node.type === 'rule' ? node.selector : node.type))).toEqual([':where(ir-button, ir-page, [data-ir-page])']);
+    expect(css).not.toContain('--tw-');
+    expect(css).not.toMatch(/@keyframes (spin|pulse)\b/);
+    expect(css).not.toMatch(/^\s*@layer/m);
+  });
+
+  test('scoping keeps each rule to the blocks, with the same specificity, and pseudo-elements outside :is()', () => {
+    const css = scopedToBlocks(
+      ':root, :host { --spacing: .25rem; }\n*, :before { --tw-shadow: 0 0 #0000; }\n.flex { display: flex; }\n.a ::marker { color: red; }\n.\\32 xl\\:b:after { content: ""; }\n@media (hover: hover) { .c:hover { color: red; } }\n.rotate-180 { rotate: 180deg; }\n.animate-spin { animation: var(--animate-spin); }\n:root { --animate-spin: spin 1s linear infinite; }\n@keyframes spin { to { transform: rotate(360deg); } }\nhtml { scroll-padding-block-start: var(--ir-bar-top, 0px); }',
+      ['ir-card'],
+    );
+    expect(() => assertParses(css)).not.toThrow();
+    const flat = css.replace(/\s+/g, ' ');
+    expect(flat).toContain(':where(ir-card, [data-ir-page]) {');
+    expect(flat).toContain('& { --spacing: .25rem; }');
+    expect(flat).toContain('&, & *, &:before, & *:before { --ir-tw-shadow');
+    expect(flat).toContain('&:is(.flex), & :is(.flex) {');
+    expect(flat).toContain('&:is(.a *)::marker, & :is(.a *)::marker {');
+    expect(flat).toContain('&:is(.\\32 xl\\:b):after, & :is(.\\32 xl\\:b):after {');
+    expect(flat).toContain('@media (hover: hover) { &:is(.c:hover), & :is(.c:hover)');
+    expect(flat).toContain('rotate: 180deg; transform: none;');
+    expect(flat).toContain('--animate-spin: ir-tw-spin 1s');
+    expect(flat).toContain('@keyframes ir-tw-spin');
+    expect(flat.indexOf('html {')).toBeLessThan(flat.indexOf(':where('));
+  });
+
+  test('splits a selector where its pseudo-element starts, past escapes, strings and brackets', () => {
+    expect(splitPseudoElement('.a:hover::before')).toEqual(['.a:hover', '::before']);
+    expect(splitPseudoElement('.x:after')).toEqual(['.x', ':after']);
+    expect(splitPseudoElement('.before\\:content-\\[\\\'x\\\'\\]:before')).toEqual(['.before\\:content-\\[\\\'x\\\'\\]', ':before']);
+    expect(splitPseudoElement('a[title="::x"]:not(:hover)')).toEqual(['a[title="::x"]:not(:hover)', '']);
+    expect(splitPseudoElement('.after\\:x')).toEqual(['.after\\:x', '']);
   });
 
   test('the Tailwind preset lets a site build classes its own blocks use, all from brand settings', async () => {
