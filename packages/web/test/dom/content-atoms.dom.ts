@@ -96,4 +96,18 @@ const image = {
   glowOnly: imgClass(place('ir-image', { name: 'landscape', glow: 'strong' })),
 };
 
-console.log(JSON.stringify({ richText, oddText, busy, badgePlain, badgeSteps, tag, image }));
+// Both kinds of picture together (0031): a content picture keeps the ring, glow and round shape, and rich text draws a
+// resolved asset on a listed host, leaving out one from another host.
+warnings.length = 0;
+const roundFromContent = place('ir-image', { round: 'round', ratio: 'square', ring: 'thin', glow: 'soft' });
+Reflect.set(roundFromContent, 'picture', { src: 'https://pictures.example.com/team.jpg', alt: 'The team', width: 640, height: 640 });
+const asset = (id: string, url: string): unknown => ({ nodeType: 'embedded-asset-block', data: { target: { sys: { id }, fields: { description: `Photo ${id}`, file: { url } } } }, content: [] });
+const mixed = place('ir-rich-text', {});
+const mixedValue = fromContentfulRichText({ nodeType: 'document', data: {}, content: [asset('listed', '//pictures.example.com/a.jpg'), asset('other', '//cdn.example.net/b.jpg')] }, { warn: () => {} });
+(mixed as unknown as { value: unknown }).value = mixedValue;
+const both = {
+  image: { classes: imgClass(roundFromContent), alt: roundFromContent.querySelector('img')?.getAttribute('alt') ?? null, src: roundFromContent.querySelector('img')?.getAttribute('src') ?? null },
+  rich: { pictures: [...mixed.querySelectorAll('img')].map(img => [img.getAttribute('src'), img.getAttribute('alt')]), leftOut: mixedValue.filter(block => block.leftOut !== undefined).length },
+};
+
+console.log(JSON.stringify({ richText, oddText, busy, badgePlain, badgeSteps, tag, image, both }));

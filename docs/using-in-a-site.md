@@ -296,7 +296,7 @@ Images and logos are served the same way as fonts, from the same `/assets/files/
 
 ## Words and content from a content system
 
-A page whose card says `"handedIn": true` gets its content from the app while it runs: pass `content` to `renderPage`, or set the `content` property of `ir-page`. It is checked against the page's shape, what does not fit is said on the console field by field, and the page is still drawn. `fromContentfulRichText` turns a Contentful rich text document into the shape `rich-text` takes, with headings, lists and pictures. Give it `image`, which names the registered image for each embedded asset. Whatever `rich-text` does not draw is kept as a `leftOut` note, and `contentProblems` reports it, so nothing is lost in silence.
+A page whose card says `"handedIn": true` gets its content from the app while it runs: pass `content` to `renderPage`, or set the `content` property of `ir-page`. It is checked against the page's shape, what does not fit is said on the console field by field, and the page is still drawn. `fromContentfulRichText` turns a Contentful rich text document into the shape `rich-text` takes, with headings, lists and pictures. Give it `image`, which names the registered image for an embedded asset. A resolved asset with no registered image is drawn from its address when its host is in `pictureHosts` ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)). Whatever `rich-text` does not draw is kept as a `leftOut` note, and `contentProblems` reports it, so nothing is lost in silence.
 
 ## Upgrading from 0.7
 

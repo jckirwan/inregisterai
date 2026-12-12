@@ -1,0 +1,28 @@
+{
+  "story": "An AI tool drew a team photo whose address in the content points at a host the definition does not list, so the check cannot vouch for where the picture comes from.",
+  "entries": [
+    {
+      "name": "about-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/about",
+      "purpose": "Shows who the team are, with a photo from the content system.",
+      "content": { "key": "about", "shape": { "photo": { "src": "string", "alt": "string" } } },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [{ "use": "image", "props": { "picture": { "$bind": "content.photo" }, "ratio": "wide" } }]
+          }
+        }
+      ]
+    }
+  ],
+  "content": {
+    "about": {
+      "en": { "photo": { "src": "https://pictures.example.com/team.jpg", "alt": "The team at their desks" } },
+      "es": { "photo": { "src": "https://pictures.example.com/team.jpg", "alt": "El equipo en sus mesas" } },
+      "fr": { "photo": { "src": "https://cdn.example.net/team.jpg", "alt": "L'équipe à leurs bureaux" } }
+    }
+  }
+}

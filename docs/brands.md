@@ -82,9 +82,12 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Motion | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | See below |
 | Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede`, `--text-title`, `--text-figure`, `--weight-regular`, `--weight-medium`, `--weight-bold`, `--weight-heavy`, `--font-display`, `--ratio-cap` | See below |
 | Space | `--space-1` to `--space-8` | The steps of the space scale. Optional, with defaults. See [Scales](#scales) |
-| Shared | `--space-0`, `--tap-min`, `--text-body`, `--text-small`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
+| Tap size and type sizes | `--tap-min`, `--text-small`, `--text-body` | The least size of anything pressed, and the small and body steps of the size scale. Optional, with defaults (44px, 13px, 15px), and held by floors. See below |
+| Shared | `--space-0`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
 
-`--tap-min` is the least size of anything pressed. It is 44px in the sample, above the 24px WCAG 2.2 asks for.
+`--tap-min` is the least size of anything pressed. Each brand picks its own, at 24px or more: 24 by 24 CSS px is the WCAG 2.2 AA floor (2.5.8). The sample keeps 44px, the AAA size, in every brand. The check refuses a brand under 24px (IR512), and the WCAG gate measures every target at the brand's own size and again at 24px, where a smaller target passes only by the spacing exception ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)).
+
+Every type step is a brand setting ([0030](decisions/0030-brands-set-their-own-type-sizes.md)). The floors: body text is at least 14px and small text at least 12px (IR512), the steps never shrink as they go up, so no step is under small (IR510), and every text colour is readable at 4.5 to 1 at every size (IR505), with no lower bar for large text. Write a floored size in px or rem, or as `clamp()` whose first value is one, so the check can read it.
 
 ### Scales
 
@@ -94,7 +97,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 |---|---|---|---|
 | `space` | `0` to `8` | `--space-0` to `--space-8` | `gap`, `padding`, `paddinginline` and `paddingblock` (a setting is one word on a card, as `captionslabel` is) on stack, row, columns, masonry, container, card, region, brand-section and field-group, and the `size` of a spacer (a step, or `fill`) |
 
-| `size` | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | `--text-small`, `--text-body`, `--text-lede`, `--text-title`, `--heading-size`, `--display-size`, `--text-figure` | `size` on text, heading, amount, date-time, quote, link and field-label. `figure` is for large numbers such as scores |
+| `size` | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | `--text-small`, `--text-body`, `--text-lede`, `--text-title`, `--heading-size`, `--display-size`, `--text-figure` | `size` on text, rich-text, list, heading, amount, date-time, quote, link and field-label. `figure` is for large numbers such as scores |
 | `weight` | `regular`, `medium`, `bold`, `heavy` | `--weight-regular`, `--weight-medium`, `--weight-bold`, `--weight-heavy` | `weight` on the same blocks. A brand's font must have a face at each weight it sets |
 | `face` | `body`, `heading`, `code`, `display` | `--font-body`, `--font-heading`, `--font-code`, `--font-display` | `face` on the same blocks. `--font-display` is optional and follows the heading face |
 | `leading` | `tight`, `snug`, `normal`, `loose` | `--leading-tight`, `--leading-snug`, `--leading-normal`, `--leading-loose` | `leading` on text and heading: how far apart the lines are. Each is a plain number such as 1.5, so it follows the size of the words (IR516). Optional, with defaults; every sample brand sets them |
@@ -218,7 +221,7 @@ The check refuses a font that is the wrong shape (IR811), a file that is not sto
 
 ## Images and logos
 
-An image is a registered asset, like a font. A page never carries its address: it names the image, and the registry knows the file, its size and what it shows.
+An image is a registered asset, like a font. A page never carries its address: it names the image, and the registry knows the file, its size and what it shows. The one exception is a picture from content, on a host the definition lists (see [Pictures from content](#pictures-from-content)).
 
 **Register an image.** Upload the file (`PUT /assets/files`, see [the registry](registry.md#image-files)), or put it in `assets/files/` named by the sha256 of its bytes. Then write `assets/<name>.json`:
 
@@ -238,11 +241,26 @@ An image is a registered asset, like a font. A page never carries its address: i
 - `variants.default` is what every brand shows. A key that is a brand id (`b`) is that brand's own picture. This is how each brand has its own logo.
 - `alt` is the key of a shared word that says what the picture shows. It has to exist in every language. A picture that is only decoration says `"decorative": true` instead, and a screen reader skips it. An image with neither, or both, is refused (IR821).
 - `width` and `height` are the file's size in pixels. The page keeps that room while the picture loads, so nothing jumps.
-- A page draws it with the `image` block: `{ "image": { "name": "logo" } }`. The block takes no address, no size and no alt text. Showing a picture in another shape (fit, ratio, rounded corners) is not decided yet, and is not a block setting.
+- A page draws it with the `image` block: `{ "image": { "name": "logo" } }`. For a registered image the block takes no address, no size and no alt text (a picture from content is below). Showing a picture in another shape (fit, ratio, rounded corners) is not decided yet, and is not a block setting.
 
 The stylesheet carries one rule for each image that has more than one picture, and each brand block says which one it shows, the same way icon sets work. So a page drawn on a server is right for every brand, and a section in another brand shows that brand's logo.
 
 The check refuses an image that is the wrong shape (IR817), a file that is not stored (IR818) or not an image (IR819), an SVG that could run code or reach outside itself (IR820), no alt text or decoration mark (IR821), alt text missing in a language (IR822), a picture for a brand that does not exist (IR823), and a page that asks for an image nobody registered (IR824). See [troubleshooting](troubleshooting.md).
+
+### Pictures from content
+
+A picture that lives in a content system, such as a photo for an article, need not be registered ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)). The definition lists the hosts such pictures may come from, exactly, in `inregister.json`:
+
+```json
+{ "pictureHosts": ["pictures.example.com"] }
+```
+
+The page binds the image block's `picture` to content, never types it in: `{ "use": "image", "props": { "picture": { "$bind": "content.photo" } } }`. In content a picture is `{ "src": "https://pictures.example.com/team.jpg", "alt": "The team at their desks", "width": 1200, "height": 800 }`. The alt text is required, in every language. `width` and `height` are optional, and keep the room while the picture loads.
+
+- The address must be `https:`, on a listed host exactly, with no port, name or password. Anything else is refused: by the check for content in files (IR826 to IR828), and by the block for content handed in while the app runs, which then draws nothing and says why on the console.
+- A content picture has no picture per brand and no stored file, so the registry cannot vouch for what is at the address. Register a logo or anything a brand changes.
+- `fromContentfulAsset` turns a Contentful asset into this shape: the file's address made `https:`, the description (or title) as alt text, and the size.
+- List the same hosts in your site's Content Security Policy (`img-src`).
 
 ## Colour scheme
 

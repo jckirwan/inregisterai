@@ -1,3 +1,4 @@
+import { pictureAddressProblem } from '../address.ts';
 import { currentDefinition } from '../defaults.ts';
 import type { WebDefinition, WebImage } from '../definition.ts';
 
@@ -51,4 +52,45 @@ export function registeredPictures(name: string, language: string, shape: string
       return picture;
     }),
   };
+}
+
+/** A picture from content, as the image block's `picture` and a rich text picture take it (0031). */
+export interface ContentPicture {
+  /** A full `https:` address on a host listed in `pictureHosts`. */
+  readonly src: string;
+  /** What the picture shows, in the page's language. Required. */
+  readonly alt: string;
+  /** The picture's size in pixels, so the page keeps room for it while it loads. */
+  readonly width?: number;
+  readonly height?: number;
+}
+
+/** What `contentPicture` gives: the picture to draw, or what is wrong with it, in plain words. */
+export type ContentPictures = { readonly pictures: HTMLImageElement[] } | { readonly missing: 'picture' | 'alt'; readonly why: string };
+
+/**
+ * The picture for a content picture (0031), shared by `image` and `rich-text`. Its address must be `https:` on a host the
+ * definition lists in `pictureHosts`, and its alt text must not be blank. Anything else gives no picture and says why.
+ */
+export function contentPicture(given: unknown, shape: string, raise?: (event: 'load' | 'error') => void): ContentPictures {
+  const picture = typeof given === 'object' && given !== null && !Array.isArray(given) ? (given as Readonly<Record<string, unknown>>) : {};
+  const src = typeof picture['src'] === 'string' ? picture['src'] : '';
+  const alt = typeof picture['alt'] === 'string' ? picture['alt'].trim() : '';
+  const problem = src === '' ? 'has no address' : pictureAddressProblem(src, currentDefinition()?.manifest.pictureHosts ?? []);
+  if (problem !== undefined) return { missing: 'picture', why: `whose address ${problem}. Only https: addresses on the hosts in pictureHosts are drawn` };
+  if (alt === '') return { missing: 'alt', why: 'with no alt text. A picture from content always needs alt text' };
+  const element = document.createElement('img');
+  element.className = `block ${shape} max-w-full`;
+  element.alt = alt;
+  element.loading = 'lazy';
+  element.decoding = 'async';
+  if (raise !== undefined) {
+    element.addEventListener('load', () => raise('load'));
+    element.addEventListener('error', () => raise('error'));
+  }
+  const size = (value: unknown): number | undefined => (typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined);
+  pass(element, 'width', size(picture['width']));
+  pass(element, 'height', size(picture['height']));
+  pass(element, 'src', src.trim());
+  return { pictures: [element] };
 }

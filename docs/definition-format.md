@@ -129,7 +129,7 @@ With `"handedIn": true` in `content`, the page's content comes from a real conte
 
 ### Rich text
 
-`rich-text` draws paragraphs, headings, lists and registered pictures from structured data, never from markup:
+`rich-text` draws paragraphs, headings, lists and pictures from structured data, never from markup:
 
 ```json
 [
@@ -142,11 +142,11 @@ With `"handedIn": true` in `content`, the page's content comes from a real conte
 ]
 ```
 
-A block with only `parts` is a paragraph. `heading` (2 to 6) makes it a heading; level 1 is the page's own title. `item` (`bullets` or `numbered`) makes it a list item, and items side by side of the same kind and depth are one list. `depth` (1 to 3) puts an item in a list inside the item before it. `image` names a registered image, drawn as the `image` atom draws it; never an address ([0014](decisions/0014-assets-registry.md)).
+A block with only `parts` is a paragraph. `heading` (2 to 6) makes it a heading; level 1 is the page's own title. `item` (`bullets` or `numbered`) makes it a list item, and items side by side of the same kind and depth are one list. `depth` (1 to 3) puts an item in a list inside the item before it. `image` names a registered image, drawn as the `image` atom draws it ([0014](decisions/0014-assets-registry.md)). `picture` is a picture from content, `{ "src", "alt", "width", "height" }`, drawn as the `image` atom's `picture`: only an `https:` address on a host in `pictureHosts`, with alt text ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)).
 
 A part has words (`text`), which may be `bold`, have `emphasis` or a `link`, or is a line break (`break`). A link must start with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#`. Any other link is drawn as plain words, with a warning.
 
-`fromContentfulRichText` turns a Contentful rich text document into this shape. It keeps paragraphs, headings, bulleted and numbered lists, bold, italic, links, line breaks and embedded pictures. A picture needs the `image` option, which names the registered image for each asset. Nothing is dropped in silence: anything else (a quote, a table, a rule, an embedded entry, an underline) stays in the result as a `leftOut` note, in plain words, where it was. `rich-text` draws nothing for it and says so on the console, and `contentProblems` reports each one by where it is.
+`fromContentfulRichText` turns a Contentful rich text document into this shape. It keeps paragraphs, headings, bulleted and numbered lists, bold, italic, links, line breaks and embedded pictures. For a picture it first asks the `image` option, which names the registered image for an asset. When there is none and the app has resolved the asset, it becomes a content picture if its address is on a host in `pictureHosts` (the definition's list, or the `pictureHosts` option) and it has a description or title for alt text. Any other picture is a `leftOut` note. Nothing is dropped in silence: anything else (a quote, a table, a rule, an embedded entry, an underline) stays in the result as a `leftOut` note, in plain words, where it was. `rich-text` draws nothing for it and says so on the console, and `contentProblems` reports each one by where it is.
 
 The `route` is the page's address on the site. In the sample, `/` is the landing page, `/how-it-works` explains the system, `/atoms` shows every block, `/starting-from-a-scan` gives directions for a scan of your own app, and the three demo pages are at `/demo/signup`, `/demo/pricing` and `/demo/team`. Pages link to each other with the `link` block. The `page-shell` template puts the site's bar above every page of the site, and the `demo-shell` template frames the three demo screens as one made-up product.
 
@@ -167,6 +167,8 @@ Everything above an atom gets onto the shared list by being registered. A regist
 ```
 
 Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/tooltip.json` is the card and `registered/tooltip/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton`.
+
+`pictureHosts` in `inregister.json` lists the hosts a picture's address may come from when content supplies it, such as `["pictures.example.com"]`: exact host names, with no scheme, port, path or wildcard (IR829). Left out, no content picture is drawn. See [pictures from content](brands.md#pictures-from-content) and [0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md).
 
 `postGenerate` in `inregister.json` is a command to run after each accepted `register`, from the definition folder, once the generated files are written. Use it for your own steps, such as types or a bundle: `"postGenerate": "bun run build:types"`. It runs on its own, so the answer to the change does not wait for it, and it gets a short list of environment variables (`PATH`, `HOME` and the like, with `INREGISTER_VERSION` and, with `--out`, `INREGISTER_OUT_DIR`), not the service's own. How it ended is said in the log, and the change stays in whatever it does. It runs only when you start the registry on your own machine with `--run-post-generate`. That flag is refused with `--public` and when `INREGISTER_HOSTS` is set, because the command is a shell command.
 

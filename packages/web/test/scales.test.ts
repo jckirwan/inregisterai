@@ -76,6 +76,17 @@ describe('blocks take a step, and write a class for it', () => {
     lacks('textDefault', /^ir-(size|weight|face|tone|clamp)/);
   });
 
+  test('rich-text and list take a step of the size scale, and are body size when none is given (0030)', () => {
+    has('richText', 'ir-size-lede');
+    lacks('richText', /^text-ir-size/);
+    has('richTextDefault', 'text-ir-size-body');
+    has('list', 'ir-size-small');
+    lacks('list', /^text-ir-size/);
+    has('listDefault', 'text-ir-size-body');
+    has('listTyped', 'text-ir-size-body');
+    lacks('listTyped', /12px|^ir-size/);
+  });
+
   test('the old tone name body draws as text, and truncate is one line', () => {
     has('textOldTone', 'ir-tone-text');
     has('textTruncate', 'ir-clamp-1');

@@ -3,6 +3,7 @@ import { checkAssets, checkFonts } from './assets.ts';
 import { checkBrands } from './brands.ts';
 import { checkContract } from './contract.ts';
 import { checkImages } from './images.ts';
+import { checkPictures } from './pictures.ts';
 import { checkDuplicates } from './duplicates.ts';
 import { checkFields } from './fields.ts';
 import { checkHelpers } from './helpers.ts';
@@ -40,6 +41,7 @@ export function check(definition: Definition): Problem[] {
     ...checkAssets(definition),
     ...checkFonts(definition),
     ...checkImages(definition),
+    ...checkPictures(definition),
   ];
   return problems.sort((a, b) => a.code.localeCompare(b.code));
 }

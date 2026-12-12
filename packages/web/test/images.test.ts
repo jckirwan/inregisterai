@@ -7,6 +7,8 @@ interface Seen {
   sampleLogoEn: Drawn; sampleLogoEs: Drawn; sampleLandscape: Drawn; sampleUnknown: Drawn;
   door: Drawn; doorEs: Drawn; doorRegion: Drawn; doorOther: Drawn; pair: Drawn; mist: Drawn; mute: Drawn; toString: Drawn; none: Drawn;
   renamed: { first: string; second: string };
+  pictures: Record<'listed' | 'attribute' | 'otherHost' | 'plainHttp' | 'script' | 'noAlt' | 'notObject', Drawn>;
+  warned: string[];
 }
 
 let seen: Seen;
@@ -60,5 +62,30 @@ describe('the image block draws a registered image by name', () => {
 
   test('changing the name draws the new picture in the same block', () => {
     expect(seen.renamed).toEqual({ first: '/assets/files/aa.png', second: '/assets/files/dd.png' });
+  });
+});
+
+describe('the image block draws a picture from content, only from a listed host (0031)', () => {
+  test('a picture on a listed host is drawn with its alt text and size', () => {
+    expect(seen.pictures.listed.imgs).toEqual([{ class: 'block h-auto max-w-full', alt: 'The team', src: 'https://pictures.example.com/team.jpg', width: '640', height: '360', loading: 'lazy' }]);
+    expect(seen.pictures.listed.missing).toBeUndefined();
+  });
+
+  test('a picture handed in as JSON takes the same shaping as a registered one', () => {
+    expect(seen.pictures.attribute.imgs[0]?.class).toContain('object-contain');
+    expect(seen.pictures.attribute.imgs[0]?.class).toContain('ir-ratio-wide');
+  });
+
+  test('an address that is not https: on a listed host draws nothing', () => {
+    for (const drawn of [seen.pictures.otherHost, seen.pictures.plainHttp, seen.pictures.script, seen.pictures.notObject]) expect(drawn).toMatchObject({ imgs: [], missing: 'picture' });
+  });
+
+  test('a picture with blank alt text draws nothing', () => {
+    expect(seen.pictures.noAlt).toMatchObject({ imgs: [], missing: 'alt' });
+  });
+
+  test('each refusal says why on the console', () => {
+    expect(seen.warned).toHaveLength(5);
+    expect(seen.warned[0]).toContain('elsewhere.example.org');
   });
 });

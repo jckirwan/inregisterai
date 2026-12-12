@@ -78,4 +78,29 @@ const second = block.querySelector('img')?.getAttribute('src');
 
 useDefinition(definition);
 
-console.log(JSON.stringify({ sampleLogoEn, sampleLogoEs, sampleLandscape, sampleUnknown, door, doorEs, doorRegion, doorOther, pair, mist, mute, toString, none, renamed: { first, second } }));
+/** Draws a picture from content (0031), handed in as a property, or as JSON in the attribute. */
+function drawPicture(picture: unknown, how: 'property' | 'attribute' = 'property', settings: Readonly<Record<string, string>> = {}): ReturnType<typeof draw> {
+  const block = document.createElement('ir-image');
+  for (const [name, value] of Object.entries(settings)) block.setAttribute(name, value);
+  if (how === 'attribute') block.setAttribute('picture', JSON.stringify(picture));
+  else Reflect.set(block, 'picture', picture);
+  document.body.append(block);
+  const imgs = [...block.querySelectorAll('img')].map(img => ({ class: img.getAttribute('class'), alt: img.getAttribute('alt'), src: img.getAttribute('src'), width: img.getAttribute('width'), height: img.getAttribute('height'), loading: img.getAttribute('loading') }));
+  return { imgs, missing: (block as HTMLElement).dataset['irMissing'], classes: block.getAttribute('class') ?? '' };
+}
+
+const warned: string[] = [];
+const warn = console.warn;
+console.warn = (message: string) => void warned.push(message);
+const pictures = {
+  listed: drawPicture({ src: 'https://pictures.example.com/team.jpg', alt: 'The team', width: 640, height: 360 }),
+  attribute: drawPicture({ src: 'https://pictures.example.com/team.jpg', alt: 'The team' }, 'attribute', { ratio: 'wide', fit: 'contain' }),
+  otherHost: drawPicture({ src: 'https://elsewhere.example.org/team.jpg', alt: 'The team' }),
+  plainHttp: drawPicture({ src: 'http://pictures.example.com/team.jpg', alt: 'The team' }),
+  script: drawPicture({ src: 'javascript:alert(1)', alt: 'The team' }),
+  noAlt: drawPicture({ src: 'https://pictures.example.com/team.jpg', alt: '  ' }),
+  notObject: drawPicture('https://pictures.example.com/team.jpg'),
+};
+console.warn = warn;
+
+console.log(JSON.stringify({ sampleLogoEn, sampleLogoEs, sampleLandscape, sampleUnknown, door, doorEs, doorRegion, doorOther, pair, mist, mute, toString, none, renamed: { first, second }, pictures, warned }));

@@ -41,6 +41,11 @@ console.log(
   JSON.stringify({
     text: inside('text', { text: 'Hi', size: 'lede', weight: 'bold', face: 'display', tone: 'action', align: 'center', clamp: '3', numbers: 'tabular' }, 'p'),
     textDefault: inside('text', { text: 'Hi' }, 'p'),
+    richText: classes('rich-text', { size: 'lede' }),
+    richTextDefault: classes('rich-text'),
+    list: classes('list', { size: 'small' }),
+    listDefault: classes('list'),
+    listTyped: classes('list', { size: '12px' }),
     textOldTone: inside('text', { text: 'Hi', tone: 'body' }, 'p'),
     textTruncate: inside('text', { text: 'Hi', truncate: 'true' }, 'p'),
     textTyped: inside('text', { text: 'Hi', size: '18px', tone: 'url(x)' }, 'p'),

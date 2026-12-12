@@ -1,3 +1,6 @@
+import { pictureAddressProblem } from '../address.ts';
+import { currentDefinition } from '../defaults.ts';
+import type { ContentPicture } from '../blocks/image.ts';
 import type { RichBlock, RichHeading, RichListKind, RichPart, RichText } from '../blocks/rich-text.ts';
 
 /** How `fromContentfulRichText` reports and what it asks of the app. */
@@ -7,18 +10,55 @@ export interface ContentfulOptions {
   /**
    * Names the registered image for an embedded asset. It is given the node's `data.target` (a link with `sys.id`, or the
    * asset itself when the app has resolved it) and gives back the name of a registered image, or undefined when there is
-   * none. Pictures are drawn by name from the assets registry, never from an address in content (0014). Without it, or
-   * when it gives undefined, the picture is marked `leftOut`.
+   * none. A registered image is drawn by name from the assets registry (0014), and is tried first.
    */
   readonly image?: (target: unknown) => string | undefined;
+  /**
+   * The hosts a picture from content may come from (0031). An embedded asset the app has resolved, with no registered
+   * image named for it, is drawn as a content picture when its address is `https:` on one of these hosts and it has a
+   * description or title for its alt text. The definition's `pictureHosts` by default. Anything else is marked `leftOut`.
+   */
+  readonly pictureHosts?: readonly string[];
+}
+
+/**
+ * Turns a Contentful asset into the picture the `image` block's `picture` takes: `{ src, alt, width, height }` (0031).
+ *
+ * The address is the file's `url`, made a full `https:` address when Contentful gives it without a scheme (`//host/path`).
+ * The alt text is the asset's description, then its title. An asset with no file, or with neither, gives undefined and one
+ * warning, so the page draws no picture rather than one a screen reader cannot name. The host must still be listed in
+ * `pictureHosts`: the image block refuses any other.
+ */
+export function fromContentfulAsset(asset: unknown, warn: (message: string) => void = message => console.warn(message)): ContentPicture | undefined {
+  const fields = record(record(asset)?.['fields']);
+  const file = record(fields?.['file']);
+  const url = typeof file?.['url'] === 'string' ? file['url'].trim() : '';
+  if (url === '') {
+    if (asset !== undefined && asset !== null) warn('InRegisterAi: this Contentful asset has no file address. No picture is drawn.');
+    return undefined;
+  }
+  const alt = [fields?.['description'], fields?.['title']].find((words): words is string => typeof words === 'string' && words.trim() !== '');
+  if (alt === undefined) {
+    warn(`InRegisterAi: the Contentful asset at ${url} has no description or title for its alt text. No picture is drawn.`);
+    return undefined;
+  }
+  const image = record(record(file?.['details'])?.['image']);
+  const size = (value: unknown): number | undefined => (typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined);
+  const width = size(image?.['width']);
+  const height = size(image?.['height']);
+  return { src: url.startsWith('//') ? `https:${url}` : url, alt: alt.trim(), ...(width === undefined ? {} : { width }), ...(height === undefined ? {} : { height }) };
+}
+
+function record(value: unknown): Readonly<Record<string, unknown>> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Readonly<Record<string, unknown>>) : undefined;
 }
 
 /**
  * Turns a Contentful rich text document into the structured rich text the `rich-text` atom draws.
  *
  * This is an adapter, kept apart from the atom: the atom knows nothing of Contentful. It keeps paragraphs, headings,
- * bulleted and numbered lists (nested up to three deep), embedded pictures that name a registered image, words, bold,
- * italic (as emphasis), links and line breaks.
+ * bulleted and numbered lists (nested up to three deep), embedded pictures (a registered image the app names, or a
+ * resolved asset on a host in `pictureHosts`, under 0031), words, bold, italic (as emphasis), links and line breaks.
  *
  * Nothing is dropped in silence. Everything else (quotes, tables, rules, embedded entries, links to entries, and marks
  * such as underline or code) is kept in the result as a `leftOut` note, in plain words, at the place it was. The atom
@@ -44,7 +84,8 @@ export function fromContentfulRichText(document: unknown, options: ContentfulOpt
     return [];
   }
 
-  const reading: Reading = { note, image: settings.image, warn, said };
+  const hosts = settings.pictureHosts ?? currentDefinition()?.manifest.pictureHosts ?? [];
+  const reading: Reading = { note, image: settings.image, hosts, warn, said };
   const blocks: RichBlock[] = [];
   for (const block of children(document)) blocks.push(...topBlock(block, reading));
   // Contentful ends many documents with an empty paragraph. It is not drawn.
@@ -54,6 +95,7 @@ export function fromContentfulRichText(document: unknown, options: ContentfulOpt
 interface Reading {
   readonly note: (what: string) => string;
   readonly image: ContentfulOptions['image'];
+  readonly hosts: readonly string[];
   readonly warn: (message: string) => void;
   readonly said: Set<string>;
 }
@@ -75,7 +117,7 @@ function children(node: ContentfulNode): ContentfulNode[] {
 }
 
 function isEmptyParagraph(block: RichBlock): boolean {
-  const plain = block.heading === undefined && block.item === undefined && block.image === undefined && block.leftOut === undefined;
+  const plain = block.heading === undefined && block.item === undefined && block.image === undefined && block.picture === undefined && block.leftOut === undefined;
   return plain && !(block.parts ?? []).some(part => part.break === true || part.leftOut !== undefined || (part.text ?? '') !== '');
 }
 
@@ -130,14 +172,28 @@ function list(node: ContentfulNode, kind: RichListKind, depth: number, reading: 
   return blocks;
 }
 
-/** An embedded asset: a registered image when the app names one, or a note that it is left out. */
+/**
+ * An embedded asset: a registered image when the app names one, else a content picture when the app has resolved the
+ * asset and its host is listed (0031), else a note that it is left out.
+ */
 function picture(node: ContentfulNode, reading: Reading): RichBlock {
   const target = (node.data as { target?: unknown } | undefined)?.target;
   const name = reading.image?.(target);
   if (typeof name === 'string' && name !== '') return { image: name };
   const id = (target as { sys?: { id?: unknown } } | undefined)?.sys?.id;
   const which = typeof id === 'string' ? ` (asset ${JSON.stringify(id)})` : '';
-  once(reading, 'InRegisterAi: give fromContentfulRichText an "image" option that names the registered image for each embedded picture. Pictures are drawn by name, never from an address in content.');
+  const resolved = typeof (target as { fields?: unknown } | undefined)?.fields === 'object';
+  if (resolved) {
+    let why = '';
+    const found = fromContentfulAsset(target, message => (why = message));
+    if (found !== undefined) {
+      const problem = pictureAddressProblem(found.src, reading.hosts);
+      if (problem === undefined) return { picture: found };
+      return { leftOut: reading.note(`an embedded picture${which} whose address ${problem}`) };
+    }
+    return { leftOut: reading.note(`an embedded picture${which} that cannot be drawn: ${why.replace(/^InRegisterAi: /, '')}`) };
+  }
+  once(reading, 'InRegisterAi: give fromContentfulRichText an "image" option that names the registered image for each embedded picture, or resolve the asset so a picture on a host in pictureHosts can be drawn from content.');
   return { leftOut: reading.note(`an embedded picture${which} with no registered image named for it`) };
 }
 

@@ -230,13 +230,18 @@ export interface Manifest {
    * so a project's own types and bundles are not left stale. Run by a registry on your own machine only, never by a hosted one.
    */
   readonly postGenerate?: string;
+  /**
+   * The hosts a picture's address may come from when content supplies it (record 0031), such as `pictures.example.com`.
+   * Exact host names only: no scheme, port, path or wildcard. Left out, content may supply no picture addresses.
+   */
+  readonly pictureHosts?: readonly string[];
 }
 
 /**
  * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
  * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
  */
-export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'library', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'library', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
 /** Every key `state` in `inregister.json` may have. */
 export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
 // A key added to Manifest and not to the lists above fails the typecheck here, so the check never refuses a key the product reads.

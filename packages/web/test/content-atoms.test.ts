@@ -9,6 +9,7 @@ interface Seen {
   badgeSteps: string;
   tag: { withButton: { classes: string; button: string | null; missing: string | null }; plain: { classes: string; button: boolean; missing: string | null } };
   image: { plain: string; halo: string; glowOnly: string };
+  both: { image: { classes: string; alt: string | null; src: string | null }; rich: { pictures: [string | null, string | null][]; leftOut: number } };
 }
 
 let seen: Seen;
@@ -92,5 +93,17 @@ describe('an image may have a ring and a glow from the brand', () => {
   test('a glow alone draws no ring', () => {
     expect(words(seen.image.glowOnly)).toEqual(expect.arrayContaining(['ir-glow-strong', 'ir-halo']));
     expect(seen.image.glowOnly).not.toContain('ir-ring-');
+  });
+});
+
+describe('a picture from content and a registered one are drawn the same way (0031)', () => {
+  test('a content picture takes the ring, the glow and the round shape', () => {
+    expect(words(seen.both.image.classes)).toEqual(expect.arrayContaining(['ir-round-round', 'ir-ring-thin', 'ir-glow-soft', 'ir-halo']));
+    expect(seen.both.image).toMatchObject({ alt: 'The team', src: 'https://pictures.example.com/team.jpg' });
+  });
+
+  test('rich text draws a resolved asset on a listed host and leaves out one from another host', () => {
+    expect(seen.both.rich.pictures).toEqual([['https://pictures.example.com/a.jpg', 'Photo listed']]);
+    expect(seen.both.rich.leftOut).toBe(1);
   });
 });

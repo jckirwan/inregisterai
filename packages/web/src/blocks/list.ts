@@ -4,16 +4,18 @@ import { IrBlock, reflect } from './base.ts';
 const KINDS = ['bullets', 'numbered', 'bare', 'plain'] as const;
 
 /**
- * `ir-list`: a list of items: bulleted, numbered or bare. Prop: `kind`. Slot: `items` (its children). Children: `free`.
+ * `ir-list`: a list of items: bulleted, numbered or bare. Props: `kind`, and `size` (a step of the brand's size scale, body
+ * when left out). Slot: `items` (its children). Children: `free`.
  *
  * The block is the list. It carries `role="list"` and gives each block it was given `role="listitem"` where it already stands,
  * so a screen reader says how many items there are, and nothing is moved. A framework that owns the children can add, remove
  * and reorder them. A marker comes from each item showing as a list item. A bare list keeps its role, so it is still a list.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind'] as const;
+  static readonly observedAttributes = ['kind', 'size'] as const;
 
   declare kind: string;
+  declare size: string;
 
   /** Gives every child its role. */
   #mirror(): void {
@@ -26,7 +28,8 @@ export class IrList extends IrBlock {
     const kind = this.choice('kind', KINDS, 'bullets');
     const numbered = kind === 'numbered';
     const marks = kind === 'bare' ? '[&>*]:list-none!' : `ps-ir-5 marker:text-ir-muted [&>*]:list-item! ${numbered ? 'list-decimal' : 'list-disc'}`;
-    this.paint(`flex min-w-0 flex-col gap-ir-1 font-ir-body text-ir-size-body leading-[1.6] text-ir-ink ${marks}`);
+    const size = this.scaleStep('size', '');
+    this.paint(`flex min-w-0 flex-col gap-ir-1 font-ir-body ${size === '' ? 'text-ir-size-body' : `ir-size-${size}`} leading-[1.6] text-ir-ink ${marks}`);
     this.setAttribute('role', 'list');
     this.#mirror();
     this.watchChildren(() => this.#mirror());

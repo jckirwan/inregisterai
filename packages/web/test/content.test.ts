@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { fromContentfulRichText } from '../src/adapters/contentful.ts';
-import { isSafeAddress } from '../src/address.ts';
+import { fromContentfulAsset, fromContentfulRichText } from '../src/adapters/contentful.ts';
+import { isSafeAddress, pictureAddressProblem } from '../src/address.ts';
 import type { WebPageCard } from '../src/definition.ts';
 import { contentProblems } from '../src/render/render-page.ts';
 
@@ -93,6 +93,40 @@ describe('the Contentful adapter', () => {
     expect(warnings).toHaveLength(5);
   });
 
+  test('a resolved asset with no registered image is a content picture when its host is listed (0031), and left out otherwise', () => {
+    const warnings: string[] = [];
+    const resolved = (id: string, url: string, description?: string): unknown => ({
+      nodeType: 'embedded-asset-block',
+      data: { target: { sys: { id, type: 'Asset' }, fields: { ...(description === undefined ? {} : { description }), file: { url, details: { image: { width: 640, height: 480 } } } } } },
+      content: [],
+    });
+    const result = fromContentfulRichText(
+      doc(
+        resolved('listed', '//pictures.example.com/a.jpg', 'A bowl of soup'),
+        resolved('elsewhere', '//cdn.example.net/b.jpg', 'A loaf'),
+        resolved('no-words', '//pictures.example.com/c.jpg'),
+        resolved('named', '//pictures.example.com/d.jpg', 'A logo'),
+      ),
+      {
+        warn: message => warnings.push(message),
+        pictureHosts: ['pictures.example.com'],
+        image: target => ((target as { sys?: { id?: string } }).sys?.id === 'named' ? 'logo' : undefined),
+      },
+    );
+    expect(result).toEqual([
+      { picture: { src: 'https://pictures.example.com/a.jpg', alt: 'A bowl of soup', width: 640, height: 480 } },
+      { leftOut: 'an embedded picture (asset "elsewhere") whose address is on "cdn.example.net", which the definition does not list in pictureHosts' },
+      { leftOut: expect.stringContaining('an embedded picture (asset "no-words") that cannot be drawn: the Contentful asset at //pictures.example.com/c.jpg has no description or title') },
+      // A registered image named by the app is tried first.
+      { image: 'logo' },
+    ]);
+    expect(warnings).toHaveLength(2);
+    // With no hosts listed, a resolved asset is left out.
+    expect(fromContentfulRichText(doc(resolved('listed', '//pictures.example.com/a.jpg', 'A bowl of soup')), { warn: () => {}, pictureHosts: [] })).toEqual([
+      { leftOut: 'an embedded picture (asset "listed") whose address is on a host, and the definition lists no picture hosts' },
+    ]);
+  });
+
   test('a CMS document with lists, headings and a picture is drawn with nothing lost, and what is left out reaches contentProblems', () => {
     const page = {
       name: 'story-page',
@@ -137,6 +171,41 @@ describe('addresses a link may go to', () => {
 
   test('scripts, data and addresses that hide their scheme are refused', () => {
     for (const address of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,x', '//evil.example', 'vbscript:x', 'example.com']) expect({ address, safe: isSafeAddress(address) }).toEqual({ address, safe: false });
+  });
+});
+
+describe('addresses a picture from content may come from (0031)', () => {
+  const hosts = ['pictures.example.com'];
+
+  test('https: on a listed host is drawn', () => {
+    for (const address of ['https://pictures.example.com/a.jpg', 'https://PICTURES.example.com/a.jpg?w=200']) expect({ address, why: pictureAddressProblem(address, hosts) }).toEqual({ address, why: undefined });
+  });
+
+  test('anything else is refused', () => {
+    for (const address of ['http://pictures.example.com/a.jpg', 'https://pictures.example.com:8443/a.jpg', 'https://user:pass@pictures.example.com/a.jpg', 'https://pictures.example.com.evil.example/a.jpg', '//pictures.example.com/a.jpg', '/a.jpg', 'data:image/png;base64,AAAA', 'javascript:alert(1)']) {
+      expect(pictureAddressProblem(address, hosts)).toBeString();
+    }
+    expect(pictureAddressProblem('https://pictures.example.com/a.jpg', [])).toBeString();
+  });
+});
+
+describe('the Contentful asset adapter', () => {
+  const asset = (fields: unknown): unknown => ({ sys: { type: 'Asset' }, fields });
+
+  test('gives a full address, the description as alt text, and the size', () => {
+    expect(fromContentfulAsset(asset({ title: 'Team', description: 'The team at their desks', file: { url: '//pictures.example.com/team.jpg', details: { image: { width: 1200, height: 800 } } } }))).toEqual({ src: 'https://pictures.example.com/team.jpg', alt: 'The team at their desks', width: 1200, height: 800 });
+  });
+
+  test('falls back to the title for alt text, and leaves out a size it does not have', () => {
+    expect(fromContentfulAsset(asset({ title: 'Team photo', file: { url: 'https://pictures.example.com/team.jpg' } }))).toEqual({ src: 'https://pictures.example.com/team.jpg', alt: 'Team photo' });
+  });
+
+  test('gives nothing, with a warning, for an asset with no file or no words for its alt text', () => {
+    const warnings: string[] = [];
+    expect(fromContentfulAsset(asset({ title: 'Team' }), message => warnings.push(message))).toBeUndefined();
+    expect(fromContentfulAsset(asset({ title: ' ', file: { url: '//pictures.example.com/a.jpg' } }), message => warnings.push(message))).toBeUndefined();
+    expect(fromContentfulAsset(undefined, message => warnings.push(message))).toBeUndefined();
+    expect(warnings).toHaveLength(2);
   });
 });
 

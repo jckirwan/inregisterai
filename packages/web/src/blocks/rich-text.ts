@@ -1,6 +1,7 @@
 import { isSafeAddress } from '../address.ts';
 import { IrBlock } from './base.ts';
-import { registeredPictures } from './pictures.ts';
+import { contentPicture, registeredPictures } from './pictures.ts';
+import type { ContentPicture } from './pictures.ts';
 
 /**
  * One piece of a block of rich text: some words, which may be bold, emphasised or a link. Or a line break.
@@ -35,7 +36,9 @@ export type RichHeading = (typeof RICH_HEADINGS)[number];
  * - `heading`: a heading of that level, made of `parts`.
  * - `item`: one item of a bulleted or numbered list, made of `parts`. Items next to each other of the same kind and
  *   depth are one list. `depth` (1 to 3, 1 when left out) puts an item in a list inside the item before it.
- * - `image`: a registered image, by name, as the `image` atom draws it. Never an address (0014).
+ * - `image`: a registered image, by name, as the `image` atom draws it (0014).
+ * - `picture`: a picture from content, `{ src, alt, width?, height? }`, as the `image` atom's `picture` (0031). It is drawn
+ *   only when its address is `https:` on a host listed in `pictureHosts` and its alt text is not blank.
  * - `leftOut`: a whole block the source had that rich-text cannot draw, in plain words. It draws nothing, and is said on
  *   the console and by `contentProblems`.
  */
@@ -45,6 +48,7 @@ export interface RichBlock {
   readonly item?: RichListKind;
   readonly depth?: 1 | 2 | 3;
   readonly image?: string;
+  readonly picture?: ContentPicture;
   readonly leftOut?: string;
 }
 
@@ -99,17 +103,17 @@ interface OpenList {
 }
 
 /**
- * `ir-rich-text`: paragraphs, headings, bulleted and numbered lists and registered pictures, with bold, emphasis, links
- * and line breaks. Prop: `value`.
+ * `ir-rich-text`: paragraphs, headings, bulleted and numbered lists and pictures, with bold, emphasis, links and line
+ * breaks. Props: `value`, and `size` (a step of the brand's size scale, body when left out).
  *
  * `value` is structured data (see `RichText`), handed in as a property, or as JSON in the attribute.
  * Every word is drawn as plain text, so nothing in the content can become markup. A link to an address
- * that is not safe is drawn as plain words, with a warning on the console. A picture is a registered image, named;
- * one that is not registered draws nothing, with a warning. What the source had and rich-text cannot draw is marked
+ * that is not safe is drawn as plain words, with a warning on the console. A picture is a registered image, named, or
+ * a picture from content under the rules of 0031; one that cannot be drawn draws nothing, with a warning. What the source had and rich-text cannot draw is marked
  * `leftOut` in the value, and is said once on the console.
  */
 export class IrRichText extends IrBlock {
-  static readonly observedAttributes = ['value'] as const;
+  static readonly observedAttributes = ['value', 'size'] as const;
 
   #value: unknown;
 
@@ -131,7 +135,8 @@ export class IrRichText extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('flex min-w-0 flex-col gap-ir-3 font-ir-body text-ir-size-body text-ir-ink');
+    const size = this.scaleStep('size', '');
+    this.paint(`flex min-w-0 flex-col gap-ir-3 font-ir-body ${size === '' ? 'text-ir-size-body' : `ir-size-${size}`} text-ir-ink`);
     const said = new Set<string>();
     const warn = (message: string): void => {
       if (said.has(message)) return;
@@ -163,6 +168,17 @@ export class IrRichText extends IrBlock {
       if ('missing' in drawn) {
         const why = drawn.missing === 'name' ? 'is not a registered image' : 'has no alt text in this language';
         warn(`InRegisterAi: rich-text left out the picture ${JSON.stringify(block.image)}, which ${why}.`);
+        return undefined;
+      }
+      const box = document.createElement('div');
+      box.className = 'min-w-0';
+      box.append(...drawn.pictures);
+      return box;
+    }
+    if (block.picture !== undefined) {
+      const drawn = contentPicture(block.picture, 'h-auto');
+      if ('missing' in drawn) {
+        warn(`InRegisterAi: rich-text left out a picture ${drawn.why}.`);
         return undefined;
       }
       const box = document.createElement('div');

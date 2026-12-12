@@ -13,7 +13,8 @@ import type { Card } from './walk.ts';
  * IR127 a card or page setting called `style`, `class`, `css` or `margin`
  * IR131 (warning) an old per-block step name. It is raised where a page uses a block (structure.ts).
  * IR501 (here) a brand does not set a step of a scale, such as a step a customer added
- * IR512 a step is under the least size the scale allows (a compact control under 24px)
+ * IR512 a step is under the least size the scale allows (a compact control under 24px), or a brand sets the tap size or a
+ *       floored type size under the product's least (LEAST_SETTINGS: 24px tap size, 14px body, 12px small), or in a way the check cannot read
  * IR510 a ramp scale's steps are out of order in a brand
  * IR516 a step is not written in the unit its scale asks for (a line height in pixels, a letter spacing not in em)
  * IR128 two sticky bars on the same edge of one page
@@ -78,6 +79,7 @@ function checkSetting(definition: Definition, card: string, file: string, name: 
 function checkSteps(definition: Definition, out: Problem[]): void {
   checkStepNames(definition, out);
   for (const [id, tokens] of Object.entries(definition.brands)) {
+    checkLeastSettings(id, tokens, definition, out);
     for (const [name, scale] of Object.entries(definition.scales)) {
       const file = `brands/${id}.css`;
       const missing = scale.steps.flatMap(step => (scale.suffixes ?? ['']).map(suffix => stepSetting(scale, step) + suffix)).filter(setting => resolveToken(setting, tokens, definition.sharedTokens) === undefined);
@@ -125,6 +127,65 @@ function pixels(value: string): number | undefined {
   if (match === null) return undefined;
   const size = Number(match[1]);
   return match[2] === 'rem' || match[2] === 'em' ? size * 16 : size;
+}
+
+/**
+ * The least size the product allows for a few brand settings, in every brand (IR512). These are product floors, kept in the
+ * check and not in the definition, so no definition can lower them. A brand may set any value at or above each one.
+ */
+export const LEAST_SETTINGS: Readonly<Record<string, { readonly pixels: number; readonly why: string }>> = {
+  '--tap-min': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
+  '--text-body': { pixels: 14, why: 'the smallest body text may be (record 0030)' },
+  '--text-small': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+};
+
+/**
+ * The least a size can come to, in pixels: a length, or `clamp()` (its first value), `max()` (its largest readable value) or
+ * `min()` (its smallest, when every value can be read). Undefined when it cannot be read, such as a `calc()` or a percentage.
+ */
+export function leastPixels(value: string): number | undefined {
+  const text = value.trim();
+  const call = /^(clamp|max|min)\((.*)\)$/i.exec(text);
+  if (call === null) return pixels(text);
+  const args = splitArgs(call[2] ?? '').map(leastPixels);
+  const kind = (call[1] ?? '').toLowerCase();
+  if (kind === 'clamp') return args.length === 3 ? args[0] : undefined;
+  const read = args.filter((size): size is number => size !== undefined);
+  if (kind === 'max') return read.length === 0 ? undefined : Math.max(...read);
+  return read.length === args.length && read.length > 0 ? Math.min(...read) : undefined;
+}
+
+/** The arguments of a function call, split at the commas that are not inside brackets. */
+function splitArgs(inside: string): string[] {
+  const args: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let at = 0; at < inside.length; at += 1) {
+    const char = inside[at];
+    if (char === '(') depth += 1;
+    else if (char === ')') depth -= 1;
+    else if (char === ',' && depth === 0) {
+      args.push(inside.slice(start, at));
+      start = at + 1;
+    }
+  }
+  args.push(inside.slice(start));
+  return args;
+}
+
+/** IR512: a brand setting under the least size the product allows, or written so the check cannot prove it is not. */
+function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {
+  for (const [setting, least] of Object.entries(LEAST_SETTINGS)) {
+    const value = resolveToken(setting, tokens, definition.sharedTokens);
+    if (value === undefined) continue;
+    const size = leastPixels(value);
+    const at = `brands/${id}.css: ${setting}`;
+    if (size === undefined) {
+      out.push(error('IR512', `In brand "${id}", ${setting} (${value}) cannot be read as a size, so the check cannot prove it is at least ${least.pixels}px, ${least.why}.`, at, `Write ${setting} in px or rem, or as clamp() whose first value is in px or rem, at least ${least.pixels}px.`));
+    } else if (size < least.pixels) {
+      out.push(error('IR512', `In brand "${id}", ${setting} (${value}) is under ${least.pixels}px, ${least.why}.`, at, `Make ${setting} at least ${least.pixels}px.`));
+    }
+  }
 }
 
 /** IR512: a step smaller than the least the scale allows, such as a compact control under 24px. */
