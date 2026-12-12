@@ -2,7 +2,7 @@
   "name": "rich-text",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Paragraphs of words with bold, emphasis, links and line breaks, drawn from structured content, never from markup.",
+  "purpose": "Paragraphs, headings, lists and registered pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup.",
   "aliases": ["rich-text-field", "formatted-text", "prose"],
   "distinctFrom": [
     {
@@ -14,7 +14,7 @@
   "props": {
     "value": {
       "type": "array",
-      "description": "The paragraphs. Each has parts: words with bold, emphasis or a link, or a line break.",
+      "description": "The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw.",
       "items": {
         "type": "object",
         "properties": {
@@ -27,13 +27,19 @@
                 "bold": { "type": "boolean" },
                 "emphasis": { "type": "boolean" },
                 "link": { "type": "string" },
-                "break": { "type": "boolean" }
+                "break": { "type": "boolean" },
+                "leftOut": { "type": "string" }
               },
               "required": []
             }
-          }
+          },
+          "heading": { "enum": [2, 3, 4, 5, 6] },
+          "item": { "enum": ["bullets", "numbered"] },
+          "depth": { "enum": [1, 2, 3] },
+          "image": { "type": "string" },
+          "leftOut": { "type": "string" }
         },
-        "required": ["parts"]
+        "required": []
       }
     }
   }

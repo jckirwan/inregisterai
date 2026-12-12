@@ -36,7 +36,8 @@ export { clickedRoute, inSiteRoute, routeOf } from './routing.ts';
 export { isSafeAddress } from './address.ts';
 export { followRegistry } from './follow.ts';
 export type { FollowOptions, RegistryState } from './follow.ts';
-export type { RichParagraph, RichPart, RichText } from './blocks/rich-text.ts';
+export type { RichBlock, RichHeading, RichListKind, RichParagraph, RichPart, RichText } from './blocks/rich-text.ts';
+export type { ContentfulOptions } from './adapters/contentful.ts';
 export { fromContentfulRichText } from './adapters/contentful.ts';
 
 export { HELPERS, runHelper } from './helpers.ts';

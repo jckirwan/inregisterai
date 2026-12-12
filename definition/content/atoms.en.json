@@ -405,6 +405,50 @@
             "text": "This line comes after a line break."
           }
         ]
+      },
+      {
+        "heading": 3,
+        "parts": [
+          {
+            "text": "Lists and pictures"
+          }
+        ]
+      },
+      {
+        "item": "bullets",
+        "parts": [
+          {
+            "text": "A bulleted item"
+          }
+        ]
+      },
+      {
+        "item": "bullets",
+        "depth": 2,
+        "parts": [
+          {
+            "text": "An item inside it"
+          }
+        ]
+      },
+      {
+        "item": "numbered",
+        "parts": [
+          {
+            "text": "A numbered item"
+          }
+        ]
+      },
+      {
+        "item": "numbered",
+        "parts": [
+          {
+            "text": "Another numbered item"
+          }
+        ]
+      },
+      {
+        "image": "logo"
       }
     ],
     "outsideLink": "Open example.com",

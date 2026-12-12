@@ -59,7 +59,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
 | [region](#region) | atom | A named part of a page: header, navigation, main, side, footer or search. |
-| [rich-text](#rich-text) | atom | Paragraphs of words with bold, emphasis, links and line breaks, drawn from structured content, never from markup. |
+| [rich-text](#rich-text) | atom | Paragraphs, headings, lists and registered pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. |
 | [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. |
 | [select](#select) | atom | Pick one from a list. |
@@ -71,7 +71,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. |
 | [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. |
-| [tag](#tag) | atom | A label that can be removed. |
+| [tag](#tag) | atom | A label, which may be removed. Without a remove action it is a plain filled chip. |
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
@@ -222,6 +222,10 @@ A short label that marks a status or a role.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Words**
 
@@ -284,6 +288,12 @@ Shows that something is loading.
 - **Other names:** `spinner`, `loader`, `loading`
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/busy.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `size` | any | `small`, `regular`, `large`, `huge` | no |  |
 
 **Words**
 
@@ -893,6 +903,8 @@ A registered picture or logo, drawn by its name. The registry holds the file, it
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `ring` | any | `none`, `thin`, `thick` | no |  |
+| `glow` | any | `none`, `soft`, `strong` | no |  |
 
 **Events**
 
@@ -1302,7 +1314,7 @@ A named part of a page: header, navigation, main, side, footer or search.
 
 ### rich-text
 
-Paragraphs of words with bold, emphasis, links and line breaks, drawn from structured content, never from markup.
+Paragraphs, headings, lists and registered pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup.
 
 - **Level:** atom
 - **Web element:** `<ir-rich-text>`, exported as `IrRichText`
@@ -1314,7 +1326,7 @@ Paragraphs of words with bold, emphasis, links and line breaks, drawn from struc
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `value` | list of { parts: list of object } |  | yes | The paragraphs. Each has parts: words with bold, emphasis or a link, or a line break. |
+| `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, leftOut?: string } |  | yes | The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. |
 
 **Not a copy of**
 
@@ -1597,7 +1609,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 
 ### tag
 
-A label that can be removed.
+A label, which may be removed. Without a remove action it is a plain filled chip.
 
 - **Level:** atom
 - **Web element:** `<ir-tag>`, exported as `IrTag`
@@ -1610,13 +1622,17 @@ A label that can be removed.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the tag says. |
-| `removelabel` | plain | yes | What a screen reader says for the remove button. Required, because the button shows only a symbol. |
+| `removelabel` | plain | when `remove` is tied to an action | What a screen reader says for the remove button. The button is drawn only with it, so it is needed when a page ties remove to an action. |
 
 **Events**
 
