@@ -25,6 +25,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
   'children-not-said.json': ['IR134'],
+  'misspelled-manifest-key.json': ['IR135'],
   'state-in-a-composite.json': ['IR303'],
   'unknown-helper.json': ['IR310'],
   'link-to-nowhere.json': ['IR114'],

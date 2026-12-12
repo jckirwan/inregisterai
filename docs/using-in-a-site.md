@@ -24,7 +24,8 @@ What `dist/release/` holds:
 | `web/server.js` | Draws a page to HTML under Node, with the same blocks and drawer |
 | `web/draw-worker.js` | The drawing process the registry starts |
 | `web/core.cjs`, `web/index.cjs`, `web/server.cjs` | The same three as CommonJS, so Jest and other tools that cannot load an ES module can `require` the release. A bundler should use the ES module files. Each is one piece, with no splitting |
-| `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed |
+| `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed. They resolve under `moduleResolution` `bundler`, `node16`, `nodenext` and `node10` |
+| `web/core.d.cts`, `web/index.d.cts`, `web/server.d.cts`, `web/types-cjs/` | The same declarations for a CommonJS file under `node16` or `nodenext`, which imports the `.cjs` files |
 | `web/blocks.css` | The blocks' stylesheet as plain CSS. It holds no brand. The build parses it, so a site's CSS tools can too |
 | `web/tailwind.css` | The same look as a Tailwind v4 preset, for a site's own coded blocks. See below |
 | `cli.mjs` | The tool, for plain Node 18 or later: `check`, `generate`, `find`, `format`, `serve` |
@@ -32,6 +33,8 @@ What `dist/release/` holds:
 | `package.json`, `README.md` | The package. The README is a short guide, written by `packages/release/src/readme.ts` |
 
 `serve` needs Node 20 or later. The other commands work on Node 18.
+
+A site can keep the release in its own folder (say `vendor/inregister`) or install it as a package. In its own folder, a framework's compiler reads every file again. The build names no private class member `#_`, because Next.js's compiler refuses one in a class with a static field. The release test holds that, and a Next.js 15 build of a page that imports `web/core.js` from such a folder passes. Load the blocks in the browser only (for example with `import()` inside an effect), since they extend `HTMLElement`.
 
 ## Start a site's definition
 

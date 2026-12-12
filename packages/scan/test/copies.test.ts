@@ -47,6 +47,12 @@ function madeUpUnits(): Unit[] {
   return Array.from({ length: 200 }, (_, n) => ({ file: `f${n}.tsx`, name: `C${n}`, line: 1, source: (shapes[n % shapes.length] ?? shapes[0]!)(n) }));
 }
 
+// The made-up units and every pair's score are worked out once, when the file loads, so no test spends its time limit
+// comparing two hundred units pair by pair again. On a busy machine that took longer than a test may run.
+const MADE_UP = madeUpUnits();
+const EVERY_PAIR = allPairs(MADE_UP, 0);
+const copiesOf = (threshold = COPY_THRESHOLD): CopyPair[] => EVERY_PAIR.filter(pair => pair.alike >= threshold);
+
 describe('likely copies', () => {
   test('the index gives the same pairs as comparing every pair, on the messy app', () => {
     const units = messyUnits();
@@ -55,23 +61,23 @@ describe('likely copies', () => {
   });
 
   test('the index gives the same pairs as comparing every pair, when no shingle is too common', () => {
-    const units = madeUpUnits();
-    const all = allPairs(units);
+    const units = MADE_UP;
+    const all = copiesOf();
     expect(all.length).toBeGreaterThan(0);
     expect(findCopies(units, { maxShingleUnits: units.length }).map(key)).toEqual(all.map(key));
   });
 
   test('every pair the index compares keeps its score, and common shingles are skipped', () => {
-    const units = madeUpUnits();
-    const reference = new Map(allPairs(units, 0).map(pair => [`${pair.a.file}|${pair.b.file}`, pair.alike]));
+    const units = MADE_UP;
+    const reference = new Map(EVERY_PAIR.map(pair => [`${pair.a.file}|${pair.b.file}`, pair.alike]));
     const found = findCopies(units, { maxShingleUnits: 10, threshold: 0 });
     for (const pair of found) expect(pair.alike).toBe(reference.get(`${pair.a.file}|${pair.b.file}`) ?? -1);
     expect(found.length).toBeLessThan(reference.size);
   });
 
   test('threshold and minimum size come from the options', () => {
-    const units = madeUpUnits();
-    expect(findCopies(units, { threshold: 0.99, maxShingleUnits: units.length }).length).toBeLessThan(allPairs(units).length);
+    const units = MADE_UP;
+    expect(findCopies(units, { threshold: 0.99, maxShingleUnits: units.length }).length).toBeLessThan(copiesOf().length);
     expect(findCopies(units, { minWords: 100000, maxShingleUnits: units.length })).toEqual([]);
   });
 });

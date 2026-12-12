@@ -19,6 +19,8 @@ export interface Overlay {
   readonly entries?: readonly CardInFile[];
   /** Names of entries to take out of the shared list. */
   readonly removeEntries?: readonly string[];
+  /** Keys laid over `inregister.json`. A `null` value takes the key out. */
+  readonly manifest?: Readonly<Record<string, unknown>>;
   /** words[language][key] */
   readonly words?: Readonly<Record<string, Readonly<Record<string, string | PluralForms | null>>>>;
   /** brands[brand][setting]. Use the brand id "shared" for the shared file. */
@@ -153,6 +155,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
   const owners = overlayOwners(definition, overlay, file);
   return {
     ...definition,
+    manifest: merged(definition.manifest as unknown as Readonly<Record<string, unknown>>, overlay.manifest) as unknown as Definition['manifest'],
     entries: overlayEntries(definition, overlay, file),
     words: mergedDeep(definition.words, overlay.words),
     sharedTokens: merged(definition.sharedTokens, shared),

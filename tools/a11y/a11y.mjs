@@ -17,8 +17,9 @@ const LANGS = ['en', 'es', 'fr'];
 const WIDTHS = [1440, 320];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const mode = process.argv[2] ?? 'all';
-// How long a box takes to finish opening, fading or sliding (the slowest brand motion setting, with room). Colours are measured after it.
-const SETTLE = 500;
+// Every wait below ends on a signal from the page, not after a set time, so a busy machine is slower but not wrong.
+// The limit is there only to end a run that has stuck. It is not how long anything is expected to take.
+const STUCK = 60_000;
 fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();
@@ -28,23 +29,61 @@ try {
 async function open(route, width, brand = 'a', lang = 'en') {
   const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 } });
   const page = await ctx.newPage();
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(STUCK);
   await page.goto(BASE + route);
   await page.waitForSelector('select[name=brand]');
   if (brand !== 'a') await page.selectOption('select[name=brand]', brand);
   if (lang !== 'en') await page.selectOption('select[name=language]', lang);
-  await page.waitForTimeout(300);
+  // The page has been drawn again in this brand and language: the document says the language, and the page sits in the brand.
+  await page.waitForFunction(([brand, lang]) => document.documentElement.lang === lang && (document.querySelector(`[data-brand="${brand}"] [data-ir-page]`)?.childElementCount ?? 0) > 0, [brand, lang]);
   await scrollAll(page);
   return { ctx, page };
 }
 
+/**
+ * Waits until the page is still: its fonts have loaded, every animation and transition that ends has ended, and for
+ * three frames in a row nothing has scrolled, grown, or moved along a scroll-driven animation. Colours are measured after
+ * it, so a fade caught half way (a caption crossing to another) is never measured.
+ */
+async function settle(page) {
+  await page.evaluate(async (stuck) => {
+    const until = performance.now() + stuck;
+    const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
+    const ends = (a) => a.timeline === document.timeline && a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime);
+    const picture = () => JSON.stringify([scrollX, scrollY, document.documentElement.scrollHeight, ...document.getAnimations().filter((a) => a.timeline !== document.timeline).map((a) => String(a.currentTime))]);
+    await document.fonts.ready;
+    let last = '';
+    for (let still = 0; still < 3; ) {
+      if (performance.now() > until) throw new Error('The page did not settle.');
+      const running = document.getAnimations().filter(ends);
+      if (running.length > 0) await Promise.all(running.map((a) => a.finished.catch(() => {})));
+      await frame();
+      const now = picture();
+      still = running.length === 0 && now === last ? still + 1 : 0;
+      last = now;
+    }
+  }, STUCK);
+}
+
+/** True once the tooltip with this id is shown (or hidden), false if it never is. A failing check waits until STUCK, a passing one not at all. */
+const tooltipBecomes = (page, id, shown) =>
+  page
+    .waitForFunction(([id, shown]) => {
+      const e = document.getElementById(id);
+      const on = !!e && (e.matches(':popover-open') || (getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0));
+      return on === shown;
+    }, [id, shown])
+    .then(() => true, () => false);
+
 async function scrollAll(page) {
   await page.evaluate(async () => {
     const h = document.documentElement.scrollHeight;
-    for (let y = 0; y < h; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); }
+    // Two frames at each stop, so whatever starts when it comes into view has seen it.
+    const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
+    for (let y = 0; y < h; y += 400) { window.scrollTo(0, y); await frame(); await frame(); }
     window.scrollTo(0, 0);
   });
-  await page.waitForTimeout(200);
+  await settle(page);
 }
 
 const axe = (page) => new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -95,10 +134,10 @@ if (mode === 'states' || mode === 'all') {
         if (!(await t.isVisible())) continue;
         await t.scrollIntoViewIfNeeded();
         await t.click();
-        await page.waitForTimeout(SETTLE);
+        await settle(page);
         await run(`${state}${i}`);
         await page.keyboard.press('Escape');
-        await page.waitForTimeout(150);
+        await settle(page);
         // some drawers/dialogs need an explicit close
         await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
       }
@@ -108,20 +147,20 @@ if (mode === 'states' || mode === 'all') {
     await run('disclosures-open');
     // tabs
     const tabs = page.locator('[role=tab]');
-    for (let i = 0; i < (await tabs.count()); i++) { await tabs.nth(i).click(); await page.waitForTimeout(SETTLE); await run(`tab${i}`); }
+    for (let i = 0; i < (await tabs.count()); i++) { await tabs.nth(i).click(); await settle(page); await run(`tab${i}`); }
     // combobox
     const cb = page.locator('input[role=combobox]').first();
-    if ((await cb.count()) && (await cb.isVisible())) { await cb.scrollIntoViewIfNeeded(); await cb.focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.type('a'); await page.waitForTimeout(SETTLE); await run('combobox-open'); await page.keyboard.press('Escape'); }
+    if ((await cb.count()) && (await cb.isVisible())) { await cb.scrollIntoViewIfNeeded(); await cb.focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.type('a'); await settle(page); await run('combobox-open'); await page.keyboard.press('Escape'); }
     // tooltip
     const tip = page.locator('[aria-describedby^=ir-tooltip]').first();
-    if ((await tip.count()) && (await tip.isVisible())) { await tip.scrollIntoViewIfNeeded(); await tip.focus(); await page.waitForTimeout(300); await run('tooltip-focus'); }
+    if ((await tip.count()) && (await tip.isVisible())) { await tip.scrollIntoViewIfNeeded(); await tip.focus(); await tooltipBecomes(page, await tip.getAttribute('aria-describedby'), true); await settle(page); await run('tooltip-focus'); }
     // navbar / sidebar toggles (aria-expanded buttons)
     const ex = page.locator('button[aria-expanded]');
     for (let i = 0; i < (await ex.count()); i++) {
       const b = ex.nth(i);
       if (!(await b.isVisible())) continue;
       const before = await b.getAttribute('aria-expanded');
-      if (before === 'false') { await b.scrollIntoViewIfNeeded(); await b.click(); await page.waitForTimeout(SETTLE); await run(`expanded-toggle${i}`); }
+      if (before === 'false') { await b.scrollIntoViewIfNeeded(); await b.click(); await settle(page); await run(`expanded-toggle${i}`); }
     }
     await ctx.close();
   }
@@ -132,7 +171,7 @@ if (mode === 'states' || mode === 'all') {
     for (let i = 0; i < (await toggles.count()); i++) {
       const b = toggles.nth(i);
       if ((await b.isVisible()) && (await b.getAttribute('aria-expanded')) === 'false') {
-        await b.click(); await page.waitForTimeout(SETTLE);
+        await b.click(); await settle(page);
         collect(store, await axe(page), { route, width: 320, brand, lang: 'en', state: `navbar-fold${i}` });
       }
     }
@@ -250,7 +289,7 @@ if (mode === 'checks' || mode === 'all') {
       // text spacing 1.4.12
       const before = await page.evaluate(() => { const r = new Set(); for (const e of document.querySelectorAll('*')) { const s = getComputedStyle(e); if (s.overflow !== 'visible' && e.childNodes.length && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) r.add(__sel(e)); } return [...r]; });
       await page.addStyleTag({ content: '*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p{margin-bottom:2em !important}' });
-      await page.waitForTimeout(200);
+      await settle(page);
       const after = await page.evaluate(() => { const r = []; for (const e of document.querySelectorAll('*')) { if (!__vis(e) || __srOnly(e)) continue; const s = getComputedStyle(e); const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()); if ((s.overflow !== 'visible' || s.overflowY !== 'visible' || s.overflowX !== 'visible') && !['auto', 'scroll'].includes(s.overflowY) && !['auto','scroll'].includes(s.overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) r.push({ sel: __sel(e), what: `${s.overflow} clip: scroll ${e.scrollWidth}x${e.scrollHeight} > client ${e.clientWidth}x${e.clientHeight}` }); else if (hasText && s.height && s.maxHeight !== 'none' && e.scrollHeight > e.clientHeight + 1 && s.overflow === 'visible') r.push({ sel: __sel(e), what: 'max-height with overflowing text' }); } return r; });
       for (const r of after) if (!before.includes(r.sel)) add({ sc: '1.4.12', ...where, ...r });
       // also: fixed-height text containers - text escaping its own box (visible overflow overlapping next sibling)
@@ -325,25 +364,27 @@ if (mode === 'checks' || mode === 'all') {
       const id = await trig.getAttribute('aria-describedby');
       const tip = page.locator('#' + id);
       const vis = () => tip.evaluate((e) => e.matches(':popover-open') || (getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0));
+      const becomes = (shown) => tooltipBecomes(page, id, shown);
       await trig.scrollIntoViewIfNeeded();
-      await trig.hover(); await page.waitForTimeout(600);
-      const shownHover = await vis();
-      if (!shownHover) add({ sc: '1.4.13', ...where, what: 'tooltip not shown on hover' });
+      await trig.hover();
+      if (!(await becomes(true))) add({ sc: '1.4.13', ...where, what: 'tooltip not shown on hover' });
       else {
+        await settle(page);
         const tb = await tip.boundingBox();
-        await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 8 }); await page.waitForTimeout(400);
+        await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 8 }); await settle(page);
         if (!(await vis())) add({ sc: '1.4.13', ...where, what: 'tooltip not hoverable (disappears when pointer moves onto it)' });
+        // Here the time is the thing tested: a tooltip stays while it is hovered, however long that is.
         await page.waitForTimeout(4000);
         if (!(await vis())) add({ sc: '1.4.13', ...where, what: 'tooltip not persistent (hides on its own while hovered)' });
-        await trig.hover(); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-        if (await vis()) add({ sc: '1.4.13', ...where, what: 'tooltip not dismissible with Escape while hovered' });
+        await trig.hover(); await page.keyboard.press('Escape');
+        if (!(await becomes(false))) add({ sc: '1.4.13', ...where, what: 'tooltip not dismissible with Escape while hovered' });
       }
-      await page.mouse.move(5, 5); await page.waitForTimeout(400);
-      await trig.focus(); await page.waitForTimeout(400);
-      if (!(await vis())) add({ sc: '1.4.13', ...where, what: 'tooltip not shown on keyboard focus' });
+      await page.mouse.move(5, 5); await becomes(false);
+      await trig.focus();
+      if (!(await becomes(true))) add({ sc: '1.4.13', ...where, what: 'tooltip not shown on keyboard focus' });
       else {
-        await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-        if (await vis()) add({ sc: '1.4.13', ...where, what: 'tooltip not dismissible with Escape while focused' });
+        await page.keyboard.press('Escape');
+        if (!(await becomes(false))) add({ sc: '1.4.13', ...where, what: 'tooltip not dismissible with Escape while focused' });
       }
     } else add({ sc: '1.4.13', ...where, what: 'no tooltip trigger found', info: true });
     await ctx.close();
@@ -388,13 +429,13 @@ if (mode === 'controls' || mode === 'all') {
       await loc.scrollIntoViewIfNeeded();
       await page.mouse.move(0, 0);
       if (toggles) await loc.evaluate((e) => { e.checked = false; });
-      await page.waitForTimeout(SETTLE);
+      await settle(page);
       const off = await sample(page, loc);
       // A box, an edge or a fill must stand out from what is behind it by 3:1.
       if (Math.max(off.edge, off.centre) < 3) fail('controls', `${label} in brand ${brand}: unchecked/edge ${off.edge.toFixed(2)}`);
       if (toggles) {
         await loc.evaluate((e) => { e.checked = true; });
-        await page.waitForTimeout(SETTLE);
+        await settle(page);
         const on = await sample(page, loc);
         if (Math.max(on.edge, on.centre) < 3) fail('controls', `${label} in brand ${brand}: checked ${on.edge.toFixed(2)}`);
       }
@@ -419,7 +460,6 @@ if (mode === 'bands' || mode === 'all') {
       return true;
     }, tone);
     if (!moved) { fail('bands', `no page root found on ${route}`); await ctx.close(); continue; }
-    await page.waitForTimeout(500);
     await scrollAll(page);
     await page.evaluate(inPage.helpers);
     collect(store, await axe(page), { route, width: 1440, brand, lang: 'en', state: `band-${tone}` });
