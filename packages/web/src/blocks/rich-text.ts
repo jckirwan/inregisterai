@@ -48,14 +48,15 @@ function asRichText(value: unknown, warn: (message: string) => void): RichParagr
 const LINK_LOOK = 'ir-focus text-ir-ink underline decoration-(length:--rule-width) underline-offset-(--space-1)';
 
 /**
- * `ir-rich-text`: paragraphs with bold, emphasis, links and line breaks. Prop: `value`.
+ * `ir-rich-text`: paragraphs with bold, emphasis, links and line breaks. Props: `value`, and `size` (a step of the brand's
+ * size scale, body when left out).
  *
  * `value` is structured data (see `RichText`), handed in as a property, or as JSON in the attribute.
  * Every word is drawn as plain text, so nothing in the content can become markup. A link to an address
  * that is not safe is drawn as plain words, with a warning on the console.
  */
 export class IrRichText extends IrBlock {
-  static readonly observedAttributes = ['value'] as const;
+  static readonly observedAttributes = ['value', 'size'] as const;
 
   #value: unknown;
 
@@ -77,7 +78,8 @@ export class IrRichText extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('flex min-w-0 flex-col gap-ir-3 font-ir-body text-ir-size-body text-ir-ink');
+    const size = this.scaleStep('size', '');
+    this.paint(`flex min-w-0 flex-col gap-ir-3 font-ir-body ${size === '' ? 'text-ir-size-body' : `ir-size-${size}`} text-ir-ink`);
     const warn = (message: string): void => console.warn(message);
     const drawn = asRichText(this.value, warn).map(paragraph => {
       const element = document.createElement('p');

@@ -12,6 +12,7 @@
   ],
   "targets": { "web": "../../packages/web/src/blocks/rich-text.ts" },
   "props": {
+    "size?": "scale:size",
     "value": {
       "type": "array",
       "description": "The paragraphs. Each has parts: words with bold, emphasis or a link, or a line break.",

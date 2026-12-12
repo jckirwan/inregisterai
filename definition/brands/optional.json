@@ -19,6 +19,18 @@
     "purpose": "How wide or narrow the heading typeface is drawn, for a typeface that has a width of its own to set, such as 75%. normal keeps the typeface as it comes.",
     "default": "normal"
   },
+  "--tap-min": {
+    "purpose": "The least width and height of anything a person presses: a button, a field, a tab, a menu item. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, 44px, is the larger AAA size (2.5.5).",
+    "default": "44px"
+  },
+  "--text-small": {
+    "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030), and it may not be larger than body text.",
+    "default": "13px"
+  },
+  "--text-body": {
+    "purpose": "The size of body text, the body step of the size scale, read by text, rich-text, list and every block that holds running words. It may not be under 14px (record 0030).",
+    "default": "15px"
+  },
   "--text-lede": {
     "purpose": "The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text.",
     "default": "calc(var(--text-body) * 1.35)"

@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool made brand b's tap size 20px to match a design with small pill buttons, which is under the 24px WCAG 2.2 AA allows for a target.",
+  "brands": {
+    "b": { "--tap-min": "20px", "--control-height-compact": "20px" }
+  }
+}

@@ -207,6 +207,34 @@ const inPage = {
   `,
 };
 
+// The least tap size a brand may set (WCAG 2.2 AA 2.5.8, record 0029). The check holds every brand at or above it.
+const TAP_FLOOR = 24;
+
+/**
+ * Target size 2.5.8, run in the page. A target passes at 24 by 24 CSS px or more (with its labels), as an inline link in a
+ * sentence, or by the spacing exception: a 24px circle centred on it does not touch another target.
+ */
+function targetSize() {
+  const sel = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=tab],[role=menuitem],[role=option],[tabindex]:not([tabindex="-1"])';
+  const els = [...document.querySelectorAll(sel)].filter(__vis);
+  const box = (e) => { let r = e.getBoundingClientRect(); const labs = e.labels ? [...e.labels] : []; for (const l of labs) { const lr = l.getBoundingClientRect(); r = { left: Math.min(r.left, lr.left), top: Math.min(r.top, lr.top), right: Math.max(r.right, lr.right), bottom: Math.max(r.bottom, lr.bottom) }; r.width = r.right - r.left; r.height = r.bottom - r.top; } return r; };
+  const boxes = els.map((e) => ({ e, r: box(e) }));
+  const bad = [];
+  for (const { e, r } of boxes) {
+    if (r.width >= 23.99 && r.height >= 23.99) continue;
+    const st = getComputedStyle(e);
+    // inline exception: link inside a running sentence
+    if (e.tagName === 'A' && st.display === 'inline') continue;
+    // spacing exception: the 24px circle centred on the target (measured by the square around it) must not touch another target
+    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    const c = { l: cx - 12, r: cx + 12, t: cy - 12, b: cy + 12 };
+    const clash = boxes.some((o) => o.e !== e && !(o.e.contains(e) || e.contains(o.e)) && !(o.r.right < c.l || o.r.left > c.r || o.r.bottom < c.t || o.r.top > c.b));
+    if (!clash) continue;
+    bad.push({ sel: __sel(e), size: `${r.width.toFixed(1)}x${r.height.toFixed(1)}`, clash });
+  }
+  return bad;
+}
+
 if (mode === 'checks' || mode === 'all') {
   const out = [];
   const add = (r) => out.push(r);
@@ -217,27 +245,15 @@ if (mode === 'checks' || mode === 'all') {
       await page.evaluate(inPage.helpers);
       const where = { route, brand, width: 1440 };
 
-      // Target size 2.5.8
-      for (const r of await page.evaluate(() => {
-        const sel = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=tab],[role=menuitem],[role=option],[tabindex]:not([tabindex="-1"])';
-        const els = [...document.querySelectorAll(sel)].filter(__vis);
-        const box = (e) => { let r = e.getBoundingClientRect(); const labs = e.labels ? [...e.labels] : []; for (const l of labs) { const lr = l.getBoundingClientRect(); r = { left: Math.min(r.left, lr.left), top: Math.min(r.top, lr.top), right: Math.max(r.right, lr.right), bottom: Math.max(r.bottom, lr.bottom) }; r.width = r.right - r.left; r.height = r.bottom - r.top; } return r; };
-        const boxes = els.map((e) => ({ e, r: box(e) }));
-        const bad = [];
-        for (const { e, r } of boxes) {
-          if (r.width >= 23.99 && r.height >= 23.99) continue;
-          const st = getComputedStyle(e);
-          // inline exception: link inside a running sentence
-          if (e.tagName === 'A' && st.display === 'inline') continue;
-          const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-          const c = { l: cx - 12, r: cx + 12, t: cy - 12, b: cy + 12 };
-          const clash = boxes.some((o) => o.e !== e && !(o.e.contains(e) || e.contains(o.e)) && !(o.r.right < c.l || o.r.left > c.r || o.r.bottom < c.t || o.r.top > c.b));
-          // spacing exception: 24px circle centred on the target must not intersect another target
-          if (!clash && (r.width >= 24 || r.height >= 24 || true) ) { if (Math.min(r.width, r.height) >= 24) continue; if (!clash) continue; }
-          bad.push({ sel: __sel(e), size: `${r.width.toFixed(1)}x${r.height.toFixed(1)}`, clash });
-        }
-        return bad;
-      })) add({ sc: '2.5.8', ...where, ...r });
+      // Target size 2.5.8, at the brand's own tap size.
+      for (const r of await page.evaluate(targetSize)) add({ sc: '2.5.8', ...where, ...r });
+      // And again with the tap size at the product floor (0029), so a brand that picks 24px is proved too. A target under
+      // 24px passes only by the spacing exception.
+      const floor = await page.addStyleTag({ content: `* { --tap-min: ${TAP_FLOOR}px !important; }` });
+      await page.waitForTimeout(100);
+      for (const r of await page.evaluate(targetSize)) add({ sc: '2.5.8', ...where, what: `with the tap size at ${TAP_FLOOR}px: ${r.size}`, ...r });
+      await floor.evaluate((tag) => tag.remove());
+      await page.waitForTimeout(100);
 
       // Non-text contrast 1.4.11
       for (const r of await page.evaluate(nonText)) add({ sc: '1.4.11', ...where, ...r });
