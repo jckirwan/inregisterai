@@ -47,8 +47,8 @@ describe('the one list of web registrations', () => {
   });
 
   test('a block from outside the product is written the same way as one inside it', () => {
-    expect(written).toContain("import { IrDialog } from '../../packages/web/src/blocks/dialog.ts';");
-    expect(written).toContain("import { IrTooltip } from '../../registered/tooltip.ts';");
+    expect(written).toContain("import { IrDialog } from '../../packages/web/src/blocks/dialog';");
+    expect(written).toContain("import { IrTooltip } from '../../registered/tooltip/web';");
     expect(written).toContain("register({ name: 'tooltip', element: IrTooltip });");
   });
 });

@@ -360,9 +360,18 @@ function importPath(from: string, to: string): string {
   return path.startsWith('.') ? path : `./${path}`;
 }
 
+/** A path written into a generated import: no extension, so a bundler and the compiler both resolve it, and TypeScript does not refuse it. */
+function importSpecifier(from: string, to: string): string {
+  return importPath(from, to).replace(/\.(?:[cm]?[jt]s|tsx|jsx)$/, '');
+}
+
 /**
- * The web target's list of registrations: one `register` call for each coded card that names web code.
+ * The web target's list of registrations: `registerOwnBlocks()`, one `register` call for each coded card that names web code.
  * The product's own blocks and a company's blocks are written here the same way, from their cards.
+ *
+ * Registration is a call the site makes, not a side effect of importing the file, so a bundler keeps it even in a
+ * package marked `"sideEffects": false`. Imports carry no extension (the check refuses a code file that sits beside a
+ * file of the same name, IR713).
  */
 export function webRegistrations(definition: Definition, outDir: string): string {
   const from = join(outDir, 'web');
@@ -370,17 +379,25 @@ export function webRegistrations(definition: Definition, outDir: string): string
   const coded = Object.values(definition.entries)
     .filter(card => card.kind === 'coded' && !definition.locked.includes(card.name) && definition.sources[card.name]?.['web'] !== undefined)
     .sort((a, b) => a.name.localeCompare(b.name));
-  const registerFrom = definition.library === undefined ? importPath(from, webRegister()) : definition.library.package;
+  // A library is reached through `release.ts`, written beside this file, so one place says where the release is found.
+  const registerFrom = definition.library === undefined ? importSpecifier(from, webRegister()) : './release';
   const lines = [`// ${GENERATED_NOTE}`];
-  if (coded.length === 0) return `${lines.join('\n')}\n// This definition has no coded blocks of its own.\nexport {};\n`;
+  if (coded.length === 0) return `${lines.join('\n')}\n// This definition has no coded blocks of its own.\nexport function registerOwnBlocks(): void {}\n`;
   lines.push(`import { register } from '${registerFrom}';`);
   for (const card of coded) {
     const source = resolve(definition.root, dirname(card.file), card.targets?.['web'] ?? '');
-    lines.push(`import { ${elementExport(card.name)} } from '${importPath(from, source)}';`);
+    lines.push(`import { ${elementExport(card.name)} } from '${importSpecifier(from, source)}';`);
   }
-  lines.push('');
-  for (const card of coded) lines.push(`register({ name: '${card.name}', element: ${elementExport(card.name)} });`);
-  return `${lines.join('\n')}\n`;
+  lines.push('', '/** Registers every coded block of this definition. Call it once, before the blocks are defined. Safe to call again. */', 'export function registerOwnBlocks(): void {');
+  for (const card of coded) lines.push(`  register({ name: '${card.name}', element: ${elementExport(card.name)} });`);
+  lines.push('}', '');
+  return lines.join('\n');
+}
+
+/** For a definition built on a released library: the release, re-exported from inside the output folder, so its code and the generated files reach it the same way. */
+export function releaseReexport(definition: Definition): string | undefined {
+  if (definition.library === undefined) return undefined;
+  return `// ${GENERATED_NOTE}\n// Where this definition finds the release. Its own code can import from here, so the release need not resolve from the definition folder.\nexport * from '${definition.library.package}';\n`;
 }
 
 /**
@@ -476,6 +493,8 @@ export function webFiles(definition: Definition, outDir: string, options: { font
       files.push({ path: `web/assets/files/${face.file}.woff2`, content: new Uint8Array(readFileSync(stored.path)) });
     }
   }
+  const release = releaseReexport(definition);
+  if (release !== undefined) files.push({ path: 'web/release.ts', content: release });
   files.push(...imageFiles(definition));
   const libraryBlocks = libraryBlocksFile(definition, outDir);
   if (libraryBlocks !== undefined) files.push({ path: 'web/blocks.js', content: libraryBlocks });

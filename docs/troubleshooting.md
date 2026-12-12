@@ -123,7 +123,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 ### The registry (IR7xx)
 
-See [the blocks guide](blocks-guide.md#what-the-check-reads). Most common: IR706, a block's code makes its own `<button>`, `<a>`, `<input>` or `<h1>`. Make the atom's element instead. IR702: export the element as `IrName`. IR708 and IR709: no words or colours in code.
+See [the blocks guide](blocks-guide.md#what-the-check-reads). Most common: IR706, a block's code makes its own `<button>`, `<a>`, `<input>` or `<h1>`. Make the atom's element instead. IR702: export the element as `IrName`. IR708 and IR709: no words or colours in code. IR713: the code sits beside a file with the same name, usually its card (`tooltip.json` and `tooltip.ts`). A bundler asked for `tooltip` without an extension can pick the card. Move the code into a folder of its own and point the card at it: `{ "web": "tooltip/web.ts" }`.
 
 ### IR900
 

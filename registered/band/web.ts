@@ -1,5 +1,5 @@
 // A company would import this from the product's package ("@inregister/web/block"). This folder sits beside the product in one repository, so it reaches the same file by path.
-import { IrBlock, reflect } from '../packages/web/src/blocks/base.ts';
+import { IrBlock, reflect } from '../../packages/web/src/blocks/base.ts';
 
 const TONES = ['plain', 'strong', 'inverse'] as const;
 

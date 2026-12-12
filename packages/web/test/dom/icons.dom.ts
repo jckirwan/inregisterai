@@ -10,7 +10,7 @@ const names = ['document', 'HTMLElement', 'Element', 'Node', 'Comment', 'CustomE
 for (const name of names) Reflect.set(globalThis, name, Reflect.get(window, name));
 
 const ROOT = join(import.meta.dir, '..', '..', '..', '..');
-await import(join(ROOT, 'generated', 'web', 'registered.ts'));
+((await import(join(ROOT, 'generated', 'web', 'registered.ts'))) as { registerOwnBlocks: () => void }).registerOwnBlocks();
 const { defineRegistered } = await import('../../src/blocks/register.ts');
 const { definition } = await import('../../src/definition.ts');
 const { useDefinition } = await import('../../src/defaults.ts');

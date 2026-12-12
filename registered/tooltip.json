@@ -4,7 +4,7 @@
   "kind": "coded",
   "purpose": "A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press.",
   "aliases": ["tip", "hover-text", "hint-bubble"],
-  "targets": { "web": "tooltip.ts" },
+  "targets": { "web": "tooltip/web.ts" },
   "madeFrom": [],
   "text": {
     "text": {

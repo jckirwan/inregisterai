@@ -15,7 +15,7 @@ beforeAll(async () => {
   const globals = globalThis as { HTMLElement?: unknown };
   globals.HTMLElement ??= class {};
   // The generated list of registrations is the only way a block gets in, so it is what the tests load.
-  await import('../../../generated/web/registered.ts');
+  (await import('../../../generated/web/registered.ts')).registerOwnBlocks();
   const registered: ReadonlyMap<string, object> = (await import('../src/blocks/register.ts')).registeredBlocks();
   blocks = Object.fromEntries(registered) as Readonly<Record<string, Watched>>;
 });
