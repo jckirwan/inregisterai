@@ -1,6 +1,6 @@
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brandIconSet, drawableTargets, elementExport, findIcon, iconsUsed, isPage, knownTargets, resolveToken, splitIconName, usedNames } from '@inregister/definition';
+import { brandIconSet, drawableTargets, elementExport, findIcon, iconsUsed, isPage, knownTargets, ownValue, resolveToken, splitIconName, usedNames } from '@inregister/definition';
 import type { Definition, IconNode, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
@@ -53,7 +53,7 @@ export function webIcons(definition: Definition): { sets: Record<string, WebIcon
   const used = iconsUsed(definition);
   const sets: Record<string, WebIconSetData> = {};
   for (const name of iconSetNames(definition)) {
-    const set = definition.iconSets[name];
+    const set = ownValue(definition.iconSets, name);
     if (set === undefined) continue;
     const icons: Record<string, IconNode[]> = {};
     const flip: string[] = [];
