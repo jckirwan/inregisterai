@@ -1,4 +1,4 @@
-# 0022. A look set on one use is a named step from the brand
+# 0024. A look set on one use is a named step from the brand
 
 **Status:** Proposed, 2026-12-12
 **Box:** UI config and brand: base UI config, UI config registry; Components: atoms, block registry
