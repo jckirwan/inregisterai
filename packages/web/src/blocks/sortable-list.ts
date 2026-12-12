@@ -1,17 +1,36 @@
 import { IrBlock, reflect } from './base.ts';
 import { blockTag } from './register.ts';
 
+const WORDS = ['label', 'moveuplabel', 'movedownlabel', 'positionlabel', 'oflabel'] as const;
+
+let counter = 0;
+
 /**
  * `ir-sortable-list`: a list a person can put in order. Text slots: `label`, `moveuplabel`, `movedownlabel`, `positionlabel`,
- * `oflabel` (all required). Slot: `items` (one block for each item). Event: `reorder` with `{ from, to }`.
+ * `oflabel` (all required). Slot: `items` (one block for each item). Event: `reorder` with `{ from, to, order }`. Children: `free`.
  *
- * There are three ways to move an item, and none of them needs dragging (WCAG 2.5.7): the move up and move down buttons beside
- * each item, Alt with the Up or Down key while the item or one of its controls has focus, and pulling the item with a pointer.
- * After each move a hidden live region says where the item went, such as "Position 2 of 5", and focus stays where it was.
- * With no label, or without the four words the buttons and the update need, nothing is drawn.
+ * The block never moves or wraps the blocks it was given. The block is the list (`role="list"`) and each child is a list item
+ * (`role="listitem"`) where it already stands, the way `list` does it. The block draws its own move up and move down buttons
+ * beside each child, and sets the shown order with a flex-like `order` on every child and its buttons. A framework that owns the
+ * children can add, remove and reorder them.
+ *
+ * Three ways to move an item, and none of them needs dragging (WCAG 2.5.7): the buttons, Alt with the Up or Down key while the
+ * item or one of its buttons has focus, and pulling the item with a pointer. After each move a hidden live region says where the
+ * item went, such as "Position 2 of 5", counted in the shown order, and focus stays on the control that was used.
+ *
+ * Reading and Tab order follow the shown order, not the order in the page's markup:
+ * - The block's own buttons are the block's to move, so they are kept in the document in the shown order. Tab follows them.
+ * - A screen reader is given the shown order with `aria-owns` on the list (the items, in the shown order) and on each item (its own
+ *   buttons). The page's children are not moved to do this.
+ * - A child that holds a control of its own (a link, a field) keeps its place in the page's markup, so Tab reaches that control in
+ *   the page's order. Items should hold words, not controls.
+ *
+ * `reorder` says the order the person chose: `order` lists the children's places in the page's markup, in the shown order. The page
+ * keeps its own list in step and draws the children in that order. When the page draws the children in a new order, the block follows
+ * it. With no page keeping the order, the block's own order stays as shown.
  */
 export class IrSortableList extends IrBlock {
-  static readonly observedAttributes = ['label', 'moveuplabel', 'movedownlabel', 'positionlabel', 'oflabel'] as const;
+  static readonly observedAttributes = WORDS;
 
   declare label: string;
   declare moveuplabel: string;
@@ -19,151 +38,218 @@ export class IrSortableList extends IrBlock {
   declare positionlabel: string;
   declare oflabel: string;
 
-  #list: HTMLElement | undefined;
+  /** The page's children in the shown order. */
+  #shown: HTMLElement[] = [];
+  /** The page's children in the order the markup had them when last looked at. */
+  #seen: HTMLElement[] = [];
+  /** The block's own buttons for each child. */
+  readonly #controls = new Map<HTMLElement, HTMLElement>();
   #voice: HTMLElement | undefined;
-  #watch: MutationObserver | undefined;
+  #wired = false;
 
   protected override update(): void {
-    const missing = ['label', 'moveuplabel', 'movedownlabel', 'positionlabel', 'oflabel'].find(name => (this.getAttribute(name) ?? '') === '');
+    const missing = WORDS.find(name => (this.getAttribute(name) ?? '') === '');
     if (missing !== undefined) {
-      this.#list?.remove();
-      this.#list = undefined;
+      this.#clear();
       this.dataset.irMissing = missing;
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('block min-w-0');
-    if (this.#list === undefined) this.#build();
-    this.#list?.setAttribute('aria-label', this.getAttribute('label') ?? '');
-    this.#adopt();
-    this.#refresh();
-    if (this.#watch === undefined && typeof MutationObserver === 'function') {
-      this.#watch = new MutationObserver(() => {
-        this.#adopt();
-        this.#refresh();
-      });
-      this.#watch.observe(this, { childList: true });
+    this.paint('grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center ir-gap-2 [&>[data-ir-kid]]:col-start-1 [&>[data-ir-kid]]:min-w-0 [&>[data-ir-controls]]:col-start-2 [&>[data-ir-controls]]:flex [&>[data-ir-held]]:opacity-70');
+    this.setAttribute('role', 'list');
+    this.setAttribute('aria-label', this.getAttribute('label') ?? '');
+    if (!this.#wired) {
+      this.#wired = true;
+      this.#keys();
+      this.#pull();
     }
+    this.#sync();
+    this.watchChildren(() => this.#sync());
   }
 
-  /** The list, its keys, its pointer pull and the hidden place that speaks. */
-  #build(): void {
-    const list = document.createElement('div');
-    list.setAttribute('role', 'list');
-    list.className = 'flex min-w-0 flex-col ir-gap-2';
-    list.addEventListener('keydown', event => {
-      if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
-      const item = event.target instanceof Element ? event.target.closest('[data-ir-item]') : null;
-      if (!(item instanceof HTMLElement)) return;
-      event.preventDefault();
-      this.#step(item, event.key === 'ArrowUp' ? -1 : 1);
-    });
-    this.#pull(list);
-    this.#list = list;
-    this.prepend(list);
-    const voice = document.createElement(blockTag('announce'));
-    voice.setAttribute('urgency', 'polite');
-    this.#voice = voice;
-    this.append(voice);
-  }
-
-  /** Wraps each block the page gave in an item with its two buttons. */
-  #adopt(): void {
-    const list = this.#list;
-    if (list === undefined) return;
-    for (const child of [...this.children]) {
-      if (child === list || child === this.#voice || !(child instanceof HTMLElement)) continue;
-      const item = document.createElement('div');
-      item.setAttribute('role', 'listitem');
-      item.setAttribute('data-ir-item', '');
-      item.className = 'flex min-w-0 items-center ir-gap-2 touch-pan-x';
-      const body = document.createElement('div');
-      body.className = 'min-w-0 flex-1';
-      body.append(child);
-      const up = document.createElement(blockTag('icon-button'));
-      // The page's icon set has one arrow, pointing down. The up button turns it over.
-      up.setAttribute('icon', 'down');
-      up.classList.add('[&_svg]:rotate-180');
-      up.setAttribute('density', 'compact');
-      up.setAttribute('data-ir-move', 'up');
-      up.addEventListener('press', () => this.#step(item, -1));
-      const down = document.createElement(blockTag('icon-button'));
-      down.setAttribute('icon', 'down');
-      down.setAttribute('density', 'compact');
-      down.setAttribute('data-ir-move', 'down');
-      down.addEventListener('press', () => this.#step(item, 1));
-      item.append(body, up, down);
-      list.append(item);
+  /** Takes away what the block drew, and what it put on the children. */
+  #clear(): void {
+    for (const controls of this.#controls.values()) controls.remove();
+    this.#controls.clear();
+    this.#voice?.remove();
+    this.#voice = undefined;
+    for (const kid of this.#seen) {
+      for (const name of ['data-ir-kid', 'aria-owns']) kid.removeAttribute(name);
+      kid.style.order = '';
     }
+    this.#shown = [];
+    this.#seen = [];
+    this.removeAttribute('aria-owns');
   }
 
-  /** The buttons name their item, and the first has nothing above it and the last nothing below. */
-  #refresh(): void {
-    const items = this.#items();
-    for (const [place, item] of items.entries()) {
-      const words = (item.querySelector(':scope > div')?.textContent ?? '').trim();
+  /** The page's own children: every child that is not something the block drew. */
+  #kids(): HTMLElement[] {
+    return [...this.children].filter((child): child is HTMLElement => child instanceof HTMLElement && child.dataset['irOwn'] === undefined);
+  }
+
+  /** Follows the page's children, then draws the shown order. */
+  #sync(): void {
+    const kids = this.#kids();
+    const alive = new Set(kids);
+    for (const [kid, controls] of this.#controls) {
+      if (alive.has(kid)) continue;
+      controls.remove();
+      this.#controls.delete(kid);
+    }
+    const known = kids.filter(kid => this.#seen.includes(kid));
+    const before = this.#seen.filter(kid => alive.has(kid));
+    const redrawn = known.some((kid, place) => kid !== before[place]);
+    if (redrawn) {
+      // The page drew its children in a new order, so that is the order shown.
+      this.#shown = kids;
+    } else {
+      const shown = this.#shown.filter(kid => alive.has(kid));
+      for (const [place, kid] of kids.entries()) {
+        if (shown.includes(kid)) continue;
+        const behind = kids[place - 1];
+        const at = behind === undefined ? -1 : shown.indexOf(behind);
+        shown.splice(at + 1, 0, kid);
+      }
+      this.#shown = shown;
+    }
+    this.#seen = kids;
+    this.#draw();
+  }
+
+  /** Gives every child its role and place, and every child its buttons, and puts the buttons in the shown order. */
+  #draw(): void {
+    const shown = this.#shown;
+    for (const [place, kid] of shown.entries()) {
+      kid.setAttribute('data-ir-kid', '');
+      if (kid.getAttribute('role') !== 'listitem') kid.setAttribute('role', 'listitem');
+      if (kid.id === '') kid.id = `ir-sortable-${++counter}`;
+      const controls = this.#controls.get(kid) ?? this.#make(kid);
+      const order = { kid: String(place * 2), controls: String(place * 2 + 1) };
+      if (kid.style.order !== order.kid) kid.style.order = order.kid;
+      if (controls.style.order !== order.controls) controls.style.order = order.controls;
+      kid.setAttribute('aria-owns', place === 0 && this.#voice !== undefined ? `${controls.id} ${this.#voice.id}` : controls.id);
+      const words = (kid.textContent ?? '').trim();
       for (const [way, key] of [['up', 'moveuplabel'], ['down', 'movedownlabel']] as const) {
-        const button = item.querySelector(`[data-ir-move=${way}]`);
+        const button = controls.querySelector(`[data-ir-move=${way}]`);
         if (!(button instanceof HTMLElement)) continue;
         button.setAttribute('label', `${this.getAttribute(key) ?? ''} ${words}`.trim());
-        const edge = way === 'up' ? place === 0 : place === items.length - 1;
+        const edge = way === 'up' ? place === 0 : place === shown.length - 1;
         button.classList.toggle('invisible', edge);
         button.toggleAttribute('inert', edge);
       }
     }
+    // The screen reader's order is the shown order.
+    this.setAttribute('aria-owns', shown.map(kid => kid.id).join(' '));
+    // So is Tab's: the buttons are the block's own, so they stand in the document in the shown order.
+    const wanted = shown.map(kid => this.#controls.get(kid)).filter((one): one is HTMLElement => one !== undefined);
+    const own = [...this.children].filter(child => wanted.includes(child as HTMLElement));
+    if (wanted.some((controls, place) => controls !== own[place])) {
+      const kept = this.ownerDocument.activeElement;
+      for (const controls of wanted) this.append(controls);
+      this.#refocus(kept);
+    }
   }
 
-  #items(): HTMLElement[] {
-    return [...(this.#list?.children ?? [])].filter((one): one is HTMLElement => one instanceof HTMLElement);
+  /** The two buttons for one child. */
+  #make(kid: HTMLElement): HTMLElement {
+    const controls = document.createElement('div');
+    controls.setAttribute('data-ir-own', '');
+    controls.setAttribute('data-ir-controls', '');
+    controls.id = `ir-sortable-${++counter}`;
+    const up = document.createElement(blockTag('icon-button'));
+    // The page's icon set has one arrow, pointing down. The up button turns it over.
+    up.setAttribute('icon', 'down');
+    up.classList.add('[&_svg]:rotate-180');
+    up.setAttribute('density', 'compact');
+    up.setAttribute('data-ir-move', 'up');
+    up.addEventListener('press', () => this.#step(kid, -1));
+    const down = document.createElement(blockTag('icon-button'));
+    down.setAttribute('icon', 'down');
+    down.setAttribute('density', 'compact');
+    down.setAttribute('data-ir-move', 'down');
+    down.addEventListener('press', () => this.#step(kid, 1));
+    controls.append(up, down);
+    this.append(controls);
+    this.#controls.set(kid, controls);
+    if (this.#voice === undefined) {
+      const voice = document.createElement(blockTag('announce'));
+      voice.setAttribute('data-ir-own', '');
+      voice.setAttribute('urgency', 'polite');
+      voice.id = `ir-sortable-${++counter}`;
+      this.#voice = voice;
+      this.append(voice);
+    }
+    return controls;
   }
 
-  /** Moves one item one place, keeping focus on the control that was used. */
-  #step(item: HTMLElement, by: -1 | 1): void {
-    const from = this.#items().indexOf(item);
+  /** Puts focus back where it was, or on the other button of the same item when that one is out of reach at an end. */
+  #refocus(kept: Element | null): void {
+    if (!(kept instanceof HTMLElement) || !kept.isConnected) return;
+    const reach = kept.closest('[inert]') === null ? kept : kept.closest('[data-ir-controls]')?.querySelector<HTMLElement>('[data-ir-move]:not([inert])');
+    const target = reach instanceof HTMLElement ? (reach.querySelector<HTMLElement>('button') ?? reach) : undefined;
+    if (target !== undefined && this.ownerDocument.activeElement !== target) target.focus();
+  }
+
+  /** The child an event came from: the child itself, something inside it, or its buttons. */
+  #kidOf(target: EventTarget | null): HTMLElement | undefined {
+    if (!(target instanceof Element)) return undefined;
+    const controls = target.closest('[data-ir-controls]');
+    if (controls !== null) return [...this.#controls].find(([, own]) => own === controls)?.[0];
+    return this.#shown.find(kid => kid.contains(target));
+  }
+
+  #keys(): void {
+    this.addEventListener('keydown', event => {
+      if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+      const kid = this.#kidOf(event.target);
+      if (kid === undefined) return;
+      event.preventDefault();
+      this.#step(kid, event.key === 'ArrowUp' ? -1 : 1);
+    });
+  }
+
+  #step(kid: HTMLElement, by: -1 | 1): void {
+    const from = this.#shown.indexOf(kid);
     this.#move(from, from + by);
   }
 
-  /** Puts the item at `from` where `to` is, says so aloud, and raises `reorder`. */
+  /** Puts the child at `from` where `to` is, says so aloud, and raises `reorder`. */
   #move(from: number, to: number): void {
-    const items = this.#items();
-    const item = items[from];
-    if (item === undefined || to < 0 || to >= items.length || to === from) return;
+    const shown = this.#shown;
+    const kid = shown[from];
+    if (kid === undefined || to < 0 || to >= shown.length || to === from) return;
     const kept = this.ownerDocument.activeElement;
-    const target = items[to];
-    if (target === undefined) return;
-    if (to > from) target.after(item);
-    else target.before(item);
-    this.#refresh();
-    if (kept instanceof HTMLElement && !item.contains(kept)) kept.focus();
-    else if (kept instanceof HTMLElement && kept.hasAttribute('inert')) item.querySelector<HTMLElement>('button:not([inert] *)')?.focus();
+    shown.splice(from, 1);
+    shown.splice(to, 0, kid);
+    this.#draw();
+    this.#refocus(kept);
     // The words change after the block is on the page, so a screen reader hears the change.
-    this.#voice?.setAttribute('text', `${this.getAttribute('positionlabel') ?? ''} ${to + 1} ${this.getAttribute('oflabel') ?? ''} ${items.length}`);
-    this.raise('reorder', { from, to });
+    this.#voice?.setAttribute('text', `${this.getAttribute('positionlabel') ?? ''} ${to + 1} ${this.getAttribute('oflabel') ?? ''} ${shown.length}`);
+    this.raise('reorder', { from, to, order: shown.map(one => this.#seen.indexOf(one)) });
   }
 
-  /** Pulling an item with a pointer. It is a third way only: the buttons and the keys do the same. */
-  #pull(list: HTMLElement): void {
+  /** Pulling a child with a pointer. It is a third way only: the buttons and the keys do the same. */
+  #pull(): void {
     let held: HTMLElement | undefined;
-    list.addEventListener('pointerdown', event => {
+    this.addEventListener('pointerdown', event => {
       if (event.button !== 0 || !(event.target instanceof Element)) return;
       if (event.target.closest('button, a, input, select, textarea, [contenteditable]') !== null) return;
-      const item = event.target.closest('[data-ir-item]');
-      if (!(item instanceof HTMLElement)) return;
-      held = item;
-      item.classList.add('opacity-70');
-      item.setPointerCapture?.(event.pointerId);
+      const kid = this.#kidOf(event.target);
+      if (kid === undefined) return;
+      held = kid;
+      kid.setAttribute('data-ir-held', '');
+      kid.setPointerCapture?.(event.pointerId);
     });
-    const drop = (event: PointerEvent): void => {
+    this.addEventListener('pointerup', event => {
       if (held === undefined) return;
-      const item = held;
+      const kid = held;
       held = undefined;
-      item.classList.remove('opacity-70');
-      const items = this.#items();
-      const from = items.indexOf(item);
+      kid.removeAttribute('data-ir-held');
+      const from = this.#shown.indexOf(kid);
       // The place whose middle the pointer is nearest to.
       let to = from;
       let best = Number.POSITIVE_INFINITY;
-      for (const [place, other] of items.entries()) {
+      for (const [place, other] of this.#shown.entries()) {
         const box = other.getBoundingClientRect();
         const away = Math.abs(event.clientY - (box.top + box.height / 2));
         if (away < best) {
@@ -172,10 +258,9 @@ export class IrSortableList extends IrBlock {
         }
       }
       this.#move(from, to);
-    };
-    list.addEventListener('pointerup', drop);
-    list.addEventListener('pointercancel', () => {
-      held?.classList.remove('opacity-70');
+    });
+    this.addEventListener('pointercancel', () => {
+      held?.removeAttribute('data-ir-held');
       held = undefined;
     });
   }

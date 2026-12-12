@@ -111,6 +111,7 @@ These were not in the maintainer's answers above. The builder chose them while d
 8. **Dragging.** IR130 also fires when the web code of a block listens for a pointer drag and the card is silent about it, not only when the card names a drag with no other way.
 9. **Scales.** A scale has an `owns` field listing the setting names it governs. The padding settings are written as one word, `paddinginline` and `paddingblock`. Brand B's action colour is magenta.
 10. **Sortable list.** The move up button draws the `down` icon turned over, so no icon set has to supply an `up` icon.
+11. **Sortable list is `free` (decided by the maintainer).** The block never moves or wraps its children ([0022](0022-blocks-and-frameworks-that-own-the-dom.md)). It sets `role="listitem"` on each child where it stands and draws the shown order with a CSS `order` on each child and on its own buttons. Its buttons are its own nodes, kept in the document in the shown order, so Tab follows them. A screen reader gets the shown order from `aria-owns` on the list (the items) and on each item (its buttons). `reorder` carries `from`, `to` and `order` (the children's places in the page's markup, in the shown order). A page that keeps the order draws its children that way, and the block follows. Limit: a control inside an item is reached by Tab in the page's markup order, so items should hold words, not controls.
 
 ## Consequences
 

@@ -2,7 +2,7 @@
   "name": "sortable-list",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block keeps the new order and raises reorder with where the item came from and went to; the page keeps its own list in step.",
+  "purpose": "A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block never moves or wraps the blocks it is given: it draws the order it shows with CSS, keeps its own buttons in the shown order so Tab and a screen reader follow it, and raises reorder with where the item came from and went to and the new order of the children. The page keeps its own list in step and draws the children in that order. Items should hold words, not controls.",
   "aliases": ["reorderable-list", "drag-list", "sortable", "drag-and-drop-list"],
   "targets": { "web": "../../packages/web/src/blocks/sortable-list.ts" },
   "madeFrom": ["icon-button", "announce"],
@@ -35,6 +35,6 @@
     }
   },
   "slots": ["items"],
-  "children": "stable",
-  "events": { "reorder": { "from": "integer", "to": "integer" } }
+  "children": "free",
+  "events": { "reorder": { "from": "integer", "to": "integer", "order": ["integer"] } }
 }
