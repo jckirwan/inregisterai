@@ -41,9 +41,14 @@ Nothing else is written. Add `drift-scan/` to your `.gitignore` if you do not wa
 | `--no-report` | Write no files, only the summary |
 | `--json` | Print the whole result as JSON (see below). No report is written unless `--report` is given |
 | `--fail-on <kinds>` | Exit 1 when any of these kinds has findings, for CI |
+| `--format <text\|json\|sarif>` | `json` is the same as `--json`. `sarif` prints SARIF 2.1.0 to standard output and writes no files. Not with `--json` or `--report` |
+| `--group-by <n\|glob>` | What a folder is for the counts: the first n folders of a path (default 1), or a pattern such as `apps/plugins/*` |
+| `--write-baseline <file>` | Write today's counts and finding keys to this file, as well as the usual output |
+| `--baseline <file>` | The baseline to compare with. Needs `--ratchet` |
+| `--ratchet` | Print only findings that are new since the baseline, and exit 1 if there are any, or if a folder and kind count went up. Needs `--baseline`. |
 | `--help` | Print the usage |
 
-Exit codes: 0 done, 1 blocked by `--fail-on`, 2 a setup problem such as a bad settings file.
+Exit codes: 0 done, 1 blocked by `--fail-on` or by the ratchet, 2 a setup problem such as a bad settings file or a missing baseline.
 
 ## Tell it what "shared" means
 
@@ -72,6 +77,58 @@ With no settings, every component counts as the app's own, and the scan says so.
 
 A typo in a key, or a value of the wrong type, stops the scan with exit code 2 and names the key.
 
+## Use it as a ratchet in CI
+
+A ratchet lets a team keep today's drift and block new drift. Write a baseline once, commit it, and fail the build only for findings the baseline does not hold. When drift is paid down, write the baseline again to lock the gain in.
+
+```sh
+npx @inregisterai/scan src --no-report --write-baseline drift-baseline.json   # once, then commit the file
+npx @inregisterai/scan src --no-report --baseline drift-baseline.json --ratchet   # in CI
+```
+
+A GitHub Actions step is the second command on its own:
+
+```yaml
+- run: npx @inregisterai/scan src --no-report --baseline drift-baseline.json --ratchet
+```
+
+The ratchet prints only the findings that are new, each with what to do instead, then any folder and kind count that went up. It exits 1 when there is anything new. When there are fewer findings than the baseline, it exits 0 and says how many fewer, and that `--write-baseline` locks the gain in. `--fail-on` still works beside it, for kinds that must always be at zero.
+
+The ratchet is strict. It fails when a folder and kind count goes up, or when any finding has a key the baseline does not hold. So a finding you edit, or move into another function, counts as new. Fix it, or write the baseline again.
+
+### Keys
+
+Every finding has a `key`, a short hash that stays the same when code moves. It is made from the kind, the file, the name of the nearest function, component or class declared at the start of a line above it, the finding's own line with its spaces collapsed, and a number that tells repeats of the same four apart by order. No line number goes in, so moving a block of code, adding lines above it, or changing line endings changes no key. Editing the finding's own line, renaming its function, or moving it to another file does. If two identical findings sit in one function, removing the first gives the second the first's key, so the ratchet sees one fewer finding, never a pass for added drift.
+
+### The baseline file
+
+```json
+{ "version": 1, "groupBy": "1", "counts": { "src": { "hand-rolled-control": 4 } }, "keys": ["0a1b2c3d4e5f6071"] }
+```
+
+Counts are by folder and kind, and keys are sorted, so a diff of the file reads well. A ratchet counts folders the way its baseline did. `--group-by` against a baseline written with another value exits 2.
+
+### Folders
+
+`--group-by <n>` counts a folder as the first n folders of a file's path (default 1). A file at the top of the scanned folder is in `.`. `--group-by <pattern>`, such as `apps/plugins/*`, groups a file under a matching folder by that folder (`apps/plugins/billing`), and any other file by its first folder. The settings file can set `groupBy` too. The health report shows a findings-by-folder table.
+
+### Code scanning (SARIF)
+
+`--format sarif` prints SARIF 2.1.0 to standard output and writes no files, so GitHub code scanning can show findings inline. Each result carries the key as a fingerprint, so a finding keeps its identity when its line moves. File paths are from the scanned folder, so scan from the repository root (`.`) for GitHub to place them.
+
+```yaml
+- run: npx @inregisterai/scan . --format sarif > drift.sarif
+- uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: drift.sarif
+```
+
+`--format` takes `text` (the default), `json` (the same as `--json`) or `sarif`. `sarif` cannot be combined with `--json` or `--report`.
+
+### Likely copies without noise
+
+Two settings make that kind steadier for a ratchet. `copies.minWords` is the smallest piece compared, in code words (default 60), so raise it to leave out small pieces that look alike by chance. `copies.sameFolderOnly` (default false) compares only pieces in the same folder, using the `--group-by` folders.
+
 ## JSON output
 
 `--json` prints one object. Its shape is versioned by `formatVersion`. Within a version, fields are only ever added, never renamed or removed.
@@ -82,7 +139,7 @@ A typo in a key, or a value of the wrong type, stops the scan with exit code 2 a
   "folder": "src",
   "filesRead": 120,
   "findings": [
-    { "kind": "typed-in-colour", "file": "Screen.tsx", "line": 3, "what": "A colour typed in: #ff0000.", "instead": "Use the token --color-danger. It is the closest one in your token files." }
+    { "kind": "typed-in-colour", "file": "Screen.tsx", "line": 3, "what": "A colour typed in: #ff0000.", "instead": "Use the token --color-danger. It is the closest one in your token files.", "key": "0a1b2c3d4e5f6071", "folder": "." }
   ],
   "counts": { "hand-rolled-control": 4, "typed-in-colour": 12, "typed-in-words": 30, "hand-written-call": 2, "likely-copy": 1, "accessibility-gap": 3 },
   "fromSharedList": 0.62,
@@ -95,7 +152,7 @@ A typo in a key, or a value of the wrong type, stops the scan with exit code 2 a
 | `formatVersion` | The version of this shape. It is 1 |
 | `folder` | The folder that was scanned, as given |
 | `filesRead` | How many source files were read |
-| `findings[]` | Every finding: `kind`, `file` (from the scanned folder), `line` (from 1), `what` happened and what to do `instead` |
+| `findings[]` | Every finding: `kind`, `file` (from the scanned folder), `line` (from 1), `what` happened and what to do `instead`, a stable `key`, and the `folder` it counts under |
 | `counts` | The number of findings of each kind. Every kind is present, at 0 when there are none |
 | `fromSharedList` | Of the controls and sections on screen, the share that come from your shared components, from 0 to 1 |
 | `colours` | Distinct colours typed in, and how many groups of near-identical ones there are |

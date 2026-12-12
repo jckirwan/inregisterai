@@ -22,6 +22,7 @@ const built = await Bun.build({
   banner: '#!/usr/bin/env node',
   outdir: join(out, 'dist'),
   naming: 'cli.js',
+  define: { SCAN_VERSION: JSON.stringify(version) },
 });
 if (!built.success) {
   for (const log of built.logs) console.error(log);

@@ -27,6 +27,8 @@ export interface ResolvedConfig {
   readonly messages: Messages;
   /** `all`: a composite is suggested only when every word of its name matches. `half`: half the words are enough. */
   readonly compositeMatch: 'all' | 'half';
+  /** What a folder is for the counts and the ratchet: a whole number of leading folders, or a glob such as `apps/plugins/*`. */
+  readonly groupBy: string;
   /** Patterns relative to the scanned folder. */
   readonly include: readonly string[];
   readonly exclude: readonly string[];
@@ -75,6 +77,7 @@ export interface ResolvedConfig {
     readonly threshold: number;
     readonly minWords: number;
     readonly maxShingleUnits: number;
+    readonly sameFolderOnly: boolean;
     /** Absolute folders left out of likely copies, such as a definition's registered blocks. A preset sets them. */
     readonly skip: readonly string[];
   };
@@ -85,6 +88,7 @@ export interface RawConfig {
   readonly preset?: string;
   readonly messages?: Messages;
   readonly compositeMatch?: 'all' | 'half';
+  readonly groupBy?: string;
   readonly include?: readonly string[];
   readonly exclude?: readonly string[];
   readonly scaffolds?: readonly string[];
@@ -102,7 +106,7 @@ export interface RawConfig {
   readonly contract?: { readonly markers?: readonly string[]; readonly calls?: string | readonly KnownCall[]; readonly allowCalls?: readonly string[] };
   readonly tokens?: { readonly css?: readonly string[]; readonly maxDistance?: number };
   readonly words?: { readonly attributes?: readonly string[]; readonly translatedCalls?: readonly string[] };
-  readonly copies?: { readonly threshold?: number; readonly minWords?: number; readonly maxShingleUnits?: number };
+  readonly copies?: { readonly threshold?: number; readonly minWords?: number; readonly maxShingleUnits?: number; readonly sameFolderOnly?: boolean };
 }
 
 /** A settings problem. The message names the key and says what was expected. */
@@ -115,6 +119,7 @@ export const EMPTY_CONFIG: ResolvedConfig = {
   preset: 'generic-react',
   messages: 'generic',
   compositeMatch: 'all',
+  groupBy: '1',
   include: [],
   exclude: [],
   scaffolds: [],
@@ -123,7 +128,7 @@ export const EMPTY_CONFIG: ResolvedConfig = {
   contract: { markers: [], calls: [], allowCalls: [] },
   tokens: { settings: {}, css: [], maxDistance: 25, skip: [] },
   words: { attributes: DEFAULT_WORD_ATTRIBUTES, translatedCalls: [] },
-  copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40, skip: [] },
+  copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40, sameFolderOnly: false, skip: [] },
 };
 
 // ---- checking a settings file -------------------------------------------------------------------------------
@@ -133,6 +138,7 @@ type Shape =
   | 'number'
   | 'strings'
   | 'nullableString'
+  | 'boolean'
   | { readonly oneOf: readonly string[] }
   | { readonly object: Readonly<Record<string, Shape>> }
   | { readonly list: Readonly<Record<string, Shape>>; readonly optional?: readonly string[] }
@@ -146,6 +152,7 @@ const SCHEMA: Readonly<Record<string, Shape>> = {
   preset: 'string',
   messages: { oneOf: ['inregister', 'generic'] },
   compositeMatch: { oneOf: ['all', 'half'] },
+  groupBy: 'string',
   include: 'strings',
   exclude: 'strings',
   scaffolds: 'strings',
@@ -165,7 +172,7 @@ const SCHEMA: Readonly<Record<string, Shape>> = {
   contract: { object: { markers: 'strings', calls: { fileOrList: CALL, optional: ['hook'] }, allowCalls: 'strings' } },
   tokens: { object: { css: 'strings', maxDistance: 'number' } },
   words: { object: { attributes: 'strings', translatedCalls: 'strings' } },
-  copies: { object: { threshold: 'number', minWords: 'number', maxShingleUnits: 'number' } },
+  copies: { object: { threshold: 'number', minWords: 'number', maxShingleUnits: 'number', sameFolderOnly: 'boolean' } },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -189,6 +196,8 @@ function checkShape(value: unknown, shape: Shape, where: string, source: string)
     if (typeof value !== 'string') throw new ConfigError(`${source}: ${where} must be text.`);
   } else if (shape === 'nullableString') {
     if (value !== null && typeof value !== 'string') throw new ConfigError(`${source}: ${where} must be text or null.`);
+  } else if (shape === 'boolean') {
+    if (typeof value !== 'boolean') throw new ConfigError(`${source}: ${where} must be true or false.`);
   } else if (shape === 'number') {
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new ConfigError(`${source}: ${where} must be a number.`);
   } else if (shape === 'strings') {
@@ -275,6 +284,7 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
     preset: base.preset,
     messages: raw.messages ?? base.messages,
     compositeMatch: raw.compositeMatch ?? base.compositeMatch,
+    groupBy: raw.groupBy ?? base.groupBy,
     include: raw.include ?? base.include,
     exclude: raw.exclude ?? base.exclude,
     scaffolds: raw.scaffolds ?? base.scaffolds,

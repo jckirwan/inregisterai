@@ -3,6 +3,7 @@ import { basename, extname, join, relative, resolve, sep } from 'node:path';
 import { colourDistance, findColours, groupColours, parseColour } from './colour.ts';
 import type { ColourHit, Rgba } from './colour.ts';
 import { findCopies, unitsOf } from './copies.ts';
+import { folderOf } from './folders.ts';
 import type { Unit } from './copies.ts';
 import { isAllowedCall, isApiLayer, matchCall, readRtkEndpoints } from './contract.ts';
 import { matchesAny } from './glob.ts';
@@ -649,7 +650,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     });
   }
 
-  const copies = findCopies(units, config.copies);
+  const copies = findCopies(units, config.copies.sameFolderOnly ? { ...config.copies, folderOf: file => folderOf(file, config.groupBy) } : config.copies);
   for (const pair of copies) {
     const describe = (side: { file: string; name: string | null }): string => (side.name === null ? side.file : `${side.name} in ${side.file}`);
     const composite = bestComposite([...wordsOf(pair.a.name ?? pair.a.file.split('/').pop() ?? ''), ...wordsOf(pair.b.name ?? pair.b.file.split('/').pop() ?? '')]);

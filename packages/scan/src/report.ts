@@ -1,7 +1,8 @@
 import { COPY_THRESHOLD } from './copies.ts';
 import { NEAR_IDENTICAL_DISTANCE } from './colour.ts';
 import type { Messages } from './config.ts';
-import type { ButtonSeen, ScanDetail } from './types.ts';
+import { FINDING_KINDS } from './types.ts';
+import type { ButtonSeen, FindingKind, ScanDetail } from './types.ts';
 
 /** One line of the definition's own check, as the definition checker reports it. */
 export interface CheckLine {
@@ -111,6 +112,42 @@ export interface ReportExtras {
   readonly generatedOn: string;
   /** The definition's own check result. Left out when the check is not available. */
   readonly check?: { readonly definition: string; readonly lines: readonly CheckLine[] };
+  /** Findings by folder, most first. Left out, or empty, shows no table. */
+  readonly folders?: readonly FolderRow[];
+}
+
+/** One row of the findings-by-folder table. */
+export interface FolderRow {
+  readonly folder: string;
+  readonly counts: Readonly<Record<FindingKind, number>>;
+  readonly total: number;
+}
+
+const FOLDER_HEADS: Readonly<Record<FindingKind, string>> = {
+  'hand-rolled-control': 'Controls',
+  'typed-in-colour': 'Colours',
+  'typed-in-words': 'Words',
+  'hand-written-call': 'Calls',
+  'likely-copy': 'Copies',
+  'accessibility-gap': 'Access',
+};
+
+function folderSection(extras: ReportExtras): string {
+  const rows = extras.folders ?? [];
+  if (rows.length === 0) return '';
+  return `<section class="panel" aria-labelledby="folders-title">
+    <p class="kicker">Folders</p>
+    <h2 id="folders-title">Findings by folder</h2>
+    <div class="folders-scroll" role="region" aria-labelledby="folders-title" tabindex="0">
+    <table class="folders">
+      <caption class="sr">Findings by folder and kind, most first</caption>
+      <thead><tr><th scope="col">Folder</th>${FINDING_KINDS.map(kind => `<th scope="col">${FOLDER_HEADS[kind]}</th>`).join('')}<th scope="col">Total</th></tr></thead>
+      <tbody>
+${rows.map(row => `        <tr><th scope="row">${esc(row.folder)}</th>${FINDING_KINDS.map(kind => `<td>${row.counts[kind]}</td>`).join('')}<td>${row.total}</td></tr>`).join('\n')}
+      </tbody>
+    </table>
+    </div>
+  </section>`;
 }
 
 function esc(text: string): string {
@@ -322,6 +359,11 @@ main.wrap { margin-top:-40px; position:relative; padding-bottom:64px; }
 .swatch-value { font-family:var(--mono); }
 .swatch-count { color:var(--slate); font-size:11px; }
 .swatches-alone { gap:12px 22px; }
+.folders-scroll { overflow-x:auto; }
+.folders { width:100%; border-collapse:collapse; margin-top:20px; font-size:15px; }
+.folders th, .folders td { padding:8px 10px; border-top:1px solid var(--mist); text-align:right; font-variant-numeric:tabular-nums; }
+.folders th[scope="row"], .folders thead th:first-child { text-align:left; font-family:var(--mono); }
+.folders thead th { font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--slate); border-top:0; }
 .copies { list-style:none; margin:24px 0 0; padding:0; }
 .copy { display:grid; grid-template-columns:1fr 200px 1fr; gap:20px; align-items:center; padding:16px 0; border-top:1px solid var(--mist); }
 .copy:last-child { border-bottom:1px solid var(--mist); }
@@ -407,6 +449,7 @@ export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
   <ul class="counts">
     ${tiles.map(([number, label, note]) => `<li class="count"><div class="count-number">${number}</div><div class="count-label">${label}</div><p class="count-note">${note}</p></li>`).join('\n    ')}
   </ul>
+  ${folderSection(extras)}
   ${buttonStrip(detail.buttons, words)}
   ${colourSection(detail, words)}
   ${copySection(detail)}
