@@ -93,7 +93,23 @@ describe('an SVG that is refused, never cleaned', () => {
     ['a foreign namespace', bytes('<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml"></svg>')],
     ['a comment that never ends', bytes('<svg xmlns="http://www.w3.org/2000/svg"><!-- hi</svg>')],
     ['an attribute that hides markup in a comment', svg('<!--><script>alert(1)</script>-->')],
+    ['a stylesheet instruction at the start', bytes('<?xml-stylesheet href="https://example.com/x.css"?><svg xmlns="http://www.w3.org/2000/svg"></svg>')],
+    ['a stylesheet instruction after a comment', bytes('<!-- a --><?xml-stylesheet href="https://example.com/x.css"?><svg xmlns="http://www.w3.org/2000/svg"></svg>')],
+    ['a declaration after a comment', bytes('<!-- a --><?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"></svg>')],
+    ['a declaration with another encoding', bytes('<?xml version="1.0" encoding="UTF-7"?><svg xmlns="http://www.w3.org/2000/svg"></svg>')],
   ];
+  test('a real declaration at the very start is taken', () => {
+    expect(unsafeSvg(bytes('<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg"></svg>'))).toBeUndefined();
+    expect(unsafeSvg(bytes('<?xml version="1.0"?>\n<!-- made by hand --><svg xmlns="http://www.w3.org/2000/svg"></svg>'))).toBeUndefined();
+  });
+
+  test('many comments are read in one pass, so a large file of them cannot stall the door', () => {
+    const many = bytes(`<svg xmlns="http://www.w3.org/2000/svg">${'<!--x-->'.repeat(200_000)}</svg>`);
+    const started = performance.now();
+    expect(unsafeSvg(many)).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   for (const [what, file] of refused) {
     test(what, () => {
       expect(typeof unsafeSvg(file)).toBe('string');
