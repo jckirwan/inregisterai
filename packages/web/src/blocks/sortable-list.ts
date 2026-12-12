@@ -130,8 +130,8 @@ export class IrSortableList extends IrBlock {
       if (kid.id === '') kid.id = `ir-sortable-${++counter}`;
       const controls = this.#controls.get(kid) ?? this.#make(kid);
       const order = { kid: String(place * 2), controls: String(place * 2 + 1) };
-      if (kid.style.order !== order.kid) kid.style.order = order.kid;
-      if (controls.style.order !== order.controls) controls.style.order = order.controls;
+      if (kid.style.order !== order.kid) kid.style.setProperty('order', order.kid, 'important');
+      if (controls.style.order !== order.controls) controls.style.setProperty('order', order.controls, 'important');
       kid.setAttribute('aria-owns', controls.id);
       const words = (kid.textContent ?? '').trim();
       for (const [way, key] of [['up', 'moveuplabel'], ['down', 'movedownlabel']] as const) {

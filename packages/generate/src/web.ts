@@ -5,6 +5,7 @@ import { FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, bran
 import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
+import { inBlocksLayer } from './layer.ts';
 import type { WebImages } from './images.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { jsxTypes } from './jsx.ts';
@@ -304,12 +305,13 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   }
   if (sets.length > 0) {
     const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
-    parts.push(`/* Icon sets: a set's icons show where the brand in force shows that set. */\n${rulesForSets.join('')}.ir-set-pinned{display:inline-flex}\n`);
+    parts.push(`/* Icon sets: a set's icons show where the brand in force shows that set. */\n${inBlocksLayer(`${rulesForSets.join('')}.ir-set-pinned{display:inline-flex}\n`)}`);
   }
   const pictures = imageRules(definition, fontBase);
-  if (pictures !== '') parts.push(pictures);
+  // A block's element carries these classes beside the blocks' own, so they sit in the blocks' layer too (see layer.ts).
+  if (pictures !== '') parts.push(inBlocksLayer(pictures));
   const steps = scaleRules(definition);
-  if (steps !== '') parts.push(steps);
+  if (steps !== '') parts.push(inBlocksLayer(steps));
   return parts.join('\n');
 }
 

@@ -26,7 +26,7 @@ export class IrTermList extends IrBlock {
       const order = String(index * 2 + (kind === 'term' ? 0 : 1));
       if (child.getAttribute('role') !== kind) child.setAttribute('role', kind);
       if (child.getAttribute(`data-ir-${kind}`) === null) child.setAttribute(`data-ir-${kind}`, '');
-      if (child.style.order !== order) child.style.order = order;
+      if (child.style.order !== order) child.style.setProperty('order', order, 'important');
       if (index > 0) child.setAttribute('data-ir-line', '');
       else child.removeAttribute('data-ir-line');
     };

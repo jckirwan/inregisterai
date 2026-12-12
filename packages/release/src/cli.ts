@@ -224,7 +224,7 @@ for (const file of new Bun.Glob('**/*.{js,cjs}').scanSync(join(out, 'web'))) {
 }
 
 // 3. The blocks' stylesheet, as plain CSS.
-write('web/blocks.css', `/* ${RELEASE.name} ${RELEASE.version}: the blocks' stylesheet. Brand settings arrive separately. */\n${await blocksStylesheet(WEB_SOURCE)}`);
+write('web/blocks.css', `/* ${RELEASE.name} ${RELEASE.version}: the blocks' stylesheet. Brand settings arrive separately. */\n${await blocksStylesheet(WEB_SOURCE, [...productBlocks(definition).map(card => `ir-${card.name}`), 'ir-page'])}`);
 
 // 3b. The same look as a Tailwind v4 preset, so a site's own coded blocks can use the `ir-` classes and keep brand settings
 //     as the only source of looks.

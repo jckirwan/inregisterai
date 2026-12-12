@@ -24,9 +24,9 @@ What `dist/release/` holds:
 | `web/server.js` | Draws a page to HTML under Node, with the same blocks and drawer |
 | `web/draw-worker.js` | The drawing process the registry starts |
 | `web/core.cjs`, `web/index.cjs`, `web/server.cjs` | The same three as CommonJS, so Jest and other tools that cannot load an ES module can `require` the release. A bundler should use the ES module files. Each is one piece, with no splitting |
-| `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed. They resolve under `moduleResolution` `bundler`, `node16`, `nodenext` and `node10` |
-| `web/core.d.cts`, `web/index.d.cts`, `web/server.d.cts`, `web/types-cjs/` | The same declarations for a CommonJS file under `node16` or `nodenext`, which imports the `.cjs` files |
-| `web/blocks.css` | The blocks' stylesheet as plain CSS. It holds no brand. The build parses it, so a site's CSS tools can too |
+| `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/react.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed. They resolve under `moduleResolution` `bundler`, `node16`, `nodenext` and `node10` |
+| `web/core.d.cts`, `web/index.d.cts`, `web/server.d.cts`, `web/react.d.cts`, `web/types-cjs/` | The same declarations for a CommonJS file under `node16` or `nodenext`, which imports the `.cjs` files |
+| `web/blocks.css` | The blocks' stylesheet as plain CSS, in its own cascade layer, with its own reset. It holds no brand, needs no CSS framework, and touches only the blocks' own elements (see "Beside a site's own styles"). The build parses it, so a site's CSS tools can too |
 | `web/tailwind.css` | The same look as a Tailwind v4 preset, for a site's own coded blocks. See below |
 | `cli.mjs` | The tool, for plain Node 18 or later: `check`, `generate`, `find`, `format`, `serve` |
 | `library/` | The blocks' cards (locked), the settings every brand must set, the optional ones, the floors, the helpers, the shared list |
@@ -119,6 +119,26 @@ Load the stylesheets, then the runtime, then define the blocks you loaded. A bra
 ```
 
 This was run against a release under Node with a DOM, and gave a real `<button>` inside `<ir-button>` with the words from `label`. Load only the blocks you use: that is what the per-block files are for.
+
+### Beside a site's own styles
+
+A site may use no CSS framework, Tailwind 3, Tailwind 4 with its own theme, or another tool. `web/blocks.css` works the same in all of them ([0016](decisions/0016-html-first-and-agnostic.md)). It is plain CSS: it is built with Tailwind v4, but a site needs no Tailwind to use it.
+
+What it does:
+
+- **It sits in its own cascade layer, `inregister`.** So does the part of the brand stylesheet that a block's element carries (the scale step classes, such as `ir-gap-4`, and the icon set and picture classes).
+- **It touches only the blocks.** Every rule sits inside one rule for the blocks' own elements (`ir-button`, `ir-card` and the rest) and the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. Its utilities keep Tailwind's names (`flex`, `hidden`), but they never reach a site's element: a site's `<div class="flex hidden">` is left exactly as the site's own CSS draws it.
+- **It brings its own reset.** Tailwind's reset is built in and kept to the blocks, so a block does not lean on a site's reset, and does not care whether there is one. The reset's settings for a whole page (the font, the line height) go on the outermost block, not on the site's `html`.
+- **A site's reset or utilities cannot undo it.** A site's styles are mostly in no layer, and a style in no layer beats every layered one. So the blocks' declarations are `!important`, which in a layer beats any style in no layer. Custom properties are never important, and neither are the few properties a block's code or animation sets on an element (listed in `packages/generate/src/layer.ts`), which no common reset touches.
+- **Tailwind's own names are renamed.** Its custom properties (`--tw-shadow`) are `--ir-tw-shadow`, and its animations (`spin`, `pulse`) are `ir-tw-spin` and `ir-tw-pulse`, so a site's own Tailwind and the blocks never share a value. Where a block moves, turns or scales an element, `transform` is set to none there, because Tailwind 3 moves with `transform` and a site's `rotate-180` would otherwise turn it twice.
+
+What it does not touch: any element outside the blocks, the site's `html` and `body`, and the site's own custom properties. The one rule that reaches outside is `html:has(ir-bar)`, which sets scroll padding from the blocks' own settings only on a page that has a sticky bar.
+
+Load `blocks.css`, then the brand stylesheet `generate` wrote. Both write into the `inregister` layer, and the brand's classes must come second. Where the site's own stylesheet goes does not matter.
+
+`bun run frameworks` proves this in Chromium, on every pull request. It draws the same two pages on four host pages: no CSS at all, a real Tailwind 3 build with its reset on, a real Tailwind 4 build with a theme of its own (other spacing, fonts and colours), and modern-normalize. Every host page also has its own elements: one with `class="flex hidden"` and one with each of the 532 class names `blocks.css` has. The blocks' every computed property is the same on all four hosts, and the host's elements are the same with and without `blocks.css`. With the scope taken off, the host's elements change, so the check can see a clash.
+
+A site's own coded blocks are not on the release's list of elements. Their classes come from the site's own build with the preset, below.
 
 Inside this repository the demos call `defineBlocks()` from `@inregister/web` instead, which defines everything `generate` registered.
 

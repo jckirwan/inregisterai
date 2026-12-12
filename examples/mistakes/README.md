@@ -90,6 +90,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `helpers` | `{ "<name>": { ... } }`. Adds or replaces named helpers |
 | `sources` | `{ "<entry name>": { "web": "the code, as text" } }`. The code that draws a coded entry. This is how a mistake file carries the code half of a registration |
 | `leftOut` | A list of extra things left out on purpose, added to the ones in `left-out.json` |
+| `appWords` | What `app-words.json` holds: word keys the app's own code reads, such as `"nav.home"` or `"footer.*"`. It replaces the list. `null` takes the file away |
 | `contract.calls` | `{ "<name>": { ... } }`. Adds or replaces calls |
 | `contract.actions` | `{ "<name>": { ... } }`. Adds or replaces actions |
 | `contract.state` | `{ "<name>": { ... } }`. Adds or replaces shared state |

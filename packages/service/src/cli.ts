@@ -2,7 +2,7 @@ import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { writeGenerated } from '../../generate/src/index.ts';
-import { blocksStylesheet } from '../../release/src/css.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 import { SERVE_USAGE, runServe } from './serve.ts';
 import type { LiveParts } from './serve.ts';
 
@@ -18,7 +18,7 @@ export const SOURCE_LIVE: LiveParts = {
     if (outDir === undefined) writeGenerated(registry.definition, folder);
     return [join(folder, 'web', 'registered.ts')];
   },
-  blocksCss: registry => blocksStylesheet(WEB_SOURCE, (registry.definition.manifest.registerFrom ?? []).map(folder => resolve(registry.root, folder))),
+  blocksCss: registry => blocksStylesheet(WEB_SOURCE, blockElementNames(registry.definition), (registry.definition.manifest.registerFrom ?? []).map(folder => resolve(registry.root, folder))),
 };
 
 if (import.meta.main) {

@@ -48,8 +48,8 @@ describe('the web bundle and its icons', () => {
     const b = blockOf('[data-brand="b"]');
     expect(b).toContain('--ir-show-material: inline-flex');
     expect(b).toContain('--ir-show-lucide: none');
-    expect(css).toContain('.ir-set-material{display:var(--ir-show-material,none)}');
-    expect(css).toContain('.ir-set-pinned{display:inline-flex}');
+    expect(css).toContain('.ir-set-material{display:var(--ir-show-material,none)!important}');
+    expect(css).toContain('.ir-set-pinned{display:inline-flex!important}');
     expect(css).not.toMatch(/\[data-brand[^{]*\.ir-set-/);
     expect(css).not.toMatch(/\.ir-set-[^{]*\[data-brand/);
   });

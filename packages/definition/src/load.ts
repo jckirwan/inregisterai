@@ -36,6 +36,21 @@ function optionalJson<T>(file: string, fallback: T): T {
 }
 
 /**
+ * `app-words.json`: the word keys an app's own code reads, as `{ "keys": ["nav.home", "footer.*"] }`. A site writes it by hand,
+ * or has a script or a scan of its code write it. Undefined when the file is not there; a wrong shape is a load problem.
+ */
+function appWordsFrom(file: string, loadProblems: string[]): readonly string[] | undefined {
+  if (!existsSync(file)) return undefined;
+  const written = readJson<unknown>(file);
+  const keys = typeof written === 'object' && written !== null && !Array.isArray(written) ? (written as { keys?: unknown }).keys : undefined;
+  if (!Array.isArray(keys) || !keys.every(key => typeof key === 'string' && key !== '')) {
+    loadProblems.push('app-words.json must be { "keys": [...] }, a list of word keys the app reads, such as "nav.home", or families, such as "footer.*"');
+    return [];
+  }
+  return keys as string[];
+}
+
+/**
  * Reads a definition folder into memory.
  *
  * It reports problems in `loadProblems` and does not throw for them,
@@ -210,6 +225,7 @@ export function loadDefinition(root: string): Definition {
       else if (/\.(?:js|ts|tsx|mjs)$/.test(path) && !path.startsWith('/') && !path.startsWith('\\') && !/^[A-Za-z]:/.test(path) && !path.split(/[\\/]/).includes('..')) (ownerSources[name] ??= {})[target] = readFileSync(resolve(dirname(file), path), 'utf8');
     }
   }
+  const appWords = appWordsFrom(join(root, 'app-words.json'), loadProblems);
   const tiersFile = join(root, 'state', 'tiers.json');
   const tiers = tiersFrom(optionalJson<unknown>(tiersFile, {}), existsSync(tiersFile));
   return {
@@ -232,6 +248,7 @@ export function loadDefinition(root: string): Definition {
     tiers,
     helpers: expandItems({ ...fromLibrary<Record<string, Helper>>('helpers.json', {}), ...optionalJson<Record<string, Helper>>(join(root, 'helpers.json'), {}) }, 'helpers.json', loadProblems),
     leftOut: [...fromLibrary<readonly LeftOut[]>('left-out.json', []), ...optionalJson<readonly LeftOut[]>(join(root, 'left-out.json'), [])],
+    ...(appWords === undefined ? {} : { appWords }),
     sources,
     ownerSources,
     optionalSettings,

@@ -139,7 +139,8 @@ describe('the font rules', () => {
   test('font settings are written with the ir prefix, so a site loader that names --font-body is never touched', () => {
     expect(css).not.toMatch(/^\s+--font-[a-z-]+:/m);
     expect(css).not.toContain('var(--font-');
-    expect(css).toContain('.ir-face-body{font-family:var(--ir-font-body)}');
+    // The step rules sit in the blocks' layer, where each declaration is important (see layer.ts).
+    expect(css).toContain('.ir-face-body{font-family:var(--ir-font-body)!important}');
     expect(blockOf('[data-brand="a"]')).toContain('--ir-font-display:');
   });
 
