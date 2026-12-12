@@ -1,4 +1,5 @@
 import type { Problem } from '../../check/src/index.ts';
+import type { CardDraft } from './cards.ts';
 import type { FindingKind, FindingRow, FindingsFile } from './findings.ts';
 
 /** The kinds of finding a refusal area guards, by the first digit of the code's number (IR5xx is brands). */
@@ -12,6 +13,7 @@ const AREA_KINDS: Readonly<Record<string, readonly FindingKind[]>> = {
 };
 
 export interface TodoItem {
+  /** The check's code, or `component` for a library component with no shared block yet. */
   readonly code: string;
   readonly severity: Problem['severity'];
   /** The first refusal's sentence, and its fix. */
@@ -47,12 +49,46 @@ export function makeTodo(problems: readonly Problem[], file: FindingsFile): Todo
   return items.sort((a, b) => b.clears - a.clears || b.where.length - a.where.length || a.code.localeCompare(b.code));
 }
 
+/** The code of a to-do item that is a library component, not a refusal of the check. */
+export const COMPONENT = 'component';
+
+/**
+ * A to-do item for each library component the shared list does not have. The findings it points at are the ones in the
+ * component's own file, and anywhere it is copied by hand.
+ */
+export function componentTodo(cards: readonly CardDraft[], file: FindingsFile, where: (path: string) => string): TodoItem[] {
+  return cards
+    .filter(card => card.match !== 'matched')
+    .map(card => {
+      const place = where(card.export.file);
+      const related = file.findings.filter(f => f.file === place);
+      const like = card.like === undefined ? '' : ` It looks like the shared block ${card.like}.`;
+      return {
+        code: COMPONENT,
+        severity: 'warning' as const,
+        message: `${card.export.name} has no block in the shared list.${like}`,
+        fix:
+          card.like === undefined
+            ? `Find the job it does. Use a shared block if one does it, or add ${card.name} as a block with web code the check accepts.`
+            : `Use ${card.like} where ${card.export.name} is used, if it does the same job. If it does not, add ${card.name} as a block.`,
+        where: [place],
+        clears: related.length,
+        findings: related.slice(0, 5).map(({ file: f, line, what, key }) => ({ file: f, line, what, ...(key === undefined ? {} : { key }) })),
+      };
+    });
+}
+
 /** The to-do list as a markdown page. */
 export function todoMarkdown(items: readonly TodoItem[]): string {
   if (items.length === 0) return '# Migration to-do list\n\nThe check has no refusals for this draft.\n';
-  const lines = ['# Migration to-do list', '', 'Each item is a refusal from the check, most findings first. Fix them in this order.', ''];
+  const lines = [
+    '# Migration to-do list',
+    '',
+    'Each item is a refusal from the check, or a library component with no shared block yet. Most findings first. Fix them in this order.',
+    '',
+  ];
   items.forEach((item, i) => {
-    lines.push(`## ${i + 1}. ${item.code}: ${item.message}`, '');
+    lines.push(`## ${i + 1}. ${item.code === COMPONENT ? 'Component' : item.code}: ${item.message}`, '');
     if (item.fix !== undefined) lines.push(`Fix: ${item.fix}`, '');
     lines.push(`Places: ${item.where.length}. Findings in this area: ${item.clears}.`, '');
     for (const f of item.findings) lines.push(`- ${f.file}:${f.line} ${f.what}`);

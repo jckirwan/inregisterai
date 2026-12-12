@@ -6,7 +6,8 @@
 export interface Edit {
   /** 1-based line the edit changes. */
   readonly line: number;
-  readonly after: string;
+  /** The new line, or null when the line is taken out. */
+  readonly after: string | null;
 }
 
 /** What a codemod does with one finding: a change, or the plain reason it left the code alone. */
@@ -40,7 +41,9 @@ export function colourCodemod(file: string, lines: readonly string[], line: numb
   const name = tokenFor(colour, tokens);
   if (name === undefined) return left('No setting has exactly this colour, or more than one does.');
   const text = lines[line - 1] ?? '';
-  if (/^\s*--[\w-]+\s*:/.test(text)) return left('This line sets a setting. A setting cannot point at itself.');
+  if (/^\s*--[\w-]+\s*:/.test(text)) {
+    return left('This line sets a setting. A setting cannot point at itself. To swap the whole token block for the generated brand stylesheet, give --brand-css.');
+  }
   if (!/^#[0-9a-f]{3,8}$/i.test(colour.trim())) return left('Only colours written as hex are changed.');
   const hex = escape(colour.trim());
   let after: string;
@@ -58,30 +61,132 @@ export function colourCodemod(file: string, lines: readonly string[], line: numb
 
 // ---- words ------------------------------------------------------------------------------------------------
 
-/** The one key whose words are exactly this text, or undefined when none or several. */
-export function keyFor(text: string, words: Readonly<Record<string, unknown>>): string | undefined {
+/**
+ * The key for this text. When several keys hold exactly these words, any of them gives the same words on screen, so one is
+ * picked: a key of the same screen first (`invite-modal.` for `InviteModal.tsx`), then the first in the words file.
+ */
+export function keyFor(text: string, words: Readonly<Record<string, unknown>>, screen?: string): string | undefined {
   const keys = Object.entries(words).filter(([, v]) => v === text).map(([k]) => k);
-  return keys.length === 1 ? keys[0] : undefined;
+  return (screen === undefined ? undefined : keys.find(k => k.startsWith(`${screen}.`))) ?? keys[0];
 }
 
-/** Words typed in become `{word('key')}` only when one key of the words file has exactly these words and they stand alone. */
-export function wordsCodemod(lines: readonly string[], line: number, text: string, words: Readonly<Record<string, unknown>>, call: string): Outcome {
-  if (text.endsWith('...')) return left('The scan cut the words short, so it is not sure of the full text.');
-  const key = keyFor(text, words);
-  if (key === undefined) return left('No single key in the words file has exactly these words.');
-  const source = lines[line - 1] ?? '';
-  const t = escape(text);
+export interface WordsOptions {
+  /** The function the project reads words with, such as `word`. */
+  readonly call: string;
+  /** The import line to add when the file does not import the call yet, such as `import { word } from './inregister/web/words';`. */
+  readonly importLine?: string | undefined;
+  /** The screen the file is, so a key of the same screen is picked first. */
+  readonly screen?: string | undefined;
+}
+
+/**
+ * Words typed in become `{word('key')}` only when a key of the words file has exactly these words and they stand alone:
+ * whole lines of text (one line, or a paragraph over several), `>words<`, or a whole text attribute.
+ * `text` is the full words; the caller reads back words the scan cut short.
+ */
+export function wordsCodemod(lines: readonly string[], line: number, text: string, words: Readonly<Record<string, unknown>>, options: WordsOptions): Outcome {
+  if (text.endsWith('...')) return left('The scan cut the words short, and the full words could not be read back from the source.');
+  const key = keyFor(text, words, options.screen);
+  if (key === undefined) return left('No key in the words file has exactly these words.');
+  const { call } = options;
   // The key and the call name are written into code, so only plain ones are. Anything else is left alone.
   if (!/^[\w.-]+$/.test(key)) return left('The key has characters that are not safe to write into code, so it is left alone.');
   if (!/^[A-Za-z_$][\w$]*$/.test(call)) return left('The word call is not a plain function name.');
+  const imported = hasImport(lines, call);
+  if (!imported && options.importLine === undefined) return left(`${call} is not imported in this file, and no import was given (--word-from).`);
+  const done = (edits: Edit[]): Outcome => ({ edits, ...(imported ? {} : { imports: [options.importLine as string] }) });
   const use = `{${call}('${key}')}`;
-  const alone = new RegExp(`^(\\s*)${t}(\\s*)$`);
-  if (alone.test(source)) return { edits: [{ line, after: source.replace(alone, `$1${use}$2`) }] };
+  const source = lines[line - 1] ?? '';
+  const t = escape(text);
   const between = new RegExp(`>${t}<`);
-  if (between.test(source)) return { edits: [{ line, after: source.replace(between, `>${use}<`) }] };
+  if (between.test(source)) return done([{ line, after: source.replace(between, `>${use}<`) }]);
   const attribute = new RegExp(`(\\s(?:placeholder|title|alt|aria-label|label)=)(["'])${t}\\2`);
-  if (attribute.test(source)) return { edits: [{ line, after: source.replace(attribute, `$1${use}`) }] };
+  if (attribute.test(source)) return done([{ line, after: source.replace(attribute, `$1${use}`) }]);
+  // Whole lines of text: one, or a paragraph wrapped over several. JSX joins them with one space, as the words do.
+  const plain = (l: string | undefined): boolean => l !== undefined && l.trim() !== '' && !/[<>{}]/.test(l);
+  for (let end = line, joined = ''; plain(lines[end - 1]) && end < line + 40; end++) {
+    joined = joined === '' ? (lines[end - 1] ?? '').trim() : `${joined} ${(lines[end - 1] ?? '').trim()}`;
+    if (joined.replace(/\s+/g, ' ') === text) {
+      const indent = /^\s*/.exec(source)?.[0] ?? '';
+      const edits: Edit[] = [{ line, after: `${indent}${use}` }];
+      for (let n = line + 1; n <= end; n++) edits.push({ line: n, after: null });
+      return done(edits);
+    }
+    if (joined.length > text.length) break;
+  }
   return left('The words are part of something bigger on this line, so they are left as they are.');
+}
+
+// ---- the token block ------------------------------------------------------------------------------------------
+
+/**
+ * The settings a generated brand stylesheet gives when no brand is picked: the `:root, :host` block and the default
+ * brand's block (`:root:not([data-brand])`). A later block wins.
+ */
+export function readBrandStylesheet(css: string): Map<string, string> {
+  const settings = new Map<string, string>();
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = (m[1] ?? '').trim();
+    if (!/(^|,)\s*:root\s*(,|$)/.test(selector) && !selector.includes(':root:not([data-brand])')) continue;
+    for (const d of (m[2] ?? '').matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) settings.set(d[1] ?? '', (d[2] ?? '').trim());
+  }
+  return settings;
+}
+
+const sameValue = (a: string, b: string): boolean => normaliseColour(a) === normaliseColour(b);
+
+/**
+ * A `:root { ... }` block that only sets settings, every one of which the generated brand stylesheet sets to the same value,
+ * becomes an import of that stylesheet. Anything else means the answer is not exact, and the block is left alone.
+ * `importPath` is the stylesheet's path from the file. Returns the outcome and the lines the block took, for each block.
+ */
+export function tokenBlockCodemod(lines: readonly string[], brand: ReadonlyMap<string, string>, importPath: string): { from: number; to: number; outcome: Outcome }[] {
+  const out: { from: number; to: number; outcome: Outcome }[] = [];
+  const importLine = `@import url('${importPath}');`;
+  let imported = lines.some(l => l.trim() === importLine);
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*:root\s*\{/.test(lines[i] ?? '')) continue;
+    let end = i;
+    while (end < lines.length && !(lines[end] ?? '').includes('}')) end++;
+    if (end >= lines.length) break;
+    const from = i + 1;
+    const to = end + 1;
+    i = end;
+    const whole = lines.slice(from - 1, to).join('\n');
+    if (!/\}\s*$/.test(whole)) {
+      out.push({ from, to, outcome: left('Something follows the token block on its last line, so it is left alone.') });
+      continue;
+    }
+    const body = whole.slice(whole.indexOf('{') + 1, whole.lastIndexOf('}')).replace(/\/\*[\s\S]*?\*\//g, '');
+    const declarations = body.split(';').map(d => d.trim()).filter(Boolean);
+    const settings = declarations.map(d => /^(--[\w-]+)\s*:\s*([\s\S]+)$/.exec(d));
+    if (settings.some(s => s === null)) {
+      out.push({ from, to, outcome: left('The :root block sets more than settings, so it is left alone.') });
+      continue;
+    }
+    const differ = settings.flatMap(s => {
+      const [, name = '', value = ''] = s as RegExpExecArray;
+      const given = brand.get(name);
+      return given !== undefined && sameValue(given, value.trim()) ? [] : [name];
+    });
+    if (differ.length > 0) {
+      const named = differ.slice(0, 3).join(', ');
+      out.push({ from, to, outcome: left(`The brand stylesheet does not set ${named}${differ.length > 3 ? ` and ${differ.length - 3} more` : ''} to the same value, so the block stays.`) });
+      continue;
+    }
+    // An @import must come before every rule, so only a block with nothing but comments and imports above it is swapped.
+    const above = lines.slice(0, from - 1).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    if (!imported && !/^\s*(@(charset|import)\b[^;]*;\s*)*$/.test(above)) {
+      out.push({ from, to, outcome: left('Other rules come before the token block, and an @import must come first. Move the block to the top, then run again.') });
+      continue;
+    }
+    const edits: Edit[] = [{ line: from, after: imported ? null : importLine }];
+    for (let n = from + 1; n <= to; n++) edits.push({ line: n, after: null });
+    imported = true;
+    out.push({ from, to, outcome: { edits } });
+  }
+  return out;
 }
 
 // ---- controls ---------------------------------------------------------------------------------------------

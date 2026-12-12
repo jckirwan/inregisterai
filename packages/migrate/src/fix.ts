@@ -1,19 +1,13 @@
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { readTokens } from './brand.ts';
-import { colourOf, wordsOf } from './draft.ts';
-import { colourCodemod, controlCodemod, wordsCodemod } from './codemods.ts';
+import { colourOf, fullWords, screenOf, wordsOf } from './draft.ts';
+import { colourCodemod, controlCodemod, readBrandStylesheet, tokenBlockCodemod, wordsCodemod } from './codemods.ts';
 import type { Edit, Outcome } from './codemods.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
-import { filesUnder, isCss, isInside, ProjectError } from './project.ts';
+import { filesUnder, isCss, isInside, ProjectError, projectFile } from './project.ts';
 
-/** The real path of a project file, or undefined when it is missing or its real path is outside the project. A findings file names files by path, so a `..` or a link out is never followed. */
-export function projectFile(project: string, file: string): string | undefined {
-  const path = join(project, file);
-  if (!existsSync(path)) return undefined;
-  const real = realpathSync(path);
-  return isInside(realpathSync(project), real) && real !== realpathSync(project) ? real : undefined;
-}
+export { projectFile } from './project.ts';
 
 export interface FixOptions {
   readonly project: string;
@@ -23,6 +17,13 @@ export interface FixOptions {
   readonly words?: string;
   /** The function the project reads words with, such as `word`. */
   readonly wordCall?: string;
+  /** The module to import the word call from when a file does not import it yet, such as the generated `web/words.ts`. */
+  readonly wordFrom?: string;
+  /**
+   * The generated brand stylesheet (`web/brands.css`). With it, a `:root` token block in the token files whose every setting
+   * the stylesheet sets to the same value is replaced by an import of the stylesheet.
+   */
+  readonly brandCss?: string;
   /** The shared button and text field tags. A control is changed only when its tag is given. */
   readonly button?: { readonly tag: string; readonly importLine?: string };
   readonly textField?: { readonly tag: string; readonly importLine?: string };
@@ -53,33 +54,83 @@ const INPUT = /^A text input built by hand\.$/;
 export function planFixes(findings: FindingsFile, options: FixOptions): FixResult {
   const project = resolve(options.project);
   if (!existsSync(project)) throw new ProjectError(`There is no project folder at ${project}.`);
-  const tokens = options.tokens === undefined ? undefined : readTokens(options.tokens.flatMap(p => filesUnder(resolve(p), isCss)));
+  const tokenPaths = options.tokens === undefined ? [] : options.tokens.flatMap(p => filesUnder(resolve(p), isCss));
+  const tokens = options.tokens === undefined ? undefined : readTokens(tokenPaths);
   const words = options.words === undefined ? undefined : (JSON.parse(readFileSync(resolve(options.words), 'utf8')) as Record<string, unknown>);
-  const sources = new Map<string, string[]>();
+  const wordImport = options.wordCall === undefined || options.wordFrom === undefined ? undefined : `import { ${options.wordCall} } from '${options.wordFrom}';`;
+  // Each file is read once. Codemods read the lines as earlier changes left them, so two findings on one line both apply.
+  const original = new Map<string, readonly string[]>();
+  const working = new Map<string, string[]>();
   const lines = (file: string): string[] | undefined => {
-    if (!sources.has(file)) {
+    if (!working.has(file)) {
       const path = projectFile(project, file);
       if (path === undefined) return undefined;
-      sources.set(file, readFileSync(path, 'utf8').split('\n'));
+      const text = readFileSync(path, 'utf8').split('\n');
+      original.set(file, text);
+      working.set(file, [...text]);
     }
-    return sources.get(file);
+    return working.get(file);
   };
-  type Entry = { edits: Map<number, string>; before: Map<number, string>; imports: Set<string>; findings: FindingRow[] };
+  type Entry = { edits: Map<number, string | null>; imports: Set<string>; findings: FindingRow[] };
   const byFile = new Map<string, Entry>();
   const leftAlone: { finding: FindingRow; reason: string }[] = [];
   let untouched = 0;
+  const apply = (file: string, outcome: { edits: readonly Edit[]; imports?: readonly string[] }, finding?: FindingRow): void => {
+    const entry: Entry = byFile.get(file) ?? { edits: new Map(), imports: new Set(), findings: [] };
+    const now = working.get(file) ?? [];
+    for (const e of outcome.edits) {
+      entry.edits.set(e.line, e.after);
+      now[e.line - 1] = e.after ?? '';
+    }
+    for (const i of outcome.imports ?? []) entry.imports.add(i);
+    if (finding !== undefined) entry.findings.push(finding);
+    byFile.set(file, entry);
+  };
 
-  // Findings are handled in file and line order, and each codemod reads the lines as they are on disk.
+  // The token blocks first: a block swapped for the brand stylesheet clears the colour findings on its lines.
+  const swapped = new Map<string, { from: number; to: number }[]>();
+  if (options.brandCss !== undefined) {
+    const stylesheet = resolve(options.brandCss);
+    if (!existsSync(stylesheet)) throw new ProjectError(`There is no brand stylesheet at ${stylesheet}. Run generate on the definition first.`);
+    const brand = readBrandStylesheet(readFileSync(stylesheet, 'utf8'));
+    const root = realpathSync(project);
+    for (const path of tokenPaths) {
+      const real = realpathSync(path);
+      if (!isInside(root, real)) continue;
+      const file = relative(root, real);
+      const source = lines(file);
+      if (source === undefined) continue;
+      let from = relative(dirname(real), realpathSync(stylesheet));
+      if (!from.startsWith('.')) from = `./${from}`;
+      for (const block of tokenBlockCodemod(source, brand, from)) {
+        if ('left' in block.outcome) {
+          leftAlone.push({ finding: { kind: 'typed-in-colour', file, line: block.from, what: 'A token block.', instead: '' }, reason: block.outcome.left });
+          continue;
+        }
+        apply(file, block.outcome);
+        swapped.set(file, [...(swapped.get(file) ?? []), block]);
+      }
+    }
+  }
+
+  // Findings are handled in file and line order.
   const ordered = [...findings.findings].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
   for (const finding of ordered) {
     const source = lines(finding.file);
+    if (swapped.get(finding.file)?.some(b => finding.line >= b.from && finding.line <= b.to) === true) {
+      byFile.get(finding.file)?.findings.push(finding);
+      continue;
+    }
     let outcome: Outcome | undefined;
     if (finding.kind === 'typed-in-colour' && tokens !== undefined) {
       const colour = colourOf(finding);
       if (colour !== undefined && source !== undefined) outcome = colourCodemod(finding.file, source, finding.line, colour, tokens);
     } else if (finding.kind === 'typed-in-words' && words !== undefined && options.wordCall !== undefined) {
-      const text = wordsOf(finding);
-      if (text !== undefined && source !== undefined) outcome = wordsCodemod(source, finding.line, text, words, options.wordCall);
+      const said = wordsOf(finding);
+      if (said !== undefined && source !== undefined) {
+        const text = fullWords(original.get(finding.file) ?? source, finding.line, said) ?? said;
+        outcome = wordsCodemod(source, finding.line, text, words, { call: options.wordCall, importLine: wordImport, screen: screenOf(finding.file) });
+      }
     } else if (finding.kind === 'hand-rolled-control' && source !== undefined) {
       const button = BUTTON.test(finding.what) ? options.button : undefined;
       const field = INPUT.test(finding.what) ? options.textField : undefined;
@@ -94,25 +145,12 @@ export function planFixes(findings: FindingsFile, options: FixOptions): FixResul
       leftAlone.push({ finding, reason: outcome.left });
       continue;
     }
-    const entry: Entry = byFile.get(finding.file) ?? { edits: new Map(), before: new Map(), imports: new Set(), findings: [] };
-    // Two findings may touch one line. The second reads the original line, so it is left alone rather than risk a clash.
-    // The same colour twice on a line gives the same edit, which is not a clash.
-    if (outcome.edits.some(e => entry.edits.has(e.line) && entry.edits.get(e.line) !== e.after)) {
-      leftAlone.push({ finding, reason: 'Another change already touches this line. Run again after writing.' });
-      continue;
-    }
-    for (const e of outcome.edits) {
-      entry.edits.set(e.line, e.after);
-      entry.before.set(e.line, source?.[e.line - 1] ?? '');
-    }
-    for (const i of outcome.imports ?? []) entry.imports.add(i);
-    entry.findings.push(finding);
-    byFile.set(finding.file, entry);
+    apply(finding.file, outcome, finding);
   }
 
   const changes: FileChange[] = [...byFile].map(([file, entry]) => ({
     file,
-    edits: [...entry.edits].sort((a, b) => a[0] - b[0]).map(([line, after]) => ({ line, after, before: entry.before.get(line) ?? '' })),
+    edits: [...entry.edits].sort((a, b) => a[0] - b[0]).map(([line, after]) => ({ line, after, before: original.get(file)?.[line - 1] ?? '' })),
     addedImports: [...entry.imports],
     findings: entry.findings,
   }));
@@ -125,8 +163,13 @@ export function writeFixes(project: string, result: FixResult): void {
   for (const change of result.changes) {
     const path = projectFile(resolve(project), change.file);
     if (path === undefined) throw new ProjectError(`${change.file} is not a file inside the project, so nothing was written to it.`);
-    const lines = readFileSync(path, 'utf8').split('\n');
-    for (const e of change.edits) lines[e.line - 1] = e.after;
+    const read = readFileSync(path, 'utf8').split('\n');
+    const gone = new Set<number>();
+    for (const e of change.edits) {
+      if (e.after === null) gone.add(e.line - 1);
+      else read[e.line - 1] = e.after;
+    }
+    const lines = read.filter((_, i) => !gone.has(i));
     if (change.addedImports.length > 0) {
       let last = -1;
       lines.forEach((l, i) => {
@@ -146,7 +189,7 @@ export function formatDiff(result: FixResult): string {
   for (const change of result.changes) {
     out.push(`--- ${change.file}`, `+++ ${change.file}`);
     for (const i of change.addedImports) out.push(`+ ${i}`);
-    for (const e of change.edits) out.push(`@@ line ${e.line}`, `- ${e.before}`, `+ ${e.after}`);
+    for (const e of change.edits) out.push(`@@ line ${e.line}`, `- ${e.before}`, ...(e.after === null ? [] : [`+ ${e.after}`]));
     out.push('');
   }
   return out.join('\n');
