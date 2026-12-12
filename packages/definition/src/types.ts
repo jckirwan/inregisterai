@@ -433,6 +433,8 @@ export interface Definition {
   readonly leftOut: readonly LeftOut[];
   /** The code that draws each coded entry: sources[entry name][target] is the text of the file. A file that is missing has no item. */
   readonly sources: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** The code of each owner of state: ownerSources[owner name][target] is the text of the file. A file that is missing, or whose path leaves the owner's folder, has no item. */
+  readonly ownerSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Brand settings a brand may leave out, from `brands/optional.json`. Every brand has already been given the default for each one it left out. */
   readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
   /** Brand scales, from `brands/scales.json`: the library's, then the definition's own steps added to them. */

@@ -445,7 +445,7 @@ export function ownerCode(definition: Definition, name: string): string | undefi
     const real = realpathSync(path);
     const inside = relative(realpathSync(definition.root), real);
     if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) return undefined;
-    return new Bun.Transpiler({ loader: /\.tsx?$/.test(real) ? 'ts' : 'js' }).transformSync(readFileSync(real, 'utf8'));
+    return new Bun.Transpiler({ loader: real.endsWith('.tsx') ? 'tsx' : real.endsWith('.ts') ? 'ts' : 'js' }).transformSync(readFileSync(real, 'utf8'));
   } catch {
     return undefined;
   }

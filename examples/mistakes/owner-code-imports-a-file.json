@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool wrote an owner's code to import a helper file beside it, which is not served at the owner's address.",
+  "ownerSources": {
+    "signup": {
+      "web": "import { helper } from './helper.ts';\nexport function activate(): void {\n  helper();\n}\n"
+    }
+  }
+}
