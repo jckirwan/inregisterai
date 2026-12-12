@@ -36,13 +36,34 @@ export function checkBrands(definition: Definition): Problem[] {
 const UNSAFE_VALUE = /[;{}<\\\u0000-\u001f\u007f]|\/\*|\*\/|@import|url\(|expression\(/i;
 const SETTING_NAME = /^--[A-Za-z0-9_-]+$/;
 
+/** The only functions a brand value may call. Anything else could fetch a file or draw from one. */
+export const ALLOWED_FUNCTIONS: readonly string[] = ['rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'color', 'color-mix', 'calc', 'var', 'clamp', 'min', 'max', 'cubic-bezier', 'steps'];
+
+/** Do the quotes in a value close? A string may not run past the end of its declaration. */
+function quotesBalance(value: string): boolean {
+  let open: string | undefined;
+  for (const char of value) {
+    if (open === undefined && (char === '"' || char === "'")) open = char;
+    else if (char === open) open = undefined;
+  }
+  return open === undefined;
+}
+
 /** Says why a setting's name or value cannot be written into a stylesheet, or undefined when it is fine. */
 export function unsafeBrandText(name: string, value: string): string | undefined {
   if (!SETTING_NAME.test(name)) return `the name "${name}" is not a setting name`;
   const found = UNSAFE_VALUE.exec(value);
-  if (found === null) return undefined;
-  const bad = found[0];
-  return `the value of "${name}" holds ${/[\u0000-\u001f\u007f]/.test(bad) ? 'a control character or a new line' : `"${bad}"`}`;
+  if (found !== null) {
+    const bad = found[0];
+    return `the value of "${name}" holds ${/[\u0000-\u001f\u007f]/.test(bad) ? 'a control character or a new line' : `"${bad}"`}`;
+  }
+  // A function call is named, and only the plain colour, length and timing functions are allowed.
+  for (const call of value.matchAll(/([A-Za-z_-][\w-]*)\s*\(/g)) {
+    const fn = (call[1] ?? '').toLowerCase();
+    if (!ALLOWED_FUNCTIONS.includes(fn)) return `the value of "${name}" calls "${call[1] ?? ''}(", which a brand value may not (it may use ${ALLOWED_FUNCTIONS.join(', ')})`;
+  }
+  if (!quotesBalance(value)) return `the value of "${name}" has a quote that is never closed`;
+  return undefined;
 }
 
 function checkText(id: string, tokens: Tokens, out: Problem[]): void {
@@ -50,7 +71,7 @@ function checkText(id: string, tokens: Tokens, out: Problem[]): void {
   for (const [name, value] of Object.entries(tokens)) {
     const why = unsafeBrandText(name, value);
     if (why !== undefined) {
-      out.push(error('IR514', `In brand "${id}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line, @import, url( or expression(.`, `${file}: ${name}`, `Write "${name}" as a plain value such as a colour, a length or a font stack, with none of those in it.`));
+      out.push(error('IR514', `In brand "${id}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `${file}: ${name}`, `Write "${name}" as a plain value such as a colour, a length or a font stack, with none of those in it.`));
     }
   }
 }

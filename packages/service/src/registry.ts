@@ -407,7 +407,7 @@ export class Registry {
     for (const [brand, settings] of Object.entries(change.brands ?? {})) {
       for (const [setting, value] of Object.entries(settings)) {
         const why = value === null ? undefined : unsafeBrandText(setting, String(value));
-        if (why !== undefined) refused.push(refusal(`In brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line, @import, url( or expression(.`, `brands/${brand}.css: ${setting}`, `Write "${setting}" as a plain value such as a colour, a length or a font stack.`));
+        if (why !== undefined) refused.push(refusal(`In brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.css: ${setting}`, `Write "${setting}" as a plain value such as a colour, a length or a font stack.`));
       }
     }
     for (const set of change.assets?.iconSets ?? []) {

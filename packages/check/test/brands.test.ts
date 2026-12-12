@@ -11,7 +11,7 @@ function brand(d: Mutable<Definition>, id: string): Record<string, string> {
 }
 
 describe('brand values hold no CSS punctuation (IR514)', () => {
-  const UNSAFE = ['#fff; } body{display:none}', 'red }', '{', '<b>', 'a /* b', 'a */ b', 'a\\b', 'a\nb', 'a\u0007b', '@import "x"', 'URL(x)', 'Expression(1)'];
+  const UNSAFE = ['#fff; } body{display:none}', 'red }', '{', '<b>', 'a /* b', 'a */ b', 'a\\b', 'a\nb', 'a\u0007b', '@import "x"', 'URL(x)', 'Expression(1)', 'image-set("a.png" 1x)', '-webkit-image-set("a.png" 1x)', 'src("a.png")', 'image("a.png")', 'cross-fade(red, blue)', 'element(#x)', 'linear-gradient(red, blue)', 'a"b', "it's", '"Inter, serif'];
   for (const value of UNSAFE) {
     test(`refuses ${JSON.stringify(value)}`, () => {
       const problems = checkWith(d => {
@@ -21,6 +21,19 @@ describe('brand values hold no CSS punctuation (IR514)', () => {
       expect(problems.find(p => p.code === 'IR514')?.fix).toBeString();
     });
   }
+
+  test('names the function that is not allowed', () => {
+    const problems = checkWith(d => {
+      brand(d, 'a')['--color-surface'] = 'image-set("a.png" 1x)';
+    });
+    expect(problems.find(p => p.code === 'IR514')?.message).toContain('"image-set("');
+  });
+
+  test('allows the plain functions and balanced quotes', () => {
+    for (const value of ['rgb(0 0 0 / 50%)', 'oklch(60% 0.1 200)', 'color-mix(in srgb, red 50%, blue)', 'calc(var(--a) * 2)', 'clamp(1rem, 2vw, 3rem)', 'min(1px, 2px)', 'cubic-bezier(0.2, 0, 0, 1)', 'steps(4, end)', '"Inter", \'Helvetica Neue\', system-ui, sans-serif']) {
+      expect(codes(checkWith(d => { brand(d, 'a')['--probe'] = value; brand(d, 'b')['--probe'] = value; brand(d, 'c')['--probe'] = value; }))).not.toContain('IR514');
+    }
+  });
 
   test('refuses a setting name that is not a setting name', () => {
     expect(codes(checkWith(d => { brand(d, 'a')['--x; y'] = '1'; }))).toContain('IR514');
@@ -114,10 +127,10 @@ describe('brands', () => {
 
   test('IR506 a value that cannot be measured is a warning, and does not fail the check', () => {
     const problems = checkWith(d => {
-      brand(d, 'a')['--button-text'] = 'linear-gradient(red, blue)';
+      brand(d, 'a')['--button-text'] = 'color-mix(in srgb, red, blue)';
     });
     expect(problems.map(p => [p.code, p.severity])).toEqual([['IR506', 'warning']]);
-    expect(problems[0]?.message).toContain('"linear-gradient(red, blue)"');
+    expect(problems[0]?.message).toContain('"color-mix(in srgb, red, blue)"');
     expect(summarize(problems).passed).toBe(true);
   });
 

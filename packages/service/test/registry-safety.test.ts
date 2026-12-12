@@ -133,7 +133,7 @@ describe('an edit made outside the service', () => {
 });
 
 describe('a brand value that would change the stylesheet is refused at the door', () => {
-  const VALUES = ['#fff; } body{display:none} .x{y:z', 'red }', 'a /* b', 'a\nb', '@import "x"', 'url(x)', 'expression(1)', '<b>', 'a\\b'];
+  const VALUES = ['#fff; } body{display:none} .x{y:z', 'red }', 'a /* b', 'a\nb', '@import "x"', 'url(x)', 'expression(1)', '<b>', 'a\\b', 'image-set("a.png" 1x)', '-webkit-image-set("a.png" 1x)', 'src("a.png")', 'linear-gradient(red, blue)', 'a"b'];
   for (const value of VALUES) {
     test(`refuses ${JSON.stringify(value)}`, () => {
       const { root } = copySample();
