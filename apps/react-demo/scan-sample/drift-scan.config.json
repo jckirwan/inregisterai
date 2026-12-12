@@ -1,0 +1,14 @@
+{
+  "preset": "generic-react",
+  "shared": {
+    "list": [
+      { "name": "Button", "purpose": "A button for any action", "level": "atom", "importPath": "@acme/ui" },
+      { "name": "TextField", "purpose": "A labelled text field", "level": "atom", "importPath": "@acme/ui" },
+      { "name": "Heading", "purpose": "A heading", "level": "atom", "importPath": "@acme/ui" },
+      { "name": "Card", "purpose": "A card that groups related content", "level": "molecule", "importPath": "@acme/ui" },
+      { "name": "Modal", "purpose": "A dialog over the page", "level": "molecule", "importPath": "@acme/ui" },
+      { "name": "DataTable", "purpose": "A table of rows", "level": "organism", "importPath": "@acme/ui" }
+    ]
+  },
+  "tokens": { "css": ["tokens.css"] }
+}

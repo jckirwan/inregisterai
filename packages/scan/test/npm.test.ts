@@ -31,6 +31,8 @@ describe('the npm package', () => {
     expect(pkg['engines']).toEqual({ node: '>=22' });
     expect(pkg['dependencies']).toBeUndefined();
     expect(pkg['license']).toBe('Apache-2.0');
+    expect(pkg['repository']).toEqual({ type: 'git', url: 'git+https://github.com/jckirwan/inregisterai.git', directory: 'packages/scan' });
+    expect(pkg['bugs']).toEqual({ url: 'https://github.com/jckirwan/inregisterai/issues' });
     for (const file of ['README.md', 'LICENSE', 'NOTICE']) expect(existsSync(join(OUT, file))).toBe(true);
   });
 

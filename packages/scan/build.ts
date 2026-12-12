@@ -39,6 +39,8 @@ const pkg = {
   engines: { node: '>=22' },
   keywords: ['design-system', 'drift', 'react', 'lint', 'accessibility', 'scanner'],
   homepage: 'https://www.inregisterai.dev',
+  repository: { type: 'git', url: 'git+https://github.com/jckirwan/inregisterai.git', directory: 'packages/scan' },
+  bugs: { url: 'https://github.com/jckirwan/inregisterai/issues' },
 };
 writeFileSync(join(out, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
 copyFileSync(join(here, 'README.md'), join(out, 'README.md'));

@@ -1,5 +1,7 @@
 # @inregisterai/scan
 
+[See a sample report](https://www.inregisterai.dev/scan/sample/), made by this scanner on a made-up app.
+
 Scan a React codebase for design-system drift. It reads your code as text and tells you, file by file, what was built by hand that your shared components, tokens and API layer already provide:
 
 - controls built by hand, such as a raw `<button>` instead of your `Button`
