@@ -81,6 +81,8 @@ export interface LiveOptions {
   };
   /** Do not listen. The caller routes requests to `handle` and upgrades to `upgrade`, as the projects of a hosted registry are. */
   readonly attach?: boolean;
+  /** A proxy in front adds the caller's address as the last `X-Forwarded-For` entry. Used to tell sockets of one client from another. Default off. */
+  readonly behindProxy?: boolean;
   /** The path this registry is reached under when it is attached, such as `/p/acme`. Said in addresses it gives out. */
   readonly urlPrefix?: string;
   /** Asked first for every request, after the host is checked. Answer it and return true to stop there. */
@@ -141,8 +143,10 @@ const HEARTBEAT = 30_000;
 const MAX_WAITING = 4 * 1024 * 1024;
 const MAX_MESSAGE = 64 * 1024;
 const MAX_KEYS = 64;
-/** The most `changed:` keys the service holds at once, each kept only while a socket follows it. */
+/** The most `changed:` keys the service holds at once, each kept only while a socket follows it. Past it, the oldest is let go to make room. */
 const MAX_HELD_CHANGED = 1000;
+/** The most `changed:` keys the sockets of one client address may follow together. */
+const MAX_CHANGED_PER_ADDRESS = 128;
 const MAX_BODY = 2 * 1024 * 1024;
 /** The brand a visitor may try settings on, and the only settings of it they may try. Add a name here to allow more. */
 const TRIAL_BRAND = 'a';
@@ -423,26 +427,85 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       const worked = await work(key);
       return worked.kind === 'value' ? { key, version: Number(worked.value) + 1, value: worked.value } : undefined;
     });
-  /** What a socket gets when it asks to follow a `changed:` key and the service already holds as many as it will. */
-  const FULL = Symbol('full');
-  /** Like `state`, but a `changed:` key is kept (up to `MAX_HELD_CHANGED`), for a socket that is about to follow it. */
-  const follow = (key: string): Promise<StateValue | undefined | typeof FULL> =>
+  /** What a socket gets when its address already follows as many `changed:` keys as one address may. */
+  const ADDRESS_FULL = Symbol('address full');
+  /** One connection: where it came from, the keys it asked for, and the `changed:` keys it holds a claim on. */
+  interface Session {
+    readonly address: string;
+    readonly own: Set<string>;
+    readonly claimed: Set<string>;
+  }
+  const sessions = new Map<WebSocket, Session>();
+  /** How many sockets follow each held `changed:` key. */
+  const claimCount = new Map<string, number>();
+  /** The `changed:` keys each client address follows, with how many of its sockets follow each. */
+  const perAddress = new Map<string, Map<string, number>>();
+
+  const claim = (session: Session, key: string): void => {
+    if (session.claimed.has(key)) return;
+    session.claimed.add(key);
+    claimCount.set(key, (claimCount.get(key) ?? 0) + 1);
+    const mine = perAddress.get(session.address) ?? new Map<string, number>();
+    mine.set(key, (mine.get(key) ?? 0) + 1);
+    perAddress.set(session.address, mine);
+  };
+  const unclaim = (session: Session, key: string): void => {
+    if (!session.claimed.delete(key)) return;
+    const left = (claimCount.get(key) ?? 1) - 1;
+    if (left > 0) claimCount.set(key, left);
+    else claimCount.delete(key);
+    const mine = perAddress.get(session.address);
+    const here = (mine?.get(key) ?? 1) - 1;
+    if (here > 0) mine?.set(key, here);
+    else mine?.delete(key);
+    if (mine !== undefined && mine.size === 0) perAddress.delete(session.address);
+  };
+  /** Stops holding a `changed:` key, whoever followed it. */
+  const drop = (key: string): void => {
+    states.delete(key);
+    heldChanged.delete(key);
+    subscribers.delete(key);
+    claimCount.delete(key);
+  };
+  /** Makes room for one more held `changed:` key: a key no socket follows goes first, then the oldest held one. Those who followed it are told, and may follow again. */
+  const makeRoom = (): void => {
+    let victim: string | undefined;
+    for (const key of heldChanged) {
+      if ((claimCount.get(key) ?? 0) === 0) {
+        victim = key;
+        break;
+      }
+    }
+    victim ??= heldChanged.values().next().value;
+    if (victim === undefined) return;
+    for (const [socket, session] of sessions) {
+      if (!session.claimed.has(victim)) continue;
+      session.own.delete(victim);
+      unclaim(session, victim);
+      send(socket, { type: 'error', key: victim, message: `The service let go of "${victim}" to make room for another change key. Subscribe again to follow it.` });
+    }
+    drop(victim);
+  };
+  /** Like `state`, but a `changed:` key is kept for the socket that is about to follow it, within its address's share and the service's total. */
+  const follow = (session: Session, key: string): Promise<StateValue | undefined | typeof ADDRESS_FULL> =>
     !key.startsWith('changed:')
       ? state(key)
       : inTurn(async () => {
           const held = states.get(key);
-          if (held !== undefined) return held;
-          if (heldChanged.size >= MAX_HELD_CHANGED) return FULL;
-          return refresh(key);
+          if (held !== undefined && session.claimed.has(key)) return held;
+          const mine = perAddress.get(session.address);
+          if (mine?.has(key) !== true && (mine?.size ?? 0) >= MAX_CHANGED_PER_ADDRESS) return ADDRESS_FULL;
+          if (held === undefined && heldChanged.size >= MAX_HELD_CHANGED) makeRoom();
+          const value = held ?? (await refresh(key));
+          if (value !== undefined) claim(session, key);
+          return value;
         });
-  /** Lets a `changed:` key go once no socket follows it. */
-  const release = (key: string): void => {
+  /** A socket stops following a `changed:` key. The key is let go once no socket follows it. */
+  const leave = (session: Session, key: string): void => {
     if (!key.startsWith('changed:')) return;
     void inTurn(async () => {
-      if ((subscribers.get(key)?.size ?? 0) > 0) return;
-      states.delete(key);
-      heldChanged.delete(key);
-      subscribers.delete(key);
+      unclaim(session, key);
+      if ((claimCount.get(key) ?? 0) === 0 && heldChanged.has(key)) drop(key);
     });
   };
   // The keys are read when the work starts, not when it is asked for, so one worked out meanwhile is included.
@@ -864,9 +927,11 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
 
   const alive = new WeakSet<WebSocket>();
   let connection = 0;
-  sockets.on('connection', (socket: WebSocket) => {
+  sockets.on('connection', (socket: WebSocket, upgraded: IncomingMessage) => {
     const id = (connection += 1);
-    const own = new Set<string>();
+    const session: Session = { address: clientAddress(upgraded, options.behindProxy === true), own: new Set(), claimed: new Set() };
+    const own = session.own;
+    sessions.set(socket, session);
     alive.add(socket);
     log(`live: subscriber ${id} connected`);
     socket.on('pong', () => alive.add(socket));
@@ -890,12 +955,13 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
           own.add(key);
           // The current value is sent at once, so a subscriber that reconnects is never left behind. The subscriber is
           // added only once that value is known, so it is not also sent the same value as a change.
-          void follow(key).then(found => {
+          void follow(session, key).then(found => {
             // A socket that closed while its value was being worked out is not kept.
-            if (!own.has(key) || socket.readyState !== socket.OPEN) return release(key);
-            if (found === FULL) {
+            // A socket that closed or let go meanwhile has had its claim taken back by `leave`.
+            if (!own.has(key) || socket.readyState !== socket.OPEN) return;
+            if (found === ADDRESS_FULL) {
               own.delete(key);
-              return send(socket, { type: 'error', key, message: `The service follows as many change keys as it can (${MAX_HELD_CHANGED}). Try again later.` });
+              return send(socket, { type: 'error', key, message: `One address can follow ${MAX_CHANGED_PER_ADDRESS} change keys. Let some go first.` });
             }
             if (found === undefined) {
               own.delete(key);
@@ -911,14 +977,15 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
         for (const key of keys) {
           own.delete(key);
           subscribers.get(key)?.delete(socket);
-          release(key);
+          leave(session, key);
         }
       } else send(socket, { type: 'error', message: 'A message is { "v": 1, "type": "subscribe" or "unsubscribe", "keys": [...] }.' });
     });
     socket.on('close', (code: number) => {
-      for (const key of own) {
+      sessions.delete(socket);
+      for (const key of new Set([...own, ...session.claimed])) {
         subscribers.get(key)?.delete(socket);
-        release(key);
+        leave(session, key);
       }
       log(`live: subscriber ${id} closed with code ${code}`);
     });

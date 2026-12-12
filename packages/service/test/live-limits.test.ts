@@ -39,7 +39,7 @@ function copySample(): string {
 
 async function start(): Promise<{ live: Live; registry: Registry }> {
   const registry = new Registry(copySample());
-  const live = await startLiveFor(registry, SOURCE_LIVE, { public: { hosts: [HOST], writeKey: 'write-key-for-tests', backendKey: BACKEND } });
+  const live = await startLiveFor(registry, SOURCE_LIVE, { behindProxy: true, public: { hosts: [HOST], writeKey: 'write-key-for-tests', backendKey: BACKEND } });
   lives.push(live);
   return { live, registry };
 }
@@ -76,8 +76,9 @@ interface Seen {
   version?: number;
 }
 
-async function connect(live: Live): Promise<{ socket: WebSocket; seen: Seen[] }> {
-  const socket = new WebSocket(`ws://127.0.0.1:${live.port}/live`, { headers: { host: HOST } });
+/** `from` is the client address a proxy would have added. */
+async function connect(live: Live, from = '203.0.113.1'): Promise<{ socket: WebSocket; seen: Seen[] }> {
+  const socket = new WebSocket(`ws://127.0.0.1:${live.port}/live`, { headers: { host: HOST, 'x-forwarded-for': from } });
   const seen: Seen[] = [];
   socket.on('message', data => seen.push(JSON.parse(data.toString()) as Seen));
   await new Promise<void>(resolve => socket.once('open', () => resolve()));
@@ -142,30 +143,78 @@ describe('changed keys are held only while a socket follows them', () => {
     await until(() => live.heldChanged() === 0);
   });
 
-  test('past 1000 held keys, a new follow is refused with a clear message and a held one still works', async () => {
+  test('one address can follow 128 keys; a second address still gets its signals', async () => {
     const { live } = await start();
-    const sockets: { socket: WebSocket; seen: Seen[] }[] = [];
-    // 17 sockets of 64 keys each is 1088 keys.
-    for (let at = 0; at < 17; at += 1) {
-      const one = await connect(live);
-      sockets.push(one);
+    const greedy: { socket: WebSocket; seen: Seen[] }[] = [];
+    for (let at = 0; at < 3; at += 1) {
+      const one = await connect(live, '198.51.100.9');
+      greedy.push(one);
       one.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: Array.from({ length: 64 }, (_, index) => changedKey('plans.list', hash(at * 64 + index))) }));
       await until(() => one.seen.length >= 64);
     }
-    expect(live.heldChanged()).toBe(1000);
-    const refused = sockets.flatMap(one => one.seen.filter(message => message.type === 'error'));
-    expect(refused.length).toBe(88);
-    expect(JSON.stringify(refused[0])).toContain('Try again later');
-    // The same key from another socket is already held, so it is not refused.
-    const extra = await connect(live);
-    const held = changedKey('plans.list', hash(0));
-    extra.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [held] }));
-    await until(() => extra.seen.length >= 1);
-    expect(extra.seen[0]?.type).toBe('state');
-    // A plain GET is not counted and not refused.
-    expect((await send(live, `/state/${encodeURIComponent(changedKey('plans.list', hash(5000)))}`)).status).toBe(200);
-    for (const one of [...sockets, extra]) one.socket.close();
+    expect(live.heldChanged()).toBe(128);
+    const refused = greedy.flatMap(one => one.seen.filter(message => message.type === 'error'));
+    expect(refused.length).toBe(64);
+    expect(JSON.stringify(refused[0])).toContain('One address can follow 128');
+    // The same address may follow a key it already follows from another socket.
+    const again = await connect(live, '198.51.100.9');
+    again.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [changedKey('plans.list', hash(0))] }));
+    await until(() => again.seen.length >= 1);
+    expect(again.seen[0]?.type).toBe('state');
+    // Another address is not held back, and hears a signal.
+    const other = await connect(live, '192.0.2.44');
+    const key = changedKey('plans.list');
+    other.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [key] }));
+    await until(() => other.seen.some(message => message.key === key));
+    const signal = await send(live, '/changed', { method: 'POST', headers: { authorization: `Bearer ${BACKEND}`, 'content-type': 'application/json' }, body: JSON.stringify({ changes: [{ call: 'plans.list' }] }) });
+    expect(signal.status).toBe(202);
+    await until(() => other.seen.filter(message => message.key === key).length >= 2);
+    expect(other.seen.filter(message => message.key === key)[1]?.value).toBe('1');
+    // Leaving gives the share back.
+    greedy[0]?.socket.close();
+    again.socket.close();
+    await until(() => live.heldChanged() === 65);
+    for (const one of [...greedy, other]) one.socket.close();
     await until(() => live.heldChanged() === 0);
+  });
+
+  test('at the total, a new follower is let in: the oldest held key is let go and its followers are told', async () => {
+    const { live } = await start();
+    const sockets: { socket: WebSocket; seen: Seen[] }[] = [];
+    // 8 addresses of 125 keys each is exactly 1000.
+    for (let at = 0; at < 8; at += 1) {
+      for (let part = 0; part < 2; part += 1) {
+        const one = await connect(live, `198.51.100.${at + 1}`);
+        sockets.push(one);
+        const count = part === 0 ? 64 : 61;
+        one.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: Array.from({ length: count }, (_, index) => changedKey('plans.list', hash(at * 1000 + part * 64 + index))) }));
+        await until(() => one.seen.length >= count);
+      }
+    }
+    expect(live.heldChanged()).toBe(1000);
+    expect(sockets.every(one => one.seen.every(message => message.type === 'state'))).toBe(true);
+    // A new address asks for one more key. It is let in, and the oldest key (the first socket's first) is let go.
+    const newcomer = await connect(live, '192.0.2.99');
+    const wanted = changedKey('plans.list', hash(900_000));
+    newcomer.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [wanted] }));
+    await until(() => newcomer.seen.length >= 1);
+    expect(newcomer.seen[0]).toMatchObject({ type: 'state', key: wanted });
+    expect(live.heldChanged()).toBe(1000);
+    const first = sockets[0];
+    await until(() => first?.seen.some(message => message.type === 'error') === true);
+    const told = first?.seen.find(message => message.type === 'error');
+    expect(told?.key).toBe(changedKey('plans.list', hash(0)));
+    expect(JSON.stringify(told)).toContain('Subscribe again');
+    // Only that one key was let go.
+    expect(sockets.flatMap(one => one.seen.filter(message => message.type === 'error')).length).toBe(1);
+    for (const one of [...sockets, newcomer]) one.socket.close();
+    await until(() => live.heldChanged() === 0);
+  });
+
+  test('a plain GET never holds a key, even at the total', async () => {
+    const { live } = await start();
+    for (let index = 0; index < 20; index += 1) expect((await send(live, `/state/${encodeURIComponent(changedKey('plans.list', hash(7000 + index)))}`)).status).toBe(200);
+    expect(live.heldChanged()).toBe(0);
   });
 });
 

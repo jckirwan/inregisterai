@@ -154,6 +154,7 @@ export async function startLiveFor(
     maxAssetBytes?: number;
     /** For a registry that a front door routes to, as a project: do not listen, and say the path it is reached under. */
     attach?: boolean;
+    behindProxy?: boolean;
     urlPrefix?: string;
     /** Adds routes in front of the registry's own. Given who may write, it answers for them. */
     extend?: (context: { readonly auth: Auth | undefined }) => Promise<{ before: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>; beforeUpgrade: (request: IncomingMessage, socket: Duplex, head: Buffer) => boolean; close: () => Promise<void> }>;
@@ -171,6 +172,7 @@ export async function startLiveFor(
   const live = await startLive(registry, {
     port: options.port ?? 0,
     ...(options.attach === true ? { attach: true } : {}),
+    ...(options.behindProxy === true ? { behindProxy: true } : {}),
     ...(options.urlPrefix === undefined ? {} : { urlPrefix: options.urlPrefix }),
     ...(extra === undefined ? {} : { before: extra.before, beforeUpgrade: extra.beforeUpgrade }),
     draw: drawOptions => drawer.draw(drawOptions),
@@ -234,10 +236,12 @@ export async function runServe(args: readonly string[], version: string, parts?:
     const projectsOn = ['1', 'true', 'on', 'yes'].includes((env['INREGISTER_PROJECTS'] ?? '').trim().toLowerCase());
     const library = resolve(env['INREGISTER_LIBRARY'] ?? parts.library ?? 'dist/release/library');
     const brandFile = join(registry.root, 'brands', `${registry.definition.manifest.defaultBrand}.css`);
+    const behindProxy = /^(1|true|yes|on)$/i.test((env['INREGISTER_BEHIND_PROXY'] ?? '').trim());
     const projectsPossible = projectsOn && existsSync(join(library, 'library.json')) && existsSync(brandFile);
     if (projectsOn && !projectsPossible) log(`projects: INREGISTER_PROJECTS is on, but there is no release library at ${library} (set INREGISTER_LIBRARY), so projects are off.`);
     const hosted = await startLiveFor(registry, parts, {
       port,
+      behindProxy,
       ...(!projectsPossible
         ? {}
         : {
@@ -248,7 +252,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
                 brand: { id: registry.definition.manifest.defaultBrand, name: registry.definition.manifest.brandNames[registry.definition.manifest.defaultBrand] ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') },
                 ...(store === undefined ? {} : { store }),
                 hosts,
-                behindProxy: /^(1|true|yes|on)$/i.test((env['INREGISTER_BEHIND_PROXY'] ?? '').trim()),
+                behindProxy,
                 ...(Number(env['INREGISTER_PROJECT_MAX_BYTES']) > 0 ? { maxBytes: Number(env['INREGISTER_PROJECT_MAX_BYTES']) } : {}),
                 ...(Number(env['INREGISTER_PROJECT_MAX_FILES']) > 0 ? { maxFiles: Number(env['INREGISTER_PROJECT_MAX_FILES']) } : {}),
                 ...(Number(env['INREGISTER_MAX_PROJECTS']) > 0 ? { max: Number(env['INREGISTER_MAX_PROJECTS']) } : {}),
@@ -259,7 +263,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
                   return (writeKey !== undefined && writeKey !== '' && sameKey(shown, writeKey)) || auth?.whoIs(shown) !== undefined;
                 },
                 start: (projectRegistry, project) =>
-                  startLiveFor(projectRegistry, parts, { attach: true, urlPrefix: `/p/${project.name}`, version, log, saved: store !== undefined, public: { hosts, writeKeyHash: project.keyHash } }),
+                  startLiveFor(projectRegistry, parts, { attach: true, behindProxy, urlPrefix: `/p/${project.name}`, version, log, saved: store !== undefined, public: { hosts, writeKeyHash: project.keyHash } }),
               });
               log(`projects: on, ${projects.names.length} running. They are made with POST /projects.`);
               return { before: (request, response) => projects.before(request, response), beforeUpgrade: (request, socket, head) => projects.beforeUpgrade(request, socket, head), close: () => projects.close() };
