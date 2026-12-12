@@ -43,7 +43,7 @@ bun run scan <folder> [--config <file>] [--preset <name>] [--definition <dir>] [
 Which preset is used:
 
 1. With a settings file, or `--preset`, the preset it names. A settings file that names none uses `generic-react`.
-2. Otherwise, with `--definition`, or when `generated/registry/shared-list.json` exists in the current folder, the `inregister` preset. It needs that shared list, and runs `generate` first if the list is missing.
+2. Otherwise, with `--definition`, or when `generated/registry/shared-list.json` exists in the current folder, the `inregister` preset. It needs the shared list. It looks in the current folder and beside the definition, runs `generate` if that is to hand, and otherwise reads the cards of the definition folder (its blocks, compositions, pages, library and `registerFrom` folders), so `--definition` alone is enough.
 3. Otherwise `generic-react`, with nothing set as shared. The scan says so on its first line.
 
 Try it on the made-up app in `apps/messy-app`:
@@ -89,8 +89,8 @@ Do not copy anything from `apps/messy-app`. It is written to drift on purpose.
 | Kind (for `--fail-on`) | What it is |
 |---|---|
 | `hand-rolled-control` | A control built by hand: a raw `<button>`, an `<a>` or `<span>` styled as one, a click handler on something that is not a control. The advice names the block to use |
-| `typed-in-colour` | A colour written into the code. The advice names the nearest brand setting. The report also counts how many are distinct and how many groups are nearly identical |
-| `typed-in-words` | Words typed between tags. The advice: put them in the words files and use them by key |
+| `typed-in-colour` | A colour written into the code, or picked with a Tailwind palette class such as `text-cyan-700`, `bg-gray-200` or `bg-black/70`. A colour that defines a custom property (`--ink: #121114;`) is a token, not drift. The advice names the nearest brand setting. The report also counts how many are distinct and how many groups are nearly identical |
+| `typed-in-words` | Words typed between tags, including short labels, names such as GitHub, and the words in `alt`, `title`, `label` and `placeholder`, on any element. The advice: put them in the words files and use them by key |
 | `hand-written-call` | A backend request written by hand with `fetch` or `axios`. The advice names the contract call that matches its method and path |
 | `likely-copy` | A component that is mostly the same as another, with the percentage. The advice names the composition on the shared list that does that job |
 | `accessibility-gap` | Things such as an image with no description, or a click handler on an element a keyboard cannot reach |
@@ -222,7 +222,7 @@ Put `drift-scan.config.json` in the folder you scan. Every key is optional, and 
 | Key | What it does |
 |---|---|
 | `preset` | The preset laid under this file: `generic-react` (the default), `inregister`, or the path of a preset JSON file |
-| `include`, `exclude` | File patterns, from the scanned folder, with `*`, `**`, `?` and `{a,b}`. A name with no wildcard, such as `src/dev`, covers everything under it. The scan warns when `include` matches no files. Tests, stories, mocks, fixtures, `coverage`, `dist`, `generated` and `.d.ts` files are always skipped |
+| `include`, `exclude` | File patterns, from the scanned folder, with `*`, `**`, `?` and `{a,b}`. A name with no wildcard, such as `src/dev`, covers everything under it. The scan warns when `include` matches no files. `exclude` is the ignore list: name a folder such as `third-party` to leave it out. Tests, stories, mocks, fixtures, `coverage`, `dist`, `generated`, `.d.ts` files and a vendored release at `vendor/inregister` are always skipped |
 | `scaffolds` | File names a generator stamps into every package. They are read, but never reported as likely copies |
 | `shared.packageExports` | A component package. Every component its entry file exports counts as shared, following relative `export *` and `export { } from`. Types are left out. The entry may be a folder that holds an `index` file. Files that `composites` matches add composites, imported from `<importPath>/composites/<folder>` |
 | `shared.importSources` | Module names whose imports are shared, with `*`. A name with no wildcard covers its subpaths too, so `@acme/ui` covers `@acme/ui/button`. A leading `!` leaves one out. Package import paths count already |
