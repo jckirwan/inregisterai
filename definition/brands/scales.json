@@ -212,6 +212,57 @@
         "width": "inline-size"
       }
     },
+    "icon": {
+      "purpose": "How big a symbol or a busy ring is, from the size that sits in a line of words to the size that fills an empty place. Each step reads its own brand setting. The steps must not shrink as they go up.",
+      "steps": [
+        "small",
+        "regular",
+        "large",
+        "huge"
+      ],
+      "reads": "--icon-size-{step}",
+      "settings": {
+        "regular": "--icon-size"
+      },
+      "ramp": true,
+      "css": {
+        "iconsize": "inline-size,block-size"
+      }
+    },
+    "ring": {
+      "purpose": "An edge drawn round a picture, such as a ring round a round photo. Each step is a brand setting that holds the edge's width and colour, so it follows a brand swap.",
+      "steps": [
+        "none",
+        "thin",
+        "thick"
+      ],
+      "reads": "--ring-{step}",
+      "owns": [
+        "ring"
+      ],
+      "css": {
+        "ring": {
+          "--ir-ring": "{setting}"
+        }
+      }
+    },
+    "glow": {
+      "purpose": "A soft light round a picture. Each step is a brand setting that holds how far the light spreads and its colour. It is only a look and never carries meaning.",
+      "steps": [
+        "none",
+        "soft",
+        "strong"
+      ],
+      "reads": "--glow-{step}",
+      "owns": [
+        "glow"
+      ],
+      "css": {
+        "glow": {
+          "--ir-glow": "{setting}"
+        }
+      }
+    },
     "tone": {
       "purpose": "The colour of words. Every step but a data step is readable on the page and on a field, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
       "steps": [
