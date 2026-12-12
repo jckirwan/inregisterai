@@ -152,6 +152,9 @@ export async function startLiveFor(
     saved?: boolean;
     commit?: string;
     maxAssetBytes?: number;
+    /** The salt for entry hashes. Left out, each start makes its own. */
+    signalSalt?: string;
+    maxSignalCounts?: number;
     /** For a registry that a front door routes to, as a project: do not listen, and say the path it is reached under. */
     attach?: boolean;
     behindProxy?: boolean;
@@ -181,6 +184,8 @@ export async function startLiveFor(
     ...(options.public === undefined ? {} : { public: { ...hosted, ...(auth === undefined ? {} : { auth }) } }),
     saved: options.saved === true,
     ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }),
+    ...(options.signalSalt === undefined ? {} : { signalSalt: options.signalSalt }),
+    ...(options.maxSignalCounts === undefined ? {} : { maxSignalCounts: options.maxSignalCounts }),
     release: options.version ?? '0.0.0',
     ...(options.commit === undefined ? {} : { commit: options.commit }),
     mcp: ({ write, signIn, url, who, maintainer }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(maintainer === true ? { maintainer } : {}), ...(options.log === undefined ? {} : { log: options.log }) }),
