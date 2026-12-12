@@ -9,7 +9,7 @@ import { Projects, PROJECT_PREFIX, withoutPrefix } from './projects.ts';
 import { createAuth } from './auth.ts';
 import type { Auth } from './auth.ts';
 import type { AuthStore } from './store.ts';
-import { sameKey, startLive } from './live.ts';
+import { mayMaintain, sameKey, startLive } from './live.ts';
 import type { Live } from './live.ts';
 import { mcpServer } from './mcp.ts';
 import { Registry } from './registry.ts';
@@ -257,6 +257,13 @@ export async function runServe(args: readonly string[], version: string, parts?:
                   const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
                   if (shown === undefined) return false;
                   return (writeKey !== undefined && writeKey !== '' && sameKey(shown, writeKey)) || auth?.whoIs(shown) !== undefined;
+                },
+                maintainer: request => {
+                  const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+                  if (shown === undefined) return undefined;
+                  if (writeKey !== undefined && writeKey !== '' && sameKey(shown, writeKey)) return 'write-key';
+                  const who = auth?.whoIsWithId(shown);
+                  return who !== undefined && mayMaintain((process.env['INREGISTER_MAINTAINERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== ''), who.login, who.id) ? who.login : undefined;
                 },
                 start: (projectRegistry, project) =>
                   startLiveFor(projectRegistry, parts, { attach: true, urlPrefix: `/p/${project.name}`, version, log, saved: store !== undefined, public: { hosts, writeKeyHash: project.keyHash } }),

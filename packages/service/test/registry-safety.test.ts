@@ -131,3 +131,26 @@ describe('an edit made outside the service', () => {
     expect(events).toHaveLength(1);
   });
 });
+
+describe('a brand value that would change the stylesheet is refused at the door', () => {
+  const VALUES = ['#fff; } body{display:none} .x{y:z', 'red }', 'a /* b', 'a\nb', '@import "x"', 'url(x)', 'expression(1)', '<b>', 'a\\b', 'image-set("a.png" 1x)', '-webkit-image-set("a.png" 1x)', 'src("a.png")', 'linear-gradient(red, blue)', 'a"b'];
+  for (const value of VALUES) {
+    test(`refuses ${JSON.stringify(value)}`, () => {
+      const { root } = copySample();
+      const registry = new Registry(root);
+      const before = snapshot(root);
+      const answer = registry.register({ brands: { a: { '--color-surface': value } } });
+      expect(answer.accepted).toBe(false);
+      expect(answer.version).toBe(1);
+      expect(answer.written).toEqual([]);
+      expect(answer.problems.some(problem => problem.message.includes('--color-surface'))).toBe(true);
+      expect(snapshot(root)).toEqual(before);
+    });
+  }
+
+  test('a plain value still goes in', () => {
+    const { root } = copySample();
+    const answer = new Registry(root).register({ brands: { a: { '--color-action': '#123456' } } });
+    expect(answer.accepted).toBe(true);
+  });
+});

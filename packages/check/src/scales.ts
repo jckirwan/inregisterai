@@ -73,6 +73,7 @@ function checkSetting(definition: Definition, card: string, file: string, name: 
 
 /** Every brand sets what every step reads, and a ramp does not shrink. */
 function checkSteps(definition: Definition, out: Problem[]): void {
+  checkStepNames(definition, out);
   for (const [id, tokens] of Object.entries(definition.brands)) {
     for (const [name, scale] of Object.entries(definition.scales)) {
       const file = `brands/${id}.css`;
@@ -277,4 +278,18 @@ export function stepProblem(definition: Definition, block: string, name: string,
     );
   }
   return undefined;
+}
+
+/** IR515: a step name goes into a setting name and a class name, so it is letters, digits and hyphens only. */
+function checkStepNames(definition: Definition, out: Problem[]): void {
+  for (const [name, scale] of Object.entries(definition.scales)) {
+    for (const step of scale.steps) {
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(String(step))) {
+        out.push(error('IR515', `The scale "${name}" has a step called "${String(step)}". A step name is lowercase letters, digits and hyphens.`, 'brands/scales.json', 'Rename the step with lowercase letters, digits and hyphens only, such as "9" or "wide".'));
+      }
+    }
+    for (const [step, setting] of Object.entries(scale.settings ?? {})) {
+      if (!/^--[A-Za-z0-9_-]+$/.test(setting)) out.push(error('IR515', `The scale "${name}" says step "${step}" reads "${setting}", which is not a setting name.`, 'brands/scales.json', 'Write a setting name such as "--display-size".'));
+    }
+  }
 }

@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
-import { MAX_SET_BYTES, SET_NAME, applyOverlay, check } from '../../check/src/index.ts';
+import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, unsafeBrandText } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
 import { find } from '../../generate/src/find.ts';
 import type { FindResult } from '../../generate/src/find.ts';
@@ -403,6 +403,12 @@ export class Registry {
     }
     for (const brand of Object.keys(change.brands ?? {})) {
       if (brand !== 'shared' && !before.manifest.brands.includes(brand)) refused.push(refusal(`"${brand}" is not one of this definition's brands.`, 'inregister.json', `The brands are ${before.manifest.brands.join(', ')}.`));
+    }
+    for (const [brand, settings] of Object.entries(change.brands ?? {})) {
+      for (const [setting, value] of Object.entries(settings)) {
+        const why = value === null ? undefined : unsafeBrandText(setting, String(value));
+        if (why !== undefined) refused.push(refusal(`In brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.css: ${setting}`, `Write "${setting}" as a plain value such as a colour, a length or a font stack.`));
+      }
     }
     for (const set of change.assets?.iconSets ?? []) {
       const name = typeof set.name === 'string' ? set.name : '';
