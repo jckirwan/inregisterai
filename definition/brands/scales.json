@@ -9,13 +9,15 @@
         "gap": "gap",
         "gap-x": "column-gap",
         "padding": "padding",
-        "padding-inline": "padding-inline",
-        "padding-block": "padding-block"
+        "paddinginline": "padding-inline",
+        "paddingblock": "padding-block",
+        "box": "min-block-size,min-inline-size"
       }
     }
   },
   "renames": [
     { "block": "stack", "setting": "gap", "old": { "small": 2, "regular": 3, "large": 5 } },
-    { "block": "masonry", "setting": "gap", "old": { "small": 2, "regular": 4, "large": 5 } }
+    { "block": "masonry", "setting": "gap", "old": { "small": 2, "regular": 4, "large": 5 } },
+    { "block": "spacer", "setting": "size", "old": { "small": 2, "regular": 4, "large": 5 } }
   ]
 }

@@ -10,7 +10,10 @@
       "type": "string",
       "format": "brand",
       "description": "The id of the brand, as listed in inregister.json."
-    }
+    },
+    "padding?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space"
   },
   "slots": ["body"],
   "children": "free"

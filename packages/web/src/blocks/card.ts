@@ -19,15 +19,16 @@ const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
  * the card sits in, so a card squeezed into a small column keeps room for its words instead of pushing them out.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'gap', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare emphasis: string;
   declare picked: string;
+  declare gap: string;
 
   protected override update(): void {
     const picked = this.getAttribute('picked') === 'true';
     const emphasis = picked ? 'picked' : this.choice('emphasis', EMPHASES, 'normal');
-    this.paint(`flex flex-col gap-ir-3 rounded-ir-card p-[min(var(--spacing-ir-5),8%)] text-ir-ink ${EMPHASIS_CLASSES[emphasis]}`);
+    this.paint(`flex flex-col ${this.space(['gap']) || 'gap-ir-3'} ${this.space(['padding', 'paddinginline', 'paddingblock'])} rounded-ir-card p-[min(var(--spacing-ir-5),8%)] text-ir-ink ${EMPHASIS_CLASSES[emphasis]}`);
   }
 }
 

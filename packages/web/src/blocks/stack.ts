@@ -16,19 +16,20 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir-push-last grow',
 };
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`. Slot: `items` (its children). */
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare gap: string;
   declare push: string;
   declare align: string;
+  declare padding: string;
 
   protected override update(): void {
     const named = this.scaleStep('gap', '3');
     const gap = OLD_GAPS[named] ?? named;
     const push = this.choice('push', PUSHES, 'none');
-    this.paint(`flex min-w-0 flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]}`);
+    this.paint(`flex min-w-0 flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
   }
 }
 

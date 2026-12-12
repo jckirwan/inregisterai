@@ -152,7 +152,10 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
   if (typeof shape === 'string') {
     if (isTypeName(shape)) return { type: shape };
     const [type, format, ...more] = shape.split(':');
-    if (type === 'scale' && format !== undefined && format !== '' && more.length === 0 && !shape.includes(' ')) return { scale: format };
+    if (type === 'scale' && format !== undefined) {
+      const [name = '', ...extra] = format.split(' | ');
+      if (/^[a-z][a-z0-9-]*$/.test(name)) return extra.length === 0 ? { scale: name } : { scale: name, extra: extra.map(enumValue) };
+    }
     if (type === 'string' && format !== undefined && format !== '' && more.length === 0 && !shape.includes(' ')) return { type: 'string', format } as Schema;
     if (shape.includes(' | ')) return { enum: shape.split(' | ').map(enumValue) };
     problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, or a list of values such as "small | large"`);
@@ -192,7 +195,7 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
 }
 
 function shortSchema(schema: Schema): Json {
-  if (schema.scale !== undefined) return `scale:${schema.scale}`;
+  if (schema.scale !== undefined) return `scale:${[schema.scale, ...(schema.extra ?? []).map(String)].join(' | ')}`;
   const keys = Object.keys(schema).sort().join(',');
   if (keys === 'type' && schema.type !== undefined) return schema.type;
   if (keys === 'format,type' && schema.type === 'string') return `string:${schema.format}`;

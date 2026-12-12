@@ -21,7 +21,10 @@
     "fill?": {
       "enum": ["shortest", "in-turn"],
       "description": "Where the next block goes: in the column that ends highest, or in the next column along."
-    }
+    },
+    "padding?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space"
   },
   "slots": ["items"],
   "children": "free"

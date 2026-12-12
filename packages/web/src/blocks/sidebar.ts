@@ -18,7 +18,7 @@ const NAVIGATION = [
   '[&_:is(h1,h2,h3,h4,h5,h6)]:font-ir-body [&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-size-small [&_:is(h1,h2,h3,h4,h5,h6)]:font-medium',
   '[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-muted [&_:is(h1,h2,h3,h4,h5,h6)]:normal-case [&_:is(h1,h2,h3,h4,h5,h6)]:tracking-normal',
   '[&_:is(h1,h2,h3,h4,h5,h6)]:not-italic [&_:is(h1,h2,h3,h4,h5,h6)]:[font-stretch:normal] [&_:is(h1,h2,h3,h4,h5,h6)]:leading-normal',
-  '[&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0 [&_ul]:[padding-inline-start:0] [&_li]:list-none',
+  '[&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0 [&_ul]:[paddinginline-start:0] [&_li]:list-none',
   '[&_ir-link]:block',
   '[&_a]:relative [&_a]:flex [&_a]:min-h-[2.25rem] [&_a]:w-full [&_a]:items-center [&_a]:rounded-ir-control [&_a]:px-ir-2',
   '[&_a]:text-ir-size-small [&_a]:text-ir-ink [&_a]:no-underline [&_a:hover]:bg-ir-highlight [&_a:focus-visible]:bg-ir-highlight',

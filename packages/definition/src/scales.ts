@@ -33,7 +33,7 @@ export function resolveScales(schema: Schema, scales: Readonly<Record<string, Sc
   let result = schema;
   if (schema.scale !== undefined) {
     const scale = scales[schema.scale];
-    if (scale !== undefined) result = { ...result, enum: [...scale.steps] };
+    if (scale !== undefined) result = { ...result, enum: [...(schema.extra ?? []), ...scale.steps] };
   }
   if (schema.properties !== undefined) {
     result = { ...result, properties: Object.fromEntries(Object.entries(schema.properties).map(([name, inner]) => [name, resolveScales(inner, scales)])) };

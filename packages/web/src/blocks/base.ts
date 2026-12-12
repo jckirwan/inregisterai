@@ -110,7 +110,21 @@ export abstract class IrBlock extends HTMLElement {
    */
   protected scaleStep(name: string, fallback: string): string {
     const value = this.getAttribute(name);
-    return value !== null && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) ? value : fallback;
+    return value !== null && /^(\d+|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/.test(value) ? value : fallback;
+  }
+
+  /**
+   * The classes for the space settings a block declares, such as `gap` or `paddinginline`. A setting left out adds nothing,
+   * so the block keeps its own default. Each class reads the brand's step (`ir-padding-4` reads `--space-4`).
+   */
+  protected space(names: readonly string[]): string {
+    return names
+      .map(name => {
+        const step = this.scaleStep(name, '');
+        return step === '' ? '' : `ir-${name}-${step}`;
+      })
+      .filter(text => text !== '')
+      .join(' ');
   }
 
   /** Reads a yes or no attribute. Only the text `true` means yes. */

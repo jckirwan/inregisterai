@@ -14,7 +14,11 @@
       "type": "string",
       "format": "columns",
       "description": "How many columns, written the Tailwind way. Follows the screen (\"1 md:2 xl:3\"), the nearest container (\"1 @md:2\"), or a container named in the page or a composite (\"1 @3xl/page:2\"). Without it, as many as fit."
-    }
+    },
+    "gap?": "scale:space",
+    "padding?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space"
   },
   "slots": ["items"],
   "children": "free"

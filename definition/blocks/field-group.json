@@ -13,5 +13,11 @@
     }
   },
   "slots": ["body"],
+  "props": {
+    "gap?": "scale:space",
+    "padding?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space"
+  },
   "children": "stable"
 }
