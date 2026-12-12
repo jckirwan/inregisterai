@@ -1,0 +1,8 @@
+{
+  "story": "A brand sets its button weight to one that its body font does not have, so the browser would have to invent one.",
+  "brands": {
+    "a": {
+      "--button-weight": "950"
+    }
+  }
+}

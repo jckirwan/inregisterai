@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { BLOCK_ICONS, brandFont, brandIconSet, firstFamily, readFontMetrics, findIcon, iconUses, ownValue, splitIconName } from '@inregister/definition';
+import { BLOCK_ICONS, FONT_FAMILY, FONT_SUBSET, brandFont, brandIconSet, firstFamily, isFontStretch, isUnicodeRange, readFontMetrics, findIcon, iconUses, ownValue, splitIconName } from '@inregister/definition';
 import type { Definition, FontAsset, IconSet } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -241,6 +241,18 @@ const WEIGHT = /^\d+(\.\d+)?( \d+(\.\d+)?)?$/;
 /** The bold weight the blocks use for strong text: `font-bold` in rich text. */
 export const BOLD_WEIGHT = 700;
 
+/** The weights the blocks use for medium text (`font-medium`) and semibold text (`font-semibold`), such as a label and a selected tab. */
+export const MEDIUM_WEIGHT = 500;
+export const SEMIBOLD_WEIGHT = 600;
+
+/** The weight a brand setting means: a number, or `bold` (700) or `normal` (400) as the stylesheet reads them. NaN for anything else. */
+export function settingWeight(value: string | undefined): number {
+  const text = value?.trim();
+  if (text === 'bold') return BOLD_WEIGHT;
+  if (text === 'normal') return 400;
+  return text !== undefined && /^\d+(\.\d+)?$/.test(text) ? Number(text) : Number.NaN;
+}
+
 /** The bounds a weight (one number, or "low high") covers, or undefined when it is not a weight. */
 export function weightRange(weight: unknown): [number, number] | undefined {
   if (typeof weight !== 'string' || !WEIGHT.test(weight)) return undefined;
@@ -256,6 +268,7 @@ function fontShapeProblems(font: unknown): string[] {
   if (font['kind'] !== 'font') found.push('has a "kind" that is not "font"');
   if (typeof font['name'] !== 'string' || !FONT_NAME.test(font['name'])) found.push('has a "name" that is not lowercase letters, digits and hyphens');
   if (typeof font['family'] !== 'string' || font['family'].trim() === '') found.push('has no "family"');
+  else if (!FONT_FAMILY.test(font['family'])) found.push('has a "family" with a character other than letters, digits, spaces and hyphens');
   if (font['fallback'] !== 'sans' && font['fallback'] !== 'serif' && font['fallback'] !== 'mono') found.push('has a "fallback" that is not "sans", "serif" or "mono"');
   if (font['display'] !== undefined && font['display'] !== 'swap' && font['display'] !== 'optional') found.push('has a "display" that is not "swap" or "optional"');
   if (typeof font['licence'] !== 'string' || font['licence'].trim() === '') found.push('has no "licence"');
@@ -267,6 +280,9 @@ function fontShapeProblems(font: unknown): string[] {
       if (typeof face['file'] !== 'string' || !/^[0-9a-f]{64}$/.test(face['file'])) found.push(`has a face ${index + 1} whose "file" is not a sha256 hash`);
       if (weightRange(face['weight']) === undefined) found.push(`has a face ${index + 1} whose "weight" is not a number or a range such as "100 900", from 1 to 1000`);
       if (face['style'] !== 'normal' && face['style'] !== 'italic') found.push(`has a face ${index + 1} whose "style" is not "normal" or "italic"`);
+      if (face['stretch'] !== undefined && !isFontStretch(face['stretch'])) found.push(`has a face ${index + 1} whose "stretch" is not a percentage such as "62%", a range such as "62% 125%", or a width keyword`);
+      if (face['unicodeRange'] !== undefined && !isUnicodeRange(face['unicodeRange'])) found.push(`has a face ${index + 1} whose "unicodeRange" is not a list of "U+0000-00FF" ranges, each hex, a hex range, or hex with a trailing "?"`);
+      if (face['subset'] !== undefined && (typeof face['subset'] !== 'string' || !FONT_SUBSET.test(face['subset']))) found.push(`has a face ${index + 1} whose "subset" is not lowercase letters, digits and hyphens`);
       return undefined;
     });
   }
@@ -304,7 +320,7 @@ export function checkFonts(definition: Definition): Problem[] {
     const shape = fontShapeProblems(font);
     if (shape.length > 0) {
       const more = shape.length > 1 ? ` It has ${shape.length - 1} more shape problem${shape.length > 2 ? 's' : ''}.` : '';
-      out.push(error('IR811', `The font "${key}" ${shape[0]}.${more}`, file, 'A font has "kind": "font", a "name", a "family", a "fallback" of "sans", "serif" or "mono", a "licence", and "faces" that each give a "file" (its sha256), a "weight" and a "style". "display" may be "swap" or "optional".'));
+      out.push(error('IR811', `The font "${key}" ${shape[0]}.${more}`, file, 'A font has "kind": "font", a "name", a "family", a "fallback" of "sans", "serif" or "mono", a "licence", and "faces" that each give a "file" (its sha256), a "weight" and a "style". "display" may be "swap" or "optional". A face may also give a "stretch" such as "62% 125%", a "unicodeRange" such as "U+0000-00FF", and a "subset" such as "latin". The family may hold only letters, digits, spaces and hyphens.'));
       continue;
     }
     good[key] = font;
@@ -348,7 +364,13 @@ function checkBrandFonts(definition: Definition, out: Problem[]): void {
       }
       const font = definition.fonts[name];
       if (font === undefined) continue;
-      const wanted: [string, number][] = role === 'heading' ? [['--heading-weight', Number(ownValue(definition.brands[id] ?? {}, '--heading-weight') ?? ownValue(definition.sharedTokens, '--heading-weight'))]] : [['normal text', 400], ['bold text', BOLD_WEIGHT]];
+      const own = (setting: string): string | undefined => ownValue(definition.brands[id] ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
+      // The body font is drawn at the weights the blocks name through utilities (`font-normal`, `font-medium`, `font-semibold`,
+      // `font-bold`), and at `--button-weight`, since buttons are set in it.
+      const wanted: [string, number][] =
+        role === 'heading'
+          ? [['--heading-weight', settingWeight(own('--heading-weight'))]]
+          : [['normal text', 400], ['medium text', MEDIUM_WEIGHT], ['semibold text', SEMIBOLD_WEIGHT], ['bold text', BOLD_WEIGHT], ['--button-weight', settingWeight(own('--button-weight'))]];
       for (const [what, weight] of wanted) {
         if (!Number.isFinite(weight) || coversWeight(font, weight)) continue;
         const has = font.faces.filter(face => face.style === 'normal').map(face => face.weight);

@@ -27,10 +27,12 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `icon-brand-b-lacks.json` | A page asks for an icon that one brand's icon set does not have | IR803 |
 | `icon-set-with-script.json` | An icon set draws a script element | IR801 |
 | `font-wrong-shape.json` | A font has no faces and an unknown fallback | IR811 |
+| `font-css-injection.json` | A font face carries a character range that would break out of its stylesheet rule | IR811 |
 | `font-file-not-stored.json` | A font face names a file that is not stored | IR812 |
 | `font-file-not-a-font.json` | A font face is a file that is not a font | IR813 |
 | `font-same-family.json` | Two fonts have the same family | IR814 |
 | `font-weight-missing.json` | A brand sets a weight its font does not have | IR815 (warning) |
+| `font-button-weight-missing.json` | A brand sets a button weight its body font does not have | IR815 (warning) |
 | `font-system-body.json` | A brand draws its body in a system font | IR816 (warning) |
 
 ## The format
