@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool added a shared word for a button it never placed, in every language, and the word has sat in the words files ever since.",
+  "words": {
+    "en": { "plans.compare": "Compare plans" },
+    "es": { "plans.compare": "Comparar planes" },
+    "fr": { "plans.compare": "Comparer les offres" }
+  }
+}

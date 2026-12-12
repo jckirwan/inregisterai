@@ -1,6 +1,6 @@
 import { PLURAL_CASES, isBind, isPage, isWordRef, validate } from '@inregister/definition';
 import type { Definition, PageCard, PluralForms, WordRef, Words } from '@inregister/definition';
-import { error, quoteList } from './problem.ts';
+import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
@@ -30,6 +30,7 @@ export function checkText(definition: Definition): Problem[] {
     if (isPage(card)) checkContent(definition, card, out);
   }
   checkLanguages(definition, out);
+  checkUnusedWords(definition, out);
   return out;
 }
 
@@ -221,5 +222,35 @@ function checkLanguages(definition: Definition, out: Problem[]): void {
   for (const language of definition.manifest.languages) {
     if (language !== definition.manifest.defaultLanguage) checkAgainstDefault(definition, language, out);
     checkForms(language, definition.words[language] ?? {}, out);
+  }
+}
+
+/** Every word key a placed block asks for. A word picked from data (`select`) counts for its whole family, `key.*`. */
+function wordsAsked(value: unknown, keys: Set<string>, families: Set<string>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) wordsAsked(item, keys, families);
+  } else if (typeof value === 'object' && value !== null) {
+    const record = value as Record<string, unknown>;
+    if (typeof record['$word'] === 'string') (record['select'] === undefined ? keys : families).add(record['$word']);
+    for (const inner of Object.values(record)) wordsAsked(inner, keys, families);
+  }
+}
+
+/** A word nothing asks for is dead weight that every agent reads. Warn, so it is removed. A mistake only for what is wasted, not for what is wrong. */
+function checkUnusedWords(definition: Definition, out: Problem[]): void {
+  const language = definition.manifest.defaultLanguage;
+  const keys = new Set<string>();
+  const families = new Set<string>();
+  for (const card of allCards(definition)) wordsAsked(card, keys, families);
+  for (const key of Object.keys(definition.words[language] ?? {})) {
+    if (keys.has(key) || [...families].some(family => key.startsWith(`${family}.`))) continue;
+    out.push(
+      warning(
+        'IR214',
+        `The word "${key}" is not used by any page or composite.`,
+        `words/${language}.json: ${key}`,
+        `Remove it with register and "remove": { "words": ["${key}"] }, or use it.`,
+      ),
+    );
   }
 }

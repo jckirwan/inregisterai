@@ -154,7 +154,7 @@ Everything above an atom gets onto the shared list by being registered. A regist
 
 Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/tooltip.json` is the card and `registered/tooltip.ts` is its web code. The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton`.
 
-`targets` in `inregister.json` lists the targets the company ships to.
+`targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
 
 ### Rules for a coded entry above atom level
 
