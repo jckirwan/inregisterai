@@ -249,6 +249,8 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 
 **Slots:** `body`
 
+**Children:** `free`: the page may do anything to the children
+
 ### brand-section
 
 Puts everything inside it in a named brand, so one page can show more than one brand.
@@ -941,6 +943,8 @@ Draws blocks on top of each other in one place, such as a badge over a picture. 
 - **Defined in:** `definition/blocks/layer.json`
 
 **Slots:** `fill`, `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, `bottom-end`
+
+**Children:** `free`: the page may do anything to the children
 
 ### link
 
