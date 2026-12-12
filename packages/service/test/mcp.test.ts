@@ -64,6 +64,15 @@ describe('the MCP server over stdio', () => {
     expect(answer.text.split('\n')[0]).toBe('This registry runs release 0.0.0.');
   });
 
+  test('find marks a block the release does not carry, and leaves a released block unmarked', async () => {
+    const outside = await call('find', { query: 'tooltip' });
+    expect(outside.text).toContain('registered here, not in the release');
+    const inside = await call('get', { names: ['button'] });
+    expect(inside.text.split('\n')[0]).not.toContain('not in release');
+    const got = await call('get', { names: ['tooltip'] });
+    expect(got.text.split('\n')[0]).toContain('registered here, not in release 0.0.0');
+  });
+
   test('find with nonsense still answers in text', async () => {
     const answer = await call('find', { query: 'zzqqxx' });
     expect(answer.isError).toBe(false);

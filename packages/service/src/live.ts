@@ -28,12 +28,13 @@
  * of the MCP server. Changing anything needs a sign-in (see auth.ts) or the write key, either sent as
  * `Authorization: Bearer <token or key>`. With neither set up, nothing can be changed at all.
  */
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { Duplex } from 'node:stream';
 import { extname, join } from 'node:path';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { McpServer } from '@modelcontextprotocol/server';
@@ -64,7 +65,15 @@ export interface LiveOptions {
    * Makes this a hosted service: it listens on every address and answers for the host names given.
    * `writeKey` is what a caller must show to change anything. Left out, nothing can be changed.
    */
-  readonly public?: { readonly hosts: readonly string[]; readonly writeKey?: string; readonly auth?: Auth };
+  readonly public?: { readonly hosts: readonly string[]; readonly writeKey?: string; /** The SHA-256 of a write key, in hex, so the key itself is never kept. A project's key is held this way. */ readonly writeKeyHash?: string; readonly auth?: Auth };
+  /** Do not listen. The caller routes requests to `handle` and upgrades to `upgrade`, as the projects of a hosted registry are. */
+  readonly attach?: boolean;
+  /** The path this registry is reached under when it is attached, such as `/p/acme`. Said in addresses it gives out. */
+  readonly urlPrefix?: string;
+  /** Asked first for every request, after the host is checked. Answer it and return true to stop there. */
+  readonly before?: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>;
+  /** Asked first for every web socket upgrade. Return true when it took the upgrade. */
+  readonly beforeUpgrade?: (request: IncomingMessage, socket: Duplex, head: Buffer) => boolean;
   /** Whether accepted changes are being saved somewhere that outlasts this machine. Said by `/health`. */
   readonly saved?: boolean;
   /** The release of the product this registry runs, such as 0.7.0. Said by `/health`, so a caller can tell which blocks it has. */
@@ -85,6 +94,10 @@ export interface StateValue {
 }
 
 export interface Live {
+  /** Answers one request. Only for an attached registry. */
+  readonly handle?: (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+  /** Takes one web socket upgrade. Only for an attached registry. */
+  readonly upgrade?: (request: IncomingMessage, socket: Duplex, head: Buffer) => void;
   readonly port: number;
   readonly url: string;
   /** The current value of a key, worked out now if it has not been asked for before. `undefined` for a key that names nothing. */
@@ -141,7 +154,7 @@ const local = (host: string | undefined): boolean => host !== undefined && /^(lo
 const hostName = (host: string | undefined): string => (host ?? '').replace(/:\d+$/, '').toLowerCase();
 
 /** True when two texts are the same, taking the same time whether or not they are. */
-function sameKey(given: string, wanted: string): boolean {
+export function sameKey(given: string, wanted: string): boolean {
   const one = Buffer.from(given);
   const two = Buffer.from(wanted);
   return one.length === two.length && timingSafeEqual(one, two);
@@ -217,11 +230,12 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     const shown = /^Bearer (.+)$/.exec(header)?.[1];
     if (shown === undefined) return { kind: 'bad' };
     if (hosted.writeKey !== undefined && hosted.writeKey !== '' && sameKey(shown, hosted.writeKey)) return { kind: 'writer', who: 'write-key' };
+    if (hosted.writeKeyHash !== undefined && hosted.writeKeyHash !== '' && sameKey(createHash('sha256').update(shown).digest('hex'), hosted.writeKeyHash)) return { kind: 'writer', who: 'write-key' };
     const login = hosted.auth?.whoIs(shown);
     return login === undefined ? { kind: 'bad' } : { kind: 'writer', who: login };
   };
   /** Can anyone sign in or show a key here? When no, a hosted registry is read-only and nothing is worth challenging. */
-  const canWrite = hosted !== undefined && (hosted.auth !== undefined || (hosted.writeKey !== undefined && hosted.writeKey !== ''));
+  const canWrite = hosted !== undefined && (hosted.auth !== undefined || (hosted.writeKey !== undefined && hosted.writeKey !== '') || (hosted.writeKeyHash !== undefined && hosted.writeKeyHash !== ''));
   /** The 401 that tells a tool how to sign in, per the MCP authorization spec. */
   const challenge = (response: ServerResponse, invalid: boolean): void => {
     const parts = [...(invalid ? ['error="invalid_token"'] : []), ...(hosted?.auth === undefined ? [] : [`resource_metadata="${hosted.auth.resourceMetadataUrl}"`])];
@@ -538,6 +552,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
     // A host's own health check does not name the service's public address, so it is answered before the host is looked at.
     if (url.pathname === '/health') return answer(response, 200, 'application/json', JSON.stringify({ ok: true, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
     if (!allowed(request)) return answer(response, 403, 'text/plain', hosted === undefined ? 'This service answers its own machine only.' : 'This service does not answer for that host name.');
+    if (options.before !== undefined && (await options.before(request, response))) return;
     let parts: string[];
     try {
       parts = url.pathname.split('/').filter(part => part !== '').map(decodeURIComponent);
@@ -637,7 +652,8 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
 
   // The web socket. Who may connect is settled in the handshake: this machine only, and no page from another site.
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE });
-  server.on('upgrade', (request, socket, head) => {
+  const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer): void => {
+    if (options.beforeUpgrade?.(request, socket, head) === true) return;
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
     if (path !== '/live' || !allowed(request)) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
@@ -645,7 +661,8 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
       return;
     }
     sockets.handleUpgrade(request, socket, head, accepted => sockets.emit('connection', accepted, request));
-  });
+  };
+  server.on('upgrade', upgrade);
 
   const alive = new WeakSet<WebSocket>();
   let connection = 0;
@@ -715,12 +732,14 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
   }, HEARTBEAT);
   heartbeat.unref();
 
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(options.port ?? 0, hosted === undefined ? '127.0.0.1' : '0.0.0.0', resolve);
-  });
-  const port = (server.address() as AddressInfo).port;
-  const publicUrl = hosts[0] === undefined ? `http://127.0.0.1:${port}` : `https://${hosts[0]}`;
+  if (options.attach !== true) {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(options.port ?? 0, hosted === undefined ? '127.0.0.1' : '0.0.0.0', resolve);
+    });
+  }
+  const port = options.attach === true ? 0 : (server.address() as AddressInfo).port;
+  const publicUrl = `${hosts[0] === undefined ? `http://127.0.0.1:${port}` : `https://${hosts[0]}`}${options.urlPrefix ?? ''}`;
   if (options.mcp !== undefined) {
     const build = options.mcp;
     mcpHandler = createMcpHandler(context => build({ write: context.authInfo !== undefined, signIn: canWrite, url: publicUrl, ...(context.authInfo === undefined ? {} : { who: context.authInfo.clientId }) }), { onerror: problem => log(`live: mcp: ${problem.message}`) });
@@ -728,6 +747,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
   }
 
   const live: Live = {
+    ...(options.attach === true ? { handle, upgrade } : {}),
     port,
     url: publicUrl,
     state,

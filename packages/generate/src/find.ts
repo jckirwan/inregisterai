@@ -44,6 +44,8 @@ export interface Found {
   readonly aliases: readonly string[];
   /** Why it was found: `name`, `alias` or `purpose`. */
   readonly matched: 'name' | 'alias' | 'purpose';
+  /** True for a coded block registered on this registry that the release does not carry, so a site built on the release cannot draw it. */
+  readonly outsideRelease?: true;
 }
 
 export interface FindResult {
@@ -114,6 +116,7 @@ export function formatFound(result: FindResult): string {
     lines.push(`${item.name}  (${item.level}, ${item.kind})`);
     lines.push(`  ${item.purpose}`);
     if (item.aliases.length > 0) lines.push(`  also called: ${item.aliases.join(', ')}`);
+    if (item.outsideRelease === true) lines.push('  registered here, not in the release: a site built on the release cannot draw it');
     lines.push(`  drawn by:    ${drawnBy}`);
   }
   return lines.join('\n');

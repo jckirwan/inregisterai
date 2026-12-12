@@ -9,6 +9,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
@@ -107,7 +108,15 @@ export interface RegistryEvent {
 export interface RegistryOptions {
   /** A folder to write the generated files to after every accepted change, so a running site picks the change up. */
   readonly outDir?: string;
+  /**
+   * Run the manifest's `postGenerate` command after each accepted change. Off unless asked: only a registry on your own
+   * machine asks, because the command is a shell command and a hosted registry must never run one.
+   */
+  readonly runPostGenerate?: boolean;
 }
+
+/** How long a `postGenerate` command may run. */
+const POST_GENERATE_MS = 120_000;
 
 /** The most a font file may be, unless the service is told otherwise. */
 export const MAX_ASSET_BYTES = 2 * 1024 * 1024;
@@ -190,12 +199,14 @@ export class Registry {
   #version = 1;
   #stamp = 0;
   readonly #outDir: string | undefined;
+  readonly #runPostGenerate: boolean;
   readonly #listeners = new Set<(event: RegistryEvent) => void>();
 
   constructor(root: string, options: RegistryOptions = {}) {
     this.root = resolve(root);
     if (!existsSync(join(this.root, 'inregister.json'))) throw new Error(`${root} is not a definition folder. It has no inregister.json.`);
     this.#outDir = options.outDir === undefined ? undefined : resolve(options.outDir);
+    this.#runPostGenerate = options.runPostGenerate === true;
     this.#definition = loadDefinition(this.root);
     this.#problems = check(this.#definition);
     this.#stamp = this.#stampNow();
@@ -242,7 +253,18 @@ export class Registry {
   /** Searches the shared list by name, other name and purpose. */
   find(words: string): FindResult {
     this.#catchUp();
-    return find(sharedList(this.#definition), words);
+    const result = find(sharedList(this.#definition), words);
+    return { ...result, found: result.found.map(item => (this.outsideRelease(item.name) ? { ...item, outsideRelease: true as const } : item)) };
+  }
+
+  /**
+   * True for a coded block that is registered here and is not in the release. With a library, the release is the
+   * locked blocks. From source, the release is the product's own `blocks/` folder, and the rest came by `registerFrom`.
+   */
+  outsideRelease(name: string): boolean {
+    const card = this.#definition.entries[name];
+    if (card === undefined || card.kind !== 'coded' || this.#definition.locked.includes(name)) return false;
+    return this.#definition.locked.length > 0 || !card.file.startsWith('blocks/');
   }
 
   /** One card in the shorthand, or one placed block of it when `at` is given. `undefined` when there is no such thing. */
@@ -426,7 +448,20 @@ export class Registry {
         warnings.push({ code: 'IR900', severity: 'warning', message: `The change was accepted and written, but the generated files could not be written: ${problem instanceof Error ? problem.message : String(problem)}`, where: this.#outDir });
       }
     }
+    const ranAfter = this.#postGenerate();
+    if (ranAfter !== undefined) warnings.push(ranAfter);
     return { accepted: true, version: this.#version, problems: warnings, written };
+  }
+
+  /** Runs the manifest's `postGenerate` command, when this registry may. A failure is a warning: the change is already in. */
+  #postGenerate(): Problem | undefined {
+    const command = this.#definition.manifest.postGenerate;
+    if (!this.#runPostGenerate || command === undefined || command.trim() === '') return undefined;
+    const ran = spawnSync(command, { cwd: this.root, shell: true, encoding: 'utf8', timeout: POST_GENERATE_MS, env: { ...process.env, INREGISTER_VERSION: String(this.#version), ...(this.#outDir === undefined ? {} : { INREGISTER_OUT_DIR: this.#outDir }) } });
+    if (ran.status === 0) return undefined;
+    const said = `${ran.stdout ?? ''}${ran.stderr ?? ''}`.trim().split('\n').slice(-6).join('\n');
+    const why = ran.error !== undefined ? ran.error.message : `it exited with ${String(ran.status)}`;
+    return { code: 'IR134', severity: 'warning', message: `The change was accepted and written, but the postGenerate command failed: ${why}.${said === '' ? '' : `\n${said}`}`, where: 'inregister.json: postGenerate', fix: `Run "${command}" yourself in ${this.root} and fix what it says.` };
   }
 
   /**
