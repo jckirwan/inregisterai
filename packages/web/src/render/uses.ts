@@ -60,6 +60,8 @@ export function pageFingerprint(
     words: Object.fromEntries([...words].sort().map(key => [key, spoken[key]])),
     content: page.content === undefined ? undefined : source.content[page.content.key]?.[language],
     manifest: { defaultLanguage: source.manifest.defaultLanguage, rightToLeft: source.manifest.rightToLeft, brands: source.manifest.brands },
+    // Icons are drawn from the bundle, so a live change to one redraws the open pages. A bundle with none leaves this out.
+    icons: source.icons,
     slices,
   });
 }

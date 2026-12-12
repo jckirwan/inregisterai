@@ -63,6 +63,15 @@ describe('what a page is drawn from', () => {
     }
   });
 
+  test('a change to an icon, an alias or a flip list changes it, so open pages redraw', () => {
+    const withIcons = (path: string, flip: string[] = []): WebDefinition => ({ ...base(), icons: { base: 'a', brands: {}, aliases: { close: 'x' }, sets: { a: { style: 'line', viewBox: '0 0 24 24', flip, icons: { x: [['path', { d: path }]] } } } } }) as unknown as WebDefinition;
+    const before = pageFingerprint(withIcons('M1 1'), where);
+    expect(pageFingerprint(withIcons('M1 1'), where)).toBe(before as string);
+    expect(pageFingerprint(withIcons('M2 2'), where)).not.toBe(before as string);
+    expect(pageFingerprint(withIcons('M1 1', ['x']), where)).not.toBe(before as string);
+    expect(pageFingerprint(base(), where)).not.toBe(before as string);
+  });
+
   test('a missing page has no fingerprint', () => {
     expect(pageFingerprint(base(), { route: '/nope' })).toBeUndefined();
   });
