@@ -64,7 +64,7 @@ describe('the fallback face', () => {
   });
 
   test('a wider font makes the fallback larger, and its line metrics shrink to match', () => {
-    const wider = { unitsPerEm: 1000, ascent: 950, descent: -250, lineGap: 0, avgWidth: 552 };
+    const wider = { unitsPerEm: 1000, ascent: 950, descent: -250, lineGap: 0, avgWidth: 552, capsWidth: 700 };
     const face = fallbackFace(wider, 'sans');
     const ratio = 552 / 1000 / (FALLBACK_FONTS.sans.metrics.avgWidth / 2048);
     expect(face.sizeAdjust).toBeCloseTo(ratio, 6);

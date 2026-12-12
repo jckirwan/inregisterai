@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadDefinition } from '@inregister/definition';
-import type { Definition, FontAsset } from '@inregister/definition';
+import { fallbackFace, fontMetrics, loadDefinition } from '@inregister/definition';
+import type { Definition, FontAsset, FontMetrics } from '@inregister/definition';
 import type { WebFonts } from '../../web/src/definition.ts';
 import { generate, writeGenerated } from '../src/index.ts';
 import { brandStylesheet, usedFonts, webBundle } from '../src/web.ts';
@@ -68,9 +68,33 @@ describe('the font rules', () => {
 
   test('a brand puts the fallback right after its family', () => {
     expect(blockOf('[data-brand="a"]')).toContain('--font-body: "Figtree", "Figtree Fallback", system-ui, sans-serif;');
-    expect(blockOf('[data-brand="a"]')).toContain('--font-heading: "Archivo", "Archivo Fallback", system-ui, sans-serif;');
+    expect(blockOf('[data-brand="a"]')).toContain('--font-heading: "Archivo", "Archivo Fallback 900 75", system-ui, sans-serif;');
+    expect(blockOf('[data-brand="b"]')).toContain('--font-heading: "Big Shoulders Display", "Big Shoulders Display Fallback 800 caps", system-ui, sans-serif;');
     expect(blockOf('[data-brand="c"]')).toContain('--font-body: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;');
     expect(blockOf(':root, :host')).toContain('--font-code: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;');
+  });
+
+  test('a heading drawn bolder or narrower gets a fallback measured at that weight and width, so the swap does not rewrap it', () => {
+    // Brand A draws headings at weight 900 and --heading-stretch 75%. The fallback is measured from the font at exactly that instance.
+    const rules = facesOf('Archivo Fallback 900 75');
+    expect(rules.length).toBe(1);
+    const expected = fallbackFace(fontMetrics(SAMPLE, 'archivo', { wght: 900, wdth: 75 }) as FontMetrics, 'sans');
+    expect(rules[0]).toContain(`size-adjust: ${(expected.sizeAdjust * 100).toFixed(2)}%;`);
+    expect(rules[0]).toContain(`ascent-override: ${(expected.ascentOverride * 100).toFixed(2)}%;`);
+    // And it differs from the body fallback: a black, narrow heading is not the same width as regular text.
+    expect(facesOf('Archivo Fallback')[0]).not.toContain(`size-adjust: ${(expected.sizeAdjust * 100).toFixed(2)}%;`);
+  });
+
+  test('a width the font cannot draw is held to the widths it has, and a font with no width of its own is not narrowed', () => {
+    const def: Definition = {
+      ...SAMPLE,
+      brands: { ...SAMPLE.brands, a: { ...SAMPLE.brands['a'], '--heading-stretch': '50%' }, c: { ...SAMPLE.brands['c'], '--heading-stretch': 'condensed' } },
+    };
+    const sheet = brandStylesheet(def);
+    // Archivo's widths run from 62% to 125%, so 50% is drawn at 62%.
+    expect(sheet).toContain('--font-heading: "Archivo", "Archivo Fallback 900 62", system-ui, sans-serif;');
+    // Source Serif 4 has one width, so the browser draws it as it comes, and its fallback stays as it is.
+    expect(sheet).toContain('--font-heading: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;');
   });
 
   test('a stack that starts with a family nobody registered is left alone', () => {

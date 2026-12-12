@@ -13,6 +13,8 @@ export interface FontMetrics {
   readonly descent: number;
   readonly lineGap: number;
   readonly avgWidth: number;
+  /** The same for text set in capitals, as a heading with `text-transform: uppercase` is. */
+  readonly capsWidth: number;
 }
 
 /**
@@ -21,9 +23,9 @@ export interface FontMetrics {
  * `bun packages/definition/test/measure-fallbacks.ts` to measure them again.
  */
 export const FALLBACK_FONTS = {
-  sans: { local: 'Arial', metrics: { unitsPerEm: 2048, ascent: 1854, descent: -434, lineGap: 67, avgWidth: 904.818 } },
-  serif: { local: 'Times New Roman', metrics: { unitsPerEm: 2048, ascent: 1825, descent: -443, lineGap: 87, avgWidth: 819.647 } },
-  mono: { local: 'Courier New', metrics: { unitsPerEm: 2048, ascent: 1705, descent: -615, lineGap: 0, avgWidth: 1229 } },
+  sans: { local: 'Arial', metrics: { unitsPerEm: 2048, ascent: 1854, descent: -434, lineGap: 67, avgWidth: 904.818, capsWidth: 1220.871 } },
+  serif: { local: 'Times New Roman', metrics: { unitsPerEm: 2048, ascent: 1825, descent: -443, lineGap: 87, avgWidth: 819.647, capsWidth: 1187.227 } },
+  mono: { local: 'Courier New', metrics: { unitsPerEm: 2048, ascent: 1705, descent: -615, lineGap: 0, avgWidth: 1229, capsWidth: 1229 } },
 } as const satisfies Record<string, { local: string; metrics: FontMetrics }>;
 
 /** The tables WOFF2 names by number rather than by tag, in the order the format gives them. */
@@ -34,7 +36,7 @@ const KNOWN_TAGS = [
   'gvar', 'hsty', 'just', 'lcar', 'mort', 'morx', 'opbd', 'prop', 'trak', 'Zapf', 'Silf', 'Glat', 'Gloc', 'Feat', 'Sill',
 ] as const;
 
-const WANTED = ['head', 'hhea', 'cmap', 'hmtx'] as const;
+const WANTED = ['head', 'hhea', 'cmap', 'hmtx', 'fvar', 'avar', 'HVAR'] as const;
 type Tables = Partial<Record<(typeof WANTED)[number], DataView>> & { hmtxTransformed?: boolean };
 
 /**
@@ -170,8 +172,121 @@ function glyphFinder(cmap: DataView): ((code: number) => number) | undefined {
   };
 }
 
-/** The width of English text in this font, per character, letter by letter from `hmtx`. */
-function textWidth(tables: Tables, hhea: DataView): number | undefined {
+/** Where on a variable font's axes to measure it: its weight (`wght`) and width (`wdth`, in percent), as CSS gives them. */
+export interface FontInstance {
+  readonly wght?: number;
+  readonly wdth?: number;
+}
+
+const f2dot14 = (view: DataView, at: number): number => view.getInt16(at) / 16384;
+
+/**
+ * The instance as the font's own coordinates, each from -1 to 1: placed between the axis's least, default and most
+ * (`fvar`), then bent by the font's own map (`avar`) when it has one. Axes the instance does not name stay at 0.
+ */
+function normalisedCoordinates(fvar: DataView, avar: DataView | undefined, instance: FontInstance): number[] {
+  const axesAt = fvar.getUint16(4);
+  const axisCount = fvar.getUint16(8);
+  const axisSize = fvar.getUint16(10);
+  const coords: number[] = [];
+  for (let axis = 0; axis < axisCount; axis += 1) {
+    const at = axesAt + axis * axisSize;
+    const tagName = String.fromCharCode(fvar.getUint8(at), fvar.getUint8(at + 1), fvar.getUint8(at + 2), fvar.getUint8(at + 3));
+    const least = fvar.getInt32(at + 4) / 65536;
+    const standard = fvar.getInt32(at + 8) / 65536;
+    const most = fvar.getInt32(at + 12) / 65536;
+    const asked = tagName === 'wght' ? instance.wght : tagName === 'wdth' ? instance.wdth : undefined;
+    const value = Math.min(most, Math.max(least, asked ?? standard));
+    coords.push(value < standard ? (standard === least ? 0 : (value - standard) / (standard - least)) : value > standard ? (most === standard ? 0 : (value - standard) / (most - standard)) : 0);
+  }
+  if (avar === undefined) return coords;
+  let at = 8;
+  for (let axis = 0; axis < Math.min(axisCount, avar.getUint16(6)); axis += 1) {
+    const count = avar.getUint16(at);
+    at += 2;
+    const from = (i: number): number => f2dot14(avar, at + i * 4);
+    const to = (i: number): number => f2dot14(avar, at + i * 4 + 2);
+    const value = coords[axis] ?? 0;
+    for (let i = 1; i < count; i += 1) {
+      if (value <= from(i)) {
+        const span = from(i) - from(i - 1);
+        coords[axis] = span === 0 ? to(i) : to(i - 1) + ((value - from(i - 1)) / span) * (to(i) - to(i - 1));
+        break;
+      }
+    }
+    at += count * 4;
+  }
+  return coords;
+}
+
+/**
+ * How much each glyph's advance width changes at these coordinates, from `HVAR`: a store of deltas, each weighted by
+ * how near the instance is to the region it belongs to.
+ */
+function advanceDeltas(hvar: DataView, coords: readonly number[]): (glyph: number) => number {
+  const store = hvar.getUint32(4);
+  const mapping = hvar.getUint32(8);
+  const regionList = store + hvar.getUint32(store + 2);
+  const axisCount = hvar.getUint16(regionList);
+  const regionCount = hvar.getUint16(regionList + 2);
+  const scalars: number[] = [];
+  for (let region = 0; region < regionCount; region += 1) {
+    let scalar = 1;
+    for (let axis = 0; axis < axisCount; axis += 1) {
+      const at = regionList + 4 + (region * axisCount + axis) * 6;
+      const [start, peak, end] = [f2dot14(hvar, at), f2dot14(hvar, at + 2), f2dot14(hvar, at + 4)];
+      const value = coords[axis] ?? 0;
+      if (peak === 0 || start > peak || peak > end || (start < 0 && end > 0) || value === peak) continue;
+      if (value <= start || value >= end) {
+        scalar = 0;
+        break;
+      }
+      scalar *= value < peak ? (value - start) / (peak - start) : (end - value) / (end - peak);
+    }
+    scalars.push(scalar);
+  }
+  const dataCount = hvar.getUint16(store + 6);
+  const dataAt = (outer: number): number => store + hvar.getUint32(store + 8 + outer * 4);
+  const deltaFor = (outer: number, inner: number): number => {
+    if (outer >= dataCount) return 0;
+    const at = dataAt(outer);
+    const itemCount = hvar.getUint16(at);
+    const wordField = hvar.getUint16(at + 2);
+    const regionIndexCount = hvar.getUint16(at + 4);
+    if (inner >= itemCount) return 0;
+    const long = (wordField & 0x8000) !== 0;
+    const words = wordField & 0x7fff;
+    const rowSize = words * (long ? 4 : 2) + (regionIndexCount - words) * (long ? 2 : 1);
+    let cell = at + 6 + regionIndexCount * 2 + inner * rowSize;
+    let total = 0;
+    for (let i = 0; i < regionIndexCount; i += 1) {
+      const wide = i < words;
+      const delta = long ? (wide ? hvar.getInt32(cell) : hvar.getInt16(cell)) : wide ? hvar.getInt16(cell) : hvar.getInt8(cell);
+      cell += long ? (wide ? 4 : 2) : wide ? 2 : 1;
+      total += delta * (scalars[hvar.getUint16(at + 6 + i * 2)] ?? 0);
+    }
+    return total;
+  };
+  if (mapping === 0) return glyph => deltaFor(0, glyph);
+  const format = hvar.getUint8(mapping);
+  const entryFormat = hvar.getUint8(mapping + 1);
+  const mapCount = format === 0 ? hvar.getUint16(mapping + 2) : hvar.getUint32(mapping + 2);
+  const dataStart = mapping + (format === 0 ? 4 : 6);
+  const entrySize = ((entryFormat & 0x30) >> 4) + 1;
+  const innerBits = (entryFormat & 0x0f) + 1;
+  return glyph => {
+    const index = Math.min(glyph, mapCount - 1);
+    let entry = 0;
+    for (let b = 0; b < entrySize; b += 1) entry = entry * 256 + hvar.getUint8(dataStart + index * entrySize + b);
+    return deltaFor(Math.floor(entry / 2 ** innerBits), entry & ((1 << innerBits) - 1));
+  };
+}
+
+/**
+ * The width of English text in this font, per character, letter by letter from `hmtx`, at the instance asked for
+ * when the font is variable.
+ */
+function textWidth(tables: Tables, hhea: DataView, instance: FontInstance = {}, caps = false): number | undefined {
   const { cmap, hmtx } = tables;
   if (cmap === undefined || hmtx === undefined || hhea.byteLength < 36) return undefined;
   const glyphOf = glyphFinder(cmap);
@@ -181,11 +296,13 @@ function textWidth(tables: Tables, hhea: DataView): number | undefined {
   const start = tables.hmtxTransformed === true ? 1 : 0;
   const stride = tables.hmtxTransformed === true ? 2 : 4;
   if (metricsCount === 0 || start + metricsCount * stride > hmtx.byteLength) return undefined;
-  const advance = (glyph: number): number => hmtx.getUint16(start + Math.min(glyph, metricsCount - 1) * stride);
+  const varied = tables.fvar !== undefined && tables.HVAR !== undefined && (instance.wght !== undefined || instance.wdth !== undefined);
+  const delta = varied ? advanceDeltas(tables.HVAR as DataView, normalisedCoordinates(tables.fvar as DataView, tables.avar, instance)) : (): number => 0;
+  const advance = (glyph: number): number => hmtx.getUint16(start + Math.min(glyph, metricsCount - 1) * stride) + delta(glyph);
   let total = 0;
   let weights = 0;
   for (const [letter, weight] of Object.entries(LETTER_WEIGHTS)) {
-    const glyph = glyphOf(letter.charCodeAt(0));
+    const glyph = glyphOf((caps ? letter.toUpperCase() : letter).charCodeAt(0));
     if (glyph === 0) return undefined;
     total += advance(glyph) * weight;
     weights += weight;
@@ -197,7 +314,7 @@ function textWidth(tables: Tables, hhea: DataView): number | undefined {
  * Reads a font's metrics from a WOFF2, TrueType or OpenType file. Anything else, or a file that is cut short, gives
  * nothing: it never throws, because the bytes may come from anyone.
  */
-export function readFontMetrics(bytes: Uint8Array): FontMetrics | undefined {
+export function readFontMetrics(bytes: Uint8Array, instance: FontInstance = {}): FontMetrics | undefined {
   try {
     if (bytes.length < 12) return undefined;
     const signature = tag(bytes, 0);
@@ -208,9 +325,10 @@ export function readFontMetrics(bytes: Uint8Array): FontMetrics | undefined {
     const unitsPerEm = head.getUint16(18);
     if (unitsPerEm < 16 || unitsPerEm > 16384) return undefined;
     // hhea's numbers, as most browsers use them for line height.
-    const avgWidth = textWidth(tables, hhea);
-    if (avgWidth === undefined) return undefined;
-    return { unitsPerEm, ascent: hhea.getInt16(4), descent: hhea.getInt16(6), lineGap: hhea.getInt16(8), avgWidth };
+    const avgWidth = textWidth(tables, hhea, instance);
+    const capsWidth = textWidth(tables, hhea, instance, true);
+    if (avgWidth === undefined || capsWidth === undefined) return undefined;
+    return { unitsPerEm, ascent: hhea.getInt16(4), descent: hhea.getInt16(6), lineGap: hhea.getInt16(8), avgWidth, capsWidth };
   } catch {
     return undefined;
   }

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { FALLBACK_FONTS, type FontMetrics, readFontMetrics } from './font-metrics.ts';
+import { FALLBACK_FONTS, type FontInstance, type FontMetrics, readFontMetrics } from './font-metrics.ts';
 import type { Definition, FontAsset, FontFace } from './types.ts';
 
 export type FontRole = 'heading' | 'body' | 'code';
@@ -34,21 +34,22 @@ export function measuredFace(font: FontAsset): FontFace | undefined {
 }
 
 /** A registered font's measurements, read from its measured face. Nothing when the font or its file is missing or unreadable. */
-export function fontMetrics(definition: Pick<Definition, 'fonts' | 'assetFiles'>, name: string): FontMetrics | undefined {
+export function fontMetrics(definition: Pick<Definition, 'fonts' | 'assetFiles'>, name: string, instance: FontInstance = {}): FontMetrics | undefined {
   const font = Object.hasOwn(definition.fonts, name) ? definition.fonts[name] : undefined;
   const hash = font === undefined ? undefined : measuredFace(font)?.file;
   if (hash === undefined || !Object.hasOwn(definition.assetFiles, hash)) return undefined;
-  if (!measured.has(hash)) {
+  const key = `${hash} ${instance.wght ?? ''} ${instance.wdth ?? ''}`;
+  if (!measured.has(key)) {
     const stored = definition.assetFiles[hash];
     let metrics: FontMetrics | undefined;
     try {
-      metrics = stored === undefined ? undefined : readFontMetrics(new Uint8Array(readFileSync(stored.path)));
+      metrics = stored === undefined ? undefined : readFontMetrics(new Uint8Array(readFileSync(stored.path)), instance);
     } catch {
       metrics = undefined;
     }
-    measured.set(hash, metrics);
+    measured.set(key, metrics);
   }
-  return measured.get(hash);
+  return measured.get(key);
 }
 
 /** How a local font is sized and shifted so it takes the same room as the font it stands in for. */
@@ -66,9 +67,12 @@ export interface FallbackFace {
  * average, then its line is given the font's own ascent, descent and gap, divided by that scale because the
  * overrides apply after it.
  */
-export function fallbackFace(metrics: FontMetrics, kind: keyof typeof FALLBACK_FONTS): FallbackFace {
+export function fallbackFace(metrics: FontMetrics, kind: keyof typeof FALLBACK_FONTS, caps = false): FallbackFace {
   const local = FALLBACK_FONTS[kind];
-  const sizeAdjust = metrics.avgWidth / metrics.unitsPerEm / (local.metrics.avgWidth / local.metrics.unitsPerEm);
+  // Text set in capitals is matched on capitals, since a font's capitals and small letters are not wide in the same proportion.
+  const own = caps ? metrics.capsWidth : metrics.avgWidth;
+  const theirs = caps ? local.metrics.capsWidth : local.metrics.avgWidth;
+  const sizeAdjust = own / metrics.unitsPerEm / (theirs / local.metrics.unitsPerEm);
   return {
     local: local.local,
     sizeAdjust,
