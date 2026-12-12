@@ -23,6 +23,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0017](0017-accessibility-proved-by-tests.md) | Accessibility proved by tests | Components: atoms, block registry, page registry |
 | [0018](0018-the-scanner-measures.md) | The scanner measures drift; it is not the product | None: outside the three layers, by design |
 | [0019](0019-the-pixel-perfect-bar.md) | The pixel-perfect bar | All three layers |
+| [0020](0020-any-label-can-carry-an-icon.md) | Any label can carry an icon | Components: atoms, block registry; UI config and brand: assets registry |
 
 ## Adding one
 
