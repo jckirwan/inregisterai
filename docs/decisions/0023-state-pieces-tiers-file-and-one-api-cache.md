@@ -1,4 +1,4 @@
-# 0022. State pieces register by owner, tiers live in one registry file, and one API cache sits in the core
+# 0023. State pieces register by owner, tiers live in one registry file, and one API cache sits in the core
 
 **Status:** Proposed, 2026-12-12
 **Box:** State: state registry (JIT), UI only, API. Components: page registry.
