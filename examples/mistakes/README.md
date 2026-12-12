@@ -16,6 +16,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `recomposed-pricing.json` | A page rebuilds the pricing table from small blocks | IR402 |
 | `typed-in-words.json` | A page has words typed straight in | IR201 |
 | `missing-spanish.json` | A new word exists in English only, not in Spanish or French | IR210 |
+| `unused-word.json` | A shared word that no page or composite uses (a warning) | IR214 |
 | `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
 | `backend-renamed-field.json` | The backend renames a field the pricing page uses | IR602, IR607 |
 | `wrong-level.json` | A molecule uses an organism | IR103 |

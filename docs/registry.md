@@ -158,6 +158,7 @@ Hand over a change. It is checked first. A change that would add a problem is re
 | `cards` | Whole pages or compositions, new or replacing one of the same name. They must have `kind: "composition"`. A coded block cannot be registered here |
 | `removeCards` | Names of pages or compositions to remove |
 | `words` | `words[language][key] = text`. A new key needs its text in every language. `null` removes a key |
+| `remove` | `remove.words`: word keys to take out of every language at once. A key that does not exist, or that a page still uses, is refused. The check warns about a word nothing uses (IR214) |
 | `languages` | Languages to add, such as `["es"]`. Give every word in the new language in the same change |
 | `content` | `content[content key][language]`, for a page whose content is kept in the definition |
 | `brands` | `brands[brand]["--setting"] = value`. `null` removes a setting. The brand `shared` is the shared file |

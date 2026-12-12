@@ -51,6 +51,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR211 | A language has a word the default language does not | Add it to the default language, or remove it |
 | IR212 | A word with number forms is missing a form its language needs | English needs `one` and `other`. Spanish and French need `one`, `many` and `other` |
 | IR213 | A translation has a blank the default language does not | Use only the default language's blanks |
+| IR214 | A word in the default language that no page or composite uses. A warning | Remove it with `register` and `remove`, or use it |
 | IR220 | A page's content is missing for a language | Add `content/<key>.<language>.json` |
 | IR221 | A page's content does not fit the shape the page expects | Make the content match the shape on the page card |
 
