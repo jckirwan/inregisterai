@@ -1,0 +1,223 @@
+import type { Call } from '@inregister/definition';
+import { validate } from '@inregister/definition/schema';
+
+/**
+ * The one cache of backend answers, in the core, keyed by the call's name and its input ([0023](../../../../docs/decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)).
+ *
+ * UI state drives the input of a query and never holds the answer: this cache is the single source of truth for what the
+ * backend said. An adapter such as React reads it; nothing here knows a framework.
+ */
+
+/** What is known of one query. A new object only when something changed, so an adapter can compare it with `Object.is`. */
+export interface QuerySnapshot {
+  readonly status: 'pending' | 'ready' | 'failed';
+  /** The last good answer. Kept while the entry is old or being fetched again, and when a later fetch failed. */
+  readonly value?: unknown;
+  /** Why the last fetch failed. */
+  readonly error?: string;
+  /** When the value arrived, in milliseconds. */
+  readonly at?: number;
+  /** True when the value is old: past its `fresh` time, or marked old by an action or the backend. It is still shown. */
+  readonly stale: boolean;
+  /** True while a fetch is on its way. */
+  readonly fetching: boolean;
+}
+
+export interface QueryHandle {
+  get(): QuerySnapshot;
+  /** Hear changes. The first listener starts the fetch, or a fetch again when the value is old. */
+  subscribe(listener: () => void): () => void;
+  /** Fetch again now. */
+  refetch(): void;
+}
+
+/** What the cache needs of the client. */
+export interface CacheClient {
+  call(name: string, input?: unknown, init?: { signal?: AbortSignal }): Promise<unknown>;
+}
+
+export interface CacheOptions {
+  readonly calls: () => Readonly<Record<string, Call>>;
+  readonly client: CacheClient | undefined;
+  readonly now?: () => number;
+  /** How long an entry with no listener is kept, in milliseconds. Default five minutes. */
+  readonly keepIdle?: number;
+  readonly warn?: (message: string) => void;
+}
+
+export interface Cache {
+  query(call: string, input?: unknown): QueryHandle;
+  /** The answer, from the cache when it is new enough, fetched once when it is not. An old one is returned and fetched again in the background. */
+  read(call: string, input?: unknown): Promise<unknown>;
+  /** Marks every entry of these calls old, and fetches again those someone is listening to. */
+  invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>): void;
+  /** How many fetches have been started. For tests and reports. */
+  fetches(): number;
+  close(): void;
+}
+
+/** The default time, in seconds, an answer counts as new. */
+export const DEFAULT_FRESH = 30;
+/** The default most a call may take, in milliseconds. */
+export const DEFAULT_CALL_WAIT = 10_000;
+const FIVE_MINUTES = 5 * 60_000;
+
+/** The same text for the same input, whatever order its fields were written in. */
+export function stableText(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableText).join(',')}]`;
+  if (typeof value === 'object' && value !== null) {
+    return `{${Object.keys(value)
+      .sort()
+      .map(key => `${JSON.stringify(key)}:${stableText((value as Record<string, unknown>)[key])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+interface Entry {
+  readonly call: string;
+  readonly input: unknown;
+  snapshot: QuerySnapshot;
+  readonly listeners: Set<() => void>;
+  inflight: Promise<void> | undefined;
+  /** An invalidation came while a fetch was on its way: one more fetch follows it. */
+  again: boolean;
+  dropTimer: ReturnType<typeof setTimeout> | undefined;
+}
+
+export function createCache(options: CacheOptions): Cache {
+  const now = options.now ?? Date.now;
+  const keepIdle = options.keepIdle ?? FIVE_MINUTES;
+  const warn = options.warn ?? ((message: string): void => console.warn(`InRegisterAi: ${message}`));
+  const entries = new Map<string, Entry>();
+  let started = 0;
+  let closed = false;
+
+  const keyOf = (call: string, input: unknown): string => `${call}\u0000${stableText(input ?? null)}`;
+  const callOf = (name: string): Call | undefined => (Object.hasOwn(options.calls(), name) ? options.calls()[name] : undefined);
+  const freshMs = (call: string): number => (callOf(call)?.fresh ?? DEFAULT_FRESH) * 1000;
+
+  const publish = (entry: Entry, next: Partial<QuerySnapshot>): void => {
+    const before = entry.snapshot;
+    const merged = { ...before, ...next } as QuerySnapshot;
+    const same = (Object.keys(merged) as (keyof QuerySnapshot)[]).every(key => Object.is(merged[key], before[key]));
+    if (same) return;
+    entry.snapshot = merged;
+    for (const listener of [...entry.listeners]) listener();
+  };
+
+  const scheduleDrop = (key: string, entry: Entry): void => {
+    if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
+    if (entry.listeners.size > 0) return;
+    entry.dropTimer = setTimeout(() => {
+      if (entry.listeners.size === 0 && entry.inflight === undefined) entries.delete(key);
+    }, keepIdle);
+    // A timer that only keeps a cache tidy must not keep a program running.
+    (entry.dropTimer as { unref?: () => void }).unref?.();
+  };
+
+  const entryFor = (call: string, input: unknown): Entry => {
+    const key = keyOf(call, input);
+    let entry = entries.get(key);
+    if (entry === undefined) {
+      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, again: false, dropTimer: undefined };
+      entries.set(key, entry);
+      scheduleDrop(key, entry);
+    }
+    return entry;
+  };
+
+  const isOld = (entry: Entry): boolean => entry.snapshot.stale || (entry.snapshot.at !== undefined && now() - entry.snapshot.at > freshMs(entry.call));
+
+  /** Starts one fetch for an entry. Two askers share it. A change that comes while it runs gives one more after it, never more. */
+  const fetchEntry = (entry: Entry): Promise<void> => {
+    if (entry.inflight !== undefined) return entry.inflight;
+    const call = callOf(entry.call);
+    const client = options.client;
+    if (call === undefined || client === undefined || closed) {
+      publish(entry, { status: 'failed', error: call === undefined ? `There is no call named "${entry.call}".` : 'There is no client to make the call.', fetching: false });
+      return Promise.resolve();
+    }
+    started += 1;
+    publish(entry, { fetching: true });
+    const work = (async (): Promise<void> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const limit = new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error(`The call "${entry.call}" took longer than ${call.wait ?? DEFAULT_CALL_WAIT} milliseconds.`)), call.wait ?? DEFAULT_CALL_WAIT);
+        });
+        const value = await Promise.race([client.call(entry.call, entry.input), limit]);
+        // An answer is checked against what the call says it returns before it is kept, so a backend change never reaches a block silently.
+        const issues = validate(value, call.returns, entry.call);
+        if (issues.length > 0) {
+          const error = `The answer of "${entry.call}" does not fit what the call returns: ${issues.slice(0, 3).join('; ')}.`;
+          warn(error);
+          publish(entry, { status: 'failed', error, fetching: false });
+        } else {
+          entry.snapshot = { status: 'ready', value, at: now(), stale: false, fetching: false };
+          for (const listener of [...entry.listeners]) listener();
+        }
+      } catch (problem) {
+        publish(entry, { status: 'failed', error: problem instanceof Error ? problem.message : String(problem), fetching: false });
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+        entry.inflight = undefined;
+      }
+      if (entry.again && !closed) {
+        entry.again = false;
+        // One more fetch, for those still listening. The rest fetch on their next ask.
+        if (entry.listeners.size > 0) await fetchEntry(entry);
+      }
+    })();
+    entry.inflight = work;
+    return work;
+  };
+
+  return {
+    query(call, input) {
+      const entry = entryFor(call, input);
+      const key = keyOf(call, input);
+      return {
+        get: () => entry.snapshot,
+        subscribe(listener) {
+          entry.listeners.add(listener);
+          if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
+          entries.set(key, entry);
+          if (entry.snapshot.status !== 'ready' || isOld(entry)) void fetchEntry(entry);
+          return () => {
+            entry.listeners.delete(listener);
+            scheduleDrop(key, entry);
+          };
+        },
+        refetch: () => void fetchEntry(entry),
+      };
+    },
+    async read(call, input) {
+      const entry = entryFor(call, input);
+      if (entry.snapshot.status === 'ready') {
+        // New: as it is. Old: still given, and fetched again in the background for the next ask.
+        if (isOld(entry)) void fetchEntry(entry);
+        return entry.snapshot.value;
+      }
+      await fetchEntry(entry);
+      const after: QuerySnapshot = entry.snapshot;
+      if (after.status === 'ready') return after.value;
+      throw new Error(after.error ?? `The call "${call}" failed.`);
+    },
+    invalidate(calls, where) {
+      for (const [, entry] of entries) {
+        if (!calls.includes(entry.call)) continue;
+        if (where !== undefined && !Object.entries(where).every(([field, wanted]) => (entry.input as Record<string, unknown> | undefined)?.[field] === wanted)) continue;
+        publish(entry, { stale: true });
+        if (entry.inflight !== undefined) entry.again = true;
+        else if (entry.listeners.size > 0) void fetchEntry(entry);
+      }
+    },
+    fetches: () => started,
+    close() {
+      closed = true;
+      for (const entry of entries.values()) if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
+      entries.clear();
+    },
+  };
+}

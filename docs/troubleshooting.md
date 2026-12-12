@@ -139,6 +139,10 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR625 | Warning: `The definition still keeps its shared state and actions in contract/state.json and contract/actions.json.` | Move each slice and action into `state/<owner>.json`, with every name starting with the owner's name |
 | IR626 | `The owner "team" publishes the action "sendInvite", which does not start with its name.` | Rename it `<owner>.<name>`, such as `team.invite`. A slice is named the owner, or `<owner>.<name>`, and is never also a field of another slice |
 | IR627 | `The action "signup.again" runs "signup.start", which belongs to the same owner.` | Run another owner's action that runs nothing further, or set the state directly if it is your own |
+| IR621 | `The action "x" sets "y" from what the reading call "z" returned.` | Read the call through the page's `data`. The cache holds the answer |
+| IR622 | `The action "team.invite" says it makes "team.members" out of date, but there is no call named that.` | Name a reading (GET) call from `contract/calls.json` |
+| IR623 | `The call "plans.list" has "fresh" set to 604800, which is outside 0 to 86400 seconds.` | Use `fresh` from 0 to 86400 seconds and `wait` from 100 to 15000 milliseconds |
+| IR629 | `inregister.json still has "rtk": true` | Take `"rtk"` out. Read calls with `useQuery` from `@inregister/web/react` |
 
 ### The door (IR901)
 

@@ -47,6 +47,8 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `state-still-in-central-files.json` | A slice is added to the old central file (a warning) | IR625 |
 | `name-without-owner-prefix.json` | An action does not start with its owner's name | IR626 |
 | `action-runs-its-own-owner.json` | An action runs another action of its own owner | IR627 |
+| `action-invalidates-unknown-call.json` | An action says it makes an unknown call out of date | IR622 |
+| `call-fresh-out-of-range.json` | A call keeps its answer new for far too long | IR623 |
 | `state-name-not-plain.json` | A slice name has three parts | IR612 |
 | `page-warms-an-always-owner.json` | A page warms an owner that is always active (a warning) | IR618 |
 | `page-uses-a-cold-owner.json` | A page shows state whose owner it does not activate (a warning) | IR619 |

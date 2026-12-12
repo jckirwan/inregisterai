@@ -185,7 +185,7 @@ export interface Manifest {
   readonly library?: string;
   /** How state activates. `budget` is the most owners that may be active right after entering a page unless the page says its own. Default 6. */
   readonly state?: { readonly budget?: number };
-  /** Write `generated/contract/rtk.ts`, the contract on Redux Toolkit. Off unless this is true, so an app without Redux Toolkit still compiles. */
+  /** No longer used. The Redux Toolkit client is not written any more, and the check warns (IR629) while this is set. */
   readonly rtk?: boolean;
 }
 
@@ -236,6 +236,10 @@ export interface Call {
   readonly backend: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly path: string };
   readonly takes?: Schema;
   readonly returns: Schema;
+  /** Seconds an answer counts as new. After that it is still shown, and fetched again in the background when someone asks. Default 30. */
+  readonly fresh?: number;
+  /** The most, in milliseconds, the call may take before it is given up. Default 10000. */
+  readonly wait?: number;
 }
 
 /** A named thing a screen can ask for. */
@@ -250,6 +254,8 @@ export interface Action {
    * or `{ "$bind": "result.<path>" }` (what the call gave back).
    */
   readonly sets?: Readonly<Record<string, unknown>>;
+  /** The reading calls whose cached answers this action makes out of date, once it has worked. */
+  readonly invalidates?: readonly string[];
   /** Other owners' actions to run once this action's own `sets` and `call` have succeeded. */
   readonly runs?: readonly ActionRun[];
 }

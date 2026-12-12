@@ -6,17 +6,12 @@ function union(names: readonly string[]): string {
   return names.length === 0 ? 'never' : names.map(name => JSON.stringify(name)).join(' | ');
 }
 
-/** `plans.list` becomes `plansList`. */
-function endpointName(call: string): string {
-  return call.replace(/[.\-_]+([a-zA-Z0-9])/g, (_whole: string, letter: string) => letter.toUpperCase());
-}
-
 /**
  * The code that carries out the contract, written out and never typed by hand.
  *
  * `names.ts` lists what exists, so a wrong name is a type error.
  * `client.ts` is a plain client any web code can use.
- * `rtk.ts` is the same contract for React, on Redux Toolkit. It is written only when `inregister.json` has `"rtk": true`.
+ * There is no Redux Toolkit client any more: one cache in the web core holds every answer, and an adapter reads it (0023).
  */
 export function contractFiles(definition: Definition): OutputFile[] {
   const { entries, words, contract, manifest } = definition;
@@ -133,42 +128,8 @@ export function contractFiles(definition: Definition): OutputFile[] {
     '',
   ].join('\n');
 
-  const endpoints = callNames.map(name => {
-    const call = contract.calls[name];
-    if (call === undefined) return '';
-    const kind = call.backend.method === 'GET' ? 'query' : 'mutation';
-    const takes = call.takes === undefined ? 'void' : `Calls[${JSON.stringify(name)}]["takes"]`;
-    const request = call.takes === undefined ? `() => buildRequest(${JSON.stringify(name)})` : `input => buildRequest(${JSON.stringify(name)}, input)`;
-    return `      ${endpointName(name)}: build.${kind}<Calls[${JSON.stringify(name)}]["returns"], ${takes}>({ query: ${request} }),`;
-  });
-  const rtk = [
-    `// ${GENERATED_NOTE}`,
-    "import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';",
-    "import { buildRequest } from './client.ts';",
-    "import type { Calls } from './client.ts';",
-    '',
-    '/** The contract layer for React, on Redux Toolkit. One instance per app. */',
-    'export function createContractApi(baseUrl: string) {',
-    '  return createApi({',
-    "    reducerPath: 'contract',",
-    '    baseQuery: fetchBaseQuery({ baseUrl }),',
-    '    endpoints: build => ({',
-    ...endpoints,
-    '    }),',
-    '  });',
-    '}',
-    '',
-    '/** The endpoint that carries out each call, by the name of the call. */',
-    'export const ENDPOINT_FOR = {',
-    ...callNames.map(name => `  ${JSON.stringify(name)}: ${JSON.stringify(endpointName(name))},`),
-    '} as const satisfies Record<keyof Calls, string>;',
-    '',
-  ].join('\n');
-
   return [
     { path: 'contract/names.ts', content: names },
     { path: 'contract/client.ts', content: client },
-    // Only written when `inregister.json` says `"rtk": true`, because it needs `@reduxjs/toolkit`.
-    ...(manifest.rtk === true ? [{ path: 'contract/rtk.ts', content: rtk }] : []),
   ];
 }

@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./block": "./src/blocks/base.ts",
+    "./react": "./src/adapters/react.ts",
     "./styles.css": "./src/styles.css",
     "./mock": "./mock/routes.ts"
   },
@@ -19,7 +20,17 @@
     "@inregister/definition": "workspace:*",
     "tailwindcss": "^4.3.5"
   },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true }
+  },
   "devDependencies": {
-    "happy-dom": "21.0.4"
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "21.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

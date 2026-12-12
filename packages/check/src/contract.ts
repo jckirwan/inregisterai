@@ -1,6 +1,6 @@
 import { STATE_KEEPS, isBind, isPage, provides, schemaAt, sliceOfPath, validate } from '@inregister/definition';
 import type { Action, Bind, Definition, PageCard, Schema } from '@inregister/definition';
-import { error, plainIssues, quoteList } from './problem.ts';
+import { error, plainIssues, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { checkOwners } from './owners.ts';
@@ -21,6 +21,10 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR610 a value an action sets does not fit the shape of the state
  * IR611 a slice of shared state asks to be kept or shared in a way no target knows
  * IR612 a name in shared state, an owner, a slice (one dot allowed) or one of its fields, is not a plain identifier (checked in owners.ts)
+ * IR621 an action whose call only reads sets state from what the call returned (the cache holds the answer)
+ * IR622 `invalidates` names a call that does not exist or does not read
+ * IR623 a call's `fresh` or `wait` is outside its range (also owners and budgets, in owners.ts)
+ * IR629 `inregister.json` still has "rtk": true; the Redux Toolkit client is no longer written
  * IR614 to IR627 owners, tiers and what a page activates (owners.ts)
  * IR613 a call's path has a {blank} that what the call takes does not name
  */
@@ -31,10 +35,50 @@ export function checkContract(definition: Definition): Problem[] {
   checkSets(definition, out);
   checkSlices(definition, out);
   checkOwners(definition, out);
+  checkCache(definition, out);
   for (const card of allCards(definition)) {
     if (isPage(card)) checkPageAgainstBackend(definition, card, out);
   }
   return out;
+}
+
+const READS = 'GET';
+
+/** The cache: what a call may say about itself, and which actions may touch it. */
+function checkCache(definition: Definition, out: Problem[]): void {
+  const calls = definition.contract.calls;
+  for (const [name, call] of Object.entries(calls)) {
+    const where = `contract/calls.json: ${name}`;
+    if (call.fresh !== undefined && !(typeof call.fresh === 'number' && Number.isFinite(call.fresh) && call.fresh >= 0 && call.fresh <= 86400)) {
+      out.push(error('IR623', `The call "${name}" has "fresh" set to ${JSON.stringify(call.fresh)}, which is outside 0 to 86400 seconds.`, `${where}.fresh`, 'Use a number of seconds from 0 to 86400.'));
+    }
+    if (call.wait !== undefined && !(typeof call.wait === 'number' && Number.isFinite(call.wait) && call.wait >= 100 && call.wait <= 15000)) {
+      out.push(error('IR623', `The call "${name}" has "wait" set to ${JSON.stringify(call.wait)}, which is outside 100 to 15000 milliseconds.`, `${where}.wait`, 'Use a number of milliseconds from 100 to 15000.'));
+    }
+  }
+  for (const owner of Object.values(definition.owners)) {
+    for (const [name, action] of Object.entries(owner.actions)) {
+      const where = `${owner.file}: ${name}`;
+      const call = action.call === undefined ? undefined : calls[action.call];
+      if (call !== undefined && call.backend.method === READS) {
+        for (const [path, value] of Object.entries(action.sets ?? {})) {
+          if (!isBind(value) || !value.$bind.startsWith('result.')) continue;
+          out.push(error('IR621', `The action "${name}" sets "${path}" from what the reading call "${action.call ?? ''}" returned, which would keep a copy of the answer in shared state.`, `${where}.sets.${path}`, 'Read the call through the page\'s "data". The cache holds the answer, and shared state holds only what drives the call.'));
+        }
+      }
+      for (const wanted of action.invalidates ?? []) {
+        const target = calls[wanted];
+        if (target === undefined) {
+          out.push(error('IR622', `The action "${name}" says it makes "${wanted}" out of date, but there is no call named that.`, `${where}.invalidates`, missingCallFix(definition, wanted)));
+        } else if (target.backend.method !== READS) {
+          out.push(error('IR622', `The action "${name}" says it makes "${wanted}" out of date, but that call does not read, so nothing is cached for it.`, `${where}.invalidates`, 'Name a reading (GET) call from contract/calls.json.'));
+        }
+      }
+    }
+  }
+  if (definition.manifest.rtk === true) {
+    out.push(warning('IR629', 'inregister.json still has "rtk": true, but the Redux Toolkit client is no longer written.', 'inregister.json: rtk', 'Take "rtk" out, and read calls with useQuery from the React adapter. Actions run with the layer\'s run, which also marks the calls in "invalidates" out of date.'));
+  }
 }
 
 /** The file the owner of this slice, or action, is written in. */
