@@ -11,7 +11,15 @@
       "type": "number",
       "description": "The place of the chosen tab, counted from 1. The first when left out. The page can change it at any time; a choice made by a person is raised as change."
     },
-    "density?": "scale:density"
+    "density?": "scale:density",
+    "look?": {
+      "enum": ["underline", "pill"],
+      "description": "How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline."
+    },
+    "labels?": {
+      "enum": ["plain", "numbered"],
+      "description": "With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour. The number is part of the tab's name, so a screen reader says what is shown. The default is plain."
+    }
   },
   "text": {
     "label": {

@@ -181,6 +181,19 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--media-card` | `320px` | The width of a picture at the card step. | `320px` | `320px` | `320px` |
 | `--sheet-max` | `80dvh` | How tall a sheet that slides in from the top or the bottom may grow. | `80dvh` | `80dvh` | `80dvh` |
 | `--motion-slide` | `24px` | How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace. | `24px` | `24px` | `24px` |
+| `--motion-spring` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | The pace of a move that springs: it goes a little past where it stops and settles back, as a CSS timing function. A drawer set to spring uses it. The default overshoots gently. | `cubic-bezier(0.34, 1.4, 0.64, 1)` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | `cubic-bezier(0.34, 1.4, 0.64, 1)` |
+| `--motion-nudge` | `var(--space-1)` | How far a part of a card, such as an arrow, slides along the line when its card is hovered or focused. A small length such as 4px. 0px keeps it still. | `4px` | `4px` | `4px` |
+| `--card-hover-lift` | `var(--space-1)` | How far a card that reacts rises when it is hovered or something in it has focus. A small length such as 4px. 0px keeps it in place. | `4px` | `4px` | `4px` |
+| `--card-press-lift` | `0px` | How far a card that reacts stays raised while it is pressed. Less than the hover lift makes it look pushed in. 0px sets it back down. | `0px` | `0px` | `0px` |
+| `--card-hover-line` | `var(--color-action)` | The colour of the edge of a card that reacts, while it is hovered or something in it has focus. | `#2447F9` | `#C00066` | `#C9A45C` |
+| `--card-hover-shadow` | `0 8px 24px color-mix(in oklab, var(--color-text) 16%, transparent)` | The shadow of a card that reacts, while it is hovered or something in it has focus, as a CSS box-shadow value. none draws no shadow. | `0 8px 24px color-mix(in oklab, #111A33 16%, transparent)` | `0 8px 24px color-mix(in oklab, #000000 16%, transparent)` | `0 8px 24px color-mix(in oklab, #F3EBDD 16%, transparent)` |
+| `--rule-gradient-start` | `var(--color-action)` | The colour a divider drawn with the gradient line starts with, at the reading start. It blends into the end colour along the line. | `#2447F9` | `#C00066` | `#C9A45C` |
+| `--rule-gradient-end` | `transparent` | The colour a divider drawn with the gradient line ends with, at the reading end. transparent fades the line out. | `transparent` | `transparent` | `transparent` |
+| `--panel-small` | `24rem` | The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer. | `24rem` | `24rem` | `24rem` |
+| `--panel-regular` | `32rem` | The width of a dialog or a drawer at the regular step of the panel scale. The default is the width of a dialog. | `32rem` | `32rem` | `32rem` |
+| `--panel-large` | `48rem` | The width of a dialog or a drawer at the large step of the panel scale. | `48rem` | `48rem` | `48rem` |
+| `--panel-half` | `max(50vw, var(--panel-regular))` | The width of a dialog or a drawer at the half step of the panel scale: half the screen, and never less than the regular step. | `max(50vw, 32rem)` | `max(50vw, 32rem)` | `max(50vw, 32rem)` |
+| `--panel-full` | `100%` | The width of a dialog or a drawer at the full step of the panel scale. A panel at this step fills the whole screen. | `100%` | `100%` | `100%` |
 
 ## Palette
 

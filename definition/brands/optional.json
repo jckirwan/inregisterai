@@ -134,5 +134,57 @@
   "--motion-slide": {
     "purpose": "How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace.",
     "default": "24px"
+  },
+  "--motion-spring": {
+    "purpose": "The pace of a move that springs: it goes a little past where it stops and settles back, as a CSS timing function. A drawer set to spring uses it. The default overshoots gently.",
+    "default": "cubic-bezier(0.34, 1.4, 0.64, 1)"
+  },
+  "--motion-nudge": {
+    "purpose": "How far a part of a card, such as an arrow, slides along the line when its card is hovered or focused. A small length such as 4px. 0px keeps it still.",
+    "default": "var(--space-1)"
+  },
+  "--card-hover-lift": {
+    "purpose": "How far a card that reacts rises when it is hovered or something in it has focus. A small length such as 4px. 0px keeps it in place.",
+    "default": "var(--space-1)"
+  },
+  "--card-press-lift": {
+    "purpose": "How far a card that reacts stays raised while it is pressed. Less than the hover lift makes it look pushed in. 0px sets it back down.",
+    "default": "0px"
+  },
+  "--card-hover-line": {
+    "purpose": "The colour of the edge of a card that reacts, while it is hovered or something in it has focus.",
+    "default": "var(--color-action)"
+  },
+  "--card-hover-shadow": {
+    "purpose": "The shadow of a card that reacts, while it is hovered or something in it has focus, as a CSS box-shadow value. none draws no shadow.",
+    "default": "0 8px 24px color-mix(in oklab, var(--color-text) 16%, transparent)"
+  },
+  "--rule-gradient-start": {
+    "purpose": "The colour a divider drawn with the gradient line starts with, at the reading start. It blends into the end colour along the line.",
+    "default": "var(--color-action)"
+  },
+  "--rule-gradient-end": {
+    "purpose": "The colour a divider drawn with the gradient line ends with, at the reading end. transparent fades the line out.",
+    "default": "transparent"
+  },
+  "--panel-small": {
+    "purpose": "The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer.",
+    "default": "24rem"
+  },
+  "--panel-regular": {
+    "purpose": "The width of a dialog or a drawer at the regular step of the panel scale. The default is the width of a dialog.",
+    "default": "32rem"
+  },
+  "--panel-large": {
+    "purpose": "The width of a dialog or a drawer at the large step of the panel scale.",
+    "default": "48rem"
+  },
+  "--panel-half": {
+    "purpose": "The width of a dialog or a drawer at the half step of the panel scale: half the screen, and never less than the regular step.",
+    "default": "max(50vw, var(--panel-regular))"
+  },
+  "--panel-full": {
+    "purpose": "The width of a dialog or a drawer at the full step of the panel scale. A panel at this step fills the whole screen.",
+    "default": "100%"
   }
 }

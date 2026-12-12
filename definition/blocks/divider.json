@@ -2,7 +2,14 @@
   "name": "divider",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A line between two sections.",
+  "purpose": "A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title.",
   "aliases": ["separator", "rule", "hr"],
-  "targets": { "web": "../../packages/web/src/blocks/divider.ts" }
+  "targets": { "web": "../../packages/web/src/blocks/divider.ts" },
+  "props": {
+    "length?": "scale:space",
+    "line?": {
+      "enum": ["solid", "gradient"],
+      "description": "How the line is filled. Solid is the brand's line colour. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way. The default is solid."
+    }
+  }
 }
