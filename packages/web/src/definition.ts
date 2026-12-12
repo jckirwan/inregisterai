@@ -1,4 +1,5 @@
 import type { Action, BlockCard, Call, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
+import type { Plan } from '@inregister/definition/plan';
 import bundle from '../../../generated/web/definition.json';
 import { useDefinition } from './defaults.ts';
 
@@ -76,6 +77,8 @@ export interface WebDefinition {
   /** content[key][language] */
   readonly content: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly contract: WebContract;
+  /** What the registry knows before anything loads: the owners of state, the tiers, and what each page activates and warms. Missing from an older bundle. */
+  readonly plan?: Plan;
   /** Named helpers: their shapes and worked cases. The code is in `helpers.ts`. */
   readonly helpers: Readonly<Record<string, Helper>>;
   /** The icons in use, in each set a brand draws from. Missing from a bundle written before icon sets. */

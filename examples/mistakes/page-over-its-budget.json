@@ -1,0 +1,27 @@
+{
+  "story": "An AI tool made a page activate three owners when its budget allows one.",
+  "entries": [
+    {
+      "name": "heavy-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/heavy-page",
+      "purpose": "A page made to show a mistake.",
+      "activates": [
+        "atoms",
+        "trial"
+      ],
+      "budget": {
+        "activates": 1
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": []
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -373,7 +373,8 @@ Each piece of the app is an owner, and has one file, `state/<owner>.json`. The f
 - **An action changes only its own owner's state** (IR620). To affect another owner it runs that owner's action with `runs`: `"runs": [{ "action": "cart.empty", "with": {} }]`. A run action may not itself have `runs`, and an owner may not run its own actions (IR627).
 - `wait` (optional, 100 to 15000 milliseconds, default 5000) is the most a caller waits for the owner to activate (IR623). `code` (optional) is a module beside the file.
 - **An owner never sets its own tier** (IR616). `state/tiers.json` lists the `always` owners, such as `{ "always": ["session"] }`; a page adds the page tier with `activates` on its card; everything else loads when asked for by name. Through the door only the maintainer's sign-in may change the tiers file (IR901).
-- A page may list `"activates": [...]` and `"warms": [...]`. Each item is a name (a slice, a field of one, or an action), never an owner. A name nobody declares is refused (IR615).
+- A page may list `"activates": [...]` and `"warms": [...]`. Each item is a name (a slice, a field of one, or an action), never an owner. A name nobody declares is refused (IR615). `activates` makes the owners active when the page is reached. `warms` only downloads their code at idle and runs nothing.
+- A page may also set `"budget": { "activates": 3 }`, the most owners that may be active right after entering it: the always owners plus those of its `activates`. Left out, it is `state.budget` in `inregister.json`, or 6. A page over its budget is refused (IR624). The check warns when a page shows or runs a name whose owner it does not activate (IR619), or warms what is already active or has no code (IR618).
 
 ### What an action sets
 

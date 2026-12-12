@@ -1,0 +1,360 @@
+import type { StateSlice } from '@inregister/definition';
+import { ownerOfName, sliceOfPath } from '@inregister/definition/plan';
+import type { Plan } from '@inregister/definition/plan';
+import { closestOf } from './closest.ts';
+import { createKeeper, readKept } from './keep.ts';
+import { initialState, stateAt, withStateAt } from './store.ts';
+import type { ContractState, Store } from './store.ts';
+
+/**
+ * Just-in-time activation of owners of state ([0013](../../../../docs/decisions/0013-just-in-time-activation.md), [0023](../../../../docs/decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)).
+ *
+ * The core knows no framework. Activation happens from events and effects (`need`, `enter`, a cold `run`), never while
+ * a page is being drawn, and `ask` only reads. The set of active owners only grows.
+ */
+
+/** What a caller is told about a name. `error` is not for good: the next `need`, `enter` or `run` tries again. */
+export type Answer =
+  | { readonly status: 'ready'; readonly value: unknown }
+  | { readonly status: 'pending'; readonly owner: string }
+  | { readonly status: 'absent'; readonly closest: readonly string[] }
+  | { readonly status: 'error'; readonly owner: string; readonly reason: string; readonly at: number };
+
+/** Why something asked: the name of the page, the event or the effect. It is kept in the report. */
+export type Reason = string;
+
+/** What the layer says about itself, for the console, the performance panel and tests. */
+export type Report =
+  | { readonly kind: 'activated'; readonly owner: string; readonly tier: 'always' | 'page' | 'ask' | 'fallback'; readonly by: string; readonly page?: string; readonly ms: number; readonly failed?: string }
+  | { readonly kind: 'warmed'; readonly owner: string; readonly page: string }
+  | { readonly kind: 'call'; readonly action: string; readonly outcome: 'superseded' | 'timeout' | 'withdrawn'; readonly waited: number }
+  | { readonly kind: 'fallback'; readonly reason: string }
+  | { readonly kind: 'drawing'; readonly name: string }
+  | { readonly kind: 'refused'; readonly owner: string; readonly what: string };
+
+/** What an owner's own code is handed when it activates. It can write only its own slices and run only its own actions. */
+export interface OwnerContext {
+  readonly owner: string;
+  get(path: string): unknown;
+  set(path: string, value: unknown): void;
+  run(action: string, args?: Readonly<Record<string, unknown>>): Promise<unknown>;
+}
+
+/** What an owner's module exports. */
+export interface OwnerModule {
+  activate?(context: OwnerContext): void | Promise<void>;
+}
+
+/** When the page may activate things: not while it is only being prefetched or prerendered, and not while it is hidden. */
+export interface Gate {
+  allowed(): boolean;
+  /** Calls `then` once allowed (at once when already). Returns a way to give up waiting. */
+  whenAllowed(then: () => void): () => void;
+}
+
+export interface ActivationOptions {
+  readonly plan: Plan;
+  /** Every slice of every owner, by name. A slice joins the store when its owner activates. */
+  readonly slices: Readonly<Record<string, StateSlice>>;
+  readonly store: Store<ContractState>;
+  readonly keepAs: string;
+  /** Each owner's code, loaded when it activates. From the generated `owners.ts`. */
+  readonly modules?: Readonly<Record<string, () => Promise<unknown>>>;
+  /** Where each owner's code can be fetched from, so it can be warmed. */
+  readonly chunks?: Readonly<Record<string, string>>;
+  readonly gate?: Gate;
+  readonly warm?: (owner: string, address: string) => void;
+  readonly idle?: (then: () => void) => void;
+  readonly now?: () => number;
+  /** Runs an action of the owner, for its own code. */
+  readonly runAction: (action: string, args: Readonly<Record<string, unknown>>) => Promise<unknown>;
+  /** Throw, rather than only report, when something activates while a page is drawing. Defaults to on under a test runner. */
+  readonly throwOnDrawing?: boolean;
+  /** Say each report on the console. */
+  readonly debug?: boolean;
+}
+
+/** One owner may be tried again after a failure no sooner than this. */
+export const RETRY_GAP = 2000;
+
+export interface Activation {
+  ask(name: string): Answer;
+  need(name: string, why: Reason): Promise<Answer>;
+  /** Makes the owner of this name active, or says why not. For actions that are asked for cold. */
+  ensure(name: string, why: Reason): Promise<'ready' | { readonly error: string } | 'absent'>;
+  enter(page: string): void;
+  active(): readonly string[];
+  /** Runs `draw`. Anything that tries to activate meanwhile is refused and reported. */
+  whileDrawing<T>(draw: () => T): T;
+  onReport(listener: (report: Report) => void): () => void;
+  report(report: Report): void;
+  /** Whether the owner of a name is active now. */
+  isActive(name: string): boolean;
+  close(): void;
+}
+
+function defaultGate(): Gate {
+  const doc = typeof document === 'undefined' ? undefined : document;
+  const allowed = (): boolean => doc === undefined || (!(doc as unknown as { prerendering?: boolean }).prerendering && doc.visibilityState !== 'hidden');
+  return {
+    allowed,
+    whenAllowed(then) {
+      if (doc === undefined || allowed()) {
+        then();
+        return () => undefined;
+      }
+      const off = (): void => {
+        doc.removeEventListener('visibilitychange', check);
+        doc.removeEventListener('prerenderingchange', check);
+      };
+      const check = (): void => {
+        if (!allowed()) return;
+        off();
+        then();
+      };
+      doc.addEventListener('visibilitychange', check);
+      doc.addEventListener('prerenderingchange', check);
+      return off;
+    },
+  };
+}
+
+function defaultWarm(_owner: string, address: string): void {
+  if (typeof document === 'undefined') return;
+  const link = document.createElement('link');
+  link.rel = 'modulepreload';
+  link.href = address;
+  document.head.append(link);
+}
+
+function defaultIdle(then: () => void): void {
+  const idle = (globalThis as { requestIdleCallback?: (callback: () => void) => number }).requestIdleCallback;
+  if (idle !== undefined) idle(then);
+  else setTimeout(then, 200);
+}
+
+const underTest = (): boolean => typeof process !== 'undefined' && process.env?.['NODE_ENV'] === 'test';
+
+export function createActivation(options: ActivationOptions): Activation {
+  const { plan, slices, store, keepAs } = options;
+  const now = options.now ?? Date.now;
+  const gate = options.gate ?? defaultGate();
+  const warm = options.warm ?? defaultWarm;
+  const idle = options.idle ?? defaultIdle;
+  const throwOnDrawing = options.throwOnDrawing ?? underTest();
+  const keeper = createKeeper(store, keepAs);
+  const listeners = new Set<(report: Report) => void>();
+  const order: string[] = [];
+  const activeSet = new Set<string>();
+  const loading = new Map<string, Promise<void>>();
+  const failed = new Map<string, { reason: string; at: number }>();
+  const warmed = new Set<string>();
+  const waiting = new Set<() => void>();
+  let drawing = 0;
+  let closed = false;
+
+  const report = (made: Report): void => {
+    if (options.debug === true) console.info('InRegisterAi:', made);
+    for (const listener of listeners) listener(made);
+  };
+
+  const ownSlices = (owner: string): Record<string, StateSlice> => {
+    const out: Record<string, StateSlice> = {};
+    for (const name of plan.owners[owner]?.slices ?? []) {
+      const slice = Object.hasOwn(slices, name) ? slices[name] : undefined;
+      if (slice !== undefined) out[name] = slice;
+    }
+    return out;
+  };
+
+  /** The slices join the one store. One that is already there keeps its value. */
+  const join = (owner: string): void => {
+    const own = ownSlices(owner);
+    let next = store.get();
+    for (const name of Object.keys(own).sort((a, b) => a.length - b.length)) {
+      const slice = own[name] as StateSlice;
+      if (stateAt(next, name) !== undefined) continue;
+      const starting = readKept({ [name]: slice }, initialState({ [name]: slice }), keepAs);
+      next = withStateAt(next, name, stateAt(starting, name));
+    }
+    store.set(next);
+    keeper.add(own);
+    activeSet.add(owner);
+    order.push(owner);
+  };
+
+  const mark = (owner: string, made: Report): void => {
+    try {
+      if (typeof performance === 'undefined') return;
+      performance.measure(`ir:activate:${owner}`, { start: `ir:activate:${owner}:start`, detail: made });
+    } catch {
+      // A browser without these marks is no reason to stop.
+    }
+  };
+
+  const contextFor = (owner: string): OwnerContext => {
+    const own = ownSlices(owner);
+    const mine = new Set(plan.owners[owner]?.provides ?? []);
+    return {
+      owner,
+      get: path => stateAt(store.get(), path),
+      set(path, value) {
+        if (sliceOfPath(own, path) === undefined) {
+          report({ kind: 'refused', owner, what: `wrote "${path}", which is not its own state` });
+          throw new Error(`The owner "${owner}" may write only its own state, and "${path}" is not.`);
+        }
+        store.set(withStateAt(store.get(), path, value));
+      },
+      run(action, args = {}) {
+        if (!mine.has(action)) {
+          report({ kind: 'refused', owner, what: `ran "${action}", which is not its own action` });
+          return Promise.reject(new Error(`The owner "${owner}" may run only its own actions, and "${action}" is not.`));
+        }
+        return options.runAction(action, args);
+      },
+    };
+  };
+
+  const activate = (owner: string, tier: 'always' | 'page' | 'ask' | 'fallback', by: Reason, page?: string): Promise<void> => {
+    if (activeSet.has(owner)) return Promise.resolve();
+    const inFlight = loading.get(owner);
+    if (inFlight !== undefined) return inFlight;
+    const earlier = failed.get(owner);
+    // One owner is tried again at most once every two seconds, so an effect that reruns cannot loop.
+    if (earlier !== undefined && now() - earlier.at < RETRY_GAP) return Promise.resolve();
+    const started = now();
+    try {
+      if (typeof performance !== 'undefined') performance.mark(`ir:activate:${owner}:start`);
+    } catch {
+      // See `mark`.
+    }
+    const done = (failure?: string): void => {
+      const made: Report = { kind: 'activated', owner, tier, by, ...(page === undefined ? {} : { page }), ms: now() - started, ...(failure === undefined ? {} : { failed: failure }) };
+      report(made);
+      mark(owner, made);
+    };
+    const entry = plan.owners[owner];
+    const loader = options.modules?.[owner];
+    if (entry === undefined || !entry.hasCode || loader === undefined) {
+      if (entry?.hasCode === true) report({ kind: 'fallback', reason: `The owner "${owner}" has code that is not in this build, so only its data was activated.` });
+      join(owner);
+      failed.delete(owner);
+      done();
+      return Promise.resolve();
+    }
+    const work = (async (): Promise<void> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const run = (async (): Promise<void> => {
+          const module = (await loader()) as OwnerModule;
+          await module.activate?.(contextFor(owner));
+        })();
+        const limit = new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error(`took longer than ${entry.wait} milliseconds to activate`)), entry.wait);
+        });
+        await Promise.race([run, limit]);
+        join(owner);
+        failed.delete(owner);
+        done();
+      } catch (problem) {
+        const reason = problem instanceof Error ? problem.message : String(problem);
+        failed.set(owner, { reason, at: now() });
+        done(reason);
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+        loading.delete(owner);
+      }
+    })();
+    loading.set(owner, work);
+    return work;
+  };
+
+  const refuseWhileDrawing = (name: string): boolean => {
+    if (drawing === 0) return false;
+    report({ kind: 'drawing', name });
+    if (throwOnDrawing) throw new Error(`"${name}" was asked for while a page was being drawn. Activate from an event or an effect, and only read while drawing.`);
+    return true;
+  };
+
+  const ask = (name: string): Answer => {
+    const owner = ownerOfName(plan.names, name);
+    if (owner === undefined) return { status: 'absent', closest: closestOf(name, Object.keys(plan.names)) };
+    if (activeSet.has(owner)) return { status: 'ready', value: stateAt(store.get(), name) };
+    const failure = failed.get(owner);
+    if (failure !== undefined && !loading.has(owner)) return { status: 'error', owner, reason: failure.reason, at: failure.at };
+    return { status: 'pending', owner };
+  };
+
+  // The `always` owners are in from the start.
+  for (const owner of plan.always) void activate(owner, 'always', 'start');
+
+  return {
+    ask,
+    async need(name, why) {
+      if (refuseWhileDrawing(name)) return ask(name);
+      const owner = ownerOfName(plan.names, name);
+      if (owner !== undefined) await activate(owner, 'ask', why);
+      return ask(name);
+    },
+    async ensure(name, why) {
+      const owner = ownerOfName(plan.names, name);
+      if (owner === undefined) return 'absent';
+      if (!activeSet.has(owner)) {
+        if (refuseWhileDrawing(name)) return { error: 'asked while drawing' };
+        await activate(owner, 'ask', why);
+      }
+      const answer = ask(name);
+      return answer.status === 'ready' ? 'ready' : { error: answer.status === 'error' ? answer.reason : 'not active yet' };
+    },
+    enter(page) {
+      if (closed || refuseWhileDrawing(page)) return;
+      const entry = plan.pages[page];
+      if (entry === undefined) return;
+      let stop: (() => void) | undefined;
+      let ran = false;
+      stop = gate.whenAllowed(() => {
+        ran = true;
+        if (stop !== undefined) waiting.delete(stop);
+        for (const owner of entry.activates) void activate(owner, 'page', page, page);
+        const todo = entry.warms.filter(owner => !activeSet.has(owner) && !warmed.has(owner) && plan.owners[owner]?.hasCode === true && options.chunks?.[owner] !== undefined);
+        if (todo.length === 0) return;
+        idle(() => {
+          for (const owner of todo) {
+            const address = options.chunks?.[owner];
+            if (address === undefined || warmed.has(owner)) continue;
+            warmed.add(owner);
+            warm(owner, address);
+            report({ kind: 'warmed', owner, page });
+          }
+        });
+      });
+      if (!ran) waiting.add(stop);
+    },
+    active: () => [...order],
+    whileDrawing(draw) {
+      drawing += 1;
+      try {
+        return draw();
+      } finally {
+        drawing -= 1;
+      }
+    },
+    onReport(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    report,
+    isActive: name => {
+      const owner = ownerOfName(plan.names, name);
+      return owner !== undefined && activeSet.has(owner);
+    },
+    close() {
+      closed = true;
+      for (const stop of waiting) stop();
+      waiting.clear();
+      keeper.close();
+    },
+  };
+}

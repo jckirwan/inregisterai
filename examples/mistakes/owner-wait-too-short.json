@@ -9,6 +9,9 @@
           "purpose": "Starts a free trial with what was typed.",
           "call": "signup.start"
         }
+      },
+      "code": {
+        "web": "signup.ts"
       }
     }
   }

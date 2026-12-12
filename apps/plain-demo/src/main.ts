@@ -1,6 +1,7 @@
 import './app.css';
 import { clickedRoute, createContractLayer, defineBlocks, definePage, definition, findPage, IrPage, routeOf, stateAt } from '@inregister/web';
 import { createClient } from '../../../generated/contract/client.ts';
+import { chunks, modules } from '../../../generated/web/owners.ts';
 
 /**
  * The one small script a server-sent page needs.
@@ -18,12 +19,16 @@ function need<T extends Element>(selector: string, kind: new () => T): T {
 defineBlocks();
 definePage();
 
-const { manifest, contract } = definition;
+const { manifest, contract, plan } = definition;
 const layer = createContractLayer({
   client: createClient({ baseUrl: '' }),
   state: contract.state,
   actions: contract.actions,
   calls: contract.calls,
+  // Owners of state activate just in time. A page lists what it activates, and the layer does the rest.
+  ...(plan === undefined ? {} : { plan }),
+  modules,
+  chunks,
 });
 
 const stage = need('#stage', HTMLElement);

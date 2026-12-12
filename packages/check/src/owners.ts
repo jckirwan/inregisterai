@@ -1,5 +1,5 @@
-import { OWNER_FIELDS, WAIT_RANGE, isPage, ownerOfName, planOf, sliceOfPath } from '@inregister/definition';
-import type { Definition, Owner } from '@inregister/definition';
+import { BUDGET_RANGE, DEFAULT_BUDGET, OWNER_FIELDS, WAIT_RANGE, isPage, ownerOfName, planOf, sliceOfPath, usedNames } from '@inregister/definition';
+import type { Definition, Owner, PageCard } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
@@ -13,8 +13,11 @@ import { allCards } from './walk.ts';
  * IR615 a page activates or warms a name no owner declares
  * IR616 an owner's file names something only the registry may set, such as a tier
  * IR617 `state/tiers.json` names a tier that is not `always`, or an owner that does not exist
+ * IR618 a page warms a name it also activates, one whose owner is always active, or one whose owner has no code
+ * IR619 a page shows or runs a name whose owner is not always active and is not in its `activates`
  * IR620 an action sets state that belongs to another owner
- * IR623 an owner's `wait` is outside its range
+ * IR623 an owner's `wait`, or a `budget.activates`, is outside its range
+ * IR624 a page activates more owners than its budget
  * IR625 the definition still uses `contract/state.json` or `contract/actions.json`
  * IR626 a name an owner publishes does not start with the owner's name
  * IR627 `runs` names an action that does not exist, one of the same owner, or one that itself has `runs`
@@ -33,6 +36,7 @@ export function checkOwners(definition: Definition, out: Problem[]): void {
   checkOneOwner(owners, out);
   checkTiers(definition, out);
   checkPageNames(definition, out);
+  checkPageActivation(definition, out);
   checkOtherState(definition, out);
   checkRuns(definition, out);
 }
@@ -183,6 +187,74 @@ function checkRuns(definition: Definition, out: Problem[]): void {
           out.push(error('IR627', `The action "${name}" runs "${run.action}", which itself runs other actions.`, where, 'Run an action of another owner that runs nothing further, so actions never run in a circle.'));
         }
       }
+    }
+  }
+}
+
+/** The names a page shows or runs, at any depth, through the composites it uses. Found by reading what is written, not by drawing. */
+function namesOnPage(definition: Definition, page: PageCard): string[] {
+  const names = new Set<string>();
+  const seen = new Set<string>();
+  const read = (card: { readonly composition?: unknown }): void => {
+    const text = JSON.stringify(card.composition ?? []);
+    for (const match of text.matchAll(/"\$bind":"state\.([^"]+)"/g)) names.add(match[1] ?? '');
+    for (const match of text.matchAll(/"action":"([^"]+)"/g)) names.add(match[1] ?? '');
+  };
+  const visit = (card: PageCard | NonNullable<Definition['entries'][string]>): void => {
+    if (seen.has(card.name)) return;
+    seen.add(card.name);
+    read(card);
+    for (const used of usedNames(card.composition)) {
+      const inner = definition.entries[used];
+      if (inner !== undefined) visit(inner);
+    }
+  };
+  visit(page);
+  names.delete('');
+  return [...names].sort();
+}
+
+function checkPageActivation(definition: Definition, out: Problem[]): void {
+  const plan = planOf(definition);
+  const defaultBudget = definition.manifest.state?.budget ?? DEFAULT_BUDGET;
+  const inRange = (value: unknown): boolean => typeof value === 'number' && Number.isInteger(value) && value >= BUDGET_RANGE.min && value <= BUDGET_RANGE.max;
+  if (definition.manifest.state?.budget !== undefined && !inRange(definition.manifest.state.budget)) {
+    out.push(error('IR623', `The default budget ${JSON.stringify(definition.manifest.state.budget)} is outside ${BUDGET_RANGE.min} to ${BUDGET_RANGE.max}.`, 'inregister.json: state.budget', `Use a whole number from ${BUDGET_RANGE.min} to ${BUDGET_RANGE.max}.`));
+  }
+  for (const card of allCards(definition)) {
+    if (!isPage(card)) continue;
+    const where = `${card.file}`;
+    if (card.budget !== undefined && !inRange(card.budget.activates)) {
+      out.push(error('IR623', `"${card.name}" has a budget of ${JSON.stringify(card.budget.activates)}, which is outside ${BUDGET_RANGE.min} to ${BUDGET_RANGE.max}.`, `${where}: budget.activates`, `Use a whole number from ${BUDGET_RANGE.min} to ${BUDGET_RANGE.max}.`));
+    }
+    const entry = plan.pages[card.name];
+    const activates = new Set(entry?.activates ?? []);
+    for (const name of card.warms ?? []) {
+      const owner = ownerOfName(plan.names, name);
+      if (owner === undefined) continue;
+      const reason = activates.has(owner)
+        ? `it also activates "${name}"`
+        : plan.always.includes(owner)
+          ? `the owner "${owner}" is always active`
+          : plan.owners[owner]?.hasCode === false
+            ? `the owner "${owner}" has no code to download`
+            : undefined;
+      if (reason !== undefined) out.push(warning('IR618', `"${card.name}" warms "${name}", but ${reason}.`, `${where}: warms`, 'Take it out of "warms". There is nothing to download.'));
+    }
+    // One warning for each owner, naming the first name the page uses from it.
+    const cold = new Map<string, string>();
+    for (const name of namesOnPage(definition, card)) {
+      const owner = ownerOfName(plan.names, name);
+      if (owner === undefined || plan.always.includes(owner) || activates.has(owner) || cold.has(owner)) continue;
+      cold.set(owner, name);
+    }
+    for (const [owner, name] of cold) {
+      out.push(warning('IR619', `"${card.name}" shows or runs "${name}", whose owner "${owner}" is not in its "activates".`, `${where}: activates`, `Add "${name}" to "activates", or the page draws it as pending first.`));
+    }
+    const budget = card.budget?.activates ?? defaultBudget;
+    const count = new Set([...plan.always, ...activates]).size;
+    if (inRange(budget) && count > budget) {
+      out.push(error('IR624', `"${card.name}" activates ${count} owners, which is over its budget of ${budget}.`, `${where}: activates`, 'Take a name out of "activates" so its owner activates when asked for, or raise the page\'s "budget.activates".'));
     }
   }
 }

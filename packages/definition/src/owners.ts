@@ -1,3 +1,5 @@
+import { ownerOfName } from './plan.ts';
+import type { Plan } from './plan.ts';
 import { expandItems, shortenItems } from './shorthand.ts';
 import type { Action, Contract, Definition, Owner, OwnerFile, PageCard, StateSlice, Tiers } from './types.ts';
 
@@ -7,6 +9,10 @@ export const LEGACY_OWNER = 'app';
 export const OWNER_FIELDS = ['purpose', 'slices', 'actions', 'code', 'wait'] as const;
 /** The least and most, in milliseconds, an owner may be waited for. */
 export const WAIT_RANGE = { min: 100, max: 15000 } as const;
+/** The default budget: the most owners active right after entering a page. */
+export const DEFAULT_BUDGET = 6;
+/** The range a budget may be in. */
+export const BUDGET_RANGE = { min: 1, max: 50 } as const;
 /** The default wait for an owner to activate, in milliseconds. */
 export const DEFAULT_WAIT = 5000;
 
@@ -56,35 +62,6 @@ export function mergeOwners(owners: Readonly<Record<string, Owner>>): Pick<Contr
     for (const [name, action] of Object.entries(owner.actions)) if (!(name in actions)) actions[name] = action;
   }
   return { state, actions };
-}
-
-/** Which owner a name belongs to: the longest of `cart.items.count`, `cart.items`, `cart` that something provides. */
-export function ownerOfName(names: Readonly<Record<string, string>>, name: string): string | undefined {
-  const parts = name.split('.');
-  for (let length = parts.length; length > 0; length -= 1) {
-    const owner = names[parts.slice(0, length).join('.')];
-    if (owner !== undefined) return owner;
-  }
-  return undefined;
-}
-
-/** The slice a state path starts in: the longest slice name that matches the front of the path. */
-export function sliceOfPath(slices: Readonly<Record<string, unknown>>, path: string): { slice: string; rest: string[] } | undefined {
-  const parts = path.split('.');
-  for (let length = parts.length; length > 0; length -= 1) {
-    const name = parts.slice(0, length).join('.');
-    if (name in slices) return { slice: name, rest: parts.slice(length) };
-  }
-  return undefined;
-}
-
-export interface Plan {
-  readonly owners: Readonly<Record<string, { provides: string[]; slices: string[]; hasCode: boolean; wait: number }>>;
-  /** Every name provided, to its owner. When two owners give one name, the first keeps it (the check refuses this). */
-  readonly names: Readonly<Record<string, string>>;
-  readonly always: readonly string[];
-  /** For each page, the owners its `activates` and `warms` names belong to. A name nobody provides is left out. */
-  readonly pages: Readonly<Record<string, { activates: string[]; warms: string[] }>>;
 }
 
 /** What the registry knows before anything loads. The check, the generator, the service and the web runtime all use this one. */

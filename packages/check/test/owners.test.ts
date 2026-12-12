@@ -61,7 +61,7 @@ describe('owners and the check', () => {
     const found = checkWith(d => {
       const page = d.entries['pricing-page'];
       if (page === undefined) throw new Error('no pricing page');
-      (page as { activates?: string[] }).activates = ['session', 'atoms.sent', 'signup.start'];
+      (page as { activates?: string[] }).activates = ['session', 'atoms.sent'];
     });
     expect(codes(found)).toEqual([]);
   });

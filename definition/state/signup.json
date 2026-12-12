@@ -1,4 +1,5 @@
 {
   "purpose": "Starting a free trial.",
-  "actions": { "signup.start": { "purpose": "Starts a free trial with what was typed.", "call": "signup.start" } }
+  "actions": { "signup.start": { "purpose": "Starts a free trial with what was typed.", "call": "signup.start" } },
+  "code": { "web": "signup.ts" }
 }
