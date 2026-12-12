@@ -8,11 +8,40 @@ import type { WebDefinition } from './definition.ts';
  */
 let fallback: WebDefinition | undefined;
 
+/** The definition set or drawn with last. Blocks that redraw themselves after a page was drawn read this. */
+let latest: WebDefinition | undefined;
+
 export function useDefinition(definition: WebDefinition): void {
   fallback = definition;
+  latest = definition;
 }
 
 export function defaultDefinition(): WebDefinition {
   if (fallback === undefined) throw new Error('No definition was handed over. Give renderPage a "definition", or call useDefinition once with the generated definition.');
   return fallback;
+}
+
+/** The definition a page is being drawn with right now, when it was handed to the draw. */
+let drawing: WebDefinition | undefined;
+
+/**
+ * Runs `draw` with `definition` as the one in use, then puts the previous one back, even if `draw` throws.
+ * Blocks drawn while it runs (an icon, for one) read the definition the page was handed, not the one set by `useDefinition`.
+ */
+export function drawingWith<T>(definition: WebDefinition, draw: () => T): T {
+  const before = drawing;
+  drawing = definition;
+  // Kept after the draw too: a block redrawn later (pagination on resize, an icon whose name changed) must draw from the
+  // definition its page was handed, not an older one set with useDefinition.
+  latest = definition;
+  try {
+    return draw();
+  } finally {
+    drawing = before;
+  }
+}
+
+/** The definition in use, or nothing when none was handed over. Drawing an icon reads this, and must not throw. */
+export function currentDefinition(): WebDefinition | undefined {
+  return drawing ?? latest;
 }

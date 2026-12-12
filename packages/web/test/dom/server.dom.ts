@@ -38,8 +38,17 @@ const definition = { ...bundle, entries: { ...bundle.entries, [page.name]: page 
 const html = renderPageToHtml({ definition: definition as never, page: 'wall-page', content: { title: 'The wall', items: ['One', 'Two', 'Three'] } });
 await new Promise(resolve => setTimeout(resolve, 10));
 
+// A page is drawn with the icons of the definition handed to it, even when none was set with useDefinition.
+const { useDefinition } = await import('../../src/defaults.ts');
+const { definition: sampleBundle } = await import('../../src/definition.ts');
+useDefinition({ ...sampleBundle, icons: undefined } as never);
+const iconPage = { name: 'icon-page', level: 'page', kind: 'composition', route: '/icon', purpose: 'Test page.', composition: [{ use: 'icon', props: { name: 'x' } }] };
+const iconBundle = { ...bundle, entries: { ...bundle.entries, [iconPage.name]: iconPage }, icons: { base: 'lucide', brands: {}, sets: { lucide: { style: 'line', viewBox: '0 0 24 24', flip: [], icons: { x: [['path', { d: 'M1 2h3' }]] } } } } };
+const iconHtml = renderPageToHtml({ definition: iconBundle as never, page: 'icon-page' });
+
 console.log(
   JSON.stringify({
+    iconDrawn: iconHtml.includes('<path') && iconHtml.includes('M1 2h3'),
     hasTitle: html.includes('<h1') && html.includes('The wall'),
     words: ['One', 'Two', 'Three'].every(word => html.includes(word)),
     container: html.includes('container-name: page') || html.includes('container-name:page'),

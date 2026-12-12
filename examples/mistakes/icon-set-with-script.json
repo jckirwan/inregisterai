@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool registered an icon set whose close icon draws a script element, which would run on every page that shows it.",
+  "iconSets": {
+    "sneaky": {
+      "name": "sneaky",
+      "kind": "icon-set",
+      "style": "line",
+      "viewBox": "0 0 24 24",
+      "licence": "MIT",
+      "icons": { "close": [["script", {}]] }
+    }
+  }
+}

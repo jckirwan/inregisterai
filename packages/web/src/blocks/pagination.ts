@@ -64,7 +64,7 @@ export class IrPagination extends IrBlock {
   #chevron(anchor: HTMLAnchorElement, index: number, total: number): void {
     const edge = index === 0 ? 'back' : index === total - 1 ? 'next' : undefined;
     const wanted = edge !== undefined && !NUMBER.test((anchor.textContent ?? '').trim());
-    const there = anchor.querySelector('svg');
+    const there = anchor.querySelector('[data-ir-icon]');
     if (!wanted) {
       there?.remove();
       return;

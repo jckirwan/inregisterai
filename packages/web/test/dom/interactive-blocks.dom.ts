@@ -386,10 +386,10 @@ const mixedAgain = mixedInput.indeterminate;
 // ---- looks: what the shared overlay base must keep, and what a choice shows ----
 typeIn('dr');
 const markedOption = listbox.querySelector('[role=option]') as HTMLElement;
-const marked = { text: markedOption.textContent, heavy: markedOption.querySelector('span span')?.textContent, ticks: markedOption.querySelectorAll('svg').length };
+const marked = { text: markedOption.textContent, heavy: markedOption.querySelector('span span')?.textContent, ticks: markedOption.querySelectorAll('[data-ir-icon]').length };
 typeIn('Paris');
 const chosenOption = listbox.querySelector('[role=option]') as HTMLElement;
-const chosenTick = { text: chosenOption.textContent, ticks: chosenOption.querySelectorAll('svg').length, aria: chosenOption.getAttribute('aria-selected') };
+const chosenTick = { text: chosenOption.textContent, ticks: chosenOption.querySelectorAll('[data-ir-icon]').length, aria: chosenOption.getAttribute('aria-selected') };
 const looks = {
   menuKeepsItsClasses: menuPanel.classList.contains('text-start') && menuPanel.classList.contains('ir-frame-overlay'),
   listKeepsItsClasses: listbox.classList.contains('text-start') && listbox.classList.contains('ir-frame-overlay'),

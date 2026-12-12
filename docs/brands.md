@@ -112,6 +112,23 @@ Motion is a brand setting, so a brand can make everything snappier or calmer.
 
 Motion runs only for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in `packages/web/src/styles.css` (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
 
+## Icons
+
+Every icon is drawn from the brand's icon set. A brand picks one with `--icon-set`, by the set's registered name:
+
+```css
+--icon-set: material;
+```
+
+A brand that leaves it out draws from `lucide`, the base set of about 2,200 line icons. The sample's Brand B picks `material`, a selection of Material Symbols registered in `definition/assets/material.json`, so switching from Brand A to Brand B changes every icon from line to filled with no page changed.
+
+- Pages ask for an icon by its shared name, which is Lucide's name (`x`, `chevron-right`), or by an older name (`close`, `next`). Each set maps the shared names onto its own with `aliases`.
+- `"material:close"` pins an icon to one set. It looks the same in every brand.
+- Line sets are drawn at the width of `--icon-line`; every set is drawn at `--icon-size`, in the colour of the text around it.
+- The check refuses a page that asks for an icon some brand's set does not have (IR803), a brand that names a set nobody registered (IR802), and a set with anything but plain shapes in it (IR801). See [troubleshooting](troubleshooting.md).
+
+Register a set with MCP `register`, as `{ "assets": { "iconSets": [ ... ] } }`; see [the registry](registry.md). A site gets only the icons its pages use, in each set its brands pick.
+
 ## Colour scheme
 
 `--color-scheme` is `light` or `dark`. It is passed to the CSS `color-scheme` property inside the blocks, so the parts the browser draws itself, such as date picker icons, player controls and scrollbars, match the brand. A dark brand must set it to `dark`. The sample's `c` brand does.

@@ -40,7 +40,7 @@ import { toNodeHandler } from '@modelcontextprotocol/node';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import type { Definition } from '@inregister/definition';
-import { brandStylesheet } from '../../generate/src/web.ts';
+import { brandStylesheet, webBundle } from '../../generate/src/web.ts';
 import type { Auth } from './auth.ts';
 import { RateWindow, clientAddress } from './rate.ts';
 import type { Registry } from './registry.ts';
@@ -138,12 +138,8 @@ function sameKey(given: string, wanted: string): boolean {
 }
 const localOrigin = (origin: string | undefined): boolean => origin === undefined || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
 
-/** The definition as the web target's drawer takes it. */
-function webDefinition(definition: Definition): Readonly<Record<string, unknown>> {
-  const entries = Object.fromEntries(Object.entries(definition.entries).map(([name, { file: _file, ...card }]) => [name, card]));
-  const { calls, actions, state } = definition.contract;
-  return { manifest: definition.manifest, entries, words: definition.words, content: definition.content, contract: { calls, actions, state }, helpers: definition.helpers };
-}
+/** The definition as the web target's drawer takes it: the same function the build uses for `web/definition.json`. */
+const webDefinition = webBundle;
 
 /**
  * The script a served page carries. It subscribes to the page and the stylesheet and puts each new value in place.

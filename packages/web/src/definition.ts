@@ -1,4 +1,4 @@
-import type { Action, BlockCard, Call, Helper, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
+import type { Action, BlockCard, Call, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
 import bundle from '../../../generated/web/definition.json';
 import { useDefinition } from './defaults.ts';
 
@@ -14,6 +14,26 @@ export interface WebContract {
   readonly state: Readonly<Record<string, StateSlice>>;
 }
 
+/** One icon set as the web bundle carries it: only the icons the definition draws, keyed by shared name (a pin by `set:name`). */
+export interface WebIconSet {
+  readonly style: 'line' | 'fill';
+  readonly viewBox: string;
+  /** Keys (shared names, or `set:name` for a pin) of the icons that turn round in a language read right to left. */
+  readonly flip: readonly string[];
+  readonly icons: Readonly<Record<string, readonly IconNode[]>>;
+}
+
+/** The icons a site can draw: each set some brand picks, or some pin names, and the set each brand draws from. */
+export interface WebIcons {
+  readonly sets: Readonly<Record<string, WebIconSet>>;
+  /** brands[brand id] is the name of the set that brand draws from. */
+  readonly brands: Readonly<Record<string, string>>;
+  /** The base set, whose names are the shared names. */
+  readonly base: string;
+  /** The base set's older names, each with the shared name it stands for (`close` is `x`). */
+  readonly aliases: Readonly<Record<string, string>>;
+}
+
 /** Everything in `generated/web/definition.json`. */
 export interface WebDefinition {
   readonly manifest: Manifest;
@@ -24,6 +44,8 @@ export interface WebDefinition {
   readonly contract: WebContract;
   /** Named helpers: their shapes and worked cases. The code is in `helpers.ts`. */
   readonly helpers: Readonly<Record<string, Helper>>;
+  /** The icons in use, in each set a brand draws from. Missing from a bundle written before icon sets. */
+  readonly icons?: WebIcons;
 }
 
 /**

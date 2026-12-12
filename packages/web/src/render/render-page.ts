@@ -2,7 +2,7 @@ import type { ActionRef, CompositionNode } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { blockTag, defineRegistered } from '../blocks/register.ts';
 import { trackRun } from '../blocks/runs.ts';
-import { defaultDefinition } from '../defaults.ts';
+import { defaultDefinition, drawingWith } from '../defaults.ts';
 import type { WebCard, WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage, isRightToLeft } from '../lookup.ts';
 import { initialState } from '../contract/store.ts';
@@ -412,6 +412,11 @@ export function renderPage(target: HTMLElement, options: RenderPageOptions): Web
 
 function renderInto(target: HTMLElement, options: RenderPageOptions, follow: (initial: ContractState) => () => ContractState): WebPageCard {
   const source = options.definition ?? defaultDefinition();
+  // Blocks drawn here (icons, for one) read this definition, so a page is drawn with its own icons.
+  return drawingWith(source, () => renderWith(source, target, options, follow));
+}
+
+function renderWith(source: WebDefinition, target: HTMLElement, options: RenderPageOptions, follow: (initial: ContractState) => () => ContractState): WebPageCard {
   const page = findPage(source, options);
   if (page === undefined) throw new Error(`No page matches ${JSON.stringify({ page: options.page, route: options.route })}.`);
 

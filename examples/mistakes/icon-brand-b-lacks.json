@@ -1,0 +1,20 @@
+{
+  "story": "An AI tool added a launch page with a rocket icon. Brand A's set has it, but Brand B draws with the Material set, which has no rocket.",
+  "entries": [
+    {
+      "name": "launch-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/launch",
+      "purpose": "Tells people the product has launched.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [{ "use": "icon", "props": { "name": "rocket" } }]
+          }
+        }
+      ]
+    }
+  ]
+}

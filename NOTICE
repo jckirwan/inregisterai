@@ -2,3 +2,14 @@ InRegisterAi
 Copyright 2026 The InRegisterAi Authors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes icons from these projects:
+
+Lucide (packages/definition/base/icons/lucide.json)
+  Copyright (c) Lucide Icons and Contributors. Licensed under the ISC License.
+  Parts copyright (c) 2013-2023 Cole Bemis (Feather), licensed under the MIT License.
+  https://lucide.dev
+
+Material Symbols (definition/assets/material.json, a selection)
+  Copyright Google LLC. Licensed under the Apache License, Version 2.0.
+  https://fonts.google.com/icons

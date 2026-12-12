@@ -6,6 +6,7 @@ import { WebSocket } from 'ws';
 import { SOURCE_LIVE } from '../src/cli.ts';
 import { PageDrawer } from '../src/drawer.ts';
 import type { Live, StateValue } from '../src/live.ts';
+import { webBundle } from '../../generate/src/web.ts';
 import { Registry } from '../src/registry.ts';
 import type { Change } from '../src/registry.ts';
 import { parseServeArgs, startLiveFor } from '../src/serve.ts';
@@ -702,5 +703,26 @@ describe('PageDrawer', () => {
     expect(home).toContain('Your name');
     expect(home).not.toContain('Add by email');
     expect(team).toContain('Add by email');
+  });
+});
+
+describe('the live definition and its icons', () => {
+  test('the live `definition` key is the build bundle, icons and all, and the stylesheet shows each brand its set', async () => {
+    const { live, registry } = await start();
+    const bundle = JSON.parse((await live.state('definition'))?.value ?? '{}') as { icons?: { brands: Record<string, string>; sets: Record<string, { icons: Record<string, unknown> }> } };
+    expect(bundle.icons?.brands['b']).toBe('material');
+    expect(Object.keys(bundle.icons?.sets['lucide']?.icons ?? {})).toContain('x');
+    expect(JSON.stringify(bundle)).toBe(JSON.stringify(webBundle(registry.definition)));
+    expect((await live.state('stylesheet'))?.value).toContain('--ir-show-material: inline-flex');
+  });
+
+  test('a page the registry draws on its server has its icons drawn, in every set a brand may show', async () => {
+    const { live } = await start();
+    const reply = await get(live, '/pages/atoms-page');
+    expect(reply.status).toBe(200);
+    expect(reply.body).toContain('data-ir-icon=');
+    expect(reply.body).toContain('<path');
+    expect(reply.body).toContain('ir-set-lucide');
+    expect(reply.body).toContain('ir-set-material');
   });
 });

@@ -60,10 +60,10 @@ describe('coded blocks on the web', () => {
     }
   });
 
-  test('the icons a card offers are the icons the web can draw', async () => {
-    const { ICON_NAMES } = await import('../src/blocks/icons.ts');
-    expect(SAMPLE.entries['icon']?.props?.properties?.['name']?.enum).toEqual([...ICON_NAMES]);
-    expect(SAMPLE.entries['icon-button']?.props?.properties?.['icon']?.enum).toEqual([...ICON_NAMES]);
+  test('an icon setting takes any icon a brand set has', () => {
+    // Any icon in a brand's set may be asked for; the check holds the name to the sets, not a list in the card.
+    expect(SAMPLE.entries['icon']?.props?.properties?.['name']?.format).toBe('icon');
+    expect(SAMPLE.entries['icon-button']?.props?.properties?.['icon']?.format).toBe('icon');
   });
 
   test('a setting or text slot of a coded block is one lower-case word, so it can be an attribute', () => {

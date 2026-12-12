@@ -84,3 +84,6 @@
 /* Added for display blocks: the shape of an avatar, and whether quoted words are set in italic. */
 --radius-avatar: 0px;
 --quote-style: normal;
+
+/* Icons: drawn from the Material Symbols set, registered in assets/material.json. */
+--icon-set: material;

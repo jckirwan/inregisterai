@@ -1,5 +1,7 @@
 export * from './types.ts';
-export { loadDefinition } from './load.ts';
+export { BASE_ICON_SET, loadDefinition } from './load.ts';
+export { BLOCK_ICONS, ownValue, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, splitIconName } from './icons.ts';
+export type { FoundIcon } from './icons.ts';
 export { provides, schemaAt, toTypeScript, validate } from './schema.ts';
 export { contrast, parseHex } from './color.ts';
 export { aliasOwner, drawableTargets, elementExport, knownTargets, leftOutFor, usedNames } from './registry.ts';
