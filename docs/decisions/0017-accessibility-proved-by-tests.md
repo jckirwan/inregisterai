@@ -1,6 +1,6 @@
 # 0017. Accessibility proved by tests
 
-**Status:** Accepted, 2026-12-08
+**Status:** Accepted, 2026-12-08. The target size floor it proves is named in [0029](0029-tap-targets-the-aa-floor-and-a-brand-choice.md)
 **Box:** Components: atoms, block registry, page registry
 
 ## Context
