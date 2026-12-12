@@ -76,7 +76,10 @@ describe('a release library', () => {
     expect(definition.locked).toContain('button');
     expect(definition.brands['site']?.['--card-border-image']).toBe('none');
     expect(definition.brands['site']?.['--title-fill-ink']).toBe('currentColor');
-    expect(check(definition)).toEqual([]);
+    // The release does not carry fonts, so a site built on it that names Archivo and Figtree has not registered them: it is warned (IR816), not refused.
+    const problems = check(definition);
+    expect(problems.filter(problem => problem.severity === 'error')).toEqual([]);
+    expect(problems.filter(problem => problem.code !== 'IR816')).toEqual([]);
   });
 
   test('IR508 a brand that leaves out a setting the blocks read is refused, and the message names it', () => {

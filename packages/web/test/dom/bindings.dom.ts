@@ -19,7 +19,7 @@ const { generate } = await import('../../../generate/src/index.ts');
 // The sample's cards, with one test page: a radio set whose choice is shared state, a part shown only for the chosen one,
 // and a text field, so typing and focus can be checked.
 const sample = loadDefinition(join(ROOT, 'definition'));
-const bundle = JSON.parse(generate(sample).find(file => file.path === 'web/definition.json')?.content ?? '{}') as Record<string, unknown> & { entries: Record<string, unknown> };
+const bundle = JSON.parse(generate(sample).find(file => file.path === 'web/definition.json')?.content as string ?? '{}') as Record<string, unknown> & { entries: Record<string, unknown> };
 const page = {
   name: 'picker-page',
   level: 'page',

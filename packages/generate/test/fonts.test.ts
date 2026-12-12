@@ -1,0 +1,143 @@
+import { describe, expect, test } from 'bun:test';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadDefinition } from '@inregister/definition';
+import type { Definition, FontAsset } from '@inregister/definition';
+import type { WebFonts } from '../../web/src/definition.ts';
+import { generate, writeGenerated } from '../src/index.ts';
+import { brandStylesheet, usedFonts, webBundle } from '../src/web.ts';
+
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const SAMPLE = loadDefinition(join(ROOT, 'definition'));
+const css = brandStylesheet(SAMPLE);
+const fonts = webBundle(SAMPLE).fonts as WebFonts;
+
+const LATIN_FIGTREE = '4ba7d3d096695818fe0686be4f1e82c6b05134e18a22260336130335027462dd';
+
+/** The text of the block whose selector list contains `selector`. */
+function blockOf(selector: string): string {
+  const at = css.indexOf(selector);
+  const open = css.indexOf('{', at);
+  return css.slice(open, css.indexOf('}', open));
+}
+
+/** Every @font-face rule that names this family. */
+function facesOf(family: string): string[] {
+  return css.split('@font-face').filter(rule => rule.includes(`font-family: "${family}";`));
+}
+
+describe('the font rules', () => {
+  test('a face is written with its file, weight, style, range and display', () => {
+    const rule = facesOf('Figtree').find(text => text.includes(LATIN_FIGTREE) && text.includes('normal'));
+    expect(rule).toBe(
+      ` {\n  font-family: "Figtree";\n  src: url("/assets/files/${LATIN_FIGTREE}.woff2") format("woff2");\n  font-weight: 300 900;\n  font-style: normal;\n  unicode-range: ${SAMPLE.fonts['figtree']?.faces.find(face => face.file === LATIN_FIGTREE)?.unicodeRange};\n  font-display: swap;\n}\n\n`,
+    );
+  });
+
+  test('every face of a used font is written, once', () => {
+    for (const name of usedFonts(SAMPLE).keys()) {
+      const font = SAMPLE.fonts[name] as FontAsset;
+      expect(facesOf(font.family).filter(rule => rule.includes('src: url(')).length).toBe(font.faces.length);
+    }
+  });
+
+  test('a font that has a stretch writes font-stretch', () => {
+    const stretched: Definition = { ...SAMPLE, fonts: { ...SAMPLE.fonts, figtree: { ...(SAMPLE.fonts['figtree'] as FontAsset), faces: [{ ...(SAMPLE.fonts['figtree']?.faces[1] as FontAsset['faces'][number]), stretch: '75% 125%' }] } } };
+    expect(brandStylesheet(stretched)).toContain('font-stretch: 75% 125%;');
+  });
+
+  test('each used family has one fallback face with all four overrides, in sane numbers', () => {
+    for (const name of usedFonts(SAMPLE).keys()) {
+      const family = (SAMPLE.fonts[name] as FontAsset).family;
+      const rules = facesOf(`${family} Fallback`);
+      expect(rules.length).toBe(1);
+      const rule = rules[0] ?? '';
+      expect(rule).toMatch(/src: local\("(Arial|Times New Roman|Courier New)"\);/);
+      for (const property of ['size-adjust', 'ascent-override', 'descent-override', 'line-gap-override']) {
+        const found = new RegExp(`${property}: (\\d+\\.\\d{2})%;`).exec(rule);
+        expect(found).not.toBeNull();
+        const value = Number(found?.[1]);
+        // A real font sits within these (a condensed font such as Big Shoulders is narrow, so its local stand-in is scaled down and its ascent scaled up): letters about as wide as the local font's, a line that rises well above and a little below.
+        const [low, high] = property === 'size-adjust' ? [40, 160] : property === 'ascent-override' ? [40, 250] : property === 'descent-override' ? [5, 60] : [0, 40];
+        expect(value).toBeGreaterThanOrEqual(low);
+        expect(value).toBeLessThan(high);
+      }
+    }
+  });
+
+  test('a brand puts the fallback right after its family', () => {
+    expect(blockOf('[data-brand="a"]')).toContain('--font-body: "Figtree", "Figtree Fallback", system-ui, sans-serif;');
+    expect(blockOf('[data-brand="a"]')).toContain('--font-heading: "Archivo", "Archivo Fallback", system-ui, sans-serif;');
+    expect(blockOf('[data-brand="c"]')).toContain('--font-body: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;');
+    expect(blockOf(':root, :host')).toContain('--font-code: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;');
+  });
+
+  test('a stack that starts with a family nobody registered is left alone', () => {
+    const system: Definition = { ...SAMPLE, brands: { ...SAMPLE.brands, b: { ...SAMPLE.brands['b'], '--font-body': '"Helvetica Neue", Arial, sans-serif' } } };
+    expect(brandStylesheet(system)).toContain('--font-body: "Helvetica Neue", Arial, sans-serif;');
+    expect(brandStylesheet(system)).not.toContain('Helvetica Neue Fallback');
+  });
+
+  test('a font no brand uses writes no @font-face', () => {
+    const extra: Definition = { ...SAMPLE, fonts: { ...SAMPLE.fonts, unused: { ...(SAMPLE.fonts['figtree'] as FontAsset), name: 'unused', family: 'Unused Sans' } } };
+    expect(brandStylesheet(extra)).not.toContain('Unused Sans');
+    expect(generate(extra).filter(file => file.path.endsWith('.woff2')).length).toBe(generate(SAMPLE).filter(file => file.path.endsWith('.woff2')).length);
+  });
+
+  test('blocks never get a synthesised bold or italic', () => {
+    expect(blockOf(':root, :host')).toContain('font-synthesis: none;');
+  });
+
+  test('the fallback face sits before the brand that uses it, so a face is declared before it is named', () => {
+    expect(css.indexOf('@font-face')).toBeLessThan(css.indexOf(':root, :host'));
+  });
+});
+
+describe('what a first screen preloads', () => {
+  test('each brand has at most two files, each a Latin upright face', () => {
+    expect(fonts.base).toBe('');
+    for (const id of SAMPLE.manifest.brands) {
+      const urls = fonts.preload[id] ?? [];
+      expect(urls.length).toBeGreaterThan(0);
+      expect(urls.length).toBeLessThanOrEqual(2);
+      expect(new Set(urls).size).toBe(urls.length);
+      for (const url of urls) {
+        const hash = /\/assets\/files\/([0-9a-f]{64})\.woff2$/.exec(url)?.[1];
+        const face = Object.values(SAMPLE.fonts).flatMap(font => font.faces).find(item => item.file === hash);
+        expect(face?.style).toBe('normal');
+        expect(face?.subset).toBe('latin');
+      }
+    }
+  });
+
+  test('brand A preloads its body face, then its heading face', () => {
+    expect(fonts.preload['a']).toEqual([`/assets/files/${LATIN_FIGTREE}.woff2`, `/assets/files/${SAMPLE.fonts['archivo']?.faces.find(face => face.style === 'normal' && face.subset === 'latin')?.file}.woff2`]);
+  });
+
+  test('brand C, which sets heading and body in one font, preloads one file', () => {
+    expect(fonts.preload['c']?.length).toBe(1);
+  });
+});
+
+describe('the font files', () => {
+  test('generate writes each used file, byte for byte, under its hash', () => {
+    const out = mkdtempSync(join(tmpdir(), 'ir-fonts-'));
+    try {
+      writeGenerated(SAMPLE, out);
+      for (const font of usedFonts(SAMPLE).values()) {
+        for (const face of font.faces) {
+          const written = readFileSync(join(out, 'web', 'assets', 'files', `${face.file}.woff2`));
+          const stored = readFileSync((SAMPLE.assetFiles[face.file] as { path: string }).path);
+          expect(written.equals(stored)).toBe(true);
+        }
+      }
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
+  test('the bundle the live registry serves carries the same fonts', () => {
+    expect(webBundle(SAMPLE).fonts as WebFonts).toEqual(fonts);
+  });
+});

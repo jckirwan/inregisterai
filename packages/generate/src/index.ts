@@ -9,7 +9,8 @@ import { webFiles } from './web.ts';
 /** A file to write: where it goes, relative to the output folder, and what is in it. */
 export interface OutputFile {
   readonly path: string;
-  readonly content: string;
+  /** Text, or the bytes of a file written as they are (a font). */
+  readonly content: string | Uint8Array;
 }
 
 export const GENERATED_NOTE = 'Written out by InRegisterAi from the definition. Do not edit. Change the definition and run generate again.';

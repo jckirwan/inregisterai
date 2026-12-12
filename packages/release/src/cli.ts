@@ -23,7 +23,7 @@ const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const WEB_SOURCE = join(ROOT, 'packages', 'web', 'src');
 const out = resolve(ROOT, process.argv[2] ?? join('dist', 'release'));
 
-function write(path: string, content: string): void {
+function write(path: string, content: string | Uint8Array): void {
   const target = join(out, path);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, content);

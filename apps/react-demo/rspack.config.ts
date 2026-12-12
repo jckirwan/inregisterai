@@ -28,17 +28,20 @@ export default defineConfig({
           },
         },
       },
-      { test: /\.css$/i, type: 'css', use: ['@tailwindcss/webpack'] },
-      { test: /\.woff2$/i, type: 'asset/resource' },
+      // The brand stylesheet names its font files by address (`/assets/files/<hash>.woff2`). They are copied into the build below, so the bundler leaves those addresses alone.
+      { test: /\.css$/i, type: 'css', parser: { url: false }, use: ['@tailwindcss/webpack'] },
     ],
   },
   plugins: [
     new rspack.HtmlRspackPlugin({ template: './index.html' }),
+    // The font files the brand stylesheet asks for, as the generator wrote them, byte for byte.
+    new rspack.CopyRspackPlugin({ patterns: [{ from: here('../../generated/web/assets'), to: 'assets' }] }),
     // The address of the site's registry service, when it is built with one.
     new rspack.DefinePlugin({ 'process.env.INREGISTER_URL': JSON.stringify(process.env.INREGISTER_URL ?? '') }),
   ],
   devServer: {
     port: 4301,
+    static: [{ directory: here('../../generated/web') }],
     // Every page route answers with the app, so typing an address or reloading works. The app reads the route from the address.
     historyApiFallback: { htmlAcceptHeaders: [...PAGE_ACCEPT] },
     // The stand-in backend answers the contract's own paths.

@@ -1,13 +1,109 @@
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brandIconSet, drawableTargets, elementExport, findIcon, iconsUsed, isPage, knownTargets, ownValue, resolveToken, splitIconName, usedNames } from '@inregister/definition';
-import type { Definition, IconNode, Tokens } from '@inregister/definition';
+import { brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, measuredFace, iconsUsed, isPage, knownTargets, ownValue, resolveToken, splitIconName, usedNames } from '@inregister/definition';
+import type { Definition, FontAsset, IconNode, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 
 function block(selector: string, tokens: Tokens): string {
   const lines = Object.entries(tokens).map(([name, value]) => `  ${name}: ${value};`);
   return `${selector} {\n${lines.join('\n')}\n}\n`;
+}
+
+const FONT_ROLES = ['heading', 'body', 'code'] as const;
+
+/** Where the web target serves font files from, in front of `/assets/files/<sha256>.woff2`. Empty is the site's own address. */
+export const FONT_BASE = '';
+
+/** The registered fonts some brand draws text in, by name, sorted. A font nobody uses writes nothing. */
+export function usedFonts(definition: Definition): Map<string, FontAsset> {
+  const names = new Set<string>();
+  for (const id of definition.manifest.brands) {
+    for (const role of FONT_ROLES) {
+      const name = brandFont(definition, id, role);
+      if (name !== undefined) names.add(name);
+    }
+  }
+  return new Map([...names].sort().flatMap(name => (Object.hasOwn(definition.fonts, name) ? [[name, definition.fonts[name] as FontAsset] as const] : [])));
+}
+
+/** A ratio as the percentage CSS wants, to two places. */
+const percent = (ratio: number): string => `${(ratio * 100).toFixed(2)}%`;
+
+function fontUrl(file: string): string {
+  return `${FONT_BASE}/assets/files/${file}.woff2`;
+}
+
+/** The fonts with a fallback: one whose measurements could be read. */
+function fallbackFamilies(definition: Definition): Set<string> {
+  const out = new Set<string>();
+  for (const [name, font] of usedFonts(definition)) if (fontMetrics(definition, name) !== undefined) out.add(font.family);
+  return out;
+}
+
+/**
+ * The font rules: one `@font-face` for each face of each font a brand uses, and for each family one more face, named
+ * "<family> Fallback", that draws a local font sized and shifted to take the same room. While the real font loads,
+ * the page is set in the fallback, so the real font arriving moves nothing.
+ */
+export function fontFaces(definition: Definition): string {
+  const parts: string[] = [];
+  for (const [name, font] of usedFonts(definition)) {
+    for (const face of font.faces) {
+      const lines = [`  font-family: "${font.family}";`, `  src: url("${fontUrl(face.file)}") format("woff2");`, `  font-weight: ${face.weight};`, `  font-style: ${face.style};`];
+      if (face.stretch !== undefined) lines.push(`  font-stretch: ${face.stretch};`);
+      if (face.unicodeRange !== undefined) lines.push(`  unicode-range: ${face.unicodeRange};`);
+      lines.push(`  font-display: ${font.display ?? 'swap'};`);
+      parts.push(`@font-face {\n${lines.join('\n')}\n}\n`);
+    }
+    const metrics = fontMetrics(definition, name);
+    if (metrics === undefined) continue;
+    const fallback = fallbackFace(metrics, font.fallback);
+    parts.push(
+      `@font-face {\n${[
+        `  font-family: "${font.family} Fallback";`,
+        `  src: local("${fallback.local}");`,
+        `  size-adjust: ${percent(fallback.sizeAdjust)};`,
+        `  ascent-override: ${percent(fallback.ascentOverride)};`,
+        `  descent-override: ${percent(fallback.descentOverride)};`,
+        `  line-gap-override: ${percent(fallback.lineGapOverride)};`,
+      ].join('\n')}\n}\n`,
+    );
+  }
+  return parts.join('\n');
+}
+
+/**
+ * A brand's font setting with its font's fallback put right after the family. A stack that starts with a family nobody
+ * registered is left as it is.
+ */
+function withFallback(setting: string, value: string, withFallbacks: ReadonlySet<string>): string {
+  if (!setting.startsWith('--font-')) return value;
+  const family = firstFamily(value);
+  if (family === undefined || !withFallbacks.has(family)) return value;
+  const rest = value.slice(value.indexOf(',') + 1).trim();
+  const own = value.indexOf(',') === -1 ? '' : `, ${rest}`;
+  return `"${family}", "${family} Fallback"${own}`;
+}
+
+function fontStacks(tokens: Tokens, withFallbacks: ReadonlySet<string>): Tokens {
+  return Object.fromEntries(Object.entries(tokens).map(([name, value]) => [name, withFallback(name, value, withFallbacks)]));
+}
+
+/** What each brand's first screen preloads: its body font's Latin upright face, and its heading font's when that is another file. */
+export function fontPreload(definition: Definition): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const id of definition.manifest.brands) {
+    const files: string[] = [];
+    for (const role of ['body', 'heading'] as const) {
+      const name = brandFont(definition, id, role);
+      const face = name === undefined ? undefined : measuredFace(definition.fonts[name] as FontAsset);
+      if (face !== undefined && !files.includes(face.file)) files.push(face.file);
+    }
+    out[id] = files.map(fontUrl);
+  }
+  return out;
 }
 
 /**
@@ -23,11 +119,15 @@ export function brandStylesheet(definition: Definition): string {
   // Each brand block says which set is shown. Nested brand sections work because the variable is inherited, so no selector
   // below ever joins a brand to a set class.
   const shown = (id: string): Tokens => Object.fromEntries(sets.map(set => [`--ir-show-${set}`, set === brandIconSet(definition, id) ? 'inline-flex' : 'none']));
-  const parts = [`/* ${GENERATED_NOTE} */\n`, block(':root, :host', { ...sharedTokens, ...shown(manifest.defaultBrand) })];
+  const withFallbacks = fallbackFamilies(definition);
+  const faces = fontFaces(definition);
+  // The browser must not invent a bold or an italic the font does not have: the check warns about the weight, and this keeps it honest.
+  // The setting is inherited, so it reaches every block, including a block inside a sealed-off section.
+  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(faces === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${faces}`]), block(':root, :host', { ...fontStacks(sharedTokens, withFallbacks), ...shown(manifest.defaultBrand), 'font-synthesis': 'none' })];
   for (const id of manifest.brands) {
     const gates = [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`];
     if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])');
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...(brands[id] ?? {}), ...shown(id) })}`);
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(brands[id] ?? {}, withFallbacks), ...shown(id) })}`);
   }
   if (sets.length > 0) {
     const rules = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
@@ -77,7 +177,7 @@ export function webIcons(definition: Definition): { sets: Record<string, WebIcon
  * The definition as the web target takes it: what `web/definition.json` holds, and what the registry serves live as its
  * `definition` key. One function, so a page registered live brings its icons the same way a build does.
  */
-export function webBundle(definition: Definition): Record<string, unknown> & { icons: ReturnType<typeof webIcons> } {
+export function webBundle(definition: Definition): Record<string, unknown> & { icons: ReturnType<typeof webIcons>; fonts: { base: string; preload: Record<string, string[]> } } {
   const { manifest, entries, words, content, contract } = definition;
   const cards = Object.fromEntries(
     Object.entries(entries).map(([name, card]) => {
@@ -94,6 +194,7 @@ export function webBundle(definition: Definition): Record<string, unknown> & { i
     contract: { calls: contract.calls, actions: contract.actions, state: contract.state },
     helpers: definition.helpers,
     icons: webIcons(definition),
+    fonts: { base: FONT_BASE, preload: fontPreload(definition) },
   };
 }
 
@@ -231,6 +332,16 @@ export function webFiles(definition: Definition, outDir: string): OutputFile[] {
   ];
   for (const language of manifest.languages) {
     files.push({ path: `web/words.${language}.json`, content: `${JSON.stringify(words[language] ?? {}, null, 2)}\n` });
+  }
+  // The font files a brand uses, byte for byte, under the hash that names them. Served as they are, they never change.
+  const written = new Set<string>();
+  for (const font of usedFonts(definition).values()) {
+    for (const face of font.faces) {
+      const stored = Object.hasOwn(definition.assetFiles, face.file) ? definition.assetFiles[face.file] : undefined;
+      if (stored === undefined || written.has(face.file)) continue;
+      written.add(face.file);
+      files.push({ path: `web/assets/files/${face.file}.woff2`, content: new Uint8Array(readFileSync(stored.path)) });
+    }
   }
   const libraryBlocks = libraryBlocksFile(definition, outDir);
   if (libraryBlocks !== undefined) files.push({ path: 'web/blocks.js', content: libraryBlocks });

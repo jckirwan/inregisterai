@@ -1,0 +1,21 @@
+{
+  "story": "An AI tool registered a font whose file was never stored, so the page would ask for a file that is not there.",
+  "fonts": {
+    "inter": {
+      "name": "inter",
+      "kind": "font",
+      "family": "Inter",
+      "fallback": "sans",
+      "display": "swap",
+      "licence": "SIL Open Font Licence 1.1",
+      "faces": [
+        {
+          "file": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "weight": "100 900",
+          "style": "normal",
+          "subset": "latin"
+        }
+      ]
+    }
+  }
+}
