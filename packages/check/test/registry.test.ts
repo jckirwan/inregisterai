@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import type { BlockCard, Definition } from '@inregister/definition';
 import { drawableTargets } from '@inregister/definition';
 import { madeBy, typedColours, typedWords, withoutComments } from '../src/registry.ts';
@@ -327,5 +330,36 @@ describe('which targets can draw an entry', () => {
     expect(able['plan-card']).toEqual([]);
     expect(able['pricing-page']).toEqual([]);
     expect(able['heading']).toEqual(['web']);
+  });
+});
+
+describe('IR713: code that sits beside a file of the same name', () => {
+  /** Lays out a folder for the card "notice" and returns what the check says about it. */
+  function checkFolder(layout: Record<string, string>, web: string): ReturnType<typeof checkWith> {
+    const dir = mkdtempSync(join(tmpdir(), 'inregister-twins-'));
+    try {
+      for (const [path, text] of Object.entries(layout)) {
+        mkdirSync(dirname(join(dir, path)), { recursive: true });
+        writeFileSync(join(dir, path), text);
+      }
+      return checkWith(definition => {
+        register(definition, PLAIN, { targets: { web } });
+        (definition as { root: string }).root = join(dir, 'definition');
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  test('is refused, because an import without an extension could reach the card instead of the code', () => {
+    const found = checkFolder({ 'company/notice.json': '{}', 'company/notice.ts': '' }, 'notice.ts').filter(problem => problem.code === 'IR713');
+    expect(found.length).toBe(1);
+    expect(found[0]?.message).toContain('notice.json');
+    expect(found[0]?.fix).toContain('notice/web.ts');
+  });
+
+  test('is not raised for code in a folder of its own', () => {
+    const problems = checkFolder({ 'company/notice.json': '{}', 'company/notice/web.ts': '' }, 'notice/web.ts');
+    expect(problems.filter(problem => problem.code === 'IR713')).toEqual([]);
   });
 });
