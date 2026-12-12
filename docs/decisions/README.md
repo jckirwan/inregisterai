@@ -23,6 +23,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0017](0017-accessibility-proved-by-tests.md) | Accessibility proved by tests | Components: atoms, block registry, page registry |
 | [0018](0018-the-scanner-measures.md) | The scanner measures drift; it is not the product | None: outside the three layers, by design |
 | [0019](0019-the-pixel-perfect-bar.md) | The pixel-perfect bar | All three layers |
+| [0020](0020-fonts-load-the-right-way.md) | Fonts are named by family and load the right way | UI config and brand: assets registry |
 
 ## Adding one
 
