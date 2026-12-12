@@ -214,6 +214,21 @@ function varFallbackRanges(source: string): (readonly [number, number])[] {
   return ranges;
 }
 
+/**
+ * The value of every custom property that is being defined, as in `--ink: #121114;`.
+ * A colour there is a token being made, not a colour typed in where it is used.
+ */
+function tokenDefinitionRanges(source: string): (readonly [number, number])[] {
+  const ranges: (readonly [number, number])[] = [];
+  const definition = /(?<![\w-])--[\w-]+\s*:\s*([^;{}\n]+)/g;
+  for (let match = definition.exec(source); match !== null; match = definition.exec(source)) {
+    const value = match[1] ?? '';
+    const start = match.index + match[0].length - value.length;
+    ranges.push([start, start + value.length]);
+  }
+  return ranges;
+}
+
 export function findColours(source: string, css: boolean): ColourHit[] {
   const hits = new Map<number, ColourHit>();
   const add = (raw: string, offset: number): void => {
@@ -221,7 +236,7 @@ export function findColours(source: string, css: boolean): ColourHit[] {
     if (rgba !== null && !hits.has(offset)) hits.set(offset, { raw, offset, rgba });
   };
   const inside = css ? cssValueRanges(source) : null;
-  const fallbacks = varFallbackRanges(source);
+  const fallbacks = [...varFallbackRanges(source), ...tokenDefinitionRanges(source)];
   const allowed = (offset: number): boolean =>
     (inside === null || inside.some(([from, to]) => offset >= from && offset < to)) && !fallbacks.some(([from, to]) => offset >= from && offset < to);
 

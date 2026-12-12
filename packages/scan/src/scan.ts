@@ -22,6 +22,9 @@ const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'coverage', 'generated'
 /** Tests, stories, generated files and type declarations are never app code on screen. */
 const SKIPPED_FILE = /\.(?:test|spec|stories|generated)\.[^.]+$|\.d\.ts$/;
 
+/** A vendored release of the shared design system, kept inside a site. It is not the app's own code. */
+const VENDORED_RELEASE = /(?:^|\/)vendor\/inregister$/;
+
 const VOID_ELEMENTS = new Set(['input', 'img', 'br', 'hr', 'meta', 'link', 'area', 'base', 'col', 'embed', 'source', 'track', 'wbr']);
 /** Elements a keyboard can already reach and press. */
 const INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary', 'label', 'option', 'details']);
@@ -35,7 +38,9 @@ function listFiles(folder: string, include: readonly string[], exclude: readonly
   const visit = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       if (entry.isDirectory()) {
-        if (!SKIPPED_FOLDERS.has(entry.name) && !entry.name.startsWith('.')) visit(join(dir, entry.name));
+        const path = join(dir, entry.name);
+        const local = relative(folder, path).split(sep).join('/');
+        if (!SKIPPED_FOLDERS.has(entry.name) && !entry.name.startsWith('.') && !VENDORED_RELEASE.test(local)) visit(path);
       } else if (EXTENSIONS.has(extname(entry.name).toLowerCase()) && !SKIPPED_FILE.test(entry.name)) {
         const path = join(dir, entry.name);
         const local = relative(folder, path).split(sep).join('/');
@@ -49,6 +54,12 @@ function listFiles(folder: string, include: readonly string[], exclude: readonly
 
 /** Tailwind-style utility classes, with any variants such as `hover:`. They say how something looks, not what it is. */
 const UTILITY_CLASS = /^(?:[\w-]+:)*!?-?(?:bg|text|border|ring|shadow|from|to|via|fill|stroke|outline|decoration|accent|caret|divide|placeholder)-/;
+
+const PALETTE_NAMES = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
+/** A Tailwind class that picks a colour from the palette, such as `text-cyan-700`, `bg-black/70` or `hover:text-white`. */
+const PALETTE_CLASS = new RegExp(
+  `^(?:[\\w-]+:)*!?-?(?:bg|text|border|ring|shadow|from|to|via|fill|stroke|outline|decoration|accent|caret|divide|placeholder)-(?:black|white|(?:${PALETTE_NAMES})-(?:50|[1-9]00|950))(?:/\\d+)?$`,
+);
 
 function markupClasses(classes: readonly string[]): string[] {
   return classes.filter(name => !UTILITY_CLASS.test(name));
@@ -111,6 +122,11 @@ export function looksLikeWords(text: string): boolean {
   return true;
 }
 
+/** Says whether a lone word is a name written on screen, such as `GitHub` or `YouTube`, and not an identifier. */
+function looksLikeName(text: string): boolean {
+  return /^[A-Z][a-z]+(?:[A-Z][a-z]+)+$/.test(text.trim());
+}
+
 /** The stretches of code inside a call to a translated function, such as `word('plan.saved')`. */
 function translatedRanges(code: string, calls: RegExp): [number, number][] {
   const ranges: [number, number][] = [];
@@ -128,6 +144,24 @@ function translatedRanges(code: string, calls: RegExp): [number, number][] {
     }
   }
   return ranges;
+}
+
+/** The source with every call to a translated function, such as `word('plan.saved')`, taken out. A key says nothing about structure. */
+function withoutTranslatedCalls(code: string, calls: RegExp): string {
+  const ranges = translatedRanges(code, calls);
+  if (ranges.length === 0) return code;
+  let out = '';
+  let at = 0;
+  for (const [open, close] of ranges) {
+    if (open < at) continue;
+    calls.lastIndex = 0;
+    // The name sits before its bracket: walk back over word characters.
+    let start = open;
+    while (start > at && /[\w$]/.test(code.charAt(start - 1))) start -= 1;
+    out += `${code.slice(at, start)} `;
+    at = close + 1;
+  }
+  return out + code.slice(at);
 }
 
 interface TextRead {
@@ -438,7 +472,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     };
 
     // A token file is where colours are meant to be typed in.
-    const colours = tokenPaths.has(resolve(path)) || inFolders(path, config.tokens.skip) ? [] : findColours(source, isCss);
+    const colourSkipped = tokenPaths.has(resolve(path)) || inFolders(path, config.tokens.skip);
+    const colours = colourSkipped ? [] : findColours(source, isCss);
     allColours.push(...colours);
     for (const hit of colours) add('typed-in-colour', hit.offset, `A colour typed in: ${hit.raw}.`, colourAdvice(hit.rgba));
 
@@ -447,7 +482,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       continue;
     }
 
-    const fileUnits = unitsOf(file, source);
+    const fileUnits = unitsOf(file, translatedCall === null ? source : withoutTranslatedCalls(source, translatedCall));
     if (!apiLayer && !config.scaffolds.includes(basename(path)) && !inFolders(path, config.copies.skip)) units.push(...fileUnits);
     const componentAt = (line: number): string => {
       let name = '';
@@ -494,6 +529,17 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     const element = (tag: Tag): PendingButton | null => {
       const name = tag.name;
       const lower = name.toLowerCase();
+      // Words in an attribute, and a colour picked with a palette class, are on screen whatever the element is.
+      for (const candidate of tag.attrs) {
+        if (wordAttributes.has(candidate.name.toLowerCase()) && candidate.kind === 'text' && candidate.value !== null && (looksLikeWords(candidate.value) || looksLikeName(candidate.value))) {
+          add('typed-in-words', tag.start, `Words typed into the screen: "${shorten(candidate.value)}".`, say.words);
+        }
+      }
+      if (!colourSkipped) {
+        for (const className of classesOf(tag)) {
+          if (PALETTE_CLASS.test(className)) add('typed-in-colour', tag.start, `A colour chosen with a Tailwind class: ${className}.`, say.anyColour);
+        }
+      }
 
       if ((elementPrefix !== null && lower.startsWith(elementPrefix)) || rendererTags.has(name)) {
         if (rendererTags.has(name) || rendererTags.has(lower) || config.shared.anyCustomElement || (elementPrefix !== null && names.has(lower.slice(elementPrefix.length)))) sharedUses += 1;
@@ -511,12 +557,6 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
         return null;
       }
       if (name === '' || (jsx && name !== lower) || name.includes('.')) return null;
-
-      for (const candidate of tag.attrs) {
-        if (wordAttributes.has(candidate.name.toLowerCase()) && candidate.kind === 'text' && candidate.value !== null && looksLikeWords(candidate.value)) {
-          add('typed-in-words', tag.start, `Words typed into the screen: "${shorten(candidate.value)}".`, say.words);
-        }
-      }
 
       const classes = classesOf(tag);
       const hasClick = tag.attrs.some(candidate => /^(?:onclick|@click|v-on:click)/i.test(candidate.name));
@@ -558,8 +598,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       } else if (hasClick && !INTERACTIVE.has(lower)) {
         made = button(`<${lower}> with a click handler`);
       } else if (/^h[1-6]$/.test(lower)) {
-        const heading = roleOf('heading');
-        if (heading !== undefined) handRolled(tag, `A heading built by hand: <${lower}>.`, say.use(heading));
+        handRolled(tag, `A heading built by hand: <${lower}>.`, useRole('heading'));
       } else if (['div', 'section', 'article', 'li'].includes(lower) && markupClasses(classes).some(className => /(?:^|[-_])card(?:--[\w-]+)?$/i.test(className))) {
         const composite = bestComposite(markupClasses(classes).flatMap(wordsOf).filter(word => word !== 'card'), composites.filter(entry => wordsOf(entry.name).includes('card')));
         const card = composite ?? roleOf('card');
@@ -622,7 +661,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
         }
         const read = readText(raw, offset, jsx, translatedCall);
         const seen: string[] = [];
-        if (read.plain !== '' && looksLikeWords(read.plain)) {
+        if (read.plain !== '' && (looksLikeWords(read.plain) || (jsx && looksLikeName(read.plain)))) {
           seen.push(read.plain);
           add('typed-in-words', read.plainOffset, `Words typed into the screen: "${shorten(read.plain)}".`, say.words);
         }

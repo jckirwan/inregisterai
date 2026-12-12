@@ -78,6 +78,15 @@
     {
       "kind": "typed-in-colour",
       "file": "src/components/BillingBanner.tsx",
+      "line": 10,
+      "what": "A colour chosen with a Tailwind class: text-white.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "key": "60ed80258bd2b261",
+      "folder": "src"
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/BillingBanner.tsx",
       "line": 11,
       "what": "A colour typed in: #2563eb.",
       "instead": "Use a colour setting from the brand files. Do not type colours in.",
@@ -2454,7 +2463,7 @@
   ],
   "counts": {
     "hand-rolled-control": 50,
-    "typed-in-colour": 114,
+    "typed-in-colour": 115,
     "typed-in-words": 74,
     "hand-written-call": 10,
     "likely-copy": 3,

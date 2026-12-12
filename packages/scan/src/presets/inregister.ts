@@ -4,7 +4,7 @@
  * This is the only place, with the command line, that knows about InRegisterAi.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { EMPTY_CONFIG, registerPreset } from '../config.ts';
 import type { LoadContext, ResolvedConfig } from '../config.ts';
@@ -71,18 +71,75 @@ export class PresetError extends Error {
   override readonly name = 'PresetError';
 }
 
-/** Reads the shared list. Runs generate first when the list is not there yet and generate is to hand. */
+/** Folders that may hold `generated/`: the current folder, then the definition's own folder and the one above it. */
+function generatedRoots(definition: string | null, cwd: string): string[] {
+  const roots = [resolve(cwd)];
+  if (definition !== null) roots.push(resolve(cwd, definition), resolve(cwd, definition, '..'));
+  return roots;
+}
+
+/** The generated file where it already is, so a registry that wrote it beside the definition is found. */
+function findGenerated(file: string, definition: string | null, cwd: string): string | null {
+  for (const root of generatedRoots(definition, cwd)) if (existsSync(resolve(root, file))) return resolve(root, file);
+  return null;
+}
+
+/** The json files directly inside a folder, in name order. A missing folder holds none. */
+function jsonIn(folder: string): string[] {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder)
+    .filter(name => name.endsWith('.json'))
+    .sort()
+    .map(name => join(folder, name));
+}
+
+/**
+ * The shared list read straight from a definition folder: every card in its blocks, compositions and pages,
+ * in the library its manifest names, and in the folders it registers from. Used when no generated list exists
+ * and nothing can write one.
+ */
+function listFromDefinition(definition: string, cwd: string): SharedEntry[] | null {
+  const root = resolve(cwd, definition);
+  const manifestFile = join(root, 'inregister.json');
+  if (!existsSync(manifestFile)) return null;
+  const manifest = readJson(manifestFile);
+  const folders = ['blocks', 'compositions', 'pages'].map(name => join(root, name));
+  if (isRecord(manifest)) {
+    if (typeof manifest['library'] === 'string') folders.unshift(join(resolve(root, manifest['library']), 'blocks'));
+    const registerFrom = manifest['registerFrom'];
+    if (Array.isArray(registerFrom)) for (const item of registerFrom as readonly unknown[]) if (typeof item === 'string') folders.push(resolve(root, item));
+  }
+  const byName = new Map<string, SharedEntry>();
+  for (const folder of folders) {
+    for (const file of jsonIn(folder)) {
+      const card = readJson(file);
+      if (!isRecord(card) || typeof card['name'] !== 'string' || byName.has(card['name'])) continue;
+      byName.set(card['name'], { name: card['name'], purpose: typeof card['purpose'] === 'string' ? card['purpose'] : '', level: typeof card['level'] === 'string' ? card['level'] : 'atom' });
+    }
+  }
+  return [...byName.values()];
+}
+
+/**
+ * Reads the shared list. It looks for the generated file in the current folder and beside the definition,
+ * then runs generate when that is to hand, and last reads the definition's own cards.
+ */
 export function readSharedList(definition: string | null, cwd: string): SharedEntry[] {
-  const listFile = resolve(cwd, SHARED_LIST);
-  if (!existsSync(listFile)) {
+  let listFile = findGenerated(SHARED_LIST, definition, cwd);
+  if (listFile === null) {
     const generate = resolve(cwd, 'packages', 'generate', 'src', 'cli.ts');
     const source = definition ?? 'definition';
     if (existsSync(generate) && existsSync(resolve(cwd, source))) {
       console.error(`${SHARED_LIST} is missing. Running generate first.`);
       spawnSync('bun', [generate, source, 'generated'], { cwd, stdio: ['ignore', 'ignore', 'inherit'] });
     }
+    listFile = findGenerated(SHARED_LIST, definition, cwd);
   }
-  if (!existsSync(listFile)) throw new PresetError(`${SHARED_LIST} is missing. Run "bun run generate" from the top folder, then scan again.`);
+  if (listFile === null) {
+    const built = definition === null ? null : listFromDefinition(definition, cwd);
+    if (built !== null) return built;
+    throw new PresetError(`${SHARED_LIST} is missing. Run "bun run generate" from the top folder, or give --definition a definition folder, then scan again.`);
+  }
   // The file holds the entries under `entries`, next to the targets and the things left out on purpose.
   const file = readJson(listFile);
   const raw = isRecord(file) ? file['entries'] : file;
@@ -98,8 +155,8 @@ export function readSharedList(definition: string | null, cwd: string): SharedEn
 
 /** The default brand's settings, so a typed-in colour can be matched to the nearest one. */
 export function readSettings(definition: string | null, cwd: string): Record<string, string> {
-  const tokensFile = resolve(cwd, TOKENS);
-  if (!existsSync(tokensFile)) return {};
+  const tokensFile = findGenerated(TOKENS, definition, cwd);
+  if (tokensFile === null) return {};
   const tokens = readJson(tokensFile);
   const brands = isRecord(tokens) && isRecord(tokens['brands']) ? tokens['brands'] : {};
   let brand = Object.keys(brands)[0];
