@@ -77,3 +77,5 @@ Example:
 ```
 
 In the report, a card that came from a mistake file shows the mistake file as its place.
+
+Two codes cannot be shown by a mistake file, because a mistake file cannot place files: IR713 (code beside its card) and IR819 (a file that is not the image its name says). IR817 (an image entry's shape) and IR822 (alt text missing in a language) have no mistake file yet. All four are proved by tests in `packages/check/test`.
