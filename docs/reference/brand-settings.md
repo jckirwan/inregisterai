@@ -198,6 +198,25 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--panel-large` | `48rem` | The width of a dialog or a drawer at the large step of the panel scale. | `48rem` | `48rem` | `48rem` |
 | `--panel-half` | `max(50vw, var(--panel-regular))` | The width of a dialog or a drawer at the half step of the panel scale: half the screen, and never less than the regular step. | `max(50vw, 32rem)` | `max(50vw, 32rem)` | `max(50vw, 32rem)` |
 | `--panel-full` | `100%` | The width of a dialog or a drawer at the full step of the panel scale. A panel at this step fills the whole screen. | `100%` | `100%` | `100%` |
+| `--leading-tight` | `1.1` | The tight step of the leading scale: how far apart lines are for big words such as a heading. A plain number, a share of the size of the words (IR516). | `1.1` | `1` | `1.15` |
+| `--leading-snug` | `1.3` | The snug step of the leading scale: lines a little closer than body text, such as a lede or a card title. A plain number. | `1.3` | `1.25` | `1.35` |
+| `--leading-normal` | `1.5` | The normal step of the leading scale: how far apart the lines of body text are. A plain number. | `1.5` | `1.5` | `1.6` |
+| `--leading-loose` | `1.75` | The loose step of the leading scale: lines set wide apart, for long reading. A plain number. | `1.75` | `1.7` | `1.85` |
+| `--tracking-tight` | `-0.02em` | The tight step of the tracking scale: letters drawn closer, for big words. A length in em, or 0 (IR516). | `-0.02em` | `-0.01em` | `-0.01em` |
+| `--tracking-normal` | `0em` | The normal step of the tracking scale: the letter spacing the typeface comes with. A length in em, or 0. | `0em` | `0em` | `0.01em` |
+| `--tracking-wide` | `0.05em` | The wide step of the tracking scale: letters drawn a little apart, such as small words in capitals. A length in em. | `0.04em` | `0.05em` | `0.08em` |
+| `--tracking-wider` | `0.12em` | The wider step of the tracking scale: letters drawn well apart, such as a short line in capitals above a heading. A length in em. | `0.1em` | `0.12em` | `0.18em` |
+| `--button-bare-surface` | `var(--color-surface)` | The fill of a button at the text step of the emphasis scale, a button drawn as words alone. The default is the page colour. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-bare-text` | `var(--color-action)` | The words of a button at the text step of the emphasis scale. They must be readable on its fill (4.5). The default is the action colour. | `#2447F9` | `#000000` | `#C9A45C` |
+| `--button-bare-border-color` | `var(--button-bare-surface)` | The edge of a button at the text step of the emphasis scale. It has no edge of its own, so the default is its fill. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--heading-1-case` | `var(--heading-case)` | The case of a rank 1 heading, such as uppercase. The default is the case of every heading. | `none` | `uppercase` | `none` |
+| `--heading-2-case` | `var(--heading-case)` | The case of a rank 2 heading. The default is the case of every heading. | `none` | `uppercase` | `none` |
+| `--heading-3-case` | `var(--heading-case)` | The case of a rank 3 heading. The default is the case of every heading. | `none` | `uppercase` | `none` |
+| `--heading-4-case` | `var(--heading-case)` | The case of a rank 4 heading, such as uppercase for a small line above a section. The default is the case of every heading. | `none` | `uppercase` | `none` |
+| `--heading-1-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 1 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
+| `--heading-2-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 2 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
+| `--heading-3-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 3 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
+| `--heading-4-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 4 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
 
 ## Palette
 
@@ -312,6 +331,7 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--data-8-text` | `--data-8` | 4.5 | text | The words on data colour 8 must be readable on it. | 6.57 | 8.04 | 9.49 |
 | `--button-secondary-text` | `--button-secondary-surface` | 4.5 | text | The label of a secondary button must be readable on the button. | 17.22 | 21.00 | 13.46 |
 | `--button-quiet-text` | `--button-quiet-surface` | 4.5 | text | The label of a quiet button must be readable on the button. | 6.28 | 16.57 | 6.79 |
+| `--button-bare-text` | `--button-bare-surface` | 4.5 | text | The label of a button drawn as words alone must be readable on the button. | 6.28 | 16.57 | 6.79 |
 | `--button-danger-text` | `--button-danger-surface` | 4.5 | text | The label of a danger button must be readable on the button. | 6.54 | 8.41 | 7.73 |
 | `--button-secondary-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page. | 6.24 | 16.57 | 7.69 |
 | `--button-danger-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page. | 6.54 | 16.57 | 7.73 |

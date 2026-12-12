@@ -15,6 +15,7 @@ import type { Card } from './walk.ts';
  * IR501 (here) a brand does not set a step of a scale, such as a step a customer added
  * IR512 a step is under the least size the scale allows (a compact control under 24px)
  * IR510 a ramp scale's steps are out of order in a brand
+ * IR516 a step is not written in the unit its scale asks for (a line height in pixels, a letter spacing not in em)
  * IR128 two sticky bars on the same edge of one page
  * IR130 a block whose code drags, with no non-drag way to do the same declared on its card
  * IR129 clamp or truncate on a block whose full words must be read
@@ -84,10 +85,38 @@ function checkSteps(definition: Definition, out: Problem[]): void {
         out.push(error('IR501', `Brand "${id}" does not set ${quoteList(missing)}, which the steps of the scale "${name}" read.`, file, `Add ${quoteList(missing)} to ${file}. A step of a scale needs a value in every brand.`));
         continue;
       }
-      if (scale.ramp === true) checkRamp(id, name, scale, tokens, definition, out);
+      // A step in the wrong unit cannot be put in order with the others, so the order is only checked once the units are right.
+      const unitsRight = scale.unit === undefined || checkUnit(id, name, scale, scale.unit, tokens, definition, out);
+      if (scale.ramp === true && unitsRight) checkRamp(id, name, scale, tokens, definition, out);
       if (scale.minPixels !== undefined) checkLeast(id, name, scale, scale.minPixels, tokens, definition, out);
     }
   }
+}
+
+/** What each `unit` lets a step's value be, and how the fix says it. */
+const UNITS: Readonly<Record<NonNullable<Scale['unit']>, { test: RegExp; as: string }>> = {
+  number: { test: /^\d*\.?\d+$/, as: 'a plain number such as 1.5' },
+  em: { test: /^(-?\d*\.?\d+em|0)$/, as: 'a length in em such as 0.05em, or 0' },
+};
+
+/** IR516: a step written so it would not follow the size of the words, such as a line height in pixels. */
+function checkUnit(id: string, name: string, scale: Scale, unit: NonNullable<Scale['unit']>, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): boolean {
+  let right = true;
+  for (const step of scale.steps) {
+    const setting = stepSetting(scale, step);
+    const value = resolveToken(setting, tokens, definition.sharedTokens);
+    if (value === undefined || UNITS[unit].test.test(value.trim())) continue;
+    right = false;
+    out.push(
+      error(
+        'IR516',
+        `In brand "${id}", step ${step} of the scale "${name}" (${value}) is not written as ${UNITS[unit].as}, so it would not follow the size of the words it is used with.`,
+        `brands/${id}.css: ${setting}`,
+        `Write ${setting} as ${UNITS[unit].as}.`,
+      ),
+    );
+  }
+  return right;
 }
 
 /** A length in pixels, or undefined when it cannot be read as one (a calc, a percentage, a name). */

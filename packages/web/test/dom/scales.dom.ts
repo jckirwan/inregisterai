@@ -72,5 +72,13 @@ console.log(
     spacerOld: classes('spacer', { size: 'small' }),
     fieldGroup: innerClasses('field-group', { legend: 'Name', gap: '2', padding: '5' }),
     fieldGroupDefault: innerClasses('field-group', { legend: 'Name' }),
+    textType: inside('text', { text: 'Hi', leading: 'loose', tracking: 'wider', case: 'upper' }, 'p'),
+    textTypeTyped: inside('text', { text: 'Hi', leading: '24px', tracking: '0.1em', case: 'shout' }, 'p'),
+    headingSmallTitle: inside('heading', { text: 'Hi', rank: '1', size: 'body', leading: 'normal', case: 'title', tracking: 'wide' }, 'h1'),
+    headingRank4: inside('heading', { text: 'Hi', rank: '4' }, 'h4'),
+    linkType: inside('link', { label: 'Go', to: '/x', case: 'upper', tracking: 'wide' }, 'a'),
+    buttonType: inside('button', { label: 'Go', case: 'lower', tracking: 'tight' }, 'button'),
+    buttonText: inside('button', { label: 'Go', emphasis: 'text' }, 'button'),
+    buttonTextBlock: classes('button', { label: 'Go', emphasis: 'text' }),
   }),
 );

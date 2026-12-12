@@ -1,9 +1,10 @@
 import { routeOf } from '../routing.ts';
 import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
+import { withIcon } from './icons.ts';
 
 /**
- * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `cover` and `cardhover`. Text slot: `label`.
+ * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `case`, `icon`, `iconplace`, `cover` and `cardhover`. Text slot: `label`.
  *
  * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. The link
  * keeps its own words and focus ring, and the card lifts every other control above the layer. With `cardhover` it reacts
@@ -18,10 +19,14 @@ import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'cover', 'cardhover'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'case', 'icon', 'iconplace', 'cover', 'cardhover'] as const;
 
   declare label: string;
   declare to: string;
+  declare tracking: string;
+  declare case: string;
+  declare icon: string;
+  declare iconplace: string;
   declare cover: string;
   declare cardhover: string;
 
@@ -36,8 +41,9 @@ export class IrLink extends IrBlock {
     if (to !== null && to !== '' && routeOf(to) === routeOf(this.ownerDocument.location.pathname)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
     // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1).
-    link.className = `ir-focus inline-flex min-h-ir-tap items-center font-ir-body ${this.scaleStep('size', '') === '' ? 'text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} underline decoration-(length:--rule-width) underline-offset-(--space-1) aria-[current=page]:text-ir-muted aria-[current=page]:no-underline ${this.flag('cover') ? 'ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
-    link.textContent = this.getAttribute('label') ?? '';
+    link.className = `ir-focus inline-flex min-h-ir-tap items-center gap-ir-2 font-ir-body ${this.scaleStep('size', '') === '' ? 'text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking'])} ${this.letterCase()} underline decoration-(length:--rule-width) underline-offset-(--space-1) aria-[current=page]:text-ir-muted aria-[current=page]:no-underline ${this.flag('cover') ? 'ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
+    // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
+    link.replaceChildren(...withIcon(this.getAttribute('label') ?? '', this.getAttribute('icon') ?? '', this.choice('iconplace', ['start', 'end'] as const, 'start')));
     if (this.#watched !== link) {
       this.#watched = link;
       // A client router listens for `navigate` and takes the link. A plain click is the only one offered: new tab, middle click and the like stay the browser's.

@@ -111,3 +111,44 @@ describe('scales', () => {
     expect(codes(problems)).toEqual([]);
   });
 });
+
+describe('text scales', () => {
+  test('the sample has a leading and a tracking scale that every brand sets', () => {
+    expect(SAMPLE.scales['leading']?.steps).toEqual(['tight', 'snug', 'normal', 'loose']);
+    expect(SAMPLE.scales['tracking']?.steps).toEqual(['tight', 'normal', 'wide', 'wider']);
+    for (const id of Object.keys(SAMPLE.brands)) {
+      for (const step of ['tight', 'snug', 'normal', 'loose']) expect(SAMPLE.brands[id]?.[`--leading-${step}`]).toBeDefined();
+      for (const step of ['tight', 'normal', 'wide', 'wider']) expect(SAMPLE.brands[id]?.[`--tracking-${step}`]).toBeDefined();
+    }
+  });
+
+  test('IR516: a line height in pixels does not follow the size of the words', () => {
+    const problems = checkWith(d => {
+      (d.brands['a'] as Record<string, string>)['--leading-normal'] = '24px';
+    });
+    expect(codes(problems)).toEqual(['IR516']);
+    expect(problems[0]?.where).toContain('--leading-normal');
+  });
+
+  test('IR516: a letter spacing in pixels does not follow the size of the words', () => {
+    const problems = checkWith(d => {
+      (d.brands['b'] as Record<string, string>)['--tracking-wide'] = '1px';
+    });
+    expect(codes(problems)).toEqual(['IR516']);
+    expect(problems[0]?.fix).toContain('em');
+  });
+
+  test('a letter spacing of 0 is allowed', () => {
+    const problems = checkWith(d => {
+      (d.brands['b'] as Record<string, string>)['--tracking-normal'] = '0';
+    });
+    expect(codes(problems)).toEqual([]);
+  });
+
+  test('IR510: a looser step that is tighter than the one before', () => {
+    const problems = checkWith(d => {
+      (d.brands['c'] as Record<string, string>)['--leading-loose'] = '1';
+    });
+    expect(codes(problems)).toEqual(['IR510']);
+  });
+});

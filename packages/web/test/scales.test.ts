@@ -118,6 +118,32 @@ describe('blocks take a step, and write a class for it', () => {
     lacks('barDefault', /^ir-bar-/);
   });
 
+  test('text takes a leading and a tracking step, and a case from the fixed list', () => {
+    has('textType', 'ir-leading-loose', 'ir-tracking-wider', 'ir-case-upper');
+    lacks('textTypeTyped', /^ir-(leading|tracking|case)-|24px|0\.1em/);
+  });
+
+  test('a rank 1 heading may be drawn at body size and keeps its real h1', () => {
+    has('headingSmallTitle', 'ir-type-heading-1', 'ir-size-body', 'ir-leading-normal', 'ir-case-title', 'ir-tracking-wide');
+    lacks('headingSmallTitle', /^(leading-tight|text-\[length)/);
+  });
+
+  test('each heading rank reads its own case and letter spacing', () => {
+    has('headingRank4', 'ir-type-heading-4', 'leading-tight');
+    lacks('headingRank4', /^ir-case-/);
+  });
+
+  test('a link and a button take case and tracking', () => {
+    has('linkType', 'ir-case-upper', 'ir-tracking-wide', 'underline');
+    has('buttonType', 'ir-case-lower', 'ir-tracking-tight');
+  });
+
+  test('a text button has no edge and no side padding, and is only as wide as its words', () => {
+    has('buttonText', 'ir-emphasis-text', 'ir-quiet', 'min-h-ir-tap');
+    lacks('buttonText', /^(px-|w-full)/);
+    has('buttonTextBlock', 'inline-block');
+  });
+
   test('a field group puts its steps on the drawn set', () => {
     has('fieldGroup', 'ir-gap-2', 'ir-padding-5');
     lacks('fieldGroup', /^p-ir/);

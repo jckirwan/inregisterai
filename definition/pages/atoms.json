@@ -432,14 +432,35 @@
                                   "atom-example": {
                                     "name": "@content.atoms.heading.name",
                                     "what": "@content.atoms.heading.what",
-                                    "children": [{ "heading": { "rank": 3, "text": "@content.samples.heading" } }]
+                                    "children": [
+                                      { "heading": { "rank": 3, "text": "@content.samples.heading" } },
+                                      {
+                                        "heading": {
+                                          "rank": 4,
+                                          "size": "small",
+                                          "leading": "normal",
+                                          "case": "upper",
+                                          "tracking": "wider",
+                                          "text": "@content.samples.heading"
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {
                                   "atom-example": {
                                     "name": "@content.atoms.text.name",
                                     "what": "@content.atoms.text.what",
-                                    "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                    "children": [
+                                      { "text": { "text": "@content.samples.sentence" } },
+                                      {
+                                        "text": {
+                                          "leading": "loose",
+                                          "tracking": "wide",
+                                          "text": "@content.samples.sentence"
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {
@@ -447,7 +468,17 @@
                                     "name": "@content.atoms.link.name",
                                     "what": "@content.atoms.link.what",
                                     "children": [
-                                      { "link": { "to": "/how-it-works", "label": "@content.samples.link" } }
+                                      { "link": { "to": "/how-it-works", "label": "@content.samples.link" } },
+                                      {
+                                        "link": {
+                                          "to": "/how-it-works",
+                                          "icon": "next",
+                                          "iconplace": "end",
+                                          "case": "upper",
+                                          "tracking": "wide",
+                                          "label": "@content.samples.link"
+                                        }
+                                      }
                                     ]
                                   }
                                 },
@@ -666,7 +697,19 @@
                                   "atom-example": {
                                     "name": "@content.atoms.button.name",
                                     "what": "@content.atoms.button.what",
-                                    "children": [{ "button": { "label": "@content.samples.button" } }]
+                                    "children": [
+                                      { "button": { "label": "@content.samples.button" } },
+                                      {
+                                        "button": {
+                                          "emphasis": "text",
+                                          "icon": "next",
+                                          "iconplace": "end",
+                                          "case": "upper",
+                                          "tracking": "wide",
+                                          "label": "@content.samples.button"
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {

@@ -9,6 +9,7 @@ interface Seen {
   unnamed: string;
   button: { icon: string; svgs: number };
   pagination: { before: number; after: number };
+  labelIcons: { link: string[]; button: string[]; bare: { children: number; text: string } };
 }
 
 let seen: Seen;
@@ -84,6 +85,12 @@ describe('drawing an icon from the brand sets', () => {
 
   test('ir-icon-button takes a pinned name', () => {
     expect(seen.button).toEqual({ icon: 'material:close', svgs: 1 });
+  });
+
+  test('a link and a button carry an icon beside their words, hidden from a screen reader', () => {
+    expect(seen.labelIcons.link).toEqual(['words:Read more', 'icon:true']);
+    expect(seen.labelIcons.button).toEqual(['icon:true', 'words:Save']);
+    expect(seen.labelIcons.bare).toEqual({ children: 0, text: 'Plain' });
   });
 
   test('pagination removes its edge icon whole, with no box left behind', () => {

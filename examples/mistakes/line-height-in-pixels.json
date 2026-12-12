@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool copied a design's 24px line height into brand A's normal leading step. In pixels it would not follow the size of the words, so a big heading set at that step would overlap its own lines.",
+  "brands": {
+    "a": { "--leading-normal": "24px" }
+  }
+}

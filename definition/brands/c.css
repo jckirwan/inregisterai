@@ -124,3 +124,16 @@
 --ring-thick: 0 0 0 4px var(--palette-brass);
 --glow-soft: 0 0 16px 2px rgb(201 164 92 / 0.3);
 --glow-strong: 0 0 32px 8px rgb(201 164 92 / 0.45);
+
+/* Added for the text scales and the text button: line heights as plain numbers, letter spacing in em, and a button drawn as words alone. */
+--leading-tight: 1.15;
+--leading-snug: 1.35;
+--leading-normal: 1.6;
+--leading-loose: 1.85;
+--tracking-tight: -0.01em;
+--tracking-normal: 0.01em;
+--tracking-wide: 0.08em;
+--tracking-wider: 0.18em;
+--button-bare-surface: var(--color-surface);
+--button-bare-text: var(--palette-brass);
+--button-bare-border-color: var(--color-surface);

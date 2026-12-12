@@ -78,6 +78,27 @@ seen.labelled = { role: labelled.querySelector('[role]')?.getAttribute('role'), 
 seen.unnamed = unnamed.querySelector('[data-ir-icon]')?.getAttribute('data-ir-icon');
 seen.button = { icon: button.querySelector('[data-ir-icon]')?.getAttribute('data-ir-icon'), svgs: button.querySelectorAll('svg').length };
 
+// A label that carries an icon: the order of words and icon, and what a screen reader is given.
+const order = (inner: Element | null): string[] => [...(inner?.children ?? [])].map(child => (child.hasAttribute('data-ir-icon') ? `icon:${child.getAttribute('aria-hidden')}` : `words:${child.textContent}`));
+const trailing = document.createElement('ir-link');
+trailing.setAttribute('to', '/x');
+trailing.setAttribute('label', 'Read more');
+trailing.setAttribute('icon', 'star');
+trailing.setAttribute('iconplace', 'end');
+const leading = document.createElement('ir-button');
+leading.setAttribute('label', 'Save');
+leading.setAttribute('icon', 'star');
+const bare = document.createElement('ir-link');
+bare.setAttribute('to', '/x');
+bare.setAttribute('label', 'Plain');
+document.body.append(trailing, leading, bare);
+await new Promise(resolve => setTimeout(resolve, 20));
+seen.labelIcons = {
+  link: order(trailing.querySelector('a')),
+  button: order(leading.querySelector('button')),
+  bare: { children: bare.querySelector('a')?.children.length, text: bare.querySelector('a')?.textContent },
+};
+
 // A site whose definition is behind has no icons at all: an empty box, no throw.
 useDefinition(withIcons(undefined));
 seen.behind = describe(drawIcon('close'));

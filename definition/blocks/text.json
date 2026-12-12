@@ -10,6 +10,12 @@
     "weight?": "scale:weight",
     "face?": "scale:face",
     "tone?": "scale:tone",
+    "leading?": "scale:leading",
+    "tracking?": "scale:tracking",
+    "case?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters are drawn: as written, in capitals, in small letters, or with a capital to start each word. The words stay as written for a screen reader."
+    },
     "align?": "start | center | end",
     "clamp?": "1 | 2 | 3 | 4 | 5 | 6",
     "truncate?": {
