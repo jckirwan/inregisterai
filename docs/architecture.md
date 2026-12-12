@@ -22,7 +22,7 @@ InRegisterAi is three layers, each a product base plus an empty registry the cus
 
 | Layer | Box | Status | What holds it today | What is missing | Issue |
 |---|---|---|---|---|---|
-| State | UI only | Partial | `definition/contract/state.json`: slices with a shape, how long they are kept, and sharing across tabs. `packages/web/src/contract/store.ts`, `keep.ts` | One owner per key; pieces registering themselves instead of one central file | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
+| State | UI only | Partial | `definition/state/<owner>.json`: one file per owner, with its slices (a shape, how long they are kept, sharing across tabs) and its actions; `state/tiers.json`; `planOf`. `packages/web/src/contract/store.ts`, `keep.ts` | Activation at run time (slice 2 of #23) | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
 | State | API | Partial | `definition/contract/` calls and actions, the generated typed client, `createContractLayer`, the stand-in backend | A shared cache that is the single source of truth, with invalidation; technologies beyond REST | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
 | State | WebSocket | Built | `/live` in `packages/service/src/live.ts`: sends only keys whose value changed | | |
 | State | State registry (JIT) | Partial | The registry service holds the definition and serves keys live (`stylesheet`, `brands`, `definition`, pages) | App state registering into it; activation tiers; *pending* and *absent*; pages listing what they activate and warm ([0013](decisions/0013-just-in-time-activation.md)) | [#23](https://github.com/jckirwan/inregisterai/issues/23) |

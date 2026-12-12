@@ -1,0 +1,18 @@
+{
+  "story": "An AI tool kept a note of the chosen plan in the old central file, when the session owner already provides that name.",
+  "owners": {
+    "app": {
+      "slices": {
+        "session": {
+          "purpose": "The chosen plan, again.",
+          "shape": {
+            "plan": "string"
+          },
+          "initial": {
+            "plan": ""
+          }
+        }
+      }
+    }
+  }
+}

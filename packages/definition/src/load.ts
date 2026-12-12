@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts';
 import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { ASSET_FILE } from './images.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, PageCard, StateSlice, Tokens, Words } from './types.ts';
+import type { Action, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, StateSlice, Tokens, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -162,6 +163,27 @@ export function loadDefinition(root: string): Definition {
   }
 
   const contractDir = join(root, 'contract');
+  // Owners of state: one file each, in the definition and in any folder it registers from. The old central files are one owner.
+  const owners: Record<string, Owner> = {};
+  const legacySlices = expandItems(optionalJson<Record<string, StateSlice>>(join(contractDir, 'state.json'), {}), 'contract/state.json', loadProblems);
+  const legacyActions = expandItems(optionalJson<Record<string, Action>>(join(contractDir, 'actions.json'), {}), 'contract/actions.json', loadProblems);
+  if (Object.keys(legacySlices).length + Object.keys(legacyActions).length > 0) {
+    const file = existsSync(join(contractDir, 'state.json')) ? 'contract/state.json' : 'contract/actions.json';
+    owners[LEGACY_OWNER] = { name: LEGACY_OWNER, file, legacy: true, purpose: '', slices: legacySlices, actions: legacyActions, extra: [] };
+  }
+  const stateFolders = [root, ...(manifest.registerFrom ?? []).map(folder => resolve(root, folder))].map(folder => join(folder, 'state'));
+  for (const file of stateFolders.flatMap(jsonFiles)) {
+    const name = basename(file, '.json');
+    if (name === 'tiers') continue;
+    const earlier = owners[name];
+    if (earlier !== undefined) {
+      loadProblems.push(`the owner "${name}" is in two files: ${earlier.file} and ${relative(root, file)}`);
+      continue;
+    }
+    owners[name] = ownerFromFile(name, relative(root, file), readJson<OwnerFile>(file), loadProblems);
+  }
+  const tiersFile = join(root, 'state', 'tiers.json');
+  const tiers = tiersFrom(optionalJson<unknown>(tiersFile, {}), existsSync(tiersFile));
   return {
     root,
     manifest,
@@ -173,10 +195,11 @@ export function loadDefinition(root: string): Definition {
     content,
     contract: {
       calls: expandItems(optionalJson<Record<string, Call>>(join(contractDir, 'calls.json'), {}), 'contract/calls.json', loadProblems),
-      actions: expandItems(optionalJson<Record<string, Action>>(join(contractDir, 'actions.json'), {}), 'contract/actions.json', loadProblems),
-      state: expandItems(optionalJson<Record<string, StateSlice>>(join(contractDir, 'state.json'), {}), 'contract/state.json', loadProblems),
+      ...mergeOwners(owners),
       backend: optionalJson<BackendDescription>(join(contractDir, 'backend.json'), { paths: {} }),
     },
+    owners,
+    tiers,
     helpers: expandItems({ ...fromLibrary<Record<string, Helper>>('helpers.json', {}), ...optionalJson<Record<string, Helper>>(join(root, 'helpers.json'), {}) }, 'helpers.json', loadProblems),
     leftOut: [...fromLibrary<readonly LeftOut[]>('left-out.json', []), ...optionalJson<readonly LeftOut[]>(join(root, 'left-out.json'), [])],
     sources,

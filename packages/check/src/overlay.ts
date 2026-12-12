@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { expandCardComposition, expandCardShapes } from '@inregister/definition';
-import type { WrittenCard } from '@inregister/definition';
+import { LEGACY_OWNER, expandCardComposition, expandCardShapes, mergeOwners, ownerFromFile, tiersFrom } from '@inregister/definition';
+import type { Owner, OwnerFile, WrittenCard } from '@inregister/definition';
 import type { Action, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
@@ -41,6 +41,10 @@ export interface Overlay {
   readonly images?: Readonly<Record<string, Omit<ImageAsset, 'file'> | null>>;
   /** assetFiles[sha256]: stored files, with a path (relative to the repository root, the folder that holds the definition) and a size. */
   readonly assetFiles?: Readonly<Record<string, AssetFile>>;
+  /** owners[name]: an owner of state, as its file is written. An owner with the name of an existing one replaces it. */
+  readonly owners?: Readonly<Record<string, OwnerFile | null>>;
+  /** What `state/tiers.json` holds. `null` takes the file away. */
+  readonly tiers?: Readonly<Record<string, unknown>> | null;
   readonly contract?: {
     readonly calls?: Readonly<Record<string, Call | null>>;
     readonly actions?: Readonly<Record<string, Action | null>>;
@@ -111,10 +115,40 @@ function overlayImages(definition: Definition, overlay: Overlay, file: string): 
   return images;
 }
 
+/**
+ * Lays an overlay's owners, and its changes to slices and actions, over the owners. A slice or action that an owner has
+ * is changed there; a new one joins the old central files' owner, `app`.
+ */
+function overlayOwners(definition: Definition, overlay: Overlay, file: string): Record<string, Owner> {
+  const owners: Record<string, Owner> = { ...definition.owners };
+  for (const [name, written] of Object.entries(overlay.owners ?? {})) {
+    if (written === null) delete owners[name];
+    else owners[name] = name === LEGACY_OWNER ? { ...ownerFromFile(name, 'contract/state.json', written), legacy: true } : ownerFromFile(name, `state/${name}.json`, written);
+  }
+  const lay = (kind: 'slices' | 'actions', changes: Readonly<Record<string, unknown>> | undefined): void => {
+    for (const [item, value] of Object.entries(changes ?? {})) {
+      const holder = Object.values(owners).find(owner => item in owner[kind]);
+      if (value === null) {
+        if (holder === undefined) continue;
+        const { [item]: _gone, ...rest } = holder[kind];
+        owners[holder.name] = { ...holder, [kind]: rest };
+        continue;
+      }
+      const target = holder ?? owners[LEGACY_OWNER] ?? { name: LEGACY_OWNER, file: 'contract/state.json', legacy: true, purpose: '', slices: {}, actions: {}, extra: [] };
+      owners[target.name] = { ...target, [kind]: { ...target[kind], [item]: value } } as Owner;
+    }
+  };
+  lay('slices', overlay.contract?.state);
+  lay('actions', overlay.contract?.actions);
+  void file;
+  return owners;
+}
+
 /** Returns a new definition with the overlay applied. `file` is shown as the place the overlay's cards came from. */
 export function applyOverlay(definition: Definition, overlay: Overlay, file: string): Definition {
   const { shared, ...brandChanges } = overlay.brands ?? {};
   const contract = overlay.contract ?? {};
+  const owners = overlayOwners(definition, overlay, file);
   return {
     ...definition,
     entries: overlayEntries(definition, overlay, file),
@@ -123,6 +157,8 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     brands: mergedDeep(definition.brands, brandChanges),
     floors: [...definition.floors, ...(overlay.floors ?? [])],
     content: mergedDeep(definition.content, overlay.content),
+    owners,
+    tiers: overlay.tiers === undefined ? definition.tiers : tiersFrom(overlay.tiers ?? {}, overlay.tiers !== null),
     helpers: merged(definition.helpers, overlay.helpers),
     sources: mergedDeep(definition.sources, overlay.sources),
     leftOut: [...definition.leftOut, ...(overlay.leftOut ?? [])],
@@ -132,8 +168,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     assetFiles: { ...definition.assetFiles, ...Object.fromEntries(Object.entries(overlay.assetFiles ?? {}).map(([hash, stored]) => [hash, { ...stored, path: resolve(dirname(definition.root), stored.path) }])) },
     contract: {
       calls: merged(definition.contract.calls, contract.calls),
-      actions: merged(definition.contract.actions, contract.actions),
-      state: merged(definition.contract.state, contract.state),
+      ...mergeOwners(owners),
       backend: { paths: mergedDeep(definition.contract.backend.paths, contract.backend) },
     },
   };

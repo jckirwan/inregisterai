@@ -1,0 +1,18 @@
+{
+  "purpose": "What this visitor has chosen so far.",
+  "slices": {
+    "session": {
+      "purpose": "What this visitor has chosen so far.",
+      "shape": { "chosenPlan": "string" },
+      "initial": { "chosenPlan": "" },
+      "keep": "tab"
+    }
+  },
+  "actions": {
+    "session.choosePlan": {
+      "purpose": "Remembers which plan was chosen.",
+      "takes": { "plan": "string" },
+      "sets": { "session.chosenPlan": { "$bind": "args.plan" } }
+    }
+  }
+}

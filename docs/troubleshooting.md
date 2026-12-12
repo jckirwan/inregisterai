@@ -126,8 +126,21 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR609 | A value an action sets is bound to something not there | Use `args.<name>` from its `takes`, or `result.<path>` when it has a `call` |
 | IR610 | A value an action sets does not fit the state's shape | Set a value with the shape `state.json` gives |
 | IR611 | State asks to be kept or shared in a way no target knows | `keep` is `page`, `tab` or `browser`. `shareAcrossTabs` is true or false |
-| IR612 | A state slice name, or a field name in one, is not a plain name | Use letters and digits only, starting with a letter |
+| IR612 | `The shared state name "wizard.step.one" is not a plain name.` An owner, a slice (one dot allowed) or a field is not plain | Use letters and digits only, starting with a letter, and at most one dot in a slice name, such as `cart.draft` |
 | IR613 | `The call "team.remove" goes to /v2/team/members/{id}, but what it takes has no required "id" to fill the blank {id}.` | Add the field to `takes` as a required string or number. The client puts it in the path |
+| IR614 | `The name "session" is provided by two owners: "session" and "app".` | Keep the name in one owner. Rename it in the other, or ask for it by name |
+| IR615 | `"cart-page" activates "cart.add", but no owner declares that name.` | Declare the name in `state/<owner>.json` first, or use one of the closest names it lists |
+| IR616 | `The owner "trial" sets "tier", which only the registry may set.` | Take it out. Tiers are set in `state/tiers.json`, and a page lists what it activates and warms on its own card |
+| IR617 | `state/tiers.json lists "cart" as always, but there is no owner called that.` | Use `always`, and only owners that exist |
+| IR620 | `The action "team.forgetPlan" of "team" sets "session.chosenPlan", which belongs to "session".` | Run the other owner's action by name with `runs`, or move the action to the owner whose state it changes |
+| IR623 | `The owner "signup" waits 10, which is outside 100 to 15000 milliseconds.` | Use a number of milliseconds inside the range |
+| IR625 | Warning: `The definition still keeps its shared state and actions in contract/state.json and contract/actions.json.` | Move each slice and action into `state/<owner>.json`, with every name starting with the owner's name |
+| IR626 | `The owner "team" publishes the action "sendInvite", which does not start with its name.` | Rename it `<owner>.<name>`, such as `team.invite`. A slice is named the owner, or `<owner>.<name>`, and is never also a field of another slice |
+| IR627 | `The action "signup.again" runs "signup.start", which belongs to the same owner.` | Run another owner's action that runs nothing further, or set the state directly if it is your own |
+
+### The door (IR901)
+
+`IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS`, cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in.
 
 ### The registry (IR7xx)
 

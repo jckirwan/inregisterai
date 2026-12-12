@@ -28,7 +28,7 @@ describe('carrying out an action\'s "sets"', () => {
   const start = initialState(SAMPLE.contract.state);
 
   test('the sample action sets the chosen plan from what it was given', () => {
-    const sets = SAMPLE.contract.actions['plans.choose']?.sets;
+    const sets = SAMPLE.contract.actions['session.choosePlan']?.sets;
     const next = applySets(start, sets, { args: { plan: 'pro' } });
     expect(stateAt(next, 'session.chosenPlan')).toBe('pro');
     expect(stateAt(start, 'session.chosenPlan')).toBe('');

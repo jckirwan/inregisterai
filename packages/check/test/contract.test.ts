@@ -131,11 +131,11 @@ describe('how shared state is kept', () => {
 
 describe('names in shared state', () => {
   test('IR612 a slice name that is not a plain identifier is refused', () => {
-    for (const bad of ['a.b', 'two words', '1st', 'my-slice', '', 'a_b']) {
+    for (const bad of ['a.b.c', 'two words', '1st', 'my-slice', '', 'a_b']) {
       const found = checkWith(d => {
         const slice = d.contract.state['session'];
         if (slice === undefined) throw new Error('no session slice');
-        (d.contract.state as Record<string, unknown>)[bad] = slice;
+        (d.owners['session']?.slices as Record<string, unknown>)[bad] = slice;
       });
       const mine = found.filter(problem => problem.code === 'IR612');
       expect(mine.length).toBe(1);

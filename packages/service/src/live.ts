@@ -65,7 +65,15 @@ export interface LiveOptions {
    * Makes this a hosted service: it listens on every address and answers for the host names given.
    * `writeKey` is what a caller must show to change anything. Left out, nothing can be changed.
    */
-  readonly public?: { readonly hosts: readonly string[]; readonly writeKey?: string; /** The SHA-256 of a write key, in hex, so the key itself is never kept. A project's key is held this way. */ readonly writeKeyHash?: string; readonly auth?: Auth };
+  readonly public?: {
+    readonly hosts: readonly string[];
+    readonly writeKey?: string;
+    /** The SHA-256 of a write key, in hex, so the key itself is never kept. A project's key is held this way. */
+    readonly writeKeyHash?: string;
+    readonly auth?: Auth;
+    /** GitHub logins (`login` or `login:id`) that may change state/tiers.json. Read on every request. Each must also be a writer. */
+    readonly maintainers?: () => readonly string[];
+  };
   /** Do not listen. The caller routes requests to `handle` and upgrades to `upgrade`, as the projects of a hosted registry are. */
   readonly attach?: boolean;
   /** The path this registry is reached under when it is attached, such as `/p/acme`. Said in addresses it gives out. */
@@ -83,7 +91,15 @@ export interface LiveOptions {
   /** The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2 MB. Bytes are counted as they arrive, and the upload is refused as soon as it goes over. */
   readonly maxAssetBytes?: number;
   /** Builds the MCP server for one request, served at `/mcp`. `write` is false for a caller who may only look. `signIn` is true when a caller can sign in or show a key, so `register` is listed even to one who has not. `who` is the signed-in login, or "write-key". */
-  readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string }) => McpServer;
+  readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string; readonly maintainer?: boolean }) => McpServer;
+}
+
+/** Is this account on a list of `login` or `login:id` entries? The login must match, and the id too when the entry gives one. */
+export function mayMaintain(entries: readonly string[], login: string, id: number): boolean {
+  return entries.some(entry => {
+    const [name, wanted] = entry.trim().toLowerCase().split(':');
+    return name === login.toLowerCase() && (wanted === undefined || wanted === String(id));
+  });
 }
 
 export interface StateValue {
@@ -223,7 +239,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
    * Who is this request? Locally: a writer. Hosted: a writer with the write key or a sign-in token, anonymous with no
    * Authorization header, and `bad` for a bearer that is neither (or a header that is not a bearer at all).
    */
-  const identify = (request: IncomingMessage): { kind: 'anonymous' | 'bad' } | { kind: 'writer'; who: string } => {
+  const identify = (request: IncomingMessage): { kind: 'anonymous' | 'bad' } | { kind: 'writer'; who: string; id?: number } => {
     if (hosted === undefined) return { kind: 'writer', who: 'local' };
     const header = request.headers.authorization;
     if (header === undefined) return { kind: 'anonymous' };
@@ -231,8 +247,18 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     if (shown === undefined) return { kind: 'bad' };
     if (hosted.writeKey !== undefined && hosted.writeKey !== '' && sameKey(shown, hosted.writeKey)) return { kind: 'writer', who: 'write-key' };
     if (hosted.writeKeyHash !== undefined && hosted.writeKeyHash !== '' && sameKey(createHash('sha256').update(shown).digest('hex'), hosted.writeKeyHash)) return { kind: 'writer', who: 'write-key' };
-    const login = hosted.auth?.whoIs(shown);
-    return login === undefined ? { kind: 'bad' } : { kind: 'writer', who: login };
+    const signedIn = hosted.auth?.whoIsWithId(shown);
+    return signedIn === undefined ? { kind: 'bad' } : { kind: 'writer', who: signedIn.login, id: signedIn.id };
+  };
+  /**
+   * May this writer change the tiers file? A registry on one machine has one user, who is the maintainer. Hosted, only a
+   * signed-in login on the maintainers list is: the write key, a writer who is not listed, and an empty list are not.
+   */
+  const isMaintainer = (who: string, id?: number): boolean => {
+    if (hosted === undefined) return true;
+    // The write key is no one in particular, so it can never be the maintainer.
+    if (who === 'write-key' || id === undefined) return false;
+    return mayMaintain(hosted.maintainers?.() ?? [], who, id);
   };
   /** Can anyone sign in or show a key here? When no, a hosted registry is read-only and nothing is worth challenging. */
   const canWrite = hosted !== undefined && (hosted.auth !== undefined || (hosted.writeKey !== undefined && hosted.writeKey !== '') || (hosted.writeKeyHash !== undefined && hosted.writeKeyHash !== ''));
@@ -601,7 +627,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
         if (who.kind === 'anonymous' && canWrite && callsRegister(body)) return challenge(response, false);
       }
       // Who may write is settled here, before the request is handed over. The MCP library checks nothing itself.
-      if (who.kind === 'writer') Object.assign(request, { auth: { token: '', clientId: who.who, scopes: ['write'], expiresAt: Math.floor(Date.now() / 1000) + 3600 } });
+      if (who.kind === 'writer') Object.assign(request, { auth: { token: '', clientId: who.who, scopes: ['write'], expiresAt: Math.floor(Date.now() / 1000) + 3600, ...(who.id === undefined ? {} : { extra: { githubId: who.id } }) } });
       return nodeMcp(request as unknown as Parameters<typeof nodeMcp>[0], response as unknown as Parameters<typeof nodeMcp>[1], body);
     }
 
@@ -742,7 +768,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
   const publicUrl = `${hosts[0] === undefined ? `http://127.0.0.1:${port}` : `https://${hosts[0]}`}${options.urlPrefix ?? ''}`;
   if (options.mcp !== undefined) {
     const build = options.mcp;
-    mcpHandler = createMcpHandler(context => build({ write: context.authInfo !== undefined, signIn: canWrite, url: publicUrl, ...(context.authInfo === undefined ? {} : { who: context.authInfo.clientId }) }), { onerror: problem => log(`live: mcp: ${problem.message}`) });
+    mcpHandler = createMcpHandler(context => build({ write: context.authInfo !== undefined, signIn: canWrite, url: publicUrl, ...(context.authInfo === undefined ? {} : { who: context.authInfo.clientId, maintainer: isMaintainer(context.authInfo.clientId, typeof context.authInfo.extra?.['githubId'] === 'number' ? context.authInfo.extra['githubId'] : undefined) }) }), { onerror: problem => log(`live: mcp: ${problem.message}`) });
     nodeMcp = toNodeHandler(mcpHandler, { onerror: problem => log(`live: mcp: ${problem.message}`) });
   }
 

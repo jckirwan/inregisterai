@@ -1,0 +1,9 @@
+{
+  "story": "An AI tool listed an owner as always active, but no owner has that name.",
+  "tiers": {
+    "always": [
+      "session",
+      "cart"
+    ]
+  }
+}

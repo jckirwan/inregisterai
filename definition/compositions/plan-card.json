@@ -22,7 +22,7 @@
                   "button": {
                     "size": "small",
                     "label": "@text.chooseLabel",
-                    "on press": { "plans.choose": { "plan": "@props.plan.id" } }
+                    "on press": { "session.choosePlan": { "plan": "@props.plan.id" } }
                   }
                 }
               ]

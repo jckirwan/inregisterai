@@ -20,3 +20,5 @@ export { expandCardComposition, expandCardShapes, expandItems, expandNode, expan
 export type { CardIndex, WrittenCard } from './shorthand.ts';
 export { formatDefinition } from './format.ts';
 export type { FormatOptions, FormatResult } from './format.ts';
+export { DEFAULT_WAIT, LEGACY_OWNER, OWNER_FIELDS, WAIT_RANGE, mergeOwners, ownerFromFile, ownerOfName, ownerToFile, planOf, sliceOfPath, tiersFrom } from './owners.ts';
+export type { Plan } from './owners.ts';
