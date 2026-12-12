@@ -80,7 +80,8 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 | Code | What it says | What to do |
 |---|---|---|
-| IR506 | Warning. `The readability of "--button-text" on "--button-surface" cannot be measured, because "linear-gradient(red, blue)" is not a colour the check can read.` | Write the setting as hex, `rgb()`, `hsl()`, `oklch()`, `oklab()` or a colour name, with no `var()` left in it (a `var(--x, fallback)` is not followed) |
+| IR514 | `In brand "a", the value of "--color-surface" holds ";".` A brand value holds `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a new line or other control character, `@import`, a function other than rgb, rgba, hsl, hsla, hwb, lab, lch, oklab, oklch, color, color-mix, calc, var, clamp, min, max, cubic-bezier and steps (so `url(`, `image-set(` and `expression(` are refused), a quote that is never closed, or a setting name is not `--` and letters, digits, hyphens or underscores | Write the setting as a plain value such as a colour, a length or a font stack. Quotes and commas are fine |
+| IR506 | Warning. `The readability of "--button-text" on "--button-surface" cannot be measured, because "color-mix(in srgb, red, blue)" is not a colour the check can read.` | Write the setting as hex, `rgb()`, `hsl()`, `oklch()`, `oklab()` or a colour name, with no `var()` left in it (a `var(--x, fallback)` is not followed) |
 | IR509 | Warning. `"--color-surface" (rgb(255 255 255 / 50%)) is see-through, and it is the page colour itself, so there is no solid colour behind it to measure against.` | Make the setting a solid colour with no alpha, or give `--color-surface` a solid colour |
 
 ### Assets (IR8xx)
