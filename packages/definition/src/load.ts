@@ -22,6 +22,12 @@ function jsonFiles(dir: string): string[] {
     .map(name => join(dir, name));
 }
 
+/** The area a word belongs to: the part of its key before the first dot, or "common" for a key with no dot. It names the file in words/<language>/. */
+export function wordArea(key: string): string {
+  const dot = key.indexOf('.');
+  return dot > 0 ? key.slice(0, dot).replace(/[^A-Za-z0-9_-]/g, '-') : 'common';
+}
+
 function optionalJson<T>(file: string, fallback: T): T {
   return existsSync(file) ? readJson<T>(file) : fallback;
 }
@@ -112,7 +118,9 @@ export function loadDefinition(root: string): Definition {
 
   const words: Record<string, Words> = {};
   for (const language of manifest.languages) {
-    words[language] = optionalJson<Words>(join(root, 'words', `${language}.json`), {});
+    // Words may be one file, words/<language>.json, or split by area, words/<language>/<area>.json. Both may be present.
+    words[language] = { ...optionalJson<Words>(join(root, 'words', `${language}.json`), {}) };
+    for (const file of jsonFiles(join(root, 'words', language))) Object.assign(words[language] as Words, readJson<Words>(file));
   }
 
   const content: Record<string, Record<string, unknown>> = {};

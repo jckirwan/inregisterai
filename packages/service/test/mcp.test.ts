@@ -114,6 +114,24 @@ describe('the MCP server over stdio', () => {
     expect(answer.text).toContain('There is no entry called "nor-this"');
   });
 
+  test('get looks words up by key or start, without opening the words file', async () => {
+    const whole = await call('get', { words: ['signup.name'] });
+    expect(whole.isError).toBe(false);
+    expect(whole.text).toBe('signup.name: "Your name"');
+    const start = await call('get', { words: ['role.'] });
+    expect(start.text).toContain('role.owner: "Owner"');
+    expect(start.text).toContain('role.viewer');
+    expect(start.text).not.toContain('signup.name');
+    const none = await call('get', { words: ['zz.nothing'] });
+    expect(none.isError).toBe(true);
+  });
+
+  test('find says the settings, words, slots and events of what it finds, so nobody opens a generated file', async () => {
+    const answer = await call('find', { query: 'heading' });
+    expect(answer.text).toContain('settings:');
+    expect(answer.text).toContain('words:');
+  });
+
   test('get with no names is refused by the schema', async () => {
     const result = await client.callTool({ name: 'get', arguments: { names: [] } }).catch((problem: unknown) => problem);
     expect(result instanceof Error || (result as { isError?: boolean }).isError === true).toBe(true);

@@ -1,5 +1,5 @@
 export * from './types.ts';
-export { BASE_ICON_SET, loadDefinition } from './load.ts';
+export { BASE_ICON_SET, loadDefinition, wordArea } from './load.ts';
 export { BLOCK_ICONS, ownValue, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, splitIconName } from './icons.ts';
 export type { FoundIcon } from './icons.ts';
 export { FONT_FAMILY, FONT_SUBSET, STRETCH_KEYWORDS, brandFont, fallbackFace, firstFamily, fontMetrics, isFontStretch, isSafeFace, isUnicodeRange, measuredFace, storedFaces } from './fonts.ts';

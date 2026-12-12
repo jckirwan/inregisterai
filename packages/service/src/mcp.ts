@@ -114,15 +114,24 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'get',
     {
       description:
-        'Read entries of the shared list by name, several at once. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "at" and one name: the placed block at that address with everything inside it.',
+        'Read entries of the shared list by name, several at once. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
       inputSchema: z.object({
-        names: z.array(z.string()).min(1),
+        names: z.array(z.string()).optional(),
+        words: z.array(z.string()).optional().describe('Look up words instead: a whole key such as "nav.pricing", or a start such as "nav." or "nav.*". Gives the text and the languages that lack it. Use this in place of opening the words file'),
         at: z.string().optional().describe('An address from the outline, such as "0.2.1"'),
         full: z.boolean().optional().describe('For a page or composite: also give the whole card, with its content shape. Rarely needed'),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ names, at, full }) => {
+    async ({ names = [], words, at, full }) => {
+      if (words !== undefined && words.length > 0) {
+        const hits = registry.lookWords(words);
+        const lines = hits.map(hit => `${hit.key}: ${JSON.stringify(hit.text)}${hit.missing.length === 0 ? '' : ` (no text in ${hit.missing.join(', ')})`}`);
+        if (names.length === 0) return text(lines.length === 0 ? `No word matches ${words.map(word => `"${word}"`).join(', ')}.` : lines.join('\n'), lines.length === 0);
+        lines.unshift('Words:');
+        return text(lines.join('\n'));
+      }
+      if (names.length === 0) return text('Give names to read, or words to look up.', true);
       const parts = names.map(name => {
         const got = registry.get(name, names.length === 1 ? at : undefined);
         if (got === undefined) {
@@ -146,7 +155,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'register',
     {
       description:
-        'Hand a change to the registry. It is checked first. If it would add a problem it is refused, nothing is written, and the answer says what is wrong and what to do. If it passes it is written to the definition files and the generated files, so there is no need to try it first or to run the check after. One call can carry several parts, such as new words and the edit that uses them. Use this in place of editing the definition files by hand.',
+        'Hand a change to the registry. It is checked first. If it would add a problem it is refused, nothing is written, and the answer says what is wrong and what to do. If it passes it is written to the definition files and the generated files, so there is no need to try it first or to run the check after. One call can carry several parts, such as new words and the edit that uses them. Use this in place of editing the definition files by hand. It is the one way to write: words, brand settings, blocks, pages. The answer names only the definition files that changed. Do not open generated files to check.',
       inputSchema: z.object(changeShape),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },

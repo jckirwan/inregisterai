@@ -17,7 +17,8 @@ definition/
   blocks/*.json            cards for coded blocks
   compositions/*.json      cards for composites described as data
   pages/*.json             cards for pages, always described as data
-  words/<language>.json    shared words
+  words/<language>.json    shared words, in one file, or split by area:
+  words/<language>/<area>.json   the same words, one file per area (the part of a key before its first dot; "common" for a key with no dot)
   content/<key>.<language>.json   page content, standing in for a content system
   contract/calls.json      backend calls, under frontend-chosen names
   contract/actions.json    named actions a screen can ask for
@@ -301,6 +302,8 @@ A structure never holds a formula. A computed value is a **named helper**: a sma
 The definition holds no code for a helper. Each platform writes its own version, and proves it by running every one of the `cases`: the helper passed `value` with `args` must give `gives`. A helper needs at least one case, and every case must fit `takes` and `returns`. The web's versions are in `packages/web/src/helpers.ts`, and `packages/web/test/helpers.test.ts` runs the cases.
 
 ## Words
+
+Words may be split by area so that changing one word means reading one small file: put `words/<language>/<area>.json` files in place of `words/<language>.json`, such as `words/en/nav.json` for every `nav.*` key. Both layouts read the same, and the registry writes the layout it finds, touching only the areas a change names. Use `get` with `words` to look a word up without opening any file.
 
 `words/<language>.json` maps a key to a string, or to number forms:
 
