@@ -1,0 +1,65 @@
+/**
+ * The migration loop, as words for an AI tool: one scanner finding in, the steps to clear it out.
+ *
+ * It is a prompt, not a tool, so the list of tools stays at three (decision 00XX). It reads nothing and writes
+ * nothing. The agent walks the steps with `find`, `get` and `register`, and edits the app's own code itself.
+ */
+
+/** What a finding of each kind should ask `find`, and how the fix usually goes. The kinds are the scanner's. */
+const BY_KIND: Readonly<Record<string, { ask: string; how: string }>> = {
+  'hand-rolled-control': {
+    ask: 'the job the control does, such as "download link" or "primary button"',
+    how: 'Replace the hand-built element with the shared block that `find` returns, using its settings and slots as `get` shows them.',
+  },
+  'typed-in-colour': {
+    ask: 'the brand setting named in the finding',
+    how: 'Use the brand setting named in the finding, or a shared block that already draws this. Do not add a colour to the code. If no setting fits, stop: a new setting is a design choice for a person.',
+  },
+  'typed-in-words': {
+    ask: 'the words, to see whether a word key already says them',
+    how: 'If a word key already says it, use that key. If not, call `register` with `words` carrying the text in every language the registry has, then use the new key.',
+  },
+  'hand-written-call': {
+    ask: 'the job of the call, such as "list plans"',
+    how: 'Use the registered call from the contract in place of the hand-written request. If none matches, call `register` with `calls` for it, then use it.',
+  },
+  'likely-copy': {
+    ask: 'what the repeated section is for',
+    how: 'Replace both copies with one shared block or composite. If none exists, register one with `register`, then use it in both places.',
+  },
+  'accessibility-gap': {
+    ask: 'the element involved, such as "icon button"',
+    how: 'Use the shared block that already carries its label and focus rules, in place of the bare element.',
+  },
+};
+
+export interface FindingInput {
+  readonly kind: string;
+  readonly file: string;
+  readonly line: string;
+  readonly what: string;
+  readonly instead: string;
+}
+
+/** The steps for one finding. Plain text, so any MCP client can show it. */
+export function migrationSteps(finding: FindingInput): string {
+  const kind = BY_KIND[finding.kind] ?? { ask: 'the job the code does', how: 'Replace the hand-built code with the shared block, setting, word key or call that `find` returns.' };
+  return [
+    'Clear one drift finding, then stop. Do only this one.',
+    '',
+    `Finding: ${finding.kind} at ${finding.file}:${finding.line}`,
+    `What: ${finding.what}`,
+    `The scanner suggests: ${finding.instead}`,
+    '',
+    `1. Read ${finding.file} around line ${finding.line}. Decide what job the code does.`,
+    `2. Call \`find\` with ${kind.ask}. The shared list may already have it. Do not build before you ask.`,
+    '3. Call `get` for the best match, to see its settings, words and slots.',
+    `4. ${kind.how}`,
+    `5. Change the code in ${finding.file} yourself. \`register\` changes the registry, never the app. Every change to the registry goes through \`register\`; never edit the definition files by hand.`,
+    '6. Run the scan again on the same folder, with --json. The finding must be gone, and no new finding may have appeared in this file. A finding is done only then.',
+    '7. Run the check. It must pass.',
+    `8. If step 6 or 7 fails, or the right replacement is not clear, undo your edit to ${finding.file} and leave the finding for a person. Say why in one sentence. Do not guess.`,
+    '',
+    'When it is done, write the baseline again so the gain is kept. Then take the next finding, on the same page first.',
+  ].join('\n');
+}
