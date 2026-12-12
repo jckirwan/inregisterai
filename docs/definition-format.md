@@ -468,6 +468,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/brands.css` | One stylesheet holding every brand, switched by `data-brand` |
 | `web/definition.json` | Everything the web target needs to draw pages, with the helpers' shapes and cases |
 | `web/words.<language>.json` | Words for the web |
+| `web/words.ts` | A typed `word(key, values)`, `setLanguage()`, and the `WordKey` and `Language` types, for an app that draws its own screens while it moves over. Blocks never use it |
 | `tokens/tokens.json` | Every setting's final value, per brand |
 | `registry/shared-list.json` | The shared list on its own, for looking things up. See below |
 | `web/registered.ts` | The web target's list of registrations: `registerOwnBlocks()`, with one `register` call for each coded card |

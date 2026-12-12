@@ -5,6 +5,7 @@ import { contractFiles } from './contract.ts';
 import { phoneFiles } from './phones.ts';
 import { schemaFiles } from './card-schema.ts';
 import { webFiles } from './web.ts';
+import { wordsAccessor } from './words-accessor.ts';
 
 /** A file to write: where it goes, relative to the output folder, and what is in it. */
 export interface OutputFile {
@@ -38,7 +39,7 @@ function wanted(definition: Definition, path: string): boolean {
 
 /** Every file for every target, whether or not the manifest names it. */
 function everything(definition: Definition, outDir: string, options: GenerateOptions): OutputFile[] {
-  return [...webFiles(definition, outDir, options), ...schemaFiles(definition), ...phoneFiles(definition), ...contractFiles(definition)];
+  return [...webFiles(definition, outDir, options), wordsAccessor(definition), ...schemaFiles(definition), ...phoneFiles(definition), ...contractFiles(definition)];
 }
 
 /** Only the targets the manifest names are drawn. */
