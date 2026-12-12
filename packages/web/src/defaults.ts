@@ -8,8 +8,12 @@ import type { WebDefinition } from './definition.ts';
  */
 let fallback: WebDefinition | undefined;
 
+/** The definition set or drawn with last. Blocks that redraw themselves after a page was drawn read this. */
+let latest: WebDefinition | undefined;
+
 export function useDefinition(definition: WebDefinition): void {
   fallback = definition;
+  latest = definition;
 }
 
 export function defaultDefinition(): WebDefinition {
@@ -27,6 +31,9 @@ let drawing: WebDefinition | undefined;
 export function drawingWith<T>(definition: WebDefinition, draw: () => T): T {
   const before = drawing;
   drawing = definition;
+  // Kept after the draw too: a block redrawn later (pagination on resize, an icon whose name changed) must draw from the
+  // definition its page was handed, not an older one set with useDefinition.
+  latest = definition;
   try {
     return draw();
   } finally {
@@ -36,5 +43,5 @@ export function drawingWith<T>(definition: WebDefinition, draw: () => T): T {
 
 /** The definition in use, or nothing when none was handed over. Drawing an icon reads this, and must not throw. */
 export function currentDefinition(): WebDefinition | undefined {
-  return drawing ?? fallback;
+  return drawing ?? latest;
 }
