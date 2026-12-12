@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
+import { WebSocket } from 'ws';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
@@ -194,5 +195,141 @@ describe('projects', () => {
     } finally {
       await again.close();
     }
+  });
+});
+
+/** Opens the live socket of a project with this address. Resolves with how it went. */
+function connect(name: string, query: string): Promise<'open' | 'refused'> {
+  return new Promise(resolve => {
+    const socket = new WebSocket(`ws://127.0.0.1:${mainLive.port}/p/${name}/live${query}`, { headers: { host: HOST } });
+    socket.on('open', () => {
+      socket.close();
+      resolve('open');
+    });
+    socket.on('error', () => resolve('refused'));
+    socket.on('unexpected-response', () => resolve('refused'));
+  });
+}
+
+describe('the live socket of a project', () => {
+  test('takes a short, single-use ticket, never the key', async () => {
+    const key = keys['acme'] as string;
+    expect((await send('/p/acme/live-ticket', { method: 'POST' })).status).toBe(401);
+    expect(await connect('acme', `?access_token=${key}`)).toBe('refused');
+    expect(await connect('acme', `?ticket=${key}`)).toBe('refused');
+    const made = await send('/p/acme/live-ticket', { method: 'POST', key });
+    expect(made.status).toBe(200);
+    const { ticket, expiresIn } = JSON.parse(made.body) as { ticket: string; expiresIn: number };
+    expect(expiresIn).toBeLessThanOrEqual(30);
+    expect(ticket).not.toContain(key);
+    expect(await connect('acme', `?ticket=${ticket}`)).toBe('open');
+    expect(await connect('acme', `?ticket=${ticket}`)).toBe('refused');
+  });
+
+  test('a ticket belongs to its own project', async () => {
+    const ticket = (JSON.parse((await send('/p/acme/live-ticket', { method: 'POST', key: keys['acme'] as string })).body) as { ticket: string }).ticket;
+    expect(await connect('third', `?ticket=${ticket}`)).toBe('refused');
+  });
+
+  test('a ticket runs out', async () => {
+    const real = Date.now;
+    const ticket = (JSON.parse((await send('/p/acme/live-ticket', { method: 'POST', key: keys['acme'] as string })).body) as { ticket: string }).ticket;
+    Date.now = () => real() + 31_000;
+    try {
+      expect(await connect('acme', `?ticket=${ticket}`)).toBe('refused');
+    } finally {
+      Date.now = real;
+    }
+  });
+});
+
+describe('the care a hosted registry takes with projects', () => {
+  /** Projects over a fresh store, starting each project's registry and handing it back. */
+  async function fresh(extra: Record<string, unknown> = {}, saved: MemoryStore = new MemoryStore()): Promise<{ projects: Projects; registries: Map<string, Registry>; root: string }> {
+    const registries = new Map<string, Registry>();
+    const root = mkdtempSync(join(tmpdir(), 'inregister-projects-care-'));
+    made.push(root);
+    const projects = await Projects.open({
+      root,
+      library: join(scratch, 'library'),
+      brand: { id: 'a', name: 'Calm and corporate', css: readFileSync(join(scratch, 'definition', 'brands', 'a.css'), 'utf8') },
+      store: saved,
+      hosts: [HOST],
+      isAdmin: () => false,
+      start: async (registry, project) => {
+        registries.set(project.name, registry);
+        return startLiveFor(registry, SOURCE_LIVE, { attach: true, urlPrefix: `/p/${project.name}`, public: { hosts: [HOST], writeKeyHash: project.keyHash } });
+      },
+      ...extra,
+    });
+    lives.push({ close: () => projects.close() } as unknown as Live);
+    return { projects, registries, root };
+  }
+
+  test('a project that is full refuses a write with a clear message and keeps the version', async () => {
+    const { projects, registries } = await fresh({ maxBytes: 1 });
+    await projects.create('tiny');
+    const registry = registries.get('tiny') as Registry;
+    const before = registry.version;
+    const answer = registry.register({ words: { en: { 'x.y': 'Hello' } } });
+    expect(answer.accepted).toBe(false);
+    expect(answer.problems[0]?.message).toContain('is full');
+    expect(registry.version).toBe(before);
+  });
+
+  test('too many files are refused the same way', async () => {
+    const { projects, registries } = await fresh({ maxFiles: 3 });
+    await projects.create('few');
+    const registry = registries.get('few') as Registry;
+    const answer = registry.register({ cards: [{ name: 'probe-card', level: 'molecule', kind: 'composition', purpose: 'A probe.', composition: [] } as never] });
+    expect(answer.accepted).toBe(false);
+    expect(answer.problems.map(problem => problem.message).join(' ')).toContain('is full');
+  });
+
+  test('two makers of the same name at once get one project and one refusal', async () => {
+    const { projects } = await fresh();
+    const both = await Promise.all([projects.create('twin'), projects.create('twin')]);
+    expect(both.filter(one => one.ok).length).toBe(1);
+    expect(both.find(one => !one.ok)).toMatchObject({ status: 409 });
+  });
+
+  test('two makers at once cannot go over the most', async () => {
+    const { projects } = await fresh({ max: 1 });
+    const both = await Promise.all([projects.create('one-a'), projects.create('one-b')]);
+    expect(both.filter(one => one.ok).length).toBe(1);
+    expect(projects.names.length).toBe(1);
+  });
+
+  test('a stored project whose name is not valid, or not its path, is not started and touches no folder', async () => {
+    const saved = new MemoryStore();
+    const hash = 'a'.repeat(64);
+    const file = (path: string, name: string): { path: string; content: string; base: string; version: number; at: string } => ({ path, content: JSON.stringify({ name, keyHash: hash, created: 'x' }), base: '', version: 0, at: 'x' });
+    await saved.save([file(`${PROJECT_PREFIX}good-name/project.json`, '../../escape'), file(`${PROJECT_PREFIX}other/project.json`, 'different'), file(`${PROJECT_PREFIX}mcp/project.json`, 'mcp')]);
+    const { projects, root } = await fresh({}, saved);
+    expect(projects.names).toEqual([]);
+    expect(readdirSync(root)).toEqual([]);
+  });
+
+  test('a stored project that cannot start still counts toward the most', async () => {
+    const saved = new MemoryStore();
+    await saved.save([{ path: `${PROJECT_PREFIX}bad-one/project.json`, content: JSON.stringify({ name: 'other', keyHash: 'x' }), base: '', version: 0, at: 'x' }]);
+    const { projects } = await fresh({ max: 1 }, saved);
+    expect((await projects.create('later')).ok).toBe(false);
+  });
+
+  test('wrong tries at the admin routes are counted and then stopped', async () => {
+    let last = 0;
+    for (let tries = 0; tries < 40; tries += 1) last = (await send('/projects', { key: 'wrong' })).status;
+    expect(last).toBe(429);
+  });
+
+  test('a new key leaves the project running with its saved changes', async () => {
+    const { projects, registries } = await fresh();
+    await projects.create('keeps');
+    const registry = registries.get('keeps') as Registry;
+    registry.register({ words: { en: { 'k.v': 'Kept' } } });
+    expect(typeof (await projects.rotate('keeps'))).toBe('string');
+    expect(registries.get('keeps')).toBe(registry);
+    expect(registry.definition.words['en']?.['k.v']).toBe('Kept');
   });
 });

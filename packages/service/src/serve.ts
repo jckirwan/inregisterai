@@ -41,6 +41,8 @@ export interface ServeOptions {
   readonly port?: number;
   /** A hosted service: it answers on every address, over HTTP only, and changes need the write key. */
   readonly public?: boolean;
+  /** Run the manifest's `postGenerate` command after each accepted change. Only on your own machine: refused with `--public` or any host name set. */
+  readonly runPostGenerate?: boolean;
 }
 
 export function parseServeArgs(args: readonly string[]): ServeOptions {
@@ -48,6 +50,7 @@ export function parseServeArgs(args: readonly string[]): ServeOptions {
   let outDir: string | undefined;
   let port: number | undefined;
   let open = false;
+  let runPost = false;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index] ?? '';
     if (arg === '--out') {
@@ -59,10 +62,11 @@ export function parseServeArgs(args: readonly string[]): ServeOptions {
       port = Number(args[index]);
       if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--port needs a number from 0 to 65535.');
     } else if (arg === '--public') open = true;
+    else if (arg === '--run-post-generate') runPost = true;
     else if (arg.startsWith('--')) throw new Error(`Unknown option ${arg}.`);
     else definitionDir ??= arg;
   }
-  return { definitionDir: definitionDir ?? 'definition', ...(outDir === undefined ? {} : { outDir }), ...(port === undefined ? {} : { port }), ...(open ? { public: true } : {}) };
+  return { definitionDir: definitionDir ?? 'definition', ...(outDir === undefined ? {} : { outDir }), ...(port === undefined ? {} : { port }), ...(open ? { public: true } : {}), ...(runPost ? { runPostGenerate: true } : {}) };
 }
 
 /**
@@ -198,13 +202,14 @@ export async function startLiveFor(
  */
 export async function runServe(args: readonly string[], version: string, parts?: LiveParts): Promise<number> {
   const options = parseServeArgs(args);
+  if (options.runPostGenerate === true && (options.public === true || hostsFromEnv(process.env).length > 0)) throw new Error('--run-post-generate runs a shell command from the definition, so it is only for a registry on your own machine. It is refused with --public, and when INREGISTER_HOSTS is set.');
   const log = (line: string): void => console.error(line);
   // What was saved is laid back over the files before the registry reads them.
   const database: Database = options.public === true ? chooseDatabase(process.env) : { kind: 'memory' };
   const { store, openAuth } = await openDatabase(database);
   const databaseName = describeDatabase(database);
   const kept = store === undefined ? undefined : await restore(options.definitionDir, withoutPrefix(store, PROJECT_PREFIX), log);
-  const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), runPostGenerate: options.public !== true });
+  const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), runPostGenerate: options.runPostGenerate === true, log });
   const failing = registry.problems.filter(problem => problem.severity === 'error').length;
   console.error(`InRegisterAi registry for ${registry.definition.manifest.name}: ${Object.keys(registry.definition.entries).length} entries${failing === 0 ? '' : `, ${failing} problems to fix`}.`);
 
@@ -238,6 +243,9 @@ export async function runServe(args: readonly string[], version: string, parts?:
                 brand: { id: registry.definition.manifest.defaultBrand, name: registry.definition.manifest.brandNames[registry.definition.manifest.defaultBrand] ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') },
                 ...(store === undefined ? {} : { store }),
                 hosts,
+                behindProxy: true,
+                ...(Number(env['INREGISTER_PROJECT_MAX_BYTES']) > 0 ? { maxBytes: Number(env['INREGISTER_PROJECT_MAX_BYTES']) } : {}),
+                ...(Number(env['INREGISTER_PROJECT_MAX_FILES']) > 0 ? { maxFiles: Number(env['INREGISTER_PROJECT_MAX_FILES']) } : {}),
                 ...(Number(env['INREGISTER_MAX_PROJECTS']) > 0 ? { max: Number(env['INREGISTER_MAX_PROJECTS']) } : {}),
                 log,
                 isAdmin: request => {

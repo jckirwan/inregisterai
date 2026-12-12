@@ -685,11 +685,18 @@ describe('postGenerate', () => {
     writeFileSync(path, JSON.stringify({ ...manifest, postGenerate: command }, null, 2));
   };
   const change: Change = { words: { en: { 'pg.hello': 'Hello' }, es: { 'pg.hello': 'Hola' }, fr: { 'pg.hello': 'Bonjour' } } };
+  /** A registry that says when its command has ended. */
+  function ranWith(): { local: Registry; onDone: Promise<{ ok: boolean; message: string }> } {
+    let done: (result: { ok: boolean; message: string }) => void = () => undefined;
+    const onDone = new Promise<{ ok: boolean; message: string }>(resolve => (done = resolve));
+    return { local: new Registry(root, { runPostGenerate: true, onPostGenerate: result => done(result) }), onDone };
+  }
 
-  test('runs after an accepted change, from the definition folder, when the registry may', () => {
+  test('runs after an accepted change, on its own, from the definition folder', async () => {
     setCommand('echo "$INREGISTER_VERSION" > ran.txt');
-    const local = new Registry(root, { runPostGenerate: true });
+    const { local, onDone } = ranWith();
     expect(local.register(change).accepted).toBe(true);
+    expect((await onDone).ok).toBe(true);
     expect(readFileSync(join(root, 'ran.txt'), 'utf8').trim()).toBe(String(local.version));
   });
 
@@ -702,12 +709,22 @@ describe('postGenerate', () => {
     expect(existsSync(join(root, 'ran.txt'))).toBe(false);
   });
 
-  test('a command that fails is a warning, and the change stays in', () => {
+  test('a command that fails is said, and the change stays in', async () => {
     setCommand('echo broken >&2; exit 3');
-    const local = new Registry(root, { runPostGenerate: true });
-    const answer = local.register(change);
-    expect(answer.accepted).toBe(true);
-    expect(answer.problems.map(problem => problem.code)).toContain('IR134');
-    expect(answer.problems.find(problem => problem.code === 'IR134')?.message).toContain('broken');
+    const { local, onDone } = ranWith();
+    expect(local.register(change).accepted).toBe(true);
+    const result = await onDone;
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain('broken');
+  });
+
+  test('it gets a short environment, not the service\'s own', async () => {
+    process.env['IR_TEST_SECRET'] = 'hunter2';
+    setCommand('echo "[$IR_TEST_SECRET]" > env.txt');
+    const { local, onDone } = ranWith();
+    local.register(change);
+    await onDone;
+    delete process.env['IR_TEST_SECRET'];
+    expect(readFileSync(join(root, 'env.txt'), 'utf8').trim()).toBe('[]');
   });
 });
