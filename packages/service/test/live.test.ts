@@ -715,4 +715,14 @@ describe('the live definition and its icons', () => {
     expect(JSON.stringify(bundle)).toBe(JSON.stringify(webBundle(registry.definition)));
     expect((await live.state('stylesheet'))?.value).toContain('--ir-show-material: inline-flex');
   });
+
+  test('a page the registry draws on its server has its icons drawn, in every set a brand may show', async () => {
+    const { live } = await start();
+    const reply = await get(live, '/pages/atoms-page');
+    expect(reply.status).toBe(200);
+    expect(reply.body).toContain('data-ir-icon=');
+    expect(reply.body).toContain('<path');
+    expect(reply.body).toContain('ir-set-lucide');
+    expect(reply.body).toContain('ir-set-material');
+  });
 });

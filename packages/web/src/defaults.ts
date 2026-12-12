@@ -17,7 +17,24 @@ export function defaultDefinition(): WebDefinition {
   return fallback;
 }
 
+/** The definition a page is being drawn with right now, when it was handed to the draw. */
+let drawing: WebDefinition | undefined;
+
+/**
+ * Runs `draw` with `definition` as the one in use, then puts the previous one back, even if `draw` throws.
+ * Blocks drawn while it runs (an icon, for one) read the definition the page was handed, not the one set by `useDefinition`.
+ */
+export function drawingWith<T>(definition: WebDefinition, draw: () => T): T {
+  const before = drawing;
+  drawing = definition;
+  try {
+    return draw();
+  } finally {
+    drawing = before;
+  }
+}
+
 /** The definition in use, or nothing when none was handed over. Drawing an icon reads this, and must not throw. */
 export function currentDefinition(): WebDefinition | undefined {
-  return fallback;
+  return drawing ?? fallback;
 }
