@@ -81,12 +81,32 @@ describe('the token block', () => {
   };
   const SAME = '  --color-action: #2447f9;\n  --color-surface: #FFF;\n  --twin-a: #112233;\n  --twin-b: #112233;';
 
-  test('a :root block the brand stylesheet sets in full becomes an import of it, and its findings clear', () => {
+  test('the scanner reports no colour that defines a setting in the token file', () => {
+    const folder = copy();
+    expect(scan(folder).findings.filter(f => f.file === 'styles/tokens.css')).toEqual([]);
+  });
+
+  test('a :root block the brand stylesheet sets in full becomes an import of it, with no finding needed', () => {
     const folder = copy();
     const result = planFixes(scan(folder), { ...options(folder), brandCss: brands(folder, SAME) });
     writeFixes(folder, result);
     expect(read(folder, 'styles/tokens.css')).toBe("@import url('../generated/brands.css');\n");
-    expect(result.changes.find(c => c.file === 'styles/tokens.css')?.findings.length).toBeGreaterThan(0);
+    expect(result.changes.find(c => c.file === 'styles/tokens.css')?.findings).toEqual([]);
+  });
+
+  test('the token file named in drift-scan.config.json is read when --tokens is not given', () => {
+    const folder = copy();
+    writeFileSync(join(folder, 'drift-scan.config.json'), JSON.stringify({ tokens: { css: ['styles/tokens.css'] } }));
+    const { tokens: _, ...rest } = options(folder);
+    const result = planFixes(scan(folder), { ...rest, brandCss: brands(folder, SAME) });
+    writeFixes(folder, result);
+    expect(read(folder, 'styles/tokens.css')).toBe("@import url('../generated/brands.css');\n");
+  });
+
+  test('--brand-css with no token file, given or in the config, is refused', () => {
+    const folder = copy();
+    const { tokens: _, ...rest } = options(folder);
+    expect(() => planFixes(scan(folder), { ...rest, brandCss: brands(folder, SAME) })).toThrow(/needs the token files/);
   });
 
   test('a setting the stylesheet lacks or sets differently leaves the block alone, and says which', () => {
@@ -106,9 +126,11 @@ describe('the token block', () => {
     expect(result.left.some(l => /an @import must come first/.test(l.reason))).toBe(true);
   });
 
-  test('without --brand-css, the reason a setting line is left alone offers it', () => {
+  test('without --brand-css, the token block is left alone and offers it', () => {
     const folder = copy();
-    expect(planFixes(scan(folder), options(folder)).left.some(l => /give --brand-css/.test(l.reason))).toBe(true);
+    const result = planFixes(scan(folder), options(folder));
+    expect(result.left.some(l => l.finding.file === 'styles/tokens.css' && /give --brand-css/.test(l.reason))).toBe(true);
+    expect(result.changes.some(c => c.file === 'styles/tokens.css')).toBe(false);
   });
 });
 

@@ -4,7 +4,7 @@ Two tools built on a drift scan's `findings.json`. The decisions are in [0026](.
 
 ```sh
 bun packages/migrate/src/cli.ts draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]
-bun packages/migrate/src/cli.ts fix <findings.json> [--project <folder>] [--tokens <css> [--brand-css <brands.css>]] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]
+bun packages/migrate/src/cli.ts fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]
 bun packages/migrate/src/cli.ts verify <before.json> <after.json> --keys <file>
 ```
 

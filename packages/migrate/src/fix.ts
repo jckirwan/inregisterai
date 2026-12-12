@@ -5,13 +5,16 @@ import { colourOf, fullWords, screenOf, wordsOf } from './draft.ts';
 import { colourCodemod, controlCodemod, readBrandStylesheet, tokenBlockCodemod, wordsCodemod } from './codemods.ts';
 import type { Edit, Outcome } from './codemods.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
-import { filesUnder, isCss, isInside, ProjectError, projectFile } from './project.ts';
+import { isInside, ProjectError, projectFile, readProjectConfig, tokenFiles } from './project.ts';
 
 export { projectFile } from './project.ts';
 
 export interface FixOptions {
   readonly project: string;
-  /** Token CSS files or folders. Colours are changed only when one is given. */
+  /**
+   * Token CSS files or folders. Colours are changed only when one is given. Without them, the token block is looked for in
+   * the files `tokens.css` names in the project's `drift-scan.config.json`.
+   */
   readonly tokens?: readonly string[];
   /** A words file. Words are changed only when this and `wordCall` are given. */
   readonly words?: string;
@@ -21,7 +24,8 @@ export interface FixOptions {
   readonly wordFrom?: string;
   /**
    * The generated brand stylesheet (`web/brands.css`). With it, a `:root` token block in the token files whose every setting
-   * the stylesheet sets to the same value is replaced by an import of the stylesheet.
+   * the stylesheet sets to the same value is replaced by an import of the stylesheet. The token files are read directly, so
+   * this needs no finding: the scanner does not report a colour that defines a setting in a token file.
    */
   readonly brandCss?: string;
   /** The shared button and text field tags. A control is changed only when its tag is given. */
@@ -54,7 +58,7 @@ const INPUT = /^A text input built by hand\.$/;
 export function planFixes(findings: FindingsFile, options: FixOptions): FixResult {
   const project = resolve(options.project);
   if (!existsSync(project)) throw new ProjectError(`There is no project folder at ${project}.`);
-  const tokenPaths = options.tokens === undefined ? [] : options.tokens.flatMap(p => filesUnder(resolve(p), isCss));
+  const tokenPaths = tokenFiles(project, options.tokens ?? [], readProjectConfig(project));
   const tokens = options.tokens === undefined ? undefined : readTokens(tokenPaths);
   const words = options.words === undefined ? undefined : (JSON.parse(readFileSync(resolve(options.words), 'utf8')) as Record<string, unknown>);
   const wordImport = options.wordCall === undefined || options.wordFrom === undefined ? undefined : `import { ${options.wordCall} } from '${options.wordFrom}';`;
@@ -87,29 +91,40 @@ export function planFixes(findings: FindingsFile, options: FixOptions): FixResul
     byFile.set(file, entry);
   };
 
-  // The token blocks first: a block swapped for the brand stylesheet clears the colour findings on its lines.
+  // The token blocks first, read from the token files themselves. A block swapped for the brand stylesheet clears any
+  // finding still reported on its lines.
   const swapped = new Map<string, { from: number; to: number }[]>();
-  if (options.brandCss !== undefined) {
-    const stylesheet = resolve(options.brandCss);
-    if (!existsSync(stylesheet)) throw new ProjectError(`There is no brand stylesheet at ${stylesheet}. Run generate on the definition first.`);
-    const brand = readBrandStylesheet(readFileSync(stylesheet, 'utf8'));
-    const root = realpathSync(project);
-    for (const path of tokenPaths) {
-      const real = realpathSync(path);
-      if (!isInside(root, real)) continue;
-      const file = relative(root, real);
-      const source = lines(file);
-      if (source === undefined) continue;
-      let from = relative(dirname(real), realpathSync(stylesheet));
-      if (!from.startsWith('.')) from = `./${from}`;
-      for (const block of tokenBlockCodemod(source, brand, from)) {
-        if ('left' in block.outcome) {
-          leftAlone.push({ finding: { kind: 'typed-in-colour', file, line: block.from, what: 'A token block.', instead: '' }, reason: block.outcome.left });
-          continue;
+  const stylesheet = options.brandCss === undefined ? undefined : resolve(options.brandCss);
+  if (stylesheet !== undefined && !existsSync(stylesheet)) throw new ProjectError(`There is no brand stylesheet at ${stylesheet}. Run generate on the definition first.`);
+  if (stylesheet !== undefined && tokenPaths.length === 0) {
+    throw new ProjectError('--brand-css needs the token files: give --tokens, or name them in "tokens.css" of drift-scan.config.json.');
+  }
+  const brand = stylesheet === undefined ? undefined : readBrandStylesheet(readFileSync(stylesheet, 'utf8'));
+  const root = realpathSync(project);
+  for (const path of tokenPaths) {
+    const real = realpathSync(path);
+    if (!isInside(root, real)) continue;
+    const file = relative(root, real);
+    const source = lines(file);
+    if (source === undefined) continue;
+    if (stylesheet === undefined || brand === undefined) {
+      // Without the stylesheet nothing is swapped, but each token block says how it could be.
+      source.forEach((line, i) => {
+        if (/^\s*:root\s*\{/.test(line)) {
+          leftAlone.push({ finding: { kind: 'typed-in-colour', file, line: i + 1, what: 'A token block.', instead: '' }, reason: 'A token block. To swap it for the generated brand stylesheet, give --brand-css.' });
         }
-        apply(file, block.outcome);
-        swapped.set(file, [...(swapped.get(file) ?? []), block]);
+      });
+      continue;
+    }
+    let from = relative(dirname(real), realpathSync(stylesheet));
+    if (!from.startsWith('.')) from = `./${from}`;
+    for (const block of tokenBlockCodemod(source, brand, from)) {
+      if ('left' in block.outcome) {
+        leftAlone.push({ finding: { kind: 'typed-in-colour', file, line: block.from, what: 'A token block.', instead: '' }, reason: block.outcome.left });
+        continue;
       }
+      apply(file, block.outcome);
+      swapped.set(file, [...(swapped.get(file) ?? []), block]);
     }
   }
 

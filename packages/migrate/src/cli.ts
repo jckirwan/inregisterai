@@ -9,7 +9,7 @@ import { ProjectError } from './project.ts';
 const USAGE = [
   'Usage:',
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]',
-  '  migrate fix <findings.json> [--project <folder>] [--tokens <css> [--brand-css <brands.css>]] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
+  '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate verify <before.json> <after.json> --keys <file>',
 ].join('\n');
 
@@ -88,13 +88,12 @@ function runFix(): void {
     ...spread('textField', control(one('--text-field'), one('--text-field-from'))),
   };
   if ((options.words === undefined) !== (options.wordCall === undefined)) fail('--words and --word-call go together.');
-  if (options.brandCss !== undefined && options.tokens === undefined) fail('--brand-css needs --tokens, to say which files hold the token block.');
   const result = planFixes(file, options);
   const write = on.has('--write');
   console.log(result.changes.length === 0 ? 'Nothing is certain enough to change.' : formatDiff(result));
   if (write) writeFixes(project, result);
   const edits = result.changes.reduce((n, c) => n + c.findings.length, 0);
-  console.log(`${write ? 'Changed' : 'Would change'} ${edits} findings in ${result.changes.length} files.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
+  console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files, clearing ${edits} findings.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
   console.log(`Left alone on purpose: ${result.left.length}. Not looked at: ${result.untouched}. They stay in the report for the AI loop or a person.`);
   for (const l of result.left.slice(0, 20)) console.log(`  ${l.finding.file}:${l.finding.line} ${l.reason}`);
   const keysOut = one('--keys-out');
