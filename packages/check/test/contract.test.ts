@@ -24,6 +24,14 @@ describe('contract', () => {
     expect(codes(problems)).toEqual(['IR601']);
   });
 
+  test('IR613 a path blank that what the call takes does not name', () => {
+    const problems = checkWith(d => {
+      const invite = call(d, 'team.invite');
+      invite.backend.path = '/v2/team/{team}/invitations';
+    });
+    expect(codes(problems)).toContain('IR613');
+  });
+
   test('IR601 a call uses a method the backend does not have for that path', () => {
     const problems = checkWith(d => {
       call(d, 'team.invite').backend.method = 'PUT';

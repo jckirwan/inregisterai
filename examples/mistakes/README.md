@@ -28,6 +28,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `icon-set-with-script.json` | An icon set draws a script element | IR801 |
 | `font-wrong-shape.json` | A font has no faces and an unknown fallback | IR811 |
 | `font-css-injection.json` | A font face carries a character range that would break out of its stylesheet rule | IR811 |
+| `path-blank-not-taken.json` | A call has `{id}` in its path, but what it takes has no `id` to fill it | IR613 |
 | `font-file-not-stored.json` | A font face names a file that is not stored | IR812 |
 | `font-file-not-a-font.json` | A font face is a file that is not a font | IR813 |
 | `font-same-family.json` | Two fonts have the same family | IR814 |

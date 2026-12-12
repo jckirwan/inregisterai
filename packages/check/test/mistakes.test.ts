@@ -36,6 +36,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'font-weight-missing.json': ['IR815'],
   'font-button-weight-missing.json': ['IR815'],
   'font-system-body.json': ['IR816'],
+  'path-blank-not-taken.json': ['IR613'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

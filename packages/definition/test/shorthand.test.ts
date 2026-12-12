@@ -11,10 +11,14 @@ import {
   formatDefinition,
   loadDefinition,
   print,
+  provides,
+  schemaAt,
   shortenCard,
   shortenNode,
   shortenSchema,
   shortenValue,
+  toTypeScript,
+  validate,
 } from '../src/index.ts';
 import type { CardIndex, CompositionNode, Schema, WrittenCard } from '../src/index.ts';
 
@@ -84,6 +88,17 @@ describe('shapes', () => {
       'a list of objects',
       [{ key: 'string', 'tags?': ['string'] }],
       { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } } }, required: ['key'] } },
+    ],
+    ['a map', { '[key]': 'number' }, { type: 'object', values: { type: 'number' } }],
+    [
+      'a map of objects',
+      { '[key]': { label: 'string' } },
+      { type: 'object', values: { type: 'object', properties: { label: { type: 'string' } }, required: ['label'] } },
+    ],
+    [
+      'an object with a map beside its fields',
+      { id: 'string', '[key]': 'string' },
+      { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], values: { type: 'string' } },
     ],
     [
       'fields named like the long form',
@@ -260,5 +275,28 @@ describe('formatting a whole definition', () => {
     const result = formatDefinition(root);
     expect(result.problems.length).toBeGreaterThan(0);
     expect(readFileSync(file, 'utf8')).toBe(broken);
+  });
+});
+
+describe('a map shape', () => {
+  const map: Schema = { type: 'object', values: { type: 'number' } };
+
+  test('validate checks every value and allows any name', () => {
+    expect(validate({ a: 1, b: 2 }, map)).toEqual([]);
+    expect(validate({ a: 'x' }, map)).toEqual(['a must be number, but is string']);
+  });
+
+  test('provides compares the values of a map', () => {
+    expect(provides({ type: 'object', properties: { a: { type: 'number' } }, required: ['a'] }, map)).toEqual([]);
+    expect(provides({ type: 'object', properties: { a: { type: 'string' } }, required: ['a'] }, map)).toEqual(['"a" should be number, but is string']);
+  });
+
+  test('schemaAt follows any name into the values', () => {
+    expect(schemaAt(map, ['anything'])).toEqual({ type: 'number' });
+  });
+
+  test('it is typed as a record, not as an empty object', () => {
+    expect(toTypeScript(map)).toBe('Readonly<Record<string, number>>');
+    expect(toTypeScript({ type: 'object' })).toBe('Record<string, never>');
   });
 });
