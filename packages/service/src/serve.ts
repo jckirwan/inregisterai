@@ -166,7 +166,7 @@ export async function startLiveFor(
   const auth =
     github === undefined || baseUrl === undefined
       ? undefined
-      : await createAuth({ ...github, baseUrl, ...(options.log === undefined ? {} : { log: options.log }) });
+      : await createAuth({ ...github, baseUrl, ...(options.behindProxy === true ? { behindProxy: true } : {}), ...(options.log === undefined ? {} : { log: options.log }) });
   const extra = await options.extend?.({ auth });
   const drawer = new PageDrawer(parts.drawerFile, parts.drawerArgs?.(registry, options.outDir) ?? []);
   const live = await startLive(registry, {

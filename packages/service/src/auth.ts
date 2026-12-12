@@ -47,6 +47,8 @@ export interface AuthOptions {
   readonly github?: { readonly authorize: string; readonly token: string; readonly user: string };
   /** For tests: the clock. */
   readonly now?: () => number;
+  /** Trust the last X-Forwarded-For entry as the caller's address. Only behind a proxy that sets it (INREGISTER_BEHIND_PROXY). */
+  readonly behindProxy?: boolean;
 }
 
 export interface Auth {
@@ -547,7 +549,7 @@ export async function createAuth(options: AuthOptions): Promise<Auth> {
         else if (!metadata(response, path)) json(response, 404, { error: 'not_found' });
         return true;
       }
-      if (tries.over(clientAddress(request, true), now())) {
+      if (tries.over(clientAddress(request, options.behindProxy === true), now())) {
         json(response, 429, { error: 'slow_down', error_description: 'Too many sign-in requests. Wait a minute.' }, { 'retry-after': '60' });
         return true;
       }

@@ -746,7 +746,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
   };
 
   /** Is this caller over its share of tries? Counts this one when it is not. */
-  const overRate = (request: IncomingMessage): boolean => tries.over(clientAddress(request, hosted !== undefined));
+  const overRate = (request: IncomingMessage): boolean => tries.over(clientAddress(request, options.behindProxy === true));
 
   /**
    * The trial route. Open to anyone. `POST` tries settings, `DELETE` clears them.

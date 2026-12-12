@@ -113,6 +113,7 @@ async function start(options: { writers?: string[]; writeKey?: string; store?: M
   const writers = options.writers ?? ['Alice'];
   const store = options.store ?? new MemoryAuthStore();
   const live = await startLiveFor(registry, SOURCE_LIVE, {
+    behindProxy: true,
     version: '0.5.0',
     log: line => logs.push(line),
     public: {
