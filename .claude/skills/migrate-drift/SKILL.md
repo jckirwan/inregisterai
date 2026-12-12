@@ -5,7 +5,7 @@ description: 'Clear drift findings from the scanner one at a time with find, get
 
 # Migrate drift
 
-The full loop is in `docs/migrating.md`. The reasoning is decision 00XX. The registry also serves it as the MCP prompt `migrate-finding`.
+The full loop is in `docs/migrating.md`. The reasoning is decision 0027. The registry also serves it as the MCP prompt `migrate-finding`.
 
 For each finding, on one page at a time:
 

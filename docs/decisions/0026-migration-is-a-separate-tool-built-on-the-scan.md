@@ -1,4 +1,4 @@
-# 0025. Migration is a separate tool built on the scan
+# 0026. Migration is a separate tool built on the scan
 
 **Status:** Accepted, 2026-12-13 (by recommendation; the maintainer confirms at review)
 **Box:** None: outside the three layers, by design, as the scanner is ([0018](0018-the-scanner-measures.md)). It writes a definition for all three layers and changes none of their boxes.

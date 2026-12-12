@@ -1,4 +1,4 @@
-# 00XX. The migration loop is a prompt and a guide, not a fourth tool
+# 0027. The migration loop is a prompt and a guide, not a fourth tool
 
 **Status:** Accepted, 2026-12-13 (by recommendation; the maintainer confirms at review)
 **Box:** The registry service: MCP (state layer, state registry)

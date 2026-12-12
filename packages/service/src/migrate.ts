@@ -1,7 +1,7 @@
 /**
  * The migration loop, as words for an AI tool: one scanner finding in, the steps to clear it out.
  *
- * It is a prompt, not a tool, so the list of tools stays at three (decision 00XX). It reads nothing and writes
+ * It is a prompt, not a tool, so the list of tools stays at three (decision 0027). It reads nothing and writes
  * nothing. The agent walks the steps with `find`, `get` and `register`, and edits the app's own code itself.
  */
 

@@ -29,8 +29,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0023](0023-state-pieces-tiers-file-and-one-api-cache.md) | State pieces register by owner, tiers live in one registry file, one API cache in the core, and the backend can say its data changed. Replaces 0013's answer set | State: state registry (JIT), UI only, API, WebSocket; components: page registry |
 | [0024](0024-per-use-looks-are-named-steps.md) | A look set on one use is a named step from the brand | UI config and brand: base UI config, UI config registry; Components: atoms, block registry |
 | [0025](0025-a-hosted-registry-holds-projects.md) | A hosted registry holds projects, one key each, and says which blocks are not in its release | State: state registry (its door, MCP); components: block registry |
-| [00XX](00XX-the-migration-loop-is-a-prompt-and-a-doc.md) | The migration loop is a prompt and a guide, not a fourth tool | The registry service: MCP |
-| [0025](0025-migration-is-a-separate-tool-built-on-the-scan.md) | Migration is a separate tool built on the scan: it drafts a definition from findings.json and applies only codemods with one right answer | None: outside the three layers, by design |
+| [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md) | Migration is a separate tool built on the scan: it drafts a definition from findings.json and applies only codemods with one right answer | None: outside the three layers, by design |
+| [0027](0027-the-migration-loop-is-a-prompt-and-a-doc.md) | The migration loop is a prompt and a guide, not a fourth tool | The registry service: MCP |
 
 ## Adding one
 

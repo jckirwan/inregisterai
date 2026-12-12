@@ -1,6 +1,6 @@
 # Migrating from a scan
 
-You have scanned an app and want to try InRegisterAi. Two tools in `packages/migrate` use the scan's `findings.json` to get you started. They are separate from the scanner on purpose ([0025](decisions/0025-migration-is-a-separate-tool-built-on-the-scan.md)).
+You have scanned an app and want to try InRegisterAi. Two tools in `packages/migrate` use the scan's `findings.json` to get you started. They are separate from the scanner on purpose ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)).
 
 Scan first, with finding keys:
 
@@ -57,7 +57,7 @@ Exit 1 means a changed finding is still there.
 
 ## The AI-driven loop, for everything else
 
-For findings with more than one right answer, use the loop that pays the drift down with an AI tool and the registry, one finding at a time. The reasoning is in decision 00XX.
+For findings with more than one right answer, use the loop that pays the drift down with an AI tool and the registry, one finding at a time. The reasoning is in decision 0027.
 
 The AI tool asks before it builds. For each finding it looks in the shared list first, uses what is there, and registers only what is missing, through the one door.
 
