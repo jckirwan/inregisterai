@@ -51,7 +51,7 @@ import { fontHeadTags } from '../../web/src/server/font-links.ts';
 import type { WebFonts } from '../../web/src/definition.ts';
 import type { Auth } from './auth.ts';
 import { readLimited } from './body.ts';
-import { RateWindow, clientAddress } from './rate.ts';
+import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { MAX_ASSET_BYTES } from './registry.ts';
 import type { Registry } from './registry.ts';
 
@@ -147,6 +147,8 @@ const MAX_KEYS = 64;
 const MAX_HELD_CHANGED = 1000;
 /** The most `changed:` keys the sockets of one client address may follow together. */
 const MAX_CHANGED_PER_ADDRESS = 128;
+/** The most new `changed:` follows one client address may start in a minute. */
+const CHANGED_FOLLOW_RATE = 600;
 const MAX_BODY = 2 * 1024 * 1024;
 /** The brand a visitor may try settings on, and the only settings of it they may try. Add a name here to allow more. */
 const TRIAL_BRAND = 'a';
@@ -429,6 +431,11 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     });
   /** What a socket gets when its address already follows as many `changed:` keys as one address may. */
   const ADDRESS_FULL = Symbol('address full');
+  /** What a socket gets when its address has started too many follows in a minute. */
+  const FOLLOW_SLOW = Symbol('follow slow');
+  /** What a socket gets when the service holds as many `changed:` keys as it will and every one is followed. */
+  const POOL_FULL = Symbol('pool full');
+  const followRate = new RateWindow(CHANGED_FOLLOW_RATE, 60_000);
   /** One connection: where it came from, the keys it asked for, and the `changed:` keys it holds a claim on. */
   interface Session {
     readonly address: string;
@@ -467,27 +474,18 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     subscribers.delete(key);
     claimCount.delete(key);
   };
-  /** Makes room for one more held `changed:` key: a key no socket follows goes first, then the oldest held one. Those who followed it are told, and may follow again. */
-  const makeRoom = (): void => {
-    let victim: string | undefined;
+  /** Lets go of one held `changed:` key that no socket follows. False when every held key is followed: none is ever let go from under a socket. */
+  const makeRoom = (): boolean => {
     for (const key of heldChanged) {
       if ((claimCount.get(key) ?? 0) === 0) {
-        victim = key;
-        break;
+        drop(key);
+        return true;
       }
     }
-    victim ??= heldChanged.values().next().value;
-    if (victim === undefined) return;
-    for (const [socket, session] of sessions) {
-      if (!session.claimed.has(victim)) continue;
-      session.own.delete(victim);
-      unclaim(session, victim);
-      send(socket, { type: 'error', key: victim, message: `The service let go of "${victim}" to make room for another change key. Subscribe again to follow it.` });
-    }
-    drop(victim);
+    return false;
   };
   /** Like `state`, but a `changed:` key is kept for the socket that is about to follow it, within its address's share and the service's total. */
-  const follow = (session: Session, key: string): Promise<StateValue | undefined | typeof ADDRESS_FULL> =>
+  const follow = (session: Session, key: string): Promise<StateValue | undefined | typeof ADDRESS_FULL | typeof FOLLOW_SLOW | typeof POOL_FULL> =>
     !key.startsWith('changed:')
       ? state(key)
       : inTurn(async () => {
@@ -495,8 +493,12 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
           if (held !== undefined && session.claimed.has(key)) return held;
           const mine = perAddress.get(session.address);
           if (mine?.has(key) !== true && (mine?.size ?? 0) >= MAX_CHANGED_PER_ADDRESS) return ADDRESS_FULL;
-          if (held === undefined && heldChanged.size >= MAX_HELD_CHANGED) makeRoom();
-          const value = held ?? (await refresh(key));
+          if (followRate.over(session.address)) return FOLLOW_SLOW;
+          // The key is worked out first: one that names nothing costs nothing and lets go of nothing.
+          const worked = held === undefined ? await work(key) : undefined;
+          if (held === undefined && worked?.kind !== 'value') return undefined;
+          if (held === undefined && heldChanged.size >= MAX_HELD_CHANGED && !makeRoom()) return POOL_FULL;
+          const value = held ?? (worked === undefined ? undefined : apply(worked));
           if (value !== undefined) claim(session, key);
           return value;
         });
@@ -929,7 +931,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
   let connection = 0;
   sockets.on('connection', (socket: WebSocket, upgraded: IncomingMessage) => {
     const id = (connection += 1);
-    const session: Session = { address: clientAddress(upgraded, options.behindProxy === true), own: new Set(), claimed: new Set() };
+    const session: Session = { address: addressGroup(clientAddress(upgraded, options.behindProxy === true)), own: new Set(), claimed: new Set() };
     const own = session.own;
     sessions.set(socket, session);
     alive.add(socket);
@@ -962,6 +964,10 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
             if (found === ADDRESS_FULL) {
               own.delete(key);
               return send(socket, { type: 'error', key, message: `One address can follow ${MAX_CHANGED_PER_ADDRESS} change keys. Let some go first.` });
+            }
+            if (found === FOLLOW_SLOW || found === POOL_FULL) {
+              own.delete(key);
+              return send(socket, { type: 'error', key, message: found === FOLLOW_SLOW ? `One address can start ${CHANGED_FOLLOW_RATE} change-key follows a minute. Wait a little.` : `The service follows as many change keys as it can (${MAX_HELD_CHANGED}). Try again later.` });
             }
             if (found === undefined) {
               own.delete(key);

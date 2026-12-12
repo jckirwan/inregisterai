@@ -7,6 +7,7 @@ import { changedKey } from '@inregister/definition';
 import { SOURCE_LIVE } from '../src/cli.ts';
 import type { Live } from '../src/live.ts';
 import { Registry } from '../src/registry.ts';
+import { addressGroup } from '../src/rate.ts';
 import { startLiveFor } from '../src/serve.ts';
 
 setDefaultTimeout(120_000);
@@ -178,7 +179,7 @@ describe('changed keys are held only while a socket follows them', () => {
     await until(() => live.heldChanged() === 0);
   });
 
-  test('at the total, a new follower is let in: the oldest held key is let go and its followers are told', async () => {
+  test('at the total, every key followed: a newcomer is refused and nobody is dropped; a key that names nothing costs nothing', async () => {
     const { live } = await start();
     const sockets: { socket: WebSocket; seen: Seen[] }[] = [];
     // 8 addresses of 125 keys each is exactly 1000.
@@ -193,28 +194,84 @@ describe('changed keys are held only while a socket follows them', () => {
     }
     expect(live.heldChanged()).toBe(1000);
     expect(sockets.every(one => one.seen.every(message => message.type === 'state'))).toBe(true);
-    // A new address asks for one more key. It is let in, and the oldest key (the first socket's first) is let go.
     const newcomer = await connect(live, '192.0.2.99');
+    // A key that names nothing is answered as such, and lets go of nothing.
+    newcomer.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: ['changed:team.invite'] }));
+    await until(() => newcomer.seen.length >= 1);
+    expect(JSON.stringify(newcomer.seen[0])).toContain('There is no state');
+    // A real one is refused with the pool-full answer.
     const wanted = changedKey('plans.list', hash(900_000));
     newcomer.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [wanted] }));
-    await until(() => newcomer.seen.length >= 1);
-    expect(newcomer.seen[0]).toMatchObject({ type: 'state', key: wanted });
+    await until(() => newcomer.seen.length >= 2);
+    expect(newcomer.seen[1]).toMatchObject({ type: 'error', key: wanted });
+    expect(JSON.stringify(newcomer.seen[1])).toContain('Try again later');
     expect(live.heldChanged()).toBe(1000);
-    const first = sockets[0];
-    await until(() => first?.seen.some(message => message.type === 'error') === true);
-    const told = first?.seen.find(message => message.type === 'error');
-    expect(told?.key).toBe(changedKey('plans.list', hash(0)));
-    expect(JSON.stringify(told)).toContain('Subscribe again');
-    // Only that one key was let go.
-    expect(sockets.flatMap(one => one.seen.filter(message => message.type === 'error')).length).toBe(1);
+    await Bun.sleep(200);
+    expect(sockets.flatMap(one => one.seen.filter(message => message.type !== 'state')).length).toBe(0);
+    // Once a socket leaves, there is room again.
+    sockets[1]?.socket.close();
+    await until(() => live.heldChanged() === 939);
+    newcomer.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [wanted] }));
+    await until(() => newcomer.seen.length >= 3);
+    expect(newcomer.seen[2]).toMatchObject({ type: 'state', key: wanted });
     for (const one of [...sockets, newcomer]) one.socket.close();
     await until(() => live.heldChanged() === 0);
+  });
+
+  test('two IPv6 addresses in one /64 share one quota', async () => {
+    const { live } = await start();
+    const one = await connect(live, '2001:db8:1:2::1');
+    const two = await connect(live, '2001:db8:1:2:ffff::9');
+    for (const [at, socket] of [one, two].entries()) {
+      socket.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: Array.from({ length: 64 }, (_, index) => changedKey('plans.list', hash(at * 64 + index))) }));
+      await until(() => socket.seen.length >= 64);
+    }
+    const three = await connect(live, '2001:db8:1:2:abcd::5');
+    three.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: Array.from({ length: 64 }, (_, index) => changedKey('plans.list', hash(128 + index))) }));
+    await until(() => three.seen.length >= 64);
+    expect(three.seen.every(message => message.type === 'error')).toBe(true);
+    expect(live.heldChanged()).toBe(128);
+    // Another /64 has a quota of its own.
+    const other = await connect(live, '2001:db8:1:3::1');
+    other.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [changedKey('plans.list', hash(9999))] }));
+    await until(() => other.seen.length >= 1);
+    expect(other.seen[0]?.type).toBe('state');
+    for (const each of [one, two, three, other]) each.socket.close();
+    await until(() => live.heldChanged() === 0);
+  });
+
+  test('an address that starts too many follows in a minute is told to wait', async () => {
+    const { live } = await start();
+    const { socket, seen } = await connect(live, '198.51.100.77');
+    let asked = 0;
+    for (let round = 0; round < 12 && !seen.some(message => JSON.stringify(message).includes('a minute')); round += 1) {
+      const keys = Array.from({ length: 64 }, (_, index) => changedKey('plans.list', hash(round * 64 + index)));
+      socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys }));
+      asked += 64;
+      await until(() => seen.length >= asked - (round === 0 ? 0 : 0) || seen.some(message => JSON.stringify(message).includes('a minute')));
+      socket.send(JSON.stringify({ v: 1, type: 'unsubscribe', keys }));
+      await until(() => live.heldChanged() === 0 || seen.some(message => JSON.stringify(message).includes('a minute')));
+      await Bun.sleep(20);
+    }
+    expect(seen.some(message => message.type === 'error' && JSON.stringify(message).includes('a minute'))).toBe(true);
+    socket.close();
   });
 
   test('a plain GET never holds a key, even at the total', async () => {
     const { live } = await start();
     for (let index = 0; index < 20; index += 1) expect((await send(live, `/state/${encodeURIComponent(changedKey('plans.list', hash(7000 + index)))}`)).status).toBe(200);
     expect(live.heldChanged()).toBe(0);
+  });
+});
+
+describe('addressGroup', () => {
+  test('IPv4 stays as it is, a mapped one is IPv4, and IPv6 is grouped by its /64', () => {
+    expect(addressGroup('203.0.113.5')).toBe('203.0.113.5');
+    expect(addressGroup('::ffff:203.0.113.5')).toBe('203.0.113.5');
+    expect(addressGroup('2001:db8:1:2::1')).toBe(addressGroup('2001:0DB8:0001:0002:aaaa:bbbb:cccc:dddd'));
+    expect(addressGroup('2001:db8:1:2::1')).not.toBe(addressGroup('2001:db8:1:3::1'));
+    expect(addressGroup('::1')).toBe('0:0:0:0::/64');
+    expect(addressGroup('unknown')).toBe('unknown');
   });
 });
 
