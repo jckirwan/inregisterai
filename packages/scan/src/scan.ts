@@ -111,6 +111,25 @@ export function looksLikeWords(text: string): boolean {
   return true;
 }
 
+/** The stretches of code inside a call to a translated function, such as `word('plan.saved')`. */
+function translatedRanges(code: string, calls: RegExp): [number, number][] {
+  const ranges: [number, number][] = [];
+  calls.lastIndex = 0;
+  for (let match = calls.exec(code); match !== null; match = calls.exec(code)) {
+    const open = match.index + match[0].length - 1;
+    let depth = 0;
+    for (let i = open; i < code.length; i++) {
+      const char = code.charAt(i);
+      if (char === '(') depth += 1;
+      else if (char === ')' && --depth === 0) {
+        ranges.push([open, i]);
+        break;
+      }
+    }
+  }
+  return ranges;
+}
+
 interface TextRead {
   readonly plain: string;
   readonly plainOffset: number;
@@ -124,7 +143,7 @@ interface TextRead {
  * as in `{sent ? 'Sent' : 'Send invite'}`.
  * A `}` with no opening means everything before it was code, so it is thrown away.
  */
-function readText(raw: string, offset: number, jsx: boolean): TextRead {
+function readText(raw: string, offset: number, jsx: boolean, translated: RegExp | null): TextRead {
   let plain = '';
   let plainOffset = -1;
   let literals: { text: string; offset: number }[] = [];
@@ -148,8 +167,10 @@ function readText(raw: string, offset: number, jsx: boolean): TextRead {
       if (depth === 0 && jsx) {
         const code = raw.slice(codeStart + 1, i);
         const quoted = /(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+        const inside = translated === null ? [] : translatedRanges(code, translated);
         for (let match = quoted.exec(code); match !== null; match = quoted.exec(code)) {
           const text = match[2] ?? '';
+          if (inside.some(([from, to]) => match.index > from && match.index < to)) continue;
           const before = code.slice(0, match.index);
           const after = code.slice(match.index + match[0].length);
           if (/(?:[=!]==?|[([,]|\bcase)\s*$/.test(before) || /^\s*(?:[=!]==?|[\])])/.test(after)) continue;
@@ -314,6 +335,12 @@ function describeCall(matched: string, after: string): { readonly method: string
 }
 
 
+/** Says whether a file sits inside one of the folders. */
+function inFolders(path: string, folders: readonly string[]): boolean {
+  const full = resolve(path);
+  return folders.some(folder => full.startsWith(resolve(folder) + sep));
+}
+
 /** Runs the scan and keeps the detail the health report needs. */
 export function scanInDetail(folder: string, sharedList: readonly SharedEntry[], options: ScanOptions = {}): ScanDetail {
   const config: ResolvedConfig =
@@ -333,6 +360,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
   const wordAttributes = new Set(config.words.attributes.map(name => name.toLowerCase()));
   const rendererTags = new Set(config.shared.rendererTags);
   const rendererCall = config.shared.rendererCalls.length === 0 ? null : new RegExp(`\\b(?:${config.shared.rendererCalls.map(escapeRegExp).join('|')})\\s*\\(`, 'g');
+  const translatedCall = config.words.translatedCalls.length === 0 ? null : new RegExp(`(?<![\\w$.])(?:${config.words.translatedCalls.map(escapeRegExp).join('|')})\\s*\\(`, 'g');
   const elementPrefix = config.shared.customElementPrefix?.toLowerCase() ?? null;
   const tagPrefixes = config.shared.tagPrefixes.map(prefix => new RegExp(`^${escapeRegExp(prefix)}[A-Z]`));
   const findings: Finding[] = [];
@@ -410,7 +438,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     };
 
     // A token file is where colours are meant to be typed in.
-    const colours = tokenPaths.has(resolve(path)) ? [] : findColours(source, isCss);
+    const colours = tokenPaths.has(resolve(path)) || inFolders(path, config.tokens.skip) ? [] : findColours(source, isCss);
     allColours.push(...colours);
     for (const hit of colours) add('typed-in-colour', hit.offset, `A colour typed in: ${hit.raw}.`, colourAdvice(hit.rgba));
 
@@ -420,7 +448,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     }
 
     const fileUnits = unitsOf(file, source);
-    if (!apiLayer && !config.scaffolds.includes(basename(path))) units.push(...fileUnits);
+    if (!apiLayer && !config.scaffolds.includes(basename(path)) && !inFolders(path, config.copies.skip)) units.push(...fileUnits);
     const componentAt = (line: number): string => {
       let name = '';
       for (const unit of fileUnits) if (unit.name !== null && unit.line <= line) name = unit.name;
@@ -468,7 +496,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       const lower = name.toLowerCase();
 
       if ((elementPrefix !== null && lower.startsWith(elementPrefix)) || rendererTags.has(name)) {
-        if (rendererTags.has(name) || rendererTags.has(lower) || (elementPrefix !== null && names.has(lower.slice(elementPrefix.length)))) sharedUses += 1;
+        if (rendererTags.has(name) || rendererTags.has(lower) || config.shared.anyCustomElement || (elementPrefix !== null && names.has(lower.slice(elementPrefix.length)))) sharedUses += 1;
         return null;
       }
       const prefix = tagPrefixes.findIndex(pattern => pattern.test(name));
@@ -592,7 +620,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
           stack.length = 0;
           return;
         }
-        const read = readText(raw, offset, jsx);
+        const read = readText(raw, offset, jsx, translatedCall);
         const seen: string[] = [];
         if (read.plain !== '' && looksLikeWords(read.plain)) {
           seen.push(read.plain);

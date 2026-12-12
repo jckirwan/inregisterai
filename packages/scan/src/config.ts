@@ -45,6 +45,8 @@ export interface ResolvedConfig {
     readonly tagPrefixes: readonly string[];
     /** A custom element prefix, such as `ir-` in `<ir-button>`. */
     readonly customElementPrefix: string | null;
+    /** When true, every element with the custom element prefix counts as shared, listed or not. A preset sets it. */
+    readonly anyCustomElement: boolean;
     readonly rendererTags: readonly string[];
     /** Function names whose every call counts as one shared use, such as `mountApp`. */
     readonly rendererCalls: readonly string[];
@@ -62,10 +64,23 @@ export interface ResolvedConfig {
     readonly settings: Readonly<Record<string, string>>;
     readonly css: readonly string[];
     readonly maxDistance: number;
+    /** Absolute folders where no colour is reported, such as a definition's brand files. A preset sets them. */
+    readonly skip: readonly string[];
   };
   /** Attributes whose text is read as words on screen. */
-  readonly words: { readonly attributes: readonly string[] };
-  readonly copies: { readonly threshold: number; readonly minWords: number; readonly maxShingleUnits: number; readonly sameFolderOnly: boolean };
+  readonly words: {
+    readonly attributes: readonly string[];
+    /** Function names whose result is already translated, such as `word`. Text inside such a call is not typed-in words. */
+    readonly translatedCalls: readonly string[];
+  };
+  readonly copies: {
+    readonly threshold: number;
+    readonly minWords: number;
+    readonly maxShingleUnits: number;
+    readonly sameFolderOnly: boolean;
+    /** Absolute folders left out of likely copies, such as a definition's registered blocks. A preset sets them. */
+    readonly skip: readonly string[];
+  };
 }
 
 /** A settings file as written. Every key may be left out. */
@@ -90,7 +105,7 @@ export interface RawConfig {
   };
   readonly contract?: { readonly markers?: readonly string[]; readonly calls?: string | readonly KnownCall[]; readonly allowCalls?: readonly string[] };
   readonly tokens?: { readonly css?: readonly string[]; readonly maxDistance?: number };
-  readonly words?: { readonly attributes?: readonly string[] };
+  readonly words?: { readonly attributes?: readonly string[]; readonly translatedCalls?: readonly string[] };
   readonly copies?: { readonly threshold?: number; readonly minWords?: number; readonly maxShingleUnits?: number; readonly sameFolderOnly?: boolean };
 }
 
@@ -109,11 +124,11 @@ export const EMPTY_CONFIG: ResolvedConfig = {
   exclude: [],
   scaffolds: [],
   skipMarks: [],
-  shared: { list: [], packageExports: [], importSources: [], tagPrefixes: [], customElementPrefix: null, rendererTags: [], rendererCalls: [], roles: {} },
+  shared: { list: [], packageExports: [], importSources: [], tagPrefixes: [], customElementPrefix: null, anyCustomElement: false, rendererTags: [], rendererCalls: [], roles: {} },
   contract: { markers: [], calls: [], allowCalls: [] },
-  tokens: { settings: {}, css: [], maxDistance: 25 },
-  words: { attributes: DEFAULT_WORD_ATTRIBUTES },
-  copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40, sameFolderOnly: false },
+  tokens: { settings: {}, css: [], maxDistance: 25, skip: [] },
+  words: { attributes: DEFAULT_WORD_ATTRIBUTES, translatedCalls: [] },
+  copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40, sameFolderOnly: false, skip: [] },
 };
 
 // ---- checking a settings file -------------------------------------------------------------------------------
@@ -156,7 +171,7 @@ const SCHEMA: Readonly<Record<string, Shape>> = {
   },
   contract: { object: { markers: 'strings', calls: { fileOrList: CALL, optional: ['hook'] }, allowCalls: 'strings' } },
   tokens: { object: { css: 'strings', maxDistance: 'number' } },
-  words: { object: { attributes: 'strings' } },
+  words: { object: { attributes: 'strings', translatedCalls: 'strings' } },
   copies: { object: { threshold: 'number', minWords: 'number', maxShingleUnits: 'number', sameFolderOnly: 'boolean' } },
 };
 
@@ -287,6 +302,7 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
       importSources: shared.importSources ?? base.shared.importSources,
       tagPrefixes: shared.tagPrefixes ?? base.shared.tagPrefixes,
       customElementPrefix: shared.customElementPrefix === undefined ? base.shared.customElementPrefix : shared.customElementPrefix,
+      anyCustomElement: base.shared.anyCustomElement,
       rendererTags: shared.rendererTags ?? base.shared.rendererTags,
       rendererCalls: shared.rendererCalls ?? base.shared.rendererCalls,
       roles: { ...base.shared.roles, ...shared.roles },
@@ -300,8 +316,12 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
       settings: base.tokens.settings,
       css: raw.tokens?.css === undefined ? base.tokens.css : fromConfigDir(raw.tokens.css, configDir),
       maxDistance: raw.tokens?.maxDistance ?? base.tokens.maxDistance,
+      skip: base.tokens.skip,
     },
-    words: { attributes: raw.words?.attributes ?? base.words.attributes },
+    words: {
+      attributes: raw.words?.attributes ?? base.words.attributes,
+      translatedCalls: raw.words?.translatedCalls ?? base.words.translatedCalls,
+    },
     copies: { ...base.copies, ...raw.copies },
   };
 }
