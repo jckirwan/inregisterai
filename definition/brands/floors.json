@@ -159,5 +159,159 @@
     "min": 4.5,
     "kind": "text",
     "why": "The action colour used as text beside or inside a field must be readable on the field."
+  },
+  {
+    "text": "--color-success",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Success words must be readable on the page."
+  },
+  {
+    "text": "--color-warning",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Warning words must be readable on the page."
+  },
+  {
+    "text": "--color-disabled",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A disabled control must still be seen on the page."
+  },
+  {
+    "text": "--color-success",
+    "on": "--field-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Success words must be readable on a field."
+  },
+  {
+    "text": "--color-warning",
+    "on": "--field-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Warning words must be readable on a field."
+  },
+  {
+    "text": "--color-disabled",
+    "on": "--field-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A disabled control must still be seen on a field."
+  },
+  {
+    "text": "--data-1",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "Data colour 1 is drawn as a shape and must be visible on the page."
+  },
+  {
+    "text": "--data-1-text",
+    "on": "--data-1",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on data colour 1 must be readable on it."
+  },
+  {
+    "text": "--data-2",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "Data colour 2 is drawn as a shape and must be visible on the page."
+  },
+  {
+    "text": "--data-2-text",
+    "on": "--data-2",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on data colour 2 must be readable on it."
+  },
+  {
+    "text": "--data-3",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "Data colour 3 is drawn as a shape and must be visible on the page."
+  },
+  {
+    "text": "--data-3-text",
+    "on": "--data-3",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on data colour 3 must be readable on it."
+  },
+  {
+    "text": "--data-4",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "Data colour 4 is drawn as a shape and must be visible on the page."
+  },
+  {
+    "text": "--data-4-text",
+    "on": "--data-4",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on data colour 4 must be readable on it."
+  },
+  {
+    "text": "--data-5",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "Data colour 5 is drawn as a shape and must be visible on the page."
+  },
+  {
+    "text": "--data-5-text",
+    "on": "--data-5",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on data colour 5 must be readable on it."
+  },
+  {
+    "text": "--data-6",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "Data colour 6 is drawn as a shape and must be visible on the page."
+  },
+  {
+    "text": "--data-6-text",
+    "on": "--data-6",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on data colour 6 must be readable on it."
+  },
+  {
+    "text": "--data-7",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "Data colour 7 is drawn as a shape and must be visible on the page."
+  },
+  {
+    "text": "--data-7-text",
+    "on": "--data-7",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on data colour 7 must be readable on it."
+  },
+  {
+    "text": "--data-8",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "Data colour 8 is drawn as a shape and must be visible on the page."
+  },
+  {
+    "text": "--data-8-text",
+    "on": "--data-8",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on data colour 8 must be readable on it."
   }
 ]

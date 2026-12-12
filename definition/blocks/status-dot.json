@@ -5,7 +5,7 @@
   "purpose": "A small mark for online, away or offline. The marks differ in shape, never in colour alone.",
   "aliases": ["presence", "status-indicator"],
   "targets": { "web": "../../packages/web/src/blocks/status-dot.ts" },
-  "props": { "state": "online | away | offline" },
+  "props": { "state": "online | away | offline", "fill?": "scale:fill" },
   "text": {
     "label": {
       "shape": "plain",

@@ -7,7 +7,8 @@
   "targets": { "web": "../../packages/web/src/blocks/progress.ts" },
   "props": {
     "value?": { "type": "number", "description": "How far it has got. Leave it out when that is not known." },
-    "max?": { "type": "number", "description": "The value that means finished." }
+    "max?": { "type": "number", "description": "The value that means finished." },
+    "fill?": "scale:fill"
   },
   "text": {
     "label": {

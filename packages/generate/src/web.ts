@@ -279,7 +279,12 @@ export function scaleRules(definition: Definition): string {
   const rules: string[] = [];
   for (const scale of Object.values(definition.scales)) {
     for (const [setting, property] of Object.entries(scale.css ?? {})) {
-      for (const step of scale.steps) rules.push(`.ir-${setting}-${step}{${property.split(',').map(one => `${one}:var(${stepSetting(scale, step)})`).join(';')}}`);
+      for (const step of scale.steps) {
+        const own = stepSetting(scale, step);
+        // A string is one or more properties that read the step's setting. An object says what each property reads.
+        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${own})`) : Object.entries(property).map(([name, read]) => `${name}:var(${read.replaceAll('{setting}', own)})`);
+        rules.push(`.ir-${setting}-${step}{${declarations.join(';')}}`);
+      }
     }
   }
   return rules.length === 0 ? '' : `/* Scale steps: a class for each step a block may be given. */\n${rules.join('\n')}\n`;

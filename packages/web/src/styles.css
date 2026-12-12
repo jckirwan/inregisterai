@@ -425,17 +425,17 @@
   border: 0;
   border-radius: calc(var(--radius-control) * 99);
   background-color: var(--color-line);
-  color: var(--color-action);
+  color: var(--ir-bar, var(--color-action));
   &::-webkit-progress-bar {
     background: transparent;
   }
   &::-webkit-progress-value {
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--color-action);
+    background: var(--ir-bar, var(--color-action));
   }
   &::-moz-progress-bar {
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--color-action);
+    background: var(--ir-bar, var(--color-action));
   }
   &::-webkit-meter-inner-element {
     display: block;

@@ -7,11 +7,12 @@ import { IrBlock, reflect } from './base.ts';
  * The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrProgress extends IrBlock {
-  static readonly observedAttributes = ['label', 'value', 'max'] as const;
+  static readonly observedAttributes = ['label', 'value', 'max', 'fill'] as const;
 
   declare label: string;
   declare value: string;
   declare max: string;
+  declare fill: string;
 
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
@@ -23,7 +24,7 @@ export class IrProgress extends IrBlock {
     delete this.dataset.irMissing;
     this.paint('block min-w-0');
     const bar = this.inner('progress');
-    bar.className = 'ir-bar block w-full';
+    bar.className = `ir-bar block w-full ${this.scaleStep('fill', '') === '' ? '' : `ir-bar-${this.scaleStep('fill', '')}`}`;
     bar.setAttribute('aria-label', label);
     this.pass(bar, 'max', this.count('max'));
     this.pass(bar, 'value', this.count('value'));

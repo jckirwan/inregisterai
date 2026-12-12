@@ -11,7 +11,8 @@
     "max?": "number",
     "low?": { "type": "number", "description": "Below this the reading counts as low." },
     "high?": { "type": "number", "description": "Above this the reading counts as high." },
-    "optimum?": { "type": "number", "description": "The best reading." }
+    "optimum?": { "type": "number", "description": "The best reading." },
+    "fill?": "scale:fill"
   },
   "text": {
     "label": {

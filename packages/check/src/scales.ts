@@ -1,8 +1,8 @@
-import { resolveToken, stepSetting } from '@inregister/definition';
+import { isBind, measureContrast, resolveToken, stepSetting } from '@inregister/definition';
 import type { Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { allCards } from './walk.ts';
+import { allCards, walkCard } from './walk.ts';
 
 /**
  * Scales: the named steps a per-use look may take (0024).
@@ -15,6 +15,7 @@ import { allCards } from './walk.ts';
  * IR510 a ramp scale's steps are out of order in a brand
  * IR129 clamp or truncate on a block whose full words must be read
  * IR132 a link that takes a tone but is not underlined
+ * IR513 a data colour used as words where it is not readable
  * IR511 a step of a scale has no floor in floors.json that the scale asks for
  */
 
@@ -45,6 +46,7 @@ export function checkScales(definition: Definition): Problem[] {
   }
   checkSteps(definition, out);
   out.push(...checkLooks(definition));
+  out.push(...checkDataText(definition));
   return out;
 }
 
@@ -148,11 +150,71 @@ export function checkLooks(definition: Definition): Problem[] {
   }
   for (const [name, scale] of Object.entries(definition.scales)) {
     for (const need of scale.floors ?? []) {
-      const lacking = scale.steps.map(step => stepSetting(scale, step)).filter(setting => !definition.floors.some(floor => floor.text === setting && floor.on === need.on && floor.min >= need.min));
+      const asked = scale.steps
+        .filter(step => need.steps === undefined || need.steps.includes(String(step)))
+        .map(step => {
+          const setting = stepSetting(scale, step);
+          return { text: (need.text ?? '{setting}').replaceAll('{setting}', setting), on: need.on.replaceAll('{setting}', setting) };
+        });
+      const lacking = asked.filter(pair => !definition.floors.some(floor => floor.text === pair.text && floor.on === pair.on && floor.min >= need.min));
       if (lacking.length > 0) {
-        out.push(error('IR511', `The scale "${name}" needs a readability floor of ${need.min} on "${need.on}" for ${quoteList(lacking)}, but brands/floors.json has none.`, 'brands/floors.json', `Add a floor for each: { "text": "${lacking[0]}", "on": "${need.on}", "min": ${need.min}, "kind": "text", "why": "..." }.`));
+        const names = lacking.map(pair => `${pair.text} on ${pair.on}`);
+        out.push(error('IR511', `The scale "${name}" needs a readability floor of ${need.min} for ${quoteList(names)}, but brands/floors.json has none.`, 'brands/floors.json', `Add a floor for each: { "text": "${lacking[0]?.text}", "on": "${lacking[0]?.on}", "min": ${need.min}, "kind": "text", "why": "..." }.`));
       }
     }
+  }
+  return out;
+}
+
+/** The data colours: the steps of the tone scale that are not text by default. */
+const isData = (step: string): boolean => /^data-\d+$/.test(step);
+
+/**
+ * IR513: a data colour used as words, where it is not readable. A data colour is always allowed as a fill with its own text colour.
+ * As the colour of words it must reach 4.5 on the page and on a field in every brand. A tone bound to data through `tone-for`
+ * can be any data step, so all of them must pass.
+ */
+export function checkDataText(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  const tone = definition.scales['tone'];
+  if (tone === undefined) return out;
+  const dataSteps = tone.steps.map(String).filter(isData);
+  const fails = (step: string): string[] => {
+    const setting = stepSetting(tone, step);
+    const failing: string[] = [];
+    for (const [id, tokens] of Object.entries(definition.brands)) {
+      for (const surface of ['--color-surface', '--field-surface']) {
+        const text = resolveToken(setting, tokens, definition.sharedTokens);
+        const under = resolveToken(surface, tokens, definition.sharedTokens);
+        if (text === undefined || under === undefined) continue;
+        const page = surface === '--color-surface' ? undefined : resolveToken('--color-surface', tokens, definition.sharedTokens);
+        const measured = measureContrast(text, under, page);
+        if (measured.kind === 'ratio' && measured.ratio < 4.5 && !failing.includes(id)) failing.push(id);
+      }
+    }
+    return failing;
+  };
+  for (const card of allCards(definition)) {
+    walkCard(definition, card, visit => {
+      const used = visit.node.use === undefined ? undefined : definition.entries[visit.node.use];
+      const wanted = used?.props?.properties?.['tone'];
+      const value = visit.node.props?.['tone'];
+      if (wanted?.scale !== 'tone' || value === undefined) return;
+      const at = `${visit.where}.props.tone`;
+      if (isBind(value)) {
+        if (value.via !== 'tone-for') return;
+        const bad = dataSteps.filter(step => fails(step).length > 0);
+        if (bad.length > 0) {
+          out.push(error('IR513', `"${card.name}" colours words with a tone chosen by "tone-for", which can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use tone-for on a fill (a badge, an avatar, a dot) where every data colour is allowed, or make each data colour reach 4.5 on the page and on a field in every brand.'));
+        }
+        return;
+      }
+      if (typeof value !== 'string' || !isData(value)) return;
+      const failing = fails(value);
+      if (failing.length > 0) {
+        out.push(error('IR513', `"${card.name}" colours words with the data colour "${value}", which is not readable as words (4.5) in ${failing.length === 1 ? 'brand' : 'brands'} ${quoteList(failing)}.`, at, `Use the data colour as a fill with "fill: ${value}" (it brings its own text colour), or use a tone such as "text", "muted" or "action" for words.`));
+      }
+    });
   }
   return out;
 }

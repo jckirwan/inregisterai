@@ -11,17 +11,18 @@ const FRAME = 'size-ir-avatar shrink-0 rounded-ir-avatar';
  * does not load, the initials are shown. With no initials either, a person symbol is shown.
  */
 export class IrAvatar extends IrBlock {
-  static readonly observedAttributes = ['name', 'initials', 'src'] as const;
+  static readonly observedAttributes = ['name', 'initials', 'src', 'fill'] as const;
 
   declare name: string;
   declare initials: string;
   declare src: string;
+  declare fill: string;
 
   #standIn(name: string): void {
     const box = document.createElement('span');
     box.setAttribute('role', 'img');
     box.setAttribute('aria-label', name);
-    box.className = `${FRAME} inline-flex items-center justify-center select-none bg-ir-avatar-surface font-ir-body text-ir-size-small font-medium leading-none text-ir-avatar-ink`;
+    box.className = `${FRAME} inline-flex items-center justify-center select-none bg-ir-avatar-surface font-ir-body text-ir-size-small font-medium leading-none text-ir-avatar-ink ${this.looks(['fill'])}`;
     const initials = this.getAttribute('initials') ?? '';
     if (initials === '') box.append(drawIcon('person'));
     else box.textContent = initials;

@@ -8,7 +8,7 @@ Read [brands](../brands.md) for how to add or change a brand, and what each grou
 
 ## Settings every brand must set
 
-There are 53. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
+There are 72. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
 
 ### Colour
 
@@ -20,6 +20,9 @@ There are 53. A brand that leaves one out, or sets one the others do not, is ref
 | `--color-line` | `#C5CEE6` | `#000000` | `#635F3A` |
 | `--color-action` | `#2447F9` | `#C00066` | `#C9A45C` |
 | `--color-danger` | `#B3261E` | `#9E0031` | `#F2A08C` |
+| `--color-disabled` | `#888D96` | `#70747E` | `#747983` |
+| `--color-warning` | `#92540C` | `#7D480A` | `#F1A650` |
+| `--color-success` | `#176B33` | `#145C2C` | `#27B958` |
 
 ### Colour scheme
 
@@ -107,6 +110,27 @@ There are 53. A brand that leaves one out, or sets one the others do not, is ref
 | `--tip-text` | `#FFFFFF` | `#FFE600` | `#10261E` |
 | `--overlay-shadow` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `6px 6px 0 #000000` | `0 16px 40px -12px rgb(0 0 0 / 0.6)` |
 | `--highlight-surface` | `#EEF1FD` | `#FFFFFF` | `#1C3A2E` |
+
+### Other
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--data-1` | `#275DA7` | `#224F8F` | `#8CB1E4` |
+| `--data-1-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-2` | `#196B3B` | `#165C33` | `#2FC76E` |
+| `--data-2-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-3` | `#B47B2A` | `#A57127` | `#A87327` |
+| `--data-3-text` | `#000000` | `#000000` | `#000000` |
+| `--data-4` | `#AB285F` | `#932352` | `#E797B8` |
+| `--data-4-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-5` | `#7F30CD` | `#6D29B1` | `#C49FE9` |
+| `--data-5-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-6` | `#239595` | `#208989` | `#218B8B` |
+| `--data-6-text` | `#000000` | `#000000` | `#000000` |
+| `--data-7` | `#655F18` | `#575114` | `#BDB12C` |
+| `--data-7-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-8` | `#B02929` | `#982424` | `#E79A9A` |
+| `--data-8-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
 
 ## Optional settings
 
@@ -220,3 +244,25 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-border-color` | `--color-surface` | 3 | non-text | A button's edge must be visible on the page, where the edge is what marks the button. | 6.28 | 16.57 | 6.79 |
 | `--color-action` | `--color-surface` | 4.5 | text | The action colour used as text (a link or a word in the action tone) must be readable on the page. | 6.28 | 4.83 | 6.79 |
 | `--color-action` | `--field-surface` | 4.5 | text | The action colour used as text beside or inside a field must be readable on the field. | 6.28 | 6.12 | 6.79 |
+| `--color-success` | `--color-surface` | 4.5 | text | Success words must be readable on the page. | 6.59 | 6.38 | 6.20 |
+| `--color-warning` | `--color-surface` | 4.5 | text | Warning words must be readable on the page. | 6.01 | 5.91 | 7.82 |
+| `--color-disabled` | `--color-surface` | 3 | non-text | A disabled control must still be seen on the page. | 3.33 | 3.69 | 3.65 |
+| `--color-success` | `--field-surface` | 4.5 | text | Success words must be readable on a field. | 6.59 | 8.09 | 6.20 |
+| `--color-warning` | `--field-surface` | 4.5 | text | Warning words must be readable on a field. | 6.01 | 7.49 | 7.82 |
+| `--color-disabled` | `--field-surface` | 3 | non-text | A disabled control must still be seen on a field. | 3.33 | 4.68 | 3.65 |
+| `--data-1` | `--color-surface` | 3 | non-text | Data colour 1 is drawn as a shape and must be visible on the page. | 6.54 | 6.42 | 7.23 |
+| `--data-1-text` | `--data-1` | 4.5 | text | The words on data colour 1 must be readable on it. | 6.54 | 8.13 | 9.52 |
+| `--data-2` | `--color-surface` | 3 | non-text | Data colour 2 is drawn as a shape and must be visible on the page. | 6.55 | 6.34 | 7.22 |
+| `--data-2-text` | `--data-2` | 4.5 | text | The words on data colour 2 must be readable on it. | 6.55 | 8.04 | 9.52 |
+| `--data-3` | `--color-surface` | 3 | non-text | Data colour 3 is drawn as a shape and must be visible on the page. | 3.62 | 3.32 | 3.90 |
+| `--data-3-text` | `--data-3` | 4.5 | text | The words on data colour 3 must be readable on it. | 5.81 | 4.99 | 5.15 |
+| `--data-4` | `--color-surface` | 3 | non-text | Data colour 4 is drawn as a shape and must be visible on the page. | 6.56 | 6.37 | 7.22 |
+| `--data-4-text` | `--data-4` | 4.5 | text | The words on data colour 4 must be readable on it. | 6.56 | 8.07 | 9.52 |
+| `--data-5` | `--color-surface` | 3 | non-text | Data colour 5 is drawn as a shape and must be visible on the page. | 6.55 | 6.37 | 7.19 |
+| `--data-5-text` | `--data-5` | 4.5 | text | The words on data colour 5 must be readable on it. | 6.55 | 8.07 | 9.48 |
+| `--data-6` | `--color-surface` | 3 | non-text | Data colour 6 is drawn as a shape and must be visible on the page. | 3.62 | 3.31 | 3.89 |
+| `--data-6-text` | `--data-6` | 4.5 | text | The words on data colour 6 must be readable on it. | 5.80 | 5.00 | 5.13 |
+| `--data-7` | `--color-surface` | 3 | non-text | Data colour 7 is drawn as a shape and must be visible on the page. | 6.56 | 6.39 | 7.20 |
+| `--data-7-text` | `--data-7` | 4.5 | text | The words on data colour 7 must be readable on it. | 6.56 | 8.10 | 9.49 |
+| `--data-8` | `--color-surface` | 3 | non-text | Data colour 8 is drawn as a shape and must be visible on the page. | 6.57 | 6.34 | 7.20 |
+| `--data-8-text` | `--data-8` | 4.5 | text | The words on data colour 8 must be readable on it. | 6.57 | 8.04 | 9.49 |

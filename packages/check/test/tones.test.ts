@@ -1,0 +1,78 @@
+import { describe, expect, test } from 'bun:test';
+import type { CompositionNode } from '@inregister/definition';
+import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
+
+const word = { $word: 'plans.choose' } as const;
+const textIn = (tone: unknown): CompositionNode => ({ use: 'text', props: { tone }, text: { text: word } }) as unknown as CompositionNode;
+const badgeIn = (fill: unknown): CompositionNode => ({ use: 'badge', props: { fill }, text: { label: word } }) as unknown as CompositionNode;
+
+describe('tones and the data palette', () => {
+  test('the tone scale has the seven word tones and the eight data colours', () => {
+    expect(SAMPLE.scales['tone']?.steps).toEqual(['text', 'muted', 'action', 'danger', 'success', 'warning', 'disabled', ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => `data-${n}`)]);
+    expect(SAMPLE.scales['fill']?.steps).toHaveLength(8);
+  });
+
+  test('every brand sets success, warning, disabled and each data colour with its text colour', () => {
+    for (const id of Object.keys(SAMPLE.brands)) {
+      for (const name of ['--color-success', '--color-warning', '--color-disabled']) expect(SAMPLE.brands[id]?.[name]).toBeDefined();
+      for (let n = 1; n <= 8; n += 1) {
+        expect(SAMPLE.brands[id]?.[`--data-${n}`]).toBeDefined();
+        expect(SAMPLE.brands[id]?.[`--data-${n}-text`]).toBeDefined();
+      }
+    }
+  });
+
+  test('a data colour is always allowed as a fill', () => {
+    for (let n = 1; n <= 8; n += 1) expect(codes(checkPage([badgeIn(`data-${n}`)]))).toEqual([]);
+  });
+
+  test('a data colour that reads as words is allowed as words', () => {
+    expect(codes(checkPage([textIn('data-1')]))).toEqual([]);
+  });
+
+  test('IR513: a data colour that is only a fill is refused as words, and the message names the brands', () => {
+    const problems = checkPage([textIn('data-3')]);
+    expect(codes(problems)).toEqual(['IR513']);
+    expect(problems[0]?.message).toContain('"a", "b" and "c"');
+    expect(problems[0]?.fix).toContain('fill: data-3');
+  });
+
+  test('IR513: a tone chosen by tone-for can give any data colour, so all of them must read as words', () => {
+    const bound = { use: 'text', props: { tone: { $bind: 'content.tone', via: 'tone-for' } }, text: { text: word } } as unknown as CompositionNode;
+    const problems = checkPage([bound], { content: { key: 'home', shape: { type: 'object', properties: { tone: { type: 'string' } }, required: ['tone'] } } });
+    expect(codes(problems)).toContain('IR513');
+  });
+
+  test('a tone chosen by tone-for is fine on a fill', () => {
+    const bound = { use: 'badge', props: { fill: { $bind: 'content.tone', via: 'tone-for' } }, text: { label: word } } as unknown as CompositionNode;
+    const problems = checkPage([bound], { content: { key: 'home', shape: { type: 'object', properties: { tone: { type: 'string' } }, required: ['tone'] } } });
+    expect(codes(problems)).not.toContain('IR513');
+  });
+
+  test('a bound plain string is not a step', () => {
+    const bound = { use: 'text', props: { tone: { $bind: 'content.tone' } }, text: { text: word } } as unknown as CompositionNode;
+    const problems = checkPage([bound], { content: { key: 'home', shape: { type: 'object', properties: { tone: { type: 'string' } }, required: ['tone'] } } });
+    expect(codes(problems)).toContain('IR105');
+  });
+
+  test('IR505: success words that fail their floor in a brand are refused', () => {
+    expect(codes(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--color-success'] = '#9AE6B4')))).toContain('IR505');
+  });
+
+  test('IR505: a disabled colour under 3:1 is refused, and 3:1 is enough', () => {
+    expect(codes(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--color-disabled'] = '#CCCCCC')))).toContain('IR505');
+    expect(codes(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--color-disabled'] = '#949494')))).toEqual([]);
+  });
+
+  test('IR505: text on a data colour must reach 4.5', () => {
+    expect(codes(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--data-1-text'] = '#999999')))).toContain('IR505');
+  });
+
+  test('IR511: a floor the scale asks for but floors.json lacks is refused, for a fill as well', () => {
+    const problems = checkWith(d => {
+      (d as { floors: unknown }).floors = d.floors.filter(floor => floor.text !== '--data-4-text');
+    });
+    expect(codes(problems)).toEqual(['IR511']);
+    expect(problems[0]?.message).toContain('--data-4-text on --data-4');
+  });
+});

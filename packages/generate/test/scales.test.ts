@@ -18,6 +18,14 @@ describe('scales in the output', () => {
     expect(css).not.toMatch(/\d+px/);
   });
 
+  test('a fill step writes its colour and the text colour that goes on it', () => {
+    const css = scaleRules(SAMPLE);
+    expect(css).toContain('.ir-fill-data-1{background-color:var(--data-1);color:var(--data-1-text);accent-color:var(--data-1)}');
+    expect(css).toContain('.ir-bar-data-8{--ir-bar:var(--data-8)}');
+    expect(css).toContain('.ir-tone-data-3{color:var(--data-3)}');
+    expect(css).toContain('.ir-tone-success{color:var(--color-success)}');
+  });
+
   test('a step a customer adds gets its class', () => {
     const more = { ...SAMPLE, scales: { ...SAMPLE.scales, space: { ...SAMPLE.scales['space']!, steps: [...(SAMPLE.scales['space']?.steps ?? []), 9] } } } as Definition;
     expect(scaleRules(more)).toContain('.ir-gap-9{gap:var(--space-9)}');

@@ -231,11 +231,23 @@ export interface Scale {
   /** A step whose brand setting does not follow `reads`, by step name: `{ "display": "--display-size" }`. */
   readonly settings?: Readonly<Record<string, string>>;
   /** The floors every step of this scale needs, each against a surface. The check refuses a step with no matching floor in `floors.json` (IR511). */
-  readonly floors?: readonly { readonly on: string; readonly min: number }[];
+  readonly floors?: readonly ScaleFloor[];
   /** True when the steps must not shrink: each step's value is at least the one before, in every brand. */
   readonly ramp?: boolean;
   /** For each block setting that draws this scale: the CSS property its generated class sets, such as `{ "gap": "gap" }`. The names are the settings that always take this scale. */
-  readonly css?: Readonly<Record<string, string>>;
+  readonly css?: Readonly<Record<string, string | Readonly<Record<string, string>>>>;
+}
+
+/**
+ * A floor every step of a scale needs. `on` and `text` may hold `{setting}`, the brand setting the step reads, so
+ * `{ "text": "{setting}-text", "on": "{setting}", "min": 4.5 }` asks for `--data-1-text` on `--data-1`.
+ * Without `text`, the step's own setting is the text. Without `steps`, every step needs it.
+ */
+export interface ScaleFloor {
+  readonly on: string;
+  readonly min: number;
+  readonly text?: string;
+  readonly steps?: readonly string[];
 }
 
 /** An old per-block list of step names and the step each one now means. */

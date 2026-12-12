@@ -6,7 +6,8 @@
   "aliases": ["profile-picture"],
   "targets": { "web": "../../packages/web/src/blocks/avatar.ts" },
   "props": {
-    "src?": { "type": "string", "description": "The address of the picture. Without it the initials are shown." }
+    "src?": { "type": "string", "description": "The address of the picture. Without it the initials are shown." },
+    "fill?": "scale:fill"
   },
   "text": {
     "name": {
