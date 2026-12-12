@@ -6,7 +6,7 @@ import { OLD_ICON_NAMES } from '../src/blocks/icon-names.ts';
 interface Svg { classes: string; viewBox: string; focusable: string; caps: string; d: string[] }
 interface Drawn { tag: string; icon: string; hidden: string; classes: string; svgs: Svg[]; children: number }
 interface Seen {
-  close: Drawn; add: Drawn; x: Drawn; next: Drawn; star: Drawn; pin: Drawn; nope: Drawn; behind: Drawn;
+  close: Drawn; add: Drawn; x: Drawn; next: Drawn; star: Drawn; pin: Drawn; nope: Drawn; behind: Drawn; builtIns: Drawn[];
   labelled: { role: string; icon: string; svgs: number };
   unnamed: string;
   button: { icon: string; svgs: number };
@@ -56,6 +56,11 @@ describe('drawing an icon from the brand sets', () => {
     expect(seen.pin.svgs).toHaveLength(1);
     expect(seen.pin.svgs[0]?.classes).toContain('ir-set-pinned');
     expect(seen.pin.svgs[0]?.classes).toContain('fill-current');
+  });
+
+  test('a built-in property name such as constructor is not an icon', () => {
+    expect(seen.builtIns.length).toBe(6);
+    for (const drawn of seen.builtIns) expect({ ...drawn, icon: null }).toEqual({ ...seen.nope, icon: null });
   });
 
   test('an unknown name, or a definition with no icons, is an empty box and not an error', () => {

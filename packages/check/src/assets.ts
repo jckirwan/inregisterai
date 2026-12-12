@@ -1,4 +1,4 @@
-import { BLOCK_ICONS, brandIconSet, findIcon, iconUses, splitIconName } from '@inregister/definition';
+import { BLOCK_ICONS, brandIconSet, findIcon, iconUses, ownValue, splitIconName } from '@inregister/definition';
 import type { Definition, IconSet } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -92,7 +92,7 @@ function checkAliases(set: IconSet, out: Problem[]): void {
 
 function checkBrand(definition: Definition, id: string, name: string, setNames: readonly string[], out: Problem[]): void {
   const file = `brands/${id}.css`;
-  const set = definition.iconSets[name];
+  const set = ownValue(definition.iconSets, name);
   if (set === undefined) {
     out.push(error('IR802', `Brand "${id}" uses the icon set "${name}", which is not registered.`, file, `Set "--icon-set" in ${file} to a registered set: ${quoteList(setNames)}. Or register "${name}" first.`));
     return;
@@ -129,7 +129,7 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
       continue;
     }
     for (const [brand, setName] of brandSets) {
-      const set = definition.iconSets[setName];
+      const set = ownValue(definition.iconSets, setName);
       if (set === undefined || findIcon(definition, setName, use.name) !== undefined) continue;
       const near = closestNames(use.name, [...Object.keys(set.icons), ...Object.keys(set.aliases ?? {})]);
       out.push(
@@ -145,7 +145,7 @@ function checkUses(definition: Definition, brandSets: ReadonlyMap<string, string
 }
 
 function checkPin(definition: Definition, card: string, file: string, pinned: string, setName: string, name: string, out: Problem[]): void {
-  const set = definition.iconSets[setName];
+  const set = ownValue(definition.iconSets, setName);
   if (set === undefined) {
     out.push(error('IR804', `"${card}" pins the icon "${name}" to the set "${setName}", which is not registered.`, file, `Pin to a registered set: ${quoteList(Object.keys(definition.iconSets))}. Or register "${setName}" first.`));
   } else if (findIcon(definition, setName, pinned) === undefined) {

@@ -42,6 +42,15 @@ describe('icon sets', () => {
     expect(findIcon(SAMPLE, 'material', 'lucide:person')?.own).toBe('person');
   });
 
+  test('built-in property names are not icons or sets', () => {
+    for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'material:constructor', 'constructor:x', '__proto__:x']) {
+      expect(findIcon(SAMPLE, 'lucide', name)).toBeUndefined();
+      expect(findIcon(SAMPLE, 'material', name)).toBeUndefined();
+    }
+    expect(canonicalIcon(SAMPLE, 'constructor')).toBe('constructor');
+    expect(findIcon(SAMPLE, 'constructor', 'x')).toBeUndefined();
+  });
+
   test('brands pick sets', () => {
     expect(brandIconSet(SAMPLE, 'a')).toBe('lucide');
     expect(brandIconSet(SAMPLE, 'b')).toBe('material');

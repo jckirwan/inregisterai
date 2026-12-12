@@ -42,6 +42,11 @@ function drawSet(which: string, data: WebIconSet, nodes: readonly IconNode[], fl
  * it uses, so server drawing is right for every brand. A pinned name (`material:close`) draws that one set, always.
  * A name nothing has, or a definition with no icons, gives an empty box of icon size.
  */
+/** A value a record holds as its own. A name such as "constructor" must find nothing, not a built-in function. */
+function own<T>(record: Readonly<Record<string, T>> | undefined, key: string): T | undefined {
+  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
 export function drawIcon(name: string): HTMLElement {
   const box = document.createElement('span');
   box.setAttribute('data-ir-icon', name);
@@ -52,15 +57,15 @@ export function drawIcon(name: string): HTMLElement {
   const colon = name.indexOf(':');
   if (colon > 0) {
     const set = name.slice(0, colon);
-    const own = name.slice(colon + 1);
-    const data = icons.sets[set];
-    const nodes = data?.icons[name] ?? data?.icons[own];
-    if (data !== undefined && nodes !== undefined) box.append(drawSet('ir-set-pinned', data, nodes, data.flip.includes(own)));
+    const bare = name.slice(colon + 1);
+    const data = own(icons.sets, set);
+    const nodes = own(data?.icons, name) ?? own(data?.icons, bare);
+    if (data !== undefined && nodes !== undefined) box.append(drawSet('ir-set-pinned', data, nodes, data.flip.includes(bare)));
     return box;
   }
-  const shared = OLD_ICON_NAMES[name] ?? name;
+  const shared = own(OLD_ICON_NAMES, name) ?? name;
   for (const [set, data] of Object.entries(icons.sets)) {
-    const nodes = data.icons[shared];
+    const nodes = own(data.icons, shared);
     if (nodes !== undefined) box.append(drawSet(`ir-set-${set}`, data, nodes, data.flip.includes(shared)));
   }
   return box;

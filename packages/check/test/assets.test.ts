@@ -95,6 +95,13 @@ describe('assets', () => {
     expect(checkPage([iconNode('add'), iconNode('star'), iconNode('lucide:rocket')])).toEqual([]);
   });
 
+  test('IR803 and IR804 a built-in property name is not an icon or a set', () => {
+    expect(codes(checkPage([iconNode('constructor')]))).toContain('IR803');
+    expect(codes(checkPage([iconNode('__proto__')]))).toContain('IR803');
+    expect(codes(checkPage([iconNode('constructor:x')]))).toEqual(['IR804']);
+    expect(codes(checkPage([iconNode('material:toString')]))).toEqual(['IR804']);
+  });
+
   test('IR804 a pin to a set that is not registered', () => {
     const problems = checkPage([iconNode('nowhere:star')]);
     expect(codes(problems)).toEqual(['IR804']);

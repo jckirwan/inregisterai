@@ -58,6 +58,8 @@ seen.next = describe(drawIcon('next'));
 seen.star = describe(drawIcon('star'));
 seen.pin = describe(drawIcon('material:close'));
 seen.nope = describe(drawIcon('nope'));
+// Names that are built-in properties of every JavaScript object must not be read as icons.
+seen.builtIns = ['constructor', '__proto__', 'toString', 'material:constructor', 'constructor:x', 'hasOwnProperty'].map(name => describe(drawIcon(name)));
 const labelled = document.createElement('ir-icon');
 labelled.setAttribute('name', 'star');
 labelled.setAttribute('label', 'Favourite');

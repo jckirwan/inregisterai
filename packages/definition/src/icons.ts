@@ -4,6 +4,14 @@ import type { CompositionNode, Definition, IconNode, IconSet } from './types.ts'
 /** The icons coded blocks draw for themselves, such as a close cross or an open arrow. Every brand's set must have them. */
 export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add'] as const;
 
+/**
+ * A value a record holds as its own, never one every object inherits. Icon and set names come from pages, so a name such
+ * as "constructor" or "__proto__" must find nothing, not a built-in function.
+ */
+export function ownValue<T>(record: Readonly<Record<string, T>> | undefined, key: string): T | undefined {
+  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
 /** An icon found in a set: the set, the set's own name for it, and how to draw it. */
 export interface FoundIcon {
   readonly set: IconSet;
@@ -19,7 +27,7 @@ export function splitIconName(name: string): { readonly set?: string; readonly n
 
 /** The shared name an icon goes by: an older name is turned into the base set's name for it. */
 export function canonicalIcon(definition: Definition, name: string): string {
-  return definition.iconSets[definition.baseIconSet]?.aliases?.[name] ?? name;
+  return ownValue(ownValue(definition.iconSets, definition.baseIconSet)?.aliases, name) ?? name;
 }
 
 /**
@@ -27,15 +35,16 @@ export function canonicalIcon(definition: Definition, name: string): string {
  */
 export function findIcon(definition: Definition, setName: string, name: string): FoundIcon | undefined {
   const split = splitIconName(name);
-  const set = definition.iconSets[split.set ?? setName];
+  const set = ownValue(definition.iconSets, split.set ?? setName);
   if (set === undefined) return undefined;
   // A pinned name is the set's own name first. A plain name is a shared name first, so an older name keeps its meaning
   // even where the base set has since added an icon of that name (Lucide's own "person" is reached as "lucide:person").
   const shared = canonicalIcon(definition, split.name);
-  const order = split.set === undefined ? [set.aliases?.[shared], shared, set.aliases?.[split.name], split.name] : [split.name, set.aliases?.[split.name], set.aliases?.[shared], shared];
+  const alias = (name: string): string | undefined => ownValue(set.aliases, name);
+  const order = split.set === undefined ? [alias(shared), shared, alias(split.name), split.name] : [split.name, alias(split.name), alias(shared), shared];
   for (const own of order) {
     if (own === undefined) continue;
-    const nodes = set.icons[own];
+    const nodes = ownValue(set.icons, own);
     if (nodes !== undefined) return { set, own, nodes };
   }
   return undefined;
@@ -43,7 +52,7 @@ export function findIcon(definition: Definition, setName: string, name: string):
 
 /** The icon set a brand draws with: its `--icon-set` setting, or the base set. */
 export function brandIconSet(definition: Definition, brand: string): string {
-  const value = definition.brands[brand]?.['--icon-set'];
+  const value = ownValue(ownValue(definition.brands, brand), '--icon-set');
   const name = typeof value === 'string' ? value.trim().replace(/^["']|["']$/g, '') : '';
   return name === '' ? definition.baseIconSet : name;
 }
