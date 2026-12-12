@@ -42,6 +42,8 @@ import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import type { Definition } from '@inregister/definition';
 import { brandStylesheet, webBundle } from '../../generate/src/web.ts';
+import { fontHeadTags } from '../../web/src/server/font-links.ts';
+import type { WebFonts } from '../../web/src/definition.ts';
 import type { Auth } from './auth.ts';
 import { readLimited } from './body.ts';
 import { RateWindow, clientAddress } from './rate.ts';
@@ -330,7 +332,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const refreshAll = (): Promise<unknown> => inTurn(() => refreshKeys([...states.keys()]));
   const stopListening = registry.subscribe(() => void refreshAll());
 
-  const document = async (name: string, language: string, brand: string, live: boolean): Promise<string | undefined> => {
+  const document = async (name: string, language: string, brand: string, live: boolean, pageOrigin?: string): Promise<string | undefined> => {
     // The card, the page and the stylesheet are read in one turn, so they all come from the same version of the registry.
     const pageKey = `page:${name}:${language}`;
     const read = await inTurn(async () => ({
@@ -338,9 +340,12 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       page: states.get(pageKey) ?? (await refresh(pageKey)),
       sheet: states.get('stylesheet') ?? (await refresh('stylesheet')),
       manifest: registry.definition.manifest,
+      fonts: (webDefinition(registry.definition) as { fonts?: WebFonts }).fonts,
     }));
-    const { card, page, sheet, manifest } = read;
+    const { card, page, sheet, manifest, fonts } = read;
     if (card === undefined || page === undefined || sheet === undefined) return undefined;
+    // Before the stylesheet, so the browser starts the brand's first fonts before it parses the faces.
+    const fontTags = fontHeadTags(fonts, brand, pageOrigin);
     const direction = manifest.rightToLeft.includes(language) ? ' dir="rtl"' : '';
     return `<!doctype html>
 <html lang="${escapeHtml(language)}"${direction} data-brand="${escapeHtml(brand)}">
@@ -348,7 +353,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(titleOf(page.value, card.purpose, manifest.name))}</title>
-<style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
+${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body>
 <div id="ir-page">${page.value}</div>${live ? `\n<script>${liveScript(`page:${name}:${language}`)}</script>` : ''}
@@ -584,7 +589,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       const language = url.searchParams.get('lang') ?? manifest.defaultLanguage;
       const brand = url.searchParams.get('brand') ?? manifest.defaultBrand;
       if (!manifest.brands.includes(brand)) return answer(response, 404, 'text/plain', `There is no brand called "${brand}". The brands are ${manifest.brands.join(', ')}.`);
-      const html = await document(parts[1], language, brand, url.searchParams.get('live') !== '0');
+      const html = await document(parts[1], language, brand, url.searchParams.get('live') !== '0', request.headers.host === undefined ? undefined : `${local(request.headers.host) ? 'http' : 'https'}://${request.headers.host}`);
       if (html === undefined) return answer(response, 404, 'text/plain', `There is no page called "${parts[1]}" in the language "${language}".`);
       return answer(response, 200, 'text/html', html);
     }

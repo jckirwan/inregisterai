@@ -109,6 +109,7 @@ writeFileSync(
     "import './index.ts';",
     `export { renderPageToHtml } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
     `export type { ServerPageOptions } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
+    `export { fontHeadTags } from '${from(entryDir, join(WEB_SOURCE, 'server', 'font-links.ts'))}';`,
     `export { fromContentfulRichText } from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'contentful.ts'))}';`,
     `export { contentProblems } from '${from(entryDir, join(WEB_SOURCE, 'render', 'render-page.ts'))}';`,
     '',
