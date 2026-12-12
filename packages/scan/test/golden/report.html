@@ -70,6 +70,11 @@ main.wrap { margin-top:-40px; position:relative; padding-bottom:64px; }
 .swatch-value { font-family:var(--mono); }
 .swatch-count { color:var(--slate); font-size:11px; }
 .swatches-alone { gap:12px 22px; }
+.folders-scroll { overflow-x:auto; }
+.folders { width:100%; border-collapse:collapse; margin-top:20px; font-size:15px; }
+.folders th, .folders td { padding:8px 10px; border-top:1px solid var(--mist); text-align:right; font-variant-numeric:tabular-nums; }
+.folders th[scope="row"], .folders thead th:first-child { text-align:left; font-family:var(--mono); }
+.folders thead th { font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:var(--slate); border-top:0; }
 .copies { list-style:none; margin:24px 0 0; padding:0; }
 .copy { display:grid; grid-template-columns:1fr 200px 1fr; gap:20px; align-items:center; padding:16px 0; border-top:1px solid var(--mist); }
 .copy:last-child { border-bottom:1px solid var(--mist); }
@@ -130,6 +135,19 @@ main.wrap { margin-top:-40px; position:relative; padding-bottom:64px; }
     <li class="count"><div class="count-number">3</div><div class="count-label">Likely copies</div><p class="count-note">Pairs of sections that do the same job with small differences.</p></li>
     <li class="count"><div class="count-number">21</div><div class="count-label">Accessibility gaps</div><p class="count-note">Inputs with no label, clicks a keyboard cannot reach, images with no description.</p></li>
   </ul>
+  <section class="panel" aria-labelledby="folders-title">
+    <p class="kicker">Folders</p>
+    <h2 id="folders-title">Findings by folder</h2>
+    <div class="folders-scroll" role="region" aria-labelledby="folders-title" tabindex="0">
+    <table class="folders">
+      <caption class="sr">Findings by folder and kind, most first</caption>
+      <thead><tr><th scope="col">Folder</th><th scope="col">Controls</th><th scope="col">Colours</th><th scope="col">Words</th><th scope="col">Calls</th><th scope="col">Copies</th><th scope="col">Access</th><th scope="col">Total</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">src</th><td>50</td><td>114</td><td>74</td><td>10</td><td>3</td><td>21</td><td>272</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
   <section class="panel" aria-labelledby="buttons-title">
     <p class="kicker">The picture</p>
     <h2 id="buttons-title">20 buttons built by hand</h2>

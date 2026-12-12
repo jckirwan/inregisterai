@@ -59,6 +59,22 @@ describe('the npm package', () => {
     expect(json['filesRead']).toBe(1);
   });
 
+  test('runs on node: writes a baseline, ratchets against it, and prints SARIF', () => {
+    const app = mkdtempSync(join(tmpdir(), 'inregister-npm-ratchet-'));
+    made.push(app);
+    writeFileSync(join(app, 'Screen.tsx'), 'export function Screen() {\n  return <main style={{ color: "#ff0000" }}><button>Go</button></main>;\n}\n');
+    const written = node(app, '.', '--no-report', '--write-baseline', 'base.json');
+    expect(written.code).toBe(0);
+    const ratchet = node(app, '.', '--no-report', '--baseline', 'base.json', '--ratchet');
+    expect(ratchet.code).toBe(0);
+    expect(ratchet.out).toContain('Ratchet passed.');
+    writeFileSync(join(app, 'Screen.tsx'), 'export function Screen() {\n  return <main style={{ color: "#ff0000" }}><button>Go</button><button>More</button></main>;\n}\n');
+    expect(node(app, '.', '--no-report', '--baseline', 'base.json', '--ratchet').code).toBe(1);
+    const sarif = JSON.parse(node(app, '.', '--format', 'sarif').out) as { version: string; runs: { tool: { driver: { version: string } } }[] };
+    expect(sarif.version).toBe('2.1.0');
+    expect(sarif.runs[0]?.tool.driver.version).toBe('0.1.0');
+  });
+
   test('--help prints the npx usage and exits 0', () => {
     const result = node(OUT, '--help');
     expect(result.code).toBe(0);
