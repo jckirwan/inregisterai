@@ -302,6 +302,10 @@ export interface Definition {
   readonly iconSets: Readonly<Record<string, IconSet>>;
   /** The set whose names are the shared names, and which a brand uses when it does not pick one. */
   readonly baseIconSet: string;
+  /** Every registered font, by name: the library's, then the definition's own `assets/`. */
+  readonly fonts: Readonly<Record<string, FontAsset>>;
+  /** Every stored asset file, by the SHA-256 of its bytes: where it is on disk and how big it is. */
+  readonly assetFiles: Readonly<Record<string, AssetFile>>;
   /** Problems found while reading, such as two entries with one name. */
   readonly loadProblems: readonly string[];
 }
@@ -327,6 +331,47 @@ export interface IconSet {
   /** This set's own names of icons that point along the reading direction, so they turn round right to left. */
   readonly flip?: readonly string[];
   /** Where the set was read from, relative to the definition. The base set has none. */
+  readonly file?: string;
+}
+
+/** A stored asset file. Its name is the SHA-256 of its bytes, so the same bytes are kept once and never change. */
+export interface AssetFile {
+  /** Where the file is on disk. */
+  readonly path: string;
+  readonly bytes: number;
+}
+
+/** One file of a font: the weights, style, width and characters it covers. */
+export interface FontFace {
+  /** The SHA-256 of the WOFF2 file, as stored in the asset files. */
+  readonly file: string;
+  /** One weight, such as `"400"`, or the range a variable font covers, such as `"100 900"`. */
+  readonly weight: string;
+  readonly style: 'normal' | 'italic';
+  /** The widths a variable font covers, such as `"62% 125%"`. */
+  readonly stretch?: string;
+  /** The characters this file covers, as CSS writes them. A page downloads a file only when its text needs one. */
+  readonly unicodeRange?: string;
+  /** The script it covers, such as `latin`. The first screen preloads only the `latin` file. */
+  readonly subset?: string;
+}
+
+/**
+ * A font, registered as an asset. Its files are WOFF2 only. A brand uses it by putting its `family` first in a
+ * `--font-*` setting; the registry writes the faces, a fallback face matched to its measurements, and what to preload.
+ */
+export interface FontAsset {
+  readonly name: string;
+  readonly kind: 'font';
+  /** The family name a brand writes in its `--font-*` settings. */
+  readonly family: string;
+  /** The kind of local font drawn while this one loads, sized to match it so the page does not move. */
+  readonly fallback: 'sans' | 'serif' | 'mono';
+  /** `swap` (the default) shows text at once in the fallback; `optional` never swaps late, so nothing shifts. */
+  readonly display?: 'swap' | 'optional';
+  readonly licence: string;
+  readonly faces: readonly FontFace[];
+  /** Where the font was read from, relative to the definition. */
   readonly file?: string;
 }
 

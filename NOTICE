@@ -3,7 +3,7 @@ Copyright 2026 The InRegisterAi Authors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-This product includes icons from these projects:
+This product includes icons and fonts from these projects:
 
 Lucide (packages/definition/base/icons/lucide.json)
   Copyright (c) Lucide Icons and Contributors. Licensed under the ISC License.
@@ -13,3 +13,13 @@ Lucide (packages/definition/base/icons/lucide.json)
 Material Symbols (definition/assets/material.json, a selection)
   Copyright Google LLC. Licensed under the Apache License, Version 2.0.
   https://fonts.google.com/icons
+
+Fonts (definition/assets/*.json, files in definition/assets/files/, Latin and Latin extended only)
+  Each is licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+  Archivo, copyright The Archivo Project Authors.
+  Big Shoulders Display, copyright The Big Shoulders Project Authors.
+  Figtree, copyright The Figtree Project Authors.
+  JetBrains Mono, copyright The JetBrains Mono Project Authors.
+  Nunito Sans, copyright The Nunito Sans Project Authors.
+  Source Serif 4, copyright Adobe.
+  Packaged by Fontsource (https://fontsource.org).

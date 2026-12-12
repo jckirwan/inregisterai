@@ -34,6 +34,17 @@ export interface WebIcons {
   readonly aliases: Readonly<Record<string, string>>;
 }
 
+/**
+ * The fonts a site loads. The faces themselves are `@font-face` rules in the brand stylesheet; this says where the
+ * files are and which few each brand's first screen preloads.
+ */
+export interface WebFonts {
+  /** Put before `/assets/files/<sha256>.woff2`. Empty means the site's own address, which proxies to the registry. */
+  readonly base: string;
+  /** preload[brand id] is the addresses that brand's first screen needs: its body and heading faces, Latin, upright. */
+  readonly preload: Readonly<Record<string, readonly string[]>>;
+}
+
 /** Everything in `generated/web/definition.json`. */
 export interface WebDefinition {
   readonly manifest: Manifest;
@@ -46,6 +57,8 @@ export interface WebDefinition {
   readonly helpers: Readonly<Record<string, Helper>>;
   /** The icons in use, in each set a brand draws from. Missing from a bundle written before icon sets. */
   readonly icons?: WebIcons;
+  /** The fonts the brands use. Missing from a bundle written before fonts. */
+  readonly fonts?: WebFonts;
 }
 
 /**
