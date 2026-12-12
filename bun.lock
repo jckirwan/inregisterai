@@ -73,6 +73,15 @@
         "@inregister/definition": "workspace:*",
       },
     },
+    "packages/migrate": {
+      "name": "@inregister/migrate",
+      "version": "0.0.0",
+      "dependencies": {
+        "@inregister/check": "workspace:*",
+        "@inregister/definition": "workspace:*",
+        "@inregister/generate": "workspace:*",
+      },
+    },
     "packages/release": {
       "name": "@inregister/release-builder",
       "version": "0.0.0",
@@ -155,6 +164,8 @@
     "@inregister/definition": ["@inregister/definition@workspace:packages/definition"],
 
     "@inregister/generate": ["@inregister/generate@workspace:packages/generate"],
+
+    "@inregister/migrate": ["@inregister/migrate@workspace:packages/migrate"],
 
     "@inregister/plain-demo": ["@inregister/plain-demo@workspace:apps/plain-demo"],
 

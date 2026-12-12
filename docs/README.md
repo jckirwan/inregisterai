@@ -17,7 +17,7 @@ InRegisterAi keeps a design system as plain files, checks every change against r
 | [AI tools](ai-tools.md) | Connect Claude Code, Cursor or any MCP client, and how an agent should work |
 | [Accessibility](accessibility.md) | The WCAG 2.2 AA standard, `bun run a11y`, and what a block author must do |
 | [Scanning](scanning.md) | `bun run scan` and the health report for an app that has drifted |
-| [Migrating a drifted app](migrating.md) | The AI-driven loop that clears scanner findings with `find`, `get` and `register` |
+| [Migrating from a scan](migrating.md) | Draft a definition from a scan, fix what has one right answer, and clear the rest with an AI tool over MCP |
 | [Troubleshooting](troubleshooting.md) | Real errors from the check and the service, and what fixes them |
 | [Windows](windows.md) | PowerShell forms of the commands, Docker Desktop, running the registry as a Windows service, IIS and Caddy |
 | [.NET and SignalR](dotnet-and-signalr.md) | Following a registry from MAUI, Blazor and ASP.NET Core, writing to it from C#, and when SignalR fits |

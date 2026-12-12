@@ -47,6 +47,7 @@ Task skills live in `.claude/skills/`: `add-a-block`, `add-a-check-rule`, `chang
 | `packages/service` | The registry: the door, MCP, HTTP, `/live`, sign-in, storage |
 | `packages/release` | A release a site can use without this source |
 | `packages/scan` | The drift scanner, independent of the rest |
+| `packages/migrate` | Drafts a definition from a scan and applies certain codemods; reads only `findings.json` |
 | `apps/` | Demo apps, and `messy-app`, drifted code for the scanner |
 | `docs/` | Guides, reference (generated), decision records |
 
