@@ -1,6 +1,6 @@
 # 0024. A look set on one use is a named step from the brand
 
-**Status:** Proposed, 2026-12-12
+**Status:** Accepted, 2026-12-13
 **Box:** UI config and brand: base UI config, UI config registry; Components: atoms, block registry
 
 ## Context
@@ -34,43 +34,74 @@ A customer registers a named look, such as `score-number` = large, heavy, tabula
 - For: one name for a repeated look, easy to find and reuse.
 - Against on its own: a look is still made of something. Without scales underneath, each look carries raw values and has the problems of B one step removed. It works well on top of named steps, not instead of them.
 
-### D. Named steps from brand scales (proposed)
+### D. Named steps from brand scales (chosen)
 
 A per-use setting takes only the **name of a step** on a brand scale, such as `size: display`, `gap: 4`, `tone: data-3`. The step names are the same in every brand; each brand gives every step its own value.
 
 - For: the check still reads every look. Every step is a brand setting, so floors, "every brand sets every value" and brand swaps hold as they do today. A page that is valid in one brand is valid in all of them. Phones get each scale as a typed list.
 - Against: it is real work: a scale mechanism, new settings in every brand, new floors, and moving today's per-block names onto shared scales. Some designs will still need a new step, and adding a step means every brand must set it.
 
-## Decision (proposed)
+## Decision
 
 - **A look set on one use is a named step, never a value.** A block setting that changes a look takes a step from one of the brand's scales. It never takes a length, a colour, a percentage, `var()`, `calc()` or any CSS.
-- **Scales live in the base UI config.** Each scale has a name, an ordered list of steps, and the brand setting each step reads (`gap: 4` reads `--space-4`). The first scales are space, type size, weight, face, tone (with a data palette), radius, button emphasis and density. The customer may add a step to a scale in the UI config registry; every brand must then set it, and its floors must hold.
-- **A card names the scale, not a list of its own.** A block setting is written `"gap?": "scale:space"`, the way an icon is written `string:icon`. The check works out the allowed steps from the scale, so a block cannot invent its own names. Today's own lists (`small | regular | large`) stay as aliases of steps and the formatter rewrites them.
+- **Scales live in the base UI config.** Each scale has a name, an ordered list of steps, and the brand setting each step reads (`gap: 4` reads `--space-4`). The first scales are space, type size, weight, face, tone (with a data palette), radius, button emphasis and density.
+- **Step names.** Space steps are numbers (`gap: 4`). Type steps are role names (`size: lede`). Step names are the same in every brand.
+- **Each brand may set its own space.** A brand may give every space step its own value. When a brand sets none, the shared defaults apply. The names never change.
+- **A customer may add a step.** A customer may add a step to a product scale in the UI config registry. Every brand must then set it, and its floors must hold. The check enforces both at the door.
+- **A card names the scale, not a list of its own.** A block setting is written `"gap?": "scale:space"`, the way an icon is written `string:icon`. The check works out the allowed steps from the scale, so a block cannot invent its own names.
+- **Old per-block lists go.** `small | regular | large`, `heading display` and `list plain` are rewritten to steps by the formatter. For one release the old names warn. After that the check refuses them.
 - **Only blocks that opt in take a scale.** A block's card says which scales it takes. A text-like block takes size, weight, face and tone; a layout block takes space; a button takes emphasis.
+- **No margin.** Space comes only from `gap`, `padding` and a `spacer` block that takes a space step. No block or page has a margin setting.
 - **A step may come from data, but only as a step.** A per-user colour binds `tone` to data whose shape is the tone scale, or to a helper that turns a stable id into a data step. A bound plain string is refused.
+- **Eight data colours.** The palette is `data-1` to `data-8`. Each is always allowed as a fill, with its own text colour on it. A data colour is allowed as text only where the check finds its floor holds against the surface it sits on.
 - **Colour pairs stay readable.** Every tone step that can be text has a floor against every surface it can sit on, and every step meant as a fill has a non-text floor. A brand that fails one is refused, as today.
-- **Placement is blocks, not values.** Layering, sticky bars and badges on top of things are layout blocks with named places (`layer`, `bar` with `stick: top | bottom`). Nothing takes a raw position or a stacking number. The stacking order is fixed by the product.
-- **Motion stays a brand setting.** Enter and exit motion are named steps timed by the brand's motion settings, and they stop for a person who asks for less motion. A drag gesture lives inside the block that needs it, always with a way to do the same thing without dragging.
-- **Behaviour is not a look.** Settings such as image `fit: cover | contain`, text `align: start | center | end`, `clamp` in lines, `numbers: tabular` and `disabled` are fixed lists on the card. They change no colour or size, so they need no scale.
-- **Repeated looks may get names later.** Option C, registered named looks built only from steps, can come after this, by its own record.
+- **Links and field labels take text tones.** This is design freedom, with two guards. Every tone still passes its floor. A link keeps a cue that is not colour, an underline or equal, so colour alone never marks a link (WCAG 1.4.1).
+- **Placement is blocks, not values.** Layering, sticky bars and badges on top of things are layout blocks with named places (`layer`, `bar` with `stick: top | bottom`). Nothing takes a raw position or a stacking number. The stacking order is fixed by the product, never a brand setting: page, sticky bars, badges, drawers, dialogs, toasts.
+- **Disabled stays reachable and says why.** A disabled control is drawn with `aria-disabled`, so it is still focusable. It needs a `reason` word, shown beside it and spoken. It has its own brand colour, `--color-disabled`, with a 3:1 floor against its surface.
+- **Motion stays a brand setting.** Enter and exit motion are named steps timed by the brand's motion settings, and they stop for a person who asks for less motion.
+- **Dragging is never the only way.** Drag gestures come now for drawer sheets and a sortable list. The sortable list also offers move up and move down buttons, moves from the keyboard, and spoken updates (WCAG 2.5.7).
+- **Behaviour is not a look.** Image `fit: cover | contain`, text `align: start | center | end`, `clamp` in lines and `numbers: tabular` are fixed lists on the card. They change no colour or size, so they need no scale.
+- **Repeated looks may get names later.** Option C, registered named looks built only from steps, may come later by its own record.
 
-### What the check would refuse
+### What the check refuses
 
-- A typed-in look value in any block setting or page: a length, a colour, a percentage, `var()`, `calc()` or a CSS string where a step is expected. The fix lists the scale's steps.
-- A card that gives a look setting its own list of values instead of naming a scale, or names a scale that does not exist.
-- A card or page setting called `style`, `class` or `css`.
-- A step a scale does not have, written or bound.
-- A brand that does not set every step of every scale, or sets steps of a ramp out of order (a larger space step that is smaller than the one before).
-- A tone or emphasis pair below its readability floor, in any brand.
-- A density step whose control is smaller than the minimum target size (WCAG 2.5.8).
-- A `disabled` block without the words that say why.
-- Two sticky bars on the same edge of one page.
+| Code | What it refuses |
+|---|---|
+| IR125 | A typed-in look value in any block setting or page: a length, a colour, a percentage, `var()`, `calc()` or a CSS string where a step is expected. The fix lists the scale's steps. |
+| IR126 | A card that gives a look setting its own list of values instead of naming a scale, or names a scale that does not exist. |
+| IR127 | A card or page setting called `style`, `class`, `css` or `margin`. |
+| IR128 | Two sticky bars on the same edge of one page. |
+| IR129 | Clamp or truncate on a block whose full words must be read (a heading, a field label, an alert headline). |
+| IR130 | A block card with a drag gesture and no other way to do the same thing. |
+| IR131 | An old per-block step name. A warning for one release, then an error. |
+| IR132 | A tone on a link drawn without its underline. |
+| IR215 | A `disabled` block without a `reason` word. |
+| IR510 | A brand whose ramp steps are out of order (a larger space step that is smaller than the one before). |
+| IR511 | A tone, data or disabled step with no floor in `floors.json`. |
+| IR512 | A density step whose control is smaller than the minimum target size (WCAG 2.5.8). |
+| IR513 | A data colour used as text on a surface where its floor fails in any brand. |
+
+Existing rules carry the rest. IR105 refuses a step a scale does not have, written or bound. IR501 and IR508 refuse a brand, or a customer's new step, that a brand leaves unset. IR505 refuses a tone, emphasis, data or disabled pair below its floor, in any brand.
+
+## Decided 2026-12-13
+
+1. D is accepted now. C, registered named looks built only from steps, may come later by its own record.
+2. Numbers for space (`gap: 4`), role names for type (`size: lede`).
+3. Each brand may set its own space values. Step names stay shared. Shared defaults apply when a brand sets none.
+4. A customer may add steps to a product scale in the UI config registry. Every brand must then set it, and floors must hold, checked at the door.
+5. Eight data colours, `data-1` to `data-8`. Always allowed as fills with their own text colour. Allowed as text only where the check finds the floor holds against the surface (IR513).
+6. Old per-block lists are rewritten to steps by the formatter. The old names warn for one release, then the check refuses them (IR131).
+7. No margin at all. Space comes only from `gap`, `padding` and a `spacer` block that takes a space step (IR127).
+8. The stacking order is fixed by the product: page, sticky bars, badges, drawers, dialogs, toasts. It is never a brand setting or a number.
+9. Disabled uses `aria-disabled` and stays focusable, with a required `reason` word shown and spoken (IR215). Its own brand colour `--color-disabled` has a 3:1 floor against its surface (IR505, IR511).
+10. Drag gestures now for drawer sheets and a sortable list. The sortable list also offers move up and move down buttons, keyboard moves and spoken updates (IR130).
+11. Links and field labels take text tones. Every tone passes its floor (IR505). A link keeps an underline, so colour alone never marks it (IR132).
 
 ## Consequences
 
 - Most designs from a real app can be matched with steps, and anything still missing is a gap in a scale, logged against 0019 and fixed in the brand layer.
 - 0007 holds: a block still never carries a look of its own; one use only chooses which brand setting it reads.
-- Every brand grows: new steps for space, type, weight, tone, a data palette and button emphasis, each set in every sample brand and held by floors.
+- Every brand grows: new steps for space, type, weight, tone, a data palette, a disabled colour and button emphasis, each set in every sample brand and held by floors.
 - The check learns scales once, and every block that opts in is held by the same rules.
 - Phones get each scale as a typed list, so a native app chooses steps the same way a page does.
 - Per-use classes add to what a block paints, so the fix for frameworks that own the DOM (#35, painting onto an inner element) should land first or alongside.
