@@ -5,6 +5,8 @@ export interface Schema {
   readonly properties?: Readonly<Record<string, Schema>>;
   readonly required?: readonly string[];
   readonly items?: Schema;
+  /** On an object: every field not named in `properties` is allowed, and has this shape. A map, written `{ "[key]": shape }`. */
+  readonly values?: Schema;
   readonly description?: string;
   /**
    * On a string setting: what the text must name. `route` is the route of a page in the definition,
@@ -174,6 +176,8 @@ export interface Manifest {
    * The blocks in it are locked: their code was checked when the release was made, and is not read again.
    */
   readonly library?: string;
+  /** Write `generated/contract/rtk.ts`, the contract on Redux Toolkit. Off unless this is true, so an app without Redux Toolkit still compiles. */
+  readonly rtk?: boolean;
 }
 
 /** What a released library says about itself, in its `library.json`. */

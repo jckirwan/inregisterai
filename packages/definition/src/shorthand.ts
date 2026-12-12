@@ -21,6 +21,7 @@
  *   "small | regular | large"                             one of these values
  *   ["string"]                                            a list
  *   { "title": "string", "coverWidth?": "number" }        an object. "?" marks a field that may be left out
+ *   { "[key]": "number" }                               a map: any names, each with this shape. Fields named beside it are allowed too
  *   A field called type, enum, properties, items or required is written with "!" or "?": { "type!": "string" }.
  *   An object with one of those five words as a bare key is the long form, and is left exactly as it is.
  *
@@ -40,6 +41,8 @@ const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array'] as c
 type TypeName = (typeof TYPES)[number];
 /** A bare key with one of these names marks an object as a long-form shape. */
 const STRUCTURAL = ['type', 'enum', 'properties', 'items', 'required'] as const;
+/** In a short shape, the key that stands for every other field name: `{ "[key]": "number" }` is a map from names to numbers. */
+const MAP_KEY = '[key]';
 /** Keys of a placed block that are never a setting, a word or a slot. */
 const RESERVED = ['each', 'as', 'when', 'container', 'children'] as const;
 
@@ -172,13 +175,19 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
   }
   const properties: Record<string, Schema> = {};
   const required: string[] = [];
+  let values: Schema | undefined;
   for (const [key, inner] of Object.entries(shape)) {
+    if (key === MAP_KEY) {
+      values = expandSchema(inner, problems, `${where}.${MAP_KEY}`);
+      continue;
+    }
     const optional = key.endsWith('?');
     const name = optional || key.endsWith('!') ? key.slice(0, -1) : key;
     properties[name] = expandSchema(inner, problems, `${where}.${name}`);
     if (!optional) required.push(name);
   }
-  return { type: 'object', properties, required };
+  if (values !== undefined && Object.keys(properties).length === 0) return { type: 'object', values };
+  return { type: 'object', properties, required, ...(values === undefined ? {} : { values }) };
 }
 
 function shortSchema(schema: Schema): Json {
@@ -187,11 +196,15 @@ function shortSchema(schema: Schema): Json {
   if (keys === 'format,type' && schema.type === 'string') return `string:${schema.format}`;
   if (keys === 'enum' && schema.enum !== undefined && schema.enum.length > 1) return schema.enum.map(String).join(' | ');
   if (keys === 'items,type' && schema.type === 'array' && schema.items !== undefined) return [shortenSchema(schema.items)];
-  if (keys === 'properties,required,type' && schema.type === 'object' && schema.properties !== undefined) {
+  if (keys === 'type,values' && schema.type === 'object' && schema.values !== undefined) return { [MAP_KEY]: shortenSchema(schema.values) };
+  if ((keys === 'properties,required,type' || keys === 'properties,required,type,values') && schema.type === 'object' && schema.properties !== undefined) {
     const required = new Set(schema.required ?? []);
-    return Object.fromEntries(
-      Object.entries(schema.properties).map(([name, inner]) => [required.has(name) ? (isStructural(name) ? `${name}!` : name) : `${name}?`, shortenSchema(inner)]),
-    );
+    return {
+      ...Object.fromEntries(
+        Object.entries(schema.properties).map(([name, inner]) => [required.has(name) ? (isStructural(name) ? `${name}!` : name) : `${name}?`, shortenSchema(inner)]),
+      ),
+      ...(schema.values === undefined ? {} : { [MAP_KEY]: shortenSchema(schema.values) }),
+    };
   }
   return schema;
 }

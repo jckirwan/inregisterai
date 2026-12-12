@@ -175,7 +175,8 @@ const layer = createContractLayer({
 
 - `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
 - The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`.
-- `generate` also writes `contract/rtk.ts`, the same calls on Redux Toolkit.
+- The client fills `{blanks}` in a call's path, sends the rest of a GET, HEAD or DELETE as a query string, and throws an `ApiError` with `.status` when the backend says no.
+- Put `"rtk": true` in `inregister.json` and `generate` also writes `contract/rtk.ts`, the same calls on Redux Toolkit. It is left out otherwise, so an app without `@reduxjs/toolkit` still compiles.
 - Shared state can be kept as long as the page (the default), the tab, or the browser, and can be shared across tabs. That is set per slice in `contract/state.json`.
 
 The check compares the contract with the backend's own description in `contract/backend.json`, so a renamed backend field is found before it ships.
