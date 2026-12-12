@@ -11,8 +11,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
-import { isReadableFont, isWordRef } from '@inregister/definition';
-import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
+import { isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
+import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
 import { find } from '../../generate/src/find.ts';
@@ -61,9 +61,9 @@ export interface Change {
   readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /**
    * Brand assets. An icon set or a font with the name of an existing one replaces it. Each is written to assets/<name>.json.
-   * A font names its faces by the hash of their files, which must already be stored: see `addAssetFile`.
+   * A font names its faces, and an image its variants, by the hash of their files, which must already be stored: see `addAssetFile`.
    */
-  readonly assets?: { readonly iconSets?: readonly Omit<IconSet, 'file'>[]; readonly fonts?: readonly Omit<FontAsset, 'file'>[] };
+  readonly assets?: { readonly iconSets?: readonly Omit<IconSet, 'file'>[]; readonly fonts?: readonly Omit<FontAsset, 'file'>[]; readonly images?: readonly Omit<ImageAsset, 'file'>[] };
   /** Shared state slices, by name. `null` removes one. */
   readonly state?: Readonly<Record<string, Json>>;
   /** Actions, by name. `null` removes one. */
@@ -111,8 +111,8 @@ export interface RegistryOptions {
 export const MAX_ASSET_BYTES = 2 * 1024 * 1024;
 /** What the door says about a file handed to `addAssetFile`. */
 export type FileAnswer =
-  | { readonly accepted: true; readonly file: string; /** False when these bytes were already stored. */ readonly created: boolean; readonly version: number }
-  | { readonly accepted: false; /** The HTTP status that fits: 413 too large, 415 not a font, 500 could not be written. */ readonly status: 413 | 415 | 500; readonly message: string };
+  | { readonly accepted: true; readonly file: string; /** The type of the file, which ends its address: `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. */ readonly type: string; /** False when these bytes were already stored. */ readonly created: boolean; readonly version: number }
+  | { readonly accepted: false; /** The HTTP status that fits: 413 too large, 415 not a font or an image, 500 could not be written. */ readonly status: 413 | 415 | 500; readonly message: string };
 
 const refusal = (message: string, where: string, fix?: string): Problem => ({ code: 'IR900', severity: 'error', message, where, ...(fix === undefined ? {} : { fix }) });
 const sameProblem = (one: Problem, two: Problem): boolean => one.code === two.code && one.where === two.where && one.message === two.message;
@@ -324,6 +324,11 @@ export class Registry {
       if (!SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for an icon set.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brandmarks".'));
       else if (JSON.stringify(set).length > MAX_SET_BYTES) refused.push(refusal(`The icon set "${name}" is too large. The most is 2 MB.`, `assets/${name}.json`, 'Register fewer icons, or split them into more than one set.'));
     }
+    for (const image of change.assets?.images ?? []) {
+      const name = typeof image.name === 'string' ? image.name : '';
+      if (!SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for an image.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "logo".'));
+      else if (JSON.stringify(image).length > MAX_SET_BYTES) refused.push(refusal(`The image "${name}" is too large. The most is 2 MB.`, `assets/${name}.json`, 'Name fewer variants.'));
+    }
     for (const font of change.assets?.fonts ?? []) {
       const name = typeof font.name === 'string' ? font.name : '';
       if (!SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for a font.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brand-sans".'));
@@ -348,6 +353,7 @@ export class Registry {
       ...(change.assets?.iconSets === undefined ? {} : { iconSets: Object.fromEntries(change.assets.iconSets.map(set => [set.name, set])) }),
       // Fonts registered through the door are checked too, by name, as the loader would read them.
       ...(change.assets?.fonts === undefined ? {} : { fonts: Object.fromEntries(change.assets.fonts.map(font => [font.name, font])) }),
+      ...(change.assets?.images === undefined ? {} : { images: Object.fromEntries(change.assets.images.map(image => [image.name, image])) }),
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
@@ -388,6 +394,7 @@ export class Registry {
       writes.set(path, withSettings(existsSync(join(this.root, path)) ? readFileSync(join(this.root, path), 'utf8') : '', settings));
     }
     for (const set of change.assets?.iconSets ?? []) writes.set(join('assets', `${set.name}.json`), `${JSON.stringify(set, null, 2)}\n`);
+    for (const image of change.assets?.images ?? []) writes.set(join('assets', `${image.name}.json`), `${JSON.stringify(image, null, 2)}\n`);
     for (const font of change.assets?.fonts ?? []) writes.set(join('assets', `${font.name}.json`), `${JSON.stringify(font, null, 2)}\n`);
     for (const kind of ['calls', 'actions', 'state'] as const) {
       if (change[kind] === undefined) continue;
@@ -411,22 +418,35 @@ export class Registry {
   }
 
   /**
-   * Takes in one font file, as its bytes. The door for files: only a readable WOFF2 gets in, under the SHA-256 of its
-   * bytes, at `assets/files/<sha256>.woff2`. The same bytes again change nothing. A refused file writes nothing and
-   * does not move the version. A new file raises the version by one and is told to listeners like any accepted
-   * change, so a store keeps it. The check's font rules then see it, so a font entry may name it.
+   * Takes in one asset file, as its bytes: a WOFF2 font or an image. The door for files: what a file is, is found from
+   * its bytes, never from its name or what the sender says. Only a readable WOFF2 or a PNG, JPEG, WebP, AVIF or SVG gets
+   * in, under the SHA-256 of its bytes, at `assets/files/<sha256>.<type>`. An SVG that could carry script, an event
+   * attribute or a reference outside itself is refused, not cleaned. The same bytes again change nothing. A refused file
+   * writes nothing and does not move the version. A new file raises the version by one and is told to listeners like
+   * any accepted change, so a store keeps it. The check's rules then see it, so an entry may name it.
    */
   addAssetFile(bytes: Uint8Array, options: { who?: string; maxBytes?: number } = {}): FileAnswer {
     this.#catchUp();
     const most = options.maxBytes ?? MAX_ASSET_BYTES;
-    if (bytes.length > most) return { accepted: false, status: 413, message: `That file is too large. The most is ${most} bytes. Use a smaller font file, such as one subset.` };
+    if (bytes.length > most) return { accepted: false, status: 413, message: `That file is too large. The most is ${most} bytes. Use a smaller file, such as a font subset or a compressed image.` };
     const signature = bytes.length >= 4 && bytes[0] === 0x77 && bytes[1] === 0x4f && bytes[2] === 0x46 && bytes[3] === 0x32;
-    if (!signature) return { accepted: false, status: 415, message: 'That is not a WOFF2 font file. Convert the font to WOFF2 and send it again.' };
-    if (!isReadableFont(bytes)) return { accepted: false, status: 415, message: 'That WOFF2 file cannot be read as a font. Check that it is whole, or export it again.' };
+    let type: string;
+    if (signature) {
+      if (!isReadableFont(bytes)) return { accepted: false, status: 415, message: 'That WOFF2 file cannot be read as a font. Check that it is whole, or export it again.' };
+      type = 'woff2';
+    } else {
+      const image = sniffImage(bytes);
+      if (image === undefined) return { accepted: false, status: 415, message: 'That is not a WOFF2 font or a PNG, JPEG, WebP, AVIF or SVG image. Convert it and send it again.' };
+      if (image === 'svg') {
+        const unsafe = unsafeSvg(bytes);
+        if (unsafe !== undefined) return { accepted: false, status: 415, message: `That SVG ${unsafe}, which an image may not do. Export it again with only plain shapes, paths, gradients and links to its own parts. Remove scripts, event attributes, styles and anything that points at another address.` };
+      }
+      type = image;
+    }
     const file = createHash('sha256').update(bytes).digest('hex');
-    const path = `assets/files/${file}.woff2`;
+    const path = `assets/files/${file}.${type}`;
     const target = join(this.root, path);
-    if (this.#definition.assetFiles[file] !== undefined && existsSync(target)) return { accepted: true, file, created: false, version: this.#version };
+    if (this.#definition.assetFiles[file] !== undefined && existsSync(target)) return { accepted: true, file, type, created: false, version: this.#version };
     const temp = join(dirname(target), `.ir-tmp-${process.pid}-file`);
     try {
       mkdirSync(dirname(target), { recursive: true });
@@ -439,7 +459,7 @@ export class Registry {
       return { accepted: false, status: 500, message: `Nothing was stored. ${problem instanceof Error ? problem.message : String(problem)} Check that the definition folder can be written to, then send the file again.` };
     }
     this.#adopt([path], options.who, true);
-    return { accepted: true, file, created: true, version: this.#version };
+    return { accepted: true, file, type, created: true, version: this.#version };
   }
 
   /** Reads the files again, raises the version by one, and tells every listener. A listener that fails does not stop the rest. */

@@ -147,7 +147,7 @@ describe('PUT /assets/files', () => {
     const reply = await put(big);
     expect(reply.status).toBe(413);
     expect(JSON.parse(reply.bytes.toString()).error).toMatch(/too large/);
-    expect(stored().every(name => /^[0-9a-f]{64}\.woff2$/.test(name))).toBe(true);
+    expect(stored().every(name => /^[0-9a-f]{64}\.(woff2|svg)$/.test(name))).toBe(true);
     expect(stored()).not.toContain(`${sha(big)}.woff2`);
   });
 
