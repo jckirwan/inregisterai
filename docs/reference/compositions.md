@@ -123,7 +123,7 @@ The frame every page of the product's own site sits in. A bar across the top nam
 - **Level:** template
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](blocks.md#navbar), [text](blocks.md#text), [link](blocks.md#link), [divider](blocks.md#divider), [outside-link](blocks.md#outside-link), [region](blocks.md#region)
+- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](blocks.md#navbar), [image](blocks.md#image), [text](blocks.md#text), [link](blocks.md#link), [divider](blocks.md#divider), [outside-link](blocks.md#outside-link), [region](blocks.md#region)
 - **Defined in:** `definition/compositions/page-shell.json`
 
 **Slots:** `main`

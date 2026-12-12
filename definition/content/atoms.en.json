@@ -204,7 +204,7 @@
     },
     "image": {
       "name": "image",
-      "what": "A picture. Its description is required."
+      "what": "A registered picture or logo, drawn by its name."
     },
     "icon": {
       "name": "icon",
@@ -350,7 +350,6 @@
     "offline": "Offline",
     "announce": "Three results found.",
     "announceNote": "A screen reader has just been told how many results there are.",
-    "imageAlt": "A hill under a pale sun.",
     "favourite": "Favourite",
     "warning": "Warning",
     "person": "Ana Ruiz",

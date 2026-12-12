@@ -62,6 +62,9 @@ export function pageFingerprint(
     manifest: { defaultLanguage: source.manifest.defaultLanguage, rightToLeft: source.manifest.rightToLeft, brands: source.manifest.brands },
     // Icons are drawn from the bundle, so a live change to one redraws the open pages. A bundle with none leaves this out.
     icons: source.icons,
+    // Images are drawn from the bundle too, and their alt text is shared words, so a swapped logo or a changed alt redraws open pages.
+    images: source.images,
+    imageWords: Object.fromEntries(Object.values(source.images?.items ?? {}).flatMap(image => (image.alt === undefined ? [] : [[image.alt, spoken[image.alt]] as const]))),
     slices,
   });
 }
