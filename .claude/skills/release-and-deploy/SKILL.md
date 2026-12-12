@@ -27,9 +27,11 @@ bun run a11y      # anything a person can see; CI cannot run it
 ## 2. Deploy, in this order
 
 1. **The registry** (`render.yaml`, on Render). It is the source of truth.
-2. **The site** (Vercel, which deploys from `main` on merge). It follows the registry, so a site ahead of its registry shows the old definition.
+2. **The site** (Vercel). It follows the registry, so a site ahead of its registry shows the old definition, or a change the old registry cannot serve.
 
-Check the registry after: `GET /health` gives its version and release.
+Nobody does this by hand. On every push to `main`, `.github/workflows/deploy.yml` starts the registry's deploy through its deploy hook, waits until `GET /health` reports that commit (or a later one) in `commit`, and only then starts the site's deploy hook. Vercel's own deploys of `main` are off in `vercel.json`; pull request previews still build. The hooks are the repository secrets `RENDER_DEPLOY_HOOK` and `VERCEL_DEPLOY_HOOK`.
+
+If the workflow fails waiting, the site was not deployed: look at the deploy on Render, then run the workflow again from the Actions tab (`workflow_dispatch`).
 
 ## 3. The scanner on npm
 
