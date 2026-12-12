@@ -251,6 +251,11 @@ export interface Scale {
   readonly suffixes?: readonly string[];
   /** True when the steps must not shrink: each step's value is at least the one before, in every brand. */
   readonly ramp?: boolean;
+  /**
+   * What every step's value must be written as, in every brand, so it follows the size of the words it is used with (IR516).
+   * `number` is a plain number such as 1.5 (a line height). `em` is a length in em such as 0.05em, or 0 (a letter spacing).
+   */
+  readonly unit?: 'number' | 'em';
   /** For each block setting that draws this scale: the CSS property its generated class sets, such as `{ "gap": "gap" }`. The names are the settings that always take this scale. */
   readonly css?: Readonly<Record<string, string | Readonly<Record<string, string>>>>;
 }

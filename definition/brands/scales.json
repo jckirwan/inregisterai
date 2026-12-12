@@ -84,17 +84,55 @@
         "face"
       ]
     },
+    "leading": {
+      "purpose": "How far apart the lines of words are. Each step reads its own brand setting, written as a plain number such as 1.5, so it follows the size of the words it is used with (IR516). The steps must not shrink as they go up.",
+      "steps": [
+        "tight",
+        "snug",
+        "normal",
+        "loose"
+      ],
+      "reads": "--leading-{step}",
+      "ramp": true,
+      "unit": "number",
+      "owns": [
+        "leading"
+      ],
+      "css": {
+        "leading": "line-height"
+      }
+    },
+    "tracking": {
+      "purpose": "How far apart the letters of words are. Each step reads its own brand setting, written in em such as 0.05em, so it follows the size of the words it is used with (IR516). The steps must not shrink as they go up.",
+      "steps": [
+        "tight",
+        "normal",
+        "wide",
+        "wider"
+      ],
+      "reads": "--tracking-{step}",
+      "ramp": true,
+      "unit": "em",
+      "owns": [
+        "tracking"
+      ],
+      "css": {
+        "tracking": "letter-spacing"
+      }
+    },
     "emphasis": {
-      "purpose": "How loud a button is: the main action, a second action, a quiet one, or one that cannot be undone. Each step has its own fill, words and edge in every brand.",
+      "purpose": "How loud a button is: the main action, a second action, a quiet one, one that cannot be undone, or one drawn as words alone with no padding to its sides. Each step has its own fill, words and edge in every brand.",
       "steps": [
         "primary",
         "secondary",
         "quiet",
-        "danger"
+        "danger",
+        "text"
       ],
       "reads": "--button-{step}",
       "settings": {
-        "primary": "--button"
+        "primary": "--button",
+        "text": "--button-bare"
       },
       "floors": [
         {
