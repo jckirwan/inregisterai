@@ -7,7 +7,9 @@
   "targets": { "web": "../../packages/web/src/blocks/avatar.ts" },
   "props": {
     "src?": { "type": "string", "description": "The address of the picture. Without it the initials are shown." },
-    "fill?": "scale:fill"
+    "fill?": "scale:fill",
+    "round?": "scale:radius",
+    "width?": "scale:media"
   },
   "text": {
     "name": {

@@ -13,3 +13,12 @@
 --tick-size: 20px;
 --text-area-min: 96px;
 --scroll-max: 240px;
+
+/* Shapes and widths a picture may take. The ratios are fixed by the product. */
+--radius-none: 0px;
+--media-full: 100%;
+--ratio-square: 1;
+--ratio-wide: 1.7778;
+--ratio-classic: 1.3333;
+--ratio-tall: 0.75;
+--ratio-portrait: 0.6667;

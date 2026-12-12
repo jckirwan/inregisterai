@@ -1,14 +1,14 @@
 import { IrBlock, reflect } from './base.ts';
 
 /**
- * `ir-video`: a video, with captions. Props: `src`, `poster`, `captions`, `cap`. Text slots: `label` (required), `captionslabel`.
+ * `ir-video`: a video, with captions. Props: `src`, `poster`, `captions`, `cap`, `fit`, `ratio`, `round`. Text slots: `label` (required), `captionslabel`.
  *
  * It draws the browser's own `<video>` with its own controls. It never plays by itself.
  * `captions` is the address of a captions file. They are switched on to start with, in the language of the page.
  * The label is what a screen reader calls the player. With no label nothing is drawn.
  */
 export class IrVideo extends IrBlock {
-  static readonly observedAttributes = ['label', 'captionslabel', 'src', 'poster', 'captions', 'cap'] as const;
+  static readonly observedAttributes = ['label', 'captionslabel', 'src', 'poster', 'captions', 'cap', 'fit', 'ratio', 'round'] as const;
 
   declare label: string;
   declare captionslabel: string;
@@ -16,6 +16,9 @@ export class IrVideo extends IrBlock {
   declare poster: string;
   declare captions: string;
   declare cap: string;
+  declare fit: string;
+  declare ratio: string;
+  declare round: string;
 
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
@@ -32,7 +35,9 @@ export class IrVideo extends IrBlock {
     video.controls = true;
     video.preload = 'metadata';
     video.playsInline = true;
-    video.className = 'ir-frame-screen block aspect-video h-auto w-full object-contain ' + (capped ? 'mx-auto max-w-[calc(var(--ratio-cap)*1.7778)]' : 'max-w-full');
+    const fit = this.choice('fit', ['cover', 'contain'] as const, 'contain') === 'cover' ? 'object-cover' : 'object-contain';
+    const shape = this.hasAttribute('ratio') ? this.looks(['ratio']) : 'aspect-video';
+    video.className = `ir-frame-screen block h-auto w-full ${fit} ${shape} ${this.looks(['round'])} ` + (capped ? 'mx-auto max-w-[calc(var(--ratio-cap)*var(--ir-ratio,1.7778))]' : 'max-w-full');
     video.setAttribute('aria-label', label);
     this.pass(video, 'poster', this.getAttribute('poster'));
     this.pass(video, 'src', this.getAttribute('src'));

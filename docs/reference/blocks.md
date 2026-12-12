@@ -194,6 +194,8 @@ A person's picture, or their initials.
 |---|---|---|---|---|
 | `src` | string |  | no | The address of the picture. Without it the initials are shown. |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 
 **Words**
 
@@ -839,6 +841,10 @@ A registered picture or logo, drawn by its name. The registry holds the file, it
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `name` | string (image) |  | yes |  |
+| `fit` | any | `cover`, `contain` | no |  |
+| `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 
 **Events**
 
@@ -1186,8 +1192,9 @@ Keeps a fixed shape, such as 16 by 9.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `ratio` | any | `square`, `wide`, `classic`, `tall` | no |  |
+| `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `cap` | any | `none`, `screen` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
 
 **Slots:** `body`
 
@@ -1722,6 +1729,9 @@ A video, with captions.
 | `poster` | string |  | no | The address of a picture to show before it plays. |
 | `captions` | string |  | no | The address of a captions file. |
 | `cap` | any | `none`, `screen` | no |  |
+| `fit` | any | `cover`, `contain` | no |  |
+| `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
 
 **Words**
 

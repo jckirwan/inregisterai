@@ -118,5 +118,13 @@
   "--control-height-compact": {
     "purpose": "The least height of a control at the compact density step, for dense forms and tables. It may not be under 24px (WCAG 2.5.8).",
     "default": "32px"
+  },
+  "--media-thumb": {
+    "purpose": "The width of a picture at the thumb step.",
+    "default": "96px"
+  },
+  "--media-card": {
+    "purpose": "The width of a picture at the card step.",
+    "default": "320px"
   }
 }
