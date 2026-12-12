@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
-import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
+import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, wordArea, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check } from '../../check/src/index.ts';
@@ -245,6 +245,22 @@ export class Registry {
     return find(sharedList(this.#definition), words);
   }
 
+  /**
+   * Looks words up by key, so nobody opens the words file. A query is a whole key, or a prefix that ends in a dot or a star
+   * ("nav." or "nav.*"). Answers in the default language, with the languages that have no text for the key.
+   */
+  lookWords(queries: readonly string[]): { readonly key: string; readonly text: unknown; readonly missing: readonly string[] }[] {
+    this.#catchUp();
+    const { words, manifest } = this.#definition;
+    const said = words[manifest.defaultLanguage] ?? {};
+    const keys = new Set<string>();
+    for (const query of queries) {
+      const prefix = query.endsWith('*') ? query.slice(0, -1) : query.endsWith('.') ? query : undefined;
+      for (const key of Object.keys(said)) if (prefix === undefined ? key === query : key.startsWith(prefix)) keys.add(key);
+    }
+    return [...keys].sort().map(key => ({ key, text: said[key], missing: Object.keys(words).filter(language => words[language]?.[key] === undefined) }));
+  }
+
   /** One card in the shorthand, or one placed block of it when `at` is given. `undefined` when there is no such thing. */
   get(name: string, at?: string): Got | undefined {
     this.#catchUp();
@@ -397,7 +413,21 @@ export class Registry {
       const manifest = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
       writes.set('inregister.json', print({ ...manifest, languages }));
     }
-    for (const language of Object.keys(change.words ?? {})) writes.set(join('words', `${language}.json`), `${JSON.stringify(candidate.words[language] ?? {}, null, 2)}\n`);
+    const split = existsSync(join(this.root, 'words', before.manifest.defaultLanguage)) && !existsSync(join(this.root, 'words', `${before.manifest.defaultLanguage}.json`));
+    for (const [language, changed] of Object.entries(change.words ?? {})) {
+      const all = candidate.words[language] ?? {};
+      if (!split && !existsSync(join(this.root, 'words', language))) {
+        writes.set(join('words', `${language}.json`), `${JSON.stringify(all, null, 2)}\n`);
+        continue;
+      }
+      // Split by area: write only the areas this change touched, and drop an area that is now empty.
+      for (const area of new Set(Object.keys(changed).map(wordArea))) {
+        const inArea = Object.fromEntries(Object.entries(all).filter(([key]) => wordArea(key) === area));
+        const path = join('words', language, `${area}.json`);
+        if (Object.keys(inArea).length > 0) writes.set(path, `${JSON.stringify(inArea, null, 2)}\n`);
+        else if (existsSync(join(this.root, path))) removals.push(path);
+      }
+    }
     for (const [key, byLanguage] of Object.entries(change.content ?? {})) {
       for (const [language, content] of Object.entries(byLanguage)) writes.set(join('content', `${key}.${language}.json`), `${JSON.stringify(content, null, 2)}\n`);
     }

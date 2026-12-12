@@ -136,7 +136,7 @@ Search the shared list by what you need.
 |---|---|
 | `query` (string) | Words such as `download link`. Matches names, other names and purposes |
 
-The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), or the reason a name was left out on purpose. It never writes.
+The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. It never writes.
 
 ### `get`
 
@@ -144,9 +144,12 @@ Read entries by name.
 
 | Input | |
 |---|---|
-| `names` (list of strings, at least one) | Entries to read, several at once |
+| `names` (list of strings) | Entries to read, several at once. Give this or `words` |
+| `words` (list of strings, optional) | Look words up instead: a whole key such as `nav.pricing`, or a start such as `nav.` or `nav.*`. Gives the default-language text and any language that lacks it. Nobody needs to open the words file |
 | `at` (string, optional) | With one name: the placed block at an address from the outline, such as `0.2.1`, with everything inside it |
 | `full` (boolean, optional) | For a page or composition: also give the whole card. Rarely needed |
+
+Generated files are output, not for reading: everything an agent needs is in the answers of `find`, `get` and `register`. `register` is the one way to write (words, brand settings, blocks, pages) and names only the definition files it changed.
 
 For a block it gives the card. For a page or composition it gives the file, the purpose, a link to the page as HTML5 when the registry has a public address, the outline (one placed block per line with its address, settings and words as written), and the words it uses with their default-language text. An entry from a released library is marked as usable but not changeable. For a name that does not exist it says so and offers near matches.
 

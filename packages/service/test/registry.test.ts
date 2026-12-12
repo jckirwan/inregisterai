@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
-import { copyFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Registry, withSettings } from '../src/registry.ts';
@@ -279,6 +279,27 @@ describe('register: words', () => {
     expectRefused({ remove: { words: ['no.such.word'] } }, /no word called "no.such.word"/);
     expectRefused({ remove: { words: ['signup.name'] } }, /does not exist/);
     expect(readFileSync(join(root, 'words', 'en.json'), 'utf8')).toBe(before);
+  });
+
+  test('a definition with words split by area is read, and a change writes only the areas it touches', () => {
+    for (const language of ['en', 'es', 'fr']) {
+      const flat = readJson(`words/${language}.json`) as Record<string, unknown>;
+      const areas: Record<string, Record<string, unknown>> = {};
+      for (const [key, value] of Object.entries(flat)) (areas[key.includes('.') ? key.split('.')[0] as string : 'common'] ??= {})[key] = value;
+      rmSync(join(root, 'words', `${language}.json`));
+      mkdirSync(join(root, 'words', language));
+      for (const [area, words] of Object.entries(areas)) writeFileSync(join(root, 'words', language, `${area}.json`), JSON.stringify(words, null, 2));
+    }
+    registry = new Registry(root);
+    expect(registry.lookWords(['signup.name'])[0]?.text).toBe('Your name');
+    const answer = registry.register({ words: all });
+    expect(answer.accepted).toBe(true);
+    expect([...answer.written].sort()).toEqual(['words/en/probe.json', 'words/es/probe.json', 'words/fr/probe.json']);
+    expect(existsSync(join(root, 'words', 'en.json'))).toBe(false);
+    const gone = registry.register({ remove: { words: ['probe.new'] } });
+    expect(gone.accepted).toBe(true);
+    expect(existsSync(join(root, 'words', 'en', 'probe.json'))).toBe(false);
+    expect(registry.lookWords(['signup.name'])[0]?.text).toBe('Your name');
   });
 
   test('a word with plural forms is written as written', () => {
