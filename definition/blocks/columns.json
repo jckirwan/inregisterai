@@ -2,7 +2,7 @@
   "name": "columns",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Lays blocks out in equal columns: a set number at each of Tailwind's breakpoints, or as many as the space allows.",
+  "purpose": "Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion, one of which may stay in view while the other scrolls.",
   "aliases": ["grid"],
   "targets": { "web": "../../packages/web/src/blocks/columns.ts" },
   "props": {
@@ -14,6 +14,14 @@
       "type": "string",
       "format": "columns",
       "description": "How many columns, written the Tailwind way. Follows the screen (\"1 md:2 xl:3\"), the nearest container (\"1 @md:2\"), or a container named in the page or a composite (\"1 @3xl/page:2\"). Without it, as many as fit."
+    },
+    "proportions?": {
+      "enum": ["1:1", "1:2", "1:3", "2:1", "3:1"],
+      "description": "Two columns side by side in this proportion, from Tailwind's md screen width up, and one column below it. 1:3 is a quarter beside three quarters. With proportions, min and columns are not used."
+    },
+    "stick?": {
+      "enum": ["none", "first", "last"],
+      "description": "With proportions, the column that stays in view while the other scrolls past it, below any sticky bar at the top. Only while the columns sit side by side. The default is none."
     },
     "gap?": "scale:space",
     "padding?": "scale:space",

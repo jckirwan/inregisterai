@@ -578,7 +578,7 @@
                                   "atom-example": {
                                     "name": "@content.atoms.divider.name",
                                     "what": "@content.atoms.divider.what",
-                                    "children": [{ "divider": {} }]
+                                    "children": [{ "divider": {} }, { "divider": { "length": 7, "line": "gradient" } }]
                                   }
                                 },
                                 {
@@ -1576,7 +1576,30 @@
                                   "atom-example": {
                                     "name": "@content.atoms.card.name",
                                     "what": "@content.atoms.card.what",
-                                    "children": [{ "card": [{ "text": { "text": "@content.samples.sentence" } }] }]
+                                    "children": [
+                                      { "card": [{ "text": { "text": "@content.samples.sentence" } }] },
+                                      {
+                                        "card": {
+                                          "react": "lift",
+                                          "children": [
+                                            { "text": { "text": "@content.samples.sentence" } },
+                                            {
+                                              "row": [
+                                                {
+                                                  "link": {
+                                                    "to": "/how-it-works",
+                                                    "cover": true,
+                                                    "cardhover": "action",
+                                                    "label": "@content.samples.link"
+                                                  }
+                                                },
+                                                { "icon": { "name": "arrow-right", "cardhover": "nudge" } }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {
@@ -1712,8 +1735,8 @@
                                               "title": "@content.molecules.dialog.heading",
                                               "closelabel": "#dialog.close",
                                               "on close": "atoms.closeDialog",
-                                              "children": [
-                                                { "text": { "text": "@content.molecules.dialog.message" } },
+                                              "body": [{ "text": { "text": "@content.molecules.dialog.message" } }],
+                                              "footer": [
                                                 {
                                                   "button": {
                                                     "label": "@content.molecules.dialog.done",
@@ -2001,6 +2024,7 @@
                                             "drawer": {
                                               "open": "@state.atoms.drawerOpen",
                                               "side": "end",
+                                              "motion": "spring",
                                               "title": "@content.molecules.drawer.heading",
                                               "closelabel": "#dialog.close",
                                               "on close": "atoms.closeDrawer",
@@ -2049,6 +2073,7 @@
                                     "children": [
                                       {
                                         "tabs": {
+                                          "labels": "numbered",
                                           "label": "@content.molecules.tabs.label",
                                           "children": [
                                             {

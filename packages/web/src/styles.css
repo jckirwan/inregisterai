@@ -931,22 +931,138 @@ html {
   }
 }
 
-/* A drawer slides in from the side the block sets in --ir-from, and slides back out. */
+/*
+ * A drawer slides in from the side the block sets in --ir-from, and slides back out. The block may set the pace in --ir-pace
+ * (the brand's spring) and a starting see-through in --ir-from-opacity (a fade). Both are brand settings or fixed by the product.
+ */
 @utility ir-motion-drawer {
   @media (prefers-reduced-motion: no-preference) {
-    transition-property: translate, overlay, display;
+    transition-property: translate, opacity, overlay, display;
     transition-duration: var(--motion-steady);
-    transition-timing-function: var(--motion-ease);
+    transition-timing-function: var(--ir-pace, var(--motion-ease));
     transition-behavior: allow-discrete;
     &:not([open]) {
       translate: var(--ir-from, 100%) var(--ir-from-y, 0);
+      opacity: var(--ir-from-opacity, 1);
     }
     &[open] {
       translate: 0 0;
+      opacity: 1;
       @starting-style {
         translate: var(--ir-from, 100%) var(--ir-from-y, 0);
+        opacity: var(--ir-from-opacity, 1);
       }
     }
+  }
+}
+
+/*
+ * A card is the group its parts react to. A link in it may cover the whole card (ir-cover), so a press anywhere follows it.
+ * Every other control in the card is lifted above the cover, so it can still be pressed on its own.
+ */
+@utility ir-group {
+  position: relative;
+  &:has(.ir-cover) :is(a[href], button, input, select, textarea, summary, [tabindex]):not(.ir-cover) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* The link that covers its card: an empty layer over the whole card, so the card is one big press target. */
+@utility ir-cover {
+  position: static;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+}
+
+/*
+ * A card that reacts. Hovered, or with focus inside it, its edge and shadow change and it rises. Pressed, it settles to the
+ * press lift. Every value is a brand setting. The rise and the easing are motion, so a person who asked for less motion sees
+ * the edge and the shadow change at once, and the card does not move. Hover counts only where a pointer can hover.
+ */
+@utility ir-card-lift {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: translate, box-shadow, border-color;
+    transition-duration: var(--motion-quick);
+    transition-timing-function: var(--motion-ease);
+  }
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--card-hover-line);
+      box-shadow: var(--card-hover-shadow);
+      @media (prefers-reduced-motion: no-preference) {
+        translate: 0 calc(var(--card-hover-lift) * -1);
+      }
+    }
+  }
+  &:has(:focus-visible) {
+    border-color: var(--card-hover-line);
+    box-shadow: var(--card-hover-shadow);
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 calc(var(--card-hover-lift) * -1);
+    }
+  }
+  &:active {
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 calc(var(--card-press-lift) * -1);
+    }
+  }
+}
+
+/*
+ * A part of a card that reacts when its card is hovered or something in it has focus. The nudge slides it along the line
+ * by the brand's nudge, toward the reading end, and is motion, so it does not run for a person who asked for less motion.
+ */
+@utility ir-cardhover-nudge {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: translate var(--motion-quick) var(--motion-ease);
+    :where(.ir-group:hover, .ir-group:has(:focus-visible)) & {
+      translate: var(--motion-nudge) 0;
+    }
+    :where(.ir-group:hover, .ir-group:has(:focus-visible)) &:dir(rtl) {
+      translate: calc(var(--motion-nudge) * -1) 0;
+    }
+  }
+}
+
+/* The colour change of a part that reacts takes the action colour. Only the easing is motion. `:is` outweighs the part's own colour. */
+@utility ir-cardhover-action {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: color var(--motion-quick) var(--motion-ease);
+  }
+  :is(.ir-group:hover, .ir-group:has(:focus-visible)) & {
+    color: var(--color-action);
+  }
+}
+
+/* A divider drawn with the brand's gradient, from its start colour to its end colour. It turns round in a language that reads the other way. */
+@utility ir-rule-gradient {
+  border: 0;
+  block-size: var(--rule-width);
+  background-image: linear-gradient(to right, var(--rule-gradient-start), var(--rule-gradient-end));
+  &:dir(rtl) {
+    scale: -1 1;
+  }
+}
+
+/*
+ * Tabs that number themselves 01, 02, 03. The number is drawn by the stylesheet in the muted colour, so the block holds no
+ * words, and it is part of the tab's name, so what a person sees is what a screen reader says.
+ */
+@utility ir-tabs-numbered {
+  counter-reset: ir-tab;
+  & [role="tab"] {
+    counter-increment: ir-tab;
+  }
+  & [role="tab"]::before {
+    content: counter(ir-tab, decimal-leading-zero);
+    margin-inline-end: var(--space-2);
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
   }
 }
 

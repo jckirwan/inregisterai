@@ -5,6 +5,7 @@ import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { ASSET_FILE } from './images.ts';
 import { mergeScales, resolveScales } from './scales.ts';
+import { PAGE_FRAMES } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
 import type { Action, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
@@ -106,6 +107,9 @@ export function loadDefinition(root: string): Definition {
         continue;
       }
       entries[card.name] = card;
+      // A page's frame is a fixed list, refused here before the check runs, as a motion step is.
+      const frame = (card as { frame?: unknown }).frame;
+      if (card.level === 'page' && frame !== undefined && !(PAGE_FRAMES as readonly unknown[]).includes(frame)) loadProblems.push(`${card.file}: "frame" is one of ${PAGE_FRAMES.join(', ')}`);
       if (folder === libraryBlocks) {
         // A library's blocks are locked. Their code was read when the release was made, so only the fact that it exists is kept.
         locked.push(card.name);

@@ -187,7 +187,16 @@ export interface PageCard extends BlockCard {
   readonly warms?: readonly string[];
   /** The most owners that may be active right after entering this page. */
   readonly budget?: { readonly activates: number };
+  /**
+   * How the drawn page is framed. `full` (the default) gives it the brand's page padding, the whole screen's height and the
+   * surface fill. `plain` draws none of them, for a site that draws one page inside its own layout.
+   */
+  readonly frame?: PageFrame;
 }
+
+/** The ways a drawn page may be framed. Fixed by the product. */
+export const PAGE_FRAMES = ['full', 'plain'] as const;
+export type PageFrame = (typeof PAGE_FRAMES)[number];
 
 export interface Manifest {
   readonly name: string;

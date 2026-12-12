@@ -10,6 +10,10 @@
       "enum": ["sm", "md", "lg", "xl", "2xl", "full"],
       "description": "The widest it grows: the width of one of Tailwind's breakpoints, or the full width."
     },
+    "widen?": {
+      "enum": ["step", "fill"],
+      "description": "How it grows toward max. With step it jumps to the width of each of Tailwind's breakpoints as the screen passes it, like Tailwind's container. With fill it takes the whole width it is given, up to max, such as a page capped at 2xl. The default is step."
+    },
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"

@@ -9,23 +9,51 @@ const SIDES = ['end', 'start', 'bottom', 'top'] as const;
  * the other way. The slide takes its time and pace from the brand's motion settings, and does not run for a person who asked for less motion.
  */
 const SIDE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
-  end: 'ms-auto me-0 [--ir-from:100%] rtl:[--ir-from:-100%]',
-  start: 'me-auto ms-0 [--ir-from:-100%] rtl:[--ir-from:100%]',
-  bottom: 'mt-auto mb-0 [--ir-from:0%] [--ir-from-y:100%]',
-  top: 'mb-auto mt-0 [--ir-from:0%] [--ir-from-y:-100%]',
+  end: 'ms-auto me-0',
+  start: 'me-auto ms-0',
+  bottom: 'mt-auto mb-0',
+  top: 'mb-auto mt-0',
 };
 
-/** A side sheet fills the height and a narrow width. A sheet from the top or the bottom fills the width and grows only as tall as the brand allows. */
+/** Where a slide starts from, off the edge it comes in from. */
+const FROM_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
+  end: '[--ir-from:100%] rtl:[--ir-from:-100%]',
+  start: '[--ir-from:-100%] rtl:[--ir-from:100%]',
+  bottom: '[--ir-from:0%] [--ir-from-y:100%]',
+  top: '[--ir-from:0%] [--ir-from-y:-100%]',
+};
+
+/**
+ * A side sheet fills the height, as wide as its step of the panel scale (`--ir-panel`, the small step when none is named), and never
+ * wider than the screen. A sheet from the top or the bottom fills the width and grows only as tall as the brand allows.
+ */
 const SIZE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
-  end: 'h-dvh w-[min(24rem,100%)]',
-  start: 'h-dvh w-[min(24rem,100%)]',
+  end: 'h-dvh w-[min(var(--ir-panel,var(--panel-small)),100%)]',
+  start: 'h-dvh w-[min(var(--ir-panel,var(--panel-small)),100%)]',
   bottom: 'h-auto max-h-(--sheet-max) w-full',
   top: 'h-auto max-h-(--sheet-max) w-full',
 };
 
+/** At the full step a drawer from any side fills the whole screen. */
+const FULL_LOOK = 'h-dvh max-h-none w-full';
+
+const MOTIONS = ['slide', 'spring', 'fade', 'none'] as const;
+
+/**
+ * How the drawer comes and goes. Slide moves it in from its edge at the brand's pace. Spring does the same at the brand's spring
+ * pace, which goes a little past and settles. Fade lets it appear in place. None shows and hides it at once. Every time and pace
+ * is a brand motion setting, and none of it runs for a person who asked for less motion (`ir-motion-drawer`).
+ */
+function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[number]): string {
+  if (motion === 'none') return '';
+  if (motion === 'fade') return 'ir-motion-drawer [--ir-from:0%] [--ir-from-y:0%] [--ir-from-opacity:0]';
+  return `ir-motion-drawer ${FROM_LOOK[side]} ${motion === 'spring' ? '[--ir-pace:var(--motion-spring)]' : ''}`;
+}
+
 /**
  * `ir-drawer`: a panel that slides in from one side and must be dealt with before going on.
- * Props: `open`, `side`. Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
+ * Props: `open`, `side`, `width` (a step of the panel scale; `full` fills the screen from any side) and `motion` (`slide`, `spring`,
+ * `fade` or `none`). Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
  *
  * It is the side version of the dialog, and works the same way. It is the browser's own `<dialog>`, opened with `showModal()`,
  * so the browser keeps focus inside it, makes the page behind it out of reach, and closes it on Escape. Its heading and its
@@ -34,10 +62,12 @@ const SIZE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
  * With no title or no close label nothing is drawn.
  */
 export class IrDrawer extends IrBlock {
-  static readonly observedAttributes = ['open', 'side', 'title', 'closelabel'] as const;
+  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'title', 'closelabel'] as const;
 
   declare open: string;
   declare side: string;
+  declare width: string;
+  declare motion: string;
   declare title: string;
   declare closelabel: string;
 
@@ -138,7 +168,10 @@ export class IrDrawer extends IrBlock {
     this.paint('contents');
     const dialog = this.#dialog ?? this.#build();
     if (dialog.parentElement !== this) this.append(dialog);
-    dialog.className = `ir-frame-card m-0 ${SIZE_LOOK[this.choice('side', SIDES, 'end')]} max-w-none overflow-auto bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ir-motion-drawer ${SIDE_LOOK[this.choice('side', SIDES, 'end')]}`;
+    const side = this.choice('side', SIDES, 'end');
+    const width = this.scaleStep('width', '');
+    const size = width === 'full' ? FULL_LOOK : `${SIZE_LOOK[side]} ${width === '' ? '' : `ir-panel-${width}`}`;
+    dialog.className = `ir-frame-card m-0 ${size} max-w-none overflow-auto bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ${motionLook(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
     this.#heading?.setAttribute('rank', '2');
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);

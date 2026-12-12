@@ -21,7 +21,8 @@
         "padding": "padding",
         "paddinginline": "padding-inline",
         "paddingblock": "padding-block",
-        "box": "min-block-size,min-inline-size"
+        "box": "min-block-size,min-inline-size",
+        "length": "inline-size"
       },
       "owns": [
         "gap",
@@ -210,6 +211,22 @@
       ],
       "css": {
         "width": "inline-size"
+      }
+    },
+    "panel": {
+      "purpose": "How wide a dialog or a drawer is, from a small panel to the whole screen. Each step reads its own brand setting, so a brand sets how wide each one is. A panel is never wider than the screen.",
+      "steps": [
+        "small",
+        "regular",
+        "large",
+        "half",
+        "full"
+      ],
+      "reads": "--panel-{step}",
+      "css": {
+        "panel": {
+          "--ir-panel": "{setting}"
+        }
       }
     },
     "tone": {

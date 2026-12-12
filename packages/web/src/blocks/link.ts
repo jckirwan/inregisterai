@@ -1,8 +1,13 @@
 import { routeOf } from '../routing.ts';
 import { IrBlock, reflect } from './base.ts';
+import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 
 /**
- * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face` and `tone`. Text slot: `label`.
+ * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `cover` and `cardhover`. Text slot: `label`.
+ *
+ * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. The link
+ * keeps its own words and focus ring, and the card lifts every other control above the layer. With `cardhover` it reacts
+ * when its card is hovered or has focus inside it.
  *
  * It draws a real `<a href>`, so a normal load always works. An app may catch the click and change
  * page without a full reload.
@@ -13,10 +18,12 @@ import { IrBlock, reflect } from './base.ts';
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'cover', 'cardhover'] as const;
 
   declare label: string;
   declare to: string;
+  declare cover: string;
+  declare cardhover: string;
 
   #watched: HTMLAnchorElement | undefined;
 
@@ -29,7 +36,7 @@ export class IrLink extends IrBlock {
     if (to !== null && to !== '' && routeOf(to) === routeOf(this.ownerDocument.location.pathname)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
     // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1).
-    link.className = `ir-focus inline-flex min-h-ir-tap items-center font-ir-body ${this.scaleStep('size', '') === '' ? 'text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} underline decoration-(length:--rule-width) underline-offset-(--space-1) aria-[current=page]:text-ir-muted aria-[current=page]:no-underline`;
+    link.className = `ir-focus inline-flex min-h-ir-tap items-center font-ir-body ${this.scaleStep('size', '') === '' ? 'text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} underline decoration-(length:--rule-width) underline-offset-(--space-1) aria-[current=page]:text-ir-muted aria-[current=page]:no-underline ${this.flag('cover') ? 'ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
     link.textContent = this.getAttribute('label') ?? '';
     if (this.#watched !== link) {
       this.#watched = link;

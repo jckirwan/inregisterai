@@ -9,7 +9,29 @@ import { blockTag } from './register.ts';
 const TAB = '[&_button]:w-auto [&_button]:justify-center [&_button]:px-ir-3 [&_button]:font-medium [&_button]:text-ir-muted [&_button]:ir-motion-colour [&_button:hover]:text-ir-ink [&_button:focus-visible]:text-ir-ink';
 const CHOSEN =
   "[&_button[aria-selected=true]]:font-semibold [&_button[aria-selected=true]]:text-ir-ink [&_button[aria-selected=true]]:after:pointer-events-none [&_button[aria-selected=true]]:after:absolute [&_button[aria-selected=true]]:after:inset-x-0 [&_button[aria-selected=true]]:after:bottom-[calc(var(--rule-width)*-1)] [&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] [&_button[aria-selected=true]]:after:bg-ir-action [&_button[aria-selected=true]]:after:content-['']";
-const LIST = `flex flex-wrap gap-ir-1 border-b-(length:--rule-width) border-solid border-ir-line ${TAB} ${CHOSEN}`;
+const UNDERLINE = `flex flex-wrap gap-ir-1 border-b-(length:--rule-width) border-solid border-ir-line ${TAB} ${CHOSEN}`;
+
+/**
+ * The pill look: no rule under the row. Each tab is a rounded shape in the brand's control radius, and the chosen one is filled
+ * with the brand's highlight surface and is semibold, so it never rests on colour alone.
+ */
+const PILL_CHOSEN = '[&_button]:rounded-ir-control [&_button[aria-selected=true]]:font-semibold [&_button[aria-selected=true]]:text-ir-ink [&_button[aria-selected=true]]:bg-ir-highlight';
+const PILL = `flex flex-wrap gap-ir-1 ${TAB} ${PILL_CHOSEN}`;
+
+const LOOKS = ['underline', 'pill'] as const;
+
+const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
+  underline: UNDERLINE,
+  pill: PILL,
+};
+
+const LABELS = ['plain', 'numbered'] as const;
+
+/** Numbered tabs show 01, 02, 03 before their words, drawn by the stylesheet, so the block holds no words of its own. */
+const LABEL_CLASSES: Readonly<Record<(typeof LABELS)[number], string>> = {
+  plain: '',
+  numbered: 'ir-tabs-numbered',
+};
 
 /** A panel fades in briefly when it is shown. */
 const FADE = 'ir-motion-panel';
@@ -25,7 +47,8 @@ interface Tab {
 }
 
 /**
- * `ir-tabs`: one panel of several shown at a time, chosen by a row of tabs. Prop: `selected`. Text slot: `label` (required).
+ * `ir-tabs`: one panel of several shown at a time, chosen by a row of tabs. Props: `selected`, `density`, `look` (`underline` or `pill`)
+ * and `labels` (`plain` or `numbered`, which shows 01, 02, 03 before each tab's words). Text slot: `label` (required).
  * Slot: `items` (its children, `disclosure` blocks). Event: `change` with `{ selected }`. Children: `keyed`.
  *
  * It follows the tabs pattern. Each `disclosure` you give is one tab: its summary is what the tab says, and what is inside it
@@ -39,9 +62,11 @@ interface Tab {
  * the Tab key's path, and Tab goes on into its panel. The label names the row of tabs. With no label, or no disclosure, nothing is drawn.
  */
 export class IrTabs extends IrBlock {
-  static readonly observedAttributes = ['label', 'selected', 'density'] as const;
+  static readonly observedAttributes = ['label', 'selected', 'density', 'look', 'labels'] as const;
 
   declare density: string;
+  declare look: string;
+  declare labels: string;
 
   declare label: string;
   declare selected: string;
@@ -56,7 +81,6 @@ export class IrTabs extends IrBlock {
   #build(): HTMLElement {
     const list = document.createElement('div');
     list.setAttribute('role', 'tablist');
-    list.className = LIST;
     list.addEventListener('keydown', event => this.#onKey(event));
     this.#list = list;
     if (typeof MutationObserver === 'function') this.#watch = new MutationObserver(() => this.#words());
@@ -186,6 +210,7 @@ export class IrTabs extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
+    list.className = `${LOOK_CLASSES[this.choice('look', LOOKS, 'underline')]} ${LABEL_CLASSES[this.choice('labels', LABELS, 'plain')]}`;
     list.setAttribute('aria-label', label);
     this.#place(list);
     this.#words();
