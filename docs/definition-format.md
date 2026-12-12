@@ -116,7 +116,7 @@ Every block, composite and page has a card. All the cards together are the share
 | `composition` | For `kind: "composition"`: the list of nodes that make it up |
 | `distinctFrom` | Optional. `[{ "name": "...", "reason": "..." }]` says why this is not a copy of another entry |
 | `aliases` | Optional. Other names people search for, such as `["modal"]` on `dialog` |
-| `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "tooltip.ts" }`. The path is read from the folder the card is in |
+| `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "tooltip/web.ts" }`. The path is read from the folder the card is in |
 | `madeFrom` | For a coded entry above atom level: the names of the entries its code uses. Use `[]` when it uses none |
 | `builtOn` | For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `"dialog"` |
 
@@ -141,7 +141,7 @@ The `route` is the page's address on the site. In the sample, `/` is the landing
 Everything above an atom gets onto the shared list by being registered. A registration is two things: a card, and the code that draws the card on a target.
 
 - An entry described as data (`kind: "composition"`) needs only its card.
-- A coded entry names its code in `targets`. The generator reads every card and writes one `register` call for each into `generated/web/registered.ts`. That file is the web target's whole list. Nothing is added to it by hand.
+- A coded entry names its code in `targets`. The generator reads every card and writes one `register` call for each into `registerOwnBlocks()` in `generated/web/registered.ts`. That function is the web target's whole list. Nothing is added to it by hand.
 - The product's own blocks are registered this way. So is a company's.
 
 ### Registering from outside the product
@@ -152,7 +152,7 @@ Everything above an atom gets onto the shared list by being registered. A regist
 { "targets": ["web"], "registerFrom": ["../registered"] }
 ```
 
-Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/tooltip.json` is the card and `registered/tooltip.ts` is its web code. The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton`.
+Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/tooltip.json` is the card and `registered/tooltip/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton`.
 
 `targets` in `inregister.json` lists the targets the company ships to.
 
@@ -439,7 +439,8 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/words.<language>.json` | Words for the web |
 | `tokens/tokens.json` | Every setting's final value, per brand |
 | `registry/shared-list.json` | The shared list on its own, for looking things up. See below |
-| `web/registered.ts` | The web target's list of registrations: one `register` call for each coded card |
+| `web/registered.ts` | The web target's list of registrations: `registerOwnBlocks()`, with one `register` call for each coded card |
+| `web/release.ts` | Only when the definition is built on a released library: the release re-exported from inside the output folder, so the definition's own code can import it from here |
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |
 | `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form. Words with number forms are listed in `PHONES-NOTE.txt` and left out |

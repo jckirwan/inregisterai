@@ -93,7 +93,7 @@ Things to know:
 
 Call `defineBlocks()` once to define the elements. `renderPage` does it for you.
 
-There is one way for a block to get in. Its card names the file that holds its element, under `targets.web`, and `bun run generate` writes one `register` call for each card into `generated/web/registered.ts`. The product's own blocks come in this way, and so does a block a company keeps in a folder of its own. Nothing is added to the list by hand. A block's author builds on `IrBlock`, from `@inregister/web/block`.
+There is one way for a block to get in. Its card names the file that holds its element, under `targets.web`, and `bun run generate` writes one `register` call for each card into `registerOwnBlocks()` in `generated/web/registered.ts`. A site calls it once, so no bundler drops it as unused. The product's own blocks come in this way, and so does a block a company keeps in a folder of its own. Nothing is added to the list by hand. A block's author builds on `IrBlock`, from `@inregister/web/block`.
 
 ## Styling
 

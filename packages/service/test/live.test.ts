@@ -27,9 +27,9 @@ function copySample(): string {
   // The copy is two folders deeper than the sample.
   for (const [folder, from, to] of [
     [join(tmp, 'definition', 'blocks'), '"../../packages/', '"../../../../packages/'],
-    [join(tmp, 'registered'), "'../packages/", "'../../../packages/"],
+    [join(tmp, 'registered'), "'../../packages/", "'../../../../packages/"],
   ] as const) {
-    for (const file of readdirSync(folder)) {
+    for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.json') || name.endsWith('.ts'))) {
       const path = join(folder, file);
       const text = readFileSync(path, 'utf8');
       if (text.includes(from)) writeFileSync(path, text.replaceAll(from, to));

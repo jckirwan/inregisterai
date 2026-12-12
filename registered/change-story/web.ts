@@ -1,5 +1,5 @@
 // A company would import this from the product's package ("@inregister/web/block"). This folder sits beside the product in one repository, so it reaches the same file by path.
-import { IrBlock, reflect } from '../packages/web/src/blocks/base.ts';
+import { IrBlock, reflect } from '../../packages/web/src/blocks/base.ts';
 
 /** The six lines of the story: who speaks, how it ends, and where the change has got to along the path when it is said. */
 const LINES: readonly { readonly who: 'agent' | 'registry'; readonly end: 'ask' | 'refused' | 'accepted'; readonly at: number }[] = [

@@ -1,3 +1,5 @@
+import { readdirSync, statSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { LEVELS, drawableTargets, elementExport, isPage, usedNames } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
@@ -24,6 +26,7 @@ import type { Card } from './walk.ts';
  * IR709 the code has a colour typed in
  * IR710 the code uses a block that is not in `madeFrom`
  * IR711 `madeFrom` names a block the code never uses
+ * IR713 the code of a coded block sits beside a file with the same name (its card), so an import without an extension can reach the wrong one
  * IR712 a page uses something that a target named in inregister.json cannot draw (a warning)
  *
  * IR101 and IR120 (a name that is another name, and a name left out on purpose) are raised in structure.ts.
@@ -236,6 +239,17 @@ function describe(definition: Definition, name: string): string {
   return purpose === undefined ? `"${name}"` : `"${name}" (${purpose.replace(/\.$/, '')})`;
 }
 
+/** Files in the code's own folder that share its name without the extension, such as the card `tooltip.json` beside `tooltip.ts`. */
+function sameNameBeside(definition: Definition, card: Card, path: string): string[] {
+  const file = resolve(definition.root, dirname(card.file), path);
+  const stem = basename(file).replace(/\.[^.]*$/, '');
+  try {
+    return readdirSync(dirname(file)).filter(other => other !== basename(file) && other.replace(/\.[^.]*$/, '') === stem && !statSync(join(dirname(file), other)).isDirectory());
+  } catch {
+    return [];
+  }
+}
+
 /** Rules for the code of every coded block: it exists, it holds the element, and it has no words or colours typed in. */
 function checkCode(definition: Definition, card: Card, out: Problem[]): void {
   const named = Object.entries(card.targets ?? {});
@@ -245,7 +259,7 @@ function checkCode(definition: Definition, card: Card, out: Problem[]): void {
         'IR701',
         `"${card.name}" is a coded block, but its card names no code that draws it.`,
         card.file,
-        `Add "targets" to the card, such as { "web": "${card.name}.ts" }. A registration is the card and the code together.`,
+        `Add "targets" to the card, such as { "web": "${card.name}/web.ts" }. A registration is the card and the code together.`,
       ),
     );
     return;
@@ -256,6 +270,17 @@ function checkCode(definition: Definition, card: Card, out: Problem[]): void {
     if (source === undefined) {
       out.push(error('IR701', `"${card.name}" names "${path}" as its code for "${target}", but that file is not there.`, at, `Add the file, or fix the path. It is read from the folder the card is in.`));
       continue;
+    }
+    const twins = sameNameBeside(definition, card, path);
+    if (twins.length > 0) {
+      out.push(
+        error(
+          'IR713',
+          `The ${target} code for "${card.name}" sits beside ${quoteList(twins)}, which has the same name without its extension. A bundler asked for the code without an extension can pick that file instead, and the block goes missing.`,
+          at,
+          `Move the code into a folder of its own, such as { "${target}": "${card.name}/${target}.ts" }.`,
+        ),
+      );
     }
     const code = withoutComments(source);
     if (target === 'web' && !new RegExp(`\\bexport\\s+(?:abstract\\s+)?class\\s+${elementExport(card.name)}\\b`).test(code)) {
