@@ -1,4 +1,4 @@
-# 0020. Fonts are named by family and load the right way
+# 0021. Fonts are named by family and load the right way
 
 **Status:** Accepted, 2026-12-12
 **Box:** UI config and brand: assets registry
