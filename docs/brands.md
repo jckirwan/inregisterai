@@ -78,7 +78,7 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Badges, marks, avatars, quotes | `--badge-*`, `--mark-surface`, `--mark-text`, `--avatar-surface`, `--avatar-text`, `--quote-style` | Small labels, highlighted words, initials and quoted words (`normal` or `italic`) |
 | Overlays | `--dialog-backdrop`, `--dialog-backdrop-cover`, `--tip-surface`, `--tip-text`, `--overlay-shadow`, `--highlight-surface` | What dims the page behind a dialog and how much, a tooltip, the shadow under a floating panel, and the fill behind a hovered or active row |
 | Motion | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | See below |
-| Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede` | See below |
+| Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede`, `--ratio-cap` | See below |
 | Shared | `--space-1` to `--space-5`, `--tap-min`, `--text-body`, `--text-small`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
 
 `--tap-min` is the least size of anything pressed. It is 44px in the sample, above the 24px WCAG 2.2 asks for.
@@ -95,6 +95,7 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | `--display-size` | `calc(var(--heading-size) * 2.2)` | The size of a heading set at display size. May follow the screen, such as `clamp(2.75rem, 7.5vw, 6.5rem)` |
 | `--heading-stretch` | `normal` | How wide or narrow the heading typeface is drawn, for a typeface that has a width to set, such as `75%` |
 | `--text-lede` | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section |
+| `--ratio-cap` | `100vh` | How much of the screen height a ratio box or video set to `cap: screen` may take, such as `70vh`. It keeps its shape, so it gets narrower |
 | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
 
 The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.

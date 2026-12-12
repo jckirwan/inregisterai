@@ -1,20 +1,21 @@
 import { IrBlock, reflect } from './base.ts';
 
 /**
- * `ir-video`: a video, with captions. Props: `src`, `poster`, `captions`. Text slots: `label` (required), `captionslabel`.
+ * `ir-video`: a video, with captions. Props: `src`, `poster`, `captions`, `cap`. Text slots: `label` (required), `captionslabel`.
  *
  * It draws the browser's own `<video>` with its own controls. It never plays by itself.
  * `captions` is the address of a captions file. They are switched on to start with, in the language of the page.
  * The label is what a screen reader calls the player. With no label nothing is drawn.
  */
 export class IrVideo extends IrBlock {
-  static readonly observedAttributes = ['label', 'captionslabel', 'src', 'poster', 'captions'] as const;
+  static readonly observedAttributes = ['label', 'captionslabel', 'src', 'poster', 'captions', 'cap'] as const;
 
   declare label: string;
   declare captionslabel: string;
   declare src: string;
   declare poster: string;
   declare captions: string;
+  declare cap: string;
 
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
@@ -24,12 +25,14 @@ export class IrVideo extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
+    // `cap: screen` keeps the player's shape and stops it growing taller than `--ratio-cap`.
+    const capped = this.choice('cap', ['none', 'screen'] as const, 'none') === 'screen';
     this.paint('block min-w-0');
     const video = this.inner('video');
     video.controls = true;
     video.preload = 'metadata';
     video.playsInline = true;
-    video.className = 'ir-frame-screen block aspect-video h-auto w-full max-w-full object-contain';
+    video.className = 'ir-frame-screen block aspect-video h-auto w-full object-contain ' + (capped ? 'mx-auto max-w-[calc(var(--ratio-cap)*1.7778)]' : 'max-w-full');
     video.setAttribute('aria-label', label);
     this.pass(video, 'poster', this.getAttribute('poster'));
     this.pass(video, 'src', this.getAttribute('src'));

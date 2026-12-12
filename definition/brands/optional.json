@@ -46,5 +46,9 @@
   "--icon-set": {
     "purpose": "The icon set the brand draws every icon from, by the set's registered name, such as material. lucide, the base set, is used when a brand does not pick one.",
     "default": "lucide"
+  },
+  "--ratio-cap": {
+    "purpose": "How much of the screen height a box set to cap: screen may take, such as 70vh. The box keeps its shape, so it grows narrower as it is capped. 100vh is the whole screen.",
+    "default": "100vh"
   }
 }

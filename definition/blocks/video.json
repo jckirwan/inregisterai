@@ -8,7 +8,8 @@
   "props": {
     "src": { "type": "string", "description": "The address of the video." },
     "poster?": { "type": "string", "description": "The address of a picture to show before it plays." },
-    "captions?": { "type": "string", "description": "The address of a captions file." }
+    "captions?": { "type": "string", "description": "The address of a captions file." },
+    "cap?": "none | screen"
   },
   "text": {
     "label": {

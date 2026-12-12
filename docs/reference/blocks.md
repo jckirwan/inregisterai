@@ -45,7 +45,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
 | [link](#link) | atom | Goes to another page. |
-| [list](#list) | atom | A list of items, numbered or not. |
+| [list](#list) | atom | A list of items: bulleted, numbered or bare. |
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
 | [number-field](#number-field) | atom | A field for a number. |
@@ -840,7 +840,7 @@ Goes to another page.
 
 ### list
 
-A list of items, numbered or not.
+A list of items: bulleted, numbered or bare.
 
 - **Level:** atom
 - **Web element:** `<ir-list>`, exported as `IrList`
@@ -852,7 +852,7 @@ A list of items, numbered or not.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `kind` | any | `plain`, `numbered` | no |  |
+| `kind` | any | `bullets`, `numbered`, `bare`, `plain` | no |  |
 
 **Slots:** `items`
 
@@ -1088,6 +1088,7 @@ Keeps a fixed shape, such as 16 by 9.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `ratio` | any | `square`, `wide`, `classic`, `tall` | no |  |
+| `cap` | any | `none`, `screen` | no |  |
 
 **Slots:** `body`
 
@@ -1568,6 +1569,7 @@ A video, with captions.
 | `src` | string |  | yes | The address of the video. |
 | `poster` | string |  | no | The address of a picture to show before it plays. |
 | `captions` | string |  | no | The address of a captions file. |
+| `cap` | any | `none`, `screen` | no |  |
 
 **Words**
 
