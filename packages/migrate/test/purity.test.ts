@@ -23,3 +23,15 @@ describe('the scanner and this package stay apart', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('the three layers never lean on this package', () => {
+  test('no package of the product imports the migrate package', () => {
+    const packages = join(import.meta.dir, '..', '..');
+    const layers = readdirSync(packages).filter(name => name !== 'migrate' && name !== 'scan');
+    const offenders = layers
+      .flatMap(name => filesUnder(join(packages, name, 'src')))
+      .filter(f => /from ['"][^'"]*(@inregister\/migrate|@inregisterai\/migrate|\/migrate\/src)['"]/.test(readFileSync(f, 'utf8')));
+    expect(layers.length).toBeGreaterThan(3);
+    expect(offenders).toEqual([]);
+  });
+});
