@@ -45,6 +45,7 @@ Adds to [0012](0012-state-slices-keys-and-owners.md) and [0013](0013-just-in-tim
 - A site sees backend changes it did not make, without polling, and still fetches only what it is showing.
 - A site never runs code it did not build, whatever comes through the door. The backend key can only say that data changed; it cannot change the definition.
 - A failed activation no longer needs a reload.
+- Change signals are best effort. When the registry's pool of followed change keys is full, a site that cannot follow a key falls back to the call's `fresh` time and its next ask, with no error, and the pool can be filled only by many distinct client address groups.
 - A React app that used the generated Redux Toolkit client moves to the adapter.
 - New check codes in area 6, IR614 to IR629. IR623 is used twice: for a call's `fresh` or `wait` out of range (`packages/check/src/contract.ts`), and for an owner's `wait` or a `budget.activates` out of range (`packages/check/src/owners.ts`). IR624 is only the page budget. A new door code, IR901, beside IR900.
 - IR900 and IR901 are refusals the service makes at the door (`packages/service/src/registry.ts`), not rules in `packages/check`. Every write goes through the one door, so every writer meets them.

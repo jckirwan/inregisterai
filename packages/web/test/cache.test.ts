@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import type { Action, Call, StateSlice } from '@inregister/definition';
 import type { WebPageCard } from '../src/definition.ts';
 import { changedKey, entryHash } from '@inregister/definition/plan';
-import { createCache, FOLLOW_SHARE, stableText } from '../src/contract/cache.ts';
+import { createCache, DEFAULT_FRESH, FOLLOW_SHARE, stableText } from '../src/contract/cache.ts';
 import { createContractLayer } from '../src/contract/layer.ts';
 
 const CALLS = {
@@ -189,6 +189,28 @@ describe('the backend says data changed', () => {
     cache.query('plans.list').subscribe(() => undefined);
     await settle();
     expect(live.followed.size).toBe(0);
+    cache.close();
+  });
+
+  test('when the service cannot follow a key, nothing breaks: the answer stays, goes old at its fresh time, and is fetched again', async () => {
+    let clock = 0;
+    // A socket whose follows are refused: it never sends a signal.
+    const deaf = { follow: () => () => undefined };
+    const { asked, client } = stand();
+    const cache = createCache({ calls: () => WATCHED, client, follow: deaf.follow, now: () => clock });
+    const seen: string[] = [];
+    const query = cache.query('team.list', { teamId: 't-1' });
+    query.subscribe(() => seen.push(query.get().status));
+    await settle();
+    expect(query.get().status).toBe('ready');
+    expect(query.get().stale).toBe(false);
+    clock = (DEFAULT_FRESH + 1) * 1000;
+    // The next ask fetches again; the old answer is shown meanwhile.
+    query.subscribe(() => undefined);
+    await settle();
+    expect(asked.length).toBe(2);
+    expect(query.get().status).toBe('ready');
+    expect(seen).not.toContain('failed');
     cache.close();
   });
 
