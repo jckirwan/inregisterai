@@ -162,7 +162,7 @@ describe('the trial of a brand colour', () => {
     expect((await send(live, '/try/brand', { method: 'POST', body: 'not json' })).status).toBe(400);
     // A body over the small cap is cut off: the connection is closed or the answer is 400. It is never accepted.
     const big = await send(live, '/try/brand', { method: 'POST', body: JSON.stringify({ settings: { '--palette-blue': '#1a7f37', pad: 'x'.repeat(5000) } }) }).catch(() => ({ status: 0 }));
-    expect([0, 400]).toContain(big.status);
+    expect([0, 413]).toContain(big.status);
     await Bun.sleep(300);
     expect(client.messages.length).toBe(before);
     client.close();
