@@ -92,7 +92,7 @@ A site built on an older release keeps working against a newer registry for what
 
 If you host your own registry, copy `server.json`, change `name` to a namespace you can prove (`io.github.<your login>/<name>`, or a domain you own as `com.example/<name>`), and change the `url` in `remotes` to your own `/mcp` address. Raise `version` when the listing changes. The registry accepts a version only once.
 
-Publishing is automatic. When `server.json` changes on `main`, the `MCP registry` workflow (`.github/workflows/mcp-registry.yml`) installs a fixed version of `mcp-publisher`, checks its checksum, signs in with GitHub's own short-lived token for that run, and publishes. No secret is stored. The maintainer can also run it by hand from the Actions tab. Then check the listing: `curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=inregister"`.
+Publishing is automatic. When `server.json` changes on `main`, the `MCP registry` workflow (`.github/workflows/mcp-registry.yml`) installs a fixed version of `mcp-publisher`, checks it against the sha256 written in the workflow, signs in with GitHub's own short-lived token for that run, and publishes. No secret is stored. The maintainer can also run it by hand from the Actions tab, on `main` only. Then check the listing: `curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=inregister"`.
 
 To publish your own copy by hand, install `mcp-publisher` from the [registry's releases](https://github.com/modelcontextprotocol/registry/releases) or with `brew install mcp-publisher`, then:
 

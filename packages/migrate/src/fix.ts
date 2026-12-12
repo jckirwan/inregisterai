@@ -1,11 +1,19 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readTokens } from './brand.ts';
 import { colourOf, wordsOf } from './draft.ts';
 import { colourCodemod, controlCodemod, wordsCodemod } from './codemods.ts';
 import type { Edit, Outcome } from './codemods.ts';
 import type { FindingRow, FindingsFile } from './findings.ts';
-import { filesUnder, isCss, ProjectError } from './project.ts';
+import { filesUnder, isCss, isInside, ProjectError } from './project.ts';
+
+/** The real path of a project file, or undefined when it is missing or its real path is outside the project. A findings file names files by path, so a `..` or a link out is never followed. */
+export function projectFile(project: string, file: string): string | undefined {
+  const path = join(project, file);
+  if (!existsSync(path)) return undefined;
+  const real = realpathSync(path);
+  return isInside(realpathSync(project), real) && real !== realpathSync(project) ? real : undefined;
+}
 
 export interface FixOptions {
   readonly project: string;
@@ -50,8 +58,8 @@ export function planFixes(findings: FindingsFile, options: FixOptions): FixResul
   const sources = new Map<string, string[]>();
   const lines = (file: string): string[] | undefined => {
     if (!sources.has(file)) {
-      const path = join(project, file);
-      if (!existsSync(path)) return undefined;
+      const path = projectFile(project, file);
+      if (path === undefined) return undefined;
       sources.set(file, readFileSync(path, 'utf8').split('\n'));
     }
     return sources.get(file);
@@ -115,7 +123,8 @@ export function planFixes(findings: FindingsFile, options: FixOptions): FixResul
 /** Writes the changes into the project. */
 export function writeFixes(project: string, result: FixResult): void {
   for (const change of result.changes) {
-    const path = join(resolve(project), change.file);
+    const path = projectFile(resolve(project), change.file);
+    if (path === undefined) throw new ProjectError(`${change.file} is not a file inside the project, so nothing was written to it.`);
     const lines = readFileSync(path, 'utf8').split('\n');
     for (const e of change.edits) lines[e.line - 1] = e.after;
     if (change.addedImports.length > 0) {

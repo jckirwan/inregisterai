@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { normaliseColour, tokenFor } from '../src/codemods.ts';
 import { parseFindings } from '../src/findings.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from '../src/fix.ts';
@@ -209,5 +209,26 @@ describe('apps/messy-app', () => {
     const after = scan(folder);
     const verified = verifyCleared(findings, after, result.expected);
     expect(verified.stillThere).toEqual([]);
+  });
+});
+
+describe('files outside the project', () => {
+  test('a finding whose file climbs out of the project, or links out of it, is never read or written', () => {
+    const folder = copy();
+    const outside = mkdtempSync(join(tmpdir(), 'migrate-outside-'));
+    made.push(outside);
+    const findings = scan(folder);
+    const first = findings.findings.find(f => f.kind === 'typed-in-colour');
+    expect(first).toBeDefined();
+    if (first === undefined) return;
+    const original = read(folder, first.file);
+    writeFileSync(join(outside, 'victim.tsx'), original);
+    symlinkSync(join(outside, 'victim.tsx'), join(folder, 'linked.tsx'));
+    const climbing = { ...findings, findings: [{ ...first, file: `../${basename(outside)}/victim.tsx` }, { ...first, file: 'linked.tsx' }] };
+    const result = planFixes(climbing, options(folder));
+    expect(result.changes).toEqual([]);
+    const forged = { ...result, changes: [{ file: `../${basename(outside)}/victim.tsx`, edits: [{ line: first.line, before: '', after: 'changed' }], addedImports: [], findings: [] }] };
+    expect(() => writeFixes(folder, forged)).toThrow('is not a file inside the project');
+    expect(readFileSync(join(outside, 'victim.tsx'), 'utf8')).toBe(original);
   });
 });
