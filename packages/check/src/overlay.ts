@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { expandCardComposition, expandCardShapes } from '@inregister/definition';
 import type { WrittenCard } from '@inregister/definition';
-import type { Action, BlockCard, Call, Definition, Floor, Helper, IconSet, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
+import type { Action, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
 type CardInFile = Omit<BlockCard, 'file'> | Omit<PageCard, 'file'>;
@@ -34,6 +35,10 @@ export interface Overlay {
   readonly leftOut?: readonly LeftOut[];
   /** iconSets[name]: icon sets to register. A set with the name of an existing set replaces it. */
   readonly iconSets?: Readonly<Record<string, Omit<IconSet, 'file'> | null>>;
+  /** fonts[name]: fonts to register. A font with the name of an existing font replaces it. */
+  readonly fonts?: Readonly<Record<string, Omit<FontAsset, 'file'> | null>>;
+  /** assetFiles[sha256]: stored files, with a path (relative to the repository root, the folder that holds the definition) and a size. */
+  readonly assetFiles?: Readonly<Record<string, AssetFile>>;
   readonly contract?: {
     readonly calls?: Readonly<Record<string, Call | null>>;
     readonly actions?: Readonly<Record<string, Action | null>>;
@@ -86,6 +91,15 @@ function overlayIconSets(definition: Definition, overlay: Overlay, file: string)
   return sets;
 }
 
+function overlayFonts(definition: Definition, overlay: Overlay, file: string): Definition['fonts'] {
+  const fonts: Record<string, FontAsset> = { ...definition.fonts };
+  for (const [name, font] of Object.entries(overlay.fonts ?? {})) {
+    if (font === null) delete fonts[name];
+    else fonts[name] = { ...font, file };
+  }
+  return fonts;
+}
+
 /** Returns a new definition with the overlay applied. `file` is shown as the place the overlay's cards came from. */
 export function applyOverlay(definition: Definition, overlay: Overlay, file: string): Definition {
   const { shared, ...brandChanges } = overlay.brands ?? {};
@@ -102,6 +116,8 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     sources: mergedDeep(definition.sources, overlay.sources),
     leftOut: [...definition.leftOut, ...(overlay.leftOut ?? [])],
     iconSets: overlayIconSets(definition, overlay, file),
+    fonts: overlayFonts(definition, overlay, file),
+    assetFiles: { ...definition.assetFiles, ...Object.fromEntries(Object.entries(overlay.assetFiles ?? {}).map(([hash, stored]) => [hash, { ...stored, path: resolve(dirname(definition.root), stored.path) }])) },
     contract: {
       calls: merged(definition.contract.calls, contract.calls),
       actions: merged(definition.contract.actions, contract.actions),

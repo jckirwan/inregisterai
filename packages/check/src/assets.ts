@@ -1,6 +1,7 @@
-import { BLOCK_ICONS, brandIconSet, findIcon, iconUses, ownValue, splitIconName } from '@inregister/definition';
-import type { Definition, IconSet } from '@inregister/definition';
-import { error, quoteList } from './problem.ts';
+import { readFileSync } from 'node:fs';
+import { BLOCK_ICONS, brandFont, brandIconSet, firstFamily, readFontMetrics, findIcon, iconUses, ownValue, splitIconName } from '@inregister/definition';
+import type { Definition, FontAsset, IconSet } from '@inregister/definition';
+import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 
@@ -220,5 +221,139 @@ function checkPin(definition: Definition, card: string, file: string, pinned: st
         near.length > 0 ? `Pin an icon the set has. The closest ${near.length === 1 ? 'is' : 'are'} ${quoteList(near)}.` : `Pin an icon the set has, or add "${name}" to "${setName}".`,
       ),
     );
+  }
+}
+
+/**
+ * Fonts.
+ *
+ * IR811 a font is not the shape a font has
+ * IR812 a face of a font names a file that is not stored
+ * IR813 a face of a font is a file that cannot be read as a font
+ * IR814 two registered fonts have the same family
+ * IR815 (warning) a brand draws text at a weight its font does not have
+ * IR816 (warning) a brand's heading or body font is a system font, which looks different on each device
+ */
+
+const FONT_NAME = SET_NAME;
+const WEIGHT = /^\d+(\.\d+)?( \d+(\.\d+)?)?$/;
+
+/** The bold weight the blocks use for strong text: `font-bold` in rich text. */
+export const BOLD_WEIGHT = 700;
+
+/** The bounds a weight (one number, or "low high") covers, or undefined when it is not a weight. */
+export function weightRange(weight: unknown): [number, number] | undefined {
+  if (typeof weight !== 'string' || !WEIGHT.test(weight)) return undefined;
+  const parts = weight.split(' ').map(Number);
+  const low = parts[0] as number;
+  const high = parts[1] ?? low;
+  return low >= 1 && high <= 1000 && low <= high ? [low, high] : undefined;
+}
+
+function fontShapeProblems(font: unknown): string[] {
+  if (!isRecord(font)) return ['is not an object'];
+  const found: string[] = [];
+  if (font['kind'] !== 'font') found.push('has a "kind" that is not "font"');
+  if (typeof font['name'] !== 'string' || !FONT_NAME.test(font['name'])) found.push('has a "name" that is not lowercase letters, digits and hyphens');
+  if (typeof font['family'] !== 'string' || font['family'].trim() === '') found.push('has no "family"');
+  if (font['fallback'] !== 'sans' && font['fallback'] !== 'serif' && font['fallback'] !== 'mono') found.push('has a "fallback" that is not "sans", "serif" or "mono"');
+  if (font['display'] !== undefined && font['display'] !== 'swap' && font['display'] !== 'optional') found.push('has a "display" that is not "swap" or "optional"');
+  if (typeof font['licence'] !== 'string' || font['licence'].trim() === '') found.push('has no "licence"');
+  const faces = font['faces'];
+  if (!Array.isArray(faces) || faces.length === 0) found.push('has no "faces"');
+  else {
+    faces.forEach((face: unknown, index) => {
+      if (!isRecord(face)) return found.push(`has a face ${index + 1} that is not an object`);
+      if (typeof face['file'] !== 'string' || !/^[0-9a-f]{64}$/.test(face['file'])) found.push(`has a face ${index + 1} whose "file" is not a sha256 hash`);
+      if (weightRange(face['weight']) === undefined) found.push(`has a face ${index + 1} whose "weight" is not a number or a range such as "100 900", from 1 to 1000`);
+      if (face['style'] !== 'normal' && face['style'] !== 'italic') found.push(`has a face ${index + 1} whose "style" is not "normal" or "italic"`);
+      return undefined;
+    });
+  }
+  return found;
+}
+
+const readable = new Map<string, boolean>();
+
+/**
+ * True when the stored file is a WOFF2 font. A face that is meant to hold plain Latin letters must also give its
+ * measurements: a Latin-extended file holds only accented letters, so it has none to give. Remembered by hash and path.
+ */
+function readsAsFont(hash: string, path: string, measured: boolean): boolean {
+  const key = `${hash}\0${path}\0${measured}`;
+  const known = readable.get(key);
+  if (known !== undefined) return known;
+  let ok: boolean;
+  try {
+    const bytes = new Uint8Array(readFileSync(path));
+    ok = bytes.length > 4 && String.fromCharCode(bytes[0] ?? 0, bytes[1] ?? 0, bytes[2] ?? 0, bytes[3] ?? 0) === 'wOF2' && (!measured || readFontMetrics(bytes) !== undefined);
+  } catch {
+    ok = false;
+  }
+  readable.set(key, ok);
+  return ok;
+}
+
+/** The registered fonts that are the shape of a font, with the problems found on the way. */
+export function checkFonts(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  const good: Record<string, FontAsset> = {};
+  const families = new Map<string, string>();
+  for (const [key, font] of Object.entries(definition.fonts)) {
+    const file = isRecord(font) && typeof font['file'] === 'string' ? font['file'] : `fonts/${key}.json`;
+    const shape = fontShapeProblems(font);
+    if (shape.length > 0) {
+      const more = shape.length > 1 ? ` It has ${shape.length - 1} more shape problem${shape.length > 2 ? 's' : ''}.` : '';
+      out.push(error('IR811', `The font "${key}" ${shape[0]}.${more}`, file, 'A font has "kind": "font", a "name", a "family", a "fallback" of "sans", "serif" or "mono", a "licence", and "faces" that each give a "file" (its sha256), a "weight" and a "style". "display" may be "swap" or "optional".'));
+      continue;
+    }
+    good[key] = font;
+    for (const [index, face] of font.faces.entries()) {
+      const stored = Object.hasOwn(definition.assetFiles, face.file) ? definition.assetFiles[face.file] : undefined;
+      if (stored === undefined) {
+        out.push(error('IR812', `The font "${key}" has a face (${face.weight} ${face.style}) whose file ${face.file.slice(0, 12)} is not stored.`, `${file}: faces.${index}.file`, 'Store the WOFF2 file first, then give its sha256 as the face "file". A definition keeps its font files in assets/files, each named by its sha256.'));
+      } else if (!readsAsFont(face.file, stored.path, face.subset === undefined || face.subset === 'latin')) {
+        out.push(error('IR813', `The font "${key}" has a face (${face.weight} ${face.style}) whose file ${face.file.slice(0, 12)} cannot be read as a font.`, `${file}: faces.${index}.file`, 'Use a WOFF2 font file with a standard name, metrics and character tables. A file that is not a font, or is damaged, cannot be matched to a fallback.'));
+      }
+    }
+    const taken = families.get(font.family);
+    if (taken !== undefined) {
+      out.push(error('IR814', `The fonts "${taken}" and "${key}" both have the family "${font.family}". A brand picks a font by its family, so it could not tell them apart.`, file, `Give "${key}" its own family, or take one of the two fonts out. To add weights or styles, add faces to "${taken}".`));
+    } else families.set(font.family, key);
+  }
+  checkBrandFonts({ ...definition, fonts: good }, out);
+  return out;
+}
+
+/** Whether a font has a normal face that covers `weight`. */
+function coversWeight(font: FontAsset, weight: number): boolean {
+  return font.faces.some(face => {
+    const range = weightRange(face.weight);
+    return face.style === 'normal' && range !== undefined && weight >= range[0] && weight <= range[1];
+  });
+}
+
+function checkBrandFonts(definition: Definition, out: Problem[]): void {
+  for (const id of Object.keys(definition.brands)) {
+    const file = `brands/${id}.css`;
+    for (const role of ['heading', 'body'] as const) {
+      const setting = `--font-${role}`;
+      const stack = ownValue(definition.brands[id] ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
+      if (stack === undefined) continue;
+      const name = brandFont(definition, id, role);
+      const family = firstFamily(stack);
+      if (name === undefined) {
+        out.push(warning('IR816', `Brand "${id}" draws its ${role} in "${family ?? stack}", which is not a registered font, so it looks different on each device.`, file, `Register "${family ?? 'the font'}" as a font with its WOFF2 files, or keep the system font and accept that it will differ between devices.`));
+        continue;
+      }
+      const font = definition.fonts[name];
+      if (font === undefined) continue;
+      const wanted: [string, number][] = role === 'heading' ? [['--heading-weight', Number(ownValue(definition.brands[id] ?? {}, '--heading-weight') ?? ownValue(definition.sharedTokens, '--heading-weight'))]] : [['normal text', 400], ['bold text', BOLD_WEIGHT]];
+      for (const [what, weight] of wanted) {
+        if (!Number.isFinite(weight) || coversWeight(font, weight)) continue;
+        const has = font.faces.filter(face => face.style === 'normal').map(face => face.weight);
+        out.push(warning('IR815', `Brand "${id}" sets ${role} text at ${weight} (${what}), but the font "${name}" has no normal face at that weight. Its weights are ${quoteList([...new Set(has)])}.`, file, `Pick a weight "${name}" has${what.startsWith('--') ? ` for "${what}"` : ''}, add a face at ${weight} to "${name}", or pick another font. The browser must not invent a weight.`));
+      }
+    }
   }
 }

@@ -11,7 +11,7 @@ const { renderPageToHtml } = await import('../../src/server/render-html.ts');
 const { generate } = await import('../../../generate/src/index.ts');
 
 const sample = loadDefinition(join(ROOT, 'definition'));
-const bundle = JSON.parse(generate(sample).find(file => file.path === 'web/definition.json')?.content ?? '{}') as Record<string, unknown> & { entries: Record<string, unknown> };
+const bundle = JSON.parse(generate(sample).find(file => file.path === 'web/definition.json')?.content as string ?? '{}') as Record<string, unknown> & { entries: Record<string, unknown> };
 const card = (n: number): unknown => ({ use: 'card', slots: { body: [{ use: 'text', text: { text: { $bind: `content.items.${n}` } } }] } });
 const page = {
   name: 'wall-page',

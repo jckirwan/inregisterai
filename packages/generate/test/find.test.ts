@@ -29,7 +29,7 @@ describe('the shared list as written out', () => {
 
   test('the file the generator writes is this list', () => {
     const file = generate(SAMPLE).find(item => item.path === 'registry/shared-list.json');
-    expect(JSON.parse(file?.content ?? '')).toEqual(JSON.parse(JSON.stringify(LIST)));
+    expect(JSON.parse(String(file?.content ?? ''))).toEqual(JSON.parse(JSON.stringify(LIST)));
   });
 });
 

@@ -69,7 +69,7 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 |---|---|---|
 | Colour | `--color-surface`, `--color-text`, `--color-muted`, `--color-line`, `--color-action`, `--color-danger` | The page's background, body text, quieter text, lines, the action colour (ticks, sliders, bars, dots) and error text |
 | Colour scheme | `--color-scheme` | `light` or `dark`. The browser draws its own parts (date picker icons, player controls, scrollbars) in it |
-| Type | `--font-heading`, `--font-body`, `--heading-weight`, `--heading-style`, `--heading-case`, `--heading-tracking`, `--heading-size` | The fonts and how headings are set. Fonts are a stack of names: the brand does not ship font files |
+| Type | `--font-heading`, `--font-body`, `--heading-weight`, `--heading-style`, `--heading-case`, `--heading-tracking`, `--heading-size` | The fonts and how headings are set. Fonts are a stack of names. A brand picks a registered font by putting its family first. See [Fonts](#fonts) |
 | Shape | `--radius-control`, `--radius-card`, `--radius-avatar` | Corner roundness of controls, cards and avatars. `9999px` makes an avatar round |
 | Cards | `--card-border-width`, `--card-top-width`, `--card-top-color`, `--card-shadow` | The edge, a coloured band along a card's top, and its shadow |
 | Buttons | `--button-surface`, `--button-text`, `--button-border-width`, `--button-border-color`, `--button-shadow`, `--button-case`, `--button-tracking`, `--button-weight`, `--button-size` | A button's fill, label, edge and type |
@@ -128,6 +128,48 @@ A brand that leaves it out draws from `lucide`, the base set of about 2,200 line
 - The check refuses a page that asks for an icon some brand's set does not have (IR803), a brand that names a set nobody registered (IR802), and a set with anything but plain shapes in it (IR801). See [troubleshooting](troubleshooting.md).
 
 Register a set with MCP `register`, as `{ "assets": { "iconSets": [ ... ] } }`; see [the registry](registry.md). A site gets only the icons its pages use, in each set its brands pick.
+
+## Fonts
+
+A font is a registered asset, like an icon set. The brand never ships font files.
+
+**Register a font.** Put the font's WOFF2 files in `assets/files/`, each named by the sha256 of its bytes. Then write `assets/<name>.json`:
+
+```json
+{
+  "name": "figtree",
+  "kind": "font",
+  "family": "Figtree",
+  "fallback": "sans",
+  "display": "swap",
+  "licence": "SIL Open Font Licence 1.1",
+  "faces": [
+    { "file": "<sha256>", "weight": "300 900", "style": "normal", "subset": "latin", "unicodeRange": "U+0000-00FF" }
+  ]
+}
+```
+
+A face has a `file`, a `weight` (one number, or a range for a variable font) and a `style`. It may have a `stretch`, a `unicodeRange` and a `subset`. `fallback` says which kind of local font stands in while this one loads: `sans`, `serif` or `mono`.
+
+**Pick it in a brand.** Put the family first in the setting, in plain CSS:
+
+```css
+--font-body: "Figtree", system-ui, sans-serif;
+```
+
+The first family decides. The rest of the stack is yours. A family nobody registered is a system font. It is allowed, but the check warns (IR816), because it looks different on each device.
+
+**What the registry writes, and why.**
+
+- One `@font-face` for each face of each font some brand uses. A font no brand uses writes nothing.
+- `font-display: swap`, unless the font says `optional`. Text shows at once in the stand-in, then changes to the real font.
+- A matched stand-in for each family, named "<family> Fallback". It is a local font made to take the same room as the real one (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`), measured from the font file. The page does not jump when the real font arrives.
+- Each brand's font setting with that stand-in put right after the family, so you never write it.
+- `font-synthesis: none` on every block, so the browser never invents a bold or an italic the font does not have. The check warns when a brand asks for a weight the font lacks (IR815).
+- A list of files each brand's first screen should preload: its body font's plain Latin face, and its heading font's when that is another file. A site puts these in `<link rel="preload">` in the head. `web/definition.json` carries them as `fonts.preload`.
+- The files themselves, under `/assets/files/<sha256>.woff2`, byte for byte. The name is the hash of the bytes, so a file never changes. A site can cache it for as long as it likes.
+
+The check refuses a font that is the wrong shape (IR811), a file that is not stored (IR812) or not a font (IR813), and two fonts with one family (IR814). See [troubleshooting](troubleshooting.md).
 
 ## Colour scheme
 

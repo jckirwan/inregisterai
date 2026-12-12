@@ -1,0 +1,8 @@
+{
+  "story": "A brand draws its body text in a system font, which looks different on every device.",
+  "brands": {
+    "b": {
+      "--font-body": "\"Helvetica Neue\", Arial, sans-serif"
+    }
+  }
+}

@@ -346,6 +346,8 @@ export class Registry {
       ...(change.brands === undefined ? {} : { brands: change.brands }),
       ...(change.content === undefined ? {} : { content: change.content }),
       ...(change.assets?.iconSets === undefined ? {} : { iconSets: Object.fromEntries(change.assets.iconSets.map(set => [set.name, set])) }),
+      // Fonts registered through the door are checked too. The change's own type gains `fonts` with the door's font support.
+      ...((change.assets as { fonts?: Overlay['fonts'] } | undefined)?.fonts === undefined ? {} : { fonts: (change.assets as { fonts?: Overlay['fonts'] }).fonts }),
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');

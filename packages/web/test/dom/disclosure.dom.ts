@@ -16,7 +16,7 @@ const { drawPage } = await import('../../src/render/render-page.ts');
 const { generate } = await import('../../../generate/src/index.ts');
 
 const sample = loadDefinition(join(ROOT, 'definition'));
-const bundle = JSON.parse(generate(sample).find(file => file.path === 'web/definition.json')?.content ?? '{}') as Record<string, unknown> & { entries: Record<string, unknown> };
+const bundle = JSON.parse(generate(sample).find(file => file.path === 'web/definition.json')?.content as string ?? '{}') as Record<string, unknown> & { entries: Record<string, unknown> };
 // One disclosure that starts shut, inside a part that reads the shared state `flag.on`, and one outside any such part.
 const page = {
   name: 'fold-page',
