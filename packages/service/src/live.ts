@@ -143,10 +143,10 @@ const HEARTBEAT = 30_000;
 const MAX_WAITING = 4 * 1024 * 1024;
 const MAX_MESSAGE = 64 * 1024;
 const MAX_KEYS = 64;
-/** The most `changed:` keys the service holds at once, each kept only while a socket follows it. Past it, the oldest is let go to make room. */
+/** The most `changed:` keys the service holds at once, each kept only while a socket follows it. A key no socket follows is let go first; when every key is followed, a new follow is refused. */
 const MAX_HELD_CHANGED = 1000;
-/** The most `changed:` keys the sockets of one client address may follow together. */
-const MAX_CHANGED_PER_ADDRESS = 128;
+/** The most `changed:` keys the sockets of one client address (an IPv6 /64 counts as one) may follow together: a fiftieth of the pool, so filling the pool takes at least 50 address groups. */
+const MAX_CHANGED_PER_ADDRESS = MAX_HELD_CHANGED / 50;
 /** The most new `changed:` follows one client address may start in a minute. */
 const CHANGED_FOLLOW_RATE = 600;
 const MAX_BODY = 2 * 1024 * 1024;
