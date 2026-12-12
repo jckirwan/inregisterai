@@ -104,7 +104,7 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
   }
   const words = Object.entries(card.text ?? {});
   if (words.length > 0) {
-    lines.push('**Words**', '', ...table(['Name', 'Shape', 'Needed', 'What it is for'], words.map(([name, slot]) => [code(name), slot.shape === 'with-blanks' ? 'with blanks' : 'plain', slot.required ? 'yes' : 'no', slot.purpose ?? ''])), '');
+    lines.push('**Words**', '', ...table(['Name', 'Shape', 'Needed', 'What it is for'], words.map(([name, slot]) => [code(name), slot.shape === 'with-blanks' ? 'with blanks' : 'plain', slot.required ? 'yes' : slot.requiredFor === undefined ? 'no' : `when ${code(slot.requiredFor)} is tied to an action`, slot.purpose ?? ''])), '');
   }
   if ((card.slots ?? []).length > 0) {
     lines.push(`**Slots:** ${(card.slots ?? []).map(code).join(', ')}`, '');

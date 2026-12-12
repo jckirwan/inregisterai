@@ -20,6 +20,7 @@ import type { Visit } from './walk.ts';
  * IR211 a language has a word the default language does not have
  * IR212 a word with number forms is missing a form its language needs
  * IR213 a translation has a blank the default language does not have
+ * IR216 a page ties an event to an action, and leaves out the words the control that raises it needs
  * IR220 a page's content is missing for a language
  * IR221 a page's content does not fit the shape the page expects
  */
@@ -53,6 +54,18 @@ function checkNodeText(visit: Visit, out: Problem[]): void {
     if (!rule.required || slot in given) continue;
     out.push(
       error('IR203', `"${card.name}" uses "${used.name}" without its "${slot}" text, which it needs.`, where, `Fill "${slot}" from a shared word or from content.`),
+    );
+  }
+  for (const [slot, rule] of Object.entries(slots)) {
+    const event = rule.requiredFor;
+    if (event === undefined || rule.required || slot in given || node.on?.[event] === undefined) continue;
+    out.push(
+      error(
+        'IR216',
+        `"${card.name}" ties "${event}" on "${used.name}" to an action, but gives no "${slot}" text. Without it the control that raises "${event}" is not drawn, so nobody can use it.`,
+        where,
+        `Fill "${slot}" from a shared word or from content, or take away the "${event}" action.`,
+      ),
     );
   }
 }

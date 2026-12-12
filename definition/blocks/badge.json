@@ -6,5 +6,11 @@
   "aliases": ["pill"],
   "targets": { "web": "../../packages/web/src/blocks/badge.ts" },
   "text": { "label": { "shape": "plain", "required": true, "purpose": "What the badge says." } },
-  "props": { "fill?": "scale:fill" }
+  "props": {
+    "fill?": "scale:fill",
+    "size?": "scale:size",
+    "face?": "scale:face",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space"
+  }
 }

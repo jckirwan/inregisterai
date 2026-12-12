@@ -22,6 +22,19 @@ describe('text and words', () => {
     expect(codes(checkPage([{ use: 'button' }]))).toEqual(['IR203']);
   });
 
+  test('IR216 a tag tied to a remove action without the words for its remove button', () => {
+    const label = { $word: 'plans.choose' };
+    const problems = checkPage([{ use: 'tag', text: { label }, on: { remove: { action: 'signup.start' } } }], { activates: ['signup.start'] });
+    expect(codes(problems)).toEqual(['IR216']);
+    expect(problems[0]?.message).toContain('"removelabel"');
+  });
+
+  test('IR216 does not fire for a plain tag, or a tag with its remove words', () => {
+    const label = { $word: 'plans.choose' };
+    expect(codes(checkPage([{ use: 'tag', text: { label } }]))).toEqual([]);
+    expect(codes(checkPage([{ use: 'tag', text: { label, removelabel: label }, on: { remove: { action: 'signup.start' } } }], { activates: ['signup.start'] }))).toEqual([]);
+  });
+
   test('IR204 a word that does not exist in the default language', () => {
     const problems = checkPage([{ use: 'heading', text: { text: { $word: 'plans.chose' } } }]);
     expect(codes(problems)).toEqual(['IR204']);
