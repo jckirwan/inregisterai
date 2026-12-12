@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { normaliseColour, tokenFor } from '../src/codemods.ts';
@@ -34,6 +34,7 @@ function options(folder: string): FixOptions {
     tokens: [join(folder, 'styles', 'tokens.css')],
     words: join(folder, 'words', 'en.json'),
     wordCall: 'word',
+    wordFrom: './inregister/web/words',
     button: { tag: 'Button', importLine: "import { Button } from '@acme/ui';" },
     textField: { tag: 'TextField', importLine: "import { TextField } from '@acme/ui';" },
   };
@@ -71,16 +72,57 @@ describe('colours', () => {
   });
 });
 
+describe('the token block', () => {
+  const brands = (folder: string, settings: string): string => {
+    const file = join(folder, 'generated', 'brands.css');
+    mkdirSync(join(folder, 'generated'), { recursive: true });
+    writeFileSync(file, `/* note */\n:root, :host { font-synthesis: none; }\n:root:not([data-brand]),\n[data-brand="draft"] {\n${settings}\n}\n[data-brand="b"] { --color-action: #000000; }\n`);
+    return file;
+  };
+  const SAME = '  --color-action: #2447f9;\n  --color-surface: #FFF;\n  --twin-a: #112233;\n  --twin-b: #112233;';
+
+  test('a :root block the brand stylesheet sets in full becomes an import of it, and its findings clear', () => {
+    const folder = copy();
+    const result = planFixes(scan(folder), { ...options(folder), brandCss: brands(folder, SAME) });
+    writeFixes(folder, result);
+    expect(read(folder, 'styles/tokens.css')).toBe("@import url('../generated/brands.css');\n");
+    expect(result.changes.find(c => c.file === 'styles/tokens.css')?.findings.length).toBeGreaterThan(0);
+  });
+
+  test('a setting the stylesheet lacks or sets differently leaves the block alone, and says which', () => {
+    const folder = copy();
+    const before = read(folder, 'styles/tokens.css');
+    const result = planFixes(scan(folder), { ...options(folder), brandCss: brands(folder, '  --color-action: #2447f9;\n  --color-surface: #fffffe;') });
+    writeFixes(folder, result);
+    expect(read(folder, 'styles/tokens.css')).toBe(before);
+    expect(result.left.some(l => /does not set --color-surface, --twin-a, --twin-b/.test(l.reason))).toBe(true);
+  });
+
+  test('a block with other rules above it is left alone, since an @import must come first', () => {
+    const folder = copy();
+    writeFileSync(join(folder, 'styles/tokens.css'), `body { margin: 0; }\n${read(folder, 'styles/tokens.css')}`);
+    const result = planFixes(scan(folder), { ...options(folder), brandCss: brands(folder, SAME) });
+    expect(result.changes.some(c => c.file === 'styles/tokens.css')).toBe(false);
+    expect(result.left.some(l => /an @import must come first/.test(l.reason))).toBe(true);
+  });
+
+  test('without --brand-css, the reason a setting line is left alone offers it', () => {
+    const folder = copy();
+    expect(planFixes(scan(folder), options(folder)).left.some(l => /give --brand-css/.test(l.reason))).toBe(true);
+  });
+});
+
 describe('words', () => {
-  test('words with exactly one key are used by key; ambiguous or unknown words stay', () => {
+  test('words with a key are used by key, with the import; unknown words stay', () => {
     const folder = copy();
     writeFixes(folder, planFixes(scan(folder), options(folder)));
     expect(read(folder, 'src/Words.tsx')).toBe(
       [
+        "import { word } from './inregister/web/words';",
         'export const Words = () => (',
         '  <div>',
         "    <h3>{word('cta.save')}</h3>",
-        '    <h3>Close</h3>',
+        "    <h3>{word('dialog.close')}</h3>",
         '    <h3>Save everything now</h3>',
         `    <textarea placeholder={word('cta.save')} aria-label="field" />`,
         '  </div>',
@@ -99,6 +141,51 @@ describe('words', () => {
     expect(result.left.some(l => /not safe to write into code/.test(l.reason))).toBe(true);
     writeFixes(folder, result);
     expect(read(folder, 'src/Words.tsx')).toBe(before);
+  });
+
+  test('with two keys for the same words, one is picked: the same screen first, then the first in the file', () => {
+    const folder = copy();
+    writeFileSync(join(folder, 'words', 'en.json'), JSON.stringify({ 'cta.save': 'Save', 'dialog.close': 'Close', 'words.close': 'Close' }));
+    writeFixes(folder, planFixes(scan(folder), options(folder)));
+    expect(read(folder, 'src/Words.tsx')).toContain("<h3>{word('words.close')}</h3>");
+  });
+
+  test('without an import for the word call, and none given, the words stay', () => {
+    const folder = copy();
+    const { wordFrom: _, ...rest } = options(folder);
+    const result = planFixes(scan(folder), rest);
+    expect(result.changes.some(c => c.file === 'src/Words.tsx')).toBe(false);
+    expect(result.left.some(l => /word is not imported in this file/.test(l.reason))).toBe(true);
+  });
+
+  test('a file that already imports the word call gets no second import', () => {
+    const folder = copy();
+    writeFileSync(join(folder, 'src/Words.tsx'), `import { word } from './w';\n${read(folder, 'src/Words.tsx')}`);
+    const result = planFixes(scan(folder), options(folder));
+    expect(result.changes.find(c => c.file === 'src/Words.tsx')?.addedImports).toEqual([]);
+  });
+
+  test('words that share a line are all changed', () => {
+    const folder = copy();
+    writeFileSync(join(folder, 'src/Shared.tsx'), 'export const S = () => (\n  <p><b>Save</b> or <i>Close</i></p>\n);\n');
+    writeFixes(folder, planFixes(scan(folder), options(folder)));
+    expect(read(folder, 'src/Shared.tsx')).toContain("<p><b>{word('cta.save')}</b> or <i>{word('dialog.close')}</i></p>");
+  });
+
+  test('long words the scan cut short are read back from the source, over several lines too', () => {
+    const folder = copy();
+    const long = 'Every member of the team can see this page, and only owners can change the plan or the seats.';
+    writeFileSync(join(folder, 'words', 'en.json'), JSON.stringify({ 'cta.save': 'Save', 'help.long': long, 'help.title': `${long} Twice.` }));
+    writeFileSync(
+      join(folder, 'src/Long.tsx'),
+      `export const L = () => (\n  <div>\n    <p>\n      Every member of the team can see this page, and only owners\n      can change the plan or the seats.\n    </p>\n    <p title="${long} Twice.">x</p>\n  </div>\n);\n`,
+    );
+    const findings = scan(folder);
+    expect(findings.findings.some(f => f.file === 'src/Long.tsx' && f.what.endsWith('...".'))).toBe(true);
+    writeFixes(folder, planFixes(findings, options(folder)));
+    expect(read(folder, 'src/Long.tsx')).toBe(
+      `import { word } from './inregister/web/words';\nexport const L = () => (\n  <div>\n    <p>\n      {word('help.long')}\n    </p>\n    <p title={word('help.title')}>x</p>\n  </div>\n);\n`,
+    );
   });
 
   test('does nothing without a word call', () => {
@@ -174,7 +261,7 @@ describe('dry run, writing and the re-scan', () => {
     const findings = join(folder, 'before.json');
     writeFileSync(findings, Bun.spawnSync(['bun', SCAN, folder, '--json', '--no-report']).stdout.toString());
     const keys = join(folder, 'keys.json');
-    const fix = Bun.spawnSync(['bun', CLI, 'fix', findings, '--project', folder, '--tokens', join(folder, 'styles', 'tokens.css'), '--words', join(folder, 'words', 'en.json'), '--word-call', 'word', '--button', 'Button', '--button-from', '@acme/ui', '--text-field', 'TextField', '--text-field-from', '@acme/ui', '--write', '--keys-out', keys]);
+    const fix = Bun.spawnSync(['bun', CLI, 'fix', findings, '--project', folder, '--tokens', join(folder, 'styles', 'tokens.css'), '--words', join(folder, 'words', 'en.json'), '--word-call', 'word', '--word-from', './w', '--button', 'Button', '--button-from', '@acme/ui', '--text-field', 'TextField', '--text-field-from', '@acme/ui', '--write', '--keys-out', keys]);
     expect(fix.exitCode).toBe(0);
     const after = join(folder, 'after.json');
     writeFileSync(after, Bun.spawnSync(['bun', SCAN, folder, '--json', '--no-report']).stdout.toString());

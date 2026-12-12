@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { find } from '../../generate/src/find.ts';
 import type { SharedList } from '../../generate/src/find.ts';
 
@@ -16,6 +16,10 @@ export interface LibraryExport {
 
 export type Match = 'matched' | 'probable' | 'new';
 
+/**
+ * What the draft says about one export. No card is written for it: a card for a React component points at code the
+ * check cannot accept as a block, so it could never pass. A matched export uses the shared block; the rest are to-do items.
+ */
 export interface CardDraft {
   readonly export: LibraryExport;
   /** The block name, in kebab case. */
@@ -100,18 +104,8 @@ export function matchCards(exports: readonly LibraryExport[], list: SharedList |
   });
 }
 
-/** A block card for an export, in the definition's own shape. `web` is the path from the draft to the source file. */
-export function cardJson(draft: CardDraft, webPath: string): Record<string, unknown> {
-  const props: Record<string, unknown> = { ...draft.export.props };
-  const events: Record<string, unknown> = {};
-  for (const e of draft.export.events) events[e] = { type: 'object', properties: {}, required: [] };
-  return {
-    name: draft.name,
-    level: 'atom',
-    kind: 'coded',
-    purpose: `TODO: say in one sentence what ${draft.name} is for.${draft.like === undefined ? '' : ` It looks like the shared block ${draft.like}.`}`,
-    targets: { web: webPath },
-    ...(Object.keys(props).length > 0 ? { props } : {}),
-    ...(Object.keys(events).length > 0 ? { events } : {}),
-  };
+/** The shared list a released library carries in `shared-list.json`, or undefined when it has none. */
+export function librarySharedList(library: string): SharedList | undefined {
+  const file = join(library, 'shared-list.json');
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as SharedList) : undefined;
 }

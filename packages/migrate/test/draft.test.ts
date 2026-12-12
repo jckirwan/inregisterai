@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { draftDefinition, draftWords, FindingsError, parseFindings, ProjectError } from '../src/index.ts';
@@ -7,6 +7,8 @@ import { readRtkEndpoints, callName } from '../src/contract.ts';
 import { kebab, matchCards, readLibrary } from '../src/cards.ts';
 import { sharedList } from '../../generate/src/web.ts';
 import { loadDefinition } from '../../definition/src/index.ts';
+import { libraryFiles } from '../../release/src/library.ts';
+import { fullWords } from '../src/draft.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const GOLDEN = join(ROOT, 'packages', 'scan', 'test', 'golden', 'out.json');
@@ -26,7 +28,13 @@ function put(folder: string, files: Record<string, string>): void {
     writeFileSync(join(folder, name), text);
   }
 }
-const row = (kind: string, file: string, what: string) => ({ kind, file, line: 1, what, instead: 'x' });
+const row = (kind: string, file: string, what: string, line = 1) => ({ kind, file, line, what, instead: 'x' });
+
+/** A released library, as a release writes it, under `folder`. */
+function release(folder: string): void {
+  const styles = readFileSync(join(ROOT, 'packages', 'web', 'src', 'styles.css'), 'utf8');
+  for (const file of libraryFiles(loadDefinition(join(ROOT, 'definition')), styles)) put(folder, { [file.path]: String(file.content) });
+}
 const make = (findings: unknown[], formatVersion = 1) => JSON.stringify({ formatVersion, folder: 'app', findings });
 function listing(folder: string): string[] {
   return readdirSync(folder, { recursive: true }).map(String).sort();
@@ -53,9 +61,31 @@ describe('draftWords', () => {
   test('names a key from the screen and the first words', () => expect(draft.words['invite-modal.send-invite']).toBe('Send invite'));
   test('the same words in one screen share one key', () => expect(draft.clears['invite-modal.send-invite']).toBe(2));
   test('different words that slug alike get a new key', () => expect(draft.words['invite-modal.send-invite-2']).toBe('Send, invite!'));
-  test('words the scan cut short are left out and listed', () => {
+  test('words the scan cut short, with no source to read them back from, are left out and listed', () => {
     expect(draft.truncated).toHaveLength(1);
     expect(Object.values(draft.words).some(w => w.includes('very long'))).toBe(false);
+  });
+});
+
+describe('long words', () => {
+  const long = 'Every member of the team can see this page, and only owners can change the plan.';
+  const cut = `${long.slice(0, 57)}...`;
+  test('are read back in full from the source, over several lines', () => {
+    const lines = ['<p>', '  Every member of the team can see this page, and only', '  owners can change the plan.', '</p>'];
+    expect(fullWords(lines, 2, cut)).toBe(long);
+  });
+  test('in an attribute run to the closing quote', () => {
+    expect(fullWords([`<p title="${long}">`], 1, cut)).toBe(long);
+  });
+  test('that do not start with what the scan kept are not read back', () => {
+    expect(fullWords(['<p>Something else entirely, and long enough to have been cut short.</p>'], 1, cut)).toBeUndefined();
+  });
+  test('go into the draft in full', () => {
+    const findings = parseFindings(make([row('typed-in-words', 'src/Help.tsx', `Words typed into the screen: "${cut}".`, 2)]));
+    const draft = draftWords(findings, () => ['<div>', `  <p>${long}</p>`, '</div>']);
+    expect(Object.values(draft.words)).toEqual([long]);
+    expect(draft.restored).toBe(1);
+    expect(draft.truncated).toHaveLength(0);
   });
 });
 
@@ -123,19 +153,64 @@ describe('draftDefinition on a small project', () => {
     expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('--brand-blue: #2447F9;');
     expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('/* --palette-draft-1: #123456; 1 finding */');
     expect(JSON.parse(readFileSync(join(out, 'words', 'en.json'), 'utf8'))).toEqual({ 'app.hello-there': 'Hello there' });
-    expect(existsSync(join(out, 'blocks', 'gizmo.json'))).toBe(true);
+    expect(existsSync(join(out, 'blocks', 'gizmo.json'))).toBe(false);
     expect(Object.keys(JSON.parse(readFileSync(join(out, 'contract', 'calls.json'), 'utf8')))).toEqual(['plans.get']);
     expect(existsSync(join(out, 'TODO.md'))).toBe(true);
   });
-  test('the to-do list is the check refusals, most findings first', () => {
+  test('the to-do list is the check refusals and the components with no block, most findings first', () => {
     expect(result.todo.length).toBeGreaterThan(0);
     const clears = result.todo.map(t => t.clears);
     expect(clears).toEqual([...clears].sort((a, b) => b - a));
-    expect(result.todo.every(t => /^IR\d{3}$/.test(t.code))).toBe(true);
+    expect(result.todo.every(t => /^IR\d{3}$/.test(t.code) || t.code === 'component')).toBe(true);
+    expect(result.todo.find(t => t.code === 'component')?.message).toMatch(/^Gizmo has no block/);
+  });
+  test('writes no card that cannot pass the check', () => {
+    expect(readdirSync(join(out, 'blocks'))).toEqual([]);
+  });
+  test('names no library when the project has none', () => {
+    expect(result.library).toBeUndefined();
+    expect(JSON.parse(readFileSync(join(out, 'inregister.json'), 'utf8')).library).toBeUndefined();
   });
   test('never writes into the scanned project', () => expect(listing(project)).toEqual(before));
   test('refuses a draft folder inside the project', () => {
     expect(() => draftDefinition(findings, { project, out: join(project, 'draft') })).toThrow(ProjectError);
+  });
+});
+
+describe('the released library', () => {
+  const project = temp();
+  put(project, {
+    'ui/Button.tsx': 'export function Button() { return null }\n',
+    'ui/Gizmo.tsx': 'export const Gizmo = () => null;\n',
+  });
+  release(join(project, 'node_modules', '@inregister', 'release'));
+  const findings = parseFindings(make([]));
+
+  test('the release installed in the project is found and named, and its blocks are matched', () => {
+    const out = join(temp(), 'draft');
+    const result = draftDefinition(findings, { project, out, library: [join(project, 'ui')] });
+    expect(result.library).toBe(join(realpathSync(project), 'node_modules', '@inregister', 'release', 'library'));
+    const manifest = JSON.parse(readFileSync(join(out, 'inregister.json'), 'utf8'));
+    expect(existsSync(join(out, manifest.library, 'library.json'))).toBe(true);
+    // The draft is built on the library, so find has its blocks to find.
+    expect(sharedList(loadDefinition(out)).entries.some(e => e.name === 'button')).toBe(true);
+    expect(result.cards.find(c => c.export.name === 'Button')?.match).toBe('matched');
+    expect(result.cards.find(c => c.export.name === 'Gizmo')?.match).toBe('new');
+  });
+
+  test('a release given by its folder is used, and a folder with no library is refused', () => {
+    const elsewhere = temp();
+    release(elsewhere);
+    const result = draftDefinition(findings, { project, out: join(temp(), 'draft'), libraryRelease: elsewhere });
+    expect(result.library).toBe(join(elsewhere, 'library'));
+    expect(() => draftDefinition(findings, { project, out: join(temp(), 'draft'), libraryRelease: temp() })).toThrow(/no released library/);
+  });
+
+  test('with two releases in the project, none is picked', () => {
+    release(join(project, 'vendor', 'inregister'));
+    const result = draftDefinition(findings, { project, out: join(temp(), 'draft') });
+    expect(result.library).toBeUndefined();
+    expect(result.releasesFound).toHaveLength(2);
   });
 });
 

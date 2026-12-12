@@ -32,6 +32,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md) | Migration is a separate tool built on the scan: it drafts a definition from findings.json and applies only codemods with one right answer | None: outside the three layers, by design |
 | [0027](0027-the-migration-loop-is-a-prompt-and-a-doc.md) | The migration loop is a prompt and a guide, not a fourth tool | The registry service: MCP |
 | [0028](0028-the-registry-owners-make-projects.md) | The registry's owners (the write key and `INREGISTER_MAINTAINERS`) make projects and give them new keys. Replaces 0025 point 3 | State: state registry (its door) |
+| [0029](0029-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md) | A migration draft is built on the release and writes only what can pass; `generate` writes a typed `word()`. Replaces parts of 0026 | None: outside the three layers, by design |
 
 ## Adding one
 
