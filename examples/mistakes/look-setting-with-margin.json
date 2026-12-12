@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool added a margin setting and its own list of gaps to a card, which lets typed-in looks and a second set of step names into the shared list.",
+  "entries": [
+    {
+      "name": "spaced-note",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A note with room around it.",
+      "props": { "margin?": "string", "gap?": "tight | loose" },
+      "composition": [{ "use": "stack", "slots": { "items": [{ "use": "divider" }] } }]
+    }
+  ]
+}

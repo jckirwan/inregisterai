@@ -1,8 +1,8 @@
 import { SizeWatch, readColumns } from '../responsive.ts';
 import { IrBlock, reflect } from './base.ts';
 
-const GAPS = ['small', 'regular', 'large'] as const;
-const GAP_CLASSES: Readonly<Record<(typeof GAPS)[number], string>> = { small: 'gap-x-ir-2', regular: 'gap-x-ir-4', large: 'gap-x-ir-5' };
+/** The old names of a gap, until the check refuses them (0024). They mean steps 2, 4 and 5 of the space scale. */
+const OLD_GAPS: Readonly<Record<string, string>> = { small: '2', regular: '4', large: '5' };
 
 const FILLS = ['shortest', 'in-turn'] as const;
 
@@ -42,9 +42,10 @@ export class IrMasonry extends IrBlock {
       columns = { base: 1, on: { kind: 'screen' }, steps: [] };
     }
     this.#size.follow(columns);
-    const gap = this.choice('gap', GAPS, 'regular');
+    const named = this.scaleStep('gap', '4');
+    const gap = OLD_GAPS[named] ?? named;
     // Rows stay their natural height until the blocks are measured, so a page drawn on a server, or before this runs, still reads well.
-    this.paint(`grid min-w-0 items-start ${GAP_CLASSES[gap]}`);
+    this.paint(`grid min-w-0 items-start ir-gap-x-${gap}`);
     // Placing the blocks changes the sizes this watches, so a size change is answered on the next frame. Answered inside
     // the observer's own turn, it would make the observer fire again in the same frame ("ResizeObserver loop").
     this.#watch ??= new ResizeObserver(() => this.#queueFrame());

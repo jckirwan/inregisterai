@@ -8,6 +8,7 @@ import { checkFields } from './fields.ts';
 import { checkHelpers } from './helpers.ts';
 import type { Problem } from './problem.ts';
 import { checkRegistry } from './registry.ts';
+import { checkScales } from './scales.ts';
 import { checkStructure } from './structure.ts';
 import { checkText } from './text.ts';
 
@@ -32,6 +33,7 @@ export function check(definition: Definition): Problem[] {
     ...checkHelpers(definition),
     ...checkDuplicates(definition),
     ...checkBrands(definition),
+    ...checkScales(definition),
     ...checkContract(definition),
     ...checkRegistry(definition),
     ...checkAssets(definition),

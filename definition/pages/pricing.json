@@ -21,7 +21,7 @@
         },
         {
           "stack": {
-            "gap": "regular",
+            "gap": 3,
             "children": [
               { "heading": { "rank": 2, "text": "#plans.faq.title" } },
               {

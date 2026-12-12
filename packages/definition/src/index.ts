@@ -18,5 +18,7 @@ export { BREAKPOINTS, BREAKPOINT_NAMES, CONTAINERS, isContainerName, parseRespon
 export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from './responsive.ts';
 export { expandCardComposition, expandCardShapes, expandItems, expandNode, expandSchema, expandValue, print, sameData, shortenCard, shortenItems, shortenNode, shortenSchema, shortenValue } from './shorthand.ts';
 export type { CardIndex, WrittenCard } from './shorthand.ts';
+export { mergeScales, resolveScales, stepSetting } from './scales.ts';
+export { renameSteps } from './rename.ts';
 export { formatDefinition } from './format.ts';
 export type { FormatOptions, FormatResult } from './format.ts';

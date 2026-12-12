@@ -28,7 +28,7 @@
                     "card": [
                       {
                         "stack": {
-                          "gap": "regular",
+                          "gap": 3,
                           "children": [
                             { "heading": { "rank": 2, "text": "#team.seats.side.title" } },
                             { "text": { "text": { "#team.seats": { "count": "@data.people.length" } } } },

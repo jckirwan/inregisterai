@@ -318,7 +318,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 1, "display": true, "text": "@content.title" } },
                           { "text": { "size": "lede", "text": "@content.lede" } },
@@ -401,7 +401,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 2, "display": true, "text": "@content.groups.words" } },
                           { "text": { "size": "lede", "text": "@content.ledes.words" } },
@@ -635,7 +635,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 2, "display": true, "text": "@content.groups.press" } },
                           { "text": { "size": "lede", "text": "@content.ledes.press" } },
@@ -708,7 +708,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 2, "display": true, "text": "@content.groups.fill" } },
                           { "text": { "size": "lede", "text": "@content.ledes.fill" } },
@@ -808,7 +808,7 @@
                                       },
                                       {
                                         "stack": {
-                                          "gap": "small",
+                                          "gap": 2,
                                           "children": [
                                             {
                                               "checkbox": {
@@ -1024,7 +1024,7 @@
                                           "children": [
                                             {
                                               "stack": {
-                                                "gap": "small",
+                                                "gap": 2,
                                                 "children": [
                                                   {
                                                     "text-field": {
@@ -1106,7 +1106,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 2, "display": true, "text": "@content.groups.status" } },
                           { "text": { "size": "lede", "text": "@content.ledes.status" } },
@@ -1142,7 +1142,7 @@
                                     "children": [
                                       {
                                         "stack": {
-                                          "gap": "small",
+                                          "gap": 2,
                                           "children": [
                                             {
                                               "progress": {
@@ -1202,7 +1202,7 @@
                                     "children": [
                                       {
                                         "stack": {
-                                          "gap": "small",
+                                          "gap": 2,
                                           "children": [
                                             {
                                               "row": {
@@ -1282,7 +1282,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 2, "display": true, "text": "@content.groups.pictures" } },
                           { "text": { "size": "lede", "text": "@content.ledes.pictures" } },
@@ -1399,7 +1399,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 2, "display": true, "text": "@content.groups.layout" } },
                           { "text": { "size": "lede", "text": "@content.ledes.layout" } },
@@ -1414,7 +1414,7 @@
                                     "children": [
                                       {
                                         "stack": {
-                                          "gap": "small",
+                                          "gap": 2,
                                           "children": [
                                             { "badge": { "label": "@content.samples.one" } },
                                             { "badge": { "label": "@content.samples.two" } },
@@ -1469,7 +1469,7 @@
                                       {
                                         "masonry": {
                                           "columns": "1 sm:2",
-                                          "gap": "small",
+                                          "gap": 2,
                                           "children": [
                                             {
                                               "card": {
@@ -1564,7 +1564,7 @@
                                           "children": [
                                             {
                                               "stack": {
-                                                "gap": "small",
+                                                "gap": 2,
                                                 "children": [
                                                   { "text": { "text": "@line", "each": "@content.lines as line" } }
                                                 ]
@@ -1628,7 +1628,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 2, "display": true, "text": "@content.molecules.title" } },
                           { "text": { "size": "lede", "text": "@content.molecules.intro" } },
@@ -1885,7 +1885,7 @@
                                     "children": [
                                       {
                                         "stack": {
-                                          "gap": "small",
+                                          "gap": 2,
                                           "children": [
                                             {
                                               "menu": {
@@ -2071,7 +2071,7 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
                           { "heading": { "rank": 2, "display": true, "text": "@content.organisms.title" } },
                           { "text": { "size": "lede", "text": "@content.organisms.intro" } },

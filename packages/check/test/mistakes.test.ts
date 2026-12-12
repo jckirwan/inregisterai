@@ -44,6 +44,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'image-file-not-stored.json': ['IR818'],
   'image-not-registered.json': ['IR824'],
   'image-wrong-brand.json': ['IR823'],
+  'typed-in-gap.json': ['IR125'],
+  // An old step name only warns for one release. It still means step 5.
+  'old-gap-name.json': ['IR131'],
+  'ramp-out-of-order.json': ['IR510'],
+  'look-setting-with-margin.json': ['IR126', 'IR127'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

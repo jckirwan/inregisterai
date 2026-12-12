@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool tightened brand C's space and made step 4 smaller than step 3, so a bigger step gives less room.",
+  "brands": {
+    "c": { "--space-4": "6px" }
+  }
+}

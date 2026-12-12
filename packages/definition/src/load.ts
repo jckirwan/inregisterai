@@ -3,9 +3,10 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { ASSET_FILE } from './images.ts';
+import { mergeScales, resolveScales } from './scales.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, PageCard, StateSlice, Tokens, Words } from './types.ts';
+import type { Action, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -63,6 +64,10 @@ export function loadDefinition(root: string): Definition {
     ...fromLibrary<Record<string, OptionalSetting>>(join('brands', 'optional.json'), {}),
     ...optionalJson<Record<string, OptionalSetting>>(join(root, 'brands', 'optional.json'), {}),
   };
+  const scaleFile = mergeScales(
+    fromLibrary<ScaleFile>(join('brands', 'scales.json'), { scales: {} }),
+    optionalJson<ScaleFile>(join(root, 'brands', 'scales.json'), { scales: {} }),
+  );
   const defaults = Object.fromEntries(Object.entries(optionalSettings).map(([name, setting]) => [name, setting.default]));
   const brands: Record<string, Tokens> = {};
   // A brand that leaves an optional setting out is given its default, so every brand ends up with the same list.
@@ -105,6 +110,11 @@ export function loadDefinition(root: string): Definition {
         if (existsSync(source)) (sources[card.name] ??= {})[target] = readFileSync(source, 'utf8');
       }
     }
+  }
+
+  // A setting that names a scale gets the scale's steps, so the checks that read an enum already refuse a step that is not there.
+  for (const [name, card] of Object.entries(entries)) {
+    if (card.props !== undefined) entries[name] = { ...card, props: resolveScales(card.props, scaleFile.scales) } as BlockCard | PageCard;
   }
 
   // Placed blocks are turned once every card is known, because a card says which of a block's names are settings, words and slots.
@@ -173,6 +183,8 @@ export function loadDefinition(root: string): Definition {
     leftOut: [...fromLibrary<readonly LeftOut[]>('left-out.json', []), ...optionalJson<readonly LeftOut[]>(join(root, 'left-out.json'), [])],
     sources,
     optionalSettings,
+    scales: scaleFile.scales,
+    renames: scaleFile.renames ?? [],
     requiredSettings,
     locked,
     iconSets,

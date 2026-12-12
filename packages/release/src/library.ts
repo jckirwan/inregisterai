@@ -55,6 +55,7 @@ export function libraryFiles(definition: Definition, styles: string): OutputFile
     { path: 'library/brands/required.json', content: json(required) },
     { path: 'library/brands/optional.json', content: json(optional) },
     { path: 'library/brands/floors.json', content: json(floors) },
+    { path: 'library/brands/scales.json', content: json({ scales: definition.scales, renames: definition.renames }) },
     { path: 'library/brands/shared.css', content: `/* Settings every brand shares, from ${RELEASE.name} ${RELEASE.version}. A brand may not change these. */\n${shared.join('\n')}\n` },
     { path: 'library/helpers.json', content: json(definition.helpers) },
     { path: 'library/left-out.json', content: json(definition.leftOut) },

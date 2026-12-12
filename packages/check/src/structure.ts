@@ -3,6 +3,7 @@ import type { ActionRef, Bind, Definition, Schema } from '@inregister/definition
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { stepProblem } from './scales.ts';
 import { closestNames } from './suggest.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
@@ -186,6 +187,11 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
 }
 
 function checkLiteralProp(visit: Visit, used: Card, name: string, value: unknown, wanted: Schema, out: Problem[]): void {
+  const step = stepProblem(visit.definition, used.name, name, value, wanted, `${visit.where}.props.${name}`, visit.card.name);
+  if (step !== undefined) {
+    out.push(step);
+    return;
+  }
   const issues = validate(value, wanted, name);
   if (issues.length === 0) {
     checkLiteralFormat(visit, used, name, value, wanted, out);

@@ -152,6 +152,7 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
   if (typeof shape === 'string') {
     if (isTypeName(shape)) return { type: shape };
     const [type, format, ...more] = shape.split(':');
+    if (type === 'scale' && format !== undefined && format !== '' && more.length === 0 && !shape.includes(' ')) return { scale: format };
     if (type === 'string' && format !== undefined && format !== '' && more.length === 0 && !shape.includes(' ')) return { type: 'string', format } as Schema;
     if (shape.includes(' | ')) return { enum: shape.split(' | ').map(enumValue) };
     problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, or a list of values such as "small | large"`);
@@ -191,6 +192,7 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
 }
 
 function shortSchema(schema: Schema): Json {
+  if (schema.scale !== undefined) return `scale:${schema.scale}`;
   const keys = Object.keys(schema).sort().join(',');
   if (keys === 'type' && schema.type !== undefined) return schema.type;
   if (keys === 'format,type' && schema.type === 'string') return `string:${schema.format}`;
@@ -209,10 +211,20 @@ function shortSchema(schema: Schema): Json {
   return schema;
 }
 
+/** A shape with the steps of a scale taken out, because the short form names the scale and the loader puts the steps back. */
+function withoutSteps(schema: Schema): Schema {
+  const bare: Record<string, unknown> = { ...schema };
+  if (schema.scale !== undefined) delete bare['enum'];
+  if (schema.properties !== undefined) bare['properties'] = Object.fromEntries(Object.entries(schema.properties).map(([name, inner]) => [name, withoutSteps(inner)]));
+  if (schema.items !== undefined) bare['items'] = withoutSteps(schema.items);
+  if (schema.values !== undefined) bare['values'] = withoutSteps(schema.values);
+  return bare as Schema;
+}
+
 /** Turns a long shape into the short form, where turning it back gives the same shape. */
 export function shortenSchema(schema: Schema): Json {
   const short = shortSchema(schema);
-  return sameData(expandSchema(short), schema) ? short : schema;
+  return sameData(expandSchema(short), withoutSteps(schema)) ? short : schema;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

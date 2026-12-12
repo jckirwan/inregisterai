@@ -1,0 +1,21 @@
+{
+  "scales": {
+    "space": {
+      "purpose": "Room between and inside blocks. Step 0 is none. Each step reads the brand setting --space-N, so a brand may give every step its own size. The steps must not shrink as they go up.",
+      "steps": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      "reads": "--space-{step}",
+      "ramp": true,
+      "css": {
+        "gap": "gap",
+        "gap-x": "column-gap",
+        "padding": "padding",
+        "padding-inline": "padding-inline",
+        "padding-block": "padding-block"
+      }
+    }
+  },
+  "renames": [
+    { "block": "stack", "setting": "gap", "old": { "small": 2, "regular": 3, "large": 5 } },
+    { "block": "masonry", "setting": "gap", "old": { "small": 2, "regular": 4, "large": 5 } }
+  ]
+}

@@ -61,6 +61,15 @@ export abstract class IrBlock extends HTMLElement {
     return allowed.find(option => option === value) ?? fallback;
   }
 
+  /**
+   * Reads a step of a brand scale, such as `4` of `space` or `lede` of `size`. A block never lists the steps: a customer may
+   * add one, and the brand stylesheet has a class for each. Only a plain step name passes, so nothing typed in gets through.
+   */
+  protected scaleStep(name: string, fallback: string): string {
+    const value = this.getAttribute(name);
+    return value !== null && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value) ? value : fallback;
+  }
+
   /** Reads a yes or no attribute. Only the text `true` means yes. */
   protected flag(name: string): boolean {
     return this.getAttribute(name) === 'true';

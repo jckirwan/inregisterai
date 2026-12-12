@@ -48,11 +48,15 @@
   --radius-ir-card: var(--radius-card);
   --radius-ir-avatar: var(--radius-avatar);
 
+  --spacing-ir-0: var(--space-0);
   --spacing-ir-1: var(--space-1);
   --spacing-ir-2: var(--space-2);
   --spacing-ir-3: var(--space-3);
   --spacing-ir-4: var(--space-4);
   --spacing-ir-5: var(--space-5);
+  --spacing-ir-6: var(--space-6);
+  --spacing-ir-7: var(--space-7);
+  --spacing-ir-8: var(--space-8);
   --spacing-ir-tap: var(--tap-min);
   --spacing-ir-icon: var(--icon-size);
   --spacing-ir-avatar: var(--avatar-size);

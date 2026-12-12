@@ -1,9 +1,5 @@
 /* Settings every brand shares. A brand file may hold only settings, with no selectors. */
---space-1: 4px;
---space-2: 8px;
---space-3: 14px;
---space-4: 20px;
---space-5: 32px;
+--space-0: 0px;
 --tap-min: 44px;
 --text-body: 15px;
 --text-small: 13px;

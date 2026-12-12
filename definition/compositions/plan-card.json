@@ -13,7 +13,7 @@
         "children": [
           {
             "stack": {
-              "gap": "small",
+              "gap": 2,
               "push": "last-down",
               "children": [
                 { "heading": { "rank": 4, "text": "@props.plan.name" } },

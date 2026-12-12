@@ -57,6 +57,26 @@ function mauiBrand(id: string, tokens: Record<string, string>): string {
   ].join('\n');
 }
 
+/** `data-1` becomes `data1`, and a plain number `4` becomes `step4`, so the name is a valid identifier. */
+function stepName(step: string | number): string {
+  const text = camel(`--${step}`);
+  return /^[0-9]/.test(text) ? `step${text}` : text;
+}
+
+function scaleFiles(definition: Definition): OutputFile[] {
+  const scales = Object.entries(definition.scales);
+  if (scales.length === 0) return [];
+  const note = GENERATED_NOTE;
+  const swift = scales.map(([name, scale]) => `/// ${scale.purpose}\npublic enum Scale${pascal(`--${name}`)}: String, CaseIterable {\n${scale.steps.map(step => `    case ${stepName(step)} = ${swiftString(String(step))}`).join('\n')}\n}`);
+  const maui = scales.map(([name, scale]) => `    /// <summary>${xml(scale.purpose)}</summary>\n    public static class ${pascal(`--${name}`)}\n    {\n${scale.steps.map(step => `        public const string ${pascal(`--${stepName(step)}`)} = ${swiftString(String(step))};`).join('\n')}\n    }`);
+  const php = scales.map(([name, scale]) => `/** ${scale.purpose} */\nenum Scale${pascal(`--${name}`)}: string\n{\n${scale.steps.map(step => `    case ${pascal(`--${stepName(step)}`)} = '${String(step)}';`).join('\n')}\n}`);
+  return [
+    { path: 'swift/Scales.swift', content: `// ${note}\n\n${swift.join('\n\n')}\n` },
+    { path: 'maui/Scales.cs', content: `// ${note}\nnamespace InRegisterAi.Scales\n{\n${maui.join('\n\n')}\n}\n` },
+    { path: 'laravel/Scales.php', content: `<?php\n// ${note}\n\nnamespace App\\InRegisterAi;\n\n${php.join('\n\n')}\n` },
+  ];
+}
+
 function isForms(value: string | PluralForms): value is PluralForms {
   return typeof value !== 'string';
 }
@@ -74,6 +94,7 @@ export function phoneFiles(definition: Definition): OutputFile[] {
     files.push({ path: `swift/Brand${id.toUpperCase()}.swift`, content: swiftBrand(id, tokens) });
     files.push({ path: `maui/Brand.${id}.xaml`, content: mauiBrand(id, tokens) });
   }
+  files.push(...scaleFiles(definition));
   const skipped = new Set<string>();
   for (const language of definition.manifest.languages) {
     const words = definition.words[language] ?? {};

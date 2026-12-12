@@ -871,7 +871,7 @@ Lays out blocks of different heights in columns, each column packed close with n
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `columns` | string (columns) |  | yes | How many columns, written the Tailwind way. Follows the screen ("1 md:2 xl:3"), the nearest container ("1 @md:2"), or a container named in the page or a composite ("1 @3xl/page:2"). |
-| `gap` | any | `small`, `regular`, `large` | no | The space between blocks, across and down. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `fill` | any | `shortest`, `in-turn` | no | Where the next block goes: in the column that ends highest, or in the next column along. |
 
 **Slots:** `items`
@@ -1281,7 +1281,7 @@ Places blocks one under another.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `gap` | any | `small`, `regular`, `large` | no |  |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center` | no |  |
 

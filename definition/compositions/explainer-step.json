@@ -21,7 +21,7 @@
         "children": [
           {
             "stack": {
-              "gap": "small",
+              "gap": 2,
               "children": [
                 { "heading": { "rank": 2, "display": true, "text": "@text.title" } },
                 { "text": { "size": "lede", "text": "@text.body" } }

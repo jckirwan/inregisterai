@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FONT_FAMILY, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, storedFaces, usedNames } from '@inregister/definition';
+import { FONT_FAMILY, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -266,7 +266,23 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   }
   const pictures = imageRules(definition, fontBase);
   if (pictures !== '') parts.push(pictures);
+  const steps = scaleRules(definition);
+  if (steps !== '') parts.push(steps);
   return parts.join('\n');
+}
+
+/**
+ * One class for each step of each scale, reading the step's brand setting: `.ir-gap-4{gap:var(--space-4)}`.
+ * A block names a step and gets the class, so it never holds a value. A step a customer adds gets its class here too.
+ */
+export function scaleRules(definition: Definition): string {
+  const rules: string[] = [];
+  for (const scale of Object.values(definition.scales)) {
+    for (const [setting, property] of Object.entries(scale.css ?? {})) {
+      for (const step of scale.steps) rules.push(`.ir-${setting}-${step}{${property}:var(${stepSetting(scale, step)})}`);
+    }
+  }
+  return rules.length === 0 ? '' : `/* Scale steps: a class for each step a block may be given. */\n${rules.join('\n')}\n`;
 }
 
 type WebIconSetData = { style: 'line' | 'fill'; viewBox: string; flip: string[]; icons: Record<string, IconNode[]> };

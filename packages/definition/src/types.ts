@@ -17,6 +17,8 @@ export interface Schema {
    * The check enforces it. `validate` does not look at it.
    */
   readonly format?: Format;
+  /** The name of the scale this setting takes a step from, written `scale:space` in a card. `enum` then holds the scale's steps. */
+  readonly scale?: string;
 }
 
 /** The things a string setting can be required to name. */
@@ -195,6 +197,33 @@ export interface OptionalSetting {
   readonly default: string;
 }
 
+/** A brand scale: an ordered list of step names, the same in every brand (0024). */
+export interface Scale {
+  readonly purpose: string;
+  /** The step names, in order. A number step is written as a number. */
+  readonly steps: readonly (string | number)[];
+  /** The brand setting a step reads. `{step}` stands for the step name, so `--space-{step}` is `--space-4` for step 4. */
+  readonly reads: string;
+  /** True when the steps must not shrink: each step's value is at least the one before, in every brand. */
+  readonly ramp?: boolean;
+  /** For each block setting that draws this scale: the CSS property its generated class sets, such as `{ "gap": "gap" }`. The names are the settings that always take this scale. */
+  readonly css?: Readonly<Record<string, string>>;
+}
+
+/** An old per-block list of step names and the step each one now means. */
+export interface Rename {
+  readonly block: string;
+  readonly setting: string;
+  /** Old name, then the step it is rewritten to. */
+  readonly old: Readonly<Record<string, string | number>>;
+}
+
+/** `brands/scales.json`. */
+export interface ScaleFile {
+  readonly scales: Readonly<Record<string, Scale>>;
+  readonly renames?: readonly Rename[];
+}
+
 /** Something kept off the shared list on purpose, with the reason and what to use in its place. */
 export interface LeftOut {
   readonly name: string;
@@ -297,6 +326,10 @@ export interface Definition {
   readonly sources: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Brand settings a brand may leave out, from `brands/optional.json`. Every brand has already been given the default for each one it left out. */
   readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
+  /** Brand scales, from `brands/scales.json`: the library's, then the definition's own steps added to them. */
+  readonly scales: Readonly<Record<string, Scale>>;
+  /** Old per-block step names and what they mean now. */
+  readonly renames: readonly Rename[];
   /** Brand settings the blocks of a released library read. Every brand must set each one. Empty when there is no library. */
   readonly requiredSettings: readonly string[];
   /** Names of the entries that came from a released library. Their code is locked and is not read by the check. */

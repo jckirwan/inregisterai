@@ -16,7 +16,7 @@
         "children": [
           {
             "stack": {
-              "gap": "regular",
+              "gap": 3,
               "align": "center",
               "children": [
                 { "icon": { "name": "info", "framed": true } },
