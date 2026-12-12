@@ -5,6 +5,13 @@
   "purpose": "Places blocks one under another.",
   "aliases": ["vstack", "column"],
   "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
-  "props": { "gap?": "scale:space", "push?": "none | last-down", "align?": "start | center" },
+  "props": {
+    "gap?": "scale:space",
+    "push?": "none | last-down",
+    "align?": "start | center",
+    "padding?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space"
+  },
   "slots": ["items"]
 }

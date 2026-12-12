@@ -90,7 +90,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 
 | Scale | Steps | Each step reads | Used by |
 |---|---|---|---|
-| `space` | `0` to `8` | `--space-0` to `--space-8` | `gap`, `padding`, `padding-inline` and `padding-block` |
+| `space` | `0` to `8` | `--space-0` to `--space-8` | `gap`, `padding`, `paddinginline` and `paddingblock` (a setting is one word on a card, as `captionslabel` is) on stack, row, columns, masonry, container, card, region, brand-section and field-group, and the `size` of a spacer (a step, or `fill`) |
 
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 

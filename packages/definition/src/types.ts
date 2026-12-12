@@ -19,6 +19,8 @@ export interface Schema {
   readonly format?: Format;
   /** The name of the scale this setting takes a step from, written `scale:space` in a card. `enum` then holds the scale's steps. */
   readonly scale?: string;
+  /** With `scale`: values that are allowed besides the scale's steps, such as `fill`. Written `scale:space | fill`. */
+  readonly extra?: readonly (string | number | boolean)[];
 }
 
 /** The things a string setting can be required to name. */

@@ -7,7 +7,11 @@
   "targets": { "web": "../../packages/web/src/blocks/card.ts" },
   "props": {
     "emphasis?": "normal | picked | plain | dashed",
-    "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." }
+    "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." },
+    "gap?": "scale:space",
+    "padding?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space"
   },
   "slots": ["body"]
 }

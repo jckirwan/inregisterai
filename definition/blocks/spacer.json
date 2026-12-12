@@ -5,10 +5,5 @@
   "purpose": "Pushes blocks apart.",
   "aliases": ["gap"],
   "targets": { "web": "../../packages/web/src/blocks/spacer.ts" },
-  "props": {
-    "size?": {
-      "enum": ["fill", "small", "regular", "large"],
-      "description": "With fill, it takes all the room left over."
-    }
-  }
+  "props": { "size?": "scale:space | fill" }
 }

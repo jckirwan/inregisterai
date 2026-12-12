@@ -279,7 +279,7 @@ export function scaleRules(definition: Definition): string {
   const rules: string[] = [];
   for (const scale of Object.values(definition.scales)) {
     for (const [setting, property] of Object.entries(scale.css ?? {})) {
-      for (const step of scale.steps) rules.push(`.ir-${setting}-${step}{${property}:var(${stepSetting(scale, step)})}`);
+      for (const step of scale.steps) rules.push(`.ir-${setting}-${step}{${property.split(',').map(one => `${one}:var(${stepSetting(scale, step)})`).join(';')}}`);
     }
   }
   return rules.length === 0 ? '' : `/* Scale steps: a class for each step a block may be given. */\n${rules.join('\n')}\n`;

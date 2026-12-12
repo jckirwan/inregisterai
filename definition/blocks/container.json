@@ -9,7 +9,10 @@
     "max?": {
       "enum": ["sm", "md", "lg", "xl", "2xl", "full"],
       "description": "The widest it grows: the width of one of Tailwind's breakpoints, or the full width."
-    }
+    },
+    "padding?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space"
   },
   "slots": ["body"]
 }
