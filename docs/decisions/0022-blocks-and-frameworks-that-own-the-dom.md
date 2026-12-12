@@ -1,6 +1,6 @@
 # 0022. Blocks and frameworks that own the DOM
 
-**Status:** Proposed, 2026-12-12. Not built. Needs the maintainer's choice.
+**Status:** Accepted, 2026-12-13 (by recommendation; the maintainer confirms at review). Built in #35.
 **Box:** Components: atoms, block registry.
 
 ## Context
@@ -13,7 +13,7 @@
 
 Also in this group is 2.11: `toggle-button` and `radio` hold only a text label, so a page cannot put an icon or other blocks in one. That is a content question, and it follows from whichever route is chosen.
 
-The smaller problems in the same issue (row and stack sizing, `navigate`, forwarded `aria-*`, image events, word keys, alert roles) do not depend on this choice and are fixed already.
+The smaller problems in the same issue (row and stack sizing, `navigate`, forwarded `aria-*`, image events, word keys, alert roles) did not depend on this choice and were fixed first.
 
 ## Options
 
@@ -73,3 +73,14 @@ Why not A: it is the cleanest in code and the worst for the people [0017](0017-a
 ## What follows if it is not
 
 The blocks keep working in plain HTML and in apps that draw once. A framework app has to wrap each block in a component that draws it once and never updates its children, which is what the first users do now.
+
+## What was built, and the small choices made
+
+- **`keyed` means the block keeps each child where the page put it.** A block that moves a child out of its parent cannot be keyed, because the framework later asks the old parent to remove it. So `keyed` is only for a block that builds its own parts beside the children. Only `tabs` is keyed: it hides each `disclosure` in place and builds the tab and panel next to it.
+- **`list`, `term-list`, `breadcrumb`, `pagination` are `free`.** `list` is `role="list"` with `role="listitem"` on each child. `term-list` marks names `term` and values `definition` and pairs them with a flex order. `breadcrumb` and `pagination` are themselves the navigation, so they no longer hold a list: a screen reader loses the item count, and keeps the landmark and its name. The chevrons of a breadcrumb are the block's own nodes between the links.
+- **`form`, `field-group`, `figure`, `region`, `dialog`, `drawer`, `popover`, `menu`, `disclosure`, `alert`, `navbar`, `sidebar`, `table`, `toggle-button` and `radio` are `stable`.** The ones that guard (all but `alert`, `navbar`, `sidebar` and `table`, which take late children on their next draw) say once in the console when a child is added later.
+- **Paint puts the block's classes back.** The block watches its own `class` attribute and adds back any class it painted that a framework removed. This was chosen over `data-ir-*` attributes and a stylesheet change because it needs no new CSS and holds for every block.
+- **`selected` on `tabs` is counted from 1**, like `current` on `pagination`.
+- **A person's change is written back to the setting** (`tabs` `selected`, `disclosure` `open`), then raised as `change`. A page that sets the setting from outside raises no event.
+- **`toggle-button` and `radio` get a `content` slot**, a slot of blocks after the words. An icon beside the words of any label is the separate work of [0020](0020-any-label-can-carry-an-icon.md).
+- **The check code is IR133.**
