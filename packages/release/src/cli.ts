@@ -132,7 +132,7 @@ for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], 
 const DEFINITION_SRC = join(ROOT, 'packages', 'definition', 'src');
 writeFileSync(
   join(entryDir, 'definition-types.ts'),
-  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
+  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
 );
 writeFileSync(
   join(entryDir, 'tsconfig.types.json'),

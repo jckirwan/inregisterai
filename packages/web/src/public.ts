@@ -20,9 +20,12 @@ export { resolveBind, resolveText, resolveValue } from './render/resolve.ts';
 export type { Language, Scope } from './render/resolve.ts';
 
 export { createContractLayer } from './contract/layer.ts';
+export type { Plan } from '@inregister/definition/plan';
 export type { ActionOutcome, ContractClient, ContractLayer, ContractLayerOptions, RunRequest } from './contract/layer.ts';
 export { RETRY_GAP, createActivation } from './contract/activation.ts';
 export type { Activation, Answer, Gate, OwnerContext, OwnerModule, Reason, Report } from './contract/activation.ts';
+export { DEFAULT_CALL_WAIT, DEFAULT_FRESH, createCache, stableText } from './contract/cache.ts';
+export type { Cache, CacheClient, CacheOptions, QueryHandle, QuerySnapshot } from './contract/cache.ts';
 export { collectFields } from './contract/fields.ts';
 export { applySets, createStore, initialState, stateAt, withStateAt } from './contract/store.ts';
 export { createKeeper, keepAndShare, readKept } from './contract/keep.ts';

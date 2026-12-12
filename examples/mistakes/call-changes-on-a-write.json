@@ -1,0 +1,22 @@
+{
+  "story": "An AI tool said the backend can tell a call that writes has changed.",
+  "contract": {
+    "calls": {
+      "team.rename": {
+        "purpose": "Renames the team.",
+        "backend": { "method": "POST", "path": "/v2/team/rename" },
+        "takes": { "type": "object", "properties": { "name": { "type": "string" } }, "required": ["name"] },
+        "returns": { "type": "object", "properties": { "ok": { "type": "boolean" } }, "required": ["ok"] },
+        "changes": { "by": ["name"] }
+      }
+    },
+    "backend": {
+      "/v2/team/rename": {
+        "post": {
+          "takes": { "type": "object", "properties": { "name": { "type": "string" } }, "required": ["name"] },
+          "returns": { "type": "object", "properties": { "ok": { "type": "boolean" } }, "required": ["ok"] }
+        }
+      }
+    }
+  }
+}

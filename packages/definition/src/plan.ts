@@ -31,3 +31,24 @@ export function sliceOfPath(slices: Readonly<Record<string, unknown>>, path: str
   }
   return undefined;
 }
+
+/** The most a value picked out for an entry hash may be, in characters. */
+export const MAX_BY_VALUE = 128;
+
+/**
+ * The hash that names one entry of a call on `/live`: SHA-256 of the call name and the `by` fields, sorted by name, as
+ * `name=value` lines. The registry and a site work out the same text, so a signal reaches only a site that holds the entry.
+ * A field the input does not have is left out. The fields themselves never leave the registry.
+ */
+export async function entryHash(call: string, by: readonly string[], input: Readonly<Record<string, unknown>> | undefined): Promise<string> {
+  const lines = [...by]
+    .sort()
+    .filter(name => input !== undefined && Object.hasOwn(input, name) && (typeof input[name] === 'string' || typeof input[name] === 'number'))
+    .map(name => `${name}=${String(input?.[name])}`);
+  const bytes = new TextEncoder().encode([call, ...lines].join('\n'));
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** The live key a signal for a call travels on: with a hash, one entry; without, every entry of the call. */
+export const changedKey = (call: string, hash?: string): string => (hash === undefined ? `changed:${call}` : `changed:${call}:${hash}`);

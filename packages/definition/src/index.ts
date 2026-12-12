@@ -23,5 +23,5 @@ export { renameSteps } from './rename.ts';
 export { formatDefinition } from './format.ts';
 export type { FormatOptions, FormatResult } from './format.ts';
 export { BUDGET_RANGE, DEFAULT_BUDGET, DEFAULT_WAIT, LEGACY_OWNER, OWNER_FIELDS, WAIT_RANGE, mergeOwners, ownerFromFile, ownerToFile, planOf, tiersFrom } from './owners.ts';
-export { ownerOfName, sliceOfPath } from './plan.ts';
+export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from './plan.ts';
 export type { Plan } from './plan.ts';

@@ -114,6 +114,8 @@ export interface PublicOptions {
   readonly writeKeyHash?: string;
   /** Logins that may change state/tiers.json, from `INREGISTER_MAINTAINERS`. */
   readonly maintainers?: () => readonly string[];
+  /** The backend's own key, from `INREGISTER_BACKEND_KEY`. */
+  readonly backendKey?: string;
   readonly github?: {
     readonly clientId: string;
     readonly clientSecret: string;
@@ -220,6 +222,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
     const env = process.env;
     const hosts = hostsFromEnv(env);
     const writeKey = env['INREGISTER_WRITE_KEY'];
+    const backendKey = env['INREGISTER_BACKEND_KEY'];
     const githubId = env['GITHUB_CLIENT_ID'] ?? '';
     const githubSecret = env['GITHUB_CLIENT_SECRET'] ?? '';
     const writers = (env['INREGISTER_WRITERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== '');
@@ -269,6 +272,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
         hosts,
         maintainers: () => (process.env['INREGISTER_MAINTAINERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== ''),
         ...(writeKey === undefined || writeKey === '' ? {} : { writeKey }),
+        ...(backendKey === undefined || backendKey === '' ? {} : { backendKey }),
         ...(signIn ? { github: { clientId: githubId, clientSecret: githubSecret, writers: () => writers, ...(authStore === undefined ? {} : { store: authStore }) } } : {}),
       },
       saved: store !== undefined,

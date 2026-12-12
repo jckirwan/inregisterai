@@ -1,4 +1,4 @@
 {
   "purpose": "The team page: inviting people.",
-  "actions": { "team.invite": { "purpose": "Invites the person whose email is in the field.", "call": "team.invite" } }
+  "actions": { "team.invite": { "purpose": "Invites the person whose email is in the field.", "call": "team.invite", "invalidates": ["team.list"] } }
 }

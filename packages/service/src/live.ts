@@ -7,7 +7,9 @@
  *   stylesheet                 the blocks' stylesheet and every brand's settings, as one CSS text
  *   brands                     every brand's settings alone, for a site that already has the blocks' stylesheet
  *   definition                 the definition as the web runtime takes it, as JSON, for a site to draw its own pages from
+ *   plan                       which owner of state each name belongs to, who is always active, and what each page activates
  *   page:<name>:<language>     one page, drawn to HTML
+ *   changed:<call>[:<hash>]    a count that goes up each time the backend says a call's data changed (never the data)
  *
  * It also stands in for the backend. A definition may keep a canned answer for each of its calls, in
  * `contract/mock/<call name>.json`. Those are served at `/backend/<the call's own path>`, so a site's demo pages have
@@ -41,7 +43,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { ASSET_FILE, assetMime } from '@inregister/definition';
+import { ASSET_FILE, assetMime, changedKey, entryHash, MAX_BY_VALUE, planOf } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { brandStylesheet, webBundle } from '../../generate/src/web.ts';
 import { fontHeadTags } from '../../web/src/server/font-links.ts';
@@ -73,6 +75,8 @@ export interface LiveOptions {
     readonly auth?: Auth;
     /** GitHub logins (`login` or `login:id`) that may change state/tiers.json. Read on every request. Each must also be a writer. */
     readonly maintainers?: () => readonly string[];
+    /** The backend's own key, from `INREGISTER_BACKEND_KEY`. It can do one thing: say a call's data changed at `POST /changed`. */
+    readonly backendKey?: string;
   };
   /** Do not listen. The caller routes requests to `handle` and upgrades to `upgrade`, as the projects of a hosted registry are. */
   readonly attach?: boolean;
@@ -143,6 +147,10 @@ const TRIAL_LIFE = 10 * 60_000;
 const TRIAL_RATE = 30;
 const TRIAL_WINDOW = 60_000;
 const TRIAL_ADDRESS = '/try/brand';
+const CHANGED_BODY = 8 * 1024;
+const CHANGED_ITEMS = 50;
+const CHANGED_RATE = 120;
+const CHANGED_JOIN = 250;
 /** App-defined close codes. */
 const CLOSE_TOO_SLOW = 4001;
 const CLOSE_BAD_MESSAGE = 4002;
@@ -303,11 +311,23 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     return Object.keys(trial).length === 0 ? definition : { ...definition, brands: { ...definition.brands, [TRIAL_BRAND]: { ...(definition.brands[TRIAL_BRAND] ?? {}), ...trial } } };
   };
 
+  /** How many signals each `changed:` key has had. Joined signals count once. */
+  const signalCounts = new Map<string, number>();
+  const signalJoin = new Map<string, ReturnType<typeof setTimeout>>();
+  const backendRate = new RateWindow(CHANGED_RATE, 60_000);
+
   /** Works a key's value out from the registry as it stands. `undefined` for a key that names nothing. */
   const compute = async (key: string): Promise<string | undefined> => {
+    if (key.startsWith('changed:')) {
+      const [, call, hash, extra] = key.split(':');
+      if (call === undefined || extra !== undefined || (hash !== undefined && hash !== 'any' && !/^[0-9a-f]{64}$/.test(hash))) return undefined;
+      if (registry.definition.contract.calls[call]?.changes === undefined) return undefined;
+      return String(signalCounts.get(key) ?? 0);
+    }
     if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled(), generatorOptions)}`;
     if (key === 'brands') return brandStylesheet(trialled(), generatorOptions);
     if (key === 'definition') return JSON.stringify(webDefinition(registry.definition, generatorOptions));
+    if (key === 'plan') return JSON.stringify(planOf(registry.definition));
     const [kind, name, language] = key.split(':');
     if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
     if (!registry.definition.manifest.languages.includes(language)) return undefined;
@@ -518,6 +538,87 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
     return inTurn(() => refreshKeys(['stylesheet', 'brands'].filter(key => states.has(key))));
   };
 
+  /**
+   * `POST /changed`: the backend says a call's data changed. Only the backend's own key is taken (never the write key
+   * or a sign-in), and never a request from a page. The message names a call and the fields that pick out entries,
+   * never data. The fields stay here: the signal goes out on a hash key, only to sites that hold that entry.
+   */
+  const changed = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    const say = (status: number, body: Readonly<Record<string, unknown>>, more: Readonly<Record<string, string>> = {}): void => {
+      response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...more });
+      response.end(JSON.stringify(body));
+    };
+    const key = hosted?.backendKey;
+    if (key === undefined || key === '') {
+      request.resume();
+      return say(404, { error: 'This registry has no backend key, so it takes no change signals.' });
+    }
+    if (request.method !== 'POST') {
+      request.resume();
+      return say(405, { error: 'Only POST is answered here.' }, { allow: 'POST' });
+    }
+    // A browser always sends Origin, so a page cannot send this, even with a leaked key.
+    if (request.headers.origin !== undefined) {
+      request.resume();
+      return say(403, { error: 'A page cannot send change signals. Send them from the backend.' });
+    }
+    const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+    if (shown === undefined || !sameKey(shown, key)) {
+      request.resume();
+      return say(401, { error: 'Send the backend key as "Authorization: Bearer <key>".' }, { 'www-authenticate': 'Bearer' });
+    }
+    if (backendRate.over('backend')) {
+      request.resume();
+      return say(429, { error: 'Too many signals. At most 120 messages a minute are taken.' }, { 'retry-after': '30' });
+    }
+    const text = await readBody(request, CHANGED_BODY);
+    if (text === 'too-large') return say(413, { error: 'The message is too large. The most is 8 KB.' }, { connection: 'close' });
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return say(400, { error: 'The body must be JSON such as { "changes": [ { "call": "team.list", "where": { "teamId": "t-42" } } ] }.' });
+    }
+    const list = typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as { changes?: unknown }).changes : undefined;
+    if (!Array.isArray(list) || list.length === 0) return say(400, { error: 'Send "changes": a list of one or more { "call", "where" }.' });
+    if (list.length > CHANGED_ITEMS) return say(400, { error: `A message may carry at most ${CHANGED_ITEMS} changes.` });
+    const keys: string[] = [];
+    for (const [index, item] of list.entries()) {
+      const at = `changes[${index}]`;
+      if (typeof item !== 'object' || item === null || Array.isArray(item)) return say(400, { error: `${at} must be { "call", "where" }.` });
+      const { call, where } = item as { call?: unknown; where?: unknown };
+      const card = typeof call === 'string' && Object.hasOwn(registry.definition.contract.calls, call) ? registry.definition.contract.calls[call] : undefined;
+      if (typeof call !== 'string' || card?.changes === undefined) return say(400, { error: `${at}.call must name a call whose "changes" is set in contract/calls.json.` });
+      if (where === undefined) {
+        keys.push(changedKey(call));
+        continue;
+      }
+      if (typeof where !== 'object' || where === null || Array.isArray(where)) return say(400, { error: `${at}.where must be an object of fields.` });
+      const fields = where as Record<string, unknown>;
+      for (const [field, value] of Object.entries(fields)) {
+        if (!card.changes.by.includes(field)) return say(400, { error: `${at}.where names "${field}", which is not in the call's "changes.by": ${card.changes.by.join(', ') || 'nothing'}.` });
+        if ((typeof value !== 'string' && typeof value !== 'number') || String(value).length > MAX_BY_VALUE) return say(400, { error: `${at}.where.${field} must be a string or number of at most ${MAX_BY_VALUE} characters.` });
+      }
+      keys.push(changedKey(call, await entryHash(call, card.changes.by, fields)));
+    }
+    // Only the call and the count are logged, never the values.
+    log(`live: change signal for ${new Set(list.map(item => String((item as { call?: unknown }).call))).size} call(s), ${list.length} item(s)`);
+    // Every signal also goes on the call's `any` key, for a site that holds too many entries of one call to follow each by its hash.
+    const calls = new Set(list.map(item => String((item as { call?: unknown }).call)));
+    for (const signalKey of new Set([...keys, ...[...calls].map(call => changedKey(call, 'any'))])) {
+      // Signals for one key close together are joined into one send.
+      signalCounts.set(signalKey, (signalCounts.get(signalKey) ?? 0) + 1);
+      if (signalJoin.has(signalKey)) continue;
+      const timer = setTimeout(() => {
+        signalJoin.delete(signalKey);
+        void inTurn(() => refreshKeys([signalKey]));
+      }, CHANGED_JOIN);
+      timer.unref();
+      signalJoin.set(signalKey, timer);
+    }
+    return say(202, { accepted: list.length });
+  };
+
   /** Is this caller over its share of tries? Counts this one when it is not. */
   const overRate = (request: IncomingMessage): boolean => tries.over(clientAddress(request, hosted !== undefined));
 
@@ -590,6 +691,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
     const manifest = registry.definition.manifest;
 
     // The trial of a brand colour, apart from every real change.
+    if (parts.length === 1 && parts[0] === 'changed') return changed(request, response);
     if (parts.length === 2 && parts[0] === 'try' && parts[1] === 'brand') return tryBrand(request, response, false);
     if (parts.length === 3 && parts[0] === 'backend' && `/${parts.slice(1).join('/')}` === TRIAL_ADDRESS) return tryBrand(request, response, true);
 

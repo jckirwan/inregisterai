@@ -4,6 +4,8 @@ import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
 import { collectFields } from './fields.ts';
+import { createCache } from './cache.ts';
+import type { Cache, QueryHandle } from './cache.ts';
 import { createActivation } from './activation.ts';
 import type { ActivationOptions, Answer, Gate, Reason, Report } from './activation.ts';
 import { applySets, createStore, stateAt } from './store.ts';
@@ -58,6 +60,8 @@ export interface ContractLayerOptions {
    * Left out, every slice and action is one owner that is active from the start, with one warning and a report.
    */
   readonly plan?: Plan;
+  /** Follows a live key, so the backend can say a call's data changed. Returns the way to stop. See `followRegistry`. */
+  readonly follow?: (key: string, onSignal: () => void) => () => void;
   /** Each owner's code, loaded when the owner activates. From the generated `owners.ts`. */
   readonly modules?: Readonly<Record<string, () => Promise<unknown>>>;
   /** Where each owner's code is fetched from, so a page can warm it. */
@@ -86,6 +90,8 @@ export interface ContractLayer {
   readonly state: Store<ContractState>;
   /** What is known of a name, without activating anything. Safe while drawing. */
   ask(name: string): Answer;
+  /** Takes a newer plan, such as the registry's live `plan` key. Active owners stay active; their code and slices come from the build. */
+  setPlan(next: Plan): void;
   /** Activates the owner of a name, and answers. For events and effects only: refused while a page is drawing. */
   need(name: string, why: Reason): Promise<Answer>;
   /** The route's effect: activates the page's `activates` and warms its `warms` at idle. Waits while the page is prefetched or hidden. */
@@ -96,7 +102,16 @@ export interface ContractLayer {
   whileDrawing<T>(draw: () => T): T;
   /** Hear each report: an activation, a warm, a fallback, a refused draw. Returns a function that stops the listening. */
   onReport(listener: (report: Report) => void): () => void;
-  /** Fetches the data a page lists on its card, by the names the page gave. */
+  /**
+   * The shared cache of backend answers: one entry for each call and input, the single source of truth for what the
+   * backend said. UI state drives the input and never holds the answer. The first listener starts the fetch.
+   */
+  query(call: string, input?: unknown): QueryHandle;
+  /** Marks the cached answers of these reading calls old, and fetches again those someone is listening to. */
+  invalidate(calls: readonly string[]): void;
+  /** After the live connection came back: marks the entries of calls the backend can signal as old, since a signal may have been missed. */
+  catchUp(): void;
+  /** Fetches the data a page lists on its card, by the names the page gave. It reads through the cache. */
   load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>>;
   /** Carries out a named action. Hand this to `renderPage` as `onAction`. */
   run(request: RunRequest): Promise<ActionOutcome>;
@@ -115,7 +130,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   // The store holds only the slices of owners that are active. Each slice is kept and shared across tabs as its owner says.
   const keepAs = options.keepAs ?? 'inregister';
   const state = createStore<ContractState>({});
-  const plan = options.plan ?? fallbackPlan(options);
+  let plan = options.plan ?? fallbackPlan(options);
+  const cache: Cache = createCache({ calls: () => calls, client, ...(options.follow === undefined ? {} : { follow: options.follow }) });
   const activation = createActivation({
     plan,
     slices: options.state,
@@ -215,6 +231,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
     if (known.call === undefined) {
       state.set(applySets(state.get(), known.sets, { args }));
+      cache.invalidate(known.invalidates ?? []);
       void runAfter(known, args, undefined, signal);
       return tell({ action, status: 'done', result: undefined });
     }
@@ -229,6 +246,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       const result = await client.call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
       if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
+      // The answers this action made old are marked so, and fetched again where someone is listening.
+      cache.invalidate(known.invalidates ?? []);
       void runAfter(known, args, result, signal);
       return tell({ action, status: 'done', result });
     } catch (error) {
@@ -258,9 +277,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   async function load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>> {
     const wanted = Object.entries(page.data ?? {});
     const answers = await Promise.all(
-      wanted.map(async ([name, { call }]): Promise<[string, unknown]> => {
+      wanted.map(async ([name, { call, input }]): Promise<[string, unknown]> => {
         if (client === undefined || !isCallName(call)) throw new Error(`The page "${page.name}" asks for a call the contract does not have: "${call}".`);
-        return [name, await client.call(call)];
+        return [name, await cache.read(call, input)];
       }),
     );
     return Object.fromEntries(answers);
@@ -270,13 +289,23 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     state,
     load,
     run,
+    query: cache.query,
+    invalidate: calls => cache.invalidate(calls),
+    catchUp: () => cache.catchUp(),
     ask: activation.ask,
+    setPlan(next) {
+      plan = next;
+      activation.setPlan(next);
+    },
     need: activation.need,
     enter: activation.enter,
     active: activation.active,
     whileDrawing: activation.whileDrawing,
     onReport: activation.onReport,
-    close: activation.close,
+    close() {
+      cache.close();
+      activation.close();
+    },
     onOutcome(listener) {
       listeners.add(listener);
       return () => {
