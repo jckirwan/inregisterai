@@ -4,7 +4,7 @@ export { BLOCK_ICONS, ownValue, brandIconSet, canonicalIcon, findIcon, iconUses,
 export type { FoundIcon } from './icons.ts';
 export { brandFont, fallbackFace, firstFamily, fontMetrics, measuredFace } from './fonts.ts';
 export type { FallbackFace, FontRole } from './fonts.ts';
-export { FALLBACK_FONTS, readFontMetrics } from './font-metrics.ts';
+export { FALLBACK_FONTS, isReadableFont, readFontMetrics } from './font-metrics.ts';
 export type { FontInstance, FontMetrics } from './font-metrics.ts';
 export { provides, schemaAt, toTypeScript, validate } from './schema.ts';
 export { contrast, parseHex } from './color.ts';

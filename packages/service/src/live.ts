@@ -404,8 +404,10 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
   const putAssetFile = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const who = identify(request);
     if (who.kind !== 'writer') {
-      request.resume();
-      return answer(response, 401, 'text/plain', 'Uploading a font file needs the write key.');
+      // The body is not read, however long it is: the answer closes the connection, so the sender is cut off.
+      response.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }), connection: 'close' });
+      response.end('Uploading a font file needs the write key.', () => request.destroy());
+      return;
     }
     const body = await readLimited(request, maxAssetBytes);
     const refuse = (status: number, message: string, close = false): void => {
