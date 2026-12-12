@@ -48,6 +48,22 @@ function quotesBalance(value: string): boolean {
   return open === undefined;
 }
 
+/** Says whether every ( and [ outside a quoted string is closed, in order, so a value cannot open a block that runs past its own declaration. */
+function bracketsBalance(value: string): boolean {
+  const stack: string[] = [];
+  let quote: string | undefined;
+  for (const char of value) {
+    if (quote !== undefined) {
+      if (char === quote) quote = undefined;
+    } else if (char === '"' || char === "'") quote = char;
+    else if (char === '(' || char === '[') stack.push(char === '(' ? ')' : ']');
+    else if (char === ')' || char === ']') {
+      if (stack.pop() !== char) return false;
+    }
+  }
+  return stack.length === 0;
+}
+
 /** Says why a setting's name or value cannot be written into a stylesheet, or undefined when it is fine. */
 export function unsafeBrandText(name: string, value: string): string | undefined {
   if (!SETTING_NAME.test(name)) return `the name "${name}" is not a setting name`;
@@ -62,6 +78,7 @@ export function unsafeBrandText(name: string, value: string): string | undefined
     if (!ALLOWED_FUNCTIONS.includes(fn)) return `the value of "${name}" calls "${call[1] ?? ''}(", which a brand value may not (it may use ${ALLOWED_FUNCTIONS.join(', ')})`;
   }
   if (!quotesBalance(value)) return `the value of "${name}" has a quote that is never closed`;
+  if (!bracketsBalance(value)) return `the value of "${name}" has a bracket that is never closed, or closed before it opens`;
   return undefined;
 }
 

@@ -61,7 +61,7 @@ A value of `null` removes a setting. The brand name `shared` stands for `brands/
 | IR507 | A floor names a setting the brand does not have |
 | IR508 | A brand does not set something the blocks of a released library read |
 | IR509 | Warning. A floor cannot be measured because a see-through colour has no solid colour behind it |
-| IR514 | A setting's name or value holds what would change the stylesheet around it: `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a control character, `@import`, a function outside the plain colour, length and timing ones (`url(`, `image-set(` and the like), or a quote that is never closed |
+| IR514 | A setting's name or value holds what would change the stylesheet around it: `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a control character, `@import`, a function outside the plain colour, length and timing ones (`url(`, `image-set(` and the like), or a quote or bracket that is never closed |
 
 ## The settings, by purpose
 

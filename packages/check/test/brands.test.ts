@@ -11,7 +11,7 @@ function brand(d: Mutable<Definition>, id: string): Record<string, string> {
 }
 
 describe('brand values hold no CSS punctuation (IR514)', () => {
-  const UNSAFE = ['#fff; } body{display:none}', 'red }', '{', '<b>', 'a /* b', 'a */ b', 'a\\b', 'a\nb', 'a\u0007b', '@import "x"', 'URL(x)', 'Expression(1)', 'image-set("a.png" 1x)', '-webkit-image-set("a.png" 1x)', 'src("a.png")', 'image("a.png")', 'cross-fade(red, blue)', 'element(#x)', 'linear-gradient(red, blue)', 'a"b', "it's", '"Inter, serif'];
+  const UNSAFE = ['#fff; } body{display:none}', 'red }', '{', '<b>', 'a /* b', 'a */ b', 'a\\b', 'a\nb', 'a\u0007b', '@import "x"', 'URL(x)', 'Expression(1)', 'image-set("a.png" 1x)', '-webkit-image-set("a.png" 1x)', 'src("a.png")', 'image("a.png")', 'cross-fade(red, blue)', 'element(#x)', 'linear-gradient(red, blue)', 'a"b', "it's", '"Inter, serif', 'calc(1px', 'calc(1px))', ')', 'rgb(0 0 0]', '[a', 'calc(var(--a)'];
   for (const value of UNSAFE) {
     test(`refuses ${JSON.stringify(value)}`, () => {
       const problems = checkWith(d => {
