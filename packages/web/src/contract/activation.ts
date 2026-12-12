@@ -88,6 +88,8 @@ export interface Activation {
   whileDrawing<T>(draw: () => T): T;
   onReport(listener: (report: Report) => void): () => void;
   report(report: Report): void;
+  /** True, after reporting it (and throwing under a test runner), when a page is drawing and so nothing may activate. */
+  refuseWhileDrawing(name: string): boolean;
   /** Whether the owner of a name is active now. */
   isActive(name: string): boolean;
   close(): void;
@@ -346,6 +348,7 @@ export function createActivation(options: ActivationOptions): Activation {
       };
     },
     report,
+    refuseWhileDrawing,
     isActive: name => {
       const owner = ownerOfName(plan.names, name);
       return owner !== undefined && activeSet.has(owner);

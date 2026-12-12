@@ -1,11 +1,12 @@
 import type { Action, Call, StateSlice } from '@inregister/definition';
+import { ownerOfName } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
 import { collectFields } from './fields.ts';
 import { createActivation } from './activation.ts';
 import type { ActivationOptions, Answer, Gate, Reason, Report } from './activation.ts';
-import { applySets, createStore } from './store.ts';
+import { applySets, createStore, stateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
 
 /**
@@ -18,7 +19,7 @@ export interface ContractClient {
 
 /** The same client, as the layer calls it once a name has been checked against the contract's own list. */
 interface AnyCall {
-  call(name: string, input?: unknown): Promise<unknown>;
+  call(name: string, input?: unknown, init?: { signal?: AbortSignal }): Promise<unknown>;
 }
 
 /** What became of an action that was asked for. */
@@ -27,6 +28,14 @@ export type ActionOutcome =
   | { readonly action: string; readonly status: 'invalid' }
   | { readonly action: string; readonly status: 'failed'; readonly error: Error }
   | { readonly action: string; readonly status: 'unknown' }
+  /** The action is waiting for its owner to activate. Told to listeners; the answer that follows is the outcome. */
+  | { readonly action: string; readonly status: 'pending' }
+  /** A newer run of the same action took the one slot, so this one is not sent. */
+  | { readonly action: string; readonly status: 'superseded' }
+  /** The owner took longer than its wait. The activation carries on, but this call is not sent later. */
+  | { readonly action: string; readonly status: 'timeout'; readonly waited: number }
+  /** The caller's signal was aborted before the call was sent. */
+  | { readonly action: string; readonly status: 'withdrawn' }
   /** The action's owner could not be activated, so nothing was done. */
   | { readonly action: string; readonly status: 'error'; readonly reason: string };
 
@@ -65,7 +74,11 @@ export interface ContractLayerOptions {
 }
 
 /** What `run` is given. `origin` is left out when the action is run by code and not by a person at a page. */
-export type RunRequest = Omit<ActionRequest, 'origin'> & { readonly origin?: Element };
+export type RunRequest = Omit<ActionRequest, 'origin'> & {
+  readonly origin?: Element;
+  /** Abort it to withdraw the call. Before the call is sent it is never sent; once sent, the signal goes to the client's fetch. */
+  readonly signal?: AbortSignal;
+};
 
 /** The contract layer for plain web use. Pages reach the backend and shared state only through this. */
 export interface ContractLayer {
@@ -132,20 +145,77 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     return outcome;
   }
 
+  /** The one slot of each action that is waiting for a cold owner. A newer run of the action takes it. */
+  const slots = new Map<string, (outcome: 'superseded') => void>();
+  const now = options.now ?? Date.now;
+
+  /** Waits for the owner of a cold action: the slot, the owner's wait and the caller's signal decide how it ends. */
+  async function waitForOwner(action: string, signal: AbortSignal | undefined): Promise<'ready' | 'superseded' | 'withdrawn' | { timeout: number } | { error: string }> {
+    slots.get(action)?.('superseded');
+    const owner = ownerOfName(plan.names, action);
+    const wait = (owner === undefined ? undefined : plan.owners[owner]?.wait) ?? 5000;
+    const started = now();
+    tell({ action, status: 'pending' });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopAbort: (() => void) | undefined;
+    let settle: (() => void) | undefined;
+    try {
+      return await new Promise(resolve => {
+        settle = (): void => resolve('superseded');
+        slots.set(action, settle);
+        timer = setTimeout(() => resolve({ timeout: now() - started }), wait);
+        if (signal !== undefined) {
+          const abort = (): void => resolve('withdrawn');
+          if (signal.aborted) abort();
+          signal.addEventListener('abort', abort, { once: true });
+          stopAbort = () => signal.removeEventListener('abort', abort);
+        }
+        void activation.ensure(action, action).then(ready => resolve(ready === 'ready' ? 'ready' : ready === 'absent' ? { error: 'there is no such action' } : ready));
+      });
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+      stopAbort?.();
+      if (slots.get(action) === settle) slots.delete(action);
+    }
+  }
+
+  /** The values an action hands another it runs: a literal, or a bind to what it was given or what its call gave back. */
+  function withValues(given: Readonly<Record<string, unknown>> | undefined, sources: { args: Readonly<Record<string, unknown>>; result?: unknown }): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(given ?? {})) {
+      out[name] = stateAt(applySets({}, { v: value }, sources), 'v');
+    }
+    return out;
+  }
+
   async function run(request: RunRequest): Promise<ActionOutcome> {
-    const { action, args, origin } = request;
+    const { action, args, origin, signal } = request;
     const known = actions[action];
     if (known === undefined) return tell({ action, status: 'unknown' });
+    if (activation.refuseWhileDrawing(action)) return tell({ action, status: 'error', reason: 'asked while a page was drawing' });
+    const aborted = (): boolean => signal?.aborted === true;
+    if (aborted()) return tell(withdrawn(action));
     // An action whose owner is cold activates it first. The state it sets is the owner's own, so it is there to set.
     if (!activation.isActive(action)) {
-      const ready = await activation.ensure(action, action);
-      if (typeof ready === 'object') return tell({ action, status: 'error', reason: ready.error });
-      if (ready === 'absent') return tell({ action, status: 'unknown' });
+      const started = now();
+      const ready = await waitForOwner(action, signal);
+      if (ready === 'superseded') return tell(superseded(action));
+      if (ready === 'withdrawn') return tell(withdrawn(action));
+      if (ready !== 'ready') {
+        if ('timeout' in ready) {
+          activation.report({ kind: 'call', action, outcome: 'timeout', waited: ready.timeout });
+          return tell({ action, status: 'timeout', waited: now() - started });
+        }
+        return tell({ action, status: 'error', reason: ready.error });
+      }
+      // Aborted while the owner was activating, in the same moment it became ready.
+      if (aborted()) return tell(withdrawn(action));
     }
 
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
     if (known.call === undefined) {
       state.set(applySets(state.get(), known.sets, { args }));
+      void runAfter(known, args, undefined, signal);
       return tell({ action, status: 'done', result: undefined });
     }
 
@@ -156,12 +226,32 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     const turn = (turns.get(action) ?? 0) + 1;
     turns.set(action, turn);
     try {
-      const result = await client.call(known.call, { ...fields, ...args });
+      const result = await client.call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
       if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
+      void runAfter(known, args, result, signal);
       return tell({ action, status: 'done', result });
     } catch (error) {
+      // An abort after the call was sent is the caller's own withdrawal, not a failure.
+      if (aborted()) return tell(withdrawn(action));
       return tell({ action, status: 'failed', error: error instanceof Error ? error : new Error(String(error)) });
+    }
+  }
+
+  function superseded(action: string): ActionOutcome {
+    activation.report({ kind: 'call', action, outcome: 'superseded', waited: 0 });
+    return { action, status: 'superseded' };
+  }
+
+  function withdrawn(action: string): ActionOutcome {
+    activation.report({ kind: 'call', action, outcome: 'withdrawn', waited: 0 });
+    return { action, status: 'withdrawn' };
+  }
+
+  /** After an action's own state and call have worked, it runs the other owners' actions it names. Each one tells its own outcome. */
+  async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined): Promise<void> {
+    for (const next of known.runs ?? []) {
+      await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) });
     }
   }
 
