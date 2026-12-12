@@ -265,6 +265,18 @@
           "message": "string",
           "done": "string"
         },
+        "sortable": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "up": "string",
+          "down": "string",
+          "position": "string",
+          "of": "string",
+          "first": "string",
+          "second": "string",
+          "third": "string"
+        },
         "tabs": {
           "code": "string",
           "body": "string",
@@ -1042,7 +1054,14 @@
                                           ]
                                         }
                                       },
-                                      { "text": { "text": "@content.samples.sent", "when": "@state.atoms.sent" } }
+                                      {
+                                        "text": {
+                                          "text": "@content.samples.sent",
+                                          "when": "@state.atoms.sent",
+                                          "enter": "rise",
+                                          "leave": "fade"
+                                        }
+                                      }
                                     ]
                                   }
                                 },
@@ -1997,6 +2016,28 @@
                                             }
                                           }
                                         ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.sortable.code",
+                                    "what": "@content.molecules.sortable.body",
+                                    "children": [
+                                      {
+                                        "sortable-list": {
+                                          "label": "@content.molecules.sortable.label",
+                                          "moveuplabel": "@content.molecules.sortable.up",
+                                          "movedownlabel": "@content.molecules.sortable.down",
+                                          "positionlabel": "@content.molecules.sortable.position",
+                                          "oflabel": "@content.molecules.sortable.of",
+                                          "children": [
+                                            { "text": { "text": "@content.molecules.sortable.first" } },
+                                            { "text": { "text": "@content.molecules.sortable.second" } },
+                                            { "text": { "text": "@content.molecules.sortable.third" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }

@@ -530,6 +530,18 @@
       "message": "Este cajón se abrió con una acción con nombre, y sigue abierto hasta que el estado compartido dice que está cerrado.",
       "done": "Listo"
     },
+    "sortable": {
+      "code": "sortable-list",
+      "body": "Una lista que una persona puede ordenar. Cada elemento tiene botones para subir y bajar, Alt con la flecha arriba o abajo mueve el elemento que tiene el foco, y arrastrar un elemento es una tercera forma. Un aviso hablado dice adónde fue. Arrastrar nunca es la única forma.",
+      "label": "Pasos",
+      "up": "Subir",
+      "down": "Bajar",
+      "position": "Posición",
+      "of": "de",
+      "first": "Planificar",
+      "second": "Construir",
+      "third": "Publicar"
+    },
     "tabs": {
       "code": "tabs",
       "body": "Un panel cada vez, elegido con una fila de pestañas. Usa las flechas izquierda y derecha para moverte y elegir, e Inicio y Fin para saltar. Cada pestaña es un desplegable: su resumen es la pestaña y su contenido es el panel.",

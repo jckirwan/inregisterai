@@ -24,5 +24,6 @@
   },
   "slots": ["body"],
   "children": "stable",
-  "events": { "close": { "type": "object", "properties": {}, "required": [] } }
+  "events": { "close": { "type": "object", "properties": {}, "required": [] } },
+  "drag": { "does": "close the sheet, by pulling it back the way it came in", "instead": "close-button" }
 }

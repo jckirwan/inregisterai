@@ -530,6 +530,18 @@
       "message": "This drawer was opened by a named action, and it stays open until the shared state says it is closed.",
       "done": "Done"
     },
+    "sortable": {
+      "code": "sortable-list",
+      "body": "A list a person can put in order. Each item has move up and move down buttons, Alt with the Up or Down key moves the item that has focus, and pulling an item is a third way. A spoken update says where it went. Dragging is never the only way.",
+      "label": "Steps",
+      "up": "Move up",
+      "down": "Move down",
+      "position": "Position",
+      "of": "of",
+      "first": "Plan",
+      "second": "Build",
+      "third": "Ship"
+    },
     "tabs": {
       "code": "tabs",
       "body": "One panel at a time, chosen by a row of tabs. Use the Left and Right keys to move and choose, and Home and End to jump. Each tab is a disclosure: its summary is the tab and its body is the panel.",

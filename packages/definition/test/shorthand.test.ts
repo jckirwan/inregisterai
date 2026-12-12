@@ -168,6 +168,11 @@ describe('placed blocks', () => {
       { use: 'stack', each: { $bind: 'content.shows' }, as: 'show', when: { $bind: 'show.link', via: 'equals', args: { to: '' } }, container: 'page', slots: { items: [] } },
     ],
     [
+      'how a block arrives and goes',
+      { stack: { when: '@state.flag.on', enter: 'rise', leave: 'fade', children: [] } },
+      { use: 'stack', when: { $bind: 'state.flag.on' }, enter: 'rise', leave: 'fade', slots: { items: [] } },
+    ],
+    [
       'events',
       { button: { label: '#go', 'on press': 'signup.start', 'on hold': { 'plans.choose': { plan: '@plan.id' } } } },
       { use: 'button', text: { label: { $word: 'go' } }, on: { press: { action: 'signup.start' }, hold: { action: 'plans.choose', args: { plan: { $bind: 'plan.id' } } } } },

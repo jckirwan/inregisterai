@@ -112,7 +112,48 @@ export async function run(): Promise<Report> {
   }
   {
     const s = stage();
-    const trail = (keys: string[]): ReactElement => h('ir-breadcrumb', { label: 'Breadcrumb' }, ...keys.map(key => h('ir-link', { key, to: `/${key}`, label: key })));
+    const steps = (keys: string[], onReorder?: (order: number[]) => void): ReactElement =>
+      h(
+        'ir-sortable-list',
+        { label: 'Steps', moveuplabel: 'Move up', movedownlabel: 'Move down', positionlabel: 'Position', oflabel: 'of', ref: (node: HTMLElement | null) => node !== null && onReorder !== undefined && node.addEventListener('reorder', event => onReorder((event as CustomEvent<{ order: number[] }>).detail.order)) },
+        ...keys.map(key => text(key)),
+      );
+    const shown = (list: Element): string =>
+      [...list.querySelectorAll(':scope > ir-text')]
+        .sort((x, y) => Number((x as HTMLElement).style.order) - Number((y as HTMLElement).style.order))
+        .map(child => child.getAttribute('text'))
+        .join(',');
+    const buttonLabels = (list: Element): string => [...list.querySelectorAll('[data-ir-move]')].filter(one => !one.hasAttribute('inert')).map(one => one.getAttribute('label')).join(',');
+    let keys = ['a', 'b', 'c'];
+    let moved: number[] = [];
+    const redraw = async (next: string[]): Promise<void> => {
+      keys = next;
+      await s.draw(steps(keys, order => (moved = order)));
+    };
+    await redraw(['a', 'b', 'c']);
+    const list = s.host.firstElementChild as HTMLElement;
+    // The page adds, removes and reorders its items by key.
+    await redraw(['a', 'c']);
+    await redraw(['d', 'c', 'a', 'e']);
+    checks['sortableStart'] = shown(list);
+    checks['sortableRoles'] = [...list.querySelectorAll(':scope > ir-text')].every(child => child.getAttribute('role') === 'listitem');
+    checks['sortableButtons'] = list.querySelectorAll('[data-ir-controls]').length;
+    // A person moves an item with its button. The page hears the new order, and draws its items that way.
+    (list.querySelector('[data-ir-move=down]') as HTMLElement | null)?.dispatchEvent(new CustomEvent('press'));
+    await settle();
+    checks['sortableMovedShown'] = shown(list);
+    checks['sortableMovedHeard'] = JSON.stringify(moved);
+    await redraw(moved.map(place => ['d', 'c', 'a', 'e'][place] ?? ''));
+    checks['sortableFollowsPage'] = `${shown(list)}|${orderOf(list, ':scope > ir-text')}`;
+    await redraw(['e', 'x', 'd']);
+    checks['sortableChanged'] = shown(list);
+    checks['sortableButtonsFollow'] = buttonLabels(list);
+    checks['sortableOwns'] = (list.querySelector('[role=list]')?.getAttribute('aria-owns') ?? '').split(' ').map(id => list.querySelector(`[id="${id}"]`)?.getAttribute('text')).join(',');
+    await s.end();
+  }
+  {
+    const s = stage();
+    const trail =(keys: string[]): ReactElement => h('ir-breadcrumb', { label: 'Breadcrumb' }, ...keys.map(key => h('ir-link', { key, to: `/${key}`, label: key })));
     await s.draw(trail(['home', 'atoms', 'table']));
     const nav = s.host.firstElementChild as HTMLElement;
     await s.draw(trail(['home', 'atoms']));

@@ -530,6 +530,18 @@
       "message": "Ce tiroir a été ouvert par une action nommée, et il reste ouvert jusqu'à ce que l'état partagé dise qu'il est fermé.",
       "done": "Terminé"
     },
+    "sortable": {
+      "code": "sortable-list",
+      "body": "Une liste qu'une personne peut remettre en ordre. Chaque élément a des boutons pour monter et descendre, Alt avec la flèche haut ou bas déplace l'élément qui a le focus, et tirer un élément est une troisième façon. Une annonce vocale dit où il est allé. Faire glisser n'est jamais la seule façon.",
+      "label": "Étapes",
+      "up": "Monter",
+      "down": "Descendre",
+      "position": "Position",
+      "of": "sur",
+      "first": "Planifier",
+      "second": "Construire",
+      "third": "Livrer"
+    },
     "tabs": {
       "code": "tabs",
       "body": "Un panneau à la fois, choisi par une rangée d'onglets. Utilisez les flèches gauche et droite pour vous déplacer et choisir, et Début et Fin pour sauter. Chaque onglet est un volet : son résumé est l'onglet et son contenu est le panneau.",
