@@ -115,6 +115,7 @@ Hand over a change. It is checked first. A change that would add a problem is re
 | `languages` | Languages to add, such as `["es"]`. Give every word in the new language in the same change |
 | `content` | `content[content key][language]`, for a page whose content is kept in the definition |
 | `brands` | `brands[brand]["--setting"] = value`. `null` removes a setting. The brand `shared` is the shared file |
+| `assets` | `assets.iconSets`: a list of icon sets, each `{ name, kind: "icon-set", style: "line" or "fill", viewBox, licence, icons, aliases?, flip? }`. `icons[name]` is a list of `[element, { attribute: value }]`. The name is lowercase letters, digits and hyphens, and becomes `assets/<name>.json`. A set over 2 MB is refused. The check refuses scripts and other unsafe drawing (IR801). A brand then picks the set with `--icon-set`, and a page may pin one icon as `set:name` |
 | `state`, `actions`, `calls` | Contract items by name. `null` removes one |
 
 Placed blocks may be written in the shorthand: `{ "text": { "tone": "muted", "text": "#docs.hello" } }`. See [the definition format](definition-format.md#the-shorthand).

@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { dirname, join, resolve } from 'node:path';
 import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { isWordRef } from '@inregister/definition';
-import type { BlockCard, CompositionNode, Definition, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
+import type { BlockCard, CompositionNode, Definition, IconSet, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { applyOverlay, check } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
 import { find } from '../../generate/src/find.ts';
@@ -58,6 +58,8 @@ export interface Change {
   readonly content?: Readonly<Record<string, Readonly<Record<string, Json>>>>;
   /** brands[brand][setting]. `null` removes a setting. The brand "shared" is the shared file. */
   readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** Brand assets. An icon set with the name of an existing one replaces it. It is written to assets/<name>.json. */
+  readonly assets?: { readonly iconSets?: readonly Omit<IconSet, 'file'>[] };
   /** Shared state slices, by name. `null` removes one. */
   readonly state?: Readonly<Record<string, Json>>;
   /** Actions, by name. `null` removes one. */
@@ -103,6 +105,9 @@ export interface RegistryOptions {
 
 const refusal = (message: string, where: string, fix?: string): Problem => ({ code: 'IR900', severity: 'error', message, where, ...(fix === undefined ? {} : { fix }) });
 const sameProblem = (one: Problem, two: Problem): boolean => one.code === two.code && one.where === two.where && one.message === two.message;
+/** The most a registered set may weigh once written, in bytes. It matches the 2 MB the HTTP door reads. */
+const MAX_SET_BYTES = 2 * 1024 * 1024;
+const SAFE_SET_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const isObject = (value: Json): value is Record<string, Json> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The placed blocks directly inside one, slot by slot in the order the block lists its slots. */
@@ -306,6 +311,11 @@ export class Registry {
     for (const brand of Object.keys(change.brands ?? {})) {
       if (brand !== 'shared' && !before.manifest.brands.includes(brand)) refused.push(refusal(`"${brand}" is not one of this definition's brands.`, 'inregister.json', `The brands are ${before.manifest.brands.join(', ')}.`));
     }
+    for (const set of change.assets?.iconSets ?? []) {
+      const name = typeof set.name === 'string' ? set.name : '';
+      if (!SAFE_SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for an icon set.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brandmarks".'));
+      else if (JSON.stringify(set).length > MAX_SET_BYTES) refused.push(refusal(`The icon set "${name}" is too large. The most is 2 MB.`, `assets/${name}.json`, 'Register fewer icons, or split them into more than one set.'));
+    }
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
 
     // Where each card lives, so the check can name the file.
@@ -322,6 +332,7 @@ export class Registry {
       ...(change.words === undefined ? {} : { words: change.words }),
       ...(change.brands === undefined ? {} : { brands: change.brands }),
       ...(change.content === undefined ? {} : { content: change.content }),
+      ...(change.assets?.iconSets === undefined ? {} : { iconSets: Object.fromEntries(change.assets.iconSets.map(set => [set.name, set])) }),
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
@@ -361,6 +372,7 @@ export class Registry {
       const path = join('brands', `${brand}.css`);
       writes.set(path, withSettings(existsSync(join(this.root, path)) ? readFileSync(join(this.root, path), 'utf8') : '', settings));
     }
+    for (const set of change.assets?.iconSets ?? []) writes.set(join('assets', `${set.name}.json`), `${JSON.stringify(set, null, 2)}\n`);
     for (const kind of ['calls', 'actions', 'state'] as const) {
       if (change[kind] === undefined) continue;
       writes.set(join('contract', `${kind}.json`), print(shortenItems(candidate.contract[kind] as unknown as Record<string, Json>)));
