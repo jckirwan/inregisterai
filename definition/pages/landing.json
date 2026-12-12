@@ -526,7 +526,7 @@
                                           { "text": { "tone": "muted", "text": "@content.try.intro" } },
                                           {
                                             "form": {
-                                              "on submit": "brand.try",
+                                              "on submit": "trial.tryBrand",
                                               "children": [
                                                 {
                                                   "row": [
@@ -556,7 +556,7 @@
                                           { "text": { "text": "@state.trial.message", "when": "@state.trial.message" } },
                                           {
                                             "form": {
-                                              "on submit": "brand.reset",
+                                              "on submit": "trial.resetBrand",
                                               "children": [
                                                 {
                                                   "row": [

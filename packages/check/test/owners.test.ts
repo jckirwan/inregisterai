@@ -1,0 +1,90 @@
+import { describe, expect, test } from 'bun:test';
+import { ownerOfName, planOf, sliceOfPath } from '@inregister/definition';
+import { SAMPLE, checkWith, codes } from './helpers.ts';
+
+describe('the sample is moved to owners', () => {
+  test('five owners, each name starting with its owner, and no old central files', () => {
+    expect(Object.keys(SAMPLE.owners).sort()).toEqual(['atoms', 'session', 'signup', 'team', 'trial']);
+    expect(Object.values(SAMPLE.owners).some(owner => owner.legacy === true)).toBe(false);
+    expect(Object.keys(SAMPLE.contract.actions).sort()).toContain('session.choosePlan');
+    expect(Object.keys(SAMPLE.contract.actions).sort()).toContain('trial.tryBrand');
+  });
+
+  test('the plan says who provides each name, and what is always active', () => {
+    const plan = planOf(SAMPLE);
+    expect(plan.names['session.choosePlan']).toBe('session');
+    expect(plan.names['atoms']).toBe('atoms');
+    expect(plan.always).toEqual(['session']);
+    expect(plan.owners['atoms']?.wait).toBe(5000);
+    expect(ownerOfName(plan.names, 'session.chosenPlan')).toBe('session');
+    expect(ownerOfName(plan.names, 'basket.items')).toBeUndefined();
+  });
+
+  test('a state path starts in the longest slice that matches', () => {
+    const slices = { cart: 1, 'cart.draft': 2 };
+    expect(sliceOfPath(slices, 'cart.draft.title')).toEqual({ slice: 'cart.draft', rest: ['title'] });
+    expect(sliceOfPath(slices, 'cart.count')).toEqual({ slice: 'cart', rest: ['count'] });
+    expect(sliceOfPath(slices, 'basket.count')).toBeUndefined();
+  });
+});
+
+describe('owners and the check', () => {
+  test('a slice named the owner and a slice named owner.name are both fine', () => {
+    const found = checkWith(d => {
+      const owner = d.owners['atoms'];
+      if (owner === undefined) throw new Error('no atoms owner');
+      (owner.slices as Record<string, unknown>)['atoms.draft'] = { purpose: 'A draft.', shape: { type: 'object', properties: { text: { type: 'string' } } }, initial: { text: '' } };
+    });
+    expect(codes(found)).toEqual([]);
+  });
+
+  test('IR626 a slice that is also another slice\'s field is refused', () => {
+    const found = checkWith(d => {
+      const owner = d.owners['atoms'];
+      if (owner === undefined) throw new Error('no atoms owner');
+      (owner.slices as Record<string, unknown>)['atoms.sent'] = { purpose: 'Clashes.', shape: { type: 'object', properties: {} }, initial: {} };
+    });
+    expect(codes(found)).toEqual(['IR626']);
+  });
+
+  test('IR615 a page that warms a name nobody declares is refused, and the fix lists the closest', () => {
+    const found = checkWith(d => {
+      const page = d.entries['pricing-page'];
+      if (page === undefined) throw new Error('no pricing page');
+      (page as { warms?: string[] }).warms = ['signup.strat'];
+    });
+    expect(codes(found)).toEqual(['IR615']);
+    expect(found[0]?.fix).toContain('signup.start');
+  });
+
+  test('a page may activate by the name of a slice, a field of one, or an action', () => {
+    const found = checkWith(d => {
+      const page = d.entries['pricing-page'];
+      if (page === undefined) throw new Error('no pricing page');
+      (page as { activates?: string[] }).activates = ['session', 'atoms.sent', 'signup.start'];
+    });
+    expect(codes(found)).toEqual([]);
+  });
+
+  test('IR617 the tiers file names a tier that is not always', () => {
+    const found = checkWith(d => {
+      (d as { tiers: unknown }).tiers = { present: true, raw: { always: ['session'], eager: ['atoms'] }, always: ['session'] };
+    });
+    expect(codes(found)).toEqual(['IR617']);
+  });
+
+  test('IR627 a run action may not itself run another', () => {
+    const found = checkWith(d => {
+      (d.owners['team']?.actions as Record<string, unknown>)['team.second'] = { purpose: 'Second.', runs: [{ action: 'signup.start' }] };
+      (d.owners['signup']?.actions as Record<string, unknown>)['signup.start'] = { purpose: 'Starts.', call: 'signup.start', runs: [{ action: 'atoms.send' }] };
+    });
+    expect(codes(found)).toEqual(['IR627']);
+  });
+
+  test('an action may run another owner\'s action that runs nothing', () => {
+    const found = checkWith(d => {
+      (d.owners['team']?.actions as Record<string, unknown>)['team.second'] = { purpose: 'Second.', runs: [{ action: 'signup.start' }] };
+    });
+    expect(codes(found)).toEqual([]);
+  });
+});

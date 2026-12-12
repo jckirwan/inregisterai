@@ -25,7 +25,7 @@ Put a file in `definition/compositions/` or `definition/pages/`. A composition's
   "composition": [
     { "card": { "emphasis": "plain", "children": [
       { "heading": { "rank": 4, "text": "@props.plan.name" } },
-      { "button": { "size": "small", "label": "@text.chooseLabel", "on press": { "plans.choose": { "plan": "@props.plan.id" } } } }
+      { "button": { "size": "small", "label": "@text.chooseLabel", "on press": { "session.choosePlan": { "plan": "@props.plan.id" } } } }
     ] } }
   ]
 }
@@ -197,4 +197,4 @@ A registered block that rolls its own button is a mistake the check was built fo
 
 ## Where a block's page-level wiring is
 
-A block raises events. A page ties each event to a named action, with `"on press": "plans.choose"`. The contract layer carries the action out. The block never knows what happens: see [how it works](how-it-works.md#7-pressing-something-asks-for-a-named-action).
+A block raises events. A page ties each event to a named action, with `"on press": "session.choosePlan"`. The contract layer carries the action out. The block never knows what happens: see [how it works](how-it-works.md#7-pressing-something-asks-for-a-named-action).

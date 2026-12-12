@@ -265,7 +265,7 @@ function checkEvents(visit: Visit, used: Card, out: Problem[]): void {
     const action = definition.contract.actions[ref.action];
     if (action === undefined) {
       const close = closestNames(String(ref.action), Object.keys(definition.contract.actions));
-      const fix = close.length > 0 ? `Use an action that exists. The closest are ${quoteList(close)}.` : 'Add the action to contract/actions.json first.';
+      const fix = close.length > 0 ? `Use an action that exists. The closest are ${quoteList(close)}.` : 'Add the action to an owner in state/<owner>.json first.';
       out.push(error('IR110', `"${card.name}" asks for an action called "${String(ref.action)}", which does not exist.`, at, fix));
       continue;
     }

@@ -15,10 +15,10 @@ function helper(d: Mutable<Definition>, name: string): Mutable<Helper> {
   return found;
 }
 
-/** What the check says when "plans.choose" sets this. */
+/** What the check says when "session.choosePlan" sets this. */
 function withSets(sets: Record<string, unknown>, change: (chosen: Mutable<Action>) => void = () => undefined) {
   return checkWith(d => {
-    const chosen = action(d, 'plans.choose');
+    const chosen = action(d, 'session.choosePlan');
     chosen.sets = sets;
     change(chosen);
   });
@@ -34,7 +34,9 @@ describe('an action says which shared state it sets', () => {
       if (returns?.properties !== undefined) returns.properties['plan'] = { type: 'string' };
       const backend = d.contract.backend.paths['/v2/signups']?.['post']?.returns;
       if (backend?.properties !== undefined) backend.properties['plan'] = { type: 'string' };
-      action(d, 'signup.start').sets = { 'session.chosenPlan': { $bind: 'result.plan' } };
+      const chosen = action(d, 'session.choosePlan');
+      chosen.call = 'signup.start';
+      chosen.sets = { 'session.chosenPlan': { $bind: 'result.plan' } };
     });
     expect(fromResult).toEqual([]);
   });
@@ -64,7 +66,9 @@ describe('an action says which shared state it sets', () => {
     expect(codes(noCall)).toEqual(['IR609']);
     expect(noCall[0]?.message).toContain('makes no call');
     const notReturned = checkWith(d => {
-      action(d, 'signup.start').sets = { 'session.chosenPlan': { $bind: 'result.plan' } };
+      const chosen = action(d, 'session.choosePlan');
+      chosen.call = 'signup.start';
+      chosen.sets = { 'session.chosenPlan': { $bind: 'result.plan' } };
     });
     expect(codes(notReturned)).toEqual(['IR609']);
     expect(notReturned[0]?.message).toContain('"signup.start"');
@@ -115,7 +119,7 @@ describe('a page reads shared state', () => {
       const session = d.contract.state['session'];
       if (session?.shape.properties !== undefined) session.shape.properties['chosenPlan'] = { type: 'number' };
       if (session !== undefined) session.initial = { chosenPlan: 0 };
-      delete action(d, 'plans.choose').sets;
+      delete action(d, 'session.choosePlan').sets;
     });
     // Three pages feed this state to "pricing-table": the how-it-works page, the pricing page, and the landing page (three times).
     expect(codes(problems)).toEqual(['IR105', 'IR105', 'IR105', 'IR105', 'IR105']);

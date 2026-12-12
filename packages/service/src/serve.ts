@@ -97,6 +97,8 @@ export function hostsFromEnv(env: Readonly<Record<string, string | undefined>>):
 export interface PublicOptions {
   readonly hosts: readonly string[];
   readonly writeKey?: string;
+  /** Logins that may change state/tiers.json, from `INREGISTER_MAINTAINERS`. */
+  readonly maintainers?: () => readonly string[];
   readonly github?: {
     readonly clientId: string;
     readonly clientSecret: string;
@@ -144,7 +146,7 @@ export async function startLiveFor(
     ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }),
     release: options.version ?? '0.0.0',
     ...(options.commit === undefined ? {} : { commit: options.commit }),
-    mcp: ({ write, signIn, url, who }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(options.log === undefined ? {} : { log: options.log }) }),
+    mcp: ({ write, signIn, url, who, maintainer }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(maintainer === true ? { maintainer } : {}), ...(options.log === undefined ? {} : { log: options.log }) }),
   });
   return {
     ...live,
@@ -197,6 +199,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
       log: line => console.error(line),
       public: {
         hosts,
+        maintainers: () => (process.env['INREGISTER_MAINTAINERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== ''),
         ...(writeKey === undefined || writeKey === '' ? {} : { writeKey }),
         ...(signIn ? { github: { clientId: githubId, clientSecret: githubSecret, writers: () => writers, ...(authStore === undefined ? {} : { store: authStore }) } } : {}),
       },

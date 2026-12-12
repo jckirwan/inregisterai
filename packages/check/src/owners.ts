@@ -1,0 +1,188 @@
+import { OWNER_FIELDS, WAIT_RANGE, isPage, ownerOfName, planOf, sliceOfPath } from '@inregister/definition';
+import type { Definition, Owner } from '@inregister/definition';
+import { error, quoteList, warning } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { closestNames } from './suggest.ts';
+import { allCards } from './walk.ts';
+
+/**
+ * Owners of state (area 6, Contract).
+ *
+ * IR612 a name in shared state is not plain (see contract.ts; owner names and slice names are held to it here)
+ * IR614 one name is provided by two owners
+ * IR615 a page activates or warms a name no owner declares
+ * IR616 an owner's file names something only the registry may set, such as a tier
+ * IR617 `state/tiers.json` names a tier that is not `always`, or an owner that does not exist
+ * IR620 an action sets state that belongs to another owner
+ * IR623 an owner's `wait` is outside its range
+ * IR625 the definition still uses `contract/state.json` or `contract/actions.json`
+ * IR626 a name an owner publishes does not start with the owner's name
+ * IR627 `runs` names an action that does not exist, one of the same owner, or one that itself has `runs`
+ */
+
+const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
+const REGISTRY_ONLY = ['tier', 'tiers', 'always', 'eager', 'activate', 'activates', 'warms', 'budget'];
+
+export function checkOwners(definition: Definition, out: Problem[]): void {
+  const owners = Object.values(definition.owners);
+  checkLegacy(owners, out);
+  for (const owner of owners) {
+    checkOwnerFile(owner, out);
+    checkOwnerNames(owner, out);
+  }
+  checkOneOwner(owners, out);
+  checkTiers(definition, out);
+  checkPageNames(definition, out);
+  checkOtherState(definition, out);
+  checkRuns(definition, out);
+}
+
+function checkLegacy(owners: readonly Owner[], out: Problem[]): void {
+  for (const owner of owners) {
+    if (owner.legacy !== true) continue;
+    out.push(
+      warning(
+        'IR625',
+        'The definition still keeps its shared state and actions in contract/state.json and contract/actions.json.',
+        owner.file,
+        'Move each slice and action into state/<owner>.json, one file for each piece of the app, with every name starting with the owner\'s name.',
+      ),
+    );
+  }
+}
+
+function checkOwnerFile(owner: Owner, out: Problem[]): void {
+  for (const field of owner.extra) {
+    const registryOnly = REGISTRY_ONLY.includes(field);
+    out.push(
+      error(
+        'IR616',
+        registryOnly ? `The owner "${owner.name}" sets "${field}", which only the registry may set.` : `The owner "${owner.name}" has a field "${field}", which an owner's file does not have.`,
+        `${owner.file}: ${field}`,
+        registryOnly
+          ? 'Take it out. Tiers are set in state/tiers.json, and a page lists what it activates and warms on its own card.'
+          : `Take it out. An owner's file has ${quoteList(OWNER_FIELDS)}.`,
+      ),
+    );
+  }
+  if (owner.wait !== undefined && (typeof owner.wait !== 'number' || !Number.isFinite(owner.wait) || owner.wait < WAIT_RANGE.min || owner.wait > WAIT_RANGE.max)) {
+    out.push(error('IR623', `The owner "${owner.name}" waits ${JSON.stringify(owner.wait)}, which is outside ${WAIT_RANGE.min} to ${WAIT_RANGE.max} milliseconds.`, `${owner.file}: wait`, `Use a number of milliseconds from ${WAIT_RANGE.min} to ${WAIT_RANGE.max}.`));
+  }
+}
+
+function checkOwnerNames(owner: Owner, out: Problem[]): void {
+  if (owner.legacy !== true && !PLAIN_NAME.test(owner.name)) {
+    out.push(error('IR612', `The owner name ${JSON.stringify(owner.name)} is not a plain name.`, owner.file, 'Rename the file with letters and digits only, starting with a letter, such as "cart.json".'));
+  }
+  const slices = Object.keys(owner.slices);
+  for (const name of slices) {
+    const where = `${owner.file}: slices.${name}`;
+    const parts = name.split('.');
+    if (parts.length > 2 || !parts.every(part => PLAIN_NAME.test(part))) {
+      out.push(error('IR612', `The shared state name ${JSON.stringify(name)} is not a plain name.`, where, 'Rename it with letters and digits only, starting with a letter, and at most one dot, such as "cart" or "cart.draft".'));
+    }
+    for (const field of Object.keys(owner.slices[name]?.shape.properties ?? {})) {
+      if (!PLAIN_NAME.test(field)) out.push(error('IR612', `The field name ${JSON.stringify(field)} in the shared state "${name}" is not a plain name.`, `${where}.${field}`, 'Rename it with letters and digits only, starting with a letter, such as "stepTwo".'));
+    }
+    if (owner.legacy === true) continue;
+    if (name !== owner.name && !name.startsWith(`${owner.name}.`)) {
+      out.push(error('IR626', `The owner "${owner.name}" publishes the state "${name}", which does not start with its name.`, where, `Rename it "${owner.name}" or "${owner.name}.<name>".`));
+    }
+    const [first = '', second] = parts;
+    if (second !== undefined && first in owner.slices && second in (owner.slices[first]?.shape.properties ?? {})) {
+      out.push(error('IR626', `The state "${name}" is also the field "${second}" of the state "${first}".`, where, `Rename one of them so a path such as "${name}" can only mean one thing.`));
+    }
+  }
+  if (owner.legacy === true) return;
+  for (const name of Object.keys(owner.actions)) {
+    if (!name.startsWith(`${owner.name}.`)) {
+      out.push(error('IR626', `The owner "${owner.name}" publishes the action "${name}", which does not start with its name.`, `${owner.file}: actions.${name}`, `Rename it "${owner.name}.<name>", such as "${owner.name}.add".`));
+    }
+  }
+}
+
+function checkOneOwner(owners: readonly Owner[], out: Problem[]): void {
+  const seen = new Map<string, Owner>();
+  for (const owner of owners) {
+    for (const name of [...Object.keys(owner.slices), ...Object.keys(owner.actions)]) {
+      const first = seen.get(name);
+      if (first === undefined) {
+        seen.set(name, owner);
+        continue;
+      }
+      out.push(error('IR614', `The name "${name}" is provided by two owners: "${first.name}" and "${owner.name}".`, `${owner.file}: ${name}`, `Keep the name in one owner. Rename it in "${owner.name}", or ask for it by name from "${first.name}".`));
+    }
+  }
+}
+
+function checkTiers(definition: Definition, out: Problem[]): void {
+  const { raw, present } = definition.tiers;
+  if (!present) return;
+  const file = 'state/tiers.json';
+  for (const key of Object.keys(raw)) {
+    if (key === 'always') continue;
+    out.push(error('IR617', `state/tiers.json names the tier "${key}", which is not a tier it lists.`, `${file}: ${key}`, 'Use only "always". A page adds the page tier on its own card, and everything else loads when asked for.'));
+  }
+  const listed = raw['always'];
+  if (listed === undefined) return;
+  if (!Array.isArray(listed) || listed.some(item => typeof item !== 'string')) {
+    out.push(error('IR617', 'state/tiers.json lists "always" as something that is not a list of owner names.', `${file}: always`, 'Write "always" as a list of owner names, such as ["session"].'));
+    return;
+  }
+  for (const name of listed as string[]) {
+    if (name in definition.owners && definition.owners[name]?.legacy !== true) continue;
+    const close = closestNames(name, Object.keys(definition.owners));
+    out.push(error('IR617', `state/tiers.json lists "${name}" as always, but there is no owner called that.`, `${file}: always`, close.length > 0 ? `Use an owner that exists. The closest are ${quoteList(close)}.` : 'Add the owner as state/<owner>.json first.'));
+  }
+}
+
+function checkPageNames(definition: Definition, out: Problem[]): void {
+  const plan = planOf(definition);
+  const known = Object.keys(plan.names);
+  for (const card of allCards(definition)) {
+    if (!isPage(card)) continue;
+    for (const list of ['activates', 'warms'] as const) {
+      for (const name of card[list] ?? []) {
+        if (ownerOfName(plan.names, name) !== undefined) continue;
+        const close = closestNames(name, known);
+        out.push(error('IR615', `"${card.name}" ${list === 'activates' ? 'activates' : 'warms'} "${name}", but no owner declares that name.`, `${card.file}: ${list}`, close.length > 0 ? `Declare it in an owner first, or use a name that exists. The closest are ${quoteList(close)}.` : 'Declare it in an owner first, in state/<owner>.json.'));
+      }
+    }
+  }
+}
+
+/** An action changes only its own owner's state. */
+function checkOtherState(definition: Definition, out: Problem[]): void {
+  const slices: Record<string, Owner> = {};
+  for (const owner of Object.values(definition.owners)) for (const name of Object.keys(owner.slices)) slices[name] ??= owner;
+  for (const owner of Object.values(definition.owners)) {
+    for (const [name, action] of Object.entries(owner.actions)) {
+      for (const path of Object.keys(action.sets ?? {})) {
+        const found = sliceOfPath(slices, path);
+        const holder = found === undefined ? undefined : slices[found.slice];
+        if (holder === undefined || holder.name === owner.name) continue;
+        out.push(error('IR620', `The action "${name}" of "${owner.name}" sets "${path}", which belongs to "${holder.name}".`, `${owner.file}: actions.${name}.sets.${path}`, `Run an action of "${holder.name}" by name with "runs", or move the action to "${holder.name}".`));
+      }
+    }
+  }
+}
+
+function checkRuns(definition: Definition, out: Problem[]): void {
+  for (const owner of Object.values(definition.owners)) {
+    for (const [name, action] of Object.entries(owner.actions)) {
+      for (const [index, run] of (action.runs ?? []).entries()) {
+        const where = `${owner.file}: actions.${name}.runs.${index}`;
+        const other = Object.values(definition.owners).find(candidate => run.action in candidate.actions);
+        const target = other?.actions[run.action];
+        if (other === undefined || target === undefined) {
+          const close = closestNames(String(run.action), Object.keys(definition.contract.actions));
+          out.push(error('IR627', `The action "${name}" runs "${String(run.action)}", which does not exist.`, where, close.length > 0 ? `Run an action that exists. The closest are ${quoteList(close)}.` : 'Declare the action in another owner first.'));
+        } else if (other.name === owner.name) {
+          out.push(error('IR627', `The action "${name}" runs "${run.action}", which belongs to the same owner.`, where, 'Set the state directly if it is your own, and run only actions of other owners.'));
+        } else if ((target.runs ?? []).length > 0) {
+          out.push(error('IR627', `The action "${name}" runs "${run.action}", which itself runs other actions.`, where, 'Run an action of another owner that runs nothing further, so actions never run in a circle.'));
+        }
+      }
+    }
+  }
+}

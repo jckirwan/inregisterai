@@ -157,6 +157,12 @@ export interface PageCard extends BlockCard {
   readonly content?: { readonly key: string; readonly shape: Schema; readonly handedIn?: boolean };
   /** Data the page needs, each from a named call. */
   readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>> }>>;
+  /** Names (a slice, a field of one, or an action) whose owners activate when this page is reached. */
+  readonly activates?: readonly string[];
+  /** Names whose owners' code is downloaded at idle and not run. */
+  readonly warms?: readonly string[];
+  /** The most owners that may be active right after entering this page. */
+  readonly budget?: { readonly activates: number };
 }
 
 export interface Manifest {
@@ -242,6 +248,14 @@ export interface Action {
    * or `{ "$bind": "result.<path>" }` (what the call gave back).
    */
   readonly sets?: Readonly<Record<string, unknown>>;
+  /** Other owners' actions to run once this action's own `sets` and `call` have succeeded. */
+  readonly runs?: readonly ActionRun[];
+}
+
+/** One action to run after another, by name, with what it takes bound the way `sets` binds values. */
+export interface ActionRun {
+  readonly action: string;
+  readonly with?: Readonly<Record<string, unknown>>;
 }
 
 export interface StateSlice {
@@ -264,6 +278,46 @@ export const STATE_KEEPS = ['page', 'tab', 'browser'] as const;
 /** The backend's own description of itself. It is outside the product. A stand-in file here. */
 export interface BackendDescription {
   readonly paths: Readonly<Record<string, Readonly<Record<string, { readonly takes?: Schema; readonly returns: Schema }>>>>;
+}
+
+/**
+ * One owner of state: one piece of the app. It declares the slices and actions it provides, by name.
+ * Read from `state/<owner>.json`, or, for a definition that has not moved, from the old central files as the owner `app`.
+ */
+export interface Owner {
+  readonly name: string;
+  /** The file it was read from, relative to the definition folder. */
+  readonly file: string;
+  /** True for the owner `app`, made from `contract/state.json` and `contract/actions.json`. */
+  readonly legacy?: boolean;
+  readonly purpose: string;
+  readonly slices: Readonly<Record<string, StateSlice>>;
+  readonly actions: Readonly<Record<string, Action>>;
+  /** The module that goes with the owner on each target, relative to the owner's file. Optional. */
+  readonly code?: Readonly<Record<string, string>>;
+  /** The most, in milliseconds, a caller waits for this owner to activate. */
+  readonly wait?: number;
+  /** Fields the file has that an owner may not set, kept so the check can name them. */
+  readonly extra: readonly string[];
+}
+
+/** What an owner's file looks like, in the long or the short form. */
+export interface OwnerFile {
+  readonly purpose?: string;
+  readonly slices?: Readonly<Record<string, unknown>>;
+  readonly actions?: Readonly<Record<string, unknown>>;
+  readonly code?: Readonly<Record<string, string>>;
+  readonly wait?: number;
+  readonly [other: string]: unknown;
+}
+
+/** `state/tiers.json`, as written. Kept loose so the check can say what is wrong with it. */
+export interface Tiers {
+  /** True when the file exists. */
+  readonly present: boolean;
+  readonly raw: Readonly<Record<string, unknown>>;
+  /** The owners listed as `always`, when the file is well formed. */
+  readonly always: readonly string[];
 }
 
 /** The contract layer: what the frontends use from the backend, plus shared state and actions. */
@@ -289,6 +343,10 @@ export interface Definition {
   /** content[key][language] */
   readonly content: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly contract: Contract;
+  /** Every owner of state, by name. `contract.state` and `contract.actions` hold what they all provide together. */
+  readonly owners: Readonly<Record<string, Owner>>;
+  /** The registry's own file of tiers. */
+  readonly tiers: Tiers;
   /** Named helpers, from `helpers.json`. Empty when the file is not there. */
   readonly helpers: Readonly<Record<string, Helper>>;
   /** Things kept off the shared list on purpose, from `left-out.json`. */

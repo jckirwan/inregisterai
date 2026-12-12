@@ -1,0 +1,16 @@
+{
+  "story": "An AI tool added a slice to the old central state file, which the definition has moved off.",
+  "contract": {
+    "state": {
+      "wizard": {
+        "purpose": "Where a visitor is in the wizard.",
+        "shape": {
+          "step": "string"
+        },
+        "initial": {
+          "step": "one"
+        }
+      }
+    }
+  }
+}

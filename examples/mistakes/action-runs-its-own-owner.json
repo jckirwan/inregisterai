@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool made a signup action that runs another action of the same owner.",
+  "owners": {
+    "signup": {
+      "purpose": "Starting a free trial.",
+      "actions": {
+        "signup.start": {
+          "purpose": "Starts a free trial with what was typed.",
+          "call": "signup.start"
+        },
+        "signup.again": {
+          "purpose": "Starts it again.",
+          "call": "signup.start",
+          "runs": [
+            {
+              "action": "signup.start"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -90,13 +90,15 @@ const changeShape = {
     .object({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
     .optional()
     .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. assets.images = images and logos, each with a variant per brand and alt text or decorative. Font and image files are uploaded first, over HTTP, with PUT /assets/files'),
-  state: items.optional().describe('Shared state slices by name'),
-  actions: items.optional().describe('Actions by name'),
+  owners: z.record(z.string(), z.unknown()).optional().describe('Owners of state, by name, each written to state/<owner>.json: { purpose, slices, actions, code?, wait? }. Every slice and action name starts with the owner name, such as cart, cart.draft, cart.add. null removes an owner'),
+  tiers: z.unknown().optional().describe('What state/tiers.json holds, such as { "always": ["session"] }. Only the maintainer may send this. null removes the file'),
+  state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
+  actions: items.optional().describe('Actions by name, in the old central file. Prefer owners'),
   calls: items.optional().describe('Calls by name'),
 };
 
 /** Builds the MCP server for one registry. */
-export function mcpServer(registry: Registry, version: string, liveUrl?: string, options: { readOnly?: boolean; signedIn?: boolean; who?: string; log?: (line: string) => void } = {}): McpServer {
+export function mcpServer(registry: Registry, version: string, liveUrl?: string, options: { readOnly?: boolean; signedIn?: boolean; who?: string; maintainer?: boolean; log?: (line: string) => void } = {}): McpServer {
   const server = new McpServer({ name: 'inregister', version });
 
   server.registerTool(
@@ -154,7 +156,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       // A hosted registry lists this tool to everyone, so a tool learns it must sign in. The HTTP door answers an
       // unsigned call with 401 first. This is the second lock.
       if (options.signedIn === false) return text('Sign in first. Nothing was written.', true);
-      const answer = registry.register(change as Change, options.who === undefined ? {} : { who: options.who });
+      const answer = registry.register(change as Change, { ...(options.who === undefined ? {} : { who: options.who }), ...(options.maintainer === true ? { maintainer: true } : {}) });
       if (answer.accepted) options.log?.(`mcp: ${options.who ?? 'someone'} registered version ${answer.version}, writing ${answer.written.join(', ')}`);
       if (!answer.accepted) return text(`Refused. Nothing was written.\n${problemLines(answer.problems)}`, true);
       const warnings = answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`;

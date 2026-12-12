@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool made a page that activates the cart, but no owner declares a cart.",
+  "entries": [
+    {
+      "name": "cart-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/cart",
+      "purpose": "Shows what is in the cart.",
+      "activates": [
+        "cart.add"
+      ],
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": []
+          }
+        }
+      ]
+    }
+  ]
+}

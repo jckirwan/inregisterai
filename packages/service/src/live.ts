@@ -64,7 +64,13 @@ export interface LiveOptions {
    * Makes this a hosted service: it listens on every address and answers for the host names given.
    * `writeKey` is what a caller must show to change anything. Left out, nothing can be changed.
    */
-  readonly public?: { readonly hosts: readonly string[]; readonly writeKey?: string; readonly auth?: Auth };
+  readonly public?: {
+    readonly hosts: readonly string[];
+    readonly writeKey?: string;
+    readonly auth?: Auth;
+    /** GitHub logins (`login` or `login:id`) that may change state/tiers.json. Read on every request. Each must also be a writer. */
+    readonly maintainers?: () => readonly string[];
+  };
   /** Whether accepted changes are being saved somewhere that outlasts this machine. Said by `/health`. */
   readonly saved?: boolean;
   /** The release of the product this registry runs, such as 0.7.0. Said by `/health`, so a caller can tell which blocks it has. */
@@ -74,7 +80,7 @@ export interface LiveOptions {
   /** The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2 MB. Bytes are counted as they arrive, and the upload is refused as soon as it goes over. */
   readonly maxAssetBytes?: number;
   /** Builds the MCP server for one request, served at `/mcp`. `write` is false for a caller who may only look. `signIn` is true when a caller can sign in or show a key, so `register` is listed even to one who has not. `who` is the signed-in login, or "write-key". */
-  readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string }) => McpServer;
+  readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string; readonly maintainer?: boolean }) => McpServer;
 }
 
 export interface StateValue {
@@ -219,6 +225,15 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     if (hosted.writeKey !== undefined && hosted.writeKey !== '' && sameKey(shown, hosted.writeKey)) return { kind: 'writer', who: 'write-key' };
     const login = hosted.auth?.whoIs(shown);
     return login === undefined ? { kind: 'bad' } : { kind: 'writer', who: login };
+  };
+  /**
+   * May this writer change the tiers file? A registry on one machine has one user, who is the maintainer. Hosted, only a
+   * signed-in login on the maintainers list is: the write key, a writer who is not listed, and an empty list are not.
+   */
+  const isMaintainer = (who: string): boolean => {
+    if (hosted === undefined) return true;
+    if (who === 'write-key') return false;
+    return (hosted.maintainers?.() ?? []).some(entry => entry.trim().toLowerCase().split(':')[0] === who.toLowerCase());
   };
   /** Can anyone sign in or show a key here? When no, a hosted registry is read-only and nothing is worth challenging. */
   const canWrite = hosted !== undefined && (hosted.auth !== undefined || (hosted.writeKey !== undefined && hosted.writeKey !== ''));
@@ -723,7 +738,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
   const publicUrl = hosts[0] === undefined ? `http://127.0.0.1:${port}` : `https://${hosts[0]}`;
   if (options.mcp !== undefined) {
     const build = options.mcp;
-    mcpHandler = createMcpHandler(context => build({ write: context.authInfo !== undefined, signIn: canWrite, url: publicUrl, ...(context.authInfo === undefined ? {} : { who: context.authInfo.clientId }) }), { onerror: problem => log(`live: mcp: ${problem.message}`) });
+    mcpHandler = createMcpHandler(context => build({ write: context.authInfo !== undefined, signIn: canWrite, url: publicUrl, ...(context.authInfo === undefined ? {} : { who: context.authInfo.clientId, maintainer: isMaintainer(context.authInfo.clientId) }) }), { onerror: problem => log(`live: mcp: ${problem.message}`) });
     nodeMcp = toNodeHandler(mcpHandler, { onerror: problem => log(`live: mcp: ${problem.message}`) });
   }
 

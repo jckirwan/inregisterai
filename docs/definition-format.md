@@ -20,8 +20,8 @@ definition/
   words/<language>.json    shared words
   content/<key>.<language>.json   page content, standing in for a content system
   contract/calls.json      backend calls, under frontend-chosen names
-  contract/actions.json    named actions a screen can ask for
-  contract/state.json      shared state
+  state/<owner>.json       one piece of the app: its shared state and its actions (see Owners of state)
+  state/tiers.json         the owners that are always active (only the maintainer changes it through the door)
   contract/backend.json    the backend's own description (outside the product)
   contract/mock/*.json     canned answers, standing in for a backend
   helpers.json             named helpers a bind can pass a value through (optional)
@@ -90,7 +90,7 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `{ "heading": { "rank": 2, "text": "#bio.title" } }` | A placed block, with its settings and words side by side. The block's card says which is which |
 | `{ "stack": [ ... ] }` | A block with one slot and nothing else takes its children directly |
 | `"each": "@content.shows as show"`, `"when": "@show.link"` | Repeat, and show only when |
-| `"on press": "plans.choose"` | Ask for a named action. With args: `"on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }` |
+| `"on press": "session.choosePlan"` | Ask for a named action. With args: `"on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }` |
 | `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes |
 | `"string"`, `"number"`, `"integer"`, `"boolean"`, `"object"`, `"array"`, `"string:route"` | A shape |
 | `"small \| regular \| large"` | One of these values |
@@ -219,7 +219,7 @@ A node places one entry inside a composite or a page.
   "as": "plan",
   "props": { "plan": { "$bind": "plan" } },
   "text": { "chooseLabel": { "$word": "plans.choose" } },
-  "on": { "press": { "action": "plans.choose", "args": { "plan": { "$bind": "plan.id" } } } }
+  "on": { "press": { "action": "session.choosePlan", "args": { "plan": { "$bind": "plan.id" } } } }
 }
 ```
 
@@ -252,7 +252,7 @@ No block holds any words, and no structure may hold a literal string as text. A 
 | `text.` | Inside a composite | The composite's own text slots |
 | `content.` | Inside a page | The page's content |
 | `data.<name>.` | Inside a page | The result of a call the page lists under `data` |
-| `state.<name>.` | Inside a page **only** | Shared state from `contract/state.json`, such as `state.session.chosenPlan` |
+| `state.<name>.` | Inside a page **only** | Shared state from an owner's file in `state/`, such as `state.session.chosenPlan` |
 | `<as>.` | Inside a repeated node and its children | The current item |
 | `event.` | Inside `on` args | What the event carried |
 | `args.` | Inside an action's `sets` | What the action was given |
@@ -352,15 +352,35 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 - `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it.
 - A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest.
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
-- `actions.json` lists named actions. An action may be carried out by a call, may set shared state, or both.
-- `state.json` lists shared state, each with a shape and a starting value.
+- An owner's file lists the named actions and the shared state of one piece of the app (below). An action may be carried out by a call, may set shared state, or both. Each slice has a shape and a starting value.
+- A definition that has not moved may still keep `contract/state.json` and `contract/actions.json`. They are read as one owner called `app`, and the check warns (IR625) until each slice and action is moved.
+
+### Owners of state
+
+Each piece of the app is an owner, and has one file, `state/<owner>.json`. The file name is the owner.
+
+```json
+{
+  "purpose": "What this visitor has chosen so far.",
+  "slices": { "session": { "purpose": "...", "shape": { "chosenPlan": "string" }, "initial": { "chosenPlan": "" }, "keep": "tab" } },
+  "actions": { "session.choosePlan": { "purpose": "...", "takes": { "plan": "string" }, "sets": { "session.chosenPlan": { "$bind": "args.plan" } } } },
+  "code": { "web": "session.ts" },
+  "wait": 5000
+}
+```
+
+- **Every name starts with the owner's name.** A slice is the owner (`cart`) or `<owner>.<name>` (`cart.draft`); an action is `<owner>.<name>` (`cart.add`). One name has one owner (IR614, IR626). Names are plain, with at most one dot in a slice name (IR612).
+- **An action changes only its own owner's state** (IR620). To affect another owner it runs that owner's action with `runs`: `"runs": [{ "action": "cart.empty", "with": {} }]`. A run action may not itself have `runs`, and an owner may not run its own actions (IR627).
+- `wait` (optional, 100 to 15000 milliseconds, default 5000) is the most a caller waits for the owner to activate (IR623). `code` (optional) is a module beside the file.
+- **An owner never sets its own tier** (IR616). `state/tiers.json` lists the `always` owners, such as `{ "always": ["session"] }`; a page adds the page tier with `activates` on its card; everything else loads when asked for by name. Through the door only the maintainer's sign-in may change the tiers file (IR901).
+- A page may list `"activates": [...]` and `"warms": [...]`. Each item is a name (a slice, a field of one, or an action), never an owner. A name nobody declares is refused (IR615).
 
 ### What an action sets
 
 An action says which shared state it changes with `sets`, a map from a state path to a value:
 
 ```json
-"plans.choose": {
+"session.choosePlan": {
   "purpose": "Remembers which plan was chosen.",
   "takes": { "type": "object", "properties": { "plan": { "type": "string" } }, "required": ["plan"] },
   "sets": { "session.chosenPlan": { "$bind": "args.plan" } }

@@ -1,4 +1,4 @@
-import { isBind, isPage, provides, schemaAt, validate } from '@inregister/definition';
+import { isBind, isPage, provides, schemaAt, sliceOfPath, validate } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -104,7 +104,8 @@ function resolveState(scope: Scope, rest: readonly string[], path: string): Reso
     };
   }
   const slices = scope.definition.contract.state;
-  const name = rest[0];
+  const found = sliceOfPath(slices, rest.join('.'));
+  const name = found?.slice;
   const slice = name === undefined ? undefined : slices[name];
   if (name === undefined || slice === undefined) {
     const listed = Object.keys(slices);
@@ -112,10 +113,10 @@ function resolveState(scope: Scope, rest: readonly string[], path: string): Reso
       ok: false,
       code: 'IR302',
       message: `"${path}" asks for shared state that does not exist.`,
-      fix: listed.length > 0 ? `Use one of ${quoteList(listed.map(key => `state.${key}`))}, or add the state to contract/state.json.` : 'Add the state to contract/state.json first.',
+      fix: listed.length > 0 ? `Use one of ${quoteList(listed.map(key => `state.${key}`))}, or add the state to an owner in state/<owner>.json.` : 'Add the state to an owner in state/<owner>.json first.',
     };
   }
-  return follow(slice.shape, rest.slice(1), path, `the shared state "${name}"`);
+  return follow(slice.shape, found?.rest ?? [], path, `the shared state "${name}"`);
 }
 
 /** Works out what a `$bind` path points at. */

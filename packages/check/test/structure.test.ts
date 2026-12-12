@@ -117,7 +117,7 @@ describe('shared list and structure', () => {
     const button = (args?: Record<string, unknown>): CompositionNode => ({
       use: 'button',
       text: { label: word },
-      on: { press: args === undefined ? { action: 'plans.choose' } : { action: 'plans.choose', args } },
+      on: { press: args === undefined ? { action: 'session.choosePlan' } : { action: 'session.choosePlan', args } },
     });
     expect(codes(checkPage([button()]))).toEqual(['IR113']);
     expect(codes(checkPage([button({ plan: 4 })]))).toEqual(['IR113']);
@@ -168,7 +168,7 @@ describe('binding', () => {
       use: 'text-field',
       props: { name: 'plan' },
       text: { label: word },
-      on: { change: { action: 'plans.choose', args: { plan: { $bind: bind } } } },
+      on: { change: { action: 'session.choosePlan', args: { plan: { $bind: bind } } } },
     });
     expect(checkPage([field('event.value')])).toEqual([]);
     expect(codes(checkPage([field('event.nothing')]))).toEqual(['IR302']);

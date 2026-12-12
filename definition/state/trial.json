@@ -1,0 +1,22 @@
+{
+  "purpose": "The colour a visitor tries on the landing page.",
+  "slices": {
+    "trial": {
+      "purpose": "What became of the last colour tried on the landing page.",
+      "shape": { "accepted": "boolean", "message": "string" },
+      "initial": { "accepted": false, "message": "" }
+    }
+  },
+  "actions": {
+    "trial.tryBrand": {
+      "purpose": "Tries the colour that was picked.",
+      "call": "brand.try",
+      "sets": { "trial.accepted": { "$bind": "result.accepted" }, "trial.message": { "$bind": "result.message" } }
+    },
+    "trial.resetBrand": {
+      "purpose": "Puts Brand A's colour back.",
+      "call": "brand.reset",
+      "sets": { "trial.accepted": { "$bind": "result.accepted" }, "trial.message": { "$bind": "result.message" } }
+    }
+  }
+}

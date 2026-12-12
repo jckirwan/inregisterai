@@ -1,0 +1,15 @@
+{
+  "story": "An AI tool let a caller wait only 10 milliseconds for the signup owner.",
+  "owners": {
+    "signup": {
+      "purpose": "Starting a free trial.",
+      "wait": 10,
+      "actions": {
+        "signup.start": {
+          "purpose": "Starts a free trial with what was typed.",
+          "call": "signup.start"
+        }
+      }
+    }
+  }
+}

@@ -1,8 +1,9 @@
-import { STATE_KEEPS, isBind, isPage, provides, schemaAt, validate } from '@inregister/definition';
+import { STATE_KEEPS, isBind, isPage, provides, schemaAt, sliceOfPath, validate } from '@inregister/definition';
 import type { Action, Bind, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
+import { checkOwners } from './owners.ts';
 import { allCards, follow, walkCard } from './walk.ts';
 
 /**
@@ -19,7 +20,8 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR609 a value an action sets is bound to something that is not there (`args.` not in what it takes, `result.` not in what its call returns)
  * IR610 a value an action sets does not fit the shape of the state
  * IR611 a slice of shared state asks to be kept or shared in a way no target knows
- * IR612 a name in shared state, a slice or one of its fields, is not a plain identifier (a letter, then letters and digits)
+ * IR612 a name in shared state, an owner, a slice (one dot allowed) or one of its fields, is not a plain identifier (checked in owners.ts)
+ * IR614 to IR627 owners, tiers and what a page activates (owners.ts)
  * IR613 a call's path has a {blank} that what the call takes does not name
  */
 export function checkContract(definition: Definition): Problem[] {
@@ -28,26 +30,22 @@ export function checkContract(definition: Definition): Problem[] {
   checkNames(definition, out);
   checkSets(definition, out);
   checkSlices(definition, out);
+  checkOwners(definition, out);
   for (const card of allCards(definition)) {
     if (isPage(card)) checkPageAgainstBackend(definition, card, out);
   }
   return out;
 }
 
-/** A name in shared state must be a plain identifier, so that a slice `a` with a field `b` can never be confused with a slice `a.b`. */
-const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
-const NAME_FIX = 'Rename it with letters and digits only, starting with a letter, such as "stepTwo".';
+/** The file the owner of this slice, or action, is written in. */
+function fileOf(definition: Definition, kind: 'slices' | 'actions', name: string): string {
+  return Object.values(definition.owners).find(owner => name in owner[kind])?.file ?? 'contract/state.json';
+}
 
 /** How each slice of shared state is kept and shared must be something every target knows how to do. */
 function checkSlices(definition: Definition, out: Problem[]): void {
   for (const [name, slice] of Object.entries(definition.contract.state)) {
-    const where = `contract/state.json: ${name}`;
-    if (!PLAIN_NAME.test(name)) {
-      out.push(error('IR612', `The shared state name ${JSON.stringify(name)} is not a plain name.`, where, NAME_FIX));
-    }
-    for (const field of Object.keys(slice.shape.properties ?? {})) {
-      if (!PLAIN_NAME.test(field)) out.push(error('IR612', `The field name ${JSON.stringify(field)} in the shared state "${name}" is not a plain name.`, `${where}.${field}`, NAME_FIX));
-    }
+    const where = `${fileOf(definition, 'slices', name)}: ${name}`;
     // The file is plain JSON, so the values can be anything, whatever the type says.
     const keep: unknown = slice.keep;
     const share: unknown = slice.shareAcrossTabs;
@@ -138,18 +136,20 @@ function checkNames(definition: Definition, out: Problem[]): void {
   }
   for (const [name, action] of Object.entries(definition.contract.actions)) {
     if (action.call === undefined || calls[action.call] !== undefined) continue;
-    out.push(error('IR605', `The action "${name}" is carried out by a call named "${action.call}", which does not exist.`, `contract/actions.json: ${name}`, missingCallFix(definition, action.call)));
+    out.push(error('IR605', `The action "${name}" is carried out by a call named "${action.call}", which does not exist.`, `${fileOf(definition, 'actions', name)}: ${name}`, missingCallFix(definition, action.call)));
   }
 }
 
 /** The shape of the state field an action sets, when the path is good and the shape is known. */
 function stateField(definition: Definition, action: string, path: string, where: string, out: Problem[]): Schema | undefined {
   const slices = definition.contract.state;
-  const [sliceName = '', ...rest] = path.split('.');
+  const found0 = sliceOfPath(slices, path);
+  const sliceName = found0?.slice ?? path.split('.')[0] ?? '';
+  const rest = found0?.rest ?? path.split('.').slice(1);
   const slice = slices[sliceName];
   if (slice === undefined) {
     const close = closestNames(sliceName, Object.keys(slices));
-    const fix = close.length > 0 ? `Use shared state that exists. The closest are ${quoteList(close)}.` : 'Add the state to contract/state.json first.';
+    const fix = close.length > 0 ? `Use shared state that exists. The closest are ${quoteList(close)}.` : 'Add the state to an owner in state/<owner>.json first.';
     out.push(error('IR608', `The action "${action}" sets "${path}", but there is no shared state called "${sliceName}".`, where, fix));
     return undefined;
   }
@@ -189,13 +189,13 @@ function setShape(definition: Definition, name: string, action: Action, bind: Bi
 function checkSets(definition: Definition, out: Problem[]): void {
   for (const [name, action] of Object.entries(definition.contract.actions)) {
     for (const [path, value] of Object.entries(action.sets ?? {})) {
-      const where = `contract/actions.json: ${name}.sets.${path}`;
+      const where = `${fileOf(definition, 'actions', name)}: ${name}.sets.${path}`;
       const field = stateField(definition, name, path, where, out);
       const given = isBind(value) ? setShape(definition, name, action, value, where, out) : undefined;
       if (field === undefined) continue;
       const issues = isBind(value) ? (given === undefined ? [] : provides(given, field)) : validate(value, field);
       if (issues.length === 0) continue;
-      out.push(error('IR610', `The action "${name}" sets "${path}" to a value that does not fit: ${plainIssues(issues)}.`, where, `Set "${path}" to a value with the shape contract/state.json gives it.`));
+      out.push(error('IR610', `The action "${name}" sets "${path}" to a value that does not fit: ${plainIssues(issues)}.`, where, `Set "${path}" to a value with the shape the state is declared with.`));
     }
   }
 }

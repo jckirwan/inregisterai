@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
-import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
+import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check } from '../../check/src/index.ts';
@@ -66,9 +66,16 @@ export interface Change {
    * A font names its faces, and an image its variants, by the hash of their files, which must already be stored: see `addAssetFile`.
    */
   readonly assets?: { readonly iconSets?: readonly Omit<IconSet, 'file'>[]; readonly fonts?: readonly Omit<FontAsset, 'file'>[]; readonly images?: readonly Omit<ImageAsset, 'file'>[] };
-  /** Shared state slices, by name. `null` removes one. */
+  /**
+   * Owners of state, by name: each is written to state/<owner>.json with its slices and actions. `null` removes one.
+   * An owner's file is the home of its slices and actions. Every name in it starts with the owner's name.
+   */
+  readonly owners?: Readonly<Record<string, Json>>;
+  /** What state/tiers.json holds, such as { "always": ["session"] }. `null` removes the file. Only the maintainer may send this. */
+  readonly tiers?: Json;
+  /** Shared state slices, by name, in the old central file. `null` removes one. Prefer `owners`. */
   readonly state?: Readonly<Record<string, Json>>;
-  /** Actions, by name. `null` removes one. */
+  /** Actions, by name, in the old central file. `null` removes one. Prefer `owners`. */
   readonly actions?: Readonly<Record<string, Json>>;
   /** Calls, by name. `null` removes one. */
   readonly calls?: Readonly<Record<string, Json>>;
@@ -117,6 +124,8 @@ export type FileAnswer =
   | { readonly accepted: false; /** The HTTP status that fits: 413 too large, 415 not a font or an image, 500 could not be written. */ readonly status: 413 | 415 | 500; readonly message: string };
 
 const refusal = (message: string, where: string, fix?: string): Problem => ({ code: 'IR900', severity: 'error', message, where, ...(fix === undefined ? {} : { fix }) });
+const TIERS_FILE = 'state/tiers.json';
+const OWNER_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
 const sameProblem = (one: Problem, two: Problem): boolean => one.code === two.code && one.where === two.where && one.message === two.message;
 const isObject = (value: Json): value is Record<string, Json> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -276,7 +285,7 @@ export class Registry {
    * Checks a change, and writes it when it adds no problem. With `dryRun` nothing is written either way.
    * A change is all or nothing: one part that is refused refuses the whole change.
    */
-  register(given: Change, options: { dryRun?: boolean; who?: string } = {}): Answer {
+  register(given: Change, options: { dryRun?: boolean; who?: string; maintainer?: boolean } = {}): Answer {
     this.#catchUp();
     const before = this.#definition;
     const languages = [...before.manifest.languages, ...(given.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
@@ -293,6 +302,20 @@ export class Registry {
         : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...given.words?.[language], ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
     const written: string[] = [];
     const cards = new Map<string, WrittenCard>();
+    // The tiers file decides what loads on every page, so only the maintainer may change it. It is the door's first rule about which file.
+    if (change.tiers !== undefined && options.maintainer !== true) {
+      refused.push({ code: 'IR901', severity: 'error', message: `Only the maintainer may change ${TIERS_FILE}, which decides what loads on every page.`, where: TIERS_FILE, fix: `Leave ${TIERS_FILE} out of this change, and ask the maintainer to make the tier change while signed in.` });
+    }
+    for (const name of Object.keys(change.owners ?? {})) {
+      if (!OWNER_NAME.test(name) || name === 'tiers' || name === LEGACY_OWNER) refused.push(refusal(`"${name}" cannot be the name of an owner.`, `state/${name}.json`, 'Use letters and digits only, starting with a letter, such as "cart". "tiers" and "app" are taken.'));
+      else if (change.owners?.[name] !== null && !isObject(change.owners?.[name])) refused.push(refusal(`The owner "${name}" must be an object, with its slices and actions.`, `state/${name}.json`));
+    }
+    for (const kind of ['state', 'actions'] as const) {
+      for (const name of Object.keys(change[kind] ?? {})) {
+        const holder = Object.values(before.owners).find(owner => owner.legacy !== true && name in owner[kind === 'state' ? 'slices' : 'actions']);
+        if (holder !== undefined) refused.push(refusal(`"${name}" belongs to the owner "${holder.name}", so it is changed there.`, `${holder.file}: ${name}`, `Send the change in "owners", as "${holder.name}".`));
+      }
+    }
 
     // Whole cards first, then the small changes, which may build on them.
     for (const given of change.cards ?? []) {
@@ -366,6 +389,8 @@ export class Registry {
       // Fonts registered through the door are checked too, by name, as the loader would read them.
       ...(change.assets?.fonts === undefined ? {} : { fonts: Object.fromEntries(change.assets.fonts.map(font => [font.name, font])) }),
       ...(change.assets?.images === undefined ? {} : { images: Object.fromEntries(change.assets.images.map(image => [image.name, image])) }),
+      ...(change.owners === undefined ? {} : { owners: change.owners }),
+      ...(change.tiers === undefined ? {} : { tiers: change.tiers }),
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
@@ -410,7 +435,20 @@ export class Registry {
     for (const font of change.assets?.fonts ?? []) writes.set(join('assets', `${font.name}.json`), `${JSON.stringify(font, null, 2)}\n`);
     for (const kind of ['calls', 'actions', 'state'] as const) {
       if (change[kind] === undefined) continue;
-      writes.set(join('contract', `${kind}.json`), print(shortenItems(candidate.contract[kind] as unknown as Record<string, Json>)));
+      // The old central files hold only what no owner's file holds.
+      const own = kind === 'calls' ? candidate.contract.calls : kind === 'state' ? (candidate.owners[LEGACY_OWNER]?.slices ?? {}) : (candidate.owners[LEGACY_OWNER]?.actions ?? {});
+      writes.set(join('contract', `${kind}.json`), print(shortenItems(own as unknown as Record<string, Json>)));
+    }
+    for (const [name, value] of Object.entries(change.owners ?? {})) {
+      const path = join('state', `${name}.json`);
+      const owner = candidate.owners[name];
+      if (value === null || owner === undefined) {
+        if (existsSync(join(this.root, path))) removals.push(path);
+      } else writes.set(path, print(ownerToFile(owner) as unknown as Json));
+    }
+    if (change.tiers !== undefined) {
+      if (change.tiers === null) removals.push(TIERS_FILE);
+      else writes.set(TIERS_FILE, print(change.tiers));
     }
 
     const failure = this.#putInPlace(writes, removals);
