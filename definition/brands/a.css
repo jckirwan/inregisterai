@@ -144,3 +144,11 @@
 --button-bare-surface: var(--color-surface);
 --button-bare-text: var(--color-action);
 --button-bare-border-color: var(--color-surface);
+
+/* Added for more tones and surfaces: secondary words, a raised and an overlay surface, the action colour under a pointer, a second accent, and a strong edge. */
+--color-secondary: #3A4566;
+--color-raised: var(--palette-white);
+--color-overlay: var(--palette-white);
+--color-action-hover: #1A35C4;
+--color-accent: #0E7C66;
+--color-line-strong: var(--color-text);

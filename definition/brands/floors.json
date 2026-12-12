@@ -355,5 +355,201 @@
     "min": 3,
     "kind": "non-text",
     "why": "The edge of a danger button must be visible on the page."
+  },
+  {
+    "text": "--color-secondary",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Secondary text must be readable on the page."
+  },
+  {
+    "text": "--color-accent",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in the second accent must be readable on the page."
+  },
+  {
+    "text": "--color-action-hover",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or action under a pointer must stay readable on the page."
+  },
+  {
+    "text": "--color-secondary",
+    "on": "--field-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Secondary text must be readable on a field."
+  },
+  {
+    "text": "--color-accent",
+    "on": "--field-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in the second accent must be readable on a field."
+  },
+  {
+    "text": "--color-action-hover",
+    "on": "--field-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or action under a pointer must stay readable on a field."
+  },
+  {
+    "text": "--color-text",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Body text must be readable on a raised surface, such as a card."
+  },
+  {
+    "text": "--color-muted",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Quieter text must be readable on a raised surface, such as a card."
+  },
+  {
+    "text": "--color-secondary",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Secondary text must be readable on a raised surface, such as a card."
+  },
+  {
+    "text": "--color-action",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or action must be readable on a raised surface, such as a card."
+  },
+  {
+    "text": "--color-accent",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in the second accent must be readable on a raised surface, such as a card."
+  },
+  {
+    "text": "--color-danger",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "An error message must be readable on a raised surface, such as a card."
+  },
+  {
+    "text": "--color-success",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A success message must be readable on a raised surface, such as a card."
+  },
+  {
+    "text": "--color-warning",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A warning must be readable on a raised surface, such as a card."
+  },
+  {
+    "text": "--color-disabled",
+    "on": "--color-raised",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A disabled control must still be seen on a raised surface, such as a card."
+  },
+  {
+    "text": "--color-action-hover",
+    "on": "--color-raised",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or action under a pointer must stay readable on a raised surface, such as a card."
+  },
+  {
+    "text": "--color-text",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Body text must be readable on an overlay, such as a menu, a popover, a dialog or a drawer."
+  },
+  {
+    "text": "--color-muted",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Quieter text must be readable on an overlay, such as a menu, a popover, a dialog or a drawer."
+  },
+  {
+    "text": "--color-secondary",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Secondary text must be readable on an overlay, such as a menu, a popover, a dialog or a drawer."
+  },
+  {
+    "text": "--color-action",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or action must be readable on an overlay, such as a menu, a popover, a dialog or a drawer."
+  },
+  {
+    "text": "--color-accent",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in the second accent must be readable on an overlay, such as a menu, a popover, a dialog or a drawer."
+  },
+  {
+    "text": "--color-danger",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "An error message must be readable on an overlay, such as a menu, a popover, a dialog or a drawer."
+  },
+  {
+    "text": "--color-success",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A success message must be readable on an overlay, such as a menu, a popover, a dialog or a drawer."
+  },
+  {
+    "text": "--color-warning",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A warning must be readable on an overlay, such as a menu, a popover, a dialog or a drawer."
+  },
+  {
+    "text": "--color-disabled",
+    "on": "--color-overlay",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A disabled control must still be seen on an overlay, such as a menu, a popover, a dialog or a drawer."
+  },
+  {
+    "text": "--color-action-hover",
+    "on": "--color-overlay",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or action under a pointer must stay readable on an overlay, such as a menu, a popover, a dialog or a drawer."
+  },
+  {
+    "text": "--color-line-strong",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A strong edge marks a control or a boundary that matters, so it must be seen on the page (WCAG 1.4.11)."
+  },
+  {
+    "text": "--color-line-strong",
+    "on": "--field-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "A strong edge marks a control or a boundary that matters, so it must be seen on a field (WCAG 1.4.11)."
   }
 ]

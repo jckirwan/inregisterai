@@ -3,7 +3,7 @@ import { IrBlock, reflect } from './base.ts';
 import { blockTag } from './register.ts';
 
 /** The surface every dialog shares. Every value is a brand setting. The dialog itself scrolls, so its top and footer can stick. */
-const SURFACE = 'ir-frame-card ir-motion-backdrop ir-motion-dialog overflow-auto bg-ir-surface p-0 font-ir-body text-ir-ink backdrop:bg-ir-backdrop';
+const SURFACE = 'ir-frame-card ir-motion-backdrop ir-motion-dialog overflow-auto bg-ir-overlay p-0 font-ir-body text-ir-ink backdrop:bg-ir-backdrop';
 
 /**
  * A dialog on a step of the panel scale: centred, as wide as the step (`--ir-panel`, set by `ir-panel-<step>`, the regular
@@ -15,7 +15,7 @@ const PANEL = 'm-auto rounded-ir-card max-h-[calc(100dvh-var(--space-5)*2)] w-[c
 const FULL = 'm-0 h-dvh max-h-none w-full max-w-none';
 
 /** The top holds the heading and the close button, and stays in view while the body scrolls under it. */
-const TOP = 'sticky top-0 z-1 flex items-start justify-between gap-ir-3 bg-ir-surface px-ir-4 pt-ir-4 pb-ir-3';
+const TOP = 'sticky top-0 z-1 flex items-start justify-between gap-ir-3 bg-ir-overlay px-ir-4 pt-ir-4 pb-ir-3';
 
 /** The body leaves room at its end, so its last words are never under the footer's fade. */
 const BODY = 'flex flex-col gap-ir-3 px-ir-4 pb-ir-4';
@@ -25,7 +25,7 @@ const BODY = 'flex flex-col gap-ir-3 px-ir-4 pb-ir-4';
  * shows that there is more to scroll. It is drawn only in the room the body leaves at its end.
  */
 const FOOTER =
-  "sticky bottom-0 z-1 flex flex-wrap items-center justify-end gap-ir-3 bg-ir-surface px-ir-4 pb-ir-4 pt-ir-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-ir-4 before:bg-linear-to-t before:from-ir-surface before:to-transparent before:content-['']";
+  "sticky bottom-0 z-1 flex flex-wrap items-center justify-end gap-ir-3 bg-ir-overlay px-ir-4 pb-ir-4 pt-ir-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-ir-4 before:bg-linear-to-t before:from-ir-overlay before:to-transparent before:content-['']";
 
 /**
  * `ir-dialog`: a window over the page that must be dealt with before going on.

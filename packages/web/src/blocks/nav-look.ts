@@ -7,7 +7,7 @@
 
 /** A quiet row for a link in a horizontal bar: ghost pill, muted at rest, filled when hovered. */
 export const PILL_LINKS = [
-  '[&_a]:relative [&_a]:inline-flex [&_a]:min-h-[2.25rem] [&_a]:items-center [&_a]:justify-center [&_a]:rounded-ir-control [&_a]:px-ir-3',
+  '[&_a]:relative [&_a]:inline-flex [&_a]:min-h-(--row-height) [&_a]:items-center [&_a]:justify-center [&_a]:rounded-ir-control [&_a]:px-ir-3',
   '[&_a]:text-ir-size-small [&_a]:font-medium [&_a]:text-ir-muted [&_a]:no-underline [&_a]:ir-motion-colour',
   '[&_a:hover]:bg-ir-highlight [&_a:hover]:text-ir-ink [&_a:focus-visible]:bg-ir-highlight [&_a:focus-visible]:text-ir-ink',
   '[&_a[aria-current=page]]:font-semibold [&_a[aria-current=page]]:text-ir-ink',

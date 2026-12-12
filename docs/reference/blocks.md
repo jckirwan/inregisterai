@@ -133,7 +133,7 @@ A number or a sum of money, written the way the page's language writes it.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `numbers` | any | `tabular`, `proportional` | no |  |
 
@@ -564,7 +564,7 @@ A date or time, written the way the page's language writes it.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
@@ -711,7 +711,7 @@ Names a field. Read aloud by screen readers.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
@@ -803,7 +803,7 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the heading takes its rank's case from the brand. The words stay as written for a screen reader. |
@@ -997,7 +997,7 @@ Goes to another page.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none. |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
@@ -1238,7 +1238,7 @@ A quotation, with its source.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
@@ -1699,7 +1699,7 @@ A line or paragraph of text.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn: as written, in capitals, in small letters, or with a capital to start each word. The words stay as written for a screen reader. |

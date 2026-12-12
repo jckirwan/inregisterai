@@ -13,14 +13,14 @@ export const BADGE_LOOK = 'ir-frame-badge ir-type-badge rounded-[calc(var(--radi
  * A `paddingblock` step sets the room above and below, so the height then follows the words.
  * `step` reads a setting as a scale step, or gives an empty string.
  */
-export function badgeSteps(step: (name: string) => string, height: 'h-[1.375rem]' | 'min-h-[1.375rem]'): string {
+export function badgeSteps(step: (name: string) => string, height: 'h-(--badge-height)' | 'min-h-(--badge-height)'): string {
   const face = step('face');
   const size = step('size');
   const block = step('paddingblock');
   const inline = step('paddinginline');
   return [
     face === '' ? 'font-ir-body' : `ir-face-${face}`,
-    size === '' ? 'text-[0.75rem]' : `ir-size-${size}`,
+    size === '' ? 'text-(length:--text-badge)' : `ir-size-${size}`,
     block === '' ? height : `ir-paddingblock-${block}`,
     inline === '' ? '' : `ir-paddinginline-${inline}`,
   ]
@@ -43,7 +43,7 @@ export class IrBadge extends IrBlock {
     this.paint('inline-block align-middle');
     const badge = this.inner('span');
     const inline = this.scaleStep('paddinginline', '') === '' ? 'px-ir-2' : '';
-    badge.className = `${BADGE_LOOK} ${badgeSteps(name => this.scaleStep(name, ''), 'h-[1.375rem]')} inline-flex items-center whitespace-nowrap ${inline} ${this.looks(['fill'])}`.replace(/\s+/g, ' ').trim();
+    badge.className = `${BADGE_LOOK} ${badgeSteps(name => this.scaleStep(name, ''), 'h-(--badge-height)')} inline-flex items-center whitespace-nowrap ${inline} ${this.looks(['fill'])}`.replace(/\s+/g, ' ').trim();
     badge.textContent = this.getAttribute('label') ?? '';
   }
 }

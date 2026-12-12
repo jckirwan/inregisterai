@@ -295,12 +295,15 @@ export function checkLooks(definition: Definition): Problem[] {
   return out;
 }
 
+/** The surfaces words are drawn on: the page, a field, a raised surface and an overlay. A data colour as words must be readable on each. */
+const TEXT_SURFACES = ['--color-surface', '--field-surface', '--color-raised', '--color-overlay'] as const;
+
 /** The data colours: the steps of the tone scale that are not text by default. */
 const isData = (step: string): boolean => /^data-\d+$/.test(step);
 
 /**
  * IR513: a data colour used as words, where it is not readable. A data colour is always allowed as a fill with its own text colour.
- * As the colour of words it must reach 4.5 on the page and on a field in every brand. A tone bound to data through `tone-for`
+ * As the colour of words it must reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand. A tone bound to data through `tone-for`
  * can be any data step, so all of them must pass.
  */
 export function checkDataText(definition: Definition): Problem[] {
@@ -312,7 +315,7 @@ export function checkDataText(definition: Definition): Problem[] {
     const setting = stepSetting(tone, step);
     const failing: string[] = [];
     for (const [id, tokens] of Object.entries(definition.brands)) {
-      for (const surface of ['--color-surface', '--field-surface']) {
+      for (const surface of TEXT_SURFACES) {
         const text = resolveToken(setting, tokens, definition.sharedTokens);
         const under = resolveToken(surface, tokens, definition.sharedTokens);
         if (text === undefined || under === undefined) continue;
@@ -334,7 +337,7 @@ export function checkDataText(definition: Definition): Problem[] {
         if (value.via !== 'tone-for') return;
         const bad = dataSteps.filter(step => fails(step).length > 0);
         if (bad.length > 0) {
-          out.push(error('IR513', `"${card.name}" colours words with a tone chosen by "tone-for", which can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use tone-for on a fill (a badge, an avatar, a dot) where every data colour is allowed, or make each data colour reach 4.5 on the page and on a field in every brand.'));
+          out.push(error('IR513', `"${card.name}" colours words with a tone chosen by "tone-for", which can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use tone-for on a fill (a badge, an avatar, a dot) where every data colour is allowed, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
         }
         return;
       }

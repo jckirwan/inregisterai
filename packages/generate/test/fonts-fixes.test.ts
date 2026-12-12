@@ -81,7 +81,7 @@ describe('a stylesheet that is whole (finding 2)', () => {
   test('a stack names only the fallback face that was written', () => {
     const css = brandStylesheetWith(SAMPLE, '', hostile);
     // The heading is drawn at 900 and 75%. That face was skipped, so the stack does not name it, or any other Archivo fallback.
-    expect(blockOf(css, '[data-brand="a"]')).toContain('--font-heading: "Archivo", system-ui, sans-serif;');
+    expect(blockOf(css, '[data-brand="a"]')).toContain('--ir-font-heading: "Archivo", system-ui, sans-serif;');
     // Brand B's own fallback is still written and named.
     expect(blockOf(css, '[data-brand="b"]')).toContain('"Big Shoulders Display Fallback 800 caps"');
   });
@@ -94,7 +94,7 @@ describe('a face whose file is not stored is not written (finding 3)', () => {
     const css = brandStylesheet({ ...SAMPLE, assetFiles });
     expect(css).not.toContain(dropped);
     expect(facesOf(css, 'Figtree').filter(rule => rule.includes('src: url(')).length).toBe(3);
-    expect(blockOf(css, '[data-brand="a"]')).toContain('--font-body: "Figtree", "Figtree Fallback", system-ui, sans-serif;');
+    expect(blockOf(css, '[data-brand="a"]')).toContain('--ir-font-body: "Figtree", "Figtree Fallback", system-ui, sans-serif;');
   });
 
   test('a family with no stored face gets no face, no fallback and no preload, and its stacks stay as written', () => {
@@ -104,7 +104,7 @@ describe('a face whose file is not stored is not written (finding 3)', () => {
     const css = brandStylesheet(def);
     expect(css).not.toContain('Figtree Fallback');
     expect(css).not.toContain('font-family: "Figtree"');
-    expect(blockOf(css, '[data-brand="a"]')).toContain('--font-body: "Figtree", system-ui, sans-serif;');
+    expect(blockOf(css, '[data-brand="a"]')).toContain('--ir-font-body: "Figtree", system-ui, sans-serif;');
     for (const url of fontPreload(def)['a'] ?? []) expect([...hashes].some(hash => url.includes(hash))).toBe(false);
     expect(fontPreload(def)['a']?.length).toBe(1);
   });
@@ -124,7 +124,7 @@ describe('every brand block carries its own font stacks (finding 4)', () => {
 
   test('a brand that sets no font gets the fallback for its own heading, not the default brand\'s', () => {
     const b = blockOf(css, '[data-brand="b"]');
-    expect(b).toContain('--font-heading: "Archivo", "Archivo Fallback", sans-serif;');
+    expect(b).toContain('--ir-font-heading: "Archivo", "Archivo Fallback", sans-serif;');
     expect(b).not.toContain('Archivo Fallback 900 75');
   });
 
@@ -134,9 +134,9 @@ describe('every brand block carries its own font stacks (finding 4)', () => {
 
   test('a brand block writes all three stacks it has, from its own setting or the shared one', () => {
     const c = blockOf(css, '[data-brand="c"]');
-    expect(c).toContain('--font-code: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;');
-    expect(c).toContain('--font-heading:');
-    expect(c).toContain('--font-body:');
+    expect(c).toContain('--ir-font-code: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;');
+    expect(c).toContain('--ir-font-heading:');
+    expect(c).toContain('--ir-font-body:');
   });
 });
 
@@ -145,8 +145,8 @@ describe('italic headings (finding 5)', () => {
 
   test('a heading set in italic is measured at the italic face and named for it', () => {
     expect(SAMPLE.brands['c']?.['--heading-style']).toBe('italic');
-    expect(blockOf(css, '[data-brand="c"]')).toContain('--font-heading: "Source Serif 4", "Source Serif 4 Fallback 400 italic", Georgia, serif;');
-    expect(blockOf(css, '[data-brand="c"]')).toContain('--font-body: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;');
+    expect(blockOf(css, '[data-brand="c"]')).toContain('--ir-font-heading: "Source Serif 4", "Source Serif 4 Fallback 400 italic", Georgia, serif;');
+    expect(blockOf(css, '[data-brand="c"]')).toContain('--ir-font-body: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;');
   });
 
   test('the italic fallback face stands in for the italic local font', () => {
@@ -165,7 +165,7 @@ describe('italic headings (finding 5)', () => {
     const def = withFont('source-serif-4', font => ({ ...font, faces: font.faces.filter(face => face.style === 'normal') }));
     const sheet = brandStylesheet(def);
     expect(sheet).not.toContain('italic"');
-    expect(blockOf(sheet, '[data-brand="c"]')).toContain('--font-heading: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;');
+    expect(blockOf(sheet, '[data-brand="c"]')).toContain('--ir-font-heading: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;');
   });
 });
 

@@ -17,10 +17,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unused-word.json': ['IR214'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(25).fill('IR506'), 'IR514'],
+  'brand-value-with-css.json': [...Array(29).fill('IR506'), 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(25).fill('IR509'),
+  'see-through-page-colour.json': Array(29).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
@@ -41,7 +41,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'font-same-family.json': ['IR814'],
   'font-weight-missing.json': ['IR815'],
   'font-button-weight-missing.json': ['IR815'],
-  'font-system-body.json': ['IR816'],
+  // Brand b's own font is then drawn by no brand, so IR830 warns too.
+  'font-system-body.json': ['IR816', 'IR830'],
+  'font-synthesis-unknown.json': ['IR517'],
+  'asset-nothing-uses.json': ['IR830', 'IR831'],
   'path-blank-not-taken.json': ['IR613'],
   // The slice is in the old central file too, so IR625 warns beside the error.
   'state-name-in-two-owners.json': ['IR614', 'IR625'],

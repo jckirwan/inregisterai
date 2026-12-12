@@ -30,7 +30,7 @@ export class IrTag extends IrBlock {
     const spoken = this.getAttribute('removelabel') ?? '';
     // Room at the ends: a step when the page gives one, else step 2 at the start, and at the end too when there is no button.
     const inline = this.scaleStep('paddinginline', '') !== '' ? '' : spoken === '' ? 'px-ir-2' : 'ps-ir-2';
-    tag.className = `${BADGE_LOOK} ${badgeSteps(name => this.scaleStep(name, ''), 'min-h-[1.375rem]')} inline-flex items-center gap-ir-1 whitespace-nowrap ${inline} ${this.looks(['fill'])}`.replace(/\s+/g, ' ').trim();
+    tag.className = `${BADGE_LOOK} ${badgeSteps(name => this.scaleStep(name, ''), 'min-h-(--badge-height)')} inline-flex items-center gap-ir-1 whitespace-nowrap ${inline} ${this.looks(['fill'])}`.replace(/\s+/g, ' ').trim();
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     tag.replaceChildren(words);
@@ -38,7 +38,7 @@ export class IrTag extends IrBlock {
     const button = document.createElement('button');
     button.type = 'button';
     button.className =
-      'ir-focus ir-motion-colour inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-ir-control text-ir-badge-ink hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] [&_[data-ir-icon]]:size-[0.875rem]';
+      'ir-focus ir-motion-colour inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-ir-control text-ir-badge-ink hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] [&_[data-ir-icon]]:size-(--badge-icon-size)';
     button.setAttribute('aria-label', spoken);
     button.append(drawIcon('close'));
     button.addEventListener('click', () => this.raise('remove', {}));

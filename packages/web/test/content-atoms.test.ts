@@ -60,12 +60,12 @@ describe('the busy ring takes a step of the icon scale', () => {
 
 describe('badges and tags take size, face and padding steps', () => {
   test('a badge keeps its compact look with no steps', () => {
-    expect(words(seen.badgePlain)).toEqual(expect.arrayContaining(['font-ir-body', 'text-[0.75rem]', 'h-[1.375rem]', 'px-ir-2']));
+    expect(words(seen.badgePlain)).toEqual(expect.arrayContaining(['font-ir-body', 'text-(length:--text-badge)', 'h-(--badge-height)', 'px-ir-2']));
   });
 
   test('a badge given steps reads them from the brand, and its height follows its words', () => {
     expect(words(seen.badgeSteps)).toEqual(expect.arrayContaining(['ir-face-code', 'ir-size-body', 'ir-paddingblock-2', 'ir-paddinginline-3']));
-    for (const fixed of ['font-ir-body', 'text-[0.75rem]', 'h-[1.375rem]', 'px-ir-2']) expect(words(seen.badgeSteps)).not.toContain(fixed);
+    for (const fixed of ['font-ir-body', 'text-(length:--text-badge)', 'h-(--badge-height)', 'px-ir-2']) expect(words(seen.badgeSteps)).not.toContain(fixed);
   });
 
   test('a tag with remove words has its button, room at the start, and the button at the end', () => {

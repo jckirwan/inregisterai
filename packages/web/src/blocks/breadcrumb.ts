@@ -7,7 +7,7 @@ import { blockTag } from './register.ts';
  * is darker and medium weight, and is not drawn as a link. A chevron between them is drawn by the block and a screen reader skips it.
  */
 const TRAIL =
-  'flex flex-row flex-wrap items-center gap-x-ir-2 gap-y-ir-1 [&_a]:min-h-[2.25rem] [&_a]:rounded-ir-control [&_a]:text-ir-size-small [&_a]:text-ir-muted [&_a]:no-underline [&_a]:ir-motion-colour [&_a:hover]:text-ir-ink [&_a:hover]:underline [&_a[aria-current=page]]:font-medium [&_a[aria-current=page]]:text-ir-ink [&_a[aria-current=page]]:no-underline';
+  'flex flex-row flex-wrap items-center gap-x-ir-2 gap-y-ir-1 [&_a]:min-h-(--row-height) [&_a]:rounded-ir-control [&_a]:text-ir-size-small [&_a]:text-ir-muted [&_a]:no-underline [&_a]:ir-motion-colour [&_a:hover]:text-ir-ink [&_a:hover]:underline [&_a[aria-current=page]]:font-medium [&_a[aria-current=page]]:text-ir-ink [&_a[aria-current=page]]:no-underline';
 
 /**
  * `ir-breadcrumb`: the way back up from this page to the front of the site. Text slot: `label` (required). Slot: `items` (its children, `link` blocks). Children: `free`.

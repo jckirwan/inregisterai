@@ -8,7 +8,7 @@ Read [brands](../brands.md) for how to add or change a brand, and what each grou
 
 ## Settings every brand must set
 
-There are 85. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
+There are 91. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
 
 ### Colour
 
@@ -23,6 +23,12 @@ There are 85. A brand that leaves one out, or sets one the others do not, is ref
 | `--color-disabled` | `#888D96` | `#70747E` | `#747983` |
 | `--color-warning` | `#92540C` | `#7D480A` | `#F1A650` |
 | `--color-success` | `#176B33` | `#145C2C` | `#27B958` |
+| `--color-secondary` | `#3A4566` | `#2E2E2E` | `#DCD3C3` |
+| `--color-raised` | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--color-overlay` | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--color-action-hover` | `#1A35C4` | `#8F004C` | `#DDBD7E` |
+| `--color-accent` | `#0E7C66` | `#0047AB` | `#8FBFAE` |
+| `--color-line-strong` | `#111A33` | `#000000` | `#F3EBDD` |
 
 ### Colour scheme
 
@@ -220,6 +226,13 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--heading-2-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 2 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
 | `--heading-3-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 3 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
 | `--heading-4-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 4 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
+| `--font-synthesis` | `auto` | Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands. | `auto` | `auto` | `auto` |
+| `--term-width` | `12rem` | How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest. | `12rem` | `12rem` | `12rem` |
+| `--menu-width-min` | `12rem` | The least width of a menu of actions, such as 12rem. A menu grows to fit its longest item. | `12rem` | `12rem` | `12rem` |
+| `--drawer-width` | `24rem` | How wide a drawer that slides in from the start or the end is, such as 24rem. It is never wider than the screen. | `24rem` | `24rem` | `24rem` |
+| `--overlay-width-max` | `24rem` | The widest a popover or a list of choices may grow, such as 24rem. It always keeps a margin from the screen edges. | `24rem` | `24rem` | `24rem` |
+| `--list-height-max` | `18rem` | The tallest a list of choices may grow before it scrolls, such as 18rem. | `18rem` | `18rem` | `18rem` |
+| `--sidebar-width` | `16rem` | The widest a sidebar of links is when it is open, such as 16rem. | `16rem` | `16rem` | `16rem` |
 
 ## Palette
 
@@ -265,6 +278,16 @@ The same in every brand. They live in `brands/shared.css`.
 | `--tick-size` | `20px` |
 | `--text-area-min` | `96px` |
 | `--scroll-max` | `240px` |
+| `--row-height` | `2.25rem` |
+| `--group-label-height` | `2rem` |
+| `--badge-height` | `1.375rem` |
+| `--text-badge` | `0.75rem` |
+| `--badge-icon-size` | `0.875rem` |
+| `--switch-width` | `2.75rem` |
+| `--switch-height` | `1.5rem` |
+| `--slider-track` | `0.375rem` |
+| `--slider-thumb` | `1.25rem` |
+| `--meter-height` | `0.5rem` |
 | `--radius-none` | `0px` |
 | `--media-full` | `100%` |
 | `--ratio-square` | `1` |
@@ -335,3 +358,31 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-danger-text` | `--button-danger-surface` | 4.5 | text | The label of a danger button must be readable on the button. | 6.54 | 8.41 | 7.73 |
 | `--button-secondary-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page. | 6.24 | 16.57 | 7.69 |
 | `--button-danger-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page. | 6.54 | 16.57 | 7.73 |
+| `--color-secondary` | `--color-surface` | 4.5 | text | Secondary text must be readable on the page. | 9.45 | 10.72 | 10.73 |
+| `--color-accent` | `--color-surface` | 4.5 | text | Words in the second accent must be readable on the page. | 5.13 | 6.66 | 7.76 |
+| `--color-action-hover` | `--color-surface` | 4.5 | text | A link or action under a pointer must stay readable on the page. | 8.94 | 7.29 | 8.84 |
+| `--color-secondary` | `--field-surface` | 4.5 | text | Secondary text must be readable on a field. | 9.45 | 13.58 | 10.73 |
+| `--color-accent` | `--field-surface` | 4.5 | text | Words in the second accent must be readable on a field. | 5.13 | 8.44 | 7.76 |
+| `--color-action-hover` | `--field-surface` | 4.5 | text | A link or action under a pointer must stay readable on a field. | 8.94 | 9.24 | 8.84 |
+| `--color-text` | `--color-raised` | 4.5 | text | Body text must be readable on a raised surface, such as a card. | 17.22 | 16.57 | 13.46 |
+| `--color-muted` | `--color-raised` | 4.5 | text | Quieter text must be readable on a raised surface, such as a card. | 6.24 | 13.45 | 7.69 |
+| `--color-secondary` | `--color-raised` | 4.5 | text | Secondary text must be readable on a raised surface, such as a card. | 9.45 | 10.72 | 10.73 |
+| `--color-action` | `--color-raised` | 4.5 | text | A link or action must be readable on a raised surface, such as a card. | 6.28 | 4.83 | 6.79 |
+| `--color-accent` | `--color-raised` | 4.5 | text | Words in the second accent must be readable on a raised surface, such as a card. | 5.13 | 6.66 | 7.76 |
+| `--color-danger` | `--color-raised` | 4.5 | text | An error message must be readable on a raised surface, such as a card. | 6.54 | 6.63 | 7.73 |
+| `--color-success` | `--color-raised` | 4.5 | text | A success message must be readable on a raised surface, such as a card. | 6.59 | 6.38 | 6.20 |
+| `--color-warning` | `--color-raised` | 4.5 | text | A warning must be readable on a raised surface, such as a card. | 6.01 | 5.91 | 7.82 |
+| `--color-disabled` | `--color-raised` | 3 | non-text | A disabled control must still be seen on a raised surface, such as a card. | 3.33 | 3.69 | 3.65 |
+| `--color-action-hover` | `--color-raised` | 4.5 | text | A link or action under a pointer must stay readable on a raised surface, such as a card. | 8.94 | 7.29 | 8.84 |
+| `--color-text` | `--color-overlay` | 4.5 | text | Body text must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 17.22 | 16.57 | 13.46 |
+| `--color-muted` | `--color-overlay` | 4.5 | text | Quieter text must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 6.24 | 13.45 | 7.69 |
+| `--color-secondary` | `--color-overlay` | 4.5 | text | Secondary text must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 9.45 | 10.72 | 10.73 |
+| `--color-action` | `--color-overlay` | 4.5 | text | A link or action must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 6.28 | 4.83 | 6.79 |
+| `--color-accent` | `--color-overlay` | 4.5 | text | Words in the second accent must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 5.13 | 6.66 | 7.76 |
+| `--color-danger` | `--color-overlay` | 4.5 | text | An error message must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 6.54 | 6.63 | 7.73 |
+| `--color-success` | `--color-overlay` | 4.5 | text | A success message must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 6.59 | 6.38 | 6.20 |
+| `--color-warning` | `--color-overlay` | 4.5 | text | A warning must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 6.01 | 5.91 | 7.82 |
+| `--color-disabled` | `--color-overlay` | 3 | non-text | A disabled control must still be seen on an overlay, such as a menu, a popover, a dialog or a drawer. | 3.33 | 3.69 | 3.65 |
+| `--color-action-hover` | `--color-overlay` | 4.5 | text | A link or action under a pointer must stay readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 8.94 | 7.29 | 8.84 |
+| `--color-line-strong` | `--color-surface` | 3 | non-text | A strong edge marks a control or a boundary that matters, so it must be seen on the page (WCAG 1.4.11). | 17.22 | 16.57 | 13.46 |
+| `--color-line-strong` | `--field-surface` | 3 | non-text | A strong edge marks a control or a boundary that matters, so it must be seen on a field (WCAG 1.4.11). | 17.22 | 21.00 | 13.46 |

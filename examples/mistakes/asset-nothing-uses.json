@@ -1,0 +1,17 @@
+{
+  "story": "A page stopped showing an old banner, but its image entry and a file nobody names were left in the registry.",
+  "images": {
+    "old-banner": {
+      "name": "old-banner",
+      "kind": "image",
+      "decorative": true,
+      "licence": "Own work, made for this sample. Free to use.",
+      "variants": {
+        "default": { "file": "011f46c15ac5eacf80471e3accd141025eb3170cc0c4857d39a0d9e9b3305efc", "width": 32, "height": 32 }
+      }
+    }
+  },
+  "assetFiles": {
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": { "path": "definition/assets/files/011f46c15ac5eacf80471e3accd141025eb3170cc0c4857d39a0d9e9b3305efc.svg", "bytes": 644 }
+  }
+}

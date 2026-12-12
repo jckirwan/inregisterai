@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FONT_FAMILY, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
+import { FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -9,9 +9,38 @@ import type { WebImages } from './images.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { jsxTypes } from './jsx.ts';
 
+/**
+ * The name a brand setting is written under in the generated stylesheet. A `--font-*` setting is written as `--ir-font-*`,
+ * so it never meets a site's own font variables: `--font-body` and `--font-display` are what most framework font loaders
+ * name theirs. A brand file still writes `--font-body`; only the stylesheet, and the blocks that read it, use the prefix.
+ */
+export function webSettingName(name: string): string {
+  return name.startsWith('--font-') ? `--ir-${name.slice(2)}` : name;
+}
+
+/** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
+export function webSettingValue(value: string): string {
+  return value.replace(/var\(\s*--font-/g, 'var(--ir-font-');
+}
+
+/** Brand settings as the stylesheet writes them: every value's `var(--font-*)` is the prefixed name. A brand value reads only brand settings (IR503). */
+function webTokens(tokens: Tokens): Record<string, string> {
+  return Object.fromEntries(Object.entries(tokens).map(([name, value]) => [name, webSettingValue(value)]));
+}
+
+/** A rule for a selector. Each name is written as the stylesheet names it; values are written as given. */
 function block(selector: string, tokens: Tokens): string {
-  const lines = Object.entries(tokens).map(([name, value]) => `  ${name}: ${value};`);
+  const lines = Object.entries(tokens).map(([name, value]) => `  ${webSettingName(name)}: ${value};`);
   return `${selector} {\n${lines.join('\n')}\n}\n`;
+}
+
+/**
+ * What a brand says about invented bold and italic: `font-synthesis` with the brand's value, or nothing. `auto`, the
+ * default, writes nothing, so a site's own choice stands.
+ */
+function synthesis(definition: Definition, brand: string): Tokens {
+  const value = setting(definition, brand, '--font-synthesis')?.trim();
+  return value === undefined || value === 'auto' || !FONT_SYNTHESIS.test(value) ? {} : { 'font-synthesis': value };
 }
 
 const FONT_ROLES = ['heading', 'body', 'code'] as const;
@@ -105,7 +134,7 @@ function headingDrawnAt(definition: Definition, brand: string, font: FontAsset):
   const widths = coverage(font, face => face.stretch);
   const width = widths === undefined ? 100 : Math.round(Math.min(widths[1], Math.max(widths[0], askedWidth)));
   const caps = (setting(definition, brand, '--heading-case') ?? 'none').trim() === 'uppercase';
-  // The browser must not invent an italic (font-synthesis is off), so a font with none is drawn upright.
+  // A font with no italic face is measured upright. Where the brand lets the browser slant it, the slant takes the same room.
   const italic = /^(italic|oblique)(\s|$)/.test((setting(definition, brand, '--heading-style') ?? 'normal').trim()) && font.faces.some(face => face.style === 'italic');
   return { weight, width, caps, italic };
 }
@@ -195,17 +224,30 @@ export function fontFaces(definition: Definition, options: FontOptions = {}): st
  */
 function withFallback(definition: Definition, rules: FontRules, brand: string, role: (typeof FONT_ROLES)[number], value: string): string {
   const family = firstFamily(value);
+  const site = family === undefined ? undefined : Object.values(definition.fonts).find(candidate => candidate.loaded === 'site' && candidate.family === family);
+  if (family !== undefined && site !== undefined) return siteStack(site, family, value);
   const font = family === undefined ? undefined : [...rules.fonts.values()].find(candidate => candidate.family === family);
-  if (family === undefined || font === undefined) return value;
+  if (family === undefined || font === undefined) return webSettingValue(value);
   const fallback = fallbackName(family, role === 'heading' ? headingDrawnAt(definition, brand, font) : BODY);
-  if (!rules.written.has(fallback)) return value;
+  if (!rules.written.has(fallback)) return webSettingValue(value);
   const rest = value.indexOf(',') === -1 ? '' : `, ${value.slice(value.indexOf(',') + 1).trim()}`;
-  return `"${family}", "${fallback}"${rest}`;
+  return webSettingValue(`"${family}", "${fallback}"${rest}`);
+}
+
+/**
+ * A stack whose first family is a font the site loads itself. When the site's loader sets a variable, the stack reads it
+ * and keeps the family as the fallback: `var(--font-inter, "Inter"), system-ui, sans-serif`. Else it is left as it is.
+ */
+function siteStack(font: FontAsset, family: string, value: string): string {
+  if (font.variable === undefined || !/^--(?!ir-)[A-Za-z0-9_-]+$/.test(font.variable) || !FONT_FAMILY.test(family)) return webSettingValue(value);
+  // The site's variable is written as it is, never prefixed: it is the site's name, which may well be --font-body.
+  const rest = value.indexOf(',') === -1 ? '' : `, ${webSettingValue(value.slice(value.indexOf(',') + 1).trim())}`;
+  return `var(${font.variable}, "${family}")${rest}`;
 }
 
 /** Tokens with each font setting, resolved for this brand (its own, else the shared one), given its font's fallback. */
 function fontStacks(definition: Definition, rules: FontRules, brand: string, tokens: Tokens, resolve: boolean): Tokens {
-  const out: Record<string, string> = { ...tokens };
+  const out: Record<string, string> = webTokens(tokens);
   for (const role of FONT_ROLES) {
     const name = `--font-${role}`;
     const value = resolve ? setting(definition, brand, name) : Object.hasOwn(tokens, name) ? tokens[name] : undefined;
@@ -251,14 +293,14 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   // below ever joins a brand to a set class.
   const shown = (id: string): Tokens => Object.fromEntries(sets.map(set => [`--ir-show-${set}`, set === brandIconSet(definition, id) ? 'inline-flex' : 'none']));
   const rules = fontRules(definition, cleanFontBase(fontBase), measure);
-  // The browser must not invent a bold or an italic the font does not have: the check warns about the weight, and this keeps it honest.
-  // The setting is inherited, so it reaches every block, including a block inside a sealed-off section.
-  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase), 'font-synthesis': 'none' })];
+  // Nothing here sets font-synthesis for the whole page: a brand that asks for it gets it in its own block, and a brand that
+  // does not leaves the site's own choice alone.
+  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase) })];
   for (const id of manifest.brands) {
     const gates = [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`];
     if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])');
     // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase) })}`);
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...synthesis(definition, id) })}`);
   }
   if (sets.length > 0) {
     const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
@@ -282,7 +324,7 @@ export function scaleRules(definition: Definition): string {
       for (const step of scale.steps) {
         const own = stepSetting(scale, step);
         // A string is one or more properties that read the step's setting. An object says what each property reads.
-        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${own})`) : Object.entries(property).map(([name, read]) => `${name}:var(${read.replaceAll('{setting}', own)})`);
+        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:var(${webSettingName(read.replaceAll('{setting}', own))})`);
         rules.push(`.ir-${setting}-${step}{${declarations.join(';')}}`);
       }
     }

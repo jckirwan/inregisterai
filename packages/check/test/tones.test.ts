@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
-import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
+import { SAMPLE, addPage, checkPage, checkWith, codes } from './helpers.ts';
 
 const word = { $word: 'plans.choose' } as const;
 const textIn = (tone: unknown): CompositionNode => ({ use: 'text', props: { tone }, text: { text: word } }) as unknown as CompositionNode;
 const badgeIn = (fill: unknown): CompositionNode => ({ use: 'badge', props: { fill }, text: { label: word } }) as unknown as CompositionNode;
 
 describe('tones and the data palette', () => {
-  test('the tone scale has the seven word tones and the eight data colours', () => {
-    expect(SAMPLE.scales['tone']?.steps).toEqual(['text', 'muted', 'action', 'danger', 'success', 'warning', 'disabled', ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => `data-${n}`)]);
+  test('the tone scale has the nine word tones and the eight data colours', () => {
+    expect(SAMPLE.scales['tone']?.steps).toEqual(['text', 'muted', 'secondary', 'action', 'accent', 'danger', 'success', 'warning', 'disabled', ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => `data-${n}`)]);
     expect(SAMPLE.scales['fill']?.steps).toHaveLength(8);
   });
 
@@ -74,5 +74,30 @@ describe('tones and the data palette', () => {
     });
     expect(codes(problems)).toEqual(['IR511']);
     expect(problems[0]?.message).toContain('--data-4-text on --data-4');
+  });
+
+  test('every brand sets the new tones and surfaces (#81)', () => {
+    for (const id of Object.keys(SAMPLE.brands)) {
+      for (const name of ['--color-secondary', '--color-accent', '--color-action-hover', '--color-raised', '--color-overlay', '--color-line-strong']) expect(SAMPLE.brands[id]?.[name]).toBeDefined();
+    }
+  });
+
+  test('a secondary tone too faint on an overlay is refused, and so is a strong edge that cannot be seen (#81)', () => {
+    const faint = checkWith(d => {
+      (d.brands['a'] as Record<string, string>)['--color-overlay'] = '#3A4566';
+    });
+    expect(faint.filter(p => p.code === 'IR505').map(p => p.where)).toContain('brands/a.css: --color-secondary on --color-overlay');
+    const edge = checkWith(d => {
+      (d.brands['a'] as Record<string, string>)['--color-line-strong'] = '#EEEEEE';
+    });
+    expect(edge.filter(p => p.code === 'IR505').map(p => p.where)).toEqual(['brands/a.css: --color-line-strong on --color-surface', 'brands/a.css: --color-line-strong on --field-surface']);
+  });
+
+  test('a data colour as words is held to the raised and overlay surfaces too (#81)', () => {
+    const problems = checkWith(d => {
+      addPage(d, [textIn('data-1')]);
+      (d.brands['a'] as Record<string, string>)['--color-raised'] = '#275DA7';
+    });
+    expect(codes(problems)).toContain('IR513');
   });
 });

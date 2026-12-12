@@ -7,12 +7,12 @@
  *
  * The files stay the source of truth, so the command line and a build still work with no service running.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
-import { isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
+import { firstFamily, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, unsafeBrandText } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
@@ -56,8 +56,12 @@ export interface Change {
   readonly languages?: readonly string[];
   /** words[language][key]. `null` removes a key. */
   readonly words?: Readonly<Record<string, Readonly<Record<string, string | PluralForms | null>>>>;
-  /** Things to take out. `words` are keys, removed from every language at once. A word a page still uses is refused. */
-  readonly remove?: { readonly words?: readonly string[] };
+  /**
+   * Things to take out. `words` are keys, removed from every language at once. A word a page still uses is refused.
+   * `assets` are fonts, icon sets and images by name, and `files` are stored files by their sha256. An asset or a file
+   * something still uses is refused, so only what the check says nothing uses (IR830, IR831) can go.
+   */
+  readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[] };
   /** content[page's content key][language]: what a page says, for a page whose content is kept in the definition. */
   readonly content?: Readonly<Record<string, Readonly<Record<string, Json>>>>;
   /** brands[brand][setting]. `null` removes a setting. The brand "shared" is the shared file. */
@@ -425,6 +429,25 @@ export class Registry {
       if (!SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for a font.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brand-sans".'));
       else if (JSON.stringify(font).length > MAX_SET_BYTES) refused.push(refusal(`The font "${name}" is too large. The most is 2 MB.`, `assets/${name}.json`, 'Name fewer faces, or split them into more than one font.'));
     }
+    // Assets and stored files to take out. Each must be this definition's own: a library's asset or the base icon set cannot go.
+    const goneAssets: { kind: 'fonts' | 'iconSets' | 'images'; name: string; path: string }[] = [];
+    const lockedAssets = new Set(before.lockedAssets ?? []);
+    for (const name of change.remove?.assets ?? []) {
+      const kind = Object.hasOwn(before.fonts, name) ? 'fonts' : Object.hasOwn(before.iconSets, name) ? 'iconSets' : Object.hasOwn(before.images, name) ? 'images' : undefined;
+      const file = kind === undefined ? undefined : before[kind][name]?.file;
+      const path = file === undefined ? undefined : this.#ownAssetPath(join(this.root, file), 'assets');
+      if (kind === undefined) refused.push(refusal(`There is no font, icon set or image called "${name}" to remove.`, `assets/${name}.json`, 'Run the check: IR830 names each asset nothing uses.'));
+      else if (path === undefined || lockedAssets.has(name) || name === before.baseIconSet) refused.push(refusal(`"${name}" is not this definition's own asset, so it cannot be removed here.`, file ?? name));
+      else goneAssets.push({ kind, name, path });
+    }
+    const goneFiles: { hash: string; path: string }[] = [];
+    for (const hash of change.remove?.files ?? []) {
+      const stored = Object.hasOwn(before.assetFiles, hash) ? before.assetFiles[hash] : undefined;
+      const path = stored === undefined ? undefined : this.#ownAssetPath(stored.path, join('assets', 'files'));
+      if (stored === undefined) refused.push(refusal(`There is no stored file ${hash.slice(0, 12)} to remove.`, 'assets/files', 'Give the whole sha256 of a stored file. Run the check: IR831 names each file nothing uses.'));
+      else if (path === undefined || lockedAssets.has(hash)) refused.push(refusal(`The file ${hash.slice(0, 12)} is not this definition's own, so it cannot be removed here.`, 'assets/files'));
+      else goneFiles.push({ hash, path });
+    }
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
 
     // Where each card lives, so the check can name the file.
@@ -441,16 +464,24 @@ export class Registry {
       ...(change.words === undefined ? {} : { words: change.words }),
       ...(change.brands === undefined ? {} : { brands: change.brands }),
       ...(change.content === undefined ? {} : { content: change.content }),
-      ...(change.assets?.iconSets === undefined ? {} : { iconSets: Object.fromEntries(change.assets.iconSets.map(set => [set.name, set])) }),
-      // Fonts registered through the door are checked too, by name, as the loader would read them.
-      ...(change.assets?.fonts === undefined ? {} : { fonts: Object.fromEntries(change.assets.fonts.map(font => [font.name, font])) }),
-      ...(change.assets?.images === undefined ? {} : { images: Object.fromEntries(change.assets.images.map(image => [image.name, image])) }),
+      // Assets registered through the door are checked too, by name, as the loader would read them. One being removed is null.
+      iconSets: { ...Object.fromEntries(goneAssets.filter(gone => gone.kind === 'iconSets').map(gone => [gone.name, null])), ...Object.fromEntries((change.assets?.iconSets ?? []).map(set => [set.name, set])) },
+      fonts: { ...Object.fromEntries(goneAssets.filter(gone => gone.kind === 'fonts').map(gone => [gone.name, null])), ...Object.fromEntries((change.assets?.fonts ?? []).map(font => [font.name, { ...font, ...(font.faces === undefined ? { faces: [] } : {}) }])) },
+      images: { ...Object.fromEntries(goneAssets.filter(gone => gone.kind === 'images').map(gone => [gone.name, null])), ...Object.fromEntries((change.assets?.images ?? []).map(image => [image.name, image])) },
       ...(change.owners === undefined ? {} : { owners: change.owners }),
       ...(change.tiers === undefined ? {} : { tiers: change.tiers }),
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
     if (languages.length !== before.manifest.languages.length) candidate = { ...candidate, manifest: { ...candidate.manifest, languages } };
+    if (goneFiles.length > 0) candidate = { ...candidate, assetFiles: Object.fromEntries(Object.entries(candidate.assetFiles).filter(([hash]) => !goneFiles.some(gone => gone.hash === hash))) };
+    // A font a brand still draws in would only bring a warning (IR816), so the door refuses its removal itself.
+    const drawn = new Set(Object.values([candidate.sharedTokens, ...Object.values(candidate.brands)]).flatMap(tokens => Object.entries(tokens).flatMap(([setting, value]) => (setting.startsWith('--font-') ? [firstFamily(value)] : []))));
+    for (const gone of goneAssets.filter(gone => gone.kind === 'fonts')) {
+      const family = before.fonts[gone.name]?.family;
+      if (family !== undefined && drawn.has(family)) refused.push(refusal(`The font "${gone.name}" cannot be removed: a brand still draws in "${family}".`, gone.path, `Put another family first in that brand's --font-* setting in the same change, then remove "${gone.name}".`));
+    }
+    if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
     candidate = { ...candidate, entries: Object.fromEntries(Object.entries(candidate.entries).map(([name, card]) => [name, cards.has(name) ? ({ ...card, file: fileOf(name, cards.get(name) as WrittenCard) } as Card) : card])) };
 
     const after = check(candidate);
@@ -503,6 +534,7 @@ export class Registry {
     for (const set of change.assets?.iconSets ?? []) writes.set(join('assets', `${set.name}.json`), `${JSON.stringify(set, null, 2)}\n`);
     for (const image of change.assets?.images ?? []) writes.set(join('assets', `${image.name}.json`), `${JSON.stringify(image, null, 2)}\n`);
     for (const font of change.assets?.fonts ?? []) writes.set(join('assets', `${font.name}.json`), `${JSON.stringify(font, null, 2)}\n`);
+    for (const gone of [...goneAssets, ...goneFiles]) if (!writes.has(gone.path)) removals.push(gone.path);
     for (const kind of ['calls', 'actions', 'state'] as const) {
       if (change[kind] === undefined) continue;
       // The old central files hold only what no owner's file holds.
@@ -662,14 +694,15 @@ export class Registry {
    * Gives `undefined` when all went in, or one sentence saying what failed.
    */
   #putInPlace(writes: ReadonlyMap<string, string>, removals: readonly string[]): string | undefined {
-    const old = new Map<string, string | undefined>();
+    // Kept as bytes, so a stored font or picture that is put back after a failure is whole.
+    const old = new Map<string, Buffer | undefined>();
     const temps: string[] = [];
     const made: string[] = [];
     const touched: string[] = [];
     try {
       for (const path of [...writes.keys(), ...removals]) {
         const target = join(this.root, path);
-        old.set(target, existsSync(target) ? readFileSync(target, 'utf8') : undefined);
+        old.set(target, existsSync(target) ? readFileSync(target) : undefined);
       }
       let index = 0;
       const staged: [string, string][] = [];
@@ -713,6 +746,30 @@ export class Registry {
       }
       return problem instanceof Error ? problem.message : String(problem);
     }
+  }
+
+  /**
+   * The path of an asset file relative to the definition, when the file is the definition's own: it lies inside `folder`
+   * of the definition (followed through any link), and not inside the released library. Undefined for anything else, so
+   * a crafted path into the library, or one that climbs out with `..`, can never be removed.
+   */
+  #ownAssetPath(path: string, folder: string): string | undefined {
+    const real = (target: string): string => {
+      try {
+        return realpathSync(target);
+      } catch {
+        return resolve(target);
+      }
+    };
+    const inside = (outer: string, inner: string): boolean => {
+      const step = relative(outer, inner);
+      return step !== '' && !step.startsWith('..') && !isAbsolute(step);
+    };
+    const target = real(path);
+    if (!inside(real(join(this.root, folder)), target)) return undefined;
+    const library = this.#definition.manifest.library;
+    if (library !== undefined && inside(real(resolve(this.root, library)), target)) return undefined;
+    return relative(real(this.root), target);
   }
 
   /** Contract items as they will be laid over the definition: shapes in the long form, `null` kept as "remove". */

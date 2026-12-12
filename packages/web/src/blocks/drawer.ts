@@ -28,8 +28,8 @@ const FROM_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
  * wider than the screen. A sheet from the top or the bottom fills the width and grows only as tall as the brand allows.
  */
 const SIZE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
-  end: 'h-dvh w-[min(var(--ir-panel,var(--panel-small)),100%)]',
-  start: 'h-dvh w-[min(var(--ir-panel,var(--panel-small)),100%)]',
+  end: 'h-dvh w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
+  start: 'h-dvh w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
   bottom: 'h-auto max-h-(--sheet-max) w-full',
   top: 'h-auto max-h-(--sheet-max) w-full',
 };
@@ -171,7 +171,7 @@ export class IrDrawer extends IrBlock {
     const side = this.choice('side', SIDES, 'end');
     const width = this.scaleStep('width', '');
     const size = width === 'full' ? FULL_LOOK : `${SIZE_LOOK[side]} ${width === '' ? '' : `ir-panel-${width}`}`;
-    dialog.className = `ir-frame-card m-0 ${size} max-w-none overflow-auto bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ${motionLook(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
+    dialog.className = `ir-frame-card m-0 ${size} max-w-none overflow-auto bg-ir-overlay p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ${motionLook(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
     this.#heading?.setAttribute('rank', '2');
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);

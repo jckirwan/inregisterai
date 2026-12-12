@@ -274,5 +274,33 @@
   "--heading-4-tracking": {
     "purpose": "The letter spacing of a rank 4 heading. The default is the letter spacing of every heading.",
     "default": "var(--heading-tracking)"
+  },
+  "--font-synthesis": {
+    "purpose": "Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands.",
+    "default": "auto"
+  },
+  "--term-width": {
+    "purpose": "How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest.",
+    "default": "12rem"
+  },
+  "--menu-width-min": {
+    "purpose": "The least width of a menu of actions, such as 12rem. A menu grows to fit its longest item.",
+    "default": "12rem"
+  },
+  "--drawer-width": {
+    "purpose": "How wide a drawer that slides in from the start or the end is, such as 24rem. It is never wider than the screen.",
+    "default": "24rem"
+  },
+  "--overlay-width-max": {
+    "purpose": "The widest a popover or a list of choices may grow, such as 24rem. It always keeps a margin from the screen edges.",
+    "default": "24rem"
+  },
+  "--list-height-max": {
+    "purpose": "The tallest a list of choices may grow before it scrolls, such as 18rem.",
+    "default": "18rem"
+  },
+  "--sidebar-width": {
+    "purpose": "The widest a sidebar of links is when it is open, such as 16rem.",
+    "default": "16rem"
   }
 }
