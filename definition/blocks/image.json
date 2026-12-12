@@ -8,7 +8,15 @@
   "props": {
     "src": { "type": "string", "description": "The address of the picture." },
     "width?": { "type": "number", "description": "The width of the picture file, so the page keeps room for it." },
-    "height?": { "type": "number", "description": "The height of the picture file." }
+    "height?": { "type": "number", "description": "The height of the picture file." },
+    "decorative?": {
+      "type": "boolean",
+      "description": "The picture adds nothing a person needs, such as a flourish. Screen readers skip it. The description is still required, for the people who write the page."
+    }
+  },
+  "events": {
+    "load": { "type": "object", "properties": {}, "required": [] },
+    "error": { "type": "object", "properties": {}, "required": [] }
   },
   "text": {
     "description": {

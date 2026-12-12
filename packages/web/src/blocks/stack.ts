@@ -7,7 +7,7 @@ const ALIGNS = ['start', 'center'] as const;
 // Centre puts each block in the middle and centres its words.
 const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   start: '',
-  center: 'items-center text-center',
+  center: 'items-center text-center *:max-w-full',
 };
 
 const GAP_CLASSES: Readonly<Record<(typeof GAPS)[number], string>> = {

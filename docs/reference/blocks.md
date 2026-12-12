@@ -29,7 +29,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it. |
 | [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. |
 | [divider](#divider) | atom | A line between two sections. |
-| [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. |
+| [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. |
 | [field-group](#field-group) | atom | A set of fields that belong together, with a title. |
 | [field-hint](#field-hint) | atom | A line of help under a field. It is read out with the field. |
 | [field-label](#field-label) | atom | Names a field. Read aloud by screen readers. |
@@ -83,7 +83,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | Name | Level | Purpose |
 |---|---|---|
 | [accordion](#accordion) | molecule | A stack of disclosures where only one is open at a time. The browser closes the open one when another opens. |
-| [alert](#alert) | molecule | A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is not spoken unless asked to be. |
+| [alert](#alert) | molecule | A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty. |
 | [band](#band) | molecule | A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
 | [breadcrumb](#breadcrumb) | molecule | The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown. |
 | [change-story](#change-story) | molecule | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
@@ -505,7 +505,7 @@ A line between two sections.
 
 ### field-error
 
-Says what is wrong with a field. It is read out with the field, and marks the field as not valid.
+Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken.
 
 - **Level:** atom
 - **Web element:** `<ir-field-error>`, exported as `IrFieldError`
@@ -772,12 +772,20 @@ A picture. Its description is required.
 | `src` | string |  | yes | The address of the picture. |
 | `width` | number |  | no | The width of the picture file, so the page keeps room for it. |
 | `height` | number |  | no | The height of the picture file. |
+| `decorative` | boolean |  | no | The picture adds nothing a person needs, such as a flourish. Screen readers skip it. The description is still required, for the people who write the page. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `description` | plain | yes | What the picture shows, for people who cannot see it. Required. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `load` | nothing |
+| `error` | nothing |
 
 ### inline-code
 
@@ -832,6 +840,12 @@ Goes to another page.
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the link says. |
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `navigate` | `to`: string |
 
 ### list
 
@@ -1147,7 +1161,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 |---|---|---|---|---|
 | `spread` | any | `start`, `apart` | no |  |
 | `grow` | any | `none`, `first` | no |  |
-| `narrow` | any | `stack`, `wrap` | no |  |
+| `narrow` | any | `stack`, `wrap` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. Left out, a row with grow set to first stacks and any other row wraps. |
 
 **Slots:** `items`
 
@@ -1594,7 +1608,7 @@ A stack of disclosures where only one is open at a time. The browser closes the 
 
 ### alert
 
-A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is not spoken unless asked to be.
+A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty.
 
 - **Level:** molecule
 - **Web element:** `<ir-alert>`, exported as `IrAlert`

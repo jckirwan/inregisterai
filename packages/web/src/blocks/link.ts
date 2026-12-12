@@ -5,13 +5,20 @@ import { IrBlock, reflect } from './base.ts';
  * `ir-link`: goes to another page. Prop: `to` (a route). Text slot: `label`.
  *
  * It draws a real `<a href>`, so a normal load always works. An app may catch the click and change
- * page without a full reload. A link to the page being shown is marked with `aria-current="page"`.
+ * page without a full reload.
+ *
+ * A plain click first raises a cancelable `navigate` event with `detail.to`. A client router that takes the link calls `preventDefault()`,
+ * and the block then leaves the click alone. Otherwise the browser follows the link. New tab, middle click and copy link are never touched. A link to the page being shown is marked with `aria-current="page"`.
  */
 export class IrLink extends IrBlock {
+  protected override readonly handsOn = true;
+
   static readonly observedAttributes = ['label', 'to'] as const;
 
   declare label: string;
   declare to: string;
+
+  #watched: HTMLAnchorElement | undefined;
 
   protected override update(): void {
     this.paint('inline-block');
@@ -24,6 +31,16 @@ export class IrLink extends IrBlock {
     link.className =
       'ir-focus inline-flex min-h-ir-tap items-center font-ir-body text-ir-size-body text-ir-ink underline decoration-(length:--rule-width) underline-offset-(--space-1) aria-[current=page]:text-ir-muted aria-[current=page]:no-underline';
     link.textContent = this.getAttribute('label') ?? '';
+    if (this.#watched !== link) {
+      this.#watched = link;
+      // A client router listens for `navigate` and takes the link. A plain click is the only one offered: new tab, middle click and the like stay the browser's.
+      link.addEventListener('click', event => {
+        const route = this.getAttribute('to') ?? '';
+        if (route === '' || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const asked = new CustomEvent('navigate', { bubbles: true, composed: true, cancelable: true, detail: { to: route } });
+        if (!this.dispatchEvent(asked)) event.preventDefault();
+      });
+    }
   }
 }
 

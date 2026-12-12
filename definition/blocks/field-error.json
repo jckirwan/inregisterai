@@ -2,7 +2,7 @@
   "name": "field-error",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Says what is wrong with a field. It is read out with the field, and marks the field as not valid.",
+  "purpose": "Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken.",
   "aliases": ["error-message", "validation-message"],
   "targets": { "web": "../../packages/web/src/blocks/field-error.ts" },
   "props": {

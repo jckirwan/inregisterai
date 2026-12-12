@@ -226,8 +226,8 @@ describe('alert', () => {
     expect(seen.alert.action).toBe('Retry');
   });
 
-  test('has no live role of its own by default', () => {
-    expect(seen.alert.role).toEqual([null]);
+  test('is a named group, with no live role of its own by default', () => {
+    expect(seen.alert.role).toEqual([null, 'group']);
     expect(seen.alert.liveRegions).toBe(0);
   });
 
