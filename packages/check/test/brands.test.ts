@@ -49,6 +49,21 @@ describe('brand values hold no CSS punctuation (IR514)', () => {
   });
 });
 
+describe('scale step names (IR515)', () => {
+  test('refuses a step that is not plain', () => {
+    const problems = checkWith(d => {
+      const space = d.scales['space'];
+      if (space === undefined) throw new Error('no space scale');
+      space.steps = [...space.steps, '9 } x'];
+    });
+    expect(codes(problems)).toContain('IR515');
+  });
+
+  test('the sample scales pass', () => {
+    expect(codes(checkWith(() => {}))).not.toContain('IR515');
+  });
+});
+
 describe('brands', () => {
   test('IR501 a brand does not set something the others set', () => {
     const problems = checkWith(d => {

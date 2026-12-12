@@ -44,7 +44,13 @@ export default defineConfig({
   plugins: [
     new rspack.HtmlRspackPlugin({ template: './index.html', templateParameters: { fontTags } }),
     // The font files the brand stylesheet asks for, as the generator wrote them, byte for byte.
-    new rspack.CopyRspackPlugin({ patterns: [{ from: here('../../generated/web/assets'), to: 'assets' }] }),
+    new rspack.CopyRspackPlugin({
+      patterns: [
+        { from: here('../../generated/web/assets'), to: 'assets' },
+        // Each owner's code at its stable address, so a page can warm it and load it from the site.
+        { from: here('../../generated/web/owners'), to: 'owners', noErrorOnMissing: true },
+      ],
+    }),
     // The address of the site's registry service, when it is built with one.
     new rspack.DefinePlugin({ 'process.env.INREGISTER_URL': JSON.stringify(process.env.INREGISTER_URL ?? '') }),
   ],

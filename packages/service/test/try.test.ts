@@ -38,7 +38,7 @@ function copySample(): string {
 async function start(hosted = false): Promise<{ registry: Registry; live: Live; root: string }> {
   const root = copySample();
   const registry = new Registry(root);
-  const live = await startLiveFor(registry, SOURCE_LIVE, hosted ? { version: '0.5.0', public: { hosts: [HOST] } } : {});
+  const live = await startLiveFor(registry, SOURCE_LIVE, hosted ? { version: '0.5.0', behindProxy: true, public: { hosts: [HOST] } } : {});
   lives.push(live);
   return { registry, live, root };
 }
@@ -214,7 +214,7 @@ describe('the trial of a brand colour', () => {
     expect(statuses[30]).toBe(429);
   });
 
-  test('hosted: no key is needed, the first x-forwarded-for address is the client, and the answer is open to any site', async () => {
+  test('hosted: no key is needed, behind a proxy the first x-forwarded-for address is the client, and the answer is open to any site', async () => {
     const { live } = await start(true);
     const one = { host: HOST, 'x-forwarded-for': '203.0.113.7, 10.0.0.1' };
     for (let count = 0; count < 30; count += 1) expect((await tryColour(live, { '--palette-blue': '#f0f4ff' }, one)).status).toBe(422);

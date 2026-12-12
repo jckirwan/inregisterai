@@ -16,7 +16,7 @@
         "children": [
           {
             "stack": {
-              "gap": "small",
+              "gap": 2,
               "children": [
                 { "text-field": { "name": "name", "autocomplete": "name", "label": "@text.nameLabel" } },
                 { "text-field": { "name": "company", "autocomplete": "organization", "label": "@text.companyLabel" } },

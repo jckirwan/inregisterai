@@ -45,6 +45,13 @@ services:
       # the site builds again with what changed. It works like a key: never commit it.
       - key: INREGISTER_BUILD_HOOK
         sync: false
+      # Render puts a proxy in front of the service, which adds the caller's address as the last X-Forwarded-For entry.
+      - key: INREGISTER_BEHIND_PROXY
+        value: 1
+      # Who may change state/tiers.json, as login:id entries separated by commas, such as alice:12345 (the number is the
+      # GitHub account number). A bare login matches no one.
+      - key: INREGISTER_MAINTAINERS
+        sync: false
       # A domain of your own, when there is one. Render's own address is answered without it.
       - key: INREGISTER_HOSTS
         sync: false

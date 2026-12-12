@@ -46,5 +46,93 @@
   "--icon-set": {
     "purpose": "The icon set the brand draws every icon from, by the set's registered name, such as material. lucide, the base set, is used when a brand does not pick one.",
     "default": "lucide"
+  },
+  "--ratio-cap": {
+    "purpose": "How much of the screen height a box set to cap: screen may take, such as 70vh. The box keeps its shape, so it grows narrower as it is capped. 100vh is the whole screen.",
+    "default": "100vh"
+  },
+  "--space-1": {
+    "purpose": "Space step 1 of the space scale: the room a block puts between or inside things when a page names step 1. Steps must not shrink as they go up.",
+    "default": "4px"
+  },
+  "--space-2": {
+    "purpose": "Space step 2 of the space scale: the room a block puts between or inside things when a page names step 2. Steps must not shrink as they go up.",
+    "default": "8px"
+  },
+  "--space-3": {
+    "purpose": "Space step 3 of the space scale: the room a block puts between or inside things when a page names step 3. Steps must not shrink as they go up.",
+    "default": "14px"
+  },
+  "--space-4": {
+    "purpose": "Space step 4 of the space scale: the room a block puts between or inside things when a page names step 4. Steps must not shrink as they go up.",
+    "default": "20px"
+  },
+  "--space-5": {
+    "purpose": "Space step 5 of the space scale: the room a block puts between or inside things when a page names step 5. Steps must not shrink as they go up.",
+    "default": "32px"
+  },
+  "--space-6": {
+    "purpose": "Space step 6 of the space scale: the room a block puts between or inside things when a page names step 6. Steps must not shrink as they go up.",
+    "default": "48px"
+  },
+  "--space-7": {
+    "purpose": "Space step 7 of the space scale: the room a block puts between or inside things when a page names step 7. Steps must not shrink as they go up.",
+    "default": "64px"
+  },
+  "--space-8": {
+    "purpose": "Space step 8 of the space scale: the room a block puts between or inside things when a page names step 8. Steps must not shrink as they go up.",
+    "default": "96px"
+  },
+  "--text-title": {
+    "purpose": "The size of the title step of the size scale: text a little larger than lede, below a heading. The default is the size of a rank 3 heading.",
+    "default": "calc(var(--heading-size) * 0.85)"
+  },
+  "--text-figure": {
+    "purpose": "The size of the figure step of the size scale: a large number such as a score or a price. The default is the display size.",
+    "default": "var(--display-size)"
+  },
+  "--weight-regular": {
+    "purpose": "The weight of the regular step of the weight scale. A number from 100 to 900. The font must have a face at this weight.",
+    "default": "400"
+  },
+  "--weight-medium": {
+    "purpose": "The weight of the medium step of the weight scale.",
+    "default": "500"
+  },
+  "--weight-bold": {
+    "purpose": "The weight of the bold step of the weight scale.",
+    "default": "700"
+  },
+  "--weight-heavy": {
+    "purpose": "The weight of the heavy step of the weight scale.",
+    "default": "900"
+  },
+  "--font-display": {
+    "purpose": "The typeface of the display step of the face scale, for a big statement or a large number. The default is the heading typeface.",
+    "default": "var(--font-heading)"
+  },
+  "--control-height": {
+    "purpose": "The least height of a control at the regular density step. The default is the tap size, so a regular control is as easy to press as ever.",
+    "default": "var(--tap-min)"
+  },
+  "--control-height-compact": {
+    "purpose": "The least height of a control at the compact density step, for dense forms and tables. It may not be under 24px (WCAG 2.5.8).",
+    "default": "32px"
+  },
+  "--media-thumb": {
+    "purpose": "The width of a picture at the thumb step.",
+    "default": "96px"
+  },
+  "--media-card": {
+    "purpose": "The width of a picture at the card step.",
+    "default": "320px"
+  },
+  "--sheet-max": {
+    "purpose": "How tall a sheet that slides in from the top or the bottom may grow.",
+    "default": "80dvh"
+  },
+  "--motion-slide": {
+    "purpose": "How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace.",
+    "default": "24px"
   }
 }

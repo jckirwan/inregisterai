@@ -20,7 +20,7 @@ function planCardsWith(picked: unknown): CompositionNode {
 }
 const planCards = planCardsWith({ $bind: 'plan.id', via: 'equals', args: { to: { $bind: 'state.session.chosenPlan' } } });
 const headline: CompositionNode = { use: 'heading', props: { rank: 3 }, text: { text: title } };
-const intro: CompositionNode = { use: 'text', props: { tone: 'body' }, text: { text: { $bind: 'content.intro' } } };
+const intro: CompositionNode = { use: 'text', props: { tone: 'text' }, text: { text: { $bind: 'content.intro' } } };
 
 /** The pricing table, rebuilt by hand inside a page, with different values and binding paths. */
 function rebuilt(items: readonly CompositionNode[]): CompositionNode {
@@ -111,7 +111,7 @@ describe('duplicates', () => {
       // The sign-up form is a form that holds one stack of fields. The near copy drops the first field.
       const items = body[0]?.slots?.['body']?.[0]?.slots?.['items'] ?? [];
       const shorter: CompositionNode[] = [
-        { use: 'form', on: { submit: { action: 'signup.start' } }, slots: { body: [{ use: 'stack', props: { gap: 'small' }, slots: { items: items.slice(1) } }] } },
+        { use: 'form', on: { submit: { action: 'signup.start' } }, slots: { body: [{ use: 'stack', props: { gap: 2 }, slots: { items: items.slice(1) } }] } },
       ];
       addComposite(d, {
         name: 'short-signup-form',

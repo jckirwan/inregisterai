@@ -42,8 +42,15 @@ export interface Found {
   readonly kind: 'coded' | 'composition';
   readonly targets: readonly string[];
   readonly aliases: readonly string[];
+  /** The names a person writes when placing it, so nobody needs to open a generated file to learn them. */
+  readonly props: readonly string[];
+  readonly text: readonly string[];
+  readonly slots: readonly string[];
+  readonly events: readonly string[];
   /** Why it was found: `name`, `alias` or `purpose`. */
   readonly matched: 'name' | 'alias' | 'purpose';
+  /** True for a coded block registered on this registry that the release does not carry, so a site built on the release cannot draw it. */
+  readonly outsideRelease?: true;
 }
 
 export interface FindResult {
@@ -91,7 +98,7 @@ export function find(list: SharedList, query: string): FindResult {
     .filter(candidate => candidate.score > 0)
     .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
     .slice(0, MAX_FOUND)
-    .map(({ entry, matched }) => ({ name: entry.name, level: entry.level, purpose: entry.purpose, kind: entry.kind, targets: entry.targets, aliases: entry.aliases, matched }));
+    .map(({ entry, matched }) => ({ name: entry.name, level: entry.level, purpose: entry.purpose, kind: entry.kind, targets: entry.targets, aliases: entry.aliases, props: entry.props, text: entry.text, slots: entry.slots, events: entry.events, matched }));
   const leftOut = list.leftOut.filter(item => [item.name, ...item.aliases].some(name => name === joined || wanted.includes(name)));
   return { query, found, leftOut };
 }
@@ -114,7 +121,12 @@ export function formatFound(result: FindResult): string {
     lines.push(`${item.name}  (${item.level}, ${item.kind})`);
     lines.push(`  ${item.purpose}`);
     if (item.aliases.length > 0) lines.push(`  also called: ${item.aliases.join(', ')}`);
+    if (item.outsideRelease === true) lines.push('  registered here, not in the release: a site built on the release cannot draw it');
     lines.push(`  drawn by:    ${drawnBy}`);
+    if (item.props.length > 0) lines.push(`  settings:    ${item.props.join(', ')}`);
+    if (item.text.length > 0) lines.push(`  words:       ${item.text.join(', ')}`);
+    if (item.slots.length > 0) lines.push(`  slots:       ${item.slots.join(', ')}`);
+    if (item.events.length > 0) lines.push(`  events:      ${item.events.join(', ')}`);
   }
   return lines.join('\n');
 }

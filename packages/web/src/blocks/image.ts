@@ -9,7 +9,7 @@ function wordsFor(definition: WebDefinition, language: string): Readonly<Record<
 }
 
 /**
- * `ir-image`: a registered picture or logo, drawn by name. Prop: `name`.
+ * `ir-image`: a registered picture or logo, drawn by name. Props: `name`, `fit`, `ratio`, `round`, `width`.
  *
  * The page names the image; the registry says what file it is, how big it is and what it shows. Nothing else about the
  * picture is on the page: no address, no alt text typed in. A brand that has its own picture of the image shows that one:
@@ -24,9 +24,13 @@ function wordsFor(definition: WebDefinition, language: string): Readonly<Record<
 export class IrImage extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['name'] as const;
+  static readonly observedAttributes = ['name', 'fit', 'ratio', 'round', 'width'] as const;
 
   declare name: string;
+  declare fit: string;
+  declare ratio: string;
+  declare round: string;
+  declare width: string;
 
   protected override update(): void {
     const definition = currentDefinition();
@@ -46,14 +50,18 @@ export class IrImage extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('block min-w-0');
+    this.paint(`block min-w-0 ${this.looks(['width'])}`);
+    // With a shape or a width the picture fills what it is given and is cropped or fitted by `fit`.
+    const shaped = this.hasAttribute('ratio') || this.hasAttribute('width');
+    const fit = this.choice('fit', ['cover', 'contain'] as const, 'cover') === 'contain' ? 'object-contain' : 'object-cover';
+    const shape = `${shaped ? `w-full ${fit}` : 'h-auto'} ${this.looks(['ratio', 'round'])}`.trim();
     const keys = Object.keys(image.variants);
     this.replaceChildren(
       ...keys.map(key => {
         const variant = image.variants[key];
         const picture = document.createElement('img');
         // With one picture it is always shown. With several, the brand's own stylesheet shows the one the brand has.
-        picture.className = keys.length > 1 ? `ir-img-${name}-${key} h-auto max-w-full` : 'block h-auto max-w-full';
+        picture.className = keys.length > 1 ? `ir-img-${name}-${key} ${shape} max-w-full` : `block ${shape} max-w-full`;
         picture.alt = alt;
         picture.loading = 'lazy';
         picture.decoding = 'async';

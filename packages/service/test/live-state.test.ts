@@ -144,6 +144,18 @@ describe('state keys brands and definition', () => {
     expect(definition['manifest']).toMatchObject({ defaultLanguage: 'en' });
   });
 
+  test('/state/plan is the plan: who owns each name, who is always active, what each page activates', async () => {
+    const reply = await get(live, '/state/plan');
+    expect(reply.status).toBe(200);
+    const state = JSON.parse(reply.body) as StateValue;
+    expect(state).toMatchObject({ key: 'plan', version: 1 });
+    const plan = JSON.parse(state.value) as { owners: Record<string, unknown>; names: Record<string, string>; always: string[]; pages: Record<string, { activates: string[] }> };
+    expect(plan.always).toContain('session');
+    expect(plan.names['session.choosePlan']).toBe('session');
+    expect(plan.pages['team-page']?.activates).toContain('team');
+    expect(Object.keys(plan.owners)).toContain('team');
+  });
+
   test('the new keys are not mistaken for pages: a bad page key is still 404', async () => {
     expect((await get(live, '/state/definitions')).status).toBe(404);
     expect((await get(live, '/state/brand')).status).toBe(404);

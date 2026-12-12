@@ -1,10 +1,15 @@
 import type { Action, Call, StateSlice } from '@inregister/definition';
+import { ownerOfName } from '@inregister/definition/plan';
+import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
 import { collectFields } from './fields.ts';
-import { applySets, createStore, initialState } from './store.ts';
+import { createCache } from './cache.ts';
+import type { Cache, QueryHandle } from './cache.ts';
+import { createActivation } from './activation.ts';
+import type { ActivationOptions, Answer, Gate, Reason, Report } from './activation.ts';
+import { applySets, createStore, stateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
-import { keepAndShare, readKept } from './keep.ts';
 
 /**
  * The one doorway to the backend, as the layer uses it. The client the generator writes fits this.
@@ -16,7 +21,7 @@ export interface ContractClient {
 
 /** The same client, as the layer calls it once a name has been checked against the contract's own list. */
 interface AnyCall {
-  call(name: string, input?: unknown): Promise<unknown>;
+  call(name: string, input?: unknown, init?: { signal?: AbortSignal }): Promise<unknown>;
 }
 
 /** What became of an action that was asked for. */
@@ -24,7 +29,17 @@ export type ActionOutcome =
   | { readonly action: string; readonly status: 'done'; readonly result: unknown }
   | { readonly action: string; readonly status: 'invalid' }
   | { readonly action: string; readonly status: 'failed'; readonly error: Error }
-  | { readonly action: string; readonly status: 'unknown' };
+  | { readonly action: string; readonly status: 'unknown' }
+  /** The action is waiting for its owner to activate. Told to listeners; the answer that follows is the outcome. */
+  | { readonly action: string; readonly status: 'pending' }
+  /** A newer run of the same action took the one slot, so this one is not sent. */
+  | { readonly action: string; readonly status: 'superseded' }
+  /** The owner took longer than its wait. The activation carries on, but this call is not sent later. */
+  | { readonly action: string; readonly status: 'timeout'; readonly waited: number }
+  /** The caller's signal was aborted before the call was sent. */
+  | { readonly action: string; readonly status: 'withdrawn' }
+  /** The action's owner could not be activated, so nothing was done. */
+  | { readonly action: string; readonly status: 'error'; readonly reason: string };
 
 export interface ContractLayerOptions {
   /** The generated client, from `createClient`. Leave it out for an app with no backend calls, where actions only change shared state. */
@@ -40,16 +55,66 @@ export interface ContractLayerOptions {
    * on the same address do not mix. Defaults to `inregister`.
    */
   readonly keepAs?: string;
+  /**
+   * What the registry knows before anything loads: the owners, what each provides, the tiers and each page's lists.
+   * Left out, every slice and action is one owner that is active from the start, with one warning and a report.
+   */
+  readonly plan?: Plan;
+  /** Follows a live key, so the backend can say a call's data changed. Returns the way to stop. See `followRegistry`. */
+  readonly follow?: (key: string, onSignal: () => void) => () => void;
+  /** Each owner's code, loaded when the owner activates. From the generated `owners.ts`. */
+  readonly modules?: Readonly<Record<string, () => Promise<unknown>>>;
+  /** Where each owner's code is fetched from, so a page can warm it. */
+  readonly chunks?: Readonly<Record<string, string>>;
+  /** For tests and other hosts: the rules for when a page may activate things, how warming is done, and when it is idle. */
+  readonly gate?: Gate;
+  readonly warm?: ActivationOptions['warm'];
+  readonly idle?: ActivationOptions['idle'];
+  readonly now?: ActivationOptions['now'];
+  /** Throw, as well as report, when something activates while a page is drawing. On by default under a test runner. */
+  readonly throwOnDrawing?: boolean;
+  /** Say each report on the console. */
+  readonly debug?: boolean;
 }
+
+/** What `run` is given. `origin` is left out when the action is run by code and not by a person at a page. */
+export type RunRequest = Omit<ActionRequest, 'origin'> & {
+  readonly origin?: Element;
+  /** Abort it to withdraw the call. Before the call is sent it is never sent; once sent, the signal goes to the client's fetch. */
+  readonly signal?: AbortSignal;
+};
 
 /** The contract layer for plain web use. Pages reach the backend and shared state only through this. */
 export interface ContractLayer {
-  /** Shared state, as `contract.state` describes it. */
+  /** Shared state, as `contract.state` describes it. Holds only the slices of owners that are active. */
   readonly state: Store<ContractState>;
-  /** Fetches the data a page lists on its card, by the names the page gave. */
+  /** What is known of a name, without activating anything. Safe while drawing. */
+  ask(name: string): Answer;
+  /** Takes a newer plan, such as the registry's live `plan` key. Active owners stay active; their code and slices come from the build. */
+  setPlan(next: Plan): void;
+  /** Activates the owner of a name, and answers. For events and effects only: refused while a page is drawing. */
+  need(name: string, why: Reason): Promise<Answer>;
+  /** The route's effect: activates the page's `activates` and warms its `warms` at idle. Waits while the page is prefetched or hidden. */
+  enter(page: string): void;
+  /** The owners active in this session, in the order they joined. It only grows. */
+  active(): readonly string[];
+  /** Runs `draw`. Activating anything meanwhile is refused and reported. The page drawer wraps its drawing in this. */
+  whileDrawing<T>(draw: () => T): T;
+  /** Hear each report: an activation, a warm, a fallback, a refused draw. Returns a function that stops the listening. */
+  onReport(listener: (report: Report) => void): () => void;
+  /**
+   * The shared cache of backend answers: one entry for each call and input, the single source of truth for what the
+   * backend said. UI state drives the input and never holds the answer. The first listener starts the fetch.
+   */
+  query(call: string, input?: unknown): QueryHandle;
+  /** Marks the cached answers of these reading calls old, and fetches again those someone is listening to. */
+  invalidate(calls: readonly string[]): void;
+  /** After the live connection came back: marks the entries of calls the backend can signal as old, since a signal may have been missed. */
+  catchUp(): void;
+  /** Fetches the data a page lists on its card, by the names the page gave. It reads through the cache. */
   load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>>;
   /** Carries out a named action. Hand this to `renderPage` as `onAction`. */
-  run(request: ActionRequest): Promise<ActionOutcome>;
+  run(request: RunRequest): Promise<ActionOutcome>;
   /** Hear what became of each action. Returns a function that stops the listening. */
   onOutcome(listener: (outcome: ActionOutcome) => void): () => void;
   /** Stops keeping state and sharing it with other tabs. Call it when the app goes away. */
@@ -62,10 +127,31 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const client = options.client as AnyCall | undefined;
   const isCallName = (name: string): boolean => client !== undefined && Object.hasOwn(calls, name);
   // Shared state lives here, above any one page, so it is the same whichever page is showing.
-  // Each slice is kept and shared across tabs as contract/state.json says.
+  // The store holds only the slices of owners that are active. Each slice is kept and shared across tabs as its owner says.
   const keepAs = options.keepAs ?? 'inregister';
-  const state = createStore(readKept(options.state, initialState(options.state), keepAs));
-  const stopKeeping = keepAndShare(options.state, state, keepAs);
+  const state = createStore<ContractState>({});
+  let plan = options.plan ?? fallbackPlan(options);
+  const cache: Cache = createCache({ calls: () => calls, client, ...(options.follow === undefined ? {} : { follow: options.follow }) });
+  const activation = createActivation({
+    plan,
+    slices: options.state,
+    store: state,
+    keepAs,
+    ...(options.modules === undefined ? {} : { modules: options.modules }),
+    ...(options.chunks === undefined ? {} : { chunks: options.chunks }),
+    ...(options.gate === undefined ? {} : { gate: options.gate }),
+    ...(options.warm === undefined ? {} : { warm: options.warm }),
+    ...(options.idle === undefined ? {} : { idle: options.idle }),
+    ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.throwOnDrawing === undefined ? {} : { throwOnDrawing: options.throwOnDrawing }),
+    ...(options.debug === undefined ? {} : { debug: options.debug }),
+    runAction: (action, args) => run({ action, args }),
+  });
+  if (options.plan === undefined) {
+    const reason = 'The layer was given no plan, so every owner of state is active from the start.';
+    activation.report({ kind: 'fallback', reason });
+    if (typeof console !== 'undefined') console.warn(`InRegisterAi: ${reason}`);
+  }
   const listeners = new Set<(outcome: ActionOutcome) => void>();
   /** The number of the latest call of each action, so an answer that comes late can be told from the newest one. */
   const turns = new Map<string, number>();
@@ -75,39 +161,125 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     return outcome;
   }
 
-  async function run(request: ActionRequest): Promise<ActionOutcome> {
-    const { action, args, origin } = request;
+  /** The one slot of each action that is waiting for a cold owner. A newer run of the action takes it. */
+  const slots = new Map<string, (outcome: 'superseded') => void>();
+  const now = options.now ?? Date.now;
+
+  /** Waits for the owner of a cold action: the slot, the owner's wait and the caller's signal decide how it ends. */
+  async function waitForOwner(action: string, signal: AbortSignal | undefined): Promise<'ready' | 'superseded' | 'withdrawn' | { timeout: number } | { error: string }> {
+    slots.get(action)?.('superseded');
+    const owner = ownerOfName(plan.names, action);
+    const wait = (owner === undefined ? undefined : plan.owners[owner]?.wait) ?? 5000;
+    const started = now();
+    tell({ action, status: 'pending' });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopAbort: (() => void) | undefined;
+    let settle: (() => void) | undefined;
+    try {
+      return await new Promise(resolve => {
+        settle = (): void => resolve('superseded');
+        slots.set(action, settle);
+        timer = setTimeout(() => resolve({ timeout: now() - started }), wait);
+        if (signal !== undefined) {
+          const abort = (): void => resolve('withdrawn');
+          if (signal.aborted) abort();
+          signal.addEventListener('abort', abort, { once: true });
+          stopAbort = () => signal.removeEventListener('abort', abort);
+        }
+        void activation.ensure(action, action).then(ready => resolve(ready === 'ready' ? 'ready' : ready === 'absent' ? { error: 'there is no such action' } : ready));
+      });
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+      stopAbort?.();
+      if (slots.get(action) === settle) slots.delete(action);
+    }
+  }
+
+  /** The values an action hands another it runs: a literal, or a bind to what it was given or what its call gave back. */
+  function withValues(given: Readonly<Record<string, unknown>> | undefined, sources: { args: Readonly<Record<string, unknown>>; result?: unknown }): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(given ?? {})) {
+      out[name] = stateAt(applySets({}, { v: value }, sources), 'v');
+    }
+    return out;
+  }
+
+  async function run(request: RunRequest): Promise<ActionOutcome> {
+    const { action, args, origin, signal } = request;
     const known = actions[action];
     if (known === undefined) return tell({ action, status: 'unknown' });
+    if (activation.refuseWhileDrawing(action)) return tell({ action, status: 'error', reason: 'asked while a page was drawing' });
+    const aborted = (): boolean => signal?.aborted === true;
+    if (aborted()) return tell(withdrawn(action));
+    // An action whose owner is cold activates it first. The state it sets is the owner's own, so it is there to set.
+    if (!activation.isActive(action)) {
+      const started = now();
+      const ready = await waitForOwner(action, signal);
+      if (ready === 'superseded') return tell(superseded(action));
+      if (ready === 'withdrawn') return tell(withdrawn(action));
+      if (ready !== 'ready') {
+        if ('timeout' in ready) {
+          activation.report({ kind: 'call', action, outcome: 'timeout', waited: ready.timeout });
+          return tell({ action, status: 'timeout', waited: now() - started });
+        }
+        return tell({ action, status: 'error', reason: ready.error });
+      }
+      // Aborted while the owner was activating, in the same moment it became ready.
+      if (aborted()) return tell(withdrawn(action));
+    }
 
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
     if (known.call === undefined) {
       state.set(applySets(state.get(), known.sets, { args }));
+      cache.invalidate(known.invalidates ?? []);
+      void runAfter(known, args, undefined, signal);
       return tell({ action, status: 'done', result: undefined });
     }
 
     if (client === undefined || !isCallName(known.call)) return tell({ action, status: 'unknown' });
-    const fields = collectFields(origin, calls[known.call]?.takes?.required ?? []);
+    const fields = origin === undefined ? {} : collectFields(origin, calls[known.call]?.takes?.required ?? []);
     if (fields === undefined) return tell({ action, status: 'invalid' });
     // Calls of one action can finish in another order than they began. Only the latest call may set state.
     const turn = (turns.get(action) ?? 0) + 1;
     turns.set(action, turn);
     try {
-      const result = await client.call(known.call, { ...fields, ...args });
+      const result = await client.call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
       if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
+      // The answers this action made old are marked so, and fetched again where someone is listening.
+      cache.invalidate(known.invalidates ?? []);
+      void runAfter(known, args, result, signal);
       return tell({ action, status: 'done', result });
     } catch (error) {
+      // An abort after the call was sent is the caller's own withdrawal, not a failure.
+      if (aborted()) return tell(withdrawn(action));
       return tell({ action, status: 'failed', error: error instanceof Error ? error : new Error(String(error)) });
+    }
+  }
+
+  function superseded(action: string): ActionOutcome {
+    activation.report({ kind: 'call', action, outcome: 'superseded', waited: 0 });
+    return { action, status: 'superseded' };
+  }
+
+  function withdrawn(action: string): ActionOutcome {
+    activation.report({ kind: 'call', action, outcome: 'withdrawn', waited: 0 });
+    return { action, status: 'withdrawn' };
+  }
+
+  /** After an action's own state and call have worked, it runs the other owners' actions it names. Each one tells its own outcome. */
+  async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined): Promise<void> {
+    for (const next of known.runs ?? []) {
+      await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) });
     }
   }
 
   async function load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>> {
     const wanted = Object.entries(page.data ?? {});
     const answers = await Promise.all(
-      wanted.map(async ([name, { call }]): Promise<[string, unknown]> => {
+      wanted.map(async ([name, { call, input }]): Promise<[string, unknown]> => {
         if (client === undefined || !isCallName(call)) throw new Error(`The page "${page.name}" asks for a call the contract does not have: "${call}".`);
-        return [name, await client.call(call)];
+        return [name, await cache.read(call, input)];
       }),
     );
     return Object.fromEntries(answers);
@@ -117,12 +289,40 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     state,
     load,
     run,
-    close: stopKeeping,
+    query: cache.query,
+    invalidate: calls => cache.invalidate(calls),
+    catchUp: () => cache.catchUp(),
+    ask: activation.ask,
+    setPlan(next) {
+      plan = next;
+      activation.setPlan(next);
+    },
+    need: activation.need,
+    enter: activation.enter,
+    active: activation.active,
+    whileDrawing: activation.whileDrawing,
+    onReport: activation.onReport,
+    close() {
+      cache.close();
+      activation.close();
+    },
     onOutcome(listener) {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
+  };
+}
+
+/** With no plan, every slice and action is one owner, active from the start: slower to settle, never stuck. */
+function fallbackPlan(options: ContractLayerOptions): Plan {
+  const slices = Object.keys(options.state);
+  const provides = [...slices, ...Object.keys(options.actions)];
+  return {
+    owners: { app: { provides, slices, hasCode: false, wait: 5000 } },
+    names: Object.fromEntries(provides.map(name => [name, 'app'])),
+    always: ['app'],
+    pages: {},
   };
 }

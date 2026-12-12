@@ -35,6 +35,11 @@
     "suggestions?": {
       "type": "string",
       "description": "The \"name\" setting of a suggestions block whose choices the field offers as you type."
+    },
+    "density?": "scale:density",
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     }
   },
   "text": {
@@ -42,6 +47,11 @@
       "shape": "plain",
       "required": true,
       "purpose": "Names the field. Required, so a field can never be unlabelled."
+    },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
   "events": { "change": { "value": "string" } }

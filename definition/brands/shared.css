@@ -1,9 +1,5 @@
 /* Settings every brand shares. A brand file may hold only settings, with no selectors. */
---space-1: 4px;
---space-2: 8px;
---space-3: 14px;
---space-4: 20px;
---space-5: 32px;
+--space-0: 0px;
 --tap-min: 44px;
 --text-body: 15px;
 --text-small: 13px;
@@ -17,3 +13,12 @@
 --tick-size: 20px;
 --text-area-min: 96px;
 --scroll-max: 240px;
+
+/* Shapes and widths a picture may take. The ratios are fixed by the product. */
+--radius-none: 0px;
+--media-full: 100%;
+--ratio-square: 1;
+--ratio-wide: 1.7778;
+--ratio-classic: 1.3333;
+--ratio-tall: 0.75;
+--ratio-portrait: 0.6667;

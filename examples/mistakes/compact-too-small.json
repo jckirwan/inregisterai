@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool made the compact control height 20px to fit more on a screen, which is under the 24px a pointer target may have.",
+  "brands": {
+    "b": { "--control-height-compact": "20px" }
+  }
+}

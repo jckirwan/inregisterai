@@ -7,7 +7,7 @@
   "composition": [
     {
       "stack": {
-        "gap": "large",
+        "gap": 5,
         "children": [
           { "skip-link": { "to": "main", "label": "#nav.skip" } },
           {
@@ -30,7 +30,7 @@
             "region": {
               "kind": "main",
               "anchor": "main",
-              "children": [{ "stack": { "gap": "large", "children": [{ "outlet": "main" }] } }]
+              "children": [{ "stack": { "gap": 5, "children": [{ "outlet": "main" }] } }]
             }
           }
         ]

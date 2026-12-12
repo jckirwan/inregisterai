@@ -18,10 +18,11 @@ const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
  * fits beside it: Tailwind's container sizes `3xs` (regular) and `xs` (wide). With `full`, every block takes the whole width.
  */
 export class IrColumns extends IrBlock {
-  static readonly observedAttributes = ['min', 'columns'] as const;
+  static readonly observedAttributes = ['min', 'columns', 'gap', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare min: string;
   declare columns: string;
+  declare gap: string;
 
   readonly #size = new SizeWatch(this, () => this.#follow());
   #following = false;
@@ -45,7 +46,7 @@ export class IrColumns extends IrBlock {
       this.#follow();
     }
     const layout = screen ?? (this.#following ? '' : MIN_CLASSES[this.choice('min', MINS, 'regular')]);
-    this.paint(`grid min-w-0 gap-ir-4 *:min-w-0 ${layout}`);
+    this.paint(`grid min-w-0 ${this.space(['gap']) || 'gap-ir-4'} *:min-w-0 ${layout} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
   }
 
   #follow(): void {

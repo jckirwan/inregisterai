@@ -48,11 +48,15 @@
   --radius-ir-card: var(--radius-card);
   --radius-ir-avatar: var(--radius-avatar);
 
+  --spacing-ir-0: var(--space-0);
   --spacing-ir-1: var(--space-1);
   --spacing-ir-2: var(--space-2);
   --spacing-ir-3: var(--space-3);
   --spacing-ir-4: var(--space-4);
   --spacing-ir-5: var(--space-5);
+  --spacing-ir-6: var(--space-6);
+  --spacing-ir-7: var(--space-7);
+  --spacing-ir-8: var(--space-8);
   --spacing-ir-tap: var(--tap-min);
   --spacing-ir-icon: var(--icon-size);
   --spacing-ir-avatar: var(--avatar-size);
@@ -421,17 +425,17 @@
   border: 0;
   border-radius: calc(var(--radius-control) * 99);
   background-color: var(--color-line);
-  color: var(--color-action);
+  color: var(--ir-bar, var(--color-action));
   &::-webkit-progress-bar {
     background: transparent;
   }
   &::-webkit-progress-value {
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--color-action);
+    background: var(--ir-bar, var(--color-action));
   }
   &::-moz-progress-bar {
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--color-action);
+    background: var(--ir-bar, var(--color-action));
   }
   &::-webkit-meter-inner-element {
     display: block;
@@ -639,6 +643,67 @@
   border-radius: 50%;
 }
 
+/* The quiet button has no shadow and no edge of its own: its words are what mark it. */
+.ir-quiet {
+  box-shadow: none;
+  border-width: 0;
+}
+
+/*
+ * A disabled control keeps the focus ring and the Tab key but takes the brand's disabled colour, with an edge, so it does not
+ * rest on colour alone. This is not in a layer, so it beats a button's own look and an emphasis class.
+ */
+[data-ir-disabled][aria-disabled='true'] {
+  border: var(--tier-border-width, 1px) dashed var(--color-disabled);
+  background-color: var(--color-surface);
+  color: var(--color-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/*
+ * A choice of one among a few, drawn as joined segments. The radios inside keep their real inputs, hidden to the eye and
+ * not to a screen reader or the Tab key. The chosen segment has a thick inside edge and heavier words, so it does not rest on colour.
+ */
+@utility ir-segments {
+  display: inline-flex;
+  overflow: hidden;
+  border: var(--tier-border-width) solid var(--color-line);
+  border-radius: var(--radius-control);
+  & > * + * {
+    border-inline-start: var(--rule-width) solid var(--color-line);
+  }
+  & label {
+    justify-content: center;
+    padding-inline: var(--space-3);
+    gap: 0;
+    background-color: var(--field-surface);
+  }
+  & input {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+  }
+  & label:has(input:checked) {
+    background-color: var(--pick-surface);
+    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--pick-line);
+    font-weight: 700;
+  }
+  & label:has(input:focus-visible) {
+    outline: var(--tier-border-width) solid var(--color-text);
+    outline-offset: -4px;
+  }
+}
+
+/* Lines of words kept before they are cut with an ellipsis. A fixed list, not a look. */
+@utility ir-clamp-1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-4 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-5 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-6 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; overflow-wrap: anywhere; }
+
 /* A box that keeps its shape lets what is inside fill it. */
 @utility ir-fill-children {
   & > * {
@@ -774,6 +839,98 @@
   }
 }
 
+/*
+ * The stacking order is fixed by the product and is never a brand setting or a number on a page: the page, then sticky bars,
+ * badges, drawers, dialogs and toasts. A brand that could reorder it would put a dialog behind a bar.
+ */
+@utility ir-layer-page {
+  z-index: 0;
+}
+@utility ir-layer-sticky {
+  z-index: 10;
+}
+@utility ir-layer-badge {
+  z-index: 20;
+}
+@utility ir-layer-drawer {
+  z-index: 30;
+}
+@utility ir-layer-dialog {
+  z-index: 40;
+}
+@utility ir-layer-toast {
+  z-index: 50;
+}
+
+/* A sticky bar tells the page how much room it takes, so a control that gets focus is never hidden under it (WCAG 2.4.11). */
+html {
+  scroll-padding-block-start: var(--ir-bar-top, 0px);
+  scroll-padding-block-end: var(--ir-bar-bottom, 0px);
+}
+
+/*
+ * A block shown by `when` can arrive and leave with a step: fade, rise or slide. The time and pace are the brand's motion settings.
+ * Nothing moves for a person who asked for less motion, and the block is simply there or gone.
+ */
+@keyframes ir-in-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ir-in-rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-rise);
+  }
+}
+@keyframes ir-in-slide {
+  from {
+    opacity: 0;
+    translate: calc(var(--motion-slide, 24px) * var(--ir-dir, -1)) 0;
+  }
+}
+@keyframes ir-out-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ir-out-rise {
+  to {
+    opacity: 0;
+    translate: 0 var(--motion-rise);
+  }
+}
+@keyframes ir-out-slide {
+  to {
+    opacity: 0;
+    translate: calc(var(--motion-slide, 24px) * var(--ir-dir, -1)) 0;
+  }
+}
+[data-ir-enter]:dir(rtl),
+[data-ir-leave]:dir(rtl) {
+  --ir-dir: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ir-enter='fade'] {
+    animation: ir-in-fade var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='rise'] {
+    animation: ir-in-rise var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='slide'] {
+    animation: ir-in-slide var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-leave='fade'] {
+    animation: ir-out-fade var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='rise'] {
+    animation: ir-out-rise var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='slide'] {
+    animation: ir-out-slide var(--motion-quick) var(--motion-ease) both;
+  }
+}
+
 /* A drawer slides in from the side the block sets in --ir-from, and slides back out. */
 @utility ir-motion-drawer {
   @media (prefers-reduced-motion: no-preference) {
@@ -782,12 +939,12 @@
     transition-timing-function: var(--motion-ease);
     transition-behavior: allow-discrete;
     &:not([open]) {
-      translate: var(--ir-from, 100%) 0;
+      translate: var(--ir-from, 100%) var(--ir-from-y, 0);
     }
     &[open] {
       translate: 0 0;
       @starting-style {
-        translate: var(--ir-from, 100%) 0;
+        translate: var(--ir-from, 100%) var(--ir-from-y, 0);
       }
     }
   }

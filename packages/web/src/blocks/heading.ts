@@ -21,16 +21,20 @@ const DISPLAY_CLASSES: Readonly<Record<(typeof RANKS)[number], string>> = {
 };
 
 /**
- * `ir-heading`: a heading. Props: `rank` (1, 2, 3 or 4) and `display`. Text slot: `text`.
+ * `ir-heading`: a heading. Props: `rank` (1, 2, 3 or 4), `size`, `weight`, `face`, `tone` and `align`. Text slot: `text`.
  *
  * Rank 1 is the page's own title. A page has exactly one. With no rank it is a rank 2 heading, for a section.
  */
 export class IrHeading extends IrBlock {
-  static readonly observedAttributes = ['text', 'rank', 'display'] as const;
+  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'align'] as const;
 
   declare text: string;
   declare rank: string;
-  declare display: string;
+  declare size: string;
+  declare weight: string;
+  declare face: string;
+  declare tone: string;
+  declare align: string;
 
   protected override update(): void {
     this.paint('block');
@@ -38,8 +42,13 @@ export class IrHeading extends IrBlock {
     const heading = this.inner(RANK_TAGS[rank]);
     // At display size the rank still says where the heading sits in the outline. Only its size changes: rank 1 is the
     // brand's display size, and each rank below is a share of it.
-    const size = this.flag('display') ? DISPLAY_CLASSES[rank] : RANK_CLASSES[rank];
-    heading.className = `ir-type-heading text-ir-ink ${this.flag('display') ? 'leading-[0.95] text-balance' : 'leading-tight'} ${size}`;
+    // `display` was a setting of its own until the check refuses it (0024). It reads as the display step of the size scale.
+    const named = this.scaleStep('size', this.flag('display') ? 'display' : '');
+    const display = named === 'display';
+    // A step other than display sets the size outright. Without one, the rank sets it.
+    const size = display ? DISPLAY_CLASSES[rank] : named === '' ? RANK_CLASSES[rank] : `ir-size-${named}`;
+    const tone = this.scaleStep('tone', '');
+    heading.className = `ir-type-heading ${tone === '' ? 'text-ir-ink' : `ir-tone-${tone}`} ${display ? 'leading-[0.95] text-balance' : 'leading-tight'} ${size} ${this.looks(['weight', 'face'])} ${this.behave()}`;
     heading.textContent = this.getAttribute('text') ?? '';
   }
 }

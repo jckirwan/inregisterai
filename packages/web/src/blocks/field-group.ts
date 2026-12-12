@@ -8,14 +8,14 @@ import { IrBlock, reflect } from './base.ts';
 export class IrFieldGroup extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['legend'] as const;
+  static readonly observedAttributes = ['legend', 'gap', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare legend: string;
 
   protected override update(): void {
     this.paint('block min-w-0');
     const set = this.wrap('fieldset');
-    set.className = 'ir-frame-tier flex min-w-0 flex-col gap-ir-3 rounded-ir-control p-ir-4';
+    set.className = `ir-frame-tier flex min-w-0 flex-col rounded-ir-control ${this.space(['gap']) || 'gap-ir-3'} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'p-ir-4'}`;
     let legend = set.firstElementChild;
     if (legend === null || legend.localName !== 'legend') {
       legend = document.createElement('legend');

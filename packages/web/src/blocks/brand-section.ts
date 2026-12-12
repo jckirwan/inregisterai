@@ -6,12 +6,12 @@ import { IrBlock, reflect } from './base.ts';
  * It only sets `data-brand` on itself. The stylesheet does the rest: every setting inside takes that brand's value.
  */
 export class IrBrandSection extends IrBlock {
-  static readonly observedAttributes = ['brand'] as const;
+  static readonly observedAttributes = ['brand', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare brand: string;
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint(`block min-w-0 ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
     const brand = this.getAttribute('brand');
     if (brand === null || brand === '') delete this.dataset.brand;
     else this.dataset.brand = brand;

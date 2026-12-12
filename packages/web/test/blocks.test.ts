@@ -65,9 +65,9 @@ describe('coded blocks on the web', () => {
     expect(SAMPLE.entries['icon-button']?.props?.properties?.['icon']?.format).toBe('icon');
   });
 
-  test('the image block takes a registered image by name, and no address, size or words of its own', () => {
+  test('the image block takes a registered image by name, and no address or words of its own, only steps for its shape', () => {
     expect(SAMPLE.entries['image']?.props?.properties?.['name']?.format).toBe('image');
-    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name']);
+    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name', 'fit', 'ratio', 'round', 'width']);
     expect(SAMPLE.entries['image']?.text).toBeUndefined();
   });
 

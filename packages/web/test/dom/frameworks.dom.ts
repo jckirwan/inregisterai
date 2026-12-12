@@ -40,6 +40,10 @@ const item = block('text', { text: 'One' });
 list.append(item);
 // A framework changes an attribute after the first draw.
 list.setAttribute('aria-label', 'Steps again');
+// An id and aria-* on a block that draws a real element (a form here) go to that element.
+const form = block('form', { 'aria-label': 'Sign up', id: 'signup' });
+form.append(block('text', { text: 'Name' }));
+list.setAttribute('aria-label', 'Steps again');
 await new Promise(resolve => setTimeout(resolve, 20));
 
 const link = block('link', { label: 'Pricing', to: '/pricing' });
@@ -75,9 +79,15 @@ console.log(
     list: {
       hostAria: list.getAttribute('aria-label'),
       hostId: list.getAttribute('id'),
-      innerTag: list.firstElementChild?.localName,
-      innerAria: list.firstElementChild?.getAttribute('aria-label'),
-      innerId: list.firstElementChild?.getAttribute('id'),
+      role: list.getAttribute('role'),
+      itemRole: item.getAttribute('role'),
+    },
+    form: {
+      hostAria: form.getAttribute('aria-label'),
+      hostId: form.getAttribute('id'),
+      innerTag: form.firstElementChild?.localName,
+      innerAria: form.firstElementChild?.getAttribute('aria-label'),
+      innerId: form.firstElementChild?.getAttribute('id'),
     },
     navigate: { heard, firstPrevented: first.defaultPrevented, secondPrevented: second.defaultPrevented, modifiedHeard: heard.length === 2 },
     image: { events, alt: img?.getAttribute('alt'), decorativeAlt: flourish.querySelector('img')?.getAttribute('alt'), decorativeDrawn: flourish.querySelector('img') !== null },

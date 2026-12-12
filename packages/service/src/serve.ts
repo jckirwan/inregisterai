@@ -1,8 +1,15 @@
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { PageDrawer } from './drawer.ts';
+import { Projects, PROJECT_PREFIX, withoutPrefix } from './projects.ts';
 import { createAuth } from './auth.ts';
+import type { Auth } from './auth.ts';
 import type { AuthStore } from './store.ts';
-import { startLive } from './live.ts';
+import { mayMaintain, sameKey, startLive } from './live.ts';
 import type { Live } from './live.ts';
 import { mcpServer } from './mcp.ts';
 import { Registry } from './registry.ts';
@@ -21,6 +28,8 @@ export interface LiveParts {
   readonly drawerFile: string;
   /** What to hand that script, such as the generated list of registrations. */
   readonly drawerArgs?: (registry: Registry, outDir: string | undefined) => readonly string[];
+  /** The release's library folder, for the projects of a hosted registry to be built on. `INREGISTER_LIBRARY` overrides it. */
+  readonly library?: string;
   /** The blocks' stylesheet, with no brand in it. Asked for again after every change. */
   readonly blocksCss: (registry: Registry) => string | Promise<string>;
 }
@@ -32,6 +41,8 @@ export interface ServeOptions {
   readonly port?: number;
   /** A hosted service: it answers on every address, over HTTP only, and changes need the write key. */
   readonly public?: boolean;
+  /** Run the manifest's `postGenerate` command after each accepted change. Only on your own machine: refused with `--public` or any host name set. */
+  readonly runPostGenerate?: boolean;
 }
 
 export function parseServeArgs(args: readonly string[]): ServeOptions {
@@ -39,6 +50,7 @@ export function parseServeArgs(args: readonly string[]): ServeOptions {
   let outDir: string | undefined;
   let port: number | undefined;
   let open = false;
+  let runPost = false;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index] ?? '';
     if (arg === '--out') {
@@ -50,10 +62,11 @@ export function parseServeArgs(args: readonly string[]): ServeOptions {
       port = Number(args[index]);
       if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--port needs a number from 0 to 65535.');
     } else if (arg === '--public') open = true;
+    else if (arg === '--run-post-generate') runPost = true;
     else if (arg.startsWith('--')) throw new Error(`Unknown option ${arg}.`);
     else definitionDir ??= arg;
   }
-  return { definitionDir: definitionDir ?? 'definition', ...(outDir === undefined ? {} : { outDir }), ...(port === undefined ? {} : { port }), ...(open ? { public: true } : {}) };
+  return { definitionDir: definitionDir ?? 'definition', ...(outDir === undefined ? {} : { outDir }), ...(port === undefined ? {} : { port }), ...(open ? { public: true } : {}), ...(runPost ? { runPostGenerate: true } : {}) };
 }
 
 /**
@@ -97,6 +110,12 @@ export function hostsFromEnv(env: Readonly<Record<string, string | undefined>>):
 export interface PublicOptions {
   readonly hosts: readonly string[];
   readonly writeKey?: string;
+  /** The SHA-256 of a write key, for a project, whose key is never kept. */
+  readonly writeKeyHash?: string;
+  /** Logins that may change state/tiers.json, from `INREGISTER_MAINTAINERS`. */
+  readonly maintainers?: () => readonly string[];
+  /** The backend's own key, from `INREGISTER_BACKEND_KEY`. */
+  readonly backendKey?: string;
   readonly github?: {
     readonly clientId: string;
     readonly clientSecret: string;
@@ -124,7 +143,22 @@ function assetLimit(env: NodeJS.ProcessEnv, log: (line: string) => void): number
 export async function startLiveFor(
   registry: Registry,
   parts: LiveParts,
-  options: { port?: number; outDir?: string; log?: (line: string) => void; public?: PublicOptions; version?: string; saved?: boolean; commit?: string; maxAssetBytes?: number },
+  options: {
+    port?: number;
+    outDir?: string;
+    log?: (line: string) => void;
+    public?: PublicOptions;
+    version?: string;
+    saved?: boolean;
+    commit?: string;
+    maxAssetBytes?: number;
+    /** For a registry that a front door routes to, as a project: do not listen, and say the path it is reached under. */
+    attach?: boolean;
+    behindProxy?: boolean;
+    urlPrefix?: string;
+    /** Adds routes in front of the registry's own. Given who may write, it answers for them. */
+    extend?: (context: { readonly auth: Auth | undefined }) => Promise<{ before: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>; beforeUpgrade: (request: IncomingMessage, socket: Duplex, head: Buffer) => boolean; close: () => Promise<void> }>;
+  },
 ): Promise<Live> {
   const { github, ...hosted } = options.public ?? { hosts: [] };
   const baseUrl = github?.baseUrl ?? (hosted.hosts[0] === undefined ? undefined : `https://${hosted.hosts[0]}`);
@@ -132,10 +166,15 @@ export async function startLiveFor(
   const auth =
     github === undefined || baseUrl === undefined
       ? undefined
-      : await createAuth({ ...github, baseUrl, ...(options.log === undefined ? {} : { log: options.log }) });
+      : await createAuth({ ...github, baseUrl, ...(options.behindProxy === true ? { behindProxy: true } : {}), ...(options.log === undefined ? {} : { log: options.log }) });
+  const extra = await options.extend?.({ auth });
   const drawer = new PageDrawer(parts.drawerFile, parts.drawerArgs?.(registry, options.outDir) ?? []);
   const live = await startLive(registry, {
     port: options.port ?? 0,
+    ...(options.attach === true ? { attach: true } : {}),
+    ...(options.behindProxy === true ? { behindProxy: true } : {}),
+    ...(options.urlPrefix === undefined ? {} : { urlPrefix: options.urlPrefix }),
+    ...(extra === undefined ? {} : { before: extra.before, beforeUpgrade: extra.beforeUpgrade }),
     draw: drawOptions => drawer.draw(drawOptions),
     blocksCss: () => parts.blocksCss(registry),
     ...(options.log === undefined ? {} : { log: options.log }),
@@ -144,13 +183,14 @@ export async function startLiveFor(
     ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }),
     release: options.version ?? '0.0.0',
     ...(options.commit === undefined ? {} : { commit: options.commit }),
-    mcp: ({ write, signIn, url, who }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(options.log === undefined ? {} : { log: options.log }) }),
+    mcp: ({ write, signIn, url, who, maintainer }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(maintainer === true ? { maintainer } : {}), ...(options.log === undefined ? {} : { log: options.log }) }),
   });
   return {
     ...live,
     async close() {
       await live.close();
       drawer.close();
+      await extra?.close();
     },
   };
 }
@@ -168,13 +208,14 @@ export async function startLiveFor(
  */
 export async function runServe(args: readonly string[], version: string, parts?: LiveParts): Promise<number> {
   const options = parseServeArgs(args);
+  if (options.runPostGenerate === true && (options.public === true || hostsFromEnv(process.env).length > 0)) throw new Error('--run-post-generate runs a shell command from the definition, so it is only for a registry on your own machine. It is refused with --public, and when INREGISTER_HOSTS is set.');
   const log = (line: string): void => console.error(line);
   // What was saved is laid back over the files before the registry reads them.
   const database: Database = options.public === true ? chooseDatabase(process.env) : { kind: 'memory' };
   const { store, openAuth } = await openDatabase(database);
   const databaseName = describeDatabase(database);
-  const kept = store === undefined ? undefined : await restore(options.definitionDir, store, log);
-  const registry = new Registry(options.definitionDir, options.outDir === undefined ? {} : { outDir: options.outDir });
+  const kept = store === undefined ? undefined : await restore(options.definitionDir, withoutPrefix(store, PROJECT_PREFIX), log);
+  const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), runPostGenerate: options.runPostGenerate === true, log });
   const failing = registry.problems.filter(problem => problem.severity === 'error').length;
   console.error(`InRegisterAi registry for ${registry.definition.manifest.name}: ${Object.keys(registry.definition.entries).length} entries${failing === 0 ? '' : `, ${failing} problems to fix`}.`);
 
@@ -183,6 +224,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
     const env = process.env;
     const hosts = hostsFromEnv(env);
     const writeKey = env['INREGISTER_WRITE_KEY'];
+    const backendKey = env['INREGISTER_BACKEND_KEY'];
     const githubId = env['GITHUB_CLIENT_ID'] ?? '';
     const githubSecret = env['GITHUB_CLIENT_SECRET'] ?? '';
     const writers = (env['INREGISTER_WRITERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== '');
@@ -190,14 +232,58 @@ export async function runServe(args: readonly string[], version: string, parts?:
     const authStore = signIn && openAuth !== undefined ? await openAuth() : undefined;
     const port = options.port ?? Number(env['PORT'] ?? 0);
     const maxAssetBytes = assetLimit(env, log);
+    // Projects: a registry of their own for each team, on this service. Off unless asked for.
+    const projectsOn = ['1', 'true', 'on', 'yes'].includes((env['INREGISTER_PROJECTS'] ?? '').trim().toLowerCase());
+    const library = resolve(env['INREGISTER_LIBRARY'] ?? parts.library ?? 'dist/release/library');
+    const brandFile = join(registry.root, 'brands', `${registry.definition.manifest.defaultBrand}.css`);
+    const behindProxy = /^(1|true|yes|on)$/i.test((env['INREGISTER_BEHIND_PROXY'] ?? '').trim());
+    const projectsPossible = projectsOn && existsSync(join(library, 'library.json')) && existsSync(brandFile);
+    if (projectsOn && !projectsPossible) log(`projects: INREGISTER_PROJECTS is on, but there is no release library at ${library} (set INREGISTER_LIBRARY), so projects are off.`);
     const hosted = await startLiveFor(registry, parts, {
       port,
+      behindProxy,
+      ...(!projectsPossible
+        ? {}
+        : {
+            extend: async ({ auth }: { auth: Auth | undefined }) => {
+              const projects = await Projects.open({
+                root: resolve(env['INREGISTER_PROJECTS_DIR'] ?? join(tmpdir(), 'inregister-projects')),
+                library,
+                brand: { id: registry.definition.manifest.defaultBrand, name: registry.definition.manifest.brandNames[registry.definition.manifest.defaultBrand] ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') },
+                ...(store === undefined ? {} : { store }),
+                hosts,
+                behindProxy,
+                ...(Number(env['INREGISTER_PROJECT_MAX_BYTES']) > 0 ? { maxBytes: Number(env['INREGISTER_PROJECT_MAX_BYTES']) } : {}),
+                ...(Number(env['INREGISTER_PROJECT_MAX_FILES']) > 0 ? { maxFiles: Number(env['INREGISTER_PROJECT_MAX_FILES']) } : {}),
+                ...(Number(env['INREGISTER_MAX_PROJECTS']) > 0 ? { max: Number(env['INREGISTER_MAX_PROJECTS']) } : {}),
+                log,
+                isAdmin: request => {
+                  const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+                  if (shown === undefined) return false;
+                  return (writeKey !== undefined && writeKey !== '' && sameKey(shown, writeKey)) || auth?.whoIs(shown) !== undefined;
+                },
+                maintainer: request => {
+                  const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+                  if (shown === undefined) return undefined;
+                  if (writeKey !== undefined && writeKey !== '' && sameKey(shown, writeKey)) return 'write-key';
+                  const who = auth?.whoIsWithId(shown);
+                  return who !== undefined && mayMaintain((process.env['INREGISTER_MAINTAINERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== ''), who.login, who.id) ? who.login : undefined;
+                },
+                start: (projectRegistry, project) =>
+                  startLiveFor(projectRegistry, parts, { attach: true, behindProxy, urlPrefix: `/p/${project.name}`, version, log, saved: store !== undefined, public: { hosts, writeKeyHash: project.keyHash } }),
+              });
+              log(`projects: on, ${projects.names.length} running. They are made with POST /projects.`);
+              return { before: (request, response) => projects.before(request, response), beforeUpgrade: (request, socket, head) => projects.beforeUpgrade(request, socket, head), close: () => projects.close() };
+            },
+          }),
       version,
       ...(options.outDir === undefined ? {} : { outDir: options.outDir }),
       log: line => console.error(line),
       public: {
         hosts,
+        maintainers: () => (process.env['INREGISTER_MAINTAINERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== ''),
         ...(writeKey === undefined || writeKey === '' ? {} : { writeKey }),
+        ...(backendKey === undefined || backendKey === '' ? {} : { backendKey }),
         ...(signIn ? { github: { clientId: githubId, clientSecret: githubSecret, writers: () => writers, ...(authStore === undefined ? {} : { store: authStore }) } } : {}),
       },
       saved: store !== undefined,

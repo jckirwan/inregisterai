@@ -1,31 +1,33 @@
 import { IrBlock, reflect } from './base.ts';
 
-const TONES = ['body', 'muted'] as const;
+// What the text is drawn in when a page names no step. A step of the size, weight, face or tone scale takes the place of each.
+const DEFAULTS = { size: 'text-ir-size-body', tone: 'text-ir-ink' } as const;
+/** `body` was the old name of the text tone, until the check refuses it (0024). */
+const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
 
-const TONE_CLASSES: Readonly<Record<(typeof TONES)[number], string>> = {
-  body: 'text-ir-ink',
-  muted: 'text-ir-muted',
-};
-
-const SIZES = ['body', 'lede'] as const;
-
-const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
-  body: 'text-ir-size-body',
-  lede: 'text-[length:var(--text-lede)] leading-snug text-pretty',
-};
-
-/** `ir-text`: a line or paragraph of text. Props: `tone` and `size`. Text slot: `text`. */
+/** `ir-text`: a line or paragraph of text. Props: `size`, `weight`, `face`, `tone` (steps of brand scales), `align`, `clamp`, `truncate` and `numbers`. Text slot: `text`. */
 export class IrText extends IrBlock {
-  static readonly observedAttributes = ['text', 'tone', 'size'] as const;
+  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'align', 'clamp', 'truncate', 'numbers'] as const;
 
   declare text: string;
   declare tone: string;
   declare size: string;
+  declare weight: string;
+  declare face: string;
+  declare align: string;
+  declare clamp: string;
+  declare truncate: string;
+  declare numbers: string;
 
   protected override update(): void {
     this.paint('block');
     const paragraph = this.inner('p');
-    paragraph.className = `font-ir-body max-w-[70ch] ${SIZE_CLASSES[this.choice('size', SIZES, 'body')]} ${TONE_CLASSES[this.choice('tone', TONES, 'body')]}`;
+    const size = this.scaleStep('size', '');
+    const tone = this.scaleStep('tone', '');
+    const named = OLD_TONES[tone] ?? tone;
+    const own = `${size === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? 'leading-snug text-pretty' : ''}`;
+    const looks = [size === '' ? '' : `ir-size-${size}`, this.looks(['weight', 'face']), named === '' ? '' : `ir-tone-${named}`].join(' ');
+    paragraph.className = `font-ir-body max-w-[70ch] ${own} ${looks} ${this.behave()}`;
     paragraph.textContent = this.getAttribute('text') ?? '';
   }
 }

@@ -7,7 +7,7 @@ import { IrBlock, reflect } from './base.ts';
  * It draws the browser's own `<meter>`. The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrMeter extends IrBlock {
-  static readonly observedAttributes = ['label', 'value', 'min', 'max', 'low', 'high', 'optimum'] as const;
+  static readonly observedAttributes = ['label', 'value', 'min', 'max', 'low', 'high', 'optimum', 'fill'] as const;
 
   declare label: string;
   declare value: string;
@@ -16,6 +16,7 @@ export class IrMeter extends IrBlock {
   declare low: string;
   declare high: string;
   declare optimum: string;
+  declare fill: string;
 
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
@@ -27,7 +28,7 @@ export class IrMeter extends IrBlock {
     delete this.dataset.irMissing;
     this.paint('block min-w-0');
     const meter = this.inner('meter');
-    meter.className = 'ir-bar block w-full';
+    meter.className = `ir-bar block w-full ${this.scaleStep('fill', '') === '' ? '' : `ir-bar-${this.scaleStep('fill', '')}`}`;
     meter.setAttribute('aria-label', label);
     // The range goes on before the reading, so the browser does not clip the reading to the old range.
     for (const name of ['min', 'max', 'low', 'high', 'optimum', 'value']) this.pass(meter, name, this.count(name));

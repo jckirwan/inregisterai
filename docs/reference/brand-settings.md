@@ -8,7 +8,7 @@ Read [brands](../brands.md) for how to add or change a brand, and what each grou
 
 ## Settings every brand must set
 
-There are 53. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
+There are 81. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
 
 ### Colour
 
@@ -18,8 +18,11 @@ There are 53. A brand that leaves one out, or sets one the others do not, is ref
 | `--color-text` | `#111A33` | `#000000` | `#F3EBDD` |
 | `--color-muted` | `#55607F` | `#1C1C1C` | `#B9B4A6` |
 | `--color-line` | `#C5CEE6` | `#000000` | `#635F3A` |
-| `--color-action` | `#2447F9` | `#E8007A` | `#C9A45C` |
+| `--color-action` | `#2447F9` | `#C00066` | `#C9A45C` |
 | `--color-danger` | `#B3261E` | `#9E0031` | `#F2A08C` |
+| `--color-disabled` | `#888D96` | `#70747E` | `#747983` |
+| `--color-warning` | `#92540C` | `#7D480A` | `#F1A650` |
+| `--color-success` | `#176B33` | `#145C2C` | `#27B958` |
 
 ### Colour scheme
 
@@ -70,6 +73,15 @@ There are 53. A brand that leaves one out, or sets one the others do not, is ref
 | `--button-tracking` | `0` | `0.04em` | `0.18em` |
 | `--button-weight` | `600` | `800` | `400` |
 | `--button-size` | `15px` | `15px` | `12px` |
+| `--button-secondary-surface` | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--button-secondary-text` | `#111A33` | `#000000` | `#F3EBDD` |
+| `--button-secondary-border-color` | `#55607F` | `#000000` | `#B9B4A6` |
+| `--button-quiet-surface` | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-quiet-text` | `#2447F9` | `#000000` | `#C9A45C` |
+| `--button-quiet-border-color` | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-danger-surface` | `#B3261E` | `#9E0031` | `#F2A08C` |
+| `--button-danger-text` | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--button-danger-border-color` | `#B3261E` | `#000000` | `#F2A08C` |
 
 ### Fields and ticks
 
@@ -108,6 +120,27 @@ There are 53. A brand that leaves one out, or sets one the others do not, is ref
 | `--overlay-shadow` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `6px 6px 0 #000000` | `0 16px 40px -12px rgb(0 0 0 / 0.6)` |
 | `--highlight-surface` | `#EEF1FD` | `#FFFFFF` | `#1C3A2E` |
 
+### Other
+
+| Setting | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
+|---|---|---|---|
+| `--data-1` | `#275DA7` | `#224F8F` | `#8CB1E4` |
+| `--data-1-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-2` | `#196B3B` | `#165C33` | `#2FC76E` |
+| `--data-2-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-3` | `#B47B2A` | `#A57127` | `#A87327` |
+| `--data-3-text` | `#000000` | `#000000` | `#000000` |
+| `--data-4` | `#AB285F` | `#932352` | `#E797B8` |
+| `--data-4-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-5` | `#7F30CD` | `#6D29B1` | `#C49FE9` |
+| `--data-5-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-6` | `#239595` | `#208989` | `#218B8B` |
+| `--data-6-text` | `#000000` | `#000000` | `#000000` |
+| `--data-7` | `#655F18` | `#575114` | `#BDB12C` |
+| `--data-7-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--data-8` | `#B02929` | `#982424` | `#E79A9A` |
+| `--data-8-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+
 ## Optional settings
 
 A brand may leave these out. It is then given the default, so every brand still ends up with the same list.
@@ -126,6 +159,28 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--motion-rise` | `4px` | How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises. A small length such as 4px. 0px keeps them still while they fade. | `4px` | `8px` | `3px` |
 | `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action is still running, so an action that ends at once never flashes one. A time such as 150ms. 0s shows it straight away. | `150ms` | `120ms` | `250ms` |
 | `--icon-set` | `lucide` | The icon set the brand draws every icon from, by the set's registered name, such as material. lucide, the base set, is used when a brand does not pick one. | `lucide` | `material` | `lucide` |
+| `--ratio-cap` | `100vh` | How much of the screen height a box set to cap: screen may take, such as 70vh. The box keeps its shape, so it grows narrower as it is capped. 100vh is the whole screen. | `100vh` | `100vh` | `100vh` |
+| `--space-1` | `4px` | Space step 1 of the space scale: the room a block puts between or inside things when a page names step 1. Steps must not shrink as they go up. | `4px` | `4px` | `4px` |
+| `--space-2` | `8px` | Space step 2 of the space scale: the room a block puts between or inside things when a page names step 2. Steps must not shrink as they go up. | `8px` | `8px` | `8px` |
+| `--space-3` | `14px` | Space step 3 of the space scale: the room a block puts between or inside things when a page names step 3. Steps must not shrink as they go up. | `14px` | `14px` | `14px` |
+| `--space-4` | `20px` | Space step 4 of the space scale: the room a block puts between or inside things when a page names step 4. Steps must not shrink as they go up. | `20px` | `20px` | `20px` |
+| `--space-5` | `32px` | Space step 5 of the space scale: the room a block puts between or inside things when a page names step 5. Steps must not shrink as they go up. | `32px` | `32px` | `32px` |
+| `--space-6` | `48px` | Space step 6 of the space scale: the room a block puts between or inside things when a page names step 6. Steps must not shrink as they go up. | `48px` | `48px` | `48px` |
+| `--space-7` | `64px` | Space step 7 of the space scale: the room a block puts between or inside things when a page names step 7. Steps must not shrink as they go up. | `64px` | `64px` | `64px` |
+| `--space-8` | `96px` | Space step 8 of the space scale: the room a block puts between or inside things when a page names step 8. Steps must not shrink as they go up. | `96px` | `96px` | `96px` |
+| `--text-title` | `calc(var(--heading-size) * 0.85)` | The size of the title step of the size scale: text a little larger than lede, below a heading. The default is the size of a rank 3 heading. | `calc(27px * 0.85)` | `calc(30px * 0.85)` | `calc(28px * 0.85)` |
+| `--text-figure` | `var(--display-size)` | The size of the figure step of the size scale: a large number such as a score or a price. The default is the display size. | `clamp(2.6rem, 7.4vw, 6.5rem)` | `calc(30px * 2.2)` | `calc(28px * 2.2)` |
+| `--weight-regular` | `400` | The weight of the regular step of the weight scale. A number from 100 to 900. The font must have a face at this weight. | `400` | `400` | `400` |
+| `--weight-medium` | `500` | The weight of the medium step of the weight scale. | `500` | `500` | `500` |
+| `--weight-bold` | `700` | The weight of the bold step of the weight scale. | `700` | `700` | `700` |
+| `--weight-heavy` | `900` | The weight of the heavy step of the weight scale. | `900` | `900` | `900` |
+| `--font-display` | `var(--font-heading)` | The typeface of the display step of the face scale, for a big statement or a large number. The default is the heading typeface. | `"Archivo", system-ui, sans-serif` | `"Big Shoulders Display", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
+| `--control-height` | `var(--tap-min)` | The least height of a control at the regular density step. The default is the tap size, so a regular control is as easy to press as ever. | `44px` | `44px` | `44px` |
+| `--control-height-compact` | `32px` | The least height of a control at the compact density step, for dense forms and tables. It may not be under 24px (WCAG 2.5.8). | `32px` | `32px` | `32px` |
+| `--media-thumb` | `96px` | The width of a picture at the thumb step. | `96px` | `96px` | `96px` |
+| `--media-card` | `320px` | The width of a picture at the card step. | `320px` | `320px` | `320px` |
+| `--sheet-max` | `80dvh` | How tall a sheet that slides in from the top or the bottom may grow. | `80dvh` | `80dvh` | `80dvh` |
+| `--motion-slide` | `24px` | How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace. | `24px` | `24px` | `24px` |
 
 ## Palette
 
@@ -141,6 +196,7 @@ Raw values. Each brand has its own, and only that brand uses them. Everything el
 | `--palette-cream` | - | - | `#F3EBDD` |
 | `--palette-forest` | - | - | `#10261E` |
 | `--palette-ink` | `#111A33` | - | - |
+| `--palette-magenta` | - | `#C00066` | - |
 | `--palette-mist` | `#C5CEE6` | - | - |
 | `--palette-moss` | - | - | `#635F3A` |
 | `--palette-night` | - | - | `#050D0A` |
@@ -161,11 +217,7 @@ The same in every brand. They live in `brands/shared.css`.
 
 | Setting | Value |
 |---|---|
-| `--space-1` | `4px` |
-| `--space-2` | `8px` |
-| `--space-3` | `14px` |
-| `--space-4` | `20px` |
-| `--space-5` | `32px` |
+| `--space-0` | `0px` |
 | `--tap-min` | `44px` |
 | `--text-body` | `15px` |
 | `--text-small` | `13px` |
@@ -177,6 +229,13 @@ The same in every brand. They live in `brands/shared.css`.
 | `--tick-size` | `20px` |
 | `--text-area-min` | `96px` |
 | `--scroll-max` | `240px` |
+| `--radius-none` | `0px` |
+| `--media-full` | `100%` |
+| `--ratio-square` | `1` |
+| `--ratio-wide` | `1.7778` |
+| `--ratio-classic` | `1.3333` |
+| `--ratio-tall` | `0.75` |
+| `--ratio-portrait` | `0.6667` |
 
 ## Readability floors
 
@@ -199,9 +258,38 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--field-line` | `--color-surface` | 3 | non-text | A field's edge must be visible against the page. | 3.77 | 16.57 | 4.49 |
 | `--color-text` | `--color-surface` | 3 | non-text | The focus ring and the edge of a status dot are drawn in the text colour, and must be visible on the page. | 17.22 | 16.57 | 13.46 |
 | `--color-text` | `--field-surface` | 3 | non-text | The focus ring drawn around a field must be visible against the field. | 17.22 | 21.00 | 13.46 |
-| `--color-action` | `--color-surface` | 3 | non-text | The action colour is used as a fill (ticks, sliders, bars, dots) and must be visible on the page. | 6.28 | 3.52 | 6.79 |
-| `--color-action` | `--pick-surface` | 3 | non-text | A ticked checkbox or radio is filled with the action colour and must be visible on its box. | 6.28 | 4.46 | 6.79 |
+| `--color-action` | `--color-surface` | 3 | non-text | The action colour is used as a fill (ticks, sliders, bars, dots) and must be visible on the page. | 6.28 | 4.83 | 6.79 |
+| `--color-action` | `--pick-surface` | 3 | non-text | A ticked checkbox or radio is filled with the action colour and must be visible on its box. | 6.28 | 6.12 | 6.79 |
 | `--pick-line` | `--pick-surface` | 3 | non-text | The outline of a checkbox, radio or switch must be visible against its own box. | 6.28 | 21.00 | 6.79 |
 | `--pick-line` | `--color-surface` | 3 | non-text | The outline of a checkbox, radio or switch must be visible against the page. | 6.28 | 16.57 | 6.79 |
 | `--color-text` | `--highlight-surface` | 4.5 | text | Words in a hovered, focused or active row of a menu, list or navigation must be readable on the row's fill. | 15.28 | 21.00 | 10.47 |
 | `--button-border-color` | `--color-surface` | 3 | non-text | A button's edge must be visible on the page, where the edge is what marks the button. | 6.28 | 16.57 | 6.79 |
+| `--color-action` | `--color-surface` | 4.5 | text | The action colour used as text (a link or a word in the action tone) must be readable on the page. | 6.28 | 4.83 | 6.79 |
+| `--color-action` | `--field-surface` | 4.5 | text | The action colour used as text beside or inside a field must be readable on the field. | 6.28 | 6.12 | 6.79 |
+| `--color-success` | `--color-surface` | 4.5 | text | Success words must be readable on the page. | 6.59 | 6.38 | 6.20 |
+| `--color-warning` | `--color-surface` | 4.5 | text | Warning words must be readable on the page. | 6.01 | 5.91 | 7.82 |
+| `--color-disabled` | `--color-surface` | 3 | non-text | A disabled control must still be seen on the page. | 3.33 | 3.69 | 3.65 |
+| `--color-success` | `--field-surface` | 4.5 | text | Success words must be readable on a field. | 6.59 | 8.09 | 6.20 |
+| `--color-warning` | `--field-surface` | 4.5 | text | Warning words must be readable on a field. | 6.01 | 7.49 | 7.82 |
+| `--color-disabled` | `--field-surface` | 3 | non-text | A disabled control must still be seen on a field. | 3.33 | 4.68 | 3.65 |
+| `--data-1` | `--color-surface` | 3 | non-text | Data colour 1 is drawn as a shape and must be visible on the page. | 6.54 | 6.42 | 7.23 |
+| `--data-1-text` | `--data-1` | 4.5 | text | The words on data colour 1 must be readable on it. | 6.54 | 8.13 | 9.52 |
+| `--data-2` | `--color-surface` | 3 | non-text | Data colour 2 is drawn as a shape and must be visible on the page. | 6.55 | 6.34 | 7.22 |
+| `--data-2-text` | `--data-2` | 4.5 | text | The words on data colour 2 must be readable on it. | 6.55 | 8.04 | 9.52 |
+| `--data-3` | `--color-surface` | 3 | non-text | Data colour 3 is drawn as a shape and must be visible on the page. | 3.62 | 3.32 | 3.90 |
+| `--data-3-text` | `--data-3` | 4.5 | text | The words on data colour 3 must be readable on it. | 5.81 | 4.99 | 5.15 |
+| `--data-4` | `--color-surface` | 3 | non-text | Data colour 4 is drawn as a shape and must be visible on the page. | 6.56 | 6.37 | 7.22 |
+| `--data-4-text` | `--data-4` | 4.5 | text | The words on data colour 4 must be readable on it. | 6.56 | 8.07 | 9.52 |
+| `--data-5` | `--color-surface` | 3 | non-text | Data colour 5 is drawn as a shape and must be visible on the page. | 6.55 | 6.37 | 7.19 |
+| `--data-5-text` | `--data-5` | 4.5 | text | The words on data colour 5 must be readable on it. | 6.55 | 8.07 | 9.48 |
+| `--data-6` | `--color-surface` | 3 | non-text | Data colour 6 is drawn as a shape and must be visible on the page. | 3.62 | 3.31 | 3.89 |
+| `--data-6-text` | `--data-6` | 4.5 | text | The words on data colour 6 must be readable on it. | 5.80 | 5.00 | 5.13 |
+| `--data-7` | `--color-surface` | 3 | non-text | Data colour 7 is drawn as a shape and must be visible on the page. | 6.56 | 6.39 | 7.20 |
+| `--data-7-text` | `--data-7` | 4.5 | text | The words on data colour 7 must be readable on it. | 6.56 | 8.10 | 9.49 |
+| `--data-8` | `--color-surface` | 3 | non-text | Data colour 8 is drawn as a shape and must be visible on the page. | 6.57 | 6.34 | 7.20 |
+| `--data-8-text` | `--data-8` | 4.5 | text | The words on data colour 8 must be readable on it. | 6.57 | 8.04 | 9.49 |
+| `--button-secondary-text` | `--button-secondary-surface` | 4.5 | text | The label of a secondary button must be readable on the button. | 17.22 | 21.00 | 13.46 |
+| `--button-quiet-text` | `--button-quiet-surface` | 4.5 | text | The label of a quiet button must be readable on the button. | 6.28 | 16.57 | 6.79 |
+| `--button-danger-text` | `--button-danger-surface` | 4.5 | text | The label of a danger button must be readable on the button. | 6.54 | 8.41 | 7.73 |
+| `--button-secondary-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page. | 6.24 | 16.57 | 7.69 |
+| `--button-danger-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page. | 6.54 | 16.57 | 7.73 |

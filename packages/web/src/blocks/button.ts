@@ -3,19 +3,12 @@ import { Hold } from './hold.ts';
 import { drawIcon } from './icons.ts';
 import { ROW_LOOK } from './overlay.ts';
 
-const SIZES = ['regular', 'small'] as const;
-
-const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
-  regular: 'min-h-ir-tap px-ir-4 py-ir-2',
-  small: 'px-ir-3 py-ir-2',
-};
-
 /** The look every kind of button shares. Each value is a brand setting. */
 export const BUTTON_LOOK =
   'ir-focus ir-frame-button ir-type-button inline-flex cursor-pointer items-center justify-center gap-ir-2 rounded-ir-control bg-ir-button-surface text-center text-ir-size-button text-ir-button-ink';
 
 /**
- * `ir-button`: starts an action when pressed. Props: `size`, `submits`. Text slot: `label`. Event: `press`.
+ * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `submits`, `disabled`. Text slots: `label`, `reason`. Event: `press`.
  *
  * With `submits`, it is the button that sends the form it sits in, so pressing Enter in a field of that form works too.
  *
@@ -28,10 +21,13 @@ export const BUTTON_LOOK =
  * has `data-ir-opens`, which adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'size', 'submits'] as const;
+  static readonly observedAttributes = ['label', 'density', 'emphasis', 'submits', 'disabled', 'reason'] as const;
 
   declare label: string;
-  declare size: string;
+  declare density: string;
+  declare emphasis: string;
+  declare disabled: string;
+  declare reason: string;
   declare submits: string;
 
   #button: HTMLButtonElement | undefined;
@@ -63,11 +59,12 @@ export class IrButton extends IrBlock {
       });
       this.#button = button;
     }
-    const size = this.choice('size', SIZES, 'regular');
+    // `size: small` was the old name of the compact density, until the check refuses it (0024).
+    const compact = this.scaleStep('density', this.getAttribute('size') === 'small' ? 'compact' : '') === 'compact';
     this.#button.type = this.flag('submits') ? 'submit' : 'button';
     const row = this.closest('[role=menu],[role=tablist]') !== null;
     const opens = this.hasAttribute('data-ir-opens');
-    this.#button.className = row ? `${ROW_LOOK} relative` : `${BUTTON_LOOK} relative ${opens ? '' : 'w-full'} ${SIZE_CLASSES[size]}`;
+    this.#button.className = row ? `${ROW_LOOK} relative` : `${BUTTON_LOOK} relative ${opens ? '' : 'w-full'} ${compact ? 'px-ir-3 py-ir-2' : 'min-h-ir-tap px-ir-4 py-ir-2'} ${this.emphasisClass()}`;
     // The words sit in a span of their own, so the spinner can take their place to the eye while they stay for a screen reader.
     const words = this.#words ?? document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';

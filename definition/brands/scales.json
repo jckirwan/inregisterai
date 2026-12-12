@@ -1,0 +1,395 @@
+{
+  "scales": {
+    "space": {
+      "purpose": "Room between and inside blocks. Step 0 is none. Each step reads the brand setting --space-N, so a brand may give every step its own size. The steps must not shrink as they go up.",
+      "steps": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "reads": "--space-{step}",
+      "ramp": true,
+      "css": {
+        "gap": "gap",
+        "gap-x": "column-gap",
+        "padding": "padding",
+        "paddinginline": "padding-inline",
+        "paddingblock": "padding-block",
+        "box": "min-block-size,min-inline-size"
+      },
+      "owns": [
+        "gap",
+        "padding",
+        "paddinginline",
+        "paddingblock"
+      ]
+    },
+    "size": {
+      "purpose": "The size of words. Each step reads its own brand setting, so a brand sets how big a lede or a figure is. The steps must not shrink as they go up.",
+      "steps": [
+        "small",
+        "body",
+        "lede",
+        "title",
+        "heading",
+        "display",
+        "figure"
+      ],
+      "reads": "--text-{step}",
+      "settings": {
+        "heading": "--heading-size",
+        "display": "--display-size"
+      },
+      "ramp": true,
+      "css": {
+        "size": "font-size"
+      }
+    },
+    "weight": {
+      "purpose": "How heavy words are drawn. The font must have a face at each weight a brand sets (IR815).",
+      "steps": [
+        "regular",
+        "medium",
+        "bold",
+        "heavy"
+      ],
+      "reads": "--weight-{step}",
+      "ramp": true,
+      "css": {
+        "weight": "font-weight"
+      },
+      "owns": [
+        "weight"
+      ]
+    },
+    "face": {
+      "purpose": "Which typeface words are drawn in: the body, the heading, the code face or the display face. Fonts are by family, as registered (0021).",
+      "steps": [
+        "body",
+        "heading",
+        "code",
+        "display"
+      ],
+      "reads": "--font-{step}",
+      "css": {
+        "face": "font-family"
+      },
+      "owns": [
+        "face"
+      ]
+    },
+    "emphasis": {
+      "purpose": "How loud a button is: the main action, a second action, a quiet one, or one that cannot be undone. Each step has its own fill, words and edge in every brand.",
+      "steps": [
+        "primary",
+        "secondary",
+        "quiet",
+        "danger"
+      ],
+      "reads": "--button-{step}",
+      "settings": {
+        "primary": "--button"
+      },
+      "floors": [
+        {
+          "text": "{setting}-text",
+          "on": "{setting}-surface",
+          "min": 4.5
+        },
+        {
+          "text": "{setting}-border-color",
+          "on": "--color-surface",
+          "min": 3,
+          "steps": [
+            "primary",
+            "secondary",
+            "danger"
+          ]
+        }
+      ],
+      "css": {
+        "emphasis": {
+          "background-color": "{setting}-surface",
+          "color": "{setting}-text",
+          "border-color": "{setting}-border-color"
+        }
+      },
+      "suffixes": [
+        "-surface",
+        "-text",
+        "-border-color"
+      ]
+    },
+    "density": {
+      "purpose": "How tall a control is. Compact is for dense forms and tables, and may not be under 24px. Regular is the tap size.",
+      "steps": [
+        "compact",
+        "regular"
+      ],
+      "reads": "--control-height-{step}",
+      "settings": {
+        "regular": "--control-height",
+        "compact": "--control-height-compact"
+      },
+      "ramp": true,
+      "minPixels": 24,
+      "owns": [
+        "density"
+      ],
+      "css": {
+        "density": "min-block-size"
+      }
+    },
+    "ratio": {
+      "purpose": "The shape of a picture or a box. The ratios are fixed by the product, as width over height.",
+      "steps": [
+        "square",
+        "wide",
+        "classic",
+        "tall",
+        "portrait"
+      ],
+      "reads": "--ratio-{step}",
+      "owns": [
+        "ratio"
+      ],
+      "css": {
+        "ratio": {
+          "aspect-ratio": "{setting}",
+          "--ir-ratio": "{setting}"
+        }
+      }
+    },
+    "radius": {
+      "purpose": "How round a corner is. None is square and round is the brand's avatar shape.",
+      "steps": [
+        "none",
+        "control",
+        "card",
+        "round"
+      ],
+      "reads": "--radius-{step}",
+      "settings": {
+        "none": "--radius-none",
+        "control": "--radius-control",
+        "card": "--radius-card",
+        "round": "--radius-avatar"
+      },
+      "owns": [
+        "round"
+      ],
+      "css": {
+        "round": "border-radius"
+      }
+    },
+    "media": {
+      "purpose": "How wide a picture is, from an icon to the full width of its place.",
+      "steps": [
+        "icon",
+        "avatar",
+        "thumb",
+        "card",
+        "full"
+      ],
+      "reads": "--media-{step}",
+      "settings": {
+        "icon": "--icon-size",
+        "avatar": "--avatar-size",
+        "thumb": "--media-thumb",
+        "card": "--media-card",
+        "full": "--media-full"
+      },
+      "owns": [
+        "width"
+      ],
+      "css": {
+        "width": "inline-size"
+      }
+    },
+    "tone": {
+      "purpose": "The colour of words. Every step but a data step is readable on the page and on a field, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
+      "steps": [
+        "text",
+        "muted",
+        "action",
+        "danger",
+        "success",
+        "warning",
+        "disabled",
+        "data-1",
+        "data-2",
+        "data-3",
+        "data-4",
+        "data-5",
+        "data-6",
+        "data-7",
+        "data-8"
+      ],
+      "reads": "--color-{step}",
+      "floors": [
+        {
+          "on": "--color-surface",
+          "min": 4.5,
+          "steps": [
+            "text",
+            "muted",
+            "action",
+            "danger",
+            "success",
+            "warning"
+          ]
+        },
+        {
+          "on": "--field-surface",
+          "min": 4.5,
+          "steps": [
+            "text",
+            "muted",
+            "action",
+            "danger",
+            "success",
+            "warning"
+          ]
+        },
+        {
+          "on": "--color-surface",
+          "min": 3,
+          "steps": [
+            "disabled"
+          ]
+        },
+        {
+          "on": "--field-surface",
+          "min": 3,
+          "steps": [
+            "disabled"
+          ]
+        }
+      ],
+      "css": {
+        "tone": "color"
+      },
+      "settings": {
+        "data-1": "--data-1",
+        "data-2": "--data-2",
+        "data-3": "--data-3",
+        "data-4": "--data-4",
+        "data-5": "--data-5",
+        "data-6": "--data-6",
+        "data-7": "--data-7",
+        "data-8": "--data-8"
+      }
+    },
+    "fill": {
+      "purpose": "A data colour drawn as a shape (a badge, a tag, an avatar, a dot, a bar). Each step brings its own text colour, so words on it are always readable.",
+      "steps": [
+        "data-1",
+        "data-2",
+        "data-3",
+        "data-4",
+        "data-5",
+        "data-6",
+        "data-7",
+        "data-8"
+      ],
+      "reads": "--{step}",
+      "floors": [
+        {
+          "on": "--color-surface",
+          "min": 3
+        },
+        {
+          "text": "{setting}-text",
+          "on": "{setting}",
+          "min": 4.5
+        }
+      ],
+      "css": {
+        "fill": {
+          "background-color": "{setting}",
+          "color": "{setting}-text",
+          "accent-color": "{setting}"
+        },
+        "bar": {
+          "--ir-bar": "{setting}"
+        }
+      }
+    }
+  },
+  "renames": [
+    {
+      "block": "stack",
+      "setting": "gap",
+      "old": {
+        "small": 2,
+        "regular": 3,
+        "large": 5
+      }
+    },
+    {
+      "block": "masonry",
+      "setting": "gap",
+      "old": {
+        "small": 2,
+        "regular": 4,
+        "large": 5
+      }
+    },
+    {
+      "block": "spacer",
+      "setting": "size",
+      "old": {
+        "small": 2,
+        "regular": 4,
+        "large": 5
+      }
+    },
+    {
+      "block": "text",
+      "setting": "tone",
+      "old": {
+        "body": "text"
+      }
+    },
+    {
+      "block": "heading",
+      "setting": "display",
+      "to": "size",
+      "old": {
+        "true": "display",
+        "false": null
+      }
+    },
+    {
+      "block": "list",
+      "setting": "kind",
+      "old": {
+        "plain": "bullets"
+      }
+    },
+    {
+      "block": "button",
+      "setting": "size",
+      "to": "density",
+      "old": {
+        "small": "compact",
+        "regular": "regular"
+      }
+    },
+    {
+      "block": "icon-button",
+      "setting": "size",
+      "to": "density",
+      "old": {
+        "small": "compact",
+        "regular": "regular"
+      }
+    }
+  ]
+}

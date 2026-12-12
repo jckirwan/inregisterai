@@ -19,13 +19,13 @@ const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
  * as the screen passes it, up to `max`. With `full` it is always the full width.
  */
 export class IrContainer extends IrBlock {
-  static readonly observedAttributes = ['max'] as const;
+  static readonly observedAttributes = ['max', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare max: string;
 
   protected override update(): void {
     const max = this.choice('max', SIZES, 'xl');
-    this.paint(`mx-auto block w-full min-w-0 ${max === 'full' ? '' : 'container'} ${SIZE_CLASSES[max]}`);
+    this.paint(`mx-auto block w-full min-w-0 ${max === 'full' ? '' : 'container'} ${SIZE_CLASSES[max]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
   }
 }
 

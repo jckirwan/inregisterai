@@ -8,5 +8,17 @@
   "text": {
     "text": { "shape": "plain", "required": true, "purpose": "The words quoted." },
     "source": { "shape": "plain", "required": false, "purpose": "Who said it, or where it is from." }
+  },
+  "props": {
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "face?": "scale:face",
+    "tone?": "scale:tone",
+    "align?": "start | center | end",
+    "clamp?": "1 | 2 | 3 | 4 | 5 | 6",
+    "truncate?": {
+      "type": "boolean",
+      "description": "Cuts the words at one line, with an ellipsis. The same as clamp 1."
+    }
   }
 }

@@ -15,7 +15,18 @@
     "min?": "number",
     "max?": "number",
     "step?": "number",
-    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." }
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+    }
   },
-  "events": { "change": { "value": "number" } }
+  "events": { "change": { "value": "number" } },
+  "text": {
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
+  }
 }

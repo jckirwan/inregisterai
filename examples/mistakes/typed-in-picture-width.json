@@ -1,0 +1,50 @@
+{
+  "story": "An AI tool wanted a bigger picture and typed 300px as the width of an avatar. A picture takes a step of the media scale, so every size is one the brand set.",
+  "entries": [
+    {
+      "name": "settings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/settings",
+      "purpose": "Lets someone change their settings.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "avatar",
+                "props": {
+                  "width": "300px"
+                },
+                "text": {
+                  "name": {
+                    "$bind": "content.title"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

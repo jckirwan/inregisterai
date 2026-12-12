@@ -21,6 +21,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `brand-value-with-css.json` | A brand value carries a semicolon and a brace, so it would end its line and open a new rule | IR514 |
 | `backend-renamed-field.json` | The backend renames a field the pricing page uses | IR602, IR607 |
 | `wrong-level.json` | A molecule uses an organism | IR103 |
+| `children-not-said.json` | A block with a slot that does not say what a framework may do to its children | IR134 |
 | `state-in-a-composite.json` | A composite reads shared state itself | IR303 |
 | `unknown-helper.json` | A bind is passed through a helper that was made up | IR310 |
 | `link-to-nowhere.json` | A page links to a route no page has | IR114 |
@@ -39,6 +40,26 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `font-system-body.json` | A brand draws its body in a system font | IR816 (warning) |
 | `image-no-alt-text.json` | An image has no alt text and is not marked decorative | IR821 |
 | `image-svg-with-script.json` | A logo's SVG carries a script and an event attribute | IR820 |
+| `state-name-in-two-owners.json` | A name is provided by the session owner and by the old central file | IR614 (and IR625) |
+| `page-activates-unknown-name.json` | A page activates a name no owner declares | IR615 |
+| `owner-makes-itself-eager.json` | An owner's file names its own tier | IR616 |
+| `tiers-names-no-owner.json` | The tiers file lists an owner that does not exist | IR617 |
+| `action-sets-other-owners-state.json` | An action changes another owner's state | IR620 |
+| `owner-wait-too-short.json` | An owner waits 10 milliseconds | IR623 |
+| `state-still-in-central-files.json` | A slice is added to the old central file (a warning) | IR625 |
+| `name-without-owner-prefix.json` | An action does not start with its owner's name | IR626 |
+| `action-runs-its-own-owner.json` | An action runs another action of its own owner | IR627 |
+| `action-invalidates-unknown-call.json` | An action says it makes an unknown call out of date | IR622 |
+| `call-fresh-out-of-range.json` | A call keeps its answer new for far too long | IR623 |
+| `call-changes-on-a-write.json` | A call that writes says the backend can signal its data changed | IR628 |
+| `call-changes-by-unknown-field.json` | A call picks out entries by a field it does not take | IR628 |
+| `owner-code-leaves-its-folder.json` | An owner's code path climbs out of the definition | IR630 |
+| `owner-code-imports-a-file.json` | An owner's code imports a file beside it, which is not served | IR631 |
+| `state-name-not-plain.json` | A slice name has three parts | IR612 |
+| `page-warms-an-always-owner.json` | A page warms an owner that is always active (a warning) | IR618 |
+| `page-uses-a-cold-owner.json` | A page shows state whose owner it does not activate (a warning) | IR619 |
+| `page-over-its-budget.json` | A page activates more owners than its budget | IR624 |
+| `page-budget-out-of-range.json` | A page has a budget of nothing | IR623 |
 | `image-file-not-stored.json` | An image names a file that is not stored | IR818 |
 | `image-not-registered.json` | A page asks for an image that is not registered | IR824 |
 | `image-wrong-brand.json` | An image has a picture for a brand that does not exist | IR823 |

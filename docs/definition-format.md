@@ -17,11 +17,12 @@ definition/
   blocks/*.json            cards for coded blocks
   compositions/*.json      cards for composites described as data
   pages/*.json             cards for pages, always described as data
-  words/<language>.json    shared words
+  words/<language>.json    shared words, in one file, or split by area:
+  words/<language>/<area>.json   the same words, one file per area (the part of a key before its first dot; "common" for a key with no dot)
   content/<key>.<language>.json   page content, standing in for a content system
   contract/calls.json      backend calls, under frontend-chosen names
-  contract/actions.json    named actions a screen can ask for
-  contract/state.json      shared state
+  state/<owner>.json       one piece of the app: its shared state and its actions (see Owners of state)
+  state/tiers.json         the owners that are always active (only the maintainer changes it through the door)
   contract/backend.json    the backend's own description (outside the product)
   contract/mock/*.json     canned answers, standing in for a backend
   helpers.json             named helpers a bind can pass a value through (optional)
@@ -90,9 +91,10 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `{ "heading": { "rank": 2, "text": "#bio.title" } }` | A placed block, with its settings and words side by side. The block's card says which is which |
 | `{ "stack": [ ... ] }` | A block with one slot and nothing else takes its children directly |
 | `"each": "@content.shows as show"`, `"when": "@show.link"` | Repeat, and show only when |
-| `"on press": "plans.choose"` | Ask for a named action. With args: `"on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }` |
+| `"on press": "session.choosePlan"` | Ask for a named action. With args: `"on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }` |
 | `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes |
 | `"string"`, `"number"`, `"integer"`, `"boolean"`, `"object"`, `"array"`, `"string:route"` | A shape |
+| `"scale:space"` | One step of a brand scale. The loader fills in the steps. See [brands](brands.md#scales) |
 | `"small \| regular \| large"` | One of these values |
 | `["string"]` | A list |
 | `{ "title": "string", "coverWidth?": "number" }` | An object. `?` marks a field that may be left out |
@@ -155,6 +157,8 @@ Everything above an atom gets onto the shared list by being registered. A regist
 
 Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/tooltip.json` is the card and `registered/tooltip/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton`.
 
+`postGenerate` in `inregister.json` is a command to run after each accepted `register`, from the definition folder, once the generated files are written. Use it for your own steps, such as types or a bundle: `"postGenerate": "bun run build:types"`. It runs on its own, so the answer to the change does not wait for it, and it gets a short list of environment variables (`PATH`, `HOME` and the like, with `INREGISTER_VERSION` and, with `--out`, `INREGISTER_OUT_DIR`), not the service's own. How it ended is said in the log, and the change stays in whatever it does. It runs only when you start the registry on your own machine with `--run-post-generate`. That flag is refused with `--public` and when `INREGISTER_HOSTS` is set, because the command is a shell command.
+
 `targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
 
 ### Rules for a coded entry above atom level
@@ -182,7 +186,7 @@ The check reads the code as text, with patterns. It does not run it.
 
 ### Other names
 
-`aliases` on a card lists other names people use for it. An alias may not be the name of an entry, and two entries may not share one (IR119). When a page uses a name that is not on the list and is an alias, the IR101 message names the real block.
+`aliases` on a card lists other names people use for it. An alias may not be the name of an entry, and two entries may not share one (IR119). A block your definition registers may take a released block's other name, such as `chip` for the released `tag`: yours wins and the check warns (IR133). When a page uses a name that is not on the list and is an alias, the IR101 message names the real block.
 
 ### Left out on purpose
 
@@ -219,7 +223,7 @@ A node places one entry inside a composite or a page.
   "as": "plan",
   "props": { "plan": { "$bind": "plan" } },
   "text": { "chooseLabel": { "$word": "plans.choose" } },
-  "on": { "press": { "action": "plans.choose", "args": { "plan": { "$bind": "plan.id" } } } }
+  "on": { "press": { "action": "session.choosePlan", "args": { "plan": { "$bind": "plan.id" } } } }
 }
 ```
 
@@ -234,6 +238,7 @@ A node places one entry inside a composite or a page.
 | `on` | For an event the entry raises, the named action to ask for |
 | `outlet` | Used in place of `use`. Marks where the parent's own slot content goes |
 | `container` | Makes what the node draws a size container, like Tailwind's `@container`. `true` for one with no name, or a name such as `"page"`, like `@container/page`. Blocks inside can follow its width |
+| `enter`, `leave` | How what the node draws arrives and goes when `when` turns on and off: `none`, `fade`, `rise` or `slide`. Time and pace are the brand's motion settings, and nothing moves for a person who asked for less motion. A block that is going is out of reach (`inert`) until it is gone |
 
 ### Text values
 
@@ -252,7 +257,7 @@ No block holds any words, and no structure may hold a literal string as text. A 
 | `text.` | Inside a composite | The composite's own text slots |
 | `content.` | Inside a page | The page's content |
 | `data.<name>.` | Inside a page | The result of a call the page lists under `data` |
-| `state.<name>.` | Inside a page **only** | Shared state from `contract/state.json`, such as `state.session.chosenPlan` |
+| `state.<name>.` | Inside a page **only** | Shared state from an owner's file in `state/`, such as `state.session.chosenPlan` |
 | `<as>.` | Inside a repeated node and its children | The current item |
 | `event.` | Inside `on` args | What the event carried |
 | `args.` | Inside an action's `sets` | What the action was given |
@@ -301,6 +306,8 @@ A structure never holds a formula. A computed value is a **named helper**: a sma
 The definition holds no code for a helper. Each platform writes its own version, and proves it by running every one of the `cases`: the helper passed `value` with `args` must give `gives`. A helper needs at least one case, and every case must fit `takes` and `returns`. The web's versions are in `packages/web/src/helpers.ts`, and `packages/web/test/helpers.test.ts` runs the cases.
 
 ## Words
+
+Words may be split by area so that changing one word means reading one small file: put `words/<language>/<area>.json` files in place of `words/<language>.json`, such as `words/en/nav.json` for every `nav.*` key. Both layouts read the same, and the registry writes the layout it finds, touching only the areas a change names. Use `get` with `words` to look a word up without opening any file.
 
 `words/<language>.json` maps a key to a string, or to number forms:
 
@@ -352,15 +359,36 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 - `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it.
 - A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest.
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
-- `actions.json` lists named actions. An action may be carried out by a call, may set shared state, or both.
-- `state.json` lists shared state, each with a shape and a starting value.
+- An owner's file lists the named actions and the shared state of one piece of the app (below). An action may be carried out by a call, may set shared state, or both. Each slice has a shape and a starting value.
+- A definition that has not moved may still keep `contract/state.json` and `contract/actions.json`. They are read as one owner called `app`, and the check warns (IR625) until each slice and action is moved.
+
+### Owners of state
+
+Each piece of the app is an owner, and has one file, `state/<owner>.json`. The file name is the owner.
+
+```json
+{
+  "purpose": "What this visitor has chosen so far.",
+  "slices": { "session": { "purpose": "...", "shape": { "chosenPlan": "string" }, "initial": { "chosenPlan": "" }, "keep": "tab" } },
+  "actions": { "session.choosePlan": { "purpose": "...", "takes": { "plan": "string" }, "sets": { "session.chosenPlan": { "$bind": "args.plan" } } } },
+  "code": { "web": "session.ts" },
+  "wait": 5000
+}
+```
+
+- **Every name starts with the owner's name.** A slice is the owner (`cart`) or `<owner>.<name>` (`cart.draft`); an action is `<owner>.<name>` (`cart.add`). One name has one owner (IR614, IR626). Names are plain, with at most one dot in a slice name (IR612).
+- **An action changes only its own owner's state** (IR620). When it has done its own `sets` and `call`, the layer runs each action in `runs`, activating that owner first if it is cold. `with` binds what the run action takes the way `sets` binds values (`args.<name>` or `result.<path>`). To affect another owner it runs that owner's action with `runs`: `"runs": [{ "action": "cart.empty", "with": {} }]`. A run action may not itself have `runs`, and an owner may not run its own actions (IR627).
+- `wait` (optional, 100 to 15000 milliseconds, default 5000) is the most a caller waits for the owner to activate (IR623). `code` (optional) is a module beside the file. It stands alone, so it imports nothing relative (IR631).
+- **An owner never sets its own tier** (IR616). `state/tiers.json` lists the `always` owners, such as `{ "always": ["session"] }`; a page adds the page tier with `activates` on its card; everything else loads when asked for by name. Through the door only the maintainer's sign-in may change the tiers file (IR901).
+- A page may list `"activates": [...]` and `"warms": [...]`. Each item is a name (a slice, a field of one, or an action), never an owner. A name nobody declares is refused (IR615). `activates` makes the owners active when the page is reached. `warms` only downloads their code at idle and runs nothing.
+- A page may also set `"budget": { "activates": 3 }`, the most owners that may be active right after entering it: the always owners plus those of its `activates`. Left out, it is `state.budget` in `inregister.json`, or 6. A page over its budget is refused (IR624). The check warns when a page shows or runs a name whose owner it does not activate (IR619), or warms what is already active or has no code (IR618).
 
 ### What an action sets
 
 An action says which shared state it changes with `sets`, a map from a state path to a value:
 
 ```json
-"plans.choose": {
+"session.choosePlan": {
   "purpose": "Remembers which plan was chosen.",
   "takes": { "type": "object", "properties": { "plan": { "type": "string" } }, "required": ["plan"] },
   "sets": { "session.chosenPlan": { "$bind": "args.plan" } }

@@ -16,6 +16,7 @@ import type { Problem } from './problem.ts';
  * IR508 a brand does not set something the blocks of the released library read
  * IR509 (warning) a floor cannot be measured, because a see-through colour has no solid colour behind it
  * IR514 a setting's name or value holds CSS punctuation or a function that would change the stylesheet around it
+ * IR515 a step of a scale has a name that is not plain (letters, digits and hyphens); it is raised in scales.ts
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out: Problem[] = [];

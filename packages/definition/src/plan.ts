@@ -1,0 +1,54 @@
+/**
+ * What the registry knows about state before anything loads. This file has no imports, so a browser can use it.
+ * `planOf` (in owners.ts) works the plan out from a definition; a site reads it from the bundle.
+ */
+
+export interface Plan {
+  readonly owners: Readonly<Record<string, { provides: string[]; slices: string[]; hasCode: boolean; wait: number }>>;
+  /** Every name provided, to its owner. When two owners give one name, the first keeps it (the check refuses this). */
+  readonly names: Readonly<Record<string, string>>;
+  readonly always: readonly string[];
+  /** For each page, the owners its `activates` and `warms` names belong to. A name nobody provides is left out. */
+  readonly pages: Readonly<Record<string, { activates: string[]; warms: string[] }>>;
+}
+
+/** Which owner a name belongs to: the longest of `cart.items.count`, `cart.items`, `cart` that something provides. */
+export function ownerOfName(names: Readonly<Record<string, string>>, name: string): string | undefined {
+  const parts = name.split('.');
+  for (let length = parts.length; length > 0; length -= 1) {
+    const joined = parts.slice(0, length).join('.');
+    if (Object.hasOwn(names, joined)) return names[joined];
+  }
+  return undefined;
+}
+
+/** The slice a state path starts in: the longest slice name that matches the front of the path. */
+export function sliceOfPath(slices: Readonly<Record<string, unknown>>, path: string): { slice: string; rest: string[] } | undefined {
+  const parts = path.split('.');
+  for (let length = parts.length; length > 0; length -= 1) {
+    const name = parts.slice(0, length).join('.');
+    if (Object.hasOwn(slices, name)) return { slice: name, rest: parts.slice(length) };
+  }
+  return undefined;
+}
+
+/** The most a value picked out for an entry hash may be, in characters. */
+export const MAX_BY_VALUE = 128;
+
+/**
+ * The hash that names one entry of a call on `/live`: SHA-256 of the call name and the `by` fields, sorted by name, as
+ * `name=value` lines. The registry and a site work out the same text, so a signal reaches only a site that holds the entry.
+ * A field the input does not have is left out. The fields themselves never leave the registry.
+ */
+export async function entryHash(call: string, by: readonly string[], input: Readonly<Record<string, unknown>> | undefined): Promise<string> {
+  const lines = [...by]
+    .sort()
+    .filter(name => input !== undefined && Object.hasOwn(input, name) && (typeof input[name] === 'string' || typeof input[name] === 'number'))
+    .map(name => `${name}=${String(input?.[name])}`);
+  const bytes = new TextEncoder().encode([call, ...lines].join('\n'));
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** The live key a signal for a call travels on: with a hash, one entry; without, every entry of the call. */
+export const changedKey = (call: string, hash?: string): string => (hash === undefined ? `changed:${call}` : `changed:${call}:${hash}`);

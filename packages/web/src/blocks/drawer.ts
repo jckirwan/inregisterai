@@ -2,7 +2,7 @@ import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
 import { blockTag } from './register.ts';
 
-const SIDES = ['end', 'start'] as const;
+const SIDES = ['end', 'start', 'bottom', 'top'] as const;
 
 /**
  * Where the drawer sits and which way it slides in from (`--ir-from`, read by `ir-motion-drawer`). It turns round in a language that reads
@@ -11,6 +11,16 @@ const SIDES = ['end', 'start'] as const;
 const SIDE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
   end: 'ms-auto me-0 [--ir-from:100%] rtl:[--ir-from:-100%]',
   start: 'me-auto ms-0 [--ir-from:-100%] rtl:[--ir-from:100%]',
+  bottom: 'mt-auto mb-0 [--ir-from:0%] [--ir-from-y:100%]',
+  top: 'mb-auto mt-0 [--ir-from:0%] [--ir-from-y:-100%]',
+};
+
+/** A side sheet fills the height and a narrow width. A sheet from the top or the bottom fills the width and grows only as tall as the brand allows. */
+const SIZE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
+  end: 'h-dvh w-[min(24rem,100%)]',
+  start: 'h-dvh w-[min(24rem,100%)]',
+  bottom: 'h-auto max-h-(--sheet-max) w-full',
+  top: 'h-auto max-h-(--sheet-max) w-full',
 };
 
 /**
@@ -20,7 +30,7 @@ const SIDE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
  * It is the side version of the dialog, and works the same way. It is the browser's own `<dialog>`, opened with `showModal()`,
  * so the browser keeps focus inside it, makes the page behind it out of reach, and closes it on Escape. Its heading and its
  * close button are the `heading` and `close-button` blocks. `side` is `end` (the default) or `start`, which follow the reading
- * direction. It raises `close`, and the page ties that to a named action that sets `open` back.
+ * direction, or `bottom` or `top`, a sheet across the width that grows only as tall as `--sheet-max`. It raises `close`, and the page ties that to a named action that sets `open` back.
  * With no title or no close label nothing is drawn.
  */
 export class IrDrawer extends IrBlock {
@@ -60,11 +70,59 @@ export class IrDrawer extends IrBlock {
     dialog.addEventListener('close', () => {
       if (this.flag('open')) this.raise('close', {});
     });
+    this.#pull(dialog);
     this.append(dialog);
+    this.guardChildren(() => [dialog]);
     this.#dialog = dialog;
     this.#heading = heading;
     this.#closer = closer;
     return dialog;
+  }
+
+  /**
+   * Pulling the sheet back the way it came in closes it, once it has gone more than a third of the way. Letting go sooner puts it back.
+   * This is only a second way to close: the close button and the Escape key do the same, so dragging is never the only way (WCAG 2.5.7).
+   * A press on a control or a link inside the sheet is never taken as a pull.
+   */
+  #pull(dialog: HTMLDialogElement): void {
+    let from: { x: number; y: number } | undefined;
+    const along = (event: PointerEvent): number => {
+      if (from === undefined) return 0;
+      const side = this.choice('side', SIDES, 'end');
+      const flip = getComputedStyle(this).direction === 'rtl' ? -1 : 1;
+      const moved = side === 'bottom' ? event.clientY - from.y : side === 'top' ? from.y - event.clientY : (side === 'end' ? 1 : -1) * flip * (event.clientX - from.x);
+      return Math.max(0, moved);
+    };
+    const place = (distance: number): void => {
+      const side = this.choice('side', SIDES, 'end');
+      const flip = getComputedStyle(this).direction === 'rtl' ? -1 : 1;
+      const signed = side === 'bottom' ? distance : side === 'top' ? -distance : (side === 'end' ? 1 : -1) * flip * distance;
+      dialog.style.transition = distance === 0 ? '' : 'none';
+      dialog.style.translate = distance === 0 ? '' : side === 'bottom' || side === 'top' ? `0 ${signed}px` : `${signed}px 0`;
+    };
+    dialog.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || !dialog.open) return;
+      if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, [contenteditable]') !== null) return;
+      from = { x: event.clientX, y: event.clientY };
+      dialog.setPointerCapture?.(event.pointerId);
+    });
+    dialog.addEventListener('pointermove', event => {
+      if (from !== undefined) place(along(event));
+    });
+    const end = (event: PointerEvent): void => {
+      if (from === undefined) return;
+      const far = along(event);
+      const side = this.choice('side', SIDES, 'end');
+      const size = side === 'bottom' || side === 'top' ? dialog.offsetHeight : dialog.offsetWidth;
+      from = undefined;
+      place(0);
+      if (size > 0 && far > size / 3) dialog.close();
+    };
+    dialog.addEventListener('pointerup', end);
+    dialog.addEventListener('pointercancel', () => {
+      from = undefined;
+      place(0);
+    });
   }
 
   protected override update(): void {
@@ -80,7 +138,7 @@ export class IrDrawer extends IrBlock {
     this.paint('contents');
     const dialog = this.#dialog ?? this.#build();
     if (dialog.parentElement !== this) this.append(dialog);
-    dialog.className = `ir-frame-card m-0 h-dvh max-h-none w-[min(24rem,100%)] max-w-none overflow-auto bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ir-motion-drawer ${SIDE_LOOK[this.choice('side', SIDES, 'end')]}`;
+    dialog.className = `ir-frame-card m-0 ${SIZE_LOOK[this.choice('side', SIDES, 'end')]} max-w-none overflow-auto bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ir-motion-drawer ${SIDE_LOOK[this.choice('side', SIDES, 'end')]}`;
     this.#heading?.setAttribute('rank', '2');
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);

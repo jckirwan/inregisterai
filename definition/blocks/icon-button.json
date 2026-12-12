@@ -4,12 +4,25 @@
   "kind": "coded",
   "purpose": "A button that shows only an icon. Its spoken label is required.",
   "targets": { "web": "../../packages/web/src/blocks/icon-button.ts" },
-  "props": { "icon": "string:icon", "size?": "regular | small" },
+  "props": {
+    "icon": "string:icon",
+    "density?": "scale:density",
+    "emphasis?": "scale:emphasis",
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+    }
+  },
   "text": {
     "label": {
       "shape": "plain",
       "required": true,
       "purpose": "What a screen reader says. Required, because nothing else names it."
+    },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
   "events": { "press": { "type": "object", "properties": {}, "required": [] } }

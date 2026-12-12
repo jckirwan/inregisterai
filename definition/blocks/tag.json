@@ -13,5 +13,6 @@
       "purpose": "What a screen reader says for the remove button. Required, because the button shows only a symbol."
     }
   },
-  "events": { "remove": { "type": "object", "properties": {}, "required": [] } }
+  "events": { "remove": { "type": "object", "properties": {}, "required": [] } },
+  "props": { "fill?": "scale:fill" }
 }

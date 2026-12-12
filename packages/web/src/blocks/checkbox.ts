@@ -10,7 +10,7 @@ import { IrTick } from './tick.ts';
  * Like `checked`, it says how the box starts. The first press settles it, and the browser takes the in-between state away.
  */
 export class IrCheckbox extends IrTick {
-  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'mixed', 'required', 'field'] as const;
+  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'mixed', 'required', 'field', 'disabled', 'reason'] as const;
 
   declare label: string;
   declare name: string;

@@ -1,0 +1,113 @@
+import { describe, expect, test } from 'bun:test';
+import type { CompositionNode, Definition, Schema } from '@inregister/definition';
+import { isTypedInLook } from '../src/scales.ts';
+import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
+import type { Mutable } from './helpers.ts';
+
+/** Gives the stack card's gap setting a different shape and leaves its other settings alone. */
+function reshapeGap(d: Mutable<Definition>, shape: Mutable<Schema>): void {
+  const card = d.entries['stack'] as Mutable<NonNullable<Definition['entries'][string]>>;
+  card.props = { ...card.props, properties: { ...card.props?.properties, gap: shape } } as Mutable<Schema>;
+}
+
+const stackWith = (gap: unknown): CompositionNode => ({ use: 'stack', props: { gap }, slots: { items: [{ use: 'divider' }] } }) as CompositionNode;
+
+describe('scales', () => {
+  test('the sample has a space scale of nine steps that every brand sets', () => {
+    expect(SAMPLE.scales['space']?.steps).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    for (const id of Object.keys(SAMPLE.brands)) for (let step = 0; step <= 8; step += 1) expect(SAMPLE.brands[id]?.[`--space-${step}`] ?? SAMPLE.sharedTokens[`--space-${step}`]).toBeDefined();
+  });
+
+  test('a card that names scale:space gets its steps as a list', () => {
+    expect(SAMPLE.entries['stack']?.props?.properties?.['gap']).toEqual({ scale: 'space', enum: [0, 1, 2, 3, 4, 5, 6, 7, 8] });
+  });
+
+  test('a step is accepted', () => {
+    expect(codes(checkPage([stackWith(4)]))).toEqual([]);
+  });
+
+  test('IR125: a typed-in value is refused, with the steps in the fix', () => {
+    for (const value of ['20px', '1.5rem', '50%', '#fff', 'var(--space-2)', 'calc(1px + 2px)']) {
+      const problems = checkPage([stackWith(value)]);
+      expect(codes(problems)).toEqual(['IR125']);
+      expect(problems[0]?.fix).toContain('0, 1, 2, 3, 4, 5, 6, 7, 8');
+    }
+  });
+
+  test('a word that is not a step still fails as a plain wrong value', () => {
+    expect(codes(checkPage([stackWith('loose')]))).toEqual(['IR105']);
+  });
+
+  test('IR131: an old name warns and still means its step', () => {
+    const problems = checkPage([stackWith('large')]);
+    expect(codes(problems)).toEqual(['IR131']);
+    expect(problems[0]?.severity).toBe('warning');
+    expect(problems[0]?.message).toContain('step 5');
+  });
+
+  test('isTypedInLook tells steps from typed-in values', () => {
+    expect(isTypedInLook('4')).toBe(false);
+    expect(isTypedInLook('lede')).toBe(false);
+    expect(isTypedInLook('data-3')).toBe(false);
+    expect(isTypedInLook('12px')).toBe(true);
+    expect(isTypedInLook('#7a7a7a')).toBe(true);
+    expect(isTypedInLook('red; color: blue')).toBe(true);
+  });
+
+  test('IR126: a card that names a scale that is not there', () => {
+    const problems = checkWith(d => {
+      reshapeGap(d, { scale: 'nope' });
+    });
+    expect(codes(problems)).toEqual(['IR126']);
+  });
+
+  test('IR126: a look setting with a list of its own', () => {
+    const problems = checkWith(d => {
+      reshapeGap(d, { enum: ['tight', 'loose'] });
+    });
+    // The pages that give this stack a step no longer fit the list, which is also said.
+    expect(codes(problems)).toContain('IR126');
+  });
+
+  test('IR127: style, class, css and margin are refused as settings', () => {
+    for (const name of ['style', 'class', 'css', 'margin']) {
+      const problems = checkWith(d => {
+        const card = d.entries['stack'] as Mutable<NonNullable<Definition['entries'][string]>>;
+        card.props = { type: 'object', properties: { ...card.props?.properties, [name]: { type: 'string' } }, required: [] };
+      });
+      expect(codes(problems)).toEqual(['IR127']);
+    }
+  });
+
+  test('IR501: a step a customer adds needs a value in every brand', () => {
+    const problems = checkWith(d => {
+      (d.scales['space'] as Mutable<NonNullable<Definition['scales'][string]>>).steps = [...(d.scales['space']?.steps ?? []), 9];
+    });
+    expect(codes(problems)).toEqual(['IR501', 'IR501', 'IR501']);
+    expect(problems[0]?.message).toContain('--space-9');
+  });
+
+  test('a step a customer adds, set in every brand, is accepted and may be used', () => {
+    const problems = checkWith(d => {
+      (d.scales['space'] as Mutable<NonNullable<Definition['scales'][string]>>).steps = [...(d.scales['space']?.steps ?? []), 9];
+      for (const id of Object.keys(d.brands)) (d.brands[id] as Record<string, string>)['--space-9'] = '120px';
+      reshapeGap(d, { scale: 'space', enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] });
+    });
+    expect(codes(problems)).toEqual([]);
+  });
+
+  test('IR510: a step smaller than the one before it in a brand', () => {
+    const problems = checkWith(d => {
+      (d.brands['c'] as Record<string, string>)['--space-4'] = '6px';
+    });
+    expect(codes(problems)).toEqual(['IR510']);
+    expect(problems[0]?.where).toContain('--space-4');
+  });
+
+  test('a step the check cannot measure is skipped', () => {
+    const problems = checkWith(d => {
+      (d.brands['c'] as Record<string, string>)['--space-4'] = 'clamp(1rem, 2vw, 2rem)';
+    });
+    expect(codes(problems)).toEqual([]);
+  });
+});

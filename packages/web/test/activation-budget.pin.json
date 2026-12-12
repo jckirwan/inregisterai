@@ -1,0 +1,29 @@
+{
+  "atoms-page": [
+    "atoms",
+    "session"
+  ],
+  "home-page": [
+    "session",
+    "signup"
+  ],
+  "how-it-works-page": [
+    "session",
+    "signup",
+    "team"
+  ],
+  "landing-page": [
+    "session",
+    "trial"
+  ],
+  "pricing-page": [
+    "session"
+  ],
+  "starting-from-a-scan-page": [
+    "session"
+  ],
+  "team-page": [
+    "session",
+    "team"
+  ]
+}

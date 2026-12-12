@@ -24,6 +24,12 @@ const LEVEL_TITLES: Readonly<Record<Level, string>> = { atom: 'Atoms', molecule:
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 const code = (text: string): string => `\`${text.replace(/`/g, '')}\``;
 
+const CHILDREN_MEANING = {
+  stable: 'the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)',
+  keyed: 'the page may add, remove and reorder children, each with a stable key',
+  free: 'the page may do anything to the children',
+} as const;
+
 function table(head: readonly string[], rows: readonly (readonly string[])[]): string[] {
   return [`| ${head.map(cell).join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map(row => `| ${row.map(cell).join(' | ')} |`)];
 }
@@ -83,6 +89,7 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
   facts.push(`- **Drawn by:** ${(able[card.name] ?? []).length === 0 ? 'no target yet' : (able[card.name] ?? []).join(', ')}`);
   if (card.kind === 'coded') {
     if (card.level !== 'atom') facts.push(`- **Made from:** ${nameList(definition, card.madeFrom ?? [], from)}`);
+    if (card.drag !== undefined) facts.push(`- **Can be dragged to:** ${card.drag.does}. Without dragging: ${code(card.drag.instead)}`);
     if (card.builtOn !== undefined) facts.push(`- **Built on the browser's:** ${code(`<${card.builtOn}>`)}`);
   } else {
     facts.push(`- **Made from:** ${nameList(definition, usedNames(card.composition), from)}`);
@@ -99,7 +106,10 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
   if (words.length > 0) {
     lines.push('**Words**', '', ...table(['Name', 'Shape', 'Needed', 'What it is for'], words.map(([name, slot]) => [code(name), slot.shape === 'with-blanks' ? 'with blanks' : 'plain', slot.required ? 'yes' : 'no', slot.purpose ?? ''])), '');
   }
-  if ((card.slots ?? []).length > 0) lines.push(`**Slots:** ${(card.slots ?? []).map(code).join(', ')}`, '');
+  if ((card.slots ?? []).length > 0) {
+    lines.push(`**Slots:** ${(card.slots ?? []).map(code).join(', ')}`, '');
+    if (card.children !== undefined) lines.push(`**Children:** ${code(card.children)}: ${CHILDREN_MEANING[card.children]}`, '');
+  }
   const events = Object.entries(card.events ?? {});
   if (events.length > 0) lines.push('**Events**', '', ...table(['Name', 'Carries'], events.map(([name, schema]) => [code(name), carries(schema)])), '');
   if ((card.distinctFrom ?? []).length > 0) {

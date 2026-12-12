@@ -1,0 +1,76 @@
+/**
+ * Blocks that take steps of a scale, drawn in a real DOM (happy-dom). Run in its own process by `scales.test.ts`.
+ * It prints one JSON line: the class list each block ended up with.
+ */
+import { join } from 'node:path';
+import { Window } from 'happy-dom';
+
+const window = new Window({ url: 'http://localhost/elsewhere' });
+const names = ['document', 'HTMLElement', 'Element', 'Node', 'Comment', 'CustomEvent', 'Event', 'customElements', 'getComputedStyle', 'matchMedia', 'navigator', 'requestAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement'] as const;
+for (const name of names) Reflect.set(globalThis, name, Reflect.get(window, name));
+
+const ROOT = join(import.meta.dir, '..', '..', '..', '..');
+((await import(join(ROOT, 'generated', 'web', 'registered.ts'))) as { registerOwnBlocks: () => void }).registerOwnBlocks();
+const { defineRegistered } = await import('../../src/blocks/register.ts');
+defineRegistered();
+
+function classes(tag: string, attributes: Readonly<Record<string, string>> = {}): string[] {
+  const element = document.createElement(`ir-${tag}`);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  document.body.append(element);
+  return [...element.classList];
+}
+
+/** The classes of the element a block draws inside itself, for a block that paints an inner element. */
+function innerClasses(tag: string, attributes: Readonly<Record<string, string>> = {}, inner = 'fieldset'): string[] {
+  const element = document.createElement(`ir-${tag}`);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  document.body.append(element);
+  return [...(element.querySelector(inner)?.classList ?? [])];
+}
+
+/** The classes of the element a block draws inside itself. */
+function inside(tag: string, attributes: Readonly<Record<string, string>>, inner: string): string[] {
+  const element = document.createElement(`ir-${tag}`);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  document.body.append(element);
+  return [...(element.querySelector(inner)?.classList ?? [])];
+}
+
+console.log(
+  JSON.stringify({
+    text: inside('text', { text: 'Hi', size: 'lede', weight: 'bold', face: 'display', tone: 'action', align: 'center', clamp: '3', numbers: 'tabular' }, 'p'),
+    textDefault: inside('text', { text: 'Hi' }, 'p'),
+    textOldTone: inside('text', { text: 'Hi', tone: 'body' }, 'p'),
+    textTruncate: inside('text', { text: 'Hi', truncate: 'true' }, 'p'),
+    textTyped: inside('text', { text: 'Hi', size: '18px', tone: 'url(x)' }, 'p'),
+    heading: inside('heading', { text: 'Hi', rank: '2', size: 'figure', tone: 'danger' }, 'h2'),
+    headingDisplayFlag: inside('heading', { text: 'Hi', rank: '1', display: 'true' }, 'h1'),
+    headingDefault: inside('heading', { text: 'Hi', rank: '2' }, 'h2'),
+    amount: inside('amount', { value: '4', size: 'figure' }, 'data'),
+    amountProportional: inside('amount', { value: '4', numbers: 'proportional' }, 'data'),
+    link: inside('link', { label: 'Go', to: '/x', tone: 'action', weight: 'bold' }, 'a'),
+    badge: inside('badge', { label: 'New', fill: 'data-2' }, 'span'),
+    badgeDefault: inside('badge', { label: 'New' }, 'span'),
+    dot: inside('status-dot', { label: 'Ada', state: 'online', fill: 'data-5' }, 'span'),
+    bar: inside('progress', { label: 'Done', value: '3', max: '4', fill: 'data-7' }, 'progress'),
+    barDefault: inside('progress', { label: 'Done', value: '3', max: '4' }, 'progress'),
+    fieldLabel: inside('field-label', { text: 'Name', for: 'n', size: 'body', weight: 'heavy' }, 'label'),
+    stack: classes('stack', { gap: '6', padding: '4', 'paddinginline': '2' }),
+    stackOld: classes('stack', { gap: 'large' }),
+    stackDefault: classes('stack'),
+    stackTyped: classes('stack', { gap: '20px', padding: 'var(--x)' }),
+    row: classes('row', { gap: '5', 'paddingblock': '1' }),
+    rowDefault: classes('row'),
+    columns: classes('columns', { gap: '0' }),
+    columnsDefault: classes('columns'),
+    card: classes('card', { gap: '1', padding: '6' }),
+    cardDefault: classes('card'),
+    container: classes('container', { 'paddinginline': '3' }),
+    spacerFill: classes('spacer'),
+    spacerStep: classes('spacer', { size: '7' }),
+    spacerOld: classes('spacer', { size: 'small' }),
+    fieldGroup: innerClasses('field-group', { legend: 'Name', gap: '2', padding: '5' }),
+    fieldGroupDefault: innerClasses('field-group', { legend: 'Name' }),
+  }),
+);

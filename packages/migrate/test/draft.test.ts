@@ -1,0 +1,171 @@
+import { afterAll, describe, expect, test } from 'bun:test';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { draftDefinition, draftWords, FindingsError, parseFindings, ProjectError } from '../src/index.ts';
+import { readRtkEndpoints, callName } from '../src/contract.ts';
+import { kebab, matchCards, readLibrary } from '../src/cards.ts';
+import { sharedList } from '../../generate/src/web.ts';
+import { loadDefinition } from '../../definition/src/index.ts';
+
+const ROOT = resolve(import.meta.dir, '..', '..', '..');
+const GOLDEN = join(ROOT, 'packages', 'scan', 'test', 'golden', 'out.json');
+const CLI = join(ROOT, 'packages', 'migrate', 'src', 'cli.ts');
+const made: string[] = [];
+afterAll(() => {
+  for (const folder of made) rmSync(folder, { recursive: true, force: true });
+});
+function temp(): string {
+  const folder = mkdtempSync(join(tmpdir(), 'migrate-'));
+  made.push(folder);
+  return folder;
+}
+function put(folder: string, files: Record<string, string>): void {
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(folder, name)), { recursive: true });
+    writeFileSync(join(folder, name), text);
+  }
+}
+const row = (kind: string, file: string, what: string) => ({ kind, file, line: 1, what, instead: 'x' });
+const make = (findings: unknown[], formatVersion = 1) => JSON.stringify({ formatVersion, folder: 'app', findings });
+function listing(folder: string): string[] {
+  return readdirSync(folder, { recursive: true }).map(String).sort();
+}
+
+describe('parseFindings', () => {
+  test('refuses text that is not JSON', () => expect(() => parseFindings('nope')).toThrow(FindingsError));
+  test('refuses a format version it does not know', () => expect(() => parseFindings(make([], 2))).toThrow(/version 2/));
+  test('refuses a finding with a missing field', () => expect(() => parseFindings(make([{ kind: 'typed-in-words' }]))).toThrow(FindingsError));
+});
+
+describe('draftWords', () => {
+  const draft = draftWords(
+    parseFindings(
+      make([
+        row('typed-in-words', 'src/InviteModal.tsx', 'Words typed into the screen: "Send invite".'),
+        row('typed-in-words', 'src/InviteModal.tsx', 'Words typed into the screen: "Send invite".'),
+        row('typed-in-words', 'src/InviteModal.tsx', 'Words typed into the screen: "Send, invite!".'),
+        row('typed-in-words', 'src/Long.tsx', 'Words typed into the screen: "A very long sentence cut ...".'),
+        row('typed-in-colour', 'src/A.tsx', 'A colour typed in: #fff.'),
+      ]),
+    ),
+  );
+  test('names a key from the screen and the first words', () => expect(draft.words['invite-modal.send-invite']).toBe('Send invite'));
+  test('the same words in one screen share one key', () => expect(draft.clears['invite-modal.send-invite']).toBe(2));
+  test('different words that slug alike get a new key', () => expect(draft.words['invite-modal.send-invite-2']).toBe('Send, invite!'));
+  test('words the scan cut short are left out and listed', () => {
+    expect(draft.truncated).toHaveLength(1);
+    expect(Object.values(draft.words).some(w => w.includes('very long'))).toBe(false);
+  });
+});
+
+describe('the contract reader', () => {
+  test('reads RTK Query endpoints with method and path', () => {
+    const calls = readRtkEndpoints(`api.injectEndpoints({ endpoints: b => ({
+      getPlans: b.query({ query: () => '/v2/plans' }),
+      invite: b.mutation({ query: body => ({ url: '/v2/team/invitations', method: 'POST', body }) }),
+    }) })`);
+    expect(calls.map(c => [c.name, c.method, c.path, c.hook])).toEqual([
+      ['getPlans', 'GET', '/v2/plans', 'useGetPlansQuery'],
+      ['invite', 'POST', '/v2/team/invitations', 'useInviteMutation'],
+    ]);
+  });
+  test('names a call from its address', () => {
+    expect(callName('POST', '/api/v2/team/invitations')).toBe('team.invitations');
+    expect(callName('GET', '/api/v2/plans')).toBe('plans.get');
+  });
+});
+
+describe('library exports and matching', () => {
+  const folder = temp();
+  put(folder, {
+    'ui/Button.tsx': `interface ButtonProps { size?: 'regular' | 'small'; onPress: () => void; children: string }\nexport function Button(p: ButtonProps) { return null }\n`,
+    'ui/PrimaryBtn.tsx': `export default function PrimaryBtn() { return null }\n`,
+    'ui/Gizmo.tsx': `export const Gizmo = () => null;\nexport const helper = 1;\n`,
+  });
+  const exports = readLibrary([join(folder, 'ui/Button.tsx'), join(folder, 'ui/PrimaryBtn.tsx'), join(folder, 'ui/Gizmo.tsx')]);
+  test('reads components, props and events', () => {
+    const button = exports.find(e => e.name === 'Button');
+    expect(button?.props).toEqual({ 'size?': 'regular | small' });
+    expect(button?.events).toEqual(['press']);
+    expect(exports.map(e => e.name).sort()).toEqual(['Button', 'Gizmo', 'PrimaryBtn']);
+  });
+  test('kebab cases a name', () => expect(kebab('PrimaryBtn')).toBe('primary-btn'));
+  test('marks each as matched, probable or new against the shared list', () => {
+    const list = sharedList(loadDefinition(join(ROOT, 'definition')));
+    const by = Object.fromEntries(matchCards(exports, list).map(c => [c.export.name, c]));
+    expect(by.Button?.match).toBe('matched');
+    expect(by.PrimaryBtn?.match).toBe('probable');
+    expect(by.PrimaryBtn?.like).toBe('button');
+    expect(by.Gizmo?.match).toBe('new');
+  });
+});
+
+describe('draftDefinition on a small project', () => {
+  const project = temp();
+  put(project, {
+    'drift-scan.config.json': JSON.stringify({ tokens: { css: ['styles'] }, shared: { packageExports: [{ entry: 'ui', importPath: '@acme/ui' }] } }),
+    'styles/tokens.css': ':root { --brand-blue: #2447F9; --space-2: 8px; }',
+    'ui/Gizmo.tsx': 'export const Gizmo = () => null;\n',
+    'src/api.ts': `api.injectEndpoints({ endpoints: b => ({ getPlans: b.query({ query: () => '/v2/plans' }) }) })`,
+    'src/App.tsx': 'export const App = () => null;\n',
+  });
+  const findings = parseFindings(
+    make([
+      row('typed-in-words', 'src/App.tsx', 'Words typed into the screen: "Hello there".'),
+      row('typed-in-colour', 'src/App.tsx', 'A colour typed in: #123456.'),
+    ]),
+  );
+  const before = listing(project);
+  const out = join(temp(), 'draft');
+  const result = draftDefinition(findings, { project, out });
+  test('writes brand, words, blocks, contract and a to-do list', () => {
+    expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('--brand-blue: #2447F9;');
+    expect(readFileSync(join(out, 'brands', 'draft.css'), 'utf8')).toContain('/* --palette-draft-1: #123456; 1 finding */');
+    expect(JSON.parse(readFileSync(join(out, 'words', 'en.json'), 'utf8'))).toEqual({ 'app.hello-there': 'Hello there' });
+    expect(existsSync(join(out, 'blocks', 'gizmo.json'))).toBe(true);
+    expect(Object.keys(JSON.parse(readFileSync(join(out, 'contract', 'calls.json'), 'utf8')))).toEqual(['plans.get']);
+    expect(existsSync(join(out, 'TODO.md'))).toBe(true);
+  });
+  test('the to-do list is the check refusals, most findings first', () => {
+    expect(result.todo.length).toBeGreaterThan(0);
+    const clears = result.todo.map(t => t.clears);
+    expect(clears).toEqual([...clears].sort((a, b) => b - a));
+    expect(result.todo.every(t => /^IR\d{3}$/.test(t.code))).toBe(true);
+  });
+  test('never writes into the scanned project', () => expect(listing(project)).toEqual(before));
+  test('refuses a draft folder inside the project', () => {
+    expect(() => draftDefinition(findings, { project, out: join(project, 'draft') })).toThrow(ProjectError);
+  });
+});
+
+describe('on the scanner golden findings.json and apps/messy-app', () => {
+  const out = join(temp(), 'draft');
+  const file = parseFindings(readFileSync(GOLDEN, 'utf8'));
+  const result = draftDefinition(file, {
+    project: join(ROOT, 'apps', 'messy-app'),
+    out,
+    library: [join(ROOT, 'apps', 'messy-app', 'src', 'components')],
+    against: join(ROOT, 'definition'),
+  });
+  test('every to-do item points at real findings', () => {
+    expect(result.todo.length).toBeGreaterThan(0);
+    const real = new Set(file.findings.map(f => `${f.file}:${f.line}:${f.what}`));
+    for (const item of result.todo) for (const f of item.findings) expect(real.has(`${f.file}:${f.line}:${f.what}`)).toBe(true);
+    expect(result.todo.filter(t => t.clears > 0).length).toBeGreaterThan(0);
+  });
+  test('the library is matched against the shared list', () => {
+    expect(result.cards.some(c => c.match === 'matched' || c.match === 'probable')).toBe(true);
+  });
+  test('the contract has the calls written by hand', () => expect(result.calls.length).toBeGreaterThanOrEqual(5));
+  test('the command line writes the same draft and exits 0', () => {
+    const folder = join(temp(), 'cli');
+    const run = Bun.spawnSync(['bun', CLI, 'draft', GOLDEN, '--out', folder, '--project', join(ROOT, 'apps', 'messy-app')]);
+    expect(run.exitCode).toBe(0);
+    expect(existsSync(join(folder, 'TODO.md'))).toBe(true);
+  });
+  test('a setup problem exits 2', () => {
+    expect(Bun.spawnSync(['bun', CLI, 'draft']).exitCode).toBe(2);
+    expect(Bun.spawnSync(['bun', CLI, 'draft', '/nope.json', '--out', '/tmp/x']).exitCode).toBe(2);
+  });
+});

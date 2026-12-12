@@ -14,6 +14,15 @@ export abstract class IrTick extends IrBlock {
   #input: HTMLInputElement | undefined;
   #words: HTMLSpanElement | undefined;
   #applied: string | null = null;
+  #label: HTMLElement | undefined;
+  /** What the page put inside the block, taken once: more blocks shown after the words. */
+  #extras: ChildNode[] | undefined;
+
+  /** What the page put inside the block. A block drawn on a server already holds its own label: what is after its words there is the page's. */
+  #given(): ChildNode[] {
+    const drawn = [...this.children].find(child => child.localName === 'label' && child.querySelector('input') !== null);
+    return drawn === undefined ? [...this.childNodes] : [...drawn.childNodes].slice(2);
+  }
 
   /** What the `change` event carries as `value`. */
   protected abstract read(input: HTMLInputElement): unknown;
@@ -23,6 +32,7 @@ export abstract class IrTick extends IrBlock {
 
   protected override update(): void {
     this.paint('block min-w-0');
+    this.#extras ??= this.#given();
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
@@ -44,8 +54,10 @@ export abstract class IrTick extends IrBlock {
         this.raise('change', { value: this.read(input) });
       });
       const words = document.createElement('span');
-      label.append(input, words);
+      label.append(input, words, ...this.#extras);
       this.replaceChildren(label);
+      this.#label = label;
+      this.guardChildren(() => [this.#label]);
       this.#input = input;
       this.#words = words;
       this.#applied = null;

@@ -28,5 +28,6 @@
       "purpose": "What a screen reader says for the button that folds and opens the sidebar, such as \"Menu\"."
     }
   },
-  "slots": ["groups"]
+  "slots": ["groups"],
+  "children": "stable"
 }

@@ -3,6 +3,7 @@
   "level": "page",
   "kind": "composition",
   "route": "/how-it-works",
+  "activates": ["signup.start", "team.invite"],
   "purpose": "Explains how the system works, step by step, with a live example for each step.",
   "content": {
     "key": "how-it-works",
@@ -41,9 +42,9 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
-                          { "heading": { "rank": 1, "display": true, "text": "@content.title" } },
+                          { "heading": { "rank": 1, "size": "display", "text": "@content.title" } },
                           { "text": { "size": "lede", "text": "@content.intro" } }
                         ]
                       }
@@ -348,9 +349,9 @@
                   "children": [
                     {
                       "stack": {
-                        "gap": "large",
+                        "gap": 5,
                         "children": [
-                          { "heading": { "rank": 2, "display": true, "text": "@content.closing.title" } },
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.closing.title" } },
                           { "text": { "size": "lede", "text": "@content.closing.intro" } },
                           {
                             "row": [

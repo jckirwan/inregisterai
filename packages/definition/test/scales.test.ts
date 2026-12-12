@@ -1,0 +1,49 @@
+import { describe, expect, test } from 'bun:test';
+import { expandSchema, mergeScales, renameSteps, resolveScales, shortenSchema } from '../src/index.ts';
+import type { ScaleFile } from '../src/index.ts';
+
+const BASE: ScaleFile = { scales: { space: { purpose: 'Room.', steps: [0, 1, 2], reads: '--space-{step}', ramp: true, css: { gap: 'gap' } } } };
+
+describe('scale shorthand', () => {
+  test('"scale:space" names a scale and the loader fills in its steps', () => {
+    const named = expandSchema('scale:space');
+    expect(named).toEqual({ scale: 'space' });
+    expect(resolveScales(named, BASE.scales)).toEqual({ scale: 'space', enum: [0, 1, 2] });
+  });
+
+  test('inside a card\'s settings it is found at any depth', () => {
+    const card = expandSchema({ 'gap?': 'scale:space', inner: { 'pad?': 'scale:space' } });
+    const filled = resolveScales(card, BASE.scales);
+    expect(filled.properties?.['gap']?.enum).toEqual([0, 1, 2]);
+    expect(filled.properties?.['inner']?.properties?.['pad']?.enum).toEqual([0, 1, 2]);
+  });
+
+  test('a scale that does not exist is left without steps', () => {
+    expect(resolveScales({ scale: 'nope' }, BASE.scales)).toEqual({ scale: 'nope' });
+  });
+
+  test('the formatter writes the shorthand back, with or without the steps', () => {
+    expect(shortenSchema({ scale: 'space', enum: [0, 1, 2] })).toBe('scale:space');
+    const long = resolveScales(expandSchema({ 'gap?': 'scale:space', 'push?': 'none | last-down' }), BASE.scales);
+    expect(shortenSchema(long)).toEqual({ 'gap?': 'scale:space', 'push?': 'none | last-down' });
+  });
+});
+
+describe('merging a customer\'s scales', () => {
+  test('a step the customer adds goes on the end of the product\'s steps', () => {
+    const merged = mergeScales(BASE, { scales: { space: { purpose: '', steps: [2, 3], reads: '' } } });
+    expect(merged.scales['space']?.steps).toEqual([0, 1, 2, 3]);
+    expect(merged.scales['space']?.reads).toBe('--space-{step}');
+  });
+});
+
+describe('renaming old steps', () => {
+  const renames = [{ block: 'stack', setting: 'gap', old: { small: 2 } }];
+  test('an old name on the right block becomes its step, anywhere in the card', () => {
+    const card = { composition: [{ use: 'stack', props: { gap: 'small' }, slots: { items: [{ use: 'stack', props: { gap: 'small' } }, { use: 'row', props: { gap: 'small' } }] } }] };
+    const top = renameSteps(card, renames).composition[0] as { props: { gap: unknown }; slots: { items: { props: { gap: unknown } }[] } };
+    expect(top.props.gap).toBe(2);
+    expect(top.slots.items[0]?.props.gap).toBe(2);
+    expect(top.slots.items[1]?.props.gap).toBe('small');
+  });
+});

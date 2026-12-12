@@ -47,6 +47,8 @@ export interface AuthOptions {
   readonly github?: { readonly authorize: string; readonly token: string; readonly user: string };
   /** For tests: the clock. */
   readonly now?: () => number;
+  /** Trust the last X-Forwarded-For entry as the caller's address. Only behind a proxy that sets it (INREGISTER_BEHIND_PROXY). */
+  readonly behindProxy?: boolean;
 }
 
 export interface Auth {
@@ -54,6 +56,8 @@ export interface Auth {
   handle(request: IncomingMessage, response: ServerResponse, url: URL): Promise<boolean>;
   /** The login a valid access token belongs to, when that login is still on the list of writers. */
   whoIs(token: string): string | undefined;
+  /** The same, with the GitHub account id the token was issued for. */
+  whoIsWithId(token: string): { readonly login: string; readonly id: number } | undefined;
   /** Where a tool learns how to sign in. Sent in the `WWW-Authenticate` header. */
   readonly resourceMetadataUrl: string;
 }
@@ -518,14 +522,17 @@ export async function createAuth(options: AuthOptions): Promise<Auth> {
 
   const routes: Record<string, 'GET' | 'POST'> = { '/register': 'POST', '/token': 'POST', '/authorize': 'GET', '/authorize/decision': 'POST', '/oauth/github/callback': 'GET' };
 
+  const whoIsWithId = (token: string): { readonly login: string; readonly id: number } | undefined => {
+    const record = tokens.get(sha256(token));
+    if (record === undefined || record.kind !== 'access' || record.expiresAt <= now()) return undefined;
+    if (!mayWrite(record.login, record.githubId)) return undefined;
+    return (bindings.get(record.login.toLowerCase()) ?? record.githubId) === record.githubId ? { login: record.login, id: record.githubId } : undefined;
+  };
+
   return {
     resourceMetadataUrl,
-    whoIs(token) {
-      const record = tokens.get(sha256(token));
-      if (record === undefined || record.kind !== 'access' || record.expiresAt <= now()) return undefined;
-      if (!mayWrite(record.login, record.githubId)) return undefined;
-      return (bindings.get(record.login.toLowerCase()) ?? record.githubId) === record.githubId ? record.login : undefined;
-    },
+    whoIs: token => whoIsWithId(token)?.login,
+    whoIsWithId,
     async handle(request, response, url) {
       const path = url.pathname;
       const method = request.method ?? 'GET';
@@ -542,7 +549,7 @@ export async function createAuth(options: AuthOptions): Promise<Auth> {
         else if (!metadata(response, path)) json(response, 404, { error: 'not_found' });
         return true;
       }
-      if (tries.over(clientAddress(request, true), now())) {
+      if (tries.over(clientAddress(request, options.behindProxy === true), now())) {
         json(response, 429, { error: 'slow_down', error_description: 'Too many sign-in requests. Wait a minute.' }, { 'retry-after': '60' });
         return true;
       }

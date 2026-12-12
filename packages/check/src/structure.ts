@@ -3,6 +3,7 @@ import type { ActionRef, Bind, Definition, Schema } from '@inregister/definition
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { movedSettingProblem, stepProblem } from './scales.ts';
 import { closestNames } from './suggest.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
@@ -10,6 +11,7 @@ import type { Card, Scope, Visit } from './walk.ts';
 /**
  * Shared list and structure.
  *
+ * IR215 a disabled control with no reason (here, where a page uses it)
  * IR100 the definition could not be read cleanly (for example a name in the list twice)
  * IR101 a node uses a block that is not in the shared list
  * IR102 a node has neither `use` nor `outlet`, or both
@@ -29,6 +31,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR119 and IR121 are about other names and the left-out list. They are in registry.ts.
  * IR120 a node asks for something that is left out of the shared list on purpose
  * IR123 `container` on a node is not true and not a container name
+ * IR134 a coded block with a slot does not say what a framework may do to its children, or says something that is not `stable`, `keyed` or `free`
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -40,6 +43,7 @@ export function checkStructure(definition: Definition): Problem[] {
   );
   for (const card of allCards(definition)) {
     checkAtom(card, out);
+    checkChildren(card, out);
     checkCardFormats(card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
@@ -55,6 +59,23 @@ function checkAtom(card: Card, out: Problem[]): void {
       `"${card.name}" is an atom, but it is built out of other blocks.`,
       card.file,
       'An atom is the smallest kind of block. Make this a molecule, or make it a coded block with no composition.',
+    ),
+  );
+}
+
+const CHILDREN = ['stable', 'keyed', 'free'] as const;
+
+function checkChildren(card: Card, out: Problem[]): void {
+  if (card.kind === 'composition' || (card.slots ?? []).length === 0) return;
+  // The file is plain JSON, so the value can be anything, whatever the type says.
+  const given: unknown = card.children;
+  if (typeof given === 'string' && (CHILDREN as readonly string[]).includes(given)) return;
+  out.push(
+    error(
+      'IR134',
+      given === undefined ? `"${card.name}" has a slot but its card does not say what a framework may do to its children.` : `"${card.name}" gives "children" as ${JSON.stringify(given)}, which is not "stable", "keyed" or "free".`,
+      `${card.file}.children`,
+      `Add "children" to the card with "stable", "keyed" or "free": "free" if the block never moves its children, "keyed" if the page may add, remove and reorder them, "stable" if the block takes a fixed set once.`,
     ),
   );
 }
@@ -171,6 +192,11 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
     const wanted = known[name];
     const at = `${where}.props.${name}`;
     if (wanted === undefined) {
+      const moved = movedSettingProblem(visit.definition, used.name, name, value, at, card.name);
+      if (moved !== undefined) {
+        out.push(moved);
+        continue;
+      }
       const names = Object.keys(known);
       const fix = names.length > 0 ? `"${used.name}" accepts ${quoteList(names)}.` : `"${used.name}" has no settings. Remove this one.`;
       out.push(error('IR105', `"${card.name}" gives "${used.name}" a setting called "${name}", which it does not accept.`, at, fix));
@@ -179,6 +205,9 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
     if (isBind(value)) checkBoundProp(visit, used, name, value, wanted, out);
     else checkLiteralProp(visit, used, name, value, wanted, out);
   }
+  if ('disabled' in given && given['disabled'] !== false && used.text?.['reason'] !== undefined && node.text?.['reason'] === undefined) {
+    out.push(error('IR215', `"${card.name}" uses "${used.name}" as disabled but gives no reason. A person who cannot press it must be told why.`, `${where}.props.disabled`, `Give "${used.name}" a "reason" text, such as the step that has to come first.`));
+  }
   for (const name of used.props?.required ?? []) {
     if (name in given) continue;
     out.push(error('IR106', `"${card.name}" uses "${used.name}" without "${name}", which it needs.`, where, `Give "${used.name}" a value for "${name}".`));
@@ -186,6 +215,11 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
 }
 
 function checkLiteralProp(visit: Visit, used: Card, name: string, value: unknown, wanted: Schema, out: Problem[]): void {
+  const step = stepProblem(visit.definition, used.name, name, value, wanted, `${visit.where}.props.${name}`, visit.card.name);
+  if (step !== undefined) {
+    out.push(step);
+    return;
+  }
   const issues = validate(value, wanted, name);
   if (issues.length === 0) {
     checkLiteralFormat(visit, used, name, value, wanted, out);
@@ -265,7 +299,7 @@ function checkEvents(visit: Visit, used: Card, out: Problem[]): void {
     const action = definition.contract.actions[ref.action];
     if (action === undefined) {
       const close = closestNames(String(ref.action), Object.keys(definition.contract.actions));
-      const fix = close.length > 0 ? `Use an action that exists. The closest are ${quoteList(close)}.` : 'Add the action to contract/actions.json first.';
+      const fix = close.length > 0 ? `Use an action that exists. The closest are ${quoteList(close)}.` : 'Add the action to an owner in state/<owner>.json first.';
       out.push(error('IR110', `"${card.name}" asks for an action called "${String(ref.action)}", which does not exist.`, at, fix));
       continue;
     }

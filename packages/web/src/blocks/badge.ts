@@ -8,16 +8,17 @@ import { IrBlock, reflect } from './base.ts';
 export const BADGE_LOOK =
   'ir-frame-badge ir-type-badge rounded-[calc(var(--radius-control)*99)] bg-ir-badge-surface font-ir-body text-[0.75rem] leading-none font-medium text-ir-badge-ink';
 
-/** `ir-badge`: a short label that marks a status or a role. Text slot: `label`. */
+/** `ir-badge`: a short label that marks a status or a role. Setting: `fill`. Text slot: `label`. */
 export class IrBadge extends IrBlock {
-  static readonly observedAttributes = ['label'] as const;
+  static readonly observedAttributes = ['label', 'fill'] as const;
 
   declare label: string;
+  declare fill: string;
 
   protected override update(): void {
     this.paint('inline-block align-middle');
     const badge = this.inner('span');
-    badge.className = `${BADGE_LOOK} inline-flex h-[1.375rem] items-center whitespace-nowrap px-ir-2`;
+    badge.className = `${BADGE_LOOK} inline-flex h-[1.375rem] items-center whitespace-nowrap px-ir-2 ${this.looks(['fill'])}`;
     badge.textContent = this.getAttribute('label') ?? '';
   }
 }

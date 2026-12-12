@@ -11,16 +11,23 @@ const KINDS = ['number', 'money', 'percent'] as const;
  * For `percent`, the value is a share of one, so 0.25 is shown as 25%.
  */
 export class IrAmount extends IrBlock {
-  static readonly observedAttributes = ['value', 'kind', 'currency'] as const;
+  static readonly observedAttributes = ['value', 'kind', 'currency', 'size', 'weight', 'face', 'tone', 'align', 'numbers'] as const;
 
   declare value: string;
   declare kind: string;
   declare currency: string;
+  declare size: string;
+  declare weight: string;
+  declare face: string;
+  declare tone: string;
+  declare align: string;
+  declare numbers: string;
 
   protected override update(): void {
     this.paint('inline');
     const data = this.inner('data');
-    data.className = 'font-ir-body text-ir-ink tabular-nums';
+    // Numbers line up by default. A page may ask for proportional ones.
+    data.className = `font-ir-body ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} ${this.behave({ numbers: 'tabular' })}`;
     const value = this.count('value');
     if (value === undefined) {
       data.removeAttribute('value');

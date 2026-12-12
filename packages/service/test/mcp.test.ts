@@ -64,6 +64,15 @@ describe('the MCP server over stdio', () => {
     expect(answer.text.split('\n')[0]).toBe('This registry runs release 0.0.0.');
   });
 
+  test('find marks a block the release does not carry, and leaves a released block unmarked', async () => {
+    const outside = await call('find', { query: 'tooltip' });
+    expect(outside.text).toContain('registered here, not in the release');
+    const inside = await call('get', { names: ['button'] });
+    expect(inside.text.split('\n')[0]).not.toContain('not in release');
+    const got = await call('get', { names: ['tooltip'] });
+    expect(got.text.split('\n')[0]).toContain('registered here, not in release 0.0.0');
+  });
+
   test('find with nonsense still answers in text', async () => {
     const answer = await call('find', { query: 'zzqqxx' });
     expect(answer.isError).toBe(false);
@@ -112,6 +121,24 @@ describe('the MCP server over stdio', () => {
     expect(answer.isError).toBe(true);
     expect(answer.text).toContain('There is no entry called "no-such-thing"');
     expect(answer.text).toContain('There is no entry called "nor-this"');
+  });
+
+  test('get looks words up by key or start, without opening the words file', async () => {
+    const whole = await call('get', { words: ['signup.name'] });
+    expect(whole.isError).toBe(false);
+    expect(whole.text).toBe('signup.name: "Your name"');
+    const start = await call('get', { words: ['role.'] });
+    expect(start.text).toContain('role.owner: "Owner"');
+    expect(start.text).toContain('role.viewer');
+    expect(start.text).not.toContain('signup.name');
+    const none = await call('get', { words: ['zz.nothing'] });
+    expect(none.isError).toBe(true);
+  });
+
+  test('find says the settings, words, slots and events of what it finds, so nobody opens a generated file', async () => {
+    const answer = await call('find', { query: 'heading' });
+    expect(answer.text).toContain('settings:');
+    expect(answer.text).toContain('words:');
   });
 
   test('get with no names is refused by the schema', async () => {

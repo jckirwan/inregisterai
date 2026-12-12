@@ -6,9 +6,21 @@
   "aliases": ["btn"],
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "props": {
-    "size?": "regular | small",
-    "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." }
+    "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
+    "density?": "scale:density",
+    "emphasis?": "scale:emphasis",
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+    }
   },
-  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the button says." } },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the button says." },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
+  },
   "events": { "press": { "type": "object", "properties": {}, "required": [] } }
 }

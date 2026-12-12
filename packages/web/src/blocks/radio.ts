@@ -8,7 +8,7 @@ import { IrTick } from './tick.ts';
  * Radios with the same `name` work as a set: the browser lets one be chosen, and the arrow keys move between them.
  */
 export class IrRadio extends IrTick {
-  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'field'] as const;
+  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'field', 'disabled', 'reason'] as const;
 
   declare label: string;
   declare name: string;

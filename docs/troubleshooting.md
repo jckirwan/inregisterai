@@ -35,6 +35,15 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR122 | A `columns` setting cannot be read | Write it the Tailwind way: `"1 md:2 xl:3"`, `"1 @md:2"`, `"1 @3xl/page:2"` |
 | IR123 | `container` on a node is not `true` and not a lower-case-words name | Use `true` or a name such as `page` |
 | IR124 | A value follows a named container that no page or composition names | Mark a node with that `container` name |
+| IR125 | A look setting was given a typed-in value (`gap: "20px"`, a colour, a percentage, `var()` or `calc()`) where a step is expected | Use one of the steps the message lists. A look is a named step on a brand scale, never a value. See [scales](brands.md#scales) |
+| IR126 | A card gives a look setting (`gap`, `padding` and so on) a list of its own, or names a scale that does not exist | Write the setting as `"scale:space"`, or use a scale from `brands/scales.json` |
+| IR127 | A card has a setting called `style`, `class`, `css` or `margin` | Remove it. Space comes from `gap`, `padding` and the `spacer` block |
+| IR128 | A page or composition has two `bar` blocks held to the same edge. The second would sit over the first | Keep one bar on each edge, or put both rows in one bar |
+| IR129 | A card gives `clamp` or `truncate` to a block whose full words must be read (a heading, a field label, a field hint or error, an alert, a dialog, a drawer) | Remove the setting. Clamp text, quotes and dates instead |
+| IR130 | A block whose code can be dragged has no `drag` on its card, or the card names no block, setting or event that does the same without dragging (WCAG 2.5.7) | Add `"drag": { "does": "...", "instead": "close-button" }`, naming a block in `madeFrom` or a setting or event the block has |
+| IR131 | Warning. An old step name such as `gap: "large"`. It still works for one release | Run `bun run format definition`. It rewrites the old names to steps. After one release the check refuses them |
+| IR133 | A block you registered has the name, or another name, of a released block's other name (a warning) | Nothing, if you meant it: yours wins. To reach the released block, use its own name |
+| IR134 | A coded block with a slot does not say `children`, or gives a value that is not `stable`, `keyed` or `free` | Add `"children"` to the card. `free`: the block never moves its children. `keyed`: the page may add, remove and reorder them. `stable`: the block takes a fixed set once |
 
 ### Words and text (IR2xx)
 
@@ -80,7 +89,15 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 | Code | What it says | What to do |
 |---|---|---|
+| IR132 | A block that takes a `tone` and is a link is drawn without an underline | Draw it with an underline, so colour alone never marks a link, or take `tone` off the block |
+| IR501 (steps) | `Brand "c" does not set "--space-9", which the steps of the scale "space" read.` A step a customer added has no value in a brand | Add the setting to the brand file. Every brand must give every step a value |
+| IR511 | A scale asks for a readability floor on each step (`brands/scales.json`) and `brands/floors.json` has none for a step | Add a floor for the step against the surface the message names |
 | IR514 | `In brand "a", the value of "--color-surface" holds ";".` A brand value holds `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a new line or other control character, `@import`, a function other than rgb, rgba, hsl, hsla, hwb, lab, lch, oklab, oklch, color, color-mix, calc, var, clamp, min, max, cubic-bezier and steps (so `url(`, `image-set(` and `expression(` are refused), a quote that is never closed, or a setting name is not `--` and letters, digits, hyphens or underscores | Write the setting as a plain value such as a colour, a length or a font stack. Quotes and commas are fine |
+| IR515 | A step of a scale in `brands/scales.json` has a name that is not lowercase letters, digits and hyphens | Rename the step, for example `9` or `wide` |
+| IR513 | A data colour (`tone: data-3`) colours words, and it cannot be read as words (4.5) on the page or on a field in one or more brands. The message names them | Use the colour as a `fill`, or use a text tone. Or make the data colour darker or lighter in every brand |
+| IR512 | A step of a scale is under the least size the scale allows, such as a compact control under 24px | Make the setting at least 24px in every brand |
+| IR215 | A control is disabled and gives no `reason` | Give it a `reason` text, such as the step that has to come first |
+| IR510 | `In brand "c", step 4 of the scale "space" (6px) is smaller than step 3 before it.` | Make the step at least as large as the one before it. A brand may choose its own values, but a bigger step never gives less |
 | IR506 | Warning. `The readability of "--button-text" on "--button-surface" cannot be measured, because "color-mix(in srgb, red, blue)" is not a colour the check can read.` | Write the setting as hex, `rgb()`, `hsl()`, `oklch()`, `oklab()` or a colour name, with no `var()` left in it (a `var(--x, fallback)` is not followed) |
 | IR509 | Warning. `"--color-surface" (rgb(255 255 255 / 50%)) is see-through, and it is the page colour itself, so there is no solid colour behind it to measure against.` | Make the setting a solid colour with no alpha, or give `--color-surface` a solid colour |
 
@@ -126,8 +143,31 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR609 | A value an action sets is bound to something not there | Use `args.<name>` from its `takes`, or `result.<path>` when it has a `call` |
 | IR610 | A value an action sets does not fit the state's shape | Set a value with the shape `state.json` gives |
 | IR611 | State asks to be kept or shared in a way no target knows | `keep` is `page`, `tab` or `browser`. `shareAcrossTabs` is true or false |
-| IR612 | A state slice name, or a field name in one, is not a plain name | Use letters and digits only, starting with a letter |
+| IR612 | `The shared state name "wizard.step.one" is not a plain name.` An owner, a slice (one dot allowed) or a field is not plain | Use letters and digits only, starting with a letter, and at most one dot in a slice name, such as `cart.draft` |
 | IR613 | `The call "team.remove" goes to /v2/team/members/{id}, but what it takes has no required "id" to fill the blank {id}.` | Add the field to `takes` as a required string or number. The client puts it in the path |
+| IR614 | `The name "session" is provided by two owners: "session" and "app".` | Keep the name in one owner. Rename it in the other, or ask for it by name |
+| IR615 | `"cart-page" activates "cart.add", but no owner declares that name.` | Declare the name in `state/<owner>.json` first, or use one of the closest names it lists |
+| IR616 | `The owner "trial" sets "tier", which only the registry may set.` | Take it out. Tiers are set in `state/tiers.json`, and a page lists what it activates and warms on its own card |
+| IR617 | `state/tiers.json lists "cart" as always, but there is no owner called that.` | Use `always`, and only owners that exist |
+| IR618 | Warning: `"warm-page" warms "session", but the owner "session" is always active.` Also when the page activates the name, or the owner has no code | Take it out of `warms`. There is nothing to download |
+| IR619 | Warning: `"cold-page" shows or runs "trial.message", whose owner "trial" is not in its "activates".` | Add the name to the page's `activates`, or the page draws it as pending first |
+| IR620 | `The action "team.forgetPlan" of "team" sets "session.chosenPlan", which belongs to "session".` | Run the other owner's action by name with `runs`, or move the action to the owner whose state it changes |
+| IR623 | `The owner "signup" waits 10, which is outside 100 to 15000 milliseconds.` Also a page `budget.activates`, or `state.budget` in `inregister.json`, outside 1 to 50 | Use a value inside the range |
+| IR628 | `The call "team.invite" says the backend can tell it changed, but it does not read.` | Put `changes` only on a GET call, and list in `by` only fields from what the call takes |
+| IR631 | `The web code of the owner "signup" imports "./helper.ts", but it stands alone at its own address and nothing beside it is served.` | Put what the import brings into the owner's file, or import a package by its name |
+| IR630 | `The owner "signup" names its web code as "../../../outside.ts", which climbs out of its folder.` | Name a script file (.js, .ts, .tsx or .mjs) beside the owner's file or below it |
+| IR624 | `"heavy-page" activates 3 owners, which is over its budget of 1.` The count is the always owners plus the owners of the page's `activates` | Take a name out of `activates` so it activates when asked for, or raise the page's `budget.activates` |
+| IR625 | Warning: `The definition still keeps its shared state and actions in contract/state.json and contract/actions.json.` | Move each slice and action into `state/<owner>.json`, with every name starting with the owner's name |
+| IR626 | `The owner "team" publishes the action "sendInvite", which does not start with its name.` | Rename it `<owner>.<name>`, such as `team.invite`. A slice is named the owner, or `<owner>.<name>`, and is never also a field of another slice |
+| IR627 | `The action "signup.again" runs "signup.start", which belongs to the same owner.` | Run another owner's action that runs nothing further, or set the state directly if it is your own |
+| IR621 | `The action "x" sets "y" from what the reading call "z" returned.` | Read the call through the page's `data`. The cache holds the answer |
+| IR622 | `The action "team.invite" says it makes "team.members" out of date, but there is no call named that.` | Name a reading (GET) call from `contract/calls.json` |
+| IR623 | `The call "plans.list" has "fresh" set to 604800, which is outside 0 to 86400 seconds.` | Use `fresh` from 0 to 86400 seconds and `wait` from 100 to 15000 milliseconds |
+| IR629 | `inregister.json still has "rtk": true` | Take `"rtk"` out. Read calls with `useQuery` from `@inregister/web/react` |
+
+### The door (IR901)
+
+`IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS` as `login:id` (a bare login matches no one), cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in.
 
 ### The registry (IR7xx)
 

@@ -1,0 +1,52 @@
+# Lists the registry's MCP server in the official MCP registry.
+# It runs when server.json changes on main, or by hand. The registry refuses a version it already has,
+# so a new listing needs a new "version" in server.json.
+# Sign-in is GitHub's own short-lived token (OIDC), which proves the io.github.jckirwan namespace. No secret is stored.
+# The job runs only on main, so a run started by hand from another branch publishes nothing.
+name: MCP registry
+
+on:
+  push:
+    branches: [main]
+    paths: [server.json, .github/workflows/mcp-registry.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-registry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PUBLISHER_VERSION: v1.8.26
+      # The sha256 of mcp-publisher_linux_amd64.tar.gz at that version, written here so the release cannot change it. Update both together.
+      PUBLISHER_SHA256: 0236fbded8db89b856ac1497158895350e29343e57d6106647ee30cd570af2e6
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the MCP registry publisher at a fixed version
+        run: |
+          set -euo pipefail
+          base="https://github.com/modelcontextprotocol/registry/releases/download/${PUBLISHER_VERSION}"
+          file="mcp-publisher_linux_amd64.tar.gz"
+          curl -fsSL -o "$file" "$base/$file"
+          echo "${PUBLISHER_SHA256}  $file" | sha256sum -c -
+          tar xzf "$file" mcp-publisher
+
+      - name: Sign in with GitHub's token for this run
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish server.json
+        run: ./mcp-publisher publish

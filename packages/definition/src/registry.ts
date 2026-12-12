@@ -56,7 +56,9 @@ export function drawableTargets(definition: Definition): Record<string, string[]
 
 /** Finds the real name for another name people use, such as `modal` for `dialog`. */
 export function aliasOwner(definition: Definition, wanted: string): string | undefined {
-  return Object.values(definition.entries).find(card => (card.aliases ?? []).includes(wanted))?.name;
+  const owners = Object.values(definition.entries).filter(card => (card.aliases ?? []).includes(wanted));
+  // A block the definition registers wins over a released block's other name.
+  return (owners.find(card => !definition.locked.includes(card.name)) ?? owners[0])?.name;
 }
 
 /** Finds the left-out item a name or one of its other names points at. */

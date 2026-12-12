@@ -18,7 +18,11 @@ export default defineConfig({
       { test: /\.css$/i, type: 'css', use: ['@tailwindcss/webpack'] },
     ],
   },
-  plugins: PAGES.map(page => new rspack.HtmlRspackPlugin({ template: './page.html', filename: page.filename, templateParameters: { route: page.route } })),
+  plugins: [
+    ...PAGES.map(page => new rspack.HtmlRspackPlugin({ template: './page.html', filename: page.filename, templateParameters: { route: page.route } })),
+    // Each owner's code at its stable address, so a page can warm it and load it from the site.
+    new rspack.CopyRspackPlugin({ patterns: [{ from: here('../../generated/web/owners'), to: 'owners', noErrorOnMissing: true }] }),
+  ],
   devServer: {
     port: 4302,
     // Each page route answers with its own HTML file, with or without a slash at the end. Any other page address gets the root page.

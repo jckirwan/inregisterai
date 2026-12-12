@@ -21,7 +21,7 @@ Top findings
   src/App.tsx:17  A colour typed in: #f5f6fa.
       Use the setting --color-surface. It is the closest one in the brand files.
   src/App.tsx:26  A colour typed in: #888.
-      Use the setting --field-line. It is the closest one in the brand files.
+      Use the setting --color-disabled. It is the closest one in the brand files.
   src/components/BillingBanner.tsx:6  A colour typed in: #fff8e1.
       Use the setting --color-surface. It is the closest one in the brand files.
   src/App.tsx:27  Words typed into the screen: "Made with care by the Plansy team. All rights reserved.".

@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 86 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 90 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -15,6 +15,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [audio](#audio) | atom | A sound recording. |
 | [avatar](#avatar) | atom | A person's picture, or their initials. |
 | [badge](#badge) | atom | A short label that marks a status or a role. |
+| [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. |
 | [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show more than one brand. |
 | [busy](#busy) | atom | Shows that something is loading. |
 | [button](#button) | atom | Starts an action when pressed. |
@@ -44,8 +45,9 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [image](#image) | atom | A registered picture or logo, drawn by its name. The registry holds the file, its size, its alt text and a picture for each brand that has its own. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
+| [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. |
 | [link](#link) | atom | Goes to another page. |
-| [list](#list) | atom | A list of items, numbered or not. |
+| [list](#list) | atom | A list of items: bulleted, numbered or bare. |
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
 | [number-field](#number-field) | atom | A field for a number. |
@@ -89,13 +91,15 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [change-story](#change-story) | molecule | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [combobox](#combobox) | molecule | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. |
 | [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button and a body. |
-| [drawer](#drawer) | molecule | A panel that slides in from one side of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. |
+| [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. |
 | [drift-picture](#drift-picture) | molecule | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [layers-picture](#layers-picture) | molecule | A picture of how the system fits together: three layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
 | [menu](#menu) | molecule | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The arrow keys, Home, End and typing a letter move between items, Escape closes it, and Tab carries on. |
 | [mosaic](#mosaic) | molecule | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
 | [pagination](#pagination) | molecule | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. |
 | [popover](#popover) | molecule | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a click away closes it, and focus goes back to the button. Use a tooltip for a short note, and a dialog for something that must be dealt with first. |
+| [segmented](#segmented) | molecule | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. |
+| [sortable-list](#sortable-list) | molecule | A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block never moves or wraps the blocks it is given: it draws the order it shows with CSS, keeps its own buttons in the shown order so Tab and a screen reader follow it, and raises reorder with where the item came from and went to and the new order of the children. The page keeps its own list in step and draws the children in that order. Items should hold words, not controls. |
 | [tabs](#tabs) | molecule | A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together. |
 | [tooltip](#tooltip) | molecule | A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press. |
 | [wordmark](#wordmark) | molecule | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
@@ -126,6 +130,12 @@ A number or a sum of money, written the way the page's language writes it.
 | `value` | number |  | yes |  |
 | `kind` | any | `number`, `money`, `percent` | no |  |
 | `currency` | string |  | no | The three-letter code of the currency, such as EUR. Needed for money. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
+| `numbers` | any | `tabular`, `proportional` | no |  |
 
 ### announce
 
@@ -186,6 +196,9 @@ A person's picture, or their initials.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `src` | string |  | no | The address of the picture. Without it the initials are shown. |
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 
 **Words**
 
@@ -204,11 +217,40 @@ A short label that marks a status or a role.
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/badge.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the badge says. |
+
+### bar
+
+A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge.
+
+- **Level:** atom
+- **Web element:** `<ir-bar>`, exported as `IrBar`
+- **Other names:** `sticky-header`, `sticky-bar`, `action-bar`
+- **Drawn by:** web
+- **Defined in:** `definition/blocks/bar.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `stick` | any | `top`, `bottom` | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+
+**Slots:** `body`
+
+**Children:** `free`: the page may do anything to the children
 
 ### brand-section
 
@@ -225,8 +267,13 @@ Puts everything inside it in a named brand, so one page can show more than one b
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `brand` | string (brand) |  | yes | The id of the brand, as listed in inregister.json. |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Slots:** `body`
+
+**Children:** `free`: the page may do anything to the children
 
 ### busy
 
@@ -258,14 +305,17 @@ Starts an action when pressed.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `regular`, `small` | no |  |
 | `submits` | boolean |  | no | Makes this the button that sends the form it sits in. |
+| `density` | any | `compact`, `regular` | no |  |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger` | no |  |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button says. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -289,8 +339,14 @@ A framed surface that holds other blocks.
 |---|---|---|---|---|
 | `emphasis` | any | `normal`, `picked`, `plain`, `dashed` | no |  |
 | `picked` | boolean |  | no | Marks the card as the one the person chose. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Slots:** `body`
+
+**Children:** `free`: the page may do anything to the children
 
 ### checkbox
 
@@ -312,12 +368,14 @@ One yes or no.
 | `mixed` | boolean |  | no | Shows the in-between state, such as a select-all box when only some of its boxes are ticked. It is the input's own indeterminate state, so a screen reader says "mixed". The first press settles it. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | Names the checkbox. Pressing the words ticks it too. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -403,8 +461,14 @@ Lays blocks out in equal columns: a set number at each of Tailwind's breakpoints
 |---|---|---|---|---|
 | `min` | any | `regular`, `wide`, `full` | no | How wide a column must be before another fits beside it. With full, every block takes the whole width. |
 | `columns` | string (columns) |  | no | How many columns, written the Tailwind way. Follows the screen ("1 md:2 xl:3"), the nearest container ("1 @md:2"), or a container named in the page or a composite ("1 @3xl/page:2"). Without it, as many as fit. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
 
 ### container
 
@@ -421,8 +485,13 @@ Holds what is inside to a set width, centred, stepping up at Tailwind's breakpoi
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `max` | any | `sm`, `md`, `lg`, `xl`, `2xl`, `full` | no | The widest it grows: the width of one of Tailwind's breakpoints, or the full width. |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Slots:** `body`
+
+**Children:** `free`: the page may do anything to the children
 
 ### date-field
 
@@ -444,6 +513,13 @@ A field for a date. It uses the browser's own date control.
 | `min` | string |  | no |  |
 | `max` | string |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -467,6 +543,14 @@ A date or time, written the way the page's language writes it.
 |---|---|---|---|---|
 | `value` | string |  | yes | The moment in the standard form, such as 2026-12-07 or 2026-12-07T09:30:00Z. |
 | `show` | any | `date`, `time`, `both` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
+| `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
+| `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
+| `numbers` | any | `tabular`, `proportional` | no |  |
 
 ### disclosure
 
@@ -482,7 +566,7 @@ Words that open to show more. The browser's own details and summary, so it works
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `open` | boolean |  | no | Starts open. After that the person decides. |
+| `open` | boolean |  | no | Whether it is open. The page can change it at any time, and the person opening or closing it sets it too; that is raised as change. |
 | `group` | string |  | no | Disclosures with the same group open one at a time. It is the browser's own name for a details element. |
 
 **Words**
@@ -492,6 +576,14 @@ Words that open to show more. The browser's own details and summary, so it works
 | `summary` | plain | yes | What is pressed to open or close it. Required, because nothing else names the control. |
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `open`: boolean |
 
 ### divider
 
@@ -535,6 +627,15 @@ A set of fields that belong together, with a title.
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/field-group.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
@@ -542,6 +643,8 @@ A set of fields that belong together, with a title.
 | `legend` | plain | yes | The title of the set. Read aloud before each field in it. |
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 ### field-hint
 
@@ -580,6 +683,11 @@ Names a field. Read aloud by screen readers.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `for` | string (field) |  | yes | The "field" setting of the field this belongs to. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
 
@@ -604,6 +712,8 @@ A picture or chart with its caption.
 | `caption` | plain | yes | The caption. |
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 ### file-field
 
@@ -642,6 +752,8 @@ Gathers fields and sends them. Pressing Enter in a field sends it.
 
 **Slots:** `body`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 **Events**
 
 | Name | Carries |
@@ -663,7 +775,11 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `rank` | any | `1`, `2`, `3`, `4` | no |  |
-| `display` | boolean |  | no | Sets the heading at the brand's display size, for the one big statement of a page or a section. The rank still says where it sits in the outline. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
 
@@ -741,13 +857,16 @@ A button that shows only an icon. Its spoken label is required.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `icon` | string (icon) |  | yes |  |
-| `size` | any | `regular`, `small` | no |  |
+| `density` | any | `compact`, `regular` | no |  |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger` | no |  |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What a screen reader says. Required, because nothing else names it. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -770,6 +889,10 @@ A registered picture or logo, drawn by its name. The registry holds the file, it
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `name` | string (image) |  | yes |  |
+| `fit` | any | `cover`, `contain` | no |  |
+| `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 
 **Events**
 
@@ -810,6 +933,20 @@ A keyboard key, such as Enter.
 |---|---|---|---|
 | `label` | plain | yes | What is written on the key. |
 
+### layer
+
+Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones.
+
+- **Level:** atom
+- **Web element:** `<ir-layer>`, exported as `IrLayer`
+- **Other names:** `overlay`, `zstack`, `stack-on-top`
+- **Drawn by:** web
+- **Defined in:** `definition/blocks/layer.json`
+
+**Slots:** `fill`, `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, `bottom-end`
+
+**Children:** `free`: the page may do anything to the children
+
 ### link
 
 Goes to another page.
@@ -825,6 +962,10 @@ Goes to another page.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `to` | string (route) |  | yes | The route of the page to go to. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -840,7 +981,7 @@ Goes to another page.
 
 ### list
 
-A list of items, numbered or not.
+A list of items: bulleted, numbered or bare.
 
 - **Level:** atom
 - **Web element:** `<ir-list>`, exported as `IrList`
@@ -852,9 +993,11 @@ A list of items, numbered or not.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `kind` | any | `plain`, `numbered` | no |  |
+| `kind` | any | `bullets`, `numbered`, `bare` | no |  |
 
 **Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
 
 ### masonry
 
@@ -871,10 +1014,15 @@ Lays out blocks of different heights in columns, each column packed close with n
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `columns` | string (columns) |  | yes | How many columns, written the Tailwind way. Follows the screen ("1 md:2 xl:3"), the nearest container ("1 @md:2"), or a container named in the page or a composite ("1 @3xl/page:2"). |
-| `gap` | any | `small`, `regular`, `large` | no | The space between blocks, across and down. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `fill` | any | `shortest`, `in-turn` | no | Where the next block goes: in the column that ends highest, or in the next column along. |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
 
 **Not a copy of**
 
@@ -900,6 +1048,7 @@ A reading within a known range, such as storage used.
 | `low` | number |  | no | Below this the reading counts as low. |
 | `high` | number |  | no | Above this the reading counts as high. |
 | `optimum` | number |  | no | The best reading. |
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -928,6 +1077,13 @@ A field for a number.
 | `max` | number |  | no |  |
 | `step` | number |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1018,6 +1174,7 @@ How far along a task is.
 |---|---|---|---|---|
 | `value` | number |  | no | How far it has got. Leave it out when that is not known. |
 | `max` | number |  | no | The value that means finished. |
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -1034,6 +1191,18 @@ A quotation, with its source.
 - **Other names:** `blockquote`
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/quote.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
+| `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
+| `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
 
 **Words**
 
@@ -1060,12 +1229,18 @@ One choice out of a few. Radios with the same name work as a set.
 | `value` | string |  | yes | What is sent when this one is chosen. |
 | `checked` | boolean |  | no | Whether it starts chosen. |
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | Names the choice. Pressing the words chooses it too. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
+
+**Slots:** `content`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 **Events**
 
@@ -1087,9 +1262,13 @@ Keeps a fixed shape, such as 16 by 9.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `ratio` | any | `square`, `wide`, `classic`, `tall` | no |  |
+| `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
+| `cap` | any | `none`, `screen` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
 
 **Slots:** `body`
+
+**Children:** `free`: the page may do anything to the children
 
 ### region
 
@@ -1107,6 +1286,9 @@ A named part of a page: header, navigation, main, side, footer or search.
 |---|---|---|---|---|
 | `kind` | any | `header`, `navigation`, `main`, `side`, `footer`, `search` | yes |  |
 | `anchor` | string |  | no | A name a skip-link can jump to. |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Words**
 
@@ -1115,6 +1297,8 @@ A named part of a page: header, navigation, main, side, footer or search.
 | `label` | plain | no | What a screen reader calls the region. Give it when a page has two of the same kind. |
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 ### rich-text
 
@@ -1153,8 +1337,14 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `spread` | any | `start`, `apart` | no |  |
 | `grow` | any | `none`, `first` | no |  |
 | `narrow` | any | `stack`, `wrap` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. Left out, a row with grow set to first stacks and any other row wraps. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
 
 ### scroll-box
 
@@ -1174,6 +1364,8 @@ An area that scrolls inside itself.
 
 **Slots:** `body`
 
+**Children:** `free`: the page may do anything to the children
+
 ### select
 
 Pick one from a list.
@@ -1192,8 +1384,18 @@ Pick one from a list.
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no | The value of the option picked to start with. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `density` | any | `compact`, `regular` | no |  |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Slots:** `options`
+
+**Children:** `free`: the page may do anything to the children
 
 **Events**
 
@@ -1264,7 +1466,7 @@ Pushes blocks apart.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `fill`, `small`, `regular`, `large` | no | With fill, it takes all the room left over. |
+| `size` | any | `fill`, `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 ### stack
 
@@ -1280,11 +1482,16 @@ Places blocks one under another.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `gap` | any | `small`, `regular`, `large` | no |  |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center` | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
 
 ### status-dot
 
@@ -1301,6 +1508,7 @@ A small mark for online, away or offline. The marks differ in shape, never in co
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `state` | any | `online`, `away`, `offline` | yes |  |
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -1326,6 +1534,8 @@ A list of suggestions a text-field can offer as you type. The browser draws the 
 
 **Slots:** `options`
 
+**Children:** `free`: the page may do anything to the children
+
 ### switch
 
 Something that is on or off, and takes effect at once.
@@ -1343,12 +1553,14 @@ Something that is on or off, and takes effect at once.
 | `name` | string |  | yes | The name the value is sent under. |
 | `checked` | boolean |  | no | Whether it starts on. |
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | Names the switch. Pressing the words flips it too. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1381,6 +1593,8 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 
 **Slots:** `headers`, `cells`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### tag
 
 A label that can be removed.
@@ -1390,6 +1604,12 @@ A label that can be removed.
 - **Other names:** `chip`
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/tag.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -1416,6 +1636,8 @@ Pairs of a name and its value.
 
 **Slots:** `names`, `values`
 
+**Children:** `free`: the page may do anything to the children
+
 ### text
 
 A line or paragraph of text.
@@ -1430,8 +1652,14 @@ A line or paragraph of text.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `tone` | any | `body`, `muted` | no |  |
-| `size` | any | `body`, `lede` | no | With lede, the text is set a step larger, for the opening lines of a page or a section. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `align` | any | `start`, `center`, `end` | no |  |
+| `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
+| `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
+| `numbers` | any | `tabular`, `proportional` | no |  |
 
 **Words**
 
@@ -1457,6 +1685,13 @@ Several lines of typed input. It grows with what is typed.
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1483,12 +1718,15 @@ One line of typed input. Its label is read aloud by screen readers.
 | `autocomplete` | any | `name`, `given-name`, `family-name`, `organization`, `organization-title`, `email`, `tel`, `url`, `username`, `new-password`, `current-password`, `street-address`, `postal-code`, `country-name`, `off` | no | What the field asks for, so the browser can fill it in (WCAG 1.3.5). Use it for any field that asks about the person: their name, company, email or phone. A kind of email, tel, url or password already sets one. |
 | `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
 | `suggestions` | string |  | no | The "name" setting of a suggestions block whose choices the field offers as you type. |
+| `density` | any | `compact`, `regular` | no |  |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | Names the field. Required, so a field can never be unlabelled. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1516,6 +1754,13 @@ A field for a time. It uses the browser's own time control.
 | `min` | string |  | no |  |
 | `max` | string |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1538,12 +1783,19 @@ A button that stays pressed or not pressed.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `pressed` | boolean |  | no | Whether it starts pressed. |
+| `density` | any | `compact`, `regular` | no |  |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button says. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
+
+**Slots:** `content`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 **Events**
 
@@ -1568,6 +1820,10 @@ A video, with captions.
 | `src` | string |  | yes | The address of the video. |
 | `poster` | string |  | no | The address of a picture to show before it plays. |
 | `captions` | string |  | no | The address of a captions file. |
+| `cap` | any | `none`, `screen` | no |  |
+| `fit` | any | `cover`, `contain` | no |  |
+| `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
 
 **Words**
 
@@ -1597,6 +1853,8 @@ A stack of disclosures where only one is open at a time. The browser closes the 
 
 **Slots:** `items`
 
+**Children:** `free`: the page may do anything to the children
+
 ### alert
 
 A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty.
@@ -1624,6 +1882,8 @@ A message in the page that stays until it is dealt with. The tone shows as a sym
 
 **Slots:** `body`, `actions`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### band
 
 A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone.
@@ -1644,6 +1904,8 @@ A section that runs the full width of the page in one of the brand's tones: plai
 
 **Slots:** `body`
 
+**Children:** `free`: the page may do anything to the children
+
 ### breadcrumb
 
 The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown.
@@ -1652,7 +1914,7 @@ The way back up from this page to the front of the site: a navigation holding an
 - **Web element:** `<ir-breadcrumb>`, exported as `IrBreadcrumb`
 - **Other names:** `breadcrumbs`, `trail`
 - **Drawn by:** web
-- **Made from:** [region](#region), [list](#list), [link](#link)
+- **Made from:** [link](#link)
 - **Defined in:** `definition/blocks/breadcrumb.json`
 
 **Words**
@@ -1662,6 +1924,8 @@ The way back up from this page to the front of the site: a navigation holding an
 | `label` | plain | yes | What a screen reader calls the navigation, such as "Breadcrumb". Required, because a page can hold more than one navigation. |
 
 **Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
 
 ### change-story
 
@@ -1717,6 +1981,8 @@ A field you type in, with a list of choices that narrows as you type. The person
 
 **Slots:** `options`
 
+**Children:** `free`: the page may do anything to the children
+
 **Events**
 
 | Name | Carries |
@@ -1750,6 +2016,8 @@ A window over the page that must be dealt with before going on. It has a title, 
 
 **Slots:** `body`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 **Events**
 
 | Name | Carries |
@@ -1758,13 +2026,14 @@ A window over the page that must be dealt with before going on. It has a title, 
 
 ### drawer
 
-A panel that slides in from one side of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion.
+A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion.
 
 - **Level:** molecule
 - **Web element:** `<ir-drawer>`, exported as `IrDrawer`
 - **Other names:** `side-sheet`, `sheet`, `slide-over`, `offcanvas`
 - **Drawn by:** web
 - **Made from:** [heading](#heading), [close-button](#close-button)
+- **Can be dragged to:** close the sheet, by pulling it back the way it came in. Without dragging: `close-button`
 - **Built on the browser's:** `<dialog>`
 - **Defined in:** `definition/blocks/drawer.json`
 
@@ -1773,7 +2042,7 @@ A panel that slides in from one side of the screen and must be dealt with before
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `open` | boolean |  | no |  |
-| `side` | any | `end`, `start` | no | Which side it slides in from. It follows the reading direction: end is the right in English and the left in Arabic. The default is end. |
+| `side` | any | `end`, `start`, `bottom`, `top` | no | Which edge it slides in from. End and start follow the reading direction: end is the right in English and the left in Arabic. Bottom is a sheet that rises from the bottom, and top comes down from the top. They may grow as tall as the brand's --sheet-max. The default is end. |
 
 **Words**
 
@@ -1783,6 +2052,8 @@ A panel that slides in from one side of the screen and must be dealt with before
 | `closelabel` | plain | yes | What a screen reader says for the close button. |
 
 **Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 **Events**
 
@@ -1853,6 +2124,8 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 
 **Slots:** `items`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### mosaic
 
 A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand.
@@ -1878,7 +2151,7 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 - **Web element:** `<ir-pagination>`, exported as `IrPagination`
 - **Other names:** `pager`, `page-links`
 - **Drawn by:** web
-- **Made from:** [region](#region), [list](#list), [link](#link)
+- **Made from:** [link](#link)
 - **Defined in:** `definition/blocks/pagination.json`
 
 **Settings**
@@ -1894,6 +2167,8 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 | `label` | plain | yes | What a screen reader calls the navigation, such as "Pages". Required, because a page can hold more than one navigation. |
 
 **Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
 
 ### popover
 
@@ -1914,6 +2189,67 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 
 **Slots:** `body`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
+### segmented
+
+One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour.
+
+- **Level:** molecule
+- **Web element:** `<ir-segmented>`, exported as `IrSegmented`
+- **Other names:** `segmented-control`, `button-group`, `choice-bar`
+- **Drawn by:** web
+- **Made from:** [radio](#radio)
+- **Defined in:** `definition/blocks/segmented.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `density` | any | `compact`, `regular` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the set of choices, such as "Billing". Required, because a page can hold more than one set. |
+
+**Slots:** `items`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
+### sortable-list
+
+A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block never moves or wraps the blocks it is given: it draws the order it shows with CSS, keeps its own buttons in the shown order so Tab and a screen reader follow it, and raises reorder with where the item came from and went to and the new order of the children. The page keeps its own list in step and draws the children in that order. Items should hold words, not controls.
+
+- **Level:** molecule
+- **Web element:** `<ir-sortable-list>`, exported as `IrSortableList`
+- **Other names:** `reorderable-list`, `drag-list`, `sortable`, `drag-and-drop-list`
+- **Drawn by:** web
+- **Made from:** [icon-button](#icon-button), [announce](#announce)
+- **Can be dragged to:** move an item to a new place in the list. Without dragging: `icon-button`
+- **Defined in:** `definition/blocks/sortable-list.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the list, such as "Steps". Required. |
+| `moveuplabel` | plain | yes | What the move up button says, such as "Move up". The item's own words are added after it, so each button names its item. |
+| `movedownlabel` | plain | yes | What the move down button says, such as "Move down". |
+| `positionlabel` | plain | yes | The first word of the spoken update, such as "Position". The update reads like "Position 2 of 5". |
+| `oflabel` | plain | yes | The word between the place and the total in the spoken update, such as "of". |
+
+**Slots:** `items`
+
+**Children:** `free`: the page may do anything to the children
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `reorder` | `from`: integer, `to`: integer, `order`: list of integer |
+
 ### tabs
 
 A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together.
@@ -1925,6 +2261,13 @@ A row of tabs that chooses one panel to show out of several. Give it disclosure 
 - **Made from:** [button](#button), [disclosure](#disclosure)
 - **Defined in:** `definition/blocks/tabs.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `selected` | number |  | no | The place of the chosen tab, counted from 1. The first when left out. The page can change it at any time; a choice made by a person is raised as change. |
+| `density` | any | `compact`, `regular` | no |  |
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
@@ -1932,6 +2275,14 @@ A row of tabs that chooses one panel to show out of several. Give it disclosure 
 | `label` | plain | yes | What a screen reader calls the row of tabs, such as "Plan details". Required, because a page can hold more than one set of tabs. |
 
 **Slots:** `items`
+
+**Children:** `keyed`: the page may add, remove and reorder children, each with a stable key
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `selected`: number |
 
 ### tooltip
 
@@ -1951,6 +2302,8 @@ A short note that shows while the thing it describes is pointed at or has keyboa
 | `text` | plain | yes | The note. Keep it short. A screen reader reads it after the trigger's own name. |
 
 **Slots:** `trigger`
+
+**Children:** `free`: the page may do anything to the children
 
 ### wordmark
 
@@ -1993,6 +2346,8 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 
 **Slots:** `brand`, `links`, `actions`
 
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
 ### sidebar
 
 A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it heading and link blocks in order: a heading starts a group and the links after it belong to that group.
@@ -2019,3 +2374,5 @@ A navigation down the side of a page, with its links in groups that have heading
 | `togglelabel` | plain | yes | What a screen reader says for the button that folds and opens the sidebar, such as "Menu". |
 
 **Slots:** `groups`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)

@@ -1,3 +1,4 @@
+import { stepSetting } from '@inregister/definition';
 import type { BlockCard, Definition, Floor, LibraryNote, OptionalSetting, PageCard } from '@inregister/definition';
 import { sharedList } from '../../generate/src/web.ts';
 import type { OutputFile } from '../../generate/src/index.ts';
@@ -24,7 +25,14 @@ export function productBlocks(definition: Definition): (BlockCard | PageCard)[] 
  */
 export function requiredSettings(definition: Definition, styles: string): string[] {
   const code = [styles, ...productBlocks(definition).map(card => definition.sources[card.name]?.['web'] ?? '')].join('\n');
-  const read = new Set([...code.matchAll(/--[a-z][a-z0-9-]*/g)].map(match => match[0]));
+  // The stylesheet writes a class for each step of each scale, and each step reads a setting (and the text that goes on it), so a brand must set those too.
+  const steps = Object.values(definition.scales).flatMap(scale =>
+    scale.steps.flatMap(step => {
+      const own = stepSetting(scale, step);
+      return [own, ...(scale.floors ?? []).flatMap(floor => [(floor.text ?? '{setting}').replaceAll('{setting}', own), floor.on.replaceAll('{setting}', own)])];
+    }),
+  );
+  const read = new Set([...[...code.matchAll(/--[a-z][a-z0-9-]*/g)].map(match => match[0]), ...steps]);
   const brand = definition.brands[definition.manifest.defaultBrand] ?? {};
   return Object.keys(brand)
     .filter(name => !name.startsWith('--palette-') && read.has(name) && !(name in definition.sharedTokens) && !(name in definition.optionalSettings))
@@ -55,6 +63,7 @@ export function libraryFiles(definition: Definition, styles: string): OutputFile
     { path: 'library/brands/required.json', content: json(required) },
     { path: 'library/brands/optional.json', content: json(optional) },
     { path: 'library/brands/floors.json', content: json(floors) },
+    { path: 'library/brands/scales.json', content: json({ scales: definition.scales, renames: definition.renames }) },
     { path: 'library/brands/shared.css', content: `/* Settings every brand shares, from ${RELEASE.name} ${RELEASE.version}. A brand may not change these. */\n${shared.join('\n')}\n` },
     { path: 'library/helpers.json', content: json(definition.helpers) },
     { path: 'library/left-out.json', content: json(definition.leftOut) },

@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
-import { copyFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Registry, withSettings } from '../src/registry.ts';
@@ -281,6 +281,27 @@ describe('register: words', () => {
     expect(readFileSync(join(root, 'words', 'en.json'), 'utf8')).toBe(before);
   });
 
+  test('a definition with words split by area is read, and a change writes only the areas it touches', () => {
+    for (const language of ['en', 'es', 'fr']) {
+      const flat = readJson(`words/${language}.json`) as Record<string, unknown>;
+      const areas: Record<string, Record<string, unknown>> = {};
+      for (const [key, value] of Object.entries(flat)) (areas[key.includes('.') ? key.split('.')[0] as string : 'common'] ??= {})[key] = value;
+      rmSync(join(root, 'words', `${language}.json`));
+      mkdirSync(join(root, 'words', language));
+      for (const [area, words] of Object.entries(areas)) writeFileSync(join(root, 'words', language, `${area}.json`), JSON.stringify(words, null, 2));
+    }
+    registry = new Registry(root);
+    expect(registry.lookWords(['signup.name'])[0]?.text).toBe('Your name');
+    const answer = registry.register({ words: all });
+    expect(answer.accepted).toBe(true);
+    expect([...answer.written].sort()).toEqual(['words/en/probe.json', 'words/es/probe.json', 'words/fr/probe.json']);
+    expect(existsSync(join(root, 'words', 'en.json'))).toBe(false);
+    const gone = registry.register({ remove: { words: ['probe.new'] } });
+    expect(gone.accepted).toBe(true);
+    expect(existsSync(join(root, 'words', 'en', 'probe.json'))).toBe(false);
+    expect(registry.lookWords(['signup.name'])[0]?.text).toBe('Your name');
+  });
+
   test('a word with plural forms is written as written', () => {
     const forms = { one: '{count} thing', many: '{count} things', other: '{count} things' };
     const answer = registry.register({ words: { en: { 'probe.count': forms }, es: { 'probe.count': forms }, fr: { 'probe.count': forms } } });
@@ -308,13 +329,13 @@ describe('register: brands', () => {
   test('a setting is changed and the rest of the file and its comments stay', () => {
     const path = join(root, 'brands', 'a.css');
     const before = readFileSync(path, 'utf8');
-    const answer = registry.register({ brands: { a: { '--color-action': '#FF0000' } } });
+    const answer = registry.register({ brands: { a: { '--color-action': '#B00000' } } });
     expect(answer.accepted).toBe(true);
     expect(answer.written).toEqual(['brands/a.css']);
     const after = readFileSync(path, 'utf8');
-    expect(after).toContain('--color-action: #FF0000;');
+    expect(after).toContain('--color-action: #B00000;');
     expect(after).not.toContain('--color-action: var(--palette-blue);');
-    expect(after).toBe(before.replace('--color-action: var(--palette-blue);', '--color-action: #FF0000;'));
+    expect(after).toBe(before.replace('--color-action: var(--palette-blue);', '--color-action: #B00000;'));
     expect(after).toContain('/* Brand A: calm and corporate. */');
   });
 
@@ -654,5 +675,56 @@ describe('page content through the registry', () => {
     const answer = registry.register({ content: { home: { en: { title: 5 } } } });
     expect(answer.accepted).toBe(false);
     expect(snapshot(root)).toEqual(before);
+  });
+});
+
+describe('postGenerate', () => {
+  const setCommand = (command: string): void => {
+    const path = join(root, 'inregister.json');
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+    writeFileSync(path, JSON.stringify({ ...manifest, postGenerate: command }, null, 2));
+  };
+  const change: Change = { words: { en: { 'pg.hello': 'Hello' }, es: { 'pg.hello': 'Hola' }, fr: { 'pg.hello': 'Bonjour' } } };
+  /** A registry that says when its command has ended. */
+  function ranWith(): { local: Registry; onDone: Promise<{ ok: boolean; message: string }> } {
+    let done: (result: { ok: boolean; message: string }) => void = () => undefined;
+    const onDone = new Promise<{ ok: boolean; message: string }>(resolve => (done = resolve));
+    return { local: new Registry(root, { runPostGenerate: true, onPostGenerate: result => done(result) }), onDone };
+  }
+
+  test('runs after an accepted change, on its own, from the definition folder', async () => {
+    setCommand('echo "$INREGISTER_VERSION" > ran.txt');
+    const { local, onDone } = ranWith();
+    expect(local.register(change).accepted).toBe(true);
+    expect((await onDone).ok).toBe(true);
+    expect(readFileSync(join(root, 'ran.txt'), 'utf8').trim()).toBe(String(local.version));
+  });
+
+  test('never runs for a registry that was not asked to, and never for a refused change', () => {
+    setCommand('echo x > ran.txt');
+    expect(new Registry(root).register(change).accepted).toBe(true);
+    expect(existsSync(join(root, 'ran.txt'))).toBe(false);
+    const local = new Registry(root, { runPostGenerate: true });
+    expect(local.register({ removeCards: ['home'] }).accepted).toBe(false);
+    expect(existsSync(join(root, 'ran.txt'))).toBe(false);
+  });
+
+  test('a command that fails is said, and the change stays in', async () => {
+    setCommand('echo broken >&2; exit 3');
+    const { local, onDone } = ranWith();
+    expect(local.register(change).accepted).toBe(true);
+    const result = await onDone;
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain('broken');
+  });
+
+  test('it gets a short environment, not the service\'s own', async () => {
+    process.env['IR_TEST_SECRET'] = 'hunter2';
+    setCommand('echo "[$IR_TEST_SECRET]" > env.txt');
+    const { local, onDone } = ranWith();
+    local.register(change);
+    await onDone;
+    delete process.env['IR_TEST_SECRET'];
+    expect(readFileSync(join(root, 'env.txt'), 'utf8').trim()).toBe('[]');
   });
 });

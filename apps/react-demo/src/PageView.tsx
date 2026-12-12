@@ -1,11 +1,13 @@
 import { clickedRoute, documentTitle, drawPage, findPage, isRightToLeft, pageFingerprint, pageHeading } from '@inregister/web';
 import type { DrawnPage } from '@inregister/web';
-import { useEffect, useRef } from 'react';
+import { ContractProvider, useQueries } from '@inregister/web/react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
 import type { LanguageId } from '../../../generated/contract/names.ts';
 import { runAction } from './actions.ts';
 import { useLiveDefinition } from './live.ts';
-import { contractApi, useAppDispatch, useAppSelector } from './store.ts';
+import { layer } from './contract.ts';
+import { useAppDispatch } from './store.ts';
 
 const SITE = 'InRegisterAi';
 /** The landing page keeps its own long title, the one in index.html. */
@@ -22,10 +24,16 @@ export interface PageViewProps {
 /**
  * Draws one page from the definition inside a React tree.
  *
- * React keeps doing what it does: the data comes from RTK Query hooks, actions go to Redux, and shared state is read from Redux.
+ * React keeps doing what it does: the data is read from the one shared cache with hooks, actions go to the contract layer, and shared state is read from it.
  * The page itself is drawn by the shared renderer into the element below.
  */
-export const PageView = ({ route, language, onNavigate }: PageViewProps) => {
+export const PageView = (props: PageViewProps) => (
+  <ContractProvider layer={layer}>
+    <Page {...props} />
+  </ContractProvider>
+);
+
+const Page = ({ route, language, onNavigate }: PageViewProps) => {
   const target = useRef<HTMLDivElement>(null);
   const dispatch = useAppDispatch();
   // The definition can change while the page is open, when the site follows a registry.
@@ -36,29 +44,31 @@ export const PageView = ({ route, language, onNavigate }: PageViewProps) => {
   const latestDefinition = useRef(definition);
   latestDefinition.current = definition;
   // The page follows shared state: the renderer hands it to the page's `state.` binds, and only the page reads it.
-  const shared = useAppSelector(state => state.shared);
+  const shared = useSyncExternalStore(layer.state.subscribe, layer.state.get);
 
-  const wanted = findPage(definition, { route })?.data ?? {};
-  const calls = new Set(Object.values(wanted).map(item => item.call));
-  const plans = contractApi.usePlansListQuery(undefined, { skip: !calls.has('plans.list') }).data;
-  const team = contractApi.useTeamListQuery(undefined, { skip: !calls.has('team.list') }).data;
+  // The page's data, each from a call, read from the one shared cache. A call an action makes out of date is fetched again.
+  const wanted = Object.entries(findPage(definition, { route })?.data ?? {});
+  const answers = useQueries(wanted.map(([, item]) => ({ call: item.call, ...(item.input === undefined ? {} : { input: item.input }) })));
+
+  // The page is drawn again when an answer arrives, not each time a fetch starts or stops.
+  const arrived = answers.map(answer => answer.at ?? 0).join(',');
 
   // The page as drawn. New shared state goes to it, and only the places that read what changed are touched.
   const drawn = useRef<DrawnPage | undefined>(undefined);
-  const latest = useRef(shared);
-  latest.current = shared;
 
   // A new page, language or data draws the page from the top. What a person has typed is kept.
   useEffect(() => {
     const element = target.current;
     if (element === null) return;
     const definition = latestDefinition.current;
-    const answers: Readonly<Record<string, unknown>> = { 'plans.list': plans, 'team.list': team };
-    const needs = findPage(definition, { route })?.data ?? {};
-    const data = Object.fromEntries(Object.entries(needs).map(([name, item]) => [name, answers[item.call]]));
+    const needs = Object.keys(findPage(definition, { route })?.data ?? {});
+    const data = Object.fromEntries(needs.map((name, index) => [name, answers[index]?.value]));
     // Wait until every answer the page asks for has arrived.
     if (Object.values(data).some(value => value === undefined)) return;
-    drawn.current = drawPage(element, { definition, route, language, data, state: latest.current, onAction: request => runAction(dispatch, request) });
+    // Entering the page is an effect, so the owners it lists activate here. Drawing only reads.
+    const page = findPage(definition, { route });
+    if (page !== undefined) layer.enter(page.name);
+    drawn.current = layer.whileDrawing(() => drawPage(element, { definition, route, language, data, state: layer.state.get(), onAction: request => runAction(dispatch, request) }));
     // This app owns the document, so the document says what the page says: its language and direction (WCAG 3.1.1)
     // and a title of its own (WCAG 2.4.2). The renderer only sets lang on the page's own box, because a page may be
     // drawn into part of someone else's document.
@@ -70,8 +80,8 @@ export const PageView = ({ route, language, onNavigate }: PageViewProps) => {
     retitle();
     // A block draws its heading a moment after it arrives, so the title is read again once they have drawn.
     queueMicrotask(retitle);
-    // `fingerprint` stands for the parts of the definition that matter here.
-  }, [fingerprint, route, language, plans, team, dispatch]);
+    // `fingerprint` stands for the parts of the definition that matter here, and `arrived` for the answers.
+  }, [fingerprint, route, language, arrived, dispatch]);
 
   // New shared state does not draw the page again. It is handed to the drawn page, which updates in place.
   useEffect(() => {

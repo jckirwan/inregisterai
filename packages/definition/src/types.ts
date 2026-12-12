@@ -17,6 +17,10 @@ export interface Schema {
    * The check enforces it. `validate` does not look at it.
    */
   readonly format?: Format;
+  /** The name of the scale this setting takes a step from, written `scale:space` in a card. `enum` then holds the scale's steps. */
+  readonly scale?: string;
+  /** With `scale`: values that are allowed besides the scale's steps, such as `fill`. Written `scale:space | fill`. */
+  readonly extra?: readonly (string | number | boolean)[];
 }
 
 /** The things a string setting can be required to name. */
@@ -112,7 +116,15 @@ export interface CompositionNode {
    * fills the width it is given (a layout block), not on one that shrinks to fit its words.
    */
   readonly container?: string | true;
+  /** How what this node draws arrives when it is shown by `when`: none, fade, rise or slide. Motion follows the brand and stops for a person who asked for less. */
+  readonly enter?: MotionStep;
+  /** How it goes when `when` turns false. The same steps as `enter`. */
+  readonly leave?: MotionStep;
 }
+
+/** The steps of motion a node may arrive or leave with. Fixed by the product. */
+export const MOTION_STEPS = ['none', 'fade', 'rise', 'slide'] as const;
+export type MotionStep = (typeof MOTION_STEPS)[number];
 
 /** A block's card: everything known about it without its code. */
 export interface BlockCard {
@@ -123,6 +135,13 @@ export interface BlockCard {
   readonly props?: Schema;
   readonly text?: Readonly<Record<string, TextSlot>>;
   readonly slots?: readonly string[];
+  /**
+   * What a framework that owns the page may do to the block's children (0022). Required on a coded block with a slot.
+   * `stable`: the block takes its children once and holds them, so the page gives it a fixed set.
+   * `keyed`: the block keeps every child where the page put it and builds its own parts beside them, so the page may add, remove and reorder.
+   * `free`: the block never moves or wraps its children, so the page may do anything.
+   */
+  readonly children?: 'stable' | 'keyed' | 'free';
   /** Events the block can raise, each with the shape of what it carries. */
   readonly events?: Readonly<Record<string, Schema>>;
   /** Present when kind is "composition". */
@@ -140,6 +159,11 @@ export interface BlockCard {
   readonly madeFrom?: readonly string[];
   /** For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `dialog`. */
   readonly builtOn?: string;
+  /**
+   * A block that a person can drag says so here: what dragging does, and the block or setting that does the same without
+   * dragging (WCAG 2.5.7). The check refuses a card whose code drags and says nothing here (IR130).
+   */
+  readonly drag?: { readonly does: string; readonly instead: string };
   /** Where this card was read from. Filled in by the loader. */
   readonly file: string;
 }
@@ -157,6 +181,12 @@ export interface PageCard extends BlockCard {
   readonly content?: { readonly key: string; readonly shape: Schema; readonly handedIn?: boolean };
   /** Data the page needs, each from a named call. */
   readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>> }>>;
+  /** Names (a slice, a field of one, or an action) whose owners activate when this page is reached. */
+  readonly activates?: readonly string[];
+  /** Names whose owners' code is downloaded at idle and not run. */
+  readonly warms?: readonly string[];
+  /** The most owners that may be active right after entering this page. */
+  readonly budget?: { readonly activates: number };
 }
 
 export interface Manifest {
@@ -177,8 +207,15 @@ export interface Manifest {
    * The blocks in it are locked: their code was checked when the release was made, and is not read again.
    */
   readonly library?: string;
-  /** Write `generated/contract/rtk.ts`, the contract on Redux Toolkit. Off unless this is true, so an app without Redux Toolkit still compiles. */
+  /** How state activates. `budget` is the most owners that may be active right after entering a page unless the page says its own. Default 6. */
+  readonly state?: { readonly budget?: number };
+  /** No longer used. The Redux Toolkit client is not written any more, and the check warns (IR629) while this is set. */
   readonly rtk?: boolean;
+  /**
+   * A command to run, from the definition folder, after the registry writes the generated files for an accepted `register`,
+   * so a project's own types and bundles are not left stale. Run by a registry on your own machine only, never by a hosted one.
+   */
+  readonly postGenerate?: string;
 }
 
 /** What a released library says about itself, in its `library.json`. */
@@ -193,6 +230,57 @@ export interface LibraryNote {
 export interface OptionalSetting {
   readonly purpose: string;
   readonly default: string;
+}
+
+/** A brand scale: an ordered list of step names, the same in every brand (0024). */
+export interface Scale {
+  readonly purpose: string;
+  /** The step names, in order. A number step is written as a number. */
+  readonly steps: readonly (string | number)[];
+  /** The brand setting a step reads. `{step}` stands for the step name, so `--space-{step}` is `--space-4` for step 4. */
+  readonly reads: string;
+  /** Block settings that always take this scale, so a card may not give them a list of its own (IR126). A name another block uses for something else, such as `size` or `tone`, is left out. */
+  readonly owns?: readonly string[];
+  /** A step whose brand setting does not follow `reads`, by step name: `{ "display": "--display-size" }`. */
+  readonly settings?: Readonly<Record<string, string>>;
+  /** The floors every step of this scale needs, each against a surface. The check refuses a step with no matching floor in `floors.json` (IR511). */
+  readonly floors?: readonly ScaleFloor[];
+  /** The least size in pixels any step may have in any brand (IR512). */
+  readonly minPixels?: number;
+  /** When each step is a group of settings, such as `--button-quiet-surface` and `--button-quiet-text`, what each setting adds to the step's name. */
+  readonly suffixes?: readonly string[];
+  /** True when the steps must not shrink: each step's value is at least the one before, in every brand. */
+  readonly ramp?: boolean;
+  /** For each block setting that draws this scale: the CSS property its generated class sets, such as `{ "gap": "gap" }`. The names are the settings that always take this scale. */
+  readonly css?: Readonly<Record<string, string | Readonly<Record<string, string>>>>;
+}
+
+/**
+ * A floor every step of a scale needs. `on` and `text` may hold `{setting}`, the brand setting the step reads, so
+ * `{ "text": "{setting}-text", "on": "{setting}", "min": 4.5 }` asks for `--data-1-text` on `--data-1`.
+ * Without `text`, the step's own setting is the text. Without `steps`, every step needs it.
+ */
+export interface ScaleFloor {
+  readonly on: string;
+  readonly min: number;
+  readonly text?: string;
+  readonly steps?: readonly string[];
+}
+
+/** An old per-block list of step names and the step each one now means. */
+export interface Rename {
+  readonly block: string;
+  readonly setting: string;
+  /** Old value, then the step it is rewritten to. `null` drops the setting. A value is read as text, so `true` is `"true"`. */
+  readonly old: Readonly<Record<string, string | number | null>>;
+  /** When the old setting was replaced by another, the name of the new one. */
+  readonly to?: string;
+}
+
+/** `brands/scales.json`. */
+export interface ScaleFile {
+  readonly scales: Readonly<Record<string, Scale>>;
+  readonly renames?: readonly Rename[];
 }
 
 /** Something kept off the shared list on purpose, with the reason and what to use in its place. */
@@ -228,6 +316,15 @@ export interface Call {
   readonly backend: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly path: string };
   readonly takes?: Schema;
   readonly returns: Schema;
+  /** Seconds an answer counts as new. After that it is still shown, and fetched again in the background when someone asks. Default 30. */
+  readonly fresh?: number;
+  /** The most, in milliseconds, the call may take before it is given up. Default 10000. */
+  readonly wait?: number;
+  /**
+   * The backend may say this call's data changed (`POST /changed`). `by` lists the fields of what the call takes that pick
+   * out an entry; an empty list means only "all of it changed". Only a reading (GET) call may have it.
+   */
+  readonly changes?: { readonly by: readonly string[] };
 }
 
 /** A named thing a screen can ask for. */
@@ -242,6 +339,16 @@ export interface Action {
    * or `{ "$bind": "result.<path>" }` (what the call gave back).
    */
   readonly sets?: Readonly<Record<string, unknown>>;
+  /** The reading calls whose cached answers this action makes out of date, once it has worked. */
+  readonly invalidates?: readonly string[];
+  /** Other owners' actions to run once this action's own `sets` and `call` have succeeded. */
+  readonly runs?: readonly ActionRun[];
+}
+
+/** One action to run after another, by name, with what it takes bound the way `sets` binds values. */
+export interface ActionRun {
+  readonly action: string;
+  readonly with?: Readonly<Record<string, unknown>>;
 }
 
 export interface StateSlice {
@@ -264,6 +371,46 @@ export const STATE_KEEPS = ['page', 'tab', 'browser'] as const;
 /** The backend's own description of itself. It is outside the product. A stand-in file here. */
 export interface BackendDescription {
   readonly paths: Readonly<Record<string, Readonly<Record<string, { readonly takes?: Schema; readonly returns: Schema }>>>>;
+}
+
+/**
+ * One owner of state: one piece of the app. It declares the slices and actions it provides, by name.
+ * Read from `state/<owner>.json`, or, for a definition that has not moved, from the old central files as the owner `app`.
+ */
+export interface Owner {
+  readonly name: string;
+  /** The file it was read from, relative to the definition folder. */
+  readonly file: string;
+  /** True for the owner `app`, made from `contract/state.json` and `contract/actions.json`. */
+  readonly legacy?: boolean;
+  readonly purpose: string;
+  readonly slices: Readonly<Record<string, StateSlice>>;
+  readonly actions: Readonly<Record<string, Action>>;
+  /** The module that goes with the owner on each target, relative to the owner's file. Optional. */
+  readonly code?: Readonly<Record<string, string>>;
+  /** The most, in milliseconds, a caller waits for this owner to activate. */
+  readonly wait?: number;
+  /** Fields the file has that an owner may not set, kept so the check can name them. */
+  readonly extra: readonly string[];
+}
+
+/** What an owner's file looks like, in the long or the short form. */
+export interface OwnerFile {
+  readonly purpose?: string;
+  readonly slices?: Readonly<Record<string, unknown>>;
+  readonly actions?: Readonly<Record<string, unknown>>;
+  readonly code?: Readonly<Record<string, string>>;
+  readonly wait?: number;
+  readonly [other: string]: unknown;
+}
+
+/** `state/tiers.json`, as written. Kept loose so the check can say what is wrong with it. */
+export interface Tiers {
+  /** True when the file exists. */
+  readonly present: boolean;
+  readonly raw: Readonly<Record<string, unknown>>;
+  /** The owners listed as `always`, when the file is well formed. */
+  readonly always: readonly string[];
 }
 
 /** The contract layer: what the frontends use from the backend, plus shared state and actions. */
@@ -289,14 +436,24 @@ export interface Definition {
   /** content[key][language] */
   readonly content: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly contract: Contract;
+  /** Every owner of state, by name. `contract.state` and `contract.actions` hold what they all provide together. */
+  readonly owners: Readonly<Record<string, Owner>>;
+  /** The registry's own file of tiers. */
+  readonly tiers: Tiers;
   /** Named helpers, from `helpers.json`. Empty when the file is not there. */
   readonly helpers: Readonly<Record<string, Helper>>;
   /** Things kept off the shared list on purpose, from `left-out.json`. */
   readonly leftOut: readonly LeftOut[];
   /** The code that draws each coded entry: sources[entry name][target] is the text of the file. A file that is missing has no item. */
   readonly sources: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** The code of each owner of state: ownerSources[owner name][target] is the text of the file. A file that is missing, or whose path leaves the owner's folder, has no item. */
+  readonly ownerSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Brand settings a brand may leave out, from `brands/optional.json`. Every brand has already been given the default for each one it left out. */
   readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
+  /** Brand scales, from `brands/scales.json`: the library's, then the definition's own steps added to them. */
+  readonly scales: Readonly<Record<string, Scale>>;
+  /** Old per-block step names and what they mean now. */
+  readonly renames: readonly Rename[];
   /** Brand settings the blocks of a released library read. Every brand must set each one. Empty when there is no library. */
   readonly requiredSettings: readonly string[];
   /** Names of the entries that came from a released library. Their code is locked and is not read by the check. */

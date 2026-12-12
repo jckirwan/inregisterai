@@ -1,11 +1,13 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts';
 import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { ASSET_FILE } from './images.ts';
+import { mergeScales, resolveScales } from './scales.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, PageCard, StateSlice, Tokens, Words } from './types.ts';
+import type { Action, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -20,6 +22,12 @@ function jsonFiles(dir: string): string[] {
     .filter(name => name.endsWith('.json'))
     .sort()
     .map(name => join(dir, name));
+}
+
+/** The area a word belongs to: the part of its key before the first dot, or "common" for a key with no dot. It names the file in words/<language>/. */
+export function wordArea(key: string): string {
+  const dot = key.indexOf('.');
+  return dot > 0 ? key.slice(0, dot).replace(/[^A-Za-z0-9_-]/g, '-') : 'common';
 }
 
 function optionalJson<T>(file: string, fallback: T): T {
@@ -63,6 +71,10 @@ export function loadDefinition(root: string): Definition {
     ...fromLibrary<Record<string, OptionalSetting>>(join('brands', 'optional.json'), {}),
     ...optionalJson<Record<string, OptionalSetting>>(join(root, 'brands', 'optional.json'), {}),
   };
+  const scaleFile = mergeScales(
+    fromLibrary<ScaleFile>(join('brands', 'scales.json'), { scales: {} }),
+    optionalJson<ScaleFile>(join(root, 'brands', 'scales.json'), { scales: {} }),
+  );
   const defaults = Object.fromEntries(Object.entries(optionalSettings).map(([name, setting]) => [name, setting.default]));
   const brands: Record<string, Tokens> = {};
   // A brand that leaves an optional setting out is given its default, so every brand ends up with the same list.
@@ -73,6 +85,7 @@ export function loadDefinition(root: string): Definition {
   // Every card is read the same way, whether it sits in the definition or in a folder named in `registerFrom`.
   const entries: Record<string, BlockCard | PageCard> = {};
   const sources: Record<string, Record<string, string>> = {};
+  const ownerSources: Record<string, Record<string, string>> = {};
   const locked: string[] = [];
   const libraryBlocks = libraryRoot === undefined ? undefined : join(libraryRoot, 'blocks');
   const folders = [
@@ -107,12 +120,19 @@ export function loadDefinition(root: string): Definition {
     }
   }
 
+  // A setting that names a scale gets the scale's steps, so the checks that read an enum already refuse a step that is not there.
+  for (const [name, card] of Object.entries(entries)) {
+    if (card.props !== undefined) entries[name] = { ...card, props: resolveScales(card.props, scaleFile.scales) } as BlockCard | PageCard;
+  }
+
   // Placed blocks are turned once every card is known, because a card says which of a block's names are settings, words and slots.
   for (const [name, card] of Object.entries(entries)) entries[name] = expandCardComposition(card as unknown as WrittenCard, entries, loadProblems) as unknown as BlockCard | PageCard;
 
   const words: Record<string, Words> = {};
   for (const language of manifest.languages) {
-    words[language] = optionalJson<Words>(join(root, 'words', `${language}.json`), {});
+    // Words may be one file, words/<language>.json, or split by area, words/<language>/<area>.json. Both may be present.
+    words[language] = { ...optionalJson<Words>(join(root, 'words', `${language}.json`), {}) };
+    for (const file of jsonFiles(join(root, 'words', language))) Object.assign(words[language] as Words, readJson<Words>(file));
   }
 
   const content: Record<string, Record<string, unknown>> = {};
@@ -154,6 +174,33 @@ export function loadDefinition(root: string): Definition {
   }
 
   const contractDir = join(root, 'contract');
+  // Owners of state: one file each, in the definition and in any folder it registers from. The old central files are one owner.
+  const owners: Record<string, Owner> = {};
+  const legacySlices = expandItems(optionalJson<Record<string, StateSlice>>(join(contractDir, 'state.json'), {}), 'contract/state.json', loadProblems);
+  const legacyActions = expandItems(optionalJson<Record<string, Action>>(join(contractDir, 'actions.json'), {}), 'contract/actions.json', loadProblems);
+  if (Object.keys(legacySlices).length + Object.keys(legacyActions).length > 0) {
+    const file = existsSync(join(contractDir, 'state.json')) ? 'contract/state.json' : 'contract/actions.json';
+    owners[LEGACY_OWNER] = { name: LEGACY_OWNER, file, legacy: true, purpose: '', slices: legacySlices, actions: legacyActions, extra: [] };
+  }
+  const stateFolders = [root, ...(manifest.registerFrom ?? []).map(folder => resolve(root, folder))].map(folder => join(folder, 'state'));
+  for (const file of stateFolders.flatMap(jsonFiles)) {
+    const name = basename(file, '.json');
+    if (name === 'tiers') continue;
+    const earlier = owners[name];
+    if (earlier !== undefined) {
+      loadProblems.push(`the owner "${name}" is in two files: ${earlier.file} and ${relative(root, file)}`);
+      continue;
+    }
+    const owner = ownerFromFile(name, relative(root, file), readJson<OwnerFile>(file), loadProblems);
+    owners[name] = owner;
+    for (const [target, path] of Object.entries(owner.code ?? {})) {
+      if (typeof path !== 'string' || !existsSync(resolve(dirname(file), path))) loadProblems.push(`the owner "${name}" names its ${target} code as ${JSON.stringify(path)}, which is missing`);
+      // Only a path that stays below the owner's folder is read; the check refuses any other (IR630).
+      else if (/\.(?:js|ts|tsx|mjs)$/.test(path) && !path.startsWith('/') && !path.startsWith('\\') && !/^[A-Za-z]:/.test(path) && !path.split(/[\\/]/).includes('..')) (ownerSources[name] ??= {})[target] = readFileSync(resolve(dirname(file), path), 'utf8');
+    }
+  }
+  const tiersFile = join(root, 'state', 'tiers.json');
+  const tiers = tiersFrom(optionalJson<unknown>(tiersFile, {}), existsSync(tiersFile));
   return {
     root,
     manifest,
@@ -165,14 +212,18 @@ export function loadDefinition(root: string): Definition {
     content,
     contract: {
       calls: expandItems(optionalJson<Record<string, Call>>(join(contractDir, 'calls.json'), {}), 'contract/calls.json', loadProblems),
-      actions: expandItems(optionalJson<Record<string, Action>>(join(contractDir, 'actions.json'), {}), 'contract/actions.json', loadProblems),
-      state: expandItems(optionalJson<Record<string, StateSlice>>(join(contractDir, 'state.json'), {}), 'contract/state.json', loadProblems),
+      ...mergeOwners(owners),
       backend: optionalJson<BackendDescription>(join(contractDir, 'backend.json'), { paths: {} }),
     },
+    owners,
+    tiers,
     helpers: expandItems({ ...fromLibrary<Record<string, Helper>>('helpers.json', {}), ...optionalJson<Record<string, Helper>>(join(root, 'helpers.json'), {}) }, 'helpers.json', loadProblems),
     leftOut: [...fromLibrary<readonly LeftOut[]>('left-out.json', []), ...optionalJson<readonly LeftOut[]>(join(root, 'left-out.json'), [])],
     sources,
+    ownerSources,
     optionalSettings,
+    scales: scaleFile.scales,
+    renames: scaleFile.renames ?? [],
     requiredSettings,
     locked,
     iconSets,

@@ -7,7 +7,9 @@
  *   stylesheet                 the blocks' stylesheet and every brand's settings, as one CSS text
  *   brands                     every brand's settings alone, for a site that already has the blocks' stylesheet
  *   definition                 the definition as the web runtime takes it, as JSON, for a site to draw its own pages from
+ *   plan                       which owner of state each name belongs to, who is always active, and what each page activates
  *   page:<name>:<language>     one page, drawn to HTML
+ *   changed:<call>[:<hash>]    a count that goes up each time the backend says a call's data changed (never the data)
  *
  * It also stands in for the backend. A definition may keep a canned answer for each of its calls, in
  * `contract/mock/<call name>.json`. Those are served at `/backend/<the call's own path>`, so a site's demo pages have
@@ -28,26 +30,28 @@
  * of the MCP server. Changing anything needs a sign-in (see auth.ts) or the write key, either sent as
  * `Authorization: Bearer <token or key>`. With neither set up, nothing can be changed at all.
  */
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { Duplex } from 'node:stream';
 import { extname, join } from 'node:path';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { ASSET_FILE, assetMime } from '@inregister/definition';
+import { ASSET_FILE, assetMime, changedKey, entryHash, MAX_BY_VALUE, planOf } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
-import { brandStylesheet, webBundle } from '../../generate/src/web.ts';
+import { brandStylesheet, ownerChunkAddress, ownerCode, webBundle } from '../../generate/src/web.ts';
+import { ownerHeadTags } from '../../web/src/server/owner-links.ts';
 import { fontHeadTags } from '../../web/src/server/font-links.ts';
 import type { WebFonts } from '../../web/src/definition.ts';
 import type { Auth } from './auth.ts';
 import { readLimited } from './body.ts';
-import { RateWindow, clientAddress } from './rate.ts';
+import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { MAX_ASSET_BYTES } from './registry.ts';
 import type { Registry } from './registry.ts';
 
@@ -64,7 +68,27 @@ export interface LiveOptions {
    * Makes this a hosted service: it listens on every address and answers for the host names given.
    * `writeKey` is what a caller must show to change anything. Left out, nothing can be changed.
    */
-  readonly public?: { readonly hosts: readonly string[]; readonly writeKey?: string; readonly auth?: Auth };
+  readonly public?: {
+    readonly hosts: readonly string[];
+    readonly writeKey?: string;
+    /** The SHA-256 of a write key, in hex, so the key itself is never kept. A project's key is held this way. */
+    readonly writeKeyHash?: string;
+    readonly auth?: Auth;
+    /** GitHub logins (`login` or `login:id`) that may change state/tiers.json. Read on every request. Each must also be a writer. */
+    readonly maintainers?: () => readonly string[];
+    /** The backend's own key, from `INREGISTER_BACKEND_KEY`. It can do one thing: say a call's data changed at `POST /changed`. */
+    readonly backendKey?: string;
+  };
+  /** Do not listen. The caller routes requests to `handle` and upgrades to `upgrade`, as the projects of a hosted registry are. */
+  readonly attach?: boolean;
+  /** A proxy in front adds the caller's address as the last `X-Forwarded-For` entry. Used to tell sockets of one client from another. Default off. */
+  readonly behindProxy?: boolean;
+  /** The path this registry is reached under when it is attached, such as `/p/acme`. Said in addresses it gives out. */
+  readonly urlPrefix?: string;
+  /** Asked first for every request, after the host is checked. Answer it and return true to stop there. */
+  readonly before?: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>;
+  /** Asked first for every web socket upgrade. Return true when it took the upgrade. */
+  readonly beforeUpgrade?: (request: IncomingMessage, socket: Duplex, head: Buffer) => boolean;
   /** Whether accepted changes are being saved somewhere that outlasts this machine. Said by `/health`. */
   readonly saved?: boolean;
   /** The release of the product this registry runs, such as 0.7.0. Said by `/health`, so a caller can tell which blocks it has. */
@@ -74,7 +98,15 @@ export interface LiveOptions {
   /** The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2 MB. Bytes are counted as they arrive, and the upload is refused as soon as it goes over. */
   readonly maxAssetBytes?: number;
   /** Builds the MCP server for one request, served at `/mcp`. `write` is false for a caller who may only look. `signIn` is true when a caller can sign in or show a key, so `register` is listed even to one who has not. `who` is the signed-in login, or "write-key". */
-  readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string }) => McpServer;
+  readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string; readonly maintainer?: boolean }) => McpServer;
+}
+
+/** Is this account on a list of `login:id` entries? Both the login and the account number must match. An entry with no number matches no one, so a renamed or reused login gets nothing. */
+export function mayMaintain(entries: readonly string[], login: string, id: number): boolean {
+  return entries.some(entry => {
+    const [name, wanted, extra] = entry.trim().toLowerCase().split(':');
+    return extra === undefined && name === login.toLowerCase() && wanted === String(id);
+  });
 }
 
 export interface StateValue {
@@ -85,6 +117,12 @@ export interface StateValue {
 }
 
 export interface Live {
+  /** Answers one request. Only for an attached registry. */
+  readonly handle?: (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+  /** Takes one web socket upgrade. Only for an attached registry. */
+  readonly upgrade?: (request: IncomingMessage, socket: Duplex, head: Buffer) => void;
+  /** Closes every open web socket, so a caller who held one must connect again. */
+  dropSubscribers(): void;
   readonly port: number;
   readonly url: string;
   /** The current value of a key, worked out now if it has not been asked for before. `undefined` for a key that names nothing. */
@@ -93,6 +131,8 @@ export interface Live {
   setContent(page: string, content: unknown): Promise<void>;
   /** How many open sockets follow a key. For checks. */
   watching(key: string): number;
+  /** How many `changed:` keys are held, each for a socket that follows it. */
+  heldChanged(): number;
   close(): Promise<void>;
 }
 
@@ -103,6 +143,12 @@ const HEARTBEAT = 30_000;
 const MAX_WAITING = 4 * 1024 * 1024;
 const MAX_MESSAGE = 64 * 1024;
 const MAX_KEYS = 64;
+/** The most `changed:` keys the service holds at once, each kept only while a socket follows it. A key no socket follows is let go first; when every key is followed, a new follow is refused. */
+const MAX_HELD_CHANGED = 1000;
+/** The most `changed:` keys the sockets of one client address (an IPv6 /64 counts as one) may follow together: a fiftieth of the pool, so filling the pool takes at least 50 address groups. */
+const MAX_CHANGED_PER_ADDRESS = MAX_HELD_CHANGED / 50;
+/** The most new `changed:` follows one client address may start in a minute. */
+const CHANGED_FOLLOW_RATE = 600;
 const MAX_BODY = 2 * 1024 * 1024;
 /** The brand a visitor may try settings on, and the only settings of it they may try. Add a name here to allow more. */
 const TRIAL_BRAND = 'a';
@@ -112,6 +158,10 @@ const TRIAL_LIFE = 10 * 60_000;
 const TRIAL_RATE = 30;
 const TRIAL_WINDOW = 60_000;
 const TRIAL_ADDRESS = '/try/brand';
+const CHANGED_BODY = 8 * 1024;
+const CHANGED_ITEMS = 50;
+const CHANGED_RATE = 120;
+const CHANGED_JOIN = 250;
 /** App-defined close codes. */
 const CLOSE_TOO_SLOW = 4001;
 const CLOSE_BAD_MESSAGE = 4002;
@@ -141,7 +191,7 @@ const local = (host: string | undefined): boolean => host !== undefined && /^(lo
 const hostName = (host: string | undefined): string => (host ?? '').replace(/:\d+$/, '').toLowerCase();
 
 /** True when two texts are the same, taking the same time whether or not they are. */
-function sameKey(given: string, wanted: string): boolean {
+export function sameKey(given: string, wanted: string): boolean {
   const one = Buffer.from(given);
   const two = Buffer.from(wanted);
   return one.length === two.length && timingSafeEqual(one, two);
@@ -191,6 +241,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const log = options.log ?? ((): void => undefined);
   const states = new Map<string, StateValue>();
   const subscribers = new Map<string, Set<WebSocket>>();
+  /** The `changed:` keys held in `states`. A key is held only while a socket follows it. */
+  const heldChanged = new Set<string>();
   const handedIn = new Map<string, unknown>();
   // The trial: settings laid over Brand A for now. In memory only.
   let trial: Readonly<Record<string, string>> = {};
@@ -210,18 +262,29 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
    * Who is this request? Locally: a writer. Hosted: a writer with the write key or a sign-in token, anonymous with no
    * Authorization header, and `bad` for a bearer that is neither (or a header that is not a bearer at all).
    */
-  const identify = (request: IncomingMessage): { kind: 'anonymous' | 'bad' } | { kind: 'writer'; who: string } => {
+  const identify = (request: IncomingMessage): { kind: 'anonymous' | 'bad' } | { kind: 'writer'; who: string; id?: number } => {
     if (hosted === undefined) return { kind: 'writer', who: 'local' };
     const header = request.headers.authorization;
     if (header === undefined) return { kind: 'anonymous' };
     const shown = /^Bearer (.+)$/.exec(header)?.[1];
     if (shown === undefined) return { kind: 'bad' };
     if (hosted.writeKey !== undefined && hosted.writeKey !== '' && sameKey(shown, hosted.writeKey)) return { kind: 'writer', who: 'write-key' };
-    const login = hosted.auth?.whoIs(shown);
-    return login === undefined ? { kind: 'bad' } : { kind: 'writer', who: login };
+    if (hosted.writeKeyHash !== undefined && hosted.writeKeyHash !== '' && sameKey(createHash('sha256').update(shown).digest('hex'), hosted.writeKeyHash)) return { kind: 'writer', who: 'write-key' };
+    const signedIn = hosted.auth?.whoIsWithId(shown);
+    return signedIn === undefined ? { kind: 'bad' } : { kind: 'writer', who: signedIn.login, id: signedIn.id };
+  };
+  /**
+   * May this writer change the tiers file? A registry on one machine has one user, who is the maintainer. Hosted, only a
+   * signed-in login on the maintainers list is: the write key, a writer who is not listed, and an empty list are not.
+   */
+  const isMaintainer = (who: string, id?: number): boolean => {
+    if (hosted === undefined) return true;
+    // The write key is no one in particular, so it can never be the maintainer.
+    if (who === 'write-key' || id === undefined) return false;
+    return mayMaintain(hosted.maintainers?.() ?? [], who, id);
   };
   /** Can anyone sign in or show a key here? When no, a hosted registry is read-only and nothing is worth challenging. */
-  const canWrite = hosted !== undefined && (hosted.auth !== undefined || (hosted.writeKey !== undefined && hosted.writeKey !== ''));
+  const canWrite = hosted !== undefined && (hosted.auth !== undefined || (hosted.writeKey !== undefined && hosted.writeKey !== '') || (hosted.writeKeyHash !== undefined && hosted.writeKeyHash !== ''));
   /** The 401 that tells a tool how to sign in, per the MCP authorization spec. */
   const challenge = (response: ServerResponse, invalid: boolean): void => {
     const parts = [...(invalid ? ['error="invalid_token"'] : []), ...(hosted?.auth === undefined ? [] : [`resource_metadata="${hosted.auth.resourceMetadataUrl}"`])];
@@ -261,11 +324,23 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     return Object.keys(trial).length === 0 ? definition : { ...definition, brands: { ...definition.brands, [TRIAL_BRAND]: { ...(definition.brands[TRIAL_BRAND] ?? {}), ...trial } } };
   };
 
+  /** How many signals each `changed:` key has had. Joined signals count once. */
+  const signalCounts = new Map<string, number>();
+  const signalJoin = new Map<string, ReturnType<typeof setTimeout>>();
+  const backendRate = new RateWindow(CHANGED_RATE, 60_000);
+
   /** Works a key's value out from the registry as it stands. `undefined` for a key that names nothing. */
   const compute = async (key: string): Promise<string | undefined> => {
+    if (key.startsWith('changed:')) {
+      const [, call, hash, extra] = key.split(':');
+      if (call === undefined || extra !== undefined || (hash !== undefined && hash !== 'any' && !/^[0-9a-f]{64}$/.test(hash))) return undefined;
+      if (registry.definition.contract.calls[call]?.changes === undefined) return undefined;
+      return String(signalCounts.get(key) ?? 0);
+    }
     if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled(), generatorOptions)}`;
     if (key === 'brands') return brandStylesheet(trialled(), generatorOptions);
     if (key === 'definition') return JSON.stringify(webDefinition(registry.definition, generatorOptions));
+    if (key === 'plan') return JSON.stringify(planOf(registry.definition));
     const [kind, name, language] = key.split(':');
     if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
     if (!registry.definition.manifest.languages.includes(language)) return undefined;
@@ -305,6 +380,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     const { key } = worked;
     if (worked.kind === 'kept') return states.get(key);
     if (worked.kind === 'gone') {
+      heldChanged.delete(key);
       if (states.delete(key)) {
         // The version is kept, so the key counts on from here if it comes back. Those who followed it are told and let go.
         for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'error', key, message: `The page for "${key}" is gone. It was taken out of the registry.` });
@@ -314,8 +390,11 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     }
     const before = states.get(key);
     if (before !== undefined && before.value === worked.value) return before;
-    const version = Math.max(before?.version ?? 0, versions.get(key) ?? 0) + 1;
-    versions.set(key, version);
+    // A `changed:` key's version follows its count, so nothing is kept about it once it is let go.
+    const changed = key.startsWith('changed:');
+    const version = changed ? Number(worked.value) + 1 : Math.max(before?.version ?? 0, versions.get(key) ?? 0) + 1;
+    if (changed) heldChanged.add(key);
+    else versions.set(key, version);
     const next: StateValue = { key, version, value: worked.value };
     states.set(key, next);
     for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'state', ...next });
@@ -341,10 +420,116 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     return result;
   };
   // Always in the turn, so a read right after a change waits for that change's refresh and is never stale.
-  const state = (key: string): Promise<StateValue | undefined> => inTurn(async () => states.get(key) ?? refresh(key));
+  // A `changed:` key that is not held is answered without being kept: only a socket that follows it holds it.
+  const state = (key: string): Promise<StateValue | undefined> =>
+    inTurn(async () => {
+      const held = states.get(key);
+      if (held !== undefined) return held;
+      if (!key.startsWith('changed:')) return refresh(key);
+      const worked = await work(key);
+      return worked.kind === 'value' ? { key, version: Number(worked.value) + 1, value: worked.value } : undefined;
+    });
+  /** What a socket gets when its address already follows as many `changed:` keys as one address may. */
+  const ADDRESS_FULL = Symbol('address full');
+  /** What a socket gets when its address has started too many follows in a minute. */
+  const FOLLOW_SLOW = Symbol('follow slow');
+  /** What a socket gets when the service holds as many `changed:` keys as it will and every one is followed. */
+  const POOL_FULL = Symbol('pool full');
+  const followRate = new RateWindow(CHANGED_FOLLOW_RATE, 60_000);
+  /** One connection: where it came from, the keys it asked for, and the `changed:` keys it holds a claim on. */
+  interface Session {
+    readonly address: string;
+    readonly own: Set<string>;
+    readonly claimed: Set<string>;
+  }
+  const sessions = new Map<WebSocket, Session>();
+  /** How many sockets follow each held `changed:` key. */
+  const claimCount = new Map<string, number>();
+  /** The `changed:` keys each client address follows, with how many of its sockets follow each. */
+  const perAddress = new Map<string, Map<string, number>>();
+
+  const claim = (session: Session, key: string): void => {
+    if (session.claimed.has(key)) return;
+    session.claimed.add(key);
+    claimCount.set(key, (claimCount.get(key) ?? 0) + 1);
+    const mine = perAddress.get(session.address) ?? new Map<string, number>();
+    mine.set(key, (mine.get(key) ?? 0) + 1);
+    perAddress.set(session.address, mine);
+  };
+  const unclaim = (session: Session, key: string): void => {
+    if (!session.claimed.delete(key)) return;
+    const left = (claimCount.get(key) ?? 1) - 1;
+    if (left > 0) claimCount.set(key, left);
+    else claimCount.delete(key);
+    const mine = perAddress.get(session.address);
+    const here = (mine?.get(key) ?? 1) - 1;
+    if (here > 0) mine?.set(key, here);
+    else mine?.delete(key);
+    if (mine !== undefined && mine.size === 0) perAddress.delete(session.address);
+  };
+  /** Stops holding a `changed:` key, whoever followed it. */
+  const drop = (key: string): void => {
+    states.delete(key);
+    heldChanged.delete(key);
+    subscribers.delete(key);
+    claimCount.delete(key);
+  };
+  /** Lets go of one held `changed:` key that no socket follows. False when every held key is followed: none is ever let go from under a socket. */
+  const makeRoom = (): boolean => {
+    for (const key of heldChanged) {
+      if ((claimCount.get(key) ?? 0) === 0) {
+        drop(key);
+        return true;
+      }
+    }
+    return false;
+  };
+  /** Like `state`, but a `changed:` key is kept for the socket that is about to follow it, within its address's share and the service's total. */
+  const follow = (session: Session, key: string): Promise<StateValue | undefined | typeof ADDRESS_FULL | typeof FOLLOW_SLOW | typeof POOL_FULL> =>
+    !key.startsWith('changed:')
+      ? state(key)
+      : inTurn(async () => {
+          const held = states.get(key);
+          if (held !== undefined && session.claimed.has(key)) return held;
+          const mine = perAddress.get(session.address);
+          if (mine?.has(key) !== true && (mine?.size ?? 0) >= MAX_CHANGED_PER_ADDRESS) return ADDRESS_FULL;
+          if (followRate.over(session.address)) return FOLLOW_SLOW;
+          // The key is worked out first: one that names nothing costs nothing and lets go of nothing.
+          const worked = held === undefined ? await work(key) : undefined;
+          if (held === undefined && worked?.kind !== 'value') return undefined;
+          if (held === undefined && heldChanged.size >= MAX_HELD_CHANGED && !makeRoom()) return POOL_FULL;
+          const value = held ?? (worked === undefined ? undefined : apply(worked));
+          if (value !== undefined) claim(session, key);
+          return value;
+        });
+  /** A socket stops following a `changed:` key. The key is let go once no socket follows it. */
+  const leave = (session: Session, key: string): void => {
+    if (!key.startsWith('changed:')) return;
+    void inTurn(async () => {
+      unclaim(session, key);
+      if ((claimCount.get(key) ?? 0) === 0 && heldChanged.has(key)) drop(key);
+    });
+  };
   // The keys are read when the work starts, not when it is asked for, so one worked out meanwhile is included.
   const refreshAll = (): Promise<unknown> => inTurn(() => refreshKeys([...states.keys()]));
   const stopListening = registry.subscribe(() => void refreshAll());
+
+  // An owner's script is turned into plain JavaScript once per registry version. A new definition drops what was kept.
+  let scriptsFor: Definition | undefined;
+  let scriptsAt = -1;
+  const scripts = new Map<string, string>();
+  const ownerScript = (name: string): string | undefined => {
+    if (scriptsFor !== registry.definition || scriptsAt !== registry.version) {
+      scripts.clear();
+      scriptsFor = registry.definition;
+      scriptsAt = registry.version;
+    }
+    const kept = scripts.get(name);
+    if (kept !== undefined) return kept;
+    const made = ownerCode(registry.definition, name);
+    if (made !== undefined) scripts.set(name, made);
+    return made;
+  };
 
   const document = async (name: string, language: string, brand: string, live: boolean, pageOrigin?: string): Promise<string | undefined> => {
     // The card, the page and the stylesheet are read in one turn, so they all come from the same version of the registry.
@@ -361,6 +546,9 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     if (card === undefined || page === undefined || sheet === undefined) return undefined;
     // Before the stylesheet, so the browser starts the brand's first fonts before it parses the faces.
     const fontTags = fontHeadTags(fonts, brand, pageOrigin);
+    // The code of the owners this page warms is downloaded, not run. Same address the page loads it from when the owner activates.
+    const plan = planOf(registry.definition);
+    const ownerTags = ownerHeadTags(plan, Object.fromEntries(Object.keys(plan.owners).map(owner => [owner, ownerChunkAddress(owner)])), name);
     const direction = manifest.rightToLeft.includes(language) ? ' dir="rtl"' : '';
     return `<!doctype html>
 <html lang="${escapeHtml(language)}"${direction} data-brand="${escapeHtml(brand)}">
@@ -368,7 +556,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(titleOf(page.value, card.purpose, manifest.name))}</title>
-${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
+${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}\n`}<style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body>
 <div id="ir-page">${page.value}</div>${live ? `\n<script>${liveScript(`page:${name}:${language}`)}</script>` : ''}
@@ -476,8 +664,89 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
     return inTurn(() => refreshKeys(['stylesheet', 'brands'].filter(key => states.has(key))));
   };
 
+  /**
+   * `POST /changed`: the backend says a call's data changed. Only the backend's own key is taken (never the write key
+   * or a sign-in), and never a request from a page. The message names a call and the fields that pick out entries,
+   * never data. The fields stay here: the signal goes out on a hash key, only to sites that hold that entry.
+   */
+  const changed = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    const say = (status: number, body: Readonly<Record<string, unknown>>, more: Readonly<Record<string, string>> = {}): void => {
+      response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...more });
+      response.end(JSON.stringify(body));
+    };
+    const key = hosted?.backendKey;
+    if (key === undefined || key === '') {
+      request.resume();
+      return say(404, { error: 'This registry has no backend key, so it takes no change signals.' });
+    }
+    if (request.method !== 'POST') {
+      request.resume();
+      return say(405, { error: 'Only POST is answered here.' }, { allow: 'POST' });
+    }
+    // A browser always sends Origin, so a page cannot send this, even with a leaked key.
+    if (request.headers.origin !== undefined) {
+      request.resume();
+      return say(403, { error: 'A page cannot send change signals. Send them from the backend.' });
+    }
+    const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+    if (shown === undefined || !sameKey(shown, key)) {
+      request.resume();
+      return say(401, { error: 'Send the backend key as "Authorization: Bearer <key>".' }, { 'www-authenticate': 'Bearer' });
+    }
+    if (backendRate.over('backend')) {
+      request.resume();
+      return say(429, { error: 'Too many signals. At most 120 messages a minute are taken.' }, { 'retry-after': '30' });
+    }
+    const text = await readBody(request, CHANGED_BODY);
+    if (text === 'too-large') return say(413, { error: 'The message is too large. The most is 8 KB.' }, { connection: 'close' });
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return say(400, { error: 'The body must be JSON such as { "changes": [ { "call": "team.list", "where": { "teamId": "t-42" } } ] }.' });
+    }
+    const list = typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as { changes?: unknown }).changes : undefined;
+    if (!Array.isArray(list) || list.length === 0) return say(400, { error: 'Send "changes": a list of one or more { "call", "where" }.' });
+    if (list.length > CHANGED_ITEMS) return say(400, { error: `A message may carry at most ${CHANGED_ITEMS} changes.` });
+    const keys: string[] = [];
+    for (const [index, item] of list.entries()) {
+      const at = `changes[${index}]`;
+      if (typeof item !== 'object' || item === null || Array.isArray(item)) return say(400, { error: `${at} must be { "call", "where" }.` });
+      const { call, where } = item as { call?: unknown; where?: unknown };
+      const card = typeof call === 'string' && Object.hasOwn(registry.definition.contract.calls, call) ? registry.definition.contract.calls[call] : undefined;
+      if (typeof call !== 'string' || card?.changes === undefined) return say(400, { error: `${at}.call must name a call whose "changes" is set in contract/calls.json.` });
+      if (where === undefined) {
+        keys.push(changedKey(call));
+        continue;
+      }
+      if (typeof where !== 'object' || where === null || Array.isArray(where)) return say(400, { error: `${at}.where must be an object of fields.` });
+      const fields = where as Record<string, unknown>;
+      for (const [field, value] of Object.entries(fields)) {
+        if (!card.changes.by.includes(field)) return say(400, { error: `${at}.where names "${field}", which is not in the call's "changes.by": ${card.changes.by.join(', ') || 'nothing'}.` });
+        if ((typeof value !== 'string' && typeof value !== 'number') || String(value).length > MAX_BY_VALUE) return say(400, { error: `${at}.where.${field} must be a string or number of at most ${MAX_BY_VALUE} characters.` });
+      }
+      keys.push(changedKey(call, await entryHash(call, card.changes.by, fields)));
+    }
+    // Only the call and the count are logged, never the values.
+    log(`live: change signal for ${new Set(list.map(item => String((item as { call?: unknown }).call))).size} call(s), ${list.length} item(s)`);
+    // Every signal also goes on the call's `any` key, for a site that holds too many entries of one call to follow each by its hash.
+    const calls = new Set(list.map(item => String((item as { call?: unknown }).call)));
+    for (const signalKey of new Set([...keys, ...[...calls].map(call => changedKey(call, 'any'))])) {
+      // Signals for one key close together are joined into one send.
+      signalCounts.set(signalKey, (signalCounts.get(signalKey) ?? 0) + 1);
+      if (signalJoin.has(signalKey)) continue;
+      const timer = setTimeout(() => {
+        signalJoin.delete(signalKey);
+        void inTurn(() => refreshKeys(states.has(signalKey) ? [signalKey] : []));
+      }, CHANGED_JOIN);
+      timer.unref();
+      signalJoin.set(signalKey, timer);
+    }
+    return say(202, { accepted: list.length });
+  };
+
   /** Is this caller over its share of tries? Counts this one when it is not. */
-  const overRate = (request: IncomingMessage): boolean => tries.over(clientAddress(request, hosted !== undefined));
+  const overRate = (request: IncomingMessage): boolean => tries.over(clientAddress(request, options.behindProxy === true));
 
   /**
    * The trial route. Open to anyone. `POST` tries settings, `DELETE` clears them.
@@ -538,6 +807,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
     // A host's own health check does not name the service's public address, so it is answered before the host is looked at.
     if (url.pathname === '/health') return answer(response, 200, 'application/json', JSON.stringify({ ok: true, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
     if (!allowed(request)) return answer(response, 403, 'text/plain', hosted === undefined ? 'This service answers its own machine only.' : 'This service does not answer for that host name.');
+    if (options.before !== undefined && (await options.before(request, response))) return;
     let parts: string[];
     try {
       parts = url.pathname.split('/').filter(part => part !== '').map(decodeURIComponent);
@@ -547,6 +817,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
     const manifest = registry.definition.manifest;
 
     // The trial of a brand colour, apart from every real change.
+    if (parts.length === 1 && parts[0] === 'changed') return changed(request, response);
     if (parts.length === 2 && parts[0] === 'try' && parts[1] === 'brand') return tryBrand(request, response, false);
     if (parts.length === 3 && parts[0] === 'backend' && `/${parts.slice(1).join('/')}` === TRIAL_ADDRESS) return tryBrand(request, response, true);
 
@@ -586,7 +857,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
         if (who.kind === 'anonymous' && canWrite && callsRegister(body)) return challenge(response, false);
       }
       // Who may write is settled here, before the request is handed over. The MCP library checks nothing itself.
-      if (who.kind === 'writer') Object.assign(request, { auth: { token: '', clientId: who.who, scopes: ['write'], expiresAt: Math.floor(Date.now() / 1000) + 3600 } });
+      if (who.kind === 'writer') Object.assign(request, { auth: { token: '', clientId: who.who, scopes: ['write'], expiresAt: Math.floor(Date.now() / 1000) + 3600, ...(who.id === undefined ? {} : { extra: { githubId: who.id } }) } });
       return nodeMcp(request as unknown as Parameters<typeof nodeMcp>[0], response as unknown as Parameters<typeof nodeMcp>[1], body);
     }
 
@@ -611,6 +882,13 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
 
     if (parts[0] === 'assets' && parts[1] === 'files' && parts.length === 3 && parts[2] !== undefined) return getAssetFile(response, parts[2], request.method === 'HEAD');
     if (parts.length === 0) return answer(response, 200, 'text/html', index());
+    // One owner's code at its stable address, for a page to warm and to load. Anyone may read it, from any site.
+    if (parts[0] === 'owners' && parts.length === 2 && parts[1] !== undefined && /^[A-Za-z0-9_-]+\.js$/.test(parts[1])) {
+      const code = request.method === 'GET' || request.method === 'HEAD' ? ownerScript(parts[1].slice(0, -3)) : undefined;
+      if (code === undefined) return answer(response, 404, 'text/plain', 'There is no code for that owner.');
+      response.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' });
+      return void response.end(request.method === 'HEAD' ? undefined : code);
+    }
     if (parts[0] === 'stylesheet.css' && parts.length === 1) return answer(response, 200, 'text/css', (await state('stylesheet'))?.value ?? '');
     if (parts[0] === 'state' && parts.length === 2 && parts[1] !== undefined) {
       const found = await state(parts[1]);
@@ -637,7 +915,8 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
 
   // The web socket. Who may connect is settled in the handshake: this machine only, and no page from another site.
   const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE });
-  server.on('upgrade', (request, socket, head) => {
+  const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer): void => {
+    if (options.beforeUpgrade?.(request, socket, head) === true) return;
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
     if (path !== '/live' || !allowed(request)) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
@@ -645,13 +924,16 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
       return;
     }
     sockets.handleUpgrade(request, socket, head, accepted => sockets.emit('connection', accepted, request));
-  });
+  };
+  server.on('upgrade', upgrade);
 
   const alive = new WeakSet<WebSocket>();
   let connection = 0;
-  sockets.on('connection', (socket: WebSocket) => {
+  sockets.on('connection', (socket: WebSocket, upgraded: IncomingMessage) => {
     const id = (connection += 1);
-    const own = new Set<string>();
+    const session: Session = { address: addressGroup(clientAddress(upgraded, options.behindProxy === true)), own: new Set(), claimed: new Set() };
+    const own = session.own;
+    sessions.set(socket, session);
     alive.add(socket);
     log(`live: subscriber ${id} connected`);
     socket.on('pong', () => alive.add(socket));
@@ -675,9 +957,18 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
           own.add(key);
           // The current value is sent at once, so a subscriber that reconnects is never left behind. The subscriber is
           // added only once that value is known, so it is not also sent the same value as a change.
-          void state(key).then(found => {
+          void follow(session, key).then(found => {
             // A socket that closed while its value was being worked out is not kept.
+            // A socket that closed or let go meanwhile has had its claim taken back by `leave`.
             if (!own.has(key) || socket.readyState !== socket.OPEN) return;
+            if (found === ADDRESS_FULL) {
+              own.delete(key);
+              return send(socket, { type: 'error', key, message: `One address can follow ${MAX_CHANGED_PER_ADDRESS} change keys. Let some go first.` });
+            }
+            if (found === FOLLOW_SLOW || found === POOL_FULL) {
+              own.delete(key);
+              return send(socket, { type: 'error', key, message: found === FOLLOW_SLOW ? `One address can start ${CHANGED_FOLLOW_RATE} change-key follows a minute. Wait a little.` : `The service follows as many change keys as it can (${MAX_HELD_CHANGED}). Try again later.` });
+            }
             if (found === undefined) {
               own.delete(key);
               return send(socket, { type: 'error', key, message: `There is no state with the key "${key}".` });
@@ -692,11 +983,16 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
         for (const key of keys) {
           own.delete(key);
           subscribers.get(key)?.delete(socket);
+          leave(session, key);
         }
       } else send(socket, { type: 'error', message: 'A message is { "v": 1, "type": "subscribe" or "unsubscribe", "keys": [...] }.' });
     });
     socket.on('close', (code: number) => {
-      for (const key of own) subscribers.get(key)?.delete(socket);
+      sessions.delete(socket);
+      for (const key of new Set([...own, ...session.claimed])) {
+        subscribers.get(key)?.delete(socket);
+        leave(session, key);
+      }
       log(`live: subscriber ${id} closed with code ${code}`);
     });
     socket.on('error', problem => log(`live: subscriber ${id}: ${problem.message}`));
@@ -715,23 +1011,30 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
   }, HEARTBEAT);
   heartbeat.unref();
 
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(options.port ?? 0, hosted === undefined ? '127.0.0.1' : '0.0.0.0', resolve);
-  });
-  const port = (server.address() as AddressInfo).port;
-  const publicUrl = hosts[0] === undefined ? `http://127.0.0.1:${port}` : `https://${hosts[0]}`;
+  if (options.attach !== true) {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(options.port ?? 0, hosted === undefined ? '127.0.0.1' : '0.0.0.0', resolve);
+    });
+  }
+  const port = options.attach === true ? 0 : (server.address() as AddressInfo).port;
+  const publicUrl = `${hosts[0] === undefined ? `http://127.0.0.1:${port}` : `https://${hosts[0]}`}${options.urlPrefix ?? ''}`;
   if (options.mcp !== undefined) {
     const build = options.mcp;
-    mcpHandler = createMcpHandler(context => build({ write: context.authInfo !== undefined, signIn: canWrite, url: publicUrl, ...(context.authInfo === undefined ? {} : { who: context.authInfo.clientId }) }), { onerror: problem => log(`live: mcp: ${problem.message}`) });
+    mcpHandler = createMcpHandler(context => build({ write: context.authInfo !== undefined, signIn: canWrite, url: publicUrl, ...(context.authInfo === undefined ? {} : { who: context.authInfo.clientId, maintainer: isMaintainer(context.authInfo.clientId, typeof context.authInfo.extra?.['githubId'] === 'number' ? context.authInfo.extra['githubId'] : undefined) }) }), { onerror: problem => log(`live: mcp: ${problem.message}`) });
     nodeMcp = toNodeHandler(mcpHandler, { onerror: problem => log(`live: mcp: ${problem.message}`) });
   }
 
   const live: Live = {
+    ...(options.attach === true ? { handle, upgrade } : {}),
     port,
     url: publicUrl,
     state,
+    dropSubscribers() {
+      for (const socket of sockets.clients) socket.close(1008, 'the key was changed');
+    },
     watching: key => subscribers.get(key)?.size ?? 0,
+    heldChanged: () => heldChanged.size,
     async setContent(page, content) {
       handedIn.set(page, content);
       await inTurn(() => refreshKeys([...states.keys()].filter(key => key.startsWith(`page:${page}:`))));

@@ -62,6 +62,7 @@ A value of `null` removes a setting. The brand name `shared` stands for `brands/
 | IR508 | A brand does not set something the blocks of a released library read |
 | IR509 | Warning. A floor cannot be measured because a see-through colour has no solid colour behind it |
 | IR514 | A setting's name or value holds what would change the stylesheet around it: `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a control character, `@import`, a function outside the plain colour, length and timing ones (`url(`, `image-set(` and the like), or a quote or bracket that is never closed |
+| IR515 | A step of a scale has a name that is not lowercase letters, digits and hyphens |
 
 ## The settings, by purpose
 
@@ -79,10 +80,45 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Badges, marks, avatars, quotes | `--badge-*`, `--mark-surface`, `--mark-text`, `--avatar-surface`, `--avatar-text`, `--quote-style` | Small labels, highlighted words, initials and quoted words (`normal` or `italic`) |
 | Overlays | `--dialog-backdrop`, `--dialog-backdrop-cover`, `--tip-surface`, `--tip-text`, `--overlay-shadow`, `--highlight-surface` | What dims the page behind a dialog and how much, a tooltip, the shadow under a floating panel, and the fill behind a hovered or active row |
 | Motion | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | See below |
-| Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede` | See below |
-| Shared | `--space-1` to `--space-5`, `--tap-min`, `--text-body`, `--text-small`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
+| Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede`, `--text-title`, `--text-figure`, `--weight-regular`, `--weight-medium`, `--weight-bold`, `--weight-heavy`, `--font-display`, `--ratio-cap` | See below |
+| Space | `--space-1` to `--space-8` | The steps of the space scale. Optional, with defaults. See [Scales](#scales) |
+| Shared | `--space-0`, `--tap-min`, `--text-body`, `--text-small`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
 
 `--tap-min` is the least size of anything pressed. It is 44px in the sample, above the 24px WCAG 2.2 asks for.
+
+### Scales
+
+A page never types a size or a colour. When one use of a block needs its own look, it names a **step** on a scale: `gap: 4`, not `gap: 20px`. The steps are the same in every brand, and each brand gives every step its own value. `brands/scales.json` lists the scales:
+
+| Scale | Steps | Each step reads | Used by |
+|---|---|---|---|
+| `space` | `0` to `8` | `--space-0` to `--space-8` | `gap`, `padding`, `paddinginline` and `paddingblock` (a setting is one word on a card, as `captionslabel` is) on stack, row, columns, masonry, container, card, region, brand-section and field-group, and the `size` of a spacer (a step, or `fill`) |
+
+| `size` | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | `--text-small`, `--text-body`, `--text-lede`, `--text-title`, `--heading-size`, `--display-size`, `--text-figure` | `size` on text, heading, amount, date-time, quote, link and field-label. `figure` is for large numbers such as scores |
+| `weight` | `regular`, `medium`, `bold`, `heavy` | `--weight-regular`, `--weight-medium`, `--weight-bold`, `--weight-heavy` | `weight` on the same blocks. A brand's font must have a face at each weight it sets |
+| `face` | `body`, `heading`, `code`, `display` | `--font-body`, `--font-heading`, `--font-code`, `--font-display` | `face` on the same blocks. `--font-display` is optional and follows the heading face |
+| `tone` | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1` to `data-8` | `--color-text`, `--color-muted`, `--color-action`, `--color-danger`, `--color-success`, `--color-warning`, `--color-disabled`, `--data-1` to `--data-8` | `tone` on text, heading, amount, date-time, quote, link and field-label. Every tone must be readable on the page and on a field (4.5), so a brand that breaks a floor is refused (IR505, IR511). A link keeps its underline whatever its tone (IR132) |
+
+| `emphasis` | `primary`, `secondary`, `quiet`, `danger` | `--button-*`, `--button-secondary-*`, `--button-quiet-*`, `--button-danger-*`, each with `-surface`, `-text` and `-border-color` | `emphasis` on button and icon-button. Each step's words must be readable on its fill (4.5), and the edge of the primary, secondary and danger steps must show on the page (3). A quiet button has no edge or shadow, so its words mark it |
+| `density` | `compact`, `regular` | `--control-height-compact`, `--control-height` | `density` on button, icon-button, toggle-button, text-field, select, tabs and segmented. Compact may not be under 24px in any brand (IR512). It takes the place of the old `size: small` on a button |
+| `ratio` | `square`, `wide`, `classic`, `tall`, `portrait` | `--ratio-square` and the rest, width over height. Fixed by the product, in `shared.css` | `ratio` on image, video and ratio-box. A ratio box with `cap: screen` keeps the shape while it is held under `--ratio-cap` |
+| `radius` | `none`, `control`, `card`, `round` | `--radius-none` (0), `--radius-control`, `--radius-card`, `--radius-avatar` | `round` on image, avatar, video and ratio-box. It is called `round` because `radius` is not a setting a person says |
+| `media` | `icon`, `avatar`, `thumb`, `card`, `full` | `--icon-size`, `--avatar-size`, `--media-thumb`, `--media-card`, `--media-full` (100%) | `width` on image and avatar. It is called `width` because `size` already means the size of words |
+| `fill` | `data-1` to `data-8` | `--data-1` to `--data-8`, with `--data-1-text` to `--data-8-text` on each | `fill` on badge, tag, avatar, status-dot, meter and progress. A fill always brings its own text colour. A status dot's shape still says its state |
+
+A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
+
+- **Brands choose values.** `--space-1` to `--space-8` are optional settings with defaults, so a brand may set its own. The steps must not shrink as they go up (IR510). `--space-0` is always none.
+- **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class.
+- **Old names.** The old lists (`gap: small | regular | large`) are steps now. `bun run format definition` rewrites them. They warn for one release (IR131), then the check refuses them.
+- **The data palette.** `data-1` to `data-8` are eight colours for charts, labels and per-user colour. As a fill (`fill: data-3`) each is always allowed, and its text colour (`--data-3-text`) must reach 4.5 on it, while the fill itself must reach 3.0 on the page. As words (`tone: data-3`) a data colour is allowed only where it reaches 4.5 on the page and on a field in every brand (IR513). The sample brands keep two mid-tone data colours that are fill-only on purpose. `success` and `warning` reach 4.5 and `disabled` reaches 3.0, on the page and on a field.
+- **A colour per person.** The helper `tone-for` turns a stable id (a person, a team) into a data step: `{ "@person.id": "tone-for" }` bound to `fill`. The same id gets the same step in every brand and on every platform. Bound to `tone` as words, all eight data colours must read as words (IR513). A plain bound string is not a step and is refused.
+- **What happens to words is not a look.** `align` (`start`, `center`, `end`), `clamp` (1 to 6 lines), `truncate` (one line) and `numbers` (`tabular` or `proportional`) are fixed lists on the card. They take no scale. A heading, field label, field hint, field error, alert, dialog or drawer never takes `clamp` or `truncate`, because its full words must be read (IR129). An amount lines its numbers up unless asked not to.
+- **Old names.** Text `tone: body` is now `tone: text`, and a heading's `display: true` is now `size: display`. The formatter rewrites both.
+- **Stacking.** The order is fixed by the product, not by a brand: the page, then sticky bars, badges, drawers, dialogs and toasts (`ir-layer-*` in `styles.css`). It is never a setting or a number on a page, because a brand that could reorder it would put a dialog behind a bar. A `bar` tells the page how much room it takes, so a focused control is never hidden under it (WCAG 2.4.11).
+- **Sheets.** A drawer with `side: bottom` or `side: top` may grow only as tall as `--sheet-max` (optional, 80dvh by default).
+- **Disabled.** A control with `disabled` stays in the Tab order and says `aria-disabled`. It ignores presses and typing, and shows its `reason` beside it, tied to it for a screen reader. It takes `--color-disabled` with a dashed edge, so it does not rest on colour (IR215 asks for the reason).
+- **Output.** The web stylesheet has a class for each step (`.ir-gap-4{gap:var(--space-4)}`). The phone outputs get each scale as a typed list: `swift/Scales.swift`, `maui/Scales.cs` and `laravel/Scales.php`.
 
 ### Optional settings
 
@@ -96,6 +132,7 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | `--display-size` | `calc(var(--heading-size) * 2.2)` | The size of a heading set at display size. May follow the screen, such as `clamp(2.75rem, 7.5vw, 6.5rem)` |
 | `--heading-stretch` | `normal` | How wide or narrow the heading typeface is drawn, for a typeface that has a width to set, such as `75%` |
 | `--text-lede` | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section |
+| `--ratio-cap` | `100vh` | How much of the screen height a ratio box or video set to `cap: screen` may take, such as `70vh`. It keeps its shape, so it gets narrower |
 | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
 
 The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
@@ -111,6 +148,7 @@ Motion is a brand setting, so a brand can make everything snappier or calmer.
 | `--motion-ease` | `cubic-bezier(0.2, 0, 0, 1)` | The pace of every move, as a CSS timing function. A value that goes past 1 overshoots a little |
 | `--motion-rise` | `4px` | How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises |
 | `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action runs, so an action that ends at once never flashes one |
+| `--motion-slide` | `24px` | How far a block moves as it slides in or out with `enter` or `leave` set to `slide` |
 
 Motion runs only for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in `packages/web/src/styles.css` (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
 

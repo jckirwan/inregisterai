@@ -5,7 +5,7 @@
 export function TypedBlocks() {
   return (
     <ir-card emphasis="picked">
-      <ir-button label="Save" size="small" submits="true" onpress={event => event.detail} />
+      <ir-button label="Save" density="compact" submits="true" onpress={event => event.detail} />
       <ir-icon name="info" framed="true" />
     </ir-card>
   );

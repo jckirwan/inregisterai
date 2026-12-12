@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FONT_FAMILY, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, storedFaces, usedNames } from '@inregister/definition';
-import type { Definition, FontAsset, IconNode, Tokens } from '@inregister/definition';
+import { FONT_FAMILY, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
+import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
 import type { WebImages } from './images.ts';
@@ -266,7 +266,28 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   }
   const pictures = imageRules(definition, fontBase);
   if (pictures !== '') parts.push(pictures);
+  const steps = scaleRules(definition);
+  if (steps !== '') parts.push(steps);
   return parts.join('\n');
+}
+
+/**
+ * One class for each step of each scale, reading the step's brand setting: `.ir-gap-4{gap:var(--space-4)}`.
+ * A block names a step and gets the class, so it never holds a value. A step a customer adds gets its class here too.
+ */
+export function scaleRules(definition: Definition): string {
+  const rules: string[] = [];
+  for (const scale of Object.values(definition.scales)) {
+    for (const [setting, property] of Object.entries(scale.css ?? {})) {
+      for (const step of scale.steps) {
+        const own = stepSetting(scale, step);
+        // A string is one or more properties that read the step's setting. An object says what each property reads.
+        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${own})`) : Object.entries(property).map(([name, read]) => `${name}:var(${read.replaceAll('{setting}', own)})`);
+        rules.push(`.ir-${setting}-${step}{${declarations.join(';')}}`);
+      }
+    }
+  }
+  return rules.length === 0 ? '' : `/* Scale steps: a class for each step a block may be given. */\n${rules.join('\n')}\n`;
 }
 
 type WebIconSetData = { style: 'line' | 'fill'; viewBox: string; flip: string[]; icons: Record<string, IconNode[]> };
@@ -325,6 +346,8 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
     words,
     content,
     contract: { calls: contract.calls, actions: contract.actions, state: contract.state },
+    // What the registry knows before anything loads: who provides each name, the tiers, and what each page activates and warms.
+    plan: planOf(definition),
     helpers: definition.helpers,
     icons: webIcons(definition),
     fonts: { base: cleanFontBase(options.fontBase), preload: fontPreload(definition, options) },
@@ -395,6 +418,56 @@ export function webRegistrations(definition: Definition, outDir: string): string
   return lines.join('\n');
 }
 
+/** The address an owner's code is served from: stable, so a page can warm it and a registry can serve it. */
+export const ownerChunkAddress = (owner: string): string => `/owners/${owner}.js`;
+
+/** The owners that have code for the web, by name. */
+function codedOwners(definition: Definition): Owner[] {
+  return Object.values(definition.owners)
+    .filter(owner => owner.code?.['web'] !== undefined)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * One owner's code as a module of its own: the TypeScript written as plain JavaScript, nothing bundled in. It is the file
+ * served at `ownerChunkAddress`. It must import nothing relative, since it stands alone at its address. Undefined for an
+ * owner with no web code or no file.
+ */
+export function ownerCode(definition: Definition, name: string): string | undefined {
+  const owner = Object.hasOwn(definition.owners, name) ? definition.owners[name] : undefined;
+  const file = owner?.code?.['web'];
+  if (owner === undefined || file === undefined) return undefined;
+  // The file must be a script that stays inside the definition. The path is followed to the real file first, so a link out is no way round.
+  if (typeof file !== 'string' || !/\.(?:js|ts|tsx|mjs)$/.test(file)) return undefined;
+  try {
+    const path = resolve(definition.root, dirname(owner.file), file);
+    if (!existsSync(path)) return undefined;
+    const real = realpathSync(path);
+    const inside = relative(realpathSync(definition.root), real);
+    if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) return undefined;
+    return new Bun.Transpiler({ loader: real.endsWith('.tsx') ? 'tsx' : real.endsWith('.ts') ? 'ts' : 'js' }).transformSync(readFileSync(real, 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The code of each owner that has some. An owner's code is written once, as its own file at a stable address, and
+ * `chunks` names that address. A page warms an owner by downloading that file at idle without running it, and activating
+ * the owner imports the very same address, so the browser does not download it twice.
+ */
+export function webOwners(definition: Definition): string {
+  const coded = codedOwners(definition).filter(owner => ownerCode(definition, owner.name) !== undefined);
+  const lines = [`// ${GENERATED_NOTE}`, '// The code of each owner of state that has some. Loaded when the owner activates, never before.'];
+  lines.push("/** Where each owner's code is served from, to warm it and to load it. */", 'export const chunks: Record<string, string> = {');
+  for (const owner of coded) lines.push(`  ${JSON.stringify(owner.name)}: ${JSON.stringify(ownerChunkAddress(owner.name))},`);
+  lines.push('};', '', 'export const modules: Record<string, () => Promise<unknown>> = {');
+  // The address is a value, so the bundler leaves the import alone and the browser fetches it from the site, or from the registry.
+  for (const owner of coded) lines.push(`  ${JSON.stringify(owner.name)}: () => import(/* webpackIgnore: true */ /* @vite-ignore */ chunks[${JSON.stringify(owner.name)}] as string),`);
+  lines.push('};', '');
+  return lines.join('\n');
+}
+
 /** For a definition built on a released library: the release, re-exported from inside the output folder, so its code and the generated files reach it the same way. */
 export function releaseReexport(definition: Definition): string | undefined {
   if (definition.library === undefined) return undefined;
@@ -452,7 +525,8 @@ export function sharedList(definition: Definition): SharedList {
     targets: knownTargets(definition),
     entries: Object.values(definition.entries).map(card => ({
       name: card.name,
-      aliases: [...(card.aliases ?? [])],
+      // A name that another block now has, or that a block of the definition claims over a released one, is not offered twice.
+      aliases: (card.aliases ?? []).filter(alias => definition.entries[alias] === undefined && aliasOwner(definition, alias) === card.name),
       level: card.level,
       purpose: card.purpose,
       kind: card.kind,
@@ -474,12 +548,20 @@ export function webFiles(definition: Definition, outDir: string, options: { font
   const files: OutputFile[] = [
     { path: 'web/brands.css', content: brandStylesheet(definition, options) },
     { path: 'web/definition.json', content: `${JSON.stringify(bundle, null, 2)}\n` },
+    // The same plan the registry serves live as its `plan` key, so a site can start from a file and follow the key.
+    { path: 'web/plan.json', content: `${JSON.stringify(planOf(definition), null, 2)}\n` },
     { path: 'tokens/tokens.json', content: `${JSON.stringify({ note: GENERATED_NOTE, brands: resolvedTokens(definition) }, null, 2)}\n` },
     // The shared list on its own: what exists, for people and AI tools to look things up in.
     { path: 'registry/shared-list.json', content: `${JSON.stringify(sharedList(definition), null, 2)}\n` },
     // The one list of registrations for the web, and the folders outside the product that Tailwind must read.
     { path: 'web/registered.ts', content: webRegistrations(definition, outDir) },
     { path: 'web/sources.css', content: webSources(definition, outDir) },
+    { path: 'web/owners.ts', content: webOwners(definition) },
+    // Each owner's code, alone, at the address its page warms it from.
+    ...codedOwners(definition).flatMap(owner => {
+      const code = ownerCode(definition, owner.name);
+      return code === undefined ? [] : [{ path: `web${ownerChunkAddress(owner.name)}`, content: code }];
+    }),
     // Types so a block's element type-checks in a React app.
     { path: 'web/jsx.d.ts', content: jsxTypes(definition) },
   ];

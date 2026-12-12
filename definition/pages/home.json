@@ -3,6 +3,7 @@
   "level": "page",
   "kind": "composition",
   "route": "/demo/signup",
+  "activates": ["signup.start"],
   "purpose": "The demo app's sign-up screen: what the product does, beside the form to start a free trial.",
   "content": { "key": "home", "shape": { "title": "string", "intro": "string" } },
   "composition": [
@@ -14,9 +15,9 @@
             "children": [
               {
                 "stack": {
-                  "gap": "large",
+                  "gap": 5,
                   "children": [
-                    { "heading": { "rank": 1, "display": true, "text": "#signup.pitch.title" } },
+                    { "heading": { "rank": 1, "size": "display", "text": "#signup.pitch.title" } },
                     { "text": { "size": "lede", "text": "#signup.pitch.lede" } },
                     {
                       "list": [

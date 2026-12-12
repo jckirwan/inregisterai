@@ -160,7 +160,7 @@ The atoms come in this way. So does `dialog`, which lives in the product (`defin
 In `plan-card`, the button's node says:
 
 ```json
-"on": { "press": { "action": "plans.choose", "args": { "plan": { "$bind": "props.plan.id" } } } }
+"on": { "press": { "action": "session.choosePlan", "args": { "plan": { "$bind": "props.plan.id" } } } }
 ```
 
 When the page was drawn, `renderPage` attached a listener for `press` to that button. When it fires, the listener works out the args and hands `plans.choose` and its args to the contract layer in `packages/web/src/contract/layer.ts`.
@@ -173,7 +173,7 @@ The button does not know what happens when it is pressed. The contract layer doe
 
 Three small pieces of data do this, and no code was written for it.
 
-1. The action says what it changes. In `definition/contract/actions.json`, `plans.choose` has `"sets": { "session.chosenPlan": { "$bind": "args.plan" } }`.
+1. The action says what it changes. In `definition/state/session.json`, `session.choosePlan` has `"sets": { "session.chosenPlan": { "$bind": "args.plan" } }`.
 2. The page reads shared state and passes it down. `pricing-page` gives `pricing-table` the prop `"chosenPlan": { "$bind": "state.session.chosenPlan" }`. Only a page may read shared state. A composite that tries is refused by the check.
 3. A named helper compares. Each plan card gets `"picked": { "$bind": "plan.id", "via": "equals", "args": { "to": { "$bind": "props.chosenPlan" } } }`. There are no formulas in a description, so a comparison is a helper with a name. `definition/helpers.json` lists each helper with test cases that any platform's version must pass.
 

@@ -11,15 +11,16 @@ import { drawIcon } from './icons.ts';
  * The button is 1.5rem square, so the tag is a little taller than a badge. That keeps the target at the size WCAG 2.5.8 asks for.
  */
 export class IrTag extends IrBlock {
-  static readonly observedAttributes = ['label', 'removelabel'] as const;
+  static readonly observedAttributes = ['label', 'removelabel', 'fill'] as const;
 
   declare label: string;
   declare removelabel: string;
+  declare fill: string;
 
   protected override update(): void {
     this.paint('inline-block align-middle');
     const tag = this.inner('span');
-    tag.className = `${BADGE_LOOK} inline-flex min-h-[1.375rem] items-center gap-ir-1 whitespace-nowrap ps-ir-2`;
+    tag.className = `${BADGE_LOOK} inline-flex min-h-[1.375rem] items-center gap-ir-1 whitespace-nowrap ps-ir-2 ${this.looks(['fill'])}`;
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     tag.replaceChildren(words);

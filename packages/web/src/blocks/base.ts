@@ -1,3 +1,4 @@
+import { nextId } from './ids.ts';
 import { openRuns, whenSettled } from './runs.ts';
 
 /**
@@ -15,20 +16,65 @@ export abstract class IrBlock extends HTMLElement {
   #painted: readonly string[] = [];
   #target: Element | undefined;
   #watch: MutationObserver | undefined;
+  #kids: MutationObserver | undefined;
+  #guard: MutationObserver | undefined;
+  #warned = false;
 
   connectedCallback(): void {
     this.#ready = true;
     this.update();
+    this.#settle();
     this.#hand();
+    // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
     if (this.#watch === undefined && typeof MutationObserver !== 'undefined') {
-      this.#watch = new MutationObserver(() => this.#hand());
+      this.#watch = new MutationObserver(() => {
+        this.#restore();
+        this.#hand();
+      });
       this.#watch.observe(this, { attributes: true });
     }
+  }
+
+  /** Puts back any of the block's own classes that the page's framework took off the block. */
+  #restore(): void {
+    if (this.#painted.every(name => this.classList.contains(name))) return;
+    this.classList.add(...this.#painted);
+  }
+
+  /**
+   * Calls `run` on the next turn after the page adds, removes or moves a child of the block, so a block that keeps its children where
+   * they are (`free` or `keyed`, see the card's `children`) can keep what it mirrors onto them true. `run` must settle: it
+   * may change the block's own children, but only when something is out of date, or it would be called again for ever.
+   */
+  protected watchChildren(run: () => void): void {
+    if (this.#kids !== undefined || typeof MutationObserver === 'undefined') return;
+    this.#kids = new MutationObserver(() => run());
+    this.#kids.observe(this, { childList: true });
+  }
+
+  /**
+   * For a block whose card says `children: stable`. The block took its children once, so a child the page adds to the block
+   * later cannot be placed. This says so once in the console, naming the block, instead of leaving a page that quietly
+   * shows the child in the wrong place. `owned` lists the nodes the block put in itself, which are not the page's.
+   */
+  protected guardChildren(owned: () => readonly (Node | undefined)[]): void {
+    if (this.#guard !== undefined || typeof MutationObserver === 'undefined') return;
+    this.#guard = new MutationObserver(records => {
+      const mine = new Set<Node | undefined>([...owned(), this.#target]);
+      const strange = records.flatMap(record => [...record.addedNodes]).filter(node => node instanceof HTMLElement && !mine.has(node) && node.dataset.irWrap === undefined);
+      if (strange.length === 0 || this.#warned) return;
+      this.#warned = true;
+      console.warn(
+        `InRegisterAi: a child was added to <${this.localName}> after it was drawn. This block takes its children once ("children": "stable"), so it cannot place the new one. Give it one wrapper child and change what is inside that, or draw the block again with a new key.`,
+      );
+    });
+    this.#guard.observe(this, { childList: true });
   }
 
   attributeChangedCallback(): void {
     if (this.#ready) {
       this.update();
+      this.#settle();
       this.#hand();
     }
   }
@@ -38,6 +84,79 @@ export abstract class IrBlock extends HTMLElement {
    * the one a screen reader or a label should find (the list, the form, the picture). A block that sets its own `aria-*` on itself says no.
    */
   protected readonly handsOn: boolean = false;
+
+  #guarded = false;
+  #reasonId = '';
+
+  /**
+   * After each draw, a block that declares `disabled` or `density` is dressed for them.
+   *
+   * A disabled control is not the browser's `disabled`, which cannot be focused and so cannot say why. It has `aria-disabled`,
+   * stays in the Tab order, ignores presses and typing, and shows its `reason` beside it and ties the reason to the control, so
+   * a screen reader says it with the control (WCAG 2.2). Its colours are the brand's disabled colour, in `styles.css`.
+   * A density step sets the least height of the control the block drew.
+   */
+  #settle(): void {
+    const own = (this.constructor as unknown as { observedAttributes?: readonly string[] }).observedAttributes ?? [];
+    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea')];
+    if (own.includes('density')) {
+      const step = this.scaleStep('density', '');
+      for (const control of controls) {
+        for (const name of [...control.classList].filter(one => one.startsWith('ir-density-'))) control.classList.remove(name);
+        if (step !== '') control.classList.add(`ir-density-${step}`);
+      }
+    }
+    if (!own.includes('disabled')) return;
+    if (!this.#guarded) {
+      this.#guarded = true;
+      // Captured on the block, so a press or a key is stopped before it reaches the control or anything listening to it.
+      for (const type of ['click', 'keydown', 'mousedown', 'beforeinput', 'paste', 'drop']) {
+        this.addEventListener(type, event => {
+          if (!this.flag('disabled')) return;
+          if (type === 'keydown' && ['Tab', 'Shift', 'Escape'].includes((event as KeyboardEvent).key)) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }, true);
+      }
+    }
+    const off = this.flag('disabled');
+    const reason = this.getAttribute('reason') ?? '';
+    let note = this.querySelector<HTMLElement>(':scope > [data-ir-reason]');
+    if (off && reason !== '') {
+      this.#reasonId = this.#reasonId === '' ? nextId('ir-reason') : this.#reasonId;
+      note ??= document.createElement('span');
+      note.dataset['irReason'] = '';
+      note.id = this.#reasonId;
+      note.className = 'block font-ir-body text-ir-size-small text-ir-muted';
+      note.textContent = reason;
+      this.append(note);
+    } else note?.remove();
+    for (const control of controls) {
+      const described = (control.getAttribute('aria-describedby') ?? '').split(' ').filter(one => one !== '' && one !== this.#reasonId);
+      if (off && reason !== '') described.push(this.#reasonId);
+      if (described.length > 0) control.setAttribute('aria-describedby', described.join(' '));
+      else control.removeAttribute('aria-describedby');
+      control.toggleAttribute('data-ir-disabled', off);
+      if (off) control.setAttribute('aria-disabled', 'true');
+      else if (control.hasAttribute('aria-disabled') && !this.hasAttribute('aria-busy')) control.removeAttribute('aria-disabled');
+      // A text box that cannot be typed in still takes focus and is read out. The browser's `readonly` does that.
+      if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement) {
+        if (off && !control.readOnly) {
+          control.readOnly = true;
+          control.dataset['irReadonly'] = '';
+        } else if (!off && control.dataset['irReadonly'] !== undefined) {
+          control.readOnly = false;
+          delete control.dataset['irReadonly'];
+        }
+      }
+    }
+  }
+
+  /** The class for the emphasis of a button, a step of the emphasis scale. The quiet step also loses its shadow and edge. */
+  protected emphasisClass(): string {
+    const step = this.scaleStep('emphasis', '');
+    return step === '' ? '' : `ir-emphasis-${step}${step === 'quiet' ? ' ir-quiet' : ''}`;
+  }
 
   /** Moves `id` and every `aria-*` attribute from the block to the element it drew, when it drew one. */
   #hand(): void {
@@ -59,6 +178,49 @@ export abstract class IrBlock extends HTMLElement {
   protected choice<T extends string>(name: string, allowed: readonly T[], fallback: T): T {
     const value = this.getAttribute(name);
     return allowed.find(option => option === value) ?? fallback;
+  }
+
+  /**
+   * Reads a step of a brand scale, such as `4` of `space` or `lede` of `size`. A block never lists the steps: a customer may
+   * add one, and the brand stylesheet has a class for each. Only a plain step name passes, so nothing typed in gets through.
+   */
+  protected scaleStep(name: string, fallback: string): string {
+    const value = this.getAttribute(name);
+    return value !== null && /^(\d+|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/.test(value) ? value : fallback;
+  }
+
+  /**
+   * The classes for the look settings a block declares: `size`, `weight`, `face` and `tone`, each a step of a brand scale.
+   * A setting left out adds nothing, so the block keeps its own look.
+   */
+  protected looks(names: readonly string[] = ['size', 'weight', 'face', 'tone']): string {
+    return this.space(names);
+  }
+
+  /**
+   * What happens to the words: `align`, `clamp` in lines (or `truncate`, which is one line) and `numbers`. These are fixed
+   * lists, not looks, so they take no scale. A setting a block does not declare is never set, so it adds nothing.
+   */
+  protected behave(defaults: { numbers?: 'tabular' | 'proportional' } = {}): string {
+    const align = this.choice('align', ['start', 'center', 'end'] as const, 'start');
+    const lines = this.flag('truncate') ? '1' : this.choice('clamp', ['1', '2', '3', '4', '5', '6'] as const, '1');
+    const clamped = this.flag('truncate') || this.hasAttribute('clamp');
+    const numbers = this.choice('numbers', ['tabular', 'proportional'] as const, defaults.numbers ?? 'proportional');
+    return [align === 'start' ? '' : align === 'center' ? 'text-center' : 'text-end', clamped ? `ir-clamp-${lines}` : '', numbers === 'tabular' ? 'tabular-nums' : defaults.numbers === undefined ? '' : 'proportional-nums'].filter(text => text !== '').join(' ');
+  }
+
+  /**
+   * The classes for the space settings a block declares, such as `gap` or `paddinginline`. A setting left out adds nothing,
+   * so the block keeps its own default. Each class reads the brand's step (`ir-padding-4` reads `--space-4`).
+   */
+  protected space(names: readonly string[]): string {
+    return names
+      .map(name => {
+        const step = this.scaleStep(name, '');
+        return step === '' ? '' : `ir-${name}-${step}`;
+      })
+      .filter(text => text !== '')
+      .join(' ');
   }
 
   /** Reads a yes or no attribute. Only the text `true` means yes. */
@@ -93,6 +255,7 @@ export abstract class IrBlock extends HTMLElement {
     const old = [...this.children].find((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irWrap !== undefined);
     if (old !== undefined && old.localName === tag) {
       this.#target = old;
+      this.guardChildren(() => []);
       return old as HTMLElementTagNameMap[K];
     }
     const made = document.createElement(tag);
@@ -105,6 +268,7 @@ export abstract class IrBlock extends HTMLElement {
       old.replaceWith(made);
     }
     this.#target = made;
+    this.guardChildren(() => []);
     return made;
   }
 

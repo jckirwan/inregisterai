@@ -6,10 +6,17 @@ import { IrBlock, reflect } from './base.ts';
  * It draws a real `<blockquote>`. The source goes in a `<cite>` under the words.
  */
 export class IrQuote extends IrBlock {
-  static readonly observedAttributes = ['text', 'source'] as const;
+  static readonly observedAttributes = ['text', 'source', 'size', 'weight', 'face', 'tone', 'align', 'clamp', 'truncate'] as const;
 
   declare text: string;
   declare source: string;
+  declare size: string;
+  declare weight: string;
+  declare face: string;
+  declare tone: string;
+  declare align: string;
+  declare clamp: string;
+  declare truncate: string;
 
   protected override update(): void {
     this.paint('block min-w-0');
@@ -17,7 +24,8 @@ export class IrQuote extends IrBlock {
     figure.className = 'ir-frame-quote flex flex-col gap-ir-2 py-ir-1 ps-ir-4';
     const quote = document.createElement('blockquote');
     const words = document.createElement('p');
-    words.className = 'ir-type-quote max-w-[60ch] font-ir-body text-[length:var(--text-lede)] leading-snug text-pretty text-ir-ink';
+    // A quotation is set at the lede size and in the text tone, unless a page names a step.
+    words.className = `ir-type-quote max-w-[60ch] font-ir-body leading-snug text-pretty ${this.scaleStep('size', '') === '' ? 'ir-size-lede' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
     words.textContent = this.getAttribute('text') ?? '';
     quote.append(words);
     figure.replaceChildren(quote);

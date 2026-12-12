@@ -11,14 +11,14 @@ const KIND_TAGS = { header: 'header', navigation: 'nav', main: 'main', side: 'as
  * `anchor` is a name a `skip-link` can jump to. `label` tells two regions of the same kind apart.
  */
 export class IrRegion extends IrBlock {
-  static readonly observedAttributes = ['label', 'kind', 'anchor'] as const;
+  static readonly observedAttributes = ['label', 'kind', 'anchor', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare label: string;
   declare kind: string;
   declare anchor: string;
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint(`block min-w-0 ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
     const region = this.wrap(KIND_TAGS[this.choice('kind', KINDS, 'main')]);
     region.className = 'block min-w-0';
     this.pass(region, 'aria-label', this.getAttribute('label'));
