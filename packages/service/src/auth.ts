@@ -22,6 +22,7 @@
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { readLimited } from './body.ts';
 import { RateWindow, clientAddress } from './rate.ts';
 import { MemoryAuthStore } from './store.ts';
 import type { AuthStore, ClientRecord, TokenRecord } from './store.ts';
@@ -235,20 +236,11 @@ export async function createAuth(options: AuthOptions): Promise<Auth> {
   /** The cookie that ties the consent page to the browser that was shown it. Cleared when empty. */
   const consentCookie = (value: string): string => `${COOKIE}=${value}; Path=/authorize; HttpOnly; SameSite=Strict; Max-Age=${value === '' ? 0 : PENDING_LIFE / 1000}${base.startsWith('https:') ? '; Secure' : ''}`;
 
-  const readForm = (request: IncomingMessage): Promise<string> =>
-    new Promise((resolve, reject) => {
-      let size = 0;
-      const chunks: Buffer[] = [];
-      request.on('data', (chunk: Buffer) => {
-        size += chunk.length;
-        if (size > MAX_BODY) {
-          reject(new Error('too large'));
-          request.destroy();
-        } else chunks.push(chunk);
-      });
-      request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-      request.on('error', reject);
-    });
+  const readForm = async (request: IncomingMessage): Promise<string> => {
+    const body = await readLimited(request, MAX_BODY);
+    if (body === 'too-large') throw new Error('too large');
+    return body.toString('utf8');
+  };
 
   const issue = async (who: Who, clientId: string, family: string): Promise<Record<string, unknown>> => {
     prune();

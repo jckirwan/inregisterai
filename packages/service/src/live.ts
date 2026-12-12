@@ -399,20 +399,16 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
     response.end(body);
   };
 
-  const readBody = (request: IncomingMessage, most = MAX_BODY): Promise<string> =>
-    new Promise((resolve, reject) => {
-      let size = 0;
-      const chunks: Buffer[] = [];
-      request.on('data', (chunk: Buffer) => {
-        size += chunk.length;
-        if (size > most) {
-          reject(new Error('too large'));
-          request.destroy();
-        } else chunks.push(chunk);
-      });
-      request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-      request.on('error', reject);
-    });
+  /** The body as text, or 'too-large' once it is over `most`. The same limit reader every route uses. */
+  const readBody = async (request: IncomingMessage, most = MAX_BODY): Promise<string | 'too-large'> => {
+    const body = await readLimited(request, most);
+    return body === 'too-large' ? body : body.toString('utf8');
+  };
+  /** Says a body is too large and ends the connection, so a sender that goes on is cut off. */
+  const tooLarge = (response: ServerResponse, request: IncomingMessage, type: string, body: string): void => {
+    response.writeHead(413, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', connection: 'close', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }) });
+    response.end(body, () => request.destroy());
+  };
 
   const maxAssetBytes = options.maxAssetBytes ?? MAX_ASSET_BYTES;
   /** Takes a font or image file in at the door. Needs a writer. See `Registry.addAssetFile`. */
@@ -509,7 +505,9 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
     }
     let body: unknown;
     try {
-      body = JSON.parse(await readBody(request, TRIAL_BODY));
+      const text = await readBody(request, TRIAL_BODY);
+      if (text === 'too-large') return refuse(413, 'The body is too large. The most is 2 KB.', 'Send a small JSON body.');
+      body = JSON.parse(text);
     } catch {
       return refuse(400, 'The body must be small JSON, such as { "settings": { "--palette-blue": "#2447f9" } }.', 'Send JSON of that shape.');
     }
@@ -575,14 +573,17 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
       const who = identify(request);
       if (who.kind === 'bad') return challenge(response, true);
       let body: unknown;
-      if (who.kind === 'anonymous' && canWrite && request.method === 'POST') {
-        // A caller who has not signed in may look. Trying to register is where the sign-in starts, so the body is read here.
+      if (request.method === 'POST') {
+        // The body is read here, with a limit, for every caller. The MCP library is given it parsed and never reads the stream itself.
+        const text = await readBody(request);
+        if (text === 'too-large') return tooLarge(response, request, 'application/json', JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'The body is too large. The most is 2 MB.' } }));
         try {
-          body = JSON.parse(await readBody(request));
+          body = JSON.parse(text);
         } catch {
           return answer(response, 400, 'application/json', JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'The body must be JSON, and under 2 MB.' } }));
         }
-        if (callsRegister(body)) return challenge(response, false);
+        // A caller who has not signed in may look. Trying to register is where the sign-in starts.
+        if (who.kind === 'anonymous' && canWrite && callsRegister(body)) return challenge(response, false);
       }
       // Who may write is settled here, before the request is handed over. The MCP library checks nothing itself.
       if (who.kind === 'writer') Object.assign(request, { auth: { token: '', clientId: who.who, scopes: ['write'], expiresAt: Math.floor(Date.now() / 1000) + 3600 } });
@@ -596,7 +597,9 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
       if (pageCard(parts[1]) === undefined) return answer(response, 404, 'text/plain', `There is no page called "${parts[1]}".`);
       let content: unknown;
       try {
-        content = JSON.parse(await readBody(request));
+        const text = await readBody(request);
+        if (text === 'too-large') return tooLarge(response, request, 'text/plain', 'The content is too large. The most is 2 MB.');
+        content = JSON.parse(text);
       } catch {
         return answer(response, 400, 'text/plain', 'The content must be JSON, and under 2 MB.');
       }
