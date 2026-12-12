@@ -183,7 +183,7 @@ export async function startLiveFor(
     ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }),
     release: options.version ?? '0.0.0',
     ...(options.commit === undefined ? {} : { commit: options.commit }),
-    mcp: ({ write, signIn, url, who, maintainer }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(maintainer === true ? { maintainer } : {}), ...(options.log === undefined ? {} : { log: options.log }) }),
+    mcp: ({ write, signIn, url, who, maintainer }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(maintainer === true ? { maintainer } : {}), ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }), ...(options.log === undefined ? {} : { log: options.log }) }),
   });
   return {
     ...live,

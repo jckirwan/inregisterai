@@ -9,13 +9,14 @@ function iconNode(name: unknown): CompositionNode {
 
 /** The sample with a new icon set, a copy of Material changed by the test. */
 function withSet(name: string, change: (set: Mutable<IconSet>) => void) {
+  // The asset is added for the rule under test and nothing uses it, so the unused warnings (IR825, IR826) are left out.
   return checkWith(d => {
     const set = structuredClone(SAMPLE.iconSets.material) as Mutable<IconSet>;
     set.name = name;
     set.file = `assets/${name}.json`;
     change(set);
     d.iconSets[name] = set;
-  });
+  }).filter(problem => problem.code !== 'IR825' && problem.code !== 'IR826');
 }
 
 describe('assets', () => {

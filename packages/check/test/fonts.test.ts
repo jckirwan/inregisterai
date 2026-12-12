@@ -7,6 +7,7 @@ const figtree = SAMPLE.fonts['figtree'] as FontAsset;
 
 /** The sample plus a font made from Figtree's own files, changed by the test. */
 function withFont(change: (font: Mutable<FontAsset>) => void, extra?: (d: Mutable<Definition>) => void) {
+  // The asset is added for the rule under test and nothing uses it, so the unused warnings (IR825, IR826) are left out.
   return checkWith(d => {
     const font = structuredClone(figtree) as Mutable<FontAsset>;
     font.name = 'inter';
@@ -15,7 +16,7 @@ function withFont(change: (font: Mutable<FontAsset>) => void, extra?: (d: Mutabl
     change(font);
     d.fonts['inter'] = font;
     extra?.(d);
-  });
+  }).filter(problem => problem.code !== 'IR825' && problem.code !== 'IR826');
 }
 
 const set = (target: object, key: string, value: unknown): void => {
@@ -182,8 +183,32 @@ describe('fonts', () => {
 
   test('IR816 warns when a brand draws its body in a system font', () => {
     const problems = checkWith(d => set(d.brands['b'] as object, '--font-body', '"Helvetica Neue", Arial, sans-serif'));
-    expect(codes(problems)).toEqual(['IR816']);
+    // Brand b's own font is then drawn by no brand, so IR825 says so too.
+    expect(codes(problems)).toEqual(['IR816', 'IR825']);
     expect(problems[0]?.severity).toBe('warning');
+  });
+
+  test('a font the site loads itself is named by family with no warning (#83)', () => {
+    const problems = checkWith(d => {
+      d.fonts['inter'] = { name: 'inter', kind: 'font', family: 'Inter', fallback: 'sans', licence: 'SIL Open Font Licence 1.1', loaded: 'site', variable: '--font-inter', faces: [] };
+      set(d.brands['b'] as object, '--font-body', '"Inter", system-ui, sans-serif');
+    });
+    // Brand b's old body font is now drawn by no brand. Inter itself raises nothing.
+    expect(codes(problems)).toEqual(['IR825']);
+    expect(problems[0]?.message).toContain('nunito-sans');
+  });
+
+  test('a font the site loads itself may leave its faces out, and may not keep files or a product variable', () => {
+    const site = (extra: Record<string, unknown>) =>
+      codes(checkWith(d => {
+        d.fonts['inter'] = { name: 'inter', kind: 'font', family: 'Inter', fallback: 'sans', licence: 'SIL Open Font Licence 1.1', loaded: 'site', file: 'assets/inter.json', ...extra } as never;
+      }));
+    expect(site({})).toEqual(['IR825']);
+    expect(site({ faces: figtree.faces })).toEqual(['IR811']);
+    expect(site({ variable: '--ir-font-body' })).toEqual(['IR811']);
+    expect(site({ variable: 'font-inter' })).toEqual(['IR811']);
+    expect(site({ loaded: 'cdn' })).toContain('IR811');
+    expect(withFont(font => set(font, 'variable', '--font-inter'))).toHaveLength(1);
   });
 
   test('IR816 is a warning and never an error, so system stacks stay allowed', () => {
@@ -192,6 +217,6 @@ describe('fonts', () => {
       set(d.brands['a'] as object, '--font-body', 'system-ui, sans-serif');
     });
     expect(problems.every(problem => problem.severity === 'warning')).toBe(true);
-    expect(codes(problems)).toEqual(['IR816', 'IR816']);
+    expect(codes(problems)).toEqual(['IR816', 'IR816', 'IR825', 'IR825']);
   });
 });

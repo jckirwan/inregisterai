@@ -32,6 +32,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md) | Migration is a separate tool built on the scan: it drafts a definition from findings.json and applies only codemods with one right answer | None: outside the three layers, by design |
 | [0027](0027-the-migration-loop-is-a-prompt-and-a-doc.md) | The migration loop is a prompt and a guide, not a fourth tool | The registry service: MCP |
 | [0028](0028-the-registry-owners-make-projects.md) | The registry's owners (the write key and `INREGISTER_MAINTAINERS`) make projects and give them new keys. Replaces 0025 point 3 | State: state registry (its door) |
+| [0029](0029-fonts-follow-the-site-and-files-go-through-register.md) | Proposed. Font-synthesis is the brand's to set, font settings are prefixed in the stylesheet, a font the site loads is registered by family, and `register` may carry files. Replaces a line each of 0014 and 0021 | UI config and brand: assets registry |
 
 ## Adding one
 

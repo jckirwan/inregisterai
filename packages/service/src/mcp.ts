@@ -33,7 +33,7 @@ const iconSet = z.object({
 });
 
 const fontFace = z.object({
-  file: z.string().describe('The SHA-256 (64 lowercase hex) of the WOFF2 file, which must already be uploaded with PUT /assets/files'),
+  file: z.string().describe('The SHA-256 (64 lowercase hex) of the WOFF2 file, already stored: send it in "files" first, or with PUT /assets/files'),
   weight: z.string().describe('"400", or a range such as "100 900" for a variable font'),
   style: z.enum(['normal', 'italic']),
   stretch: z.string().optional().describe('A width range such as "62% 125%", for a font with a width axis. Percentages or a CSS width keyword only'),
@@ -47,11 +47,13 @@ const font = z.object({
   fallback: z.enum(['sans', 'serif', 'mono']).describe('The system font shown while this one loads'),
   display: z.enum(['swap', 'optional']).optional().describe('Default swap'),
   licence: z.string(),
-  faces: z.array(fontFace),
+  faces: z.array(fontFace).optional().describe('The files. Leave out for a font the site loads itself'),
+  loaded: z.literal('site').optional().describe('"site" for a font the site loads itself, such as with its framework\'s font loader. A brand may then name its family with no warning; the registry keeps no files for it'),
+  variable: z.string().optional().describe('With loaded "site": the CSS variable the site\'s loader sets to the real font stack, such as "--font-inter"'),
 });
 
 const imageVariant = z.object({
-  file: z.string().describe('The SHA-256 (64 lowercase hex) of the image file, which must already be uploaded with PUT /assets/files'),
+  file: z.string().describe('The SHA-256 (64 lowercase hex) of the image file, already stored: send it in "files" first, or with PUT /assets/files'),
   width: z.number().int().describe('The width of the file in pixels, so the page keeps room for it'),
   height: z.number().int().describe('The height of the file in pixels'),
 });
@@ -83,14 +85,25 @@ const changeShape = {
   cards: z.array(items).optional().describe('Whole pages or composites, new or replacing one of the same name'),
   removeCards: z.array(z.string()).optional(),
   words: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('words[language][key] = text. A new key needs its text in every language. null removes a key'),
-  remove: z.object({ words: z.array(z.string()).optional().describe('Word keys to remove from every language at once. A word a page still uses is refused') }).optional().describe('Things to take out'),
+  remove: z
+    .object({
+      words: z.array(z.string()).optional().describe('Word keys to remove from every language at once. A word a page still uses is refused'),
+      assets: z.array(z.string()).optional().describe('Fonts, icon sets and images to remove, by name. One something still uses is refused. The check names unused ones (IR825)'),
+      files: z.array(z.string()).optional().describe('Stored files to remove, by sha256. One a font or an image still names is refused. The check names unused ones (IR826)'),
+    })
+    .optional()
+    .describe('Things to take out'),
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting'),
   assets: z
     .object({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
     .optional()
-    .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. assets.images = images and logos, each with a variant per brand and alt text or decorative. Font and image files are uploaded first, over HTTP, with PUT /assets/files'),
+    .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. assets.images = images and logos, each with a variant per brand and alt text or decorative. Their files go in "files" first, in this call or an earlier one'),
+  files: z
+    .array(z.object({ base64: z.string().describe('The whole file, base64') }))
+    .optional()
+    .describe('Font (WOFF2) and image (PNG, JPEG, WebP, AVIF, SVG) files to store, each named by the sha256 of its bytes, which the answer gives. They are stored before the rest of the change is checked, so an entry in the same call may name them. A file that is not a font or an image, an SVG that could run script, or a file over the size limit is refused'),
   owners: z.record(z.string(), z.unknown()).optional().describe('Owners of state, by name, each written to state/<owner>.json: { purpose, slices, actions, code?, wait? }. Every slice and action name starts with the owner name, such as cart, cart.draft, cart.add. null removes an owner'),
   tiers: z.unknown().optional().describe('What state/tiers.json holds, such as { "always": ["session"] }. Only the maintainer may send this. null removes the file'),
   state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
@@ -99,7 +112,7 @@ const changeShape = {
 };
 
 /** Builds the MCP server for one registry. */
-export function mcpServer(registry: Registry, version: string, liveUrl?: string, options: { readOnly?: boolean; signedIn?: boolean; who?: string; maintainer?: boolean; log?: (line: string) => void } = {}): McpServer {
+export function mcpServer(registry: Registry, version: string, liveUrl?: string, options: { readOnly?: boolean; signedIn?: boolean; who?: string; maintainer?: boolean; maxAssetBytes?: number; log?: (line: string) => void } = {}): McpServer {
   const server = new McpServer({ name: 'inregister', version });
 
   server.registerTool(
@@ -175,19 +188,31 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'register',
     {
       description:
-        'Hand a change to the registry. It is checked first. If it would add a problem it is refused, nothing is written, and the answer says what is wrong and what to do. If it passes it is written to the definition files and the generated files, so there is no need to try it first or to run the check after. One call can carry several parts, such as new words and the edit that uses them. Use this in place of editing the definition files by hand. It is the one way to write: words, brand settings, blocks, pages. The answer names only the definition files that changed. Do not open generated files to check.',
+        'Hand a change to the registry, with any font or image files it needs. It is checked first. If it would add a problem it is refused, nothing is written, and the answer says what is wrong and what to do. If it passes it is written to the definition files and the generated files, so there is no need to try it first or to run the check after. One call can carry several parts, such as new words and the edit that uses them. Use this in place of editing the definition files by hand. It is the one way to write: words, brand settings, blocks, pages. The answer names only the definition files that changed. Do not open generated files to check.',
       inputSchema: z.object(changeShape),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
-    async change => {
+    async ({ files, ...change }) => {
       // A hosted registry lists this tool to everyone, so a tool learns it must sign in. The HTTP door answers an
       // unsigned call with 401 first. This is the second lock.
       if (options.signedIn === false) return text('Sign in first. Nothing was written.', true);
+      // Files go through the same door as PUT /assets/files: what a file is comes from its bytes, never from what is said.
+      const stored: string[] = [];
+      for (const [index, item] of (files ?? []).entries()) {
+        const body = item.base64.replace(/\s+/g, '');
+        if (!/^[A-Za-z0-9+/]*={0,2}$/.test(body) || body.length % 4 !== 0) return text(`Refused file ${index + 1}: it is not base64.${stored.length === 0 ? ' Nothing was written.' : ` Stored before it: ${stored.join(', ')}.`}`, true);
+        const added = registry.addAssetFile(new Uint8Array(Buffer.from(body, 'base64')), { ...(options.who === undefined ? {} : { who: options.who }), ...(options.maxAssetBytes === undefined ? {} : { maxBytes: options.maxAssetBytes }) });
+        if (!added.accepted) return text(`Refused file ${index + 1}. ${added.message}${stored.length === 0 ? ' Nothing was written.' : ` Stored before it: ${stored.join(', ')}.`}`, true);
+        stored.push(`${added.file} (${added.type}${added.created ? '' : ', already stored'})`);
+        if (added.created) options.log?.(`mcp: ${options.who ?? 'someone'} stored assets/files/${added.file}.${added.type}`);
+      }
+      const said = stored.length === 0 ? '' : `Stored ${stored.join(', ')}. Name each by its hash in a font face or an image variant.`;
+      if (said !== '' && Object.values(change).every(part => part === undefined)) return text(said);
       const answer = registry.register(change as Change, { ...(options.who === undefined ? {} : { who: options.who }), ...(options.maintainer === true ? { maintainer: true } : {}) });
       if (answer.accepted) options.log?.(`mcp: ${options.who ?? 'someone'} registered version ${answer.version}, writing ${answer.written.join(', ')}`);
-      if (!answer.accepted) return text(`Refused. Nothing was written.\n${problemLines(answer.problems)}`, true);
+      if (!answer.accepted) return text(`Refused. ${said === '' ? 'Nothing was written.' : `The files stay stored (${stored.join(', ')}); nothing else was written.`}\n${problemLines(answer.problems)}`, true);
       const warnings = answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`;
-      return text(`Accepted. The registry is at version ${answer.version}. Wrote ${answer.written.join(', ')}.${warnings}`);
+      return text(`Accepted. The registry is at version ${answer.version}. ${said === '' ? '' : `${said} `}Wrote ${answer.written.join(', ')}.${warnings}`);
     },
   );
 

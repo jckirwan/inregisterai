@@ -63,6 +63,7 @@ A value of `null` removes a setting. The brand name `shared` stands for `brands/
 | IR509 | Warning. A floor cannot be measured because a see-through colour has no solid colour behind it |
 | IR514 | A setting's name or value holds what would change the stylesheet around it: `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a control character, `@import`, a function outside the plain colour, length and timing ones (`url(`, `image-set(` and the like), or a quote or bracket that is never closed |
 | IR515 | A step of a scale has a name that is not lowercase letters, digits and hyphens |
+| IR516 | `--font-synthesis` is not `auto`, `none`, or a list of `weight`, `style`, `small-caps` and `position` |
 
 ## The settings, by purpose
 
@@ -199,13 +200,24 @@ A face has a `file`, a `weight` (one number, or a range for a variable font) and
 
 The first family decides. The rest of the stack is yours. A family nobody registered is a system font. It is allowed, but the check warns (IR816), because it looks different on each device.
 
+**A font the site loads itself.** A site that already loads a font, with its framework's font loader or its own `@font-face`, registers the family with no files:
+
+```json
+{ "name": "inter", "kind": "font", "family": "Inter", "fallback": "sans", "licence": "SIL Open Font Licence 1.1", "loaded": "site", "variable": "--font-inter" }
+```
+
+A brand then names it by family, `--font-body: "Inter", system-ui, sans-serif;`, with no warning. The registry writes no `@font-face`, no stand-in and no preload for it: the site's loader does that. When the loader gives the font a variable, `variable` names it, and the stylesheet writes `--ir-font-body: var(--font-inter, "Inter"), system-ui, sans-serif;`, so the stack follows the loader's own family name and stand-in. The variable may be any name but one starting with `--ir-`, so it may be `--font-body` itself. The check cannot see the font's weights, so it does not warn about a missing one (IR815).
+
+**Taking an asset out.** The check warns about a font, icon set or image nothing uses (IR825) and a stored file nothing names (IR826). Remove them with `register`: `"remove": { "assets": ["inter"], "files": ["<sha256>"] }`. One that is still used is refused.
+
 **What the registry writes, and why.**
 
 - One `@font-face` for each face of each font some brand uses. A font no brand uses writes nothing.
 - `font-display: swap`, unless the font says `optional`. Text shows at once in the stand-in, then changes to the real font.
 - A matched stand-in for each way a brand draws a font, named "<family> Fallback" for body text and "<family> Fallback 900 75 caps italic" for a heading at that weight, width, case and style (`--heading-weight`, `--heading-stretch`, `--heading-case`, `--heading-style`). It is a local font made to take the same room as the real one (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`), measured from the font file at that weight, width and style. The page does not jump when the real font arrives. Only a stand-in some stack names is written, and a stack names only one that was written.
-- Each brand block holds that brand's own `--font-heading`, `--font-body` and `--font-code`, from its own setting or the shared one, with the stand-in put right after the family, so you never write it. A face whose file is not stored, or whose values could break out of a rule, is never written.
-- `font-synthesis: none` on every block, so the browser never invents a bold or an italic the font does not have. The check warns when a brand asks for a weight the font lacks (IR815): `--heading-weight`, `--button-weight`, and the normal, medium, semibold and bold weights the blocks use for body text.
+- Each brand block holds that brand's own heading, body and code stacks, from its own setting or the shared one, with the stand-in put right after the family, so you never write it. A face whose file is not stored, or whose values could break out of a rule, is never written.
+- Every `--font-*` setting is written in the stylesheet as `--ir-font-*` (`--ir-font-body`, `--ir-font-heading`, `--ir-font-code`, `--ir-font-display`). A brand file still says `--font-body`. The prefix keeps the stylesheet away from a site's own font variables: framework font loaders often name theirs `--font-body` or `--font-display`, and the two would overwrite each other. A site that wants the brand's stack in its own CSS reads `var(--ir-font-body)`.
+- No `font-synthesis` unless a brand asks. `--font-synthesis` is optional and `auto` by default, which writes nothing, so the site's own choice stands. A brand that never wants an invented bold or italic sets `--font-synthesis: none`; it may also list `weight`, `style`, `small-caps` and `position`. Anything else is refused (IR516). The check warns when a brand asks for a weight the font lacks (IR815): `--heading-weight`, `--button-weight`, and the normal, medium, semibold and bold weights the blocks use for body text.
 - A list of files each brand's first screen should preload: its body font's plain Latin face, and its heading font's when that is another file. A site puts these in `<link rel="preload">` in the head. `web/definition.json` carries them as `fonts.preload`.
 - The files themselves, under `/assets/files/<sha256>.woff2`, byte for byte. The name is the hash of the bytes, so a file never changes. A site can cache it for as long as it likes.
 

@@ -35,9 +35,10 @@
   /* What dims the page behind a dialog: the brand's colour, as see-through as the brand says. */
   --color-ir-backdrop: color-mix(in oklab, var(--dialog-backdrop) var(--dialog-backdrop-cover), transparent);
 
-  --font-ir-heading: var(--font-heading);
-  --font-ir-body: var(--font-body);
-  --font-ir-code: var(--font-code);
+  /* The brand stylesheet writes each --font-* setting as --ir-font-*, so a site's own --font-body is never touched. */
+  --font-ir-heading: var(--ir-font-heading);
+  --font-ir-body: var(--ir-font-body);
+  --font-ir-code: var(--ir-font-code);
 
   --text-ir-size-body: var(--text-body);
   --text-ir-size-small: var(--text-small);
@@ -74,7 +75,7 @@
 /* Settings that have no Tailwind theme name get a utility each. Every value is still a setting. */
 
 @utility ir-type-heading {
-  font-family: var(--font-heading);
+  font-family: var(--ir-font-heading);
   font-stretch: var(--heading-stretch);
   font-weight: var(--heading-weight);
   font-style: var(--heading-style);
@@ -83,7 +84,7 @@
 }
 
 @utility ir-type-button {
-  font-family: var(--font-body);
+  font-family: var(--ir-font-body);
   font-weight: var(--button-weight);
   text-transform: var(--button-case);
   letter-spacing: var(--button-tracking);

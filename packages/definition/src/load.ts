@@ -159,7 +159,8 @@ export function loadDefinition(root: string): Definition {
         loadProblems.push(`${relative(root, file)}: ${asset.kind === 'font' ? 'a font' : asset.kind === 'image' ? 'an image' : 'an icon set'} needs a "name"`);
         continue;
       }
-      if (asset.kind === 'font') fonts[asset.name] = { ...(asset as unknown as FontAsset), file: relative(root, file) };
+      // A font the site loads itself may leave its faces out: it has none here.
+      if (asset.kind === 'font') fonts[asset.name] = { ...(asset as unknown as FontAsset), ...((asset as { faces?: unknown }).faces === undefined && (asset as { loaded?: unknown }).loaded === 'site' ? { faces: [] } : {}), file: relative(root, file) };
       else if (asset.kind === 'image') images[asset.name] = { ...(asset as unknown as ImageAsset), file: relative(root, file) };
       else iconSets[asset.name] = { ...(asset as unknown as IconSet), file: relative(root, file) };
     }

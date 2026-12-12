@@ -40,7 +40,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'font-same-family.json': ['IR814'],
   'font-weight-missing.json': ['IR815'],
   'font-button-weight-missing.json': ['IR815'],
-  'font-system-body.json': ['IR816'],
+  // Brand b's own font is then drawn by no brand, so IR825 warns too.
+  'font-system-body.json': ['IR816', 'IR825'],
+  'font-synthesis-unknown.json': ['IR516'],
+  'asset-nothing-uses.json': ['IR825', 'IR826'],
   'path-blank-not-taken.json': ['IR613'],
   // The slice is in the old central file too, so IR625 warns beside the error.
   'state-name-in-two-owners.json': ['IR614', 'IR625'],

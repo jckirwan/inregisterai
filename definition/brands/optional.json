@@ -134,5 +134,9 @@
   "--motion-slide": {
     "purpose": "How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace.",
     "default": "24px"
+  },
+  "--font-synthesis": {
+    "purpose": "Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands.",
+    "default": "auto"
   }
 }

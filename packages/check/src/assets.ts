@@ -232,10 +232,14 @@ function checkPin(definition: Definition, card: string, file: string, pinned: st
  * IR813 a face of a font is a file that cannot be read as a font
  * IR814 two registered fonts have the same family
  * IR815 (warning) a brand draws text at a weight its font does not have
- * IR816 (warning) a brand's heading or body font is a system font, which looks different on each device
+ * IR816 (warning) a brand's heading or body font is a system font, which looks different on each device. A font the site
+ *       loads itself, registered with `"loaded": "site"`, is not a system font.
  */
 
 const FONT_NAME = SET_NAME;
+
+/** The CSS variable a site's own font loader sets, such as `--font-inter`. Never one of the product's own `--ir-` names. */
+export const SITE_VARIABLE = /^--(?!ir-)[A-Za-z0-9_-]+$/;
 const WEIGHT = /^\d+(\.\d+)?( \d+(\.\d+)?)?$/;
 
 /** The bold weight the blocks use for strong text: `font-bold` in rich text. */
@@ -272,8 +276,15 @@ function fontShapeProblems(font: unknown): string[] {
   if (font['fallback'] !== 'sans' && font['fallback'] !== 'serif' && font['fallback'] !== 'mono') found.push('has a "fallback" that is not "sans", "serif" or "mono"');
   if (font['display'] !== undefined && font['display'] !== 'swap' && font['display'] !== 'optional') found.push('has a "display" that is not "swap" or "optional"');
   if (typeof font['licence'] !== 'string' || font['licence'].trim() === '') found.push('has no "licence"');
+  const site = font['loaded'] === 'site';
+  if (font['loaded'] !== undefined && !site) found.push('has a "loaded" that is not "site"');
+  if (font['variable'] !== undefined && (!site || typeof font['variable'] !== 'string' || !SITE_VARIABLE.test(font['variable']))) {
+    found.push(site ? 'has a "variable" that is not a CSS variable name such as "--font-inter", or that starts with "--ir-"' : 'has a "variable", which only a font the site loads itself ("loaded": "site") may have');
+  }
   const faces = font['faces'];
-  if (!Array.isArray(faces) || faces.length === 0) found.push('has no "faces"');
+  if (site) {
+    if (faces !== undefined && !(Array.isArray(faces) && faces.length === 0)) found.push('has "faces", but the site loads it itself, so the registry keeps no files for it');
+  } else if (!Array.isArray(faces) || faces.length === 0) found.push('has no "faces"');
   else {
     faces.forEach((face: unknown, index) => {
       if (!isRecord(face)) return found.push(`has a face ${index + 1} that is not an object`);
@@ -320,11 +331,11 @@ export function checkFonts(definition: Definition): Problem[] {
     const shape = fontShapeProblems(font);
     if (shape.length > 0) {
       const more = shape.length > 1 ? ` It has ${shape.length - 1} more shape problem${shape.length > 2 ? 's' : ''}.` : '';
-      out.push(error('IR811', `The font "${key}" ${shape[0]}.${more}`, file, 'A font has "kind": "font", a "name", a "family", a "fallback" of "sans", "serif" or "mono", a "licence", and "faces" that each give a "file" (its sha256), a "weight" and a "style". "display" may be "swap" or "optional". A face may also give a "stretch" such as "62% 125%", a "unicodeRange" such as "U+0000-00FF", and a "subset" such as "latin". The family may hold only letters, digits, spaces and hyphens.'));
+      out.push(error('IR811', `The font "${key}" ${shape[0]}.${more}`, file, 'A font has "kind": "font", a "name", a "family", a "fallback" of "sans", "serif" or "mono", a "licence", and "faces" that each give a "file" (its sha256), a "weight" and a "style". "display" may be "swap" or "optional". A face may also give a "stretch" such as "62% 125%", a "unicodeRange" such as "U+0000-00FF", and a "subset" such as "latin". The family may hold only letters, digits, spaces and hyphens. A font the site loads itself says "loaded": "site", has no faces, and may name the "variable" its loader sets, such as "--font-inter".'));
       continue;
     }
-    good[key] = font;
-    for (const [index, face] of font.faces.entries()) {
+    good[key] = { ...font, faces: font.faces ?? [] };
+    for (const [index, face] of (font.faces ?? []).entries()) {
       const stored = Object.hasOwn(definition.assetFiles, face.file) ? definition.assetFiles[face.file] : undefined;
       if (stored === undefined) {
         out.push(error('IR812', `The font "${key}" has a face (${face.weight} ${face.style}) whose file ${face.file.slice(0, 12)} is not stored.`, `${file}: faces.${index}.file`, 'Store the WOFF2 file first, then give its sha256 as the face "file". A definition keeps its font files in assets/files, each named by its sha256.'));
@@ -359,11 +370,12 @@ function checkBrandFonts(definition: Definition, out: Problem[]): void {
       const name = brandFont(definition, id, role);
       const family = firstFamily(stack);
       if (name === undefined) {
-        out.push(warning('IR816', `Brand "${id}" draws its ${role} in "${family ?? stack}", which is not a registered font, so it looks different on each device.`, file, `Register "${family ?? 'the font'}" as a font with its WOFF2 files, or keep the system font and accept that it will differ between devices.`));
+        out.push(warning('IR816', `Brand "${id}" draws its ${role} in "${family ?? stack}", which is not a registered font, so it looks different on each device.`, file, `Register "${family ?? 'the font'}" as a font with its WOFF2 files. If the site loads it itself, register it with "loaded": "site" and no faces. Or keep the system font and accept that it will differ between devices.`));
         continue;
       }
       const font = definition.fonts[name];
-      if (font === undefined) continue;
+      // A font the site loads itself has no faces here, so its weights cannot be known.
+      if (font === undefined || font.loaded === 'site') continue;
       const own = (setting: string): string | undefined => ownValue(definition.brands[id] ?? {}, setting) ?? ownValue(definition.sharedTokens, setting);
       // The body font is drawn at the weights the blocks name through utilities (`font-normal`, `font-medium`, `font-semibold`,
       // `font-bold`), and at `--button-weight`, since buttons are set in it.

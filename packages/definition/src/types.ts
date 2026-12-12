@@ -534,7 +534,18 @@ export interface FontAsset {
   /** `swap` (the default) shows text at once in the fallback; `optional` never swaps late, so nothing shifts. */
   readonly display?: 'swap' | 'optional';
   readonly licence: string;
+  /** The files. Empty for a font the site loads itself. */
   readonly faces: readonly FontFace[];
+  /**
+   * `site` for a font the site loads itself, such as with a framework's font loader: the registry knows its family, so a
+   * brand may name it without a warning, but it stores no files and writes no faces, fallback or preload for it.
+   */
+  readonly loaded?: 'site';
+  /**
+   * For a font the site loads itself: the CSS variable the site's loader sets to the font's real stack, such as
+   * `--font-inter`. A brand stack that starts with the family then reads that variable, with the family as its fallback.
+   */
+  readonly variable?: string;
   /** Where the font was read from, relative to the definition. */
   readonly file?: string;
 }

@@ -1,4 +1,4 @@
-import { measureContrast, referencesIn, resolveToken } from '@inregister/definition';
+import { FONT_SYNTHESIS, measureContrast, referencesIn, resolveToken } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -17,14 +17,17 @@ import type { Problem } from './problem.ts';
  * IR509 (warning) a floor cannot be measured, because a see-through colour has no solid colour behind it
  * IR514 a setting's name or value holds CSS punctuation or a function that would change the stylesheet around it
  * IR515 a step of a scale has a name that is not plain (letters, digits and hyphens); it is raised in scales.ts
+ * IR516 `--font-synthesis` is not auto, none, or a list of weight, style, small-caps and position
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out: Problem[] = [];
   checkSameList(definition, out);
   checkPointers('shared', definition.sharedTokens, {}, out);
   checkText('shared', definition.sharedTokens, out);
+  checkSynthesis('shared', definition.sharedTokens, out);
   for (const [id, tokens] of Object.entries(definition.brands)) {
     checkText(id, tokens, out);
+    checkSynthesis(id, tokens, out);
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
@@ -91,6 +94,13 @@ function checkText(id: string, tokens: Tokens, out: Problem[]): void {
       out.push(error('IR514', `In brand "${id}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `${file}: ${name}`, `Write "${name}" as a plain value such as a colour, a length or a font stack, with none of those in it.`));
     }
   }
+}
+
+/** IR516: `--font-synthesis` takes only what the stylesheet can write as `font-synthesis`. */
+function checkSynthesis(id: string, tokens: Tokens, out: Problem[]): void {
+  const value = Object.hasOwn(tokens, '--font-synthesis') ? tokens['--font-synthesis'] : undefined;
+  if (value === undefined || FONT_SYNTHESIS.test(value.trim())) return;
+  out.push(error('IR516', `In brand "${id}", "--font-synthesis" is "${value}", which is not a font-synthesis value.`, `brands/${id}.css: --font-synthesis`, 'Write auto to leave it to the site, none to stop the browser inventing a bold or an italic, or a list of weight, style, small-caps and position.'));
 }
 
 function ownSettings(tokens: Tokens): string[] {
