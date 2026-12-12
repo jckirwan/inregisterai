@@ -32,7 +32,13 @@ const list = build(WORDS);
 const heard: unknown[] = [];
 list.addEventListener('reorder', event => heard.push((event as CustomEvent).detail));
 const labels = [...list.querySelectorAll('[data-ir-move]')].map(one => one.getAttribute('label'));
-const edges = [...list.querySelectorAll('[data-ir-move]')].map(one => one.hasAttribute('inert'));
+const buttons = [...list.querySelectorAll('[data-ir-move]')].map(one => ({
+  name: one.querySelector('button')?.getAttribute('aria-label'),
+  icon: one.querySelector('[data-ir-icon]')?.getAttribute('data-ir-icon'),
+  turned: one.classList.contains('[&_svg]:rotate-180'),
+  hiddenIcon: one.querySelector('[data-ir-icon]')?.getAttribute('aria-hidden'),
+}));
+const edges =[...list.querySelectorAll('[data-ir-move]')].map(one => one.hasAttribute('inert'));
 const before = order(list);
 
 // The move down button of the first item.
@@ -54,6 +60,7 @@ const bare = build({ ...WORDS, label: '' });
 console.log(
   JSON.stringify({
     labels,
+    buttons,
     edges,
     before,
     afterButton,

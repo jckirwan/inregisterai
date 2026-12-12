@@ -97,6 +97,21 @@ Existing rules carry the rest. IR105 refuses a step a scale does not have, writt
 10. Drag gestures now for drawer sheets and a sortable list. The sortable list also offers move up and move down buttons, keyboard moves and spoken updates (IR130).
 11. Links and field labels take text tones. Every tone passes its floor (IR505). A link keeps an underline, so colour alone never marks it (IR132).
 
+## Choices made while building (accepted by recommendation)
+
+These were not in the maintainer's answers above. The builder chose them while doing issue #36, and they stand unless the maintainer says otherwise.
+
+1. **Pictures.** The setting is `width`, not `size`. The shape setting for a corner is `round`. A portrait picture is 2:3. The ratios are fixed in `shared.css`, not set by a brand.
+2. **Emphasis scale.** The emphasis scale has a `suffixes` field, which says what each step adds to the setting's name.
+3. **Quiet buttons.** A quiet button has no edge and no shadow.
+4. **Disabled.** A disabled control keeps `aria-disabled` and stays in the tab order. A text box gets `readonly`, so its words can still be read and copied. `--color-disabled` is its colour, with a dashed edge, so colour alone does not mark it.
+5. **Density.** The compact step has a 24 px minimum (IR512, WCAG 2.5.8). The old `size: small` maps to compact.
+6. **Layers.** The slot names of the layer block are the ten spot names. The stacking order is fixed in `ir-layer-*` utilities, not set by a brand.
+7. **Motion.** The `enter` and `leave` lists are fixed (`none`, `fade`, `rise`, `slide`). A name outside the list is refused when the definition is read, before the check runs.
+8. **Dragging.** IR130 also fires when the web code of a block listens for a pointer drag and the card is silent about it, not only when the card names a drag with no other way.
+9. **Scales.** A scale has an `owns` field listing the setting names it governs. The padding settings are written as one word, `paddinginline` and `paddingblock`. Brand B's action colour is magenta.
+10. **Sortable list.** The move up button draws the `down` icon turned over, so no icon set has to supply an `up` icon.
+
 ## Consequences
 
 - Most designs from a real app can be matched with steps, and anything still missing is a gap in a scale, logged against 0019 and fixed in the brand layer.

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 interface Seen {
   labels: string[];
+  buttons: { name: string; icon: string; turned: boolean; hiddenIcon: string }[];
   edges: boolean[];
   before: string[];
   afterButton: string[];
@@ -29,6 +30,11 @@ describe('sortable-list: dragging is never the only way', () => {
     expect(seen.before).toEqual(['Plan', 'Build', 'Ship']);
     expect(seen.labels).toContain('Move down Plan');
     expect(seen.labels).toContain('Move up Ship');
+  });
+  test('the up button draws the down icon turned over, and its icon is hidden from a screen reader so only the name is read', () => {
+    const [firstUp, firstDown] = seen.buttons;
+    expect(firstUp).toEqual({ name: 'Move up Plan', icon: 'down', turned: true, hiddenIcon: 'true' });
+    expect(firstDown).toEqual({ name: 'Move down Plan', icon: 'down', turned: false, hiddenIcon: 'true' });
   });
   test('nothing can be moved past the ends', () => {
     // up and down for each of three items, in order: the first up and the last down are out of reach

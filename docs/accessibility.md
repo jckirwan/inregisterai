@@ -50,6 +50,7 @@ A floor cannot measure a gradient, so a title drawn with `--title-fill` is not c
 - **Keep focus visible** and keep it where the person left it. The shared `ir-focus` utility draws the ring from the brand's text colour, which a floor holds readable on the page and on a field.
 - **Keep targets large enough.** `--tap-min` is the least size of anything pressed. The sample sets 44px.
 - **Never depend on hover.** Content that shows on hover or focus must stay until dismissed, be hoverable, and be reachable from the keyboard (1.4.13). This is why there is no hover card or toast (see [left out on purpose](reference/left-out.md)).
+- **Never make dragging the only way** (2.5.7). A drawer sheet can be pulled closed, and the close button and Escape do the same. The sortable list can be pulled, and its move up and move down buttons, Alt with the Up and Down keys, and a spoken "Position 2 of 5" do the same. A card whose code drags says so in `drag`, and names the other way (IR130).
 - **Work at 320 wide**, with no sideways scrolling and no clipped text when text spacing is raised.
 - **Honour reduced motion.** Take timing from the motion settings and shared motion utilities. A person who asked their device for less motion gets none.
 - **Set text with `textContent`**, keep words out of the code, and tell a screen reader about changes it cannot see with `announce`.
