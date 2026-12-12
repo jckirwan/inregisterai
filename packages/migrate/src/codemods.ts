@@ -71,7 +71,10 @@ export function wordsCodemod(lines: readonly string[], line: number, text: strin
   if (key === undefined) return left('No single key in the words file has exactly these words.');
   const source = lines[line - 1] ?? '';
   const t = escape(text);
-  const use = `{${call}(${JSON.stringify(key).replace(/^"|"$/g, "'")})}`;
+  // The key and the call name are written into code, so only plain ones are. Anything else is left alone.
+  if (!/^[\w.-]+$/.test(key)) return left('The key has characters that are not safe to write into code, so it is left alone.');
+  if (!/^[A-Za-z_$][\w$]*$/.test(call)) return left('The word call is not a plain function name.');
+  const use = `{${call}('${key}')}`;
   const alone = new RegExp(`^(\\s*)${t}(\\s*)$`);
   if (alone.test(source)) return { edits: [{ line, after: source.replace(alone, `$1${use}$2`) }] };
   const between = new RegExp(`>${t}<`);

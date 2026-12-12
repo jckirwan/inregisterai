@@ -90,6 +90,17 @@ describe('words', () => {
     );
   });
 
+  test('a key holding a quote or a backslash leaves the file alone', () => {
+    const folder = copy();
+    writeFileSync(join(folder, 'words', 'en.json'), JSON.stringify({ "cta.o'brien\\x": 'Save' }));
+    const before = read(folder, 'src/Words.tsx');
+    const result = planFixes(scan(folder), options(folder));
+    expect(result.changes.some(c => c.file === 'src/Words.tsx')).toBe(false);
+    expect(result.left.some(l => /not safe to write into code/.test(l.reason))).toBe(true);
+    writeFixes(folder, result);
+    expect(read(folder, 'src/Words.tsx')).toBe(before);
+  });
+
   test('does nothing without a word call', () => {
     const folder = copy();
     const { wordCall: _, words: __, ...rest } = options(folder);
