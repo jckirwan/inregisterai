@@ -120,6 +120,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR610 | A value an action sets does not fit the state's shape | Set a value with the shape `state.json` gives |
 | IR611 | State asks to be kept or shared in a way no target knows | `keep` is `page`, `tab` or `browser`. `shareAcrossTabs` is true or false |
 | IR612 | A state slice name, or a field name in one, is not a plain name | Use letters and digits only, starting with a letter |
+| IR613 | `The call "team.remove" goes to /v2/team/members/{id}, but what it takes has no required "id" to fill the blank {id}.` | Add the field to `takes` as a required string or number. The client puts it in the path |
 
 ### The registry (IR7xx)
 

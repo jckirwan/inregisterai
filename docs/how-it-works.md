@@ -75,7 +75,7 @@ The author of a brand never writes a selector. The same settings are also worked
 
 **The page descriptions.** Every card, the words and the content are bundled into `generated/web/definition.json` for the web target to load.
 
-**The backend calls.** `definition/contract/calls.json` becomes `generated/contract/client.ts`, a typed client, and `generated/contract/rtk.ts`, the same calls on Redux Toolkit. Nobody writes a call by hand.
+**The backend calls.** `definition/contract/calls.json` becomes `generated/contract/client.ts`, a typed client, and, when `inregister.json` has `"rtk": true`, `generated/contract/rtk.ts`, the same calls on Redux Toolkit. Nobody writes a call by hand.
 
 ## 4. Styling is prepared at build time
 

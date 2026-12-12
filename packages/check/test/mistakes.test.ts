@@ -33,6 +33,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'font-weight-missing.json': ['IR815'],
   'font-button-weight-missing.json': ['IR815'],
   'font-system-body.json': ['IR816'],
+  'path-blank-not-taken.json': ['IR613'],
   'image-no-alt-text.json': ['IR821'],
   'image-svg-with-script.json': ['IR820'],
   'image-file-not-stored.json': ['IR818'],

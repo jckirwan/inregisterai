@@ -96,6 +96,7 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `"small \| regular \| large"` | One of these values |
 | `["string"]` | A list |
 | `{ "title": "string", "coverWidth?": "number" }` | An object. `?` marks a field that may be left out |
+| `{ "[key]": "number" }` | A map: any names, each with this shape. Fields named beside it are allowed too. In the long form it is `{ "type": "object", "values": { "type": "number" } }`. A bare `"object"` still means an object with no fields |
 
 `generate` also writes `registry/card.schema.json`, a JSON Schema for a card in the shorthand, so an editor can check and complete a card as you type.
 
@@ -349,6 +350,8 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 ```
 
 - `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it.
+- A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest.
+- A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
 - `actions.json` lists named actions. An action may be carried out by a call, may set shared state, or both.
 - `state.json` lists shared state, each with a shape and a starting value.
 
@@ -444,7 +447,8 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |
 | `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form. Words with number forms are listed in `PHONES-NOTE.txt` and left out |
-| `contract/names.ts`, `client.ts`, `rtk.ts` | Typed names (with `HelperName`), a plain client, and the same contract on Redux Toolkit |
+| `contract/names.ts`, `client.ts` | Typed names (with `HelperName`), and a plain client with `ApiError` |
+| `contract/rtk.ts` | The same contract on Redux Toolkit. Written only when `inregister.json` has `"rtk": true`, because it needs `@reduxjs/toolkit` |
 
 ### The shared list file
 
