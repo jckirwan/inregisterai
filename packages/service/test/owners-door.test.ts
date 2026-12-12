@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { mayMaintain } from '../src/live.ts';
 import { Registry } from '../src/registry.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -108,5 +109,16 @@ describe('only the maintainer may change the tiers file', () => {
     const answer = registry.register({ tiers: { always: ['session', 'atoms'] } }, { who: 'jc', maintainer: true });
     expect(answer.accepted).toBe(true);
     expect(registry.definition.tiers.always).toEqual(['session', 'atoms']);
+  });
+});
+
+describe('who counts as a maintainer', () => {
+  test('the login must match, and the id too when the entry gives one', () => {
+    expect(mayMaintain(['jc'], 'JC', 7)).toBe(true);
+    expect(mayMaintain(['jc:7'], 'jc', 7)).toBe(true);
+    // The login matches but the account is not the one named: a renamed or re-registered login.
+    expect(mayMaintain(['jc:7'], 'jc', 8)).toBe(false);
+    expect(mayMaintain(['other:7'], 'jc', 7)).toBe(false);
+    expect(mayMaintain([], 'jc', 7)).toBe(false);
   });
 });
