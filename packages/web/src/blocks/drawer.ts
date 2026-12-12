@@ -17,8 +17,8 @@ const SIDE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
 
 /** A side sheet fills the height and a narrow width. A sheet from the top or the bottom fills the width and grows only as tall as the brand allows. */
 const SIZE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
-  end: 'h-dvh w-[min(24rem,100%)]',
-  start: 'h-dvh w-[min(24rem,100%)]',
+  end: 'h-dvh w-[min(var(--drawer-width),100%)]',
+  start: 'h-dvh w-[min(var(--drawer-width),100%)]',
   bottom: 'h-auto max-h-(--sheet-max) w-full',
   top: 'h-auto max-h-(--sheet-max) w-full',
 };
@@ -138,7 +138,7 @@ export class IrDrawer extends IrBlock {
     this.paint('contents');
     const dialog = this.#dialog ?? this.#build();
     if (dialog.parentElement !== this) this.append(dialog);
-    dialog.className = `ir-frame-card m-0 ${SIZE_LOOK[this.choice('side', SIDES, 'end')]} max-w-none overflow-auto bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ir-motion-drawer ${SIDE_LOOK[this.choice('side', SIDES, 'end')]}`;
+    dialog.className = `ir-frame-card m-0 ${SIZE_LOOK[this.choice('side', SIDES, 'end')]} max-w-none overflow-auto bg-ir-overlay p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ir-motion-drawer ${SIDE_LOOK[this.choice('side', SIDES, 'end')]}`;
     this.#heading?.setAttribute('rank', '2');
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);

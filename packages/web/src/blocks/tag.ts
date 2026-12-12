@@ -20,7 +20,7 @@ export class IrTag extends IrBlock {
   protected override update(): void {
     this.paint('inline-block align-middle');
     const tag = this.inner('span');
-    tag.className = `${BADGE_LOOK} inline-flex min-h-[1.375rem] items-center gap-ir-1 whitespace-nowrap ps-ir-2 ${this.looks(['fill'])}`;
+    tag.className = `${BADGE_LOOK} inline-flex min-h-(--badge-height) items-center gap-ir-1 whitespace-nowrap ps-ir-2 ${this.looks(['fill'])}`;
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     tag.replaceChildren(words);
@@ -33,7 +33,7 @@ export class IrTag extends IrBlock {
     const button = document.createElement('button');
     button.type = 'button';
     button.className =
-      'ir-focus ir-motion-colour inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-ir-control text-ir-badge-ink hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] [&_[data-ir-icon]]:size-[0.875rem]';
+      'ir-focus ir-motion-colour inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-ir-control text-ir-badge-ink hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] [&_[data-ir-icon]]:size-(--badge-icon-size)';
     button.setAttribute('aria-label', spoken);
     button.append(drawIcon('close'));
     button.addEventListener('click', () => this.raise('remove', {}));

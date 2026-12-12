@@ -133,7 +133,7 @@ A number or a sum of money, written the way the page's language writes it.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `numbers` | any | `tabular`, `proportional` | no |  |
 
@@ -546,7 +546,7 @@ A date or time, written the way the page's language writes it.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
@@ -686,7 +686,7 @@ Names a field. Read aloud by screen readers.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
@@ -778,7 +778,7 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
@@ -965,7 +965,7 @@ Goes to another page.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Words**
 
@@ -1199,7 +1199,7 @@ A quotation, with its source.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
@@ -1655,7 +1655,7 @@ A line or paragraph of text.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |

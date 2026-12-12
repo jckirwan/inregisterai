@@ -27,7 +27,7 @@ export class IrDialog extends IrBlock {
   /** Builds the surface once, and moves what the page put inside the block into its body. */
   #build(): HTMLDialogElement {
     const dialog = document.createElement('dialog');
-    dialog.className = 'ir-frame-card ir-motion-backdrop ir-motion-dialog m-auto max-h-[calc(100dvh-var(--space-5)*2)] w-[calc(100%-var(--space-5)*2)] max-w-lg overflow-auto rounded-ir-card bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop';
+    dialog.className = 'ir-frame-card ir-motion-backdrop ir-motion-dialog m-auto max-h-[calc(100dvh-var(--space-5)*2)] w-[calc(100%-var(--space-5)*2)] max-w-lg overflow-auto rounded-ir-card bg-ir-overlay p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop';
     // The block's own `title` attribute holds its heading. An empty one here keeps the browser from showing it as a hover hint.
     dialog.setAttribute('title', '');
 

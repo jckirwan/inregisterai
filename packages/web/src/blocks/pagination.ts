@@ -7,7 +7,7 @@ import { blockTag } from './register.ts';
  * in the text colour and is semibold. Every link has a clear edge of the same width, so nothing moves when the page changes.
  */
 const PAGES =
-  "flex flex-row flex-wrap items-center gap-ir-1 [&_a]:inline-flex [&_a]:min-h-[2.25rem] [&_a]:min-w-[2.25rem] [&_a]:items-center [&_a]:justify-center [&_a]:gap-ir-1 [&_a]:rounded-ir-control [&_a]:border-(length:--rule-width) [&_a]:border-solid [&_a]:border-transparent [&_a]:px-ir-2 [&_a]:text-ir-size-small [&_a]:font-medium [&_a]:text-ir-ink [&_a]:no-underline [&_a]:ir-motion-colour [&_a:hover]:bg-ir-highlight [&_a:focus-visible]:bg-ir-highlight [&_a[aria-current=page]]:border-ir-ink [&_a[aria-current=page]]:font-semibold [&_a[aria-current=page]]:text-ir-ink";
+  "flex flex-row flex-wrap items-center gap-ir-1 [&_a]:inline-flex [&_a]:min-h-(--row-height) [&_a]:min-w-(--row-height) [&_a]:items-center [&_a]:justify-center [&_a]:gap-ir-1 [&_a]:rounded-ir-control [&_a]:border-(length:--rule-width) [&_a]:border-solid [&_a]:border-transparent [&_a]:px-ir-2 [&_a]:text-ir-size-small [&_a]:font-medium [&_a]:text-ir-ink [&_a]:no-underline [&_a]:ir-motion-colour [&_a:hover]:bg-ir-highlight [&_a:focus-visible]:bg-ir-highlight [&_a[aria-current=page]]:border-ir-ink [&_a[aria-current=page]]:font-semibold [&_a[aria-current=page]]:text-ir-ink";
 
 /** A link that is not a plain number is previous or next, and carries a chevron beside its words. */
 const NUMBER = /^\d+$/;

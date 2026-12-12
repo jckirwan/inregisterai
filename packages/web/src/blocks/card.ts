@@ -3,7 +3,7 @@ import { IrBlock, reflect } from './base.ts';
 const EMPHASES = ['normal', 'picked', 'plain', 'dashed'] as const;
 
 const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
-  normal: 'ir-frame-card bg-ir-surface',
+  normal: 'ir-frame-card bg-ir-raised',
   picked: 'ir-frame-pick bg-ir-pick-surface',
   plain: 'ir-frame-tier bg-ir-surface',
   dashed: 'ir-frame-dashed bg-ir-surface',

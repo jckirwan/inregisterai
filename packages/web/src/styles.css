@@ -20,6 +20,12 @@
   --color-ir-muted: var(--color-muted);
   --color-ir-line: var(--color-line);
   --color-ir-action: var(--color-action);
+  --color-ir-action-hover: var(--color-action-hover);
+  --color-ir-secondary: var(--color-secondary);
+  --color-ir-accent: var(--color-accent);
+  --color-ir-raised: var(--color-raised);
+  --color-ir-overlay: var(--color-overlay);
+  --color-ir-line-strong: var(--color-line-strong);
   --color-ir-button-surface: var(--button-surface);
   --color-ir-button-ink: var(--button-text);
   --color-ir-field-surface: var(--field-surface);
@@ -149,7 +155,7 @@
   /* The edge strengthens when a pointer is over the field, and stays strong while it is being used. */
   &:hover:not(:disabled),
   &:focus-visible {
-    border-color: var(--color-text);
+    border-color: var(--color-line-strong);
   }
   /* A field with an error keeps its edge in the error colour, hovered or not. */
   &[aria-invalid="true"],
@@ -205,7 +211,7 @@
     cursor: pointer;
   }
   &:hover:not(:disabled)::file-selector-button {
-    border-color: var(--color-text);
+    border-color: var(--color-line-strong);
   }
 }
 
@@ -296,14 +302,14 @@
  * A switch is a real checkbox drawn as a track with a knob. Off, the track is the box colour and the knob is the
  * brand's line colour. On, the track fills with the action colour and the knob goes to the other end, so on is
  * shown by where the knob sits as well as by colour. Where the brand rounds its controls the track is a pill,
- * and where it does not the track is square. The knob travels 1.25rem, whatever the border width.
+ * and where it does not the track is square. The knob travels the track's width less its height, whatever the border width.
  */
 @utility ir-switch {
   appearance: none;
   position: relative;
   flex: none;
-  inline-size: 2.75rem;
-  block-size: 1.5rem;
+  inline-size: var(--switch-width);
+  block-size: var(--switch-height);
   box-sizing: border-box;
   border: var(--tier-border-width) solid var(--pick-line);
   border-radius: calc(var(--radius-control) * 99);
@@ -314,8 +320,8 @@
     position: absolute;
     inset-block-start: 2px;
     inset-inline-start: 2px;
-    inline-size: calc(1.5rem - var(--tier-border-width) * 2 - 4px);
-    block-size: calc(1.5rem - var(--tier-border-width) * 2 - 4px);
+    inline-size: calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px);
+    block-size: calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--pick-line);
   }
@@ -325,12 +331,15 @@
   &:checked {
     background: var(--color-action);
   }
+  &:checked:hover:not(:disabled) {
+    background: var(--color-action-hover);
+  }
   &:checked::before {
-    translate: 1.25rem 0;
+    translate: calc(var(--switch-width) - var(--switch-height)) 0;
     background: var(--pick-surface);
   }
   &:checked:dir(rtl)::before {
-    translate: -1.25rem 0;
+    translate: calc(var(--switch-height) - var(--switch-width)) 0;
   }
   &:disabled {
     opacity: 0.5;
@@ -359,7 +368,7 @@
     outline: none;
   }
   &::-webkit-slider-runnable-track {
-    block-size: 0.375rem;
+    block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
     background: linear-gradient(to right, var(--color-action) var(--ir-fill, 0%), var(--color-line) var(--ir-fill, 0%));
   }
@@ -367,29 +376,29 @@
     background: linear-gradient(to left, var(--color-action) var(--ir-fill, 0%), var(--color-line) var(--ir-fill, 0%));
   }
   &::-moz-range-track {
-    block-size: 0.375rem;
+    block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--color-line);
   }
   &::-moz-range-progress {
-    block-size: 0.375rem;
+    block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--color-action);
   }
   &::-webkit-slider-thumb {
     appearance: none;
     box-sizing: border-box;
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
-    margin-block-start: calc((0.375rem - 1.25rem) / 2);
+    inline-size: var(--slider-thumb);
+    block-size: var(--slider-thumb);
+    margin-block-start: calc((var(--slider-track) - var(--slider-thumb)) / 2);
     border: var(--tier-border-width) solid var(--color-action);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--pick-surface);
   }
   &::-moz-range-thumb {
     box-sizing: border-box;
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
+    inline-size: var(--slider-thumb);
+    block-size: var(--slider-thumb);
     border: var(--tier-border-width) solid var(--color-action);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--pick-surface);
@@ -422,7 +431,7 @@
 @utility ir-bar {
   appearance: none;
   overflow: hidden;
-  block-size: 0.5rem;
+  block-size: var(--meter-height);
   border: 0;
   border-radius: calc(var(--radius-control) * 99);
   background-color: var(--color-line);
@@ -440,22 +449,22 @@
   }
   &::-webkit-meter-inner-element {
     display: block;
-    block-size: 0.5rem;
+    block-size: var(--meter-height);
   }
   &::-webkit-meter-bar {
-    block-size: 0.5rem;
+    block-size: var(--meter-height);
     border: 0;
     border-radius: 0;
     background: transparent;
   }
   &::-webkit-meter-optimum-value,
   &::-webkit-meter-suboptimum-value {
-    block-size: 0.5rem;
+    block-size: var(--meter-height);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--color-action);
   }
   &::-webkit-meter-even-less-good-value {
-    block-size: 0.5rem;
+    block-size: var(--meter-height);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--color-danger);
   }

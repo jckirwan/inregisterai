@@ -13,17 +13,17 @@
  * Each block adds the padding that suits what is inside.
  */
 export const PANEL_LOOK =
-  'ir-frame-overlay ir-motion-overlay m-0 overflow-auto rounded-ir-card bg-ir-surface font-ir-body text-ir-size-body text-ir-ink';
+  'ir-frame-overlay ir-motion-overlay m-0 overflow-auto rounded-ir-card bg-ir-overlay font-ir-body text-ir-size-body text-ir-ink';
 
 /** A box that holds a list of rows: a little padding all round, and it scrolls inside when the list is long. */
-export const LIST_PANEL = 'max-h-[18rem] p-ir-1';
+export const LIST_PANEL = 'max-h-(--list-height-max) p-ir-1';
 
 /**
  * One row of a list: a menu item or a choice. Full width, with a soft fill under it when it is hovered or active.
  * The fill is a brand setting, and the keyboard ring is drawn inside the row so a scrolling list never clips it.
  */
 export const ROW_LOOK =
-  'ir-focus-inset flex min-h-[2.25rem] w-full cursor-pointer items-center gap-ir-2 rounded-ir-control border-0 bg-transparent px-ir-2 py-ir-1 text-start font-ir-body text-ir-size-small font-normal normal-case tracking-normal text-ir-ink no-underline shadow-none hover:bg-ir-highlight focus-visible:bg-ir-highlight';
+  'ir-focus-inset flex min-h-(--row-height) w-full cursor-pointer items-center gap-ir-2 rounded-ir-control border-0 bg-transparent px-ir-2 py-ir-1 text-start font-ir-body text-ir-size-small font-normal normal-case tracking-normal text-ir-ink no-underline shadow-none hover:bg-ir-highlight focus-visible:bg-ir-highlight';
 
 /** Placed by the browser, under what it hangs from, and above when there is no room below. */
 const ANCHORED = 'my-ir-1 [position-area:block-end_span-inline-end] [position-try-fallbacks:flip-block]';
@@ -38,7 +38,7 @@ const IN_PAGE = 'absolute top-full start-0 z-10 mt-ir-1';
 const SAME_WIDTH = 'w-[anchor-size(width)]';
 
 /** How wide a box is when it is not the width of what it hangs from: as wide as its words, but never wider than the screen. */
-const FITTED = 'max-w-[min(24rem,calc(100vw-var(--space-4)*2))]';
+const FITTED = 'max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]';
 
 /** What an overlay needs to know about the block that holds it. */
 export interface OverlayOptions {

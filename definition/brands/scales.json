@@ -213,11 +213,13 @@
       }
     },
     "tone": {
-      "purpose": "The colour of words. Every step but a data step is readable on the page and on a field, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
+      "purpose": "The colour of words. Every step but a data step is readable on the page, on a field, and on a raised and an overlay surface, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
       "steps": [
         "text",
         "muted",
+        "secondary",
         "action",
+        "accent",
         "danger",
         "success",
         "warning",
@@ -239,7 +241,9 @@
           "steps": [
             "text",
             "muted",
+            "secondary",
             "action",
+            "accent",
             "danger",
             "success",
             "warning"
@@ -251,7 +255,37 @@
           "steps": [
             "text",
             "muted",
+            "secondary",
             "action",
+            "accent",
+            "danger",
+            "success",
+            "warning"
+          ]
+        },
+        {
+          "on": "--color-raised",
+          "min": 4.5,
+          "steps": [
+            "text",
+            "muted",
+            "secondary",
+            "action",
+            "accent",
+            "danger",
+            "success",
+            "warning"
+          ]
+        },
+        {
+          "on": "--color-overlay",
+          "min": 4.5,
+          "steps": [
+            "text",
+            "muted",
+            "secondary",
+            "action",
+            "accent",
             "danger",
             "success",
             "warning"
@@ -266,6 +300,20 @@
         },
         {
           "on": "--field-surface",
+          "min": 3,
+          "steps": [
+            "disabled"
+          ]
+        },
+        {
+          "on": "--color-raised",
+          "min": 3,
+          "steps": [
+            "disabled"
+          ]
+        },
+        {
+          "on": "--color-overlay",
           "min": 3,
           "steps": [
             "disabled"

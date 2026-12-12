@@ -122,7 +122,7 @@ export class IrMenu extends IrBlock {
       control: () => trigger.querySelector('button'),
       toggles: true,
       mode: 'auto',
-      size: 'w-max min-w-[12rem]',
+      size: 'w-max min-w-(--menu-width-min)',
       look: LIST_PANEL,
       changed: open => {
         if (!open) {

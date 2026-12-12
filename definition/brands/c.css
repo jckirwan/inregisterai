@@ -118,3 +118,11 @@
 --button-danger-surface: var(--palette-rose);
 --button-danger-text: var(--palette-forest);
 --button-danger-border-color: var(--palette-rose);
+
+/* Added for more tones and surfaces: secondary words, a raised and an overlay surface, the action colour under a pointer, a second accent, and a strong edge. */
+--color-secondary: #DCD3C3;
+--color-raised: var(--palette-forest);
+--color-overlay: var(--palette-forest);
+--color-action-hover: #DDBD7E;
+--color-accent: #8FBFAE;
+--color-line-strong: var(--color-text);

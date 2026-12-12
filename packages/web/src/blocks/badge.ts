@@ -6,7 +6,7 @@ import { IrBlock, reflect } from './base.ts';
  * The surface, the words and the edge are brand settings. A badge is not a control, so it has no hover.
  */
 export const BADGE_LOOK =
-  'ir-frame-badge ir-type-badge rounded-[calc(var(--radius-control)*99)] bg-ir-badge-surface font-ir-body text-[0.75rem] leading-none font-medium text-ir-badge-ink';
+  'ir-frame-badge ir-type-badge rounded-[calc(var(--radius-control)*99)] bg-ir-badge-surface font-ir-body text-(length:--text-badge) leading-none font-medium text-ir-badge-ink';
 
 /** `ir-badge`: a short label that marks a status or a role. Setting: `fill`. Text slot: `label`. */
 export class IrBadge extends IrBlock {
@@ -18,7 +18,7 @@ export class IrBadge extends IrBlock {
   protected override update(): void {
     this.paint('inline-block align-middle');
     const badge = this.inner('span');
-    badge.className = `${BADGE_LOOK} inline-flex h-[1.375rem] items-center whitespace-nowrap px-ir-2 ${this.looks(['fill'])}`;
+    badge.className = `${BADGE_LOOK} inline-flex h-(--badge-height) items-center whitespace-nowrap px-ir-2 ${this.looks(['fill'])}`;
     badge.textContent = this.getAttribute('label') ?? '';
   }
 }
