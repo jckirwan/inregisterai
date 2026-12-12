@@ -60,6 +60,8 @@ export interface ContractLayerOptions {
    * Left out, every slice and action is one owner that is active from the start, with one warning and a report.
    */
   readonly plan?: Plan;
+  /** Follows a live key, so the backend can say a call's data changed. Returns the way to stop. See `followRegistry`. */
+  readonly follow?: (key: string, onSignal: () => void) => () => void;
   /** Each owner's code, loaded when the owner activates. From the generated `owners.ts`. */
   readonly modules?: Readonly<Record<string, () => Promise<unknown>>>;
   /** Where each owner's code is fetched from, so a page can warm it. */
@@ -107,6 +109,8 @@ export interface ContractLayer {
   query(call: string, input?: unknown): QueryHandle;
   /** Marks the cached answers of these reading calls old, and fetches again those someone is listening to. */
   invalidate(calls: readonly string[]): void;
+  /** After the live connection came back: marks the entries of calls the backend can signal as old, since a signal may have been missed. */
+  catchUp(): void;
   /** Fetches the data a page lists on its card, by the names the page gave. It reads through the cache. */
   load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>>;
   /** Carries out a named action. Hand this to `renderPage` as `onAction`. */
@@ -127,7 +131,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const keepAs = options.keepAs ?? 'inregister';
   const state = createStore<ContractState>({});
   let plan = options.plan ?? fallbackPlan(options);
-  const cache: Cache = createCache({ calls: () => calls, client });
+  const cache: Cache = createCache({ calls: () => calls, client, ...(options.follow === undefined ? {} : { follow: options.follow }) });
   const activation = createActivation({
     plan,
     slices: options.state,
@@ -287,6 +291,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     run,
     query: cache.query,
     invalidate: calls => cache.invalidate(calls),
+    catchUp: () => cache.catchUp(),
     ask: activation.ask,
     setPlan(next) {
       plan = next;

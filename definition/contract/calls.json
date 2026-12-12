@@ -3,7 +3,8 @@
     "purpose": "The plans someone can choose from.",
     "backend": { "method": "GET", "path": "/v2/pricing/plans" },
     "returns": [{ "id": "string", "name": "string", "features": ["string"] }],
-    "fresh": 60
+    "fresh": 60,
+    "changes": { "by": [] }
   },
   "team.list": {
     "purpose": "The people in the current team.",

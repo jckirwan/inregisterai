@@ -1,5 +1,6 @@
 import type { Call } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
+import { changedKey, entryHash } from '@inregister/definition/plan';
 
 /**
  * The one cache of backend answers, in the core, keyed by the call's name and its input ([0023](../../../../docs/decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)).
@@ -43,6 +44,11 @@ export interface CacheOptions {
   /** How long an entry with no listener is kept, in milliseconds. Default five minutes. */
   readonly keepIdle?: number;
   readonly warn?: (message: string) => void;
+  /**
+   * Follows a live key: `onSignal` runs each time the key's value changes after the first value. Returns the way to stop.
+   * Given, the cache follows the keys of calls that declare `changes`, so the backend can mark entries old.
+   */
+  readonly follow?: (key: string, onSignal: () => void) => () => void;
 }
 
 export interface Cache {
@@ -51,6 +57,8 @@ export interface Cache {
   read(call: string, input?: unknown): Promise<unknown>;
   /** Marks every entry of these calls old, and fetches again those someone is listening to. */
   invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>): void;
+  /** After a connection was lost: marks every entry of every call that declares `changes` old, because a signal may have been missed. */
+  catchUp(): void;
   /** How many fetches have been started. For tests and reports. */
   fetches(): number;
   close(): void;
@@ -61,6 +69,8 @@ export const DEFAULT_FRESH = 30;
 /** The default most a call may take, in milliseconds. */
 export const DEFAULT_CALL_WAIT = 10_000;
 const FIVE_MINUTES = 5 * 60_000;
+/** How many entries of one call are followed each by its own key. Past this, the call's `any` key stands for all of them. */
+export const FOLLOW_SHARE = 16;
 
 /** The same text for the same input, whatever order its fields were written in. */
 export function stableText(value: unknown): string {
@@ -83,6 +93,14 @@ interface Entry {
   /** An invalidation came while a fetch was on its way: one more fetch follows it. */
   again: boolean;
   dropTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Stops following this entry's live key, once one is followed. */
+  unwatch: (() => void) | undefined;
+}
+
+interface Group {
+  entries: number;
+  readonly stops: (() => void)[];
+  any: (() => void) | undefined;
 }
 
 export function createCache(options: CacheOptions): Cache {
@@ -92,6 +110,7 @@ export function createCache(options: CacheOptions): Cache {
   const entries = new Map<string, Entry>();
   let started = 0;
   let closed = false;
+  const groups = new Map<string, Group>();
 
   const keyOf = (call: string, input: unknown): string => `${call}\u0000${stableText(input ?? null)}`;
   const callOf = (name: string): Call | undefined => (Object.hasOwn(options.calls(), name) ? options.calls()[name] : undefined);
@@ -110,18 +129,71 @@ export function createCache(options: CacheOptions): Cache {
     if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
     if (entry.listeners.size > 0) return;
     entry.dropTimer = setTimeout(() => {
-      if (entry.listeners.size === 0 && entry.inflight === undefined) entries.delete(key);
+      if (entry.listeners.size === 0 && entry.inflight === undefined) drop(key, entry);
     }, keepIdle);
     // A timer that only keeps a cache tidy must not keep a program running.
     (entry.dropTimer as { unref?: () => void }).unref?.();
+  };
+
+  /** Marks one entry old, and fetches it again when someone is listening. */
+  const markOld = (entry: Entry): void => {
+    publish(entry, { stale: true });
+    if (entry.inflight !== undefined) entry.again = true;
+    else if (entry.listeners.size > 0) void fetchEntry(entry);
+  };
+
+  const markCall = (call: string): void => {
+    for (const entry of entries.values()) if (entry.call === call) markOld(entry);
+  };
+
+  /** Follows the live keys that tell this entry its data changed. Only for a call that declares `changes`. */
+  const watch = (entry: Entry): void => {
+    const follow = options.follow;
+    const by = callOf(entry.call)?.changes?.by;
+    if (follow === undefined || by === undefined) return;
+    let group = groups.get(entry.call);
+    if (group === undefined) {
+      group = { entries: 0, stops: [follow(changedKey(entry.call), () => markCall(entry.call))], any: undefined };
+      groups.set(entry.call, group);
+    }
+    const mine = group;
+    mine.entries += 1;
+    let stopped = false;
+    let stopHash: (() => void) | undefined;
+    if (mine.entries > FOLLOW_SHARE) mine.any ??= follow(changedKey(entry.call, 'any'), () => markCall(entry.call));
+    else {
+      void entryHash(entry.call, by, entry.input as Record<string, unknown> | undefined).then(hash => {
+        if (!stopped) stopHash = follow(changedKey(entry.call, hash), () => markOld(entry));
+      });
+    }
+    entry.unwatch = () => {
+      stopped = true;
+      stopHash?.();
+      mine.entries -= 1;
+      if (mine.entries <= FOLLOW_SHARE && mine.any !== undefined) {
+        mine.any();
+        mine.any = undefined;
+      }
+      if (mine.entries === 0) {
+        for (const stop of mine.stops) stop();
+        groups.delete(entry.call);
+      }
+    };
+  };
+
+  const drop = (key: string, entry: Entry): void => {
+    entry.unwatch?.();
+    entry.unwatch = undefined;
+    entries.delete(key);
   };
 
   const entryFor = (call: string, input: unknown): Entry => {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
-      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, again: false, dropTimer: undefined };
+      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, again: false, dropTimer: undefined, unwatch: undefined };
       entries.set(key, entry);
+      watch(entry);
       scheduleDrop(key, entry);
     }
     return entry;
@@ -208,15 +280,19 @@ export function createCache(options: CacheOptions): Cache {
       for (const [, entry] of entries) {
         if (!calls.includes(entry.call)) continue;
         if (where !== undefined && !Object.entries(where).every(([field, wanted]) => (entry.input as Record<string, unknown> | undefined)?.[field] === wanted)) continue;
-        publish(entry, { stale: true });
-        if (entry.inflight !== undefined) entry.again = true;
-        else if (entry.listeners.size > 0) void fetchEntry(entry);
+        markOld(entry);
       }
+    },
+    catchUp() {
+      for (const entry of entries.values()) if (callOf(entry.call)?.changes !== undefined) markOld(entry);
     },
     fetches: () => started,
     close() {
       closed = true;
-      for (const entry of entries.values()) if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
+      for (const entry of entries.values()) {
+        if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
+        entry.unwatch?.();
+      }
       entries.clear();
     },
   };

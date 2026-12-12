@@ -3,7 +3,7 @@ import type { Plan } from '@inregister/web';
 
 import { createClient } from '../../../generated/contract/client.ts';
 import { chunks, modules } from '../../../generated/web/owners.ts';
-import { onLivePlan, REGISTRY } from './live.ts';
+import { followKey, onLivePlan, onReconnect, REGISTRY } from './live.ts';
 
 /** The start of the names kept state is stored under, and of the channel tabs share it on. */
 const KEEP_AS = 'inregister-react';
@@ -21,8 +21,12 @@ export const layer = createContractLayer({
   ...(definition.plan === undefined ? {} : { plan: definition.plan }),
   modules,
   chunks,
+  follow: followKey,
   keepAs: KEEP_AS,
 });
+
+// The backend may have said something while the connection was down. What it can signal is marked old.
+onReconnect(() => layer.catchUp());
 
 // The registry's plan, followed over the one live socket: tiers and page lists change without a new build.
 onLivePlan(text => layer.setPlan(JSON.parse(text) as Plan));

@@ -24,6 +24,7 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR621 an action whose call only reads sets state from what the call returned (the cache holds the answer)
  * IR622 `invalidates` names a call that does not exist or does not read
  * IR623 a call's `fresh` or `wait` is outside its range (also owners and budgets, in owners.ts)
+ * IR628 a call's `changes` is on a call that does not read, or `by` names a field that is not in what the call takes
  * IR629 `inregister.json` still has "rtk": true; the Redux Toolkit client is no longer written
  * IR614 to IR627 owners, tiers and what a page activates (owners.ts)
  * IR613 a call's path has a {blank} that what the call takes does not name
@@ -49,6 +50,20 @@ function checkCache(definition: Definition, out: Problem[]): void {
   const calls = definition.contract.calls;
   for (const [name, call] of Object.entries(calls)) {
     const where = `contract/calls.json: ${name}`;
+    if (call.changes !== undefined) {
+      const by = call.changes.by;
+      if (call.backend.method !== READS) {
+        out.push(error('IR628', `The call "${name}" says the backend can tell it changed, but it does not read, so nothing is cached for it.`, `${where}.changes`, 'Put "changes" only on a reading (GET) call.'));
+      } else if (!Array.isArray(by) || by.some(field => typeof field !== 'string')) {
+        out.push(error('IR628', `The call "${name}" has a "changes" whose "by" is not a list of field names.`, `${where}.changes.by`, 'Write "changes": { "by": ["teamId"] }, or an empty list for "all of it".'));
+      } else {
+        for (const field of by) {
+          if (call.takes?.properties?.[field] === undefined) {
+            out.push(error('IR628', `The call "${name}" says its entries are picked out by "${field}", but what it takes has no "${field}".`, `${where}.changes.by`, `List only fields from what "${name}" takes${call.takes === undefined ? ', which is nothing' : ''}.`));
+          }
+        }
+      }
+    }
     if (call.fresh !== undefined && !(typeof call.fresh === 'number' && Number.isFinite(call.fresh) && call.fresh >= 0 && call.fresh <= 86400)) {
       out.push(error('IR623', `The call "${name}" has "fresh" set to ${JSON.stringify(call.fresh)}, which is outside 0 to 86400 seconds.`, `${where}.fresh`, 'Use a number of seconds from 0 to 86400.'));
     }

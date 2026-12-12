@@ -240,6 +240,11 @@ export interface Call {
   readonly fresh?: number;
   /** The most, in milliseconds, the call may take before it is given up. Default 10000. */
   readonly wait?: number;
+  /**
+   * The backend may say this call's data changed (`POST /changed`). `by` lists the fields of what the call takes that pick
+   * out an entry; an empty list means only "all of it changed". Only a reading (GET) call may have it.
+   */
+  readonly changes?: { readonly by: readonly string[] };
 }
 
 /** A named thing a screen can ask for. */
