@@ -27,50 +27,55 @@ describe('fonts', () => {
     expect(checkWith(() => {})).toEqual([]);
   });
 
-  test('IR811 refuses each wrong part of the shape', () => {
-    const wrong: ((font: Mutable<FontAsset>) => void)[] = [
-      font => set(font, 'kind', 'icon-set'),
-      font => set(font, 'family', ''),
-      font => set(font, 'fallback', 'cursive'),
-      font => set(font, 'display', 'block'),
-      font => set(font, 'faces', []),
-      font => set(font.faces[0] as object, 'weight', 'bold'),
-      font => set(font.faces[0] as object, 'weight', '0 900'),
-      font => set(font.faces[0] as object, 'weight', '900 100'),
-      font => set(font.faces[0] as object, 'weight', '100 1001'),
-      font => set(font.faces[0] as object, 'style', 'oblique'),
-      font => set(font.faces[0] as object, 'file', 'nothex'),
-      font => set(font, 'licence', ''),
-    ];
-    for (const change of wrong) expect(codes(withFont(change))).toEqual(['IR811']);
+  // One test for each case, so each has the whole time limit to itself: a whole check runs for every case.
+  const wrongShapes: ((font: Mutable<FontAsset>) => void)[] = [
+    font => set(font, 'kind', 'icon-set'),
+    font => set(font, 'family', ''),
+    font => set(font, 'fallback', 'cursive'),
+    font => set(font, 'display', 'block'),
+    font => set(font, 'faces', []),
+    font => set(font.faces[0] as object, 'weight', 'bold'),
+    font => set(font.faces[0] as object, 'weight', '0 900'),
+    font => set(font.faces[0] as object, 'weight', '900 100'),
+    font => set(font.faces[0] as object, 'weight', '100 1001'),
+    font => set(font.faces[0] as object, 'style', 'oblique'),
+    font => set(font.faces[0] as object, 'file', 'nothex'),
+    font => set(font, 'licence', ''),
+  ];
+  test.each(wrongShapes.map(change => [String(change).replace(/^\w+ => /, ''), change] as const))('IR811 refuses each wrong part of the shape: %s', (_, change) => {
+    expect(codes(withFont(change))).toEqual(['IR811']);
   });
 
-  test('IR811 refuses a family, stretch, range or subset that could break out of a font rule', () => {
-    const wrong: ((font: Mutable<FontAsset>) => void)[] = [
-      font => set(font, 'family', 'Inter"; } body { display: none } @font-face { font-family: "x'),
-      font => set(font, 'family', 'Inter, Arial'),
-      font => set(font, 'family', '-Inter'),
-      font => set(font.faces[0] as object, 'stretch', '62 125'),
-      font => set(font.faces[0] as object, 'stretch', '62%; } body { display: none } @font-face { x: y'),
-      font => set(font.faces[0] as object, 'stretch', 'wide'),
-      font => set(font.faces[0] as object, 'unicodeRange', 'U+0-FF; } body { display: none } @font-face { font-family: x'),
-      font => set(font.faces[0] as object, 'unicodeRange', 'U+0-FF,'),
-      font => set(font.faces[0] as object, 'unicodeRange', 'U+1234567'),
-      font => set(font.faces[0] as object, 'unicodeRange', 'U+4?5'),
-      font => set(font.faces[0] as object, 'unicodeRange', '0-FF'),
-      font => set(font.faces[0] as object, 'subset', 'latin; }'),
-      font => set(font.faces[0] as object, 'subset', 'Latin'),
-    ];
-    for (const change of wrong) expect(codes(withFont(change))).toEqual(['IR811']);
+  // One test for each case, so each has the whole time limit to itself: a whole check runs for every case.
+  const breakOuts: ((font: Mutable<FontAsset>) => void)[] = [
+    font => set(font, 'family', 'Inter"; } body { display: none } @font-face { font-family: "x'),
+    font => set(font, 'family', 'Inter, Arial'),
+    font => set(font, 'family', '-Inter'),
+    font => set(font.faces[0] as object, 'stretch', '62 125'),
+    font => set(font.faces[0] as object, 'stretch', '62%; } body { display: none } @font-face { x: y'),
+    font => set(font.faces[0] as object, 'stretch', 'wide'),
+    font => set(font.faces[0] as object, 'unicodeRange', 'U+0-FF; } body { display: none } @font-face { font-family: x'),
+    font => set(font.faces[0] as object, 'unicodeRange', 'U+0-FF,'),
+    font => set(font.faces[0] as object, 'unicodeRange', 'U+1234567'),
+    font => set(font.faces[0] as object, 'unicodeRange', 'U+4?5'),
+    font => set(font.faces[0] as object, 'unicodeRange', '0-FF'),
+    font => set(font.faces[0] as object, 'subset', 'latin; }'),
+    font => set(font.faces[0] as object, 'subset', 'Latin'),
+  ];
+  test.each(breakOuts.map(change => [String(change).replace(/^\w+ => /, ''), change] as const))('IR811 refuses a family, stretch, range or subset that could break out of a font rule: %s', (_, change) => {
+    expect(codes(withFont(change))).toEqual(['IR811']);
   });
 
-  test('IR811 takes the stretch, range and subset a real font file comes with', () => {
-    expect(withFont(font => set(font.faces[0] as object, 'stretch', '62.5% 125%'))).toEqual([]);
-    expect(withFont(font => set(font.faces[0] as object, 'stretch', '75%'))).toEqual([]);
-    expect(withFont(font => set(font.faces[0] as object, 'stretch', 'condensed'))).toEqual([]);
-    expect(withFont(font => set(font.faces[0] as object, 'unicodeRange', 'U+0000-00FF, U+0131, U+4??, U+25-2F'))).toEqual([]);
-    expect(withFont(font => set(font, 'family', 'Public Sans 4'))).toEqual([]);
-    expect(withFont(font => set(font, 'family', 'Big-Shoulders Display'))).toEqual([]);
+  const realFonts: ((font: Mutable<FontAsset>) => void)[] = [
+    font => set(font.faces[0] as object, 'stretch', '62.5% 125%'),
+    font => set(font.faces[0] as object, 'stretch', '75%'),
+    font => set(font.faces[0] as object, 'stretch', 'condensed'),
+    font => set(font.faces[0] as object, 'unicodeRange', 'U+0000-00FF, U+0131, U+4??, U+25-2F'),
+    font => set(font, 'family', 'Public Sans 4'),
+    font => set(font, 'family', 'Big-Shoulders Display'),
+  ];
+  test.each(realFonts.map(change => [String(change).replace(/^\w+ => /, ''), change] as const))('IR811 takes the stretch, range and subset a real font file comes with: %s', (_, change) => {
+    expect(withFont(change)).toEqual([]);
   });
 
   test('IR811 takes a single weight and a range within 1 to 1000', () => {
@@ -86,7 +91,7 @@ describe('fonts', () => {
 
   test('IR813 refuses a face whose file is not a font', () => {
     const problems = withFont(
-      font => set(font.faces[0] as object, 'file', 'b'.repeat(64)),
+    font => set(font.faces[0] as object, 'file', 'b'.repeat(64)),
       d => (d.assetFiles['b'.repeat(64)] = { path: `${SAMPLE.root}/inregister.json`, bytes: 1 }),
     );
     expect(codes(problems)).toEqual(['IR813']);
@@ -94,7 +99,7 @@ describe('fonts', () => {
 
   test('IR813 refuses a file that is missing from the disk', () => {
     const problems = withFont(
-      font => set(font.faces[0] as object, 'file', 'c'.repeat(64)),
+    font => set(font.faces[0] as object, 'file', 'c'.repeat(64)),
       d => (d.assetFiles['c'.repeat(64)] = { path: `${SAMPLE.root}/no-such-file.woff2`, bytes: 1 }),
     );
     expect(codes(problems)).toEqual(['IR813']);
@@ -113,7 +118,7 @@ describe('fonts', () => {
 
   test('a broken font does not switch off the rules for the others', () => {
     const problems = withFont(
-      font => set(font, 'faces', []),
+    font => set(font, 'faces', []),
       d => {
         const other = structuredClone(figtree) as Mutable<FontAsset>;
         other.name = 'other';
