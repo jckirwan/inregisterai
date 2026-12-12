@@ -147,6 +147,17 @@ function sameKey(given: string, wanted: string): boolean {
 }
 const localOrigin = (origin: string | undefined): boolean => origin === undefined || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
 
+/**
+ * What the generator is told about where this registry lives. When the service knows its public address (its first
+ * host name), font addresses are written absolute to that origin, so a site that does not proxy `/assets/files/` still
+ * loads its fonts from the registry. With no host (only this machine is answered), nothing: addresses stay relative.
+ * Every `brandStylesheet` and `webBundle` call goes through this one place once the generator takes the option.
+ */
+export function generatorOptionsFor(hosts: readonly string[]): { fontBase?: string } {
+  const host = hosts.map(item => item.trim()).find(item => item !== '');
+  return host === undefined ? {} : { fontBase: `https://${host.toLowerCase()}` };
+}
+
 /** The definition as the web target's drawer takes it: the same function the build uses for `web/definition.json`. */
 const webDefinition = webBundle;
 
@@ -340,7 +351,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       page: states.get(pageKey) ?? (await refresh(pageKey)),
       sheet: states.get('stylesheet') ?? (await refresh('stylesheet')),
       manifest: registry.definition.manifest,
-      fonts: (webDefinition(registry.definition) as { fonts?: WebFonts }).fonts,
+      // From the cached definition, not worked out again: a page request must not build the whole bundle.
+      fonts: (JSON.parse((states.get('definition') ?? (await refresh('definition')))?.value ?? '{}') as { fonts?: WebFonts }).fonts,
     }));
     const { card, page, sheet, manifest, fonts } = read;
     if (card === undefined || page === undefined || sheet === undefined) return undefined;
@@ -404,8 +416,10 @@ ${fontTags === '' ? '' : `${fontTags}\n`}<style id="ir-stylesheet">${sheet.value
   const putAssetFile = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const who = identify(request);
     if (who.kind !== 'writer') {
-      request.resume();
-      return answer(response, 401, 'text/plain', 'Uploading a font file needs the write key.');
+      // The body is not read, however long it is: the answer closes the connection, so the sender is cut off.
+      response.writeHead(401, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...(hosted === undefined ? {} : { 'access-control-allow-origin': '*' }), connection: 'close' });
+      response.end('Uploading a font file needs the write key.', () => request.destroy());
+      return;
     }
     const body = await readLimited(request, maxAssetBytes);
     const refuse = (status: number, message: string, close = false): void => {

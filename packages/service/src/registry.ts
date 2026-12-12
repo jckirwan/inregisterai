@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
-import { isWordRef, readFontMetrics } from '@inregister/definition';
+import { isReadableFont, isWordRef } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
@@ -422,7 +422,7 @@ export class Registry {
     if (bytes.length > most) return { accepted: false, status: 413, message: `That file is too large. The most is ${most} bytes. Use a smaller font file, such as one subset.` };
     const signature = bytes.length >= 4 && bytes[0] === 0x77 && bytes[1] === 0x4f && bytes[2] === 0x46 && bytes[3] === 0x32;
     if (!signature) return { accepted: false, status: 415, message: 'That is not a WOFF2 font file. Convert the font to WOFF2 and send it again.' };
-    if (readFontMetrics(bytes) === undefined) return { accepted: false, status: 415, message: 'That WOFF2 file cannot be read as a font. Check that it is whole, or export it again.' };
+    if (!isReadableFont(bytes)) return { accepted: false, status: 415, message: 'That WOFF2 file cannot be read as a font. Check that it is whole, or export it again.' };
     const file = createHash('sha256').update(bytes).digest('hex');
     const path = `assets/files/${file}.woff2`;
     const target = join(this.root, path);

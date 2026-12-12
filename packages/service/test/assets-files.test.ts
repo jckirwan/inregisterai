@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
+import { connect } from 'node:net';
 import { join } from 'node:path';
 import { SOURCE_LIVE } from '../src/cli.ts';
 import type { Live } from '../src/live.ts';
@@ -72,12 +73,12 @@ function send(live: Live, path: string, options: { method?: string; host?: strin
   });
 }
 
-async function start(): Promise<{ live: Live; root: string; registry: Registry }> {
+async function start(limit = LIMIT): Promise<{ live: Live; root: string; registry: Registry }> {
   const root = copySample();
   // The sample file is taken out, so uploading it is uploading a new file.
   rmSync(join(root, 'assets', 'files', SAMPLE));
   const registry = new Registry(root);
-  const live = await startLiveFor(registry, SOURCE_LIVE, { version: '0.5.0', public: { hosts: [HOST], writeKey: KEY }, maxAssetBytes: LIMIT });
+  const live = await startLiveFor(registry, SOURCE_LIVE, { version: '0.5.0', public: { hosts: [HOST], writeKey: KEY }, maxAssetBytes: limit });
   lives.push(live);
   return { live, root, registry };
 }
@@ -97,6 +98,26 @@ describe('PUT /assets/files', () => {
     expect((await put(FONT, null)).status).toBe(401);
     expect((await put(FONT, 'wrong')).status).toBe(401);
     expect(stored()).not.toContain(`${FONT_SHA}.woff2`);
+  });
+
+  test('a refused key stops the body being read: the answer says the connection closes, and the connection is closed', async () => {
+    const outcome = await new Promise<{ head: string; closed: boolean }>((resolve, reject) => {
+      // It says it will send 500 MB and sends one piece, then waits. A server that reads on would wait for the rest.
+      const socket = connect({ host: '127.0.0.1', port: live.port });
+      let head = '';
+      socket.on('data', chunk => (head += chunk.toString('latin1')));
+      socket.on('error', () => undefined);
+      socket.on('close', () => resolve({ head, closed: true }));
+      socket.write(`PUT /assets/files HTTP/1.1\r\nhost: ${HOST}\r\ncontent-type: font/woff2\r\ncontent-length: 500000000\r\n\r\n`);
+      socket.write(Buffer.alloc(64 * 1024));
+      setTimeout(() => {
+        socket.destroy();
+        reject(new Error(`the connection stayed open. Heard: ${head}`));
+      }, 3000).unref();
+    });
+    expect(outcome.head).toMatch(/^HTTP\/1\.1 401 /);
+    expect(outcome.head.toLowerCase()).toContain('connection: close');
+    expect(outcome.closed).toBe(true);
   });
 
   test('a body that is not WOFF2 is 415 and nothing is stored', async () => {
@@ -300,5 +321,28 @@ describe('reading a body with a limit', () => {
     const waiting = readLimited(body as never, 100);
     body.end(Buffer.alloc(100, 7));
     expect(await waiting).toEqual(Buffer.alloc(100, 7));
+  });
+});
+
+describe('every font file in the sample is taken in at the door', () => {
+  const names = readdirSync(join(ROOT, 'definition', 'assets', 'files')).filter(name => name.endsWith('.woff2'));
+  test('including the files of scripts with no letters a to z (latin-ext, Cyrillic, Greek, Vietnamese)', async () => {
+    const { live, root, registry } = await start(10_000_000);
+    for (const name of names) rmSync(join(root, 'assets', 'files', name), { force: true });
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      const bytes = new Uint8Array(readFileSync(join(ROOT, 'definition', 'assets', 'files', name)));
+      const reply = await send(live, '/assets/files', { method: 'PUT', host: HOST, headers: { 'content-type': 'font/woff2', authorization: `Bearer ${KEY}` }, body: bytes });
+      expect([name, reply.status]).toEqual([name, 201]);
+      expect(registry.definition.assetFiles[sha(bytes)]).toBeDefined();
+    }
+  });
+
+  test('a TrueType file is still 415: the door wants the WOFF2 signature first', async () => {
+    const arial = '/System/Library/Fonts/Supplemental/Arial.ttf';
+    if (!existsSync(arial)) return;
+    const { live } = await start(10_000_000);
+    const reply = await send(live, '/assets/files', { method: 'PUT', host: HOST, headers: { 'content-type': 'font/woff2', authorization: `Bearer ${KEY}` }, body: new Uint8Array(readFileSync(arial)) });
+    expect(reply.status).toBe(415);
   });
 });

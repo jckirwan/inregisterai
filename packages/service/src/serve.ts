@@ -88,6 +88,11 @@ export function chooseDatabase(env: Readonly<Record<string, string | undefined>>
   return { kind: 'memory' };
 }
 
+/** The host names this service answers for: `INREGISTER_HOSTS` (a comma list), then the one Render gives it. */
+export function hostsFromEnv(env: Readonly<Record<string, string | undefined>>): string[] {
+  return [...(env['INREGISTER_HOSTS'] ?? '').split(','), env['RENDER_EXTERNAL_HOSTNAME'] ?? ''].map(host => host.trim()).filter(host => host !== '');
+}
+
 /** What a hosted registry is told: who it answers for, how a script may write, and how a person signs in with GitHub. */
 export interface PublicOptions {
   readonly hosts: readonly string[];
@@ -176,7 +181,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
   if (options.public === true) {
     if (parts === undefined) throw new Error('This build cannot serve pages.');
     const env = process.env;
-    const hosts = [...(env['INREGISTER_HOSTS'] ?? '').split(','), env['RENDER_EXTERNAL_HOSTNAME'] ?? ''].map(host => host.trim()).filter(host => host !== '');
+    const hosts = hostsFromEnv(env);
     const writeKey = env['INREGISTER_WRITE_KEY'];
     const githubId = env['GITHUB_CLIENT_ID'] ?? '';
     const githubSecret = env['GITHUB_CLIENT_SECRET'] ?? '';

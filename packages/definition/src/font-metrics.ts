@@ -36,6 +36,13 @@ const KNOWN_TAGS = [
   'gvar', 'hsty', 'just', 'lcar', 'mort', 'morx', 'opbd', 'prop', 'trak', 'Zapf', 'Silf', 'Glat', 'Gloc', 'Feat', 'Sill',
 ] as const;
 
+/**
+ * The most a font file may unpack to. A WOFF2 states its unpacked size in its header and brotli can turn a few hundred
+ * bytes into gigabytes, so the stated size is checked against this before anything is unpacked, and the unpacking is
+ * stopped at the stated size.
+ */
+const MAX_UNPACKED_BYTES = 32 * 1024 * 1024;
+
 const WANTED = ['head', 'hhea', 'cmap', 'hmtx', 'fvar', 'avar', 'HVAR'] as const;
 type Tables = Partial<Record<(typeof WANTED)[number], DataView>> & { hmtxTransformed?: boolean };
 
@@ -73,6 +80,8 @@ function woff2Tables(bytes: Uint8Array): Tables | undefined {
   if (bytes.length < 48 || tag(bytes, 4) === 'ttcf') return undefined;
   const numTables = view.getUint16(12);
   const compressedLength = view.getUint32(20);
+  const totalSfntSize = view.getUint32(16);
+  if (totalSfntSize > MAX_UNPACKED_BYTES) return undefined;
   const at = { offset: 48 };
   const entries: { tag: string; length: number; transformed: boolean }[] = [];
   for (let i = 0; i < numTables; i += 1) {
@@ -96,7 +105,8 @@ function woff2Tables(bytes: Uint8Array): Tables | undefined {
     entries.push({ tag: name, length, transformed });
   }
   if (at.offset + compressedLength > bytes.length) return undefined;
-  const data = new Uint8Array(brotliDecompressSync(bytes.subarray(at.offset, at.offset + compressedLength)));
+  // Stops at the size the header states, so a body that unpacks to more is refused (it throws), never cut short.
+  const data = new Uint8Array(brotliDecompressSync(bytes.subarray(at.offset, at.offset + compressedLength), { maxOutputLength: Math.max(1, totalSfntSize) }));
   const tables: Tables = {};
   let offset = 0;
   for (const entry of entries) {
@@ -110,6 +120,7 @@ function woff2Tables(bytes: Uint8Array): Tables | undefined {
 }
 
 function sfntTables(bytes: Uint8Array): Tables {
+  if (bytes.length < 12) return {};
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tables: Tables = {};
   const numTables = view.getUint16(4);
@@ -331,5 +342,31 @@ export function readFontMetrics(bytes: Uint8Array, instance: FontInstance = {}):
     return { unitsPerEm, ascent: hhea.getInt16(4), descent: hhea.getInt16(6), lineGap: hhea.getInt16(8), avgWidth, capsWidth };
   } catch {
     return undefined;
+  }
+}
+
+/**
+ * Is this a font file whose structure holds together? Checks the signature (WOFF2, TrueType or OpenType), the header,
+ * that it unpacks within the limits, and that the tables a browser needs to draw it (`head`, `hhea`, `cmap`, `hmtx`)
+ * are there, inside the file, with a sane size to the em. It does not need the letters a to z, so a font of any
+ * script is readable; `readFontMetrics` is the one that measures English text. It never throws.
+ */
+export function isReadableFont(bytes: Uint8Array): boolean {
+  try {
+    if (bytes.length < 12) return false;
+    const signature = tag(bytes, 0);
+    const tables = signature === 'wOF2' ? woff2Tables(bytes) : signature === '\u0000\u0001\u0000\u0000' || signature === 'OTTO' || signature === 'true' ? sfntTables(bytes) : undefined;
+    if (tables === undefined) return false;
+    const { head, hhea, cmap, hmtx } = tables;
+    if (head === undefined || hhea === undefined || cmap === undefined || hmtx === undefined) return false;
+    if (head.byteLength < 54 || hhea.byteLength < 36 || cmap.byteLength < 4) return false;
+    const unitsPerEm = head.getUint16(18);
+    if (unitsPerEm < 16 || unitsPerEm > 16384) return false;
+    const start = tables.hmtxTransformed === true ? 1 : 0;
+    const stride = tables.hmtxTransformed === true ? 2 : 4;
+    const metricsCount = hhea.getUint16(34);
+    return metricsCount > 0 && start + metricsCount * stride <= hmtx.byteLength;
+  } catch {
+    return false;
   }
 }

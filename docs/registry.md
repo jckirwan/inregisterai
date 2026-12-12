@@ -87,7 +87,7 @@ curl -X PUT https://registry.example/assets/files \
 
 What the door does with a file:
 
-- Only WOFF2 gets in. The first four bytes must be `wOF2` and the file must be readable as a font. Anything else (a renamed TTF, an HTML file, an empty body) is refused with `415`, and nothing is stored.
+- Only WOFF2 gets in. The first four bytes must be `wOF2` and the file must be readable as a font: its structure holds together and it has the tables a browser needs. It need not hold the letters a to z, so a font of any script (Latin extended, Cyrillic, Greek, Vietnamese) gets in. A file that unpacks to more than 32 MB is refused. Anything else (a renamed TTF, an HTML file, an empty body) is refused with `415`, and nothing is stored.
 - A file is at most 2 MB, or `INREGISTER_MAX_ASSET_BYTES`. A body that says it is longer is refused with `413` before a byte is read. One that does not say is counted as it arrives and refused at the limit, so the service never holds more than the limit.
 - The file is kept as `assets/files/<sha256>.woff2`, where the name is the SHA-256 of its bytes. The same bytes sent twice are stored once. A new file raises the registry's version by one and is saved to the database like any accepted change (as base64, in the same store, so no store needs to change). The name is never taken from the caller.
 - A font entry that names a file that is not stored is refused by the check, so a site never gets a broken `@font-face`.
@@ -99,7 +99,7 @@ What `GET` and `HEAD` answer, and why:
 | `content-type` | `font/woff2` | Only this type is ever served, whatever was sent |
 | `x-content-type-options` | `nosniff` | A browser may not guess another type |
 | `cache-control` | `public, max-age=31536000, immutable` | The address holds the hash of the bytes, so the file at it never changes. A new font is a new address, and browsers and CDNs keep the old one for a year without asking |
-| `access-control-allow-origin` | `*` | Fonts are public brand assets, and a browser loads a font from another origin only with CORS. A site that does not proxy `/assets/files/` to its registry still gets its fonts |
+| `access-control-allow-origin` | `*` | Fonts are public brand assets, and a browser loads a font from another origin only with CORS. The registry writes font addresses as absolute addresses on its own origin when it knows its public address (the first of `INREGISTER_HOSTS`, or the host Render gives it), and a page drawn for another origin carries a `preconnect` to it. So a site that does not proxy `/assets/files/` loads its fonts from the registry, and CORS allows it. A site may instead proxy `/assets/files/` to keep fonts on its own origin. When the registry knows no public address (only this machine is answered), the addresses stay relative and the site must proxy |
 
 Font files are answered after the host check, like every other page, so a hosted registry answers for its own host names only. A site on another origin reaches them by the registry's host name.
 

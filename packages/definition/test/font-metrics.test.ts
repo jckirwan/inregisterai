@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readFontMetrics } from '../src/font-metrics.ts';
+import { brotliCompressSync, constants } from 'node:zlib';
+import { isReadableFont, readFontMetrics } from '../src/font-metrics.ts';
 
 const FONTS = join(import.meta.dir, '..', '..', '..', 'node_modules', '@fontsource-variable');
 const file = (path: string): Uint8Array => new Uint8Array(readFileSync(join(FONTS, path)));
@@ -74,6 +75,49 @@ describe('reading a font file for its metrics', () => {
   test('anything that is not a font gives nothing, and never throws', () => {
     for (const bytes of [new Uint8Array(), new TextEncoder().encode('<html>wOF2</html>'), new TextEncoder().encode('wOF2'), new Uint8Array(48).fill(0xff)]) {
       expect(readFontMetrics(bytes)).toBeUndefined();
+    }
+  });
+
+  test('a WOFF2 that claims a small size but holds more is refused, not cut short into something that reads', () => {
+    const real = new Uint8Array(file('figtree/files/figtree-latin-wght-normal.woff2'));
+    expect(readFontMetrics(real)).toBeDefined();
+    new DataView(real.buffer).setUint32(16, 100);
+    expect(readFontMetrics(real)).toBeUndefined();
+    expect(isReadableFont(real)).toBe(false);
+  });
+
+  test('a WOFF2 bomb is refused at once, before anything is unpacked', () => {
+    // 256 MB of zeros packs to a few hundred bytes. The header claims the size honestly, and it is over the cap.
+    const packed = brotliCompressSync(Buffer.alloc(256 * 1024 * 1024), { params: { [constants.BROTLI_PARAM_QUALITY]: 5, [constants.BROTLI_PARAM_LGWIN]: 24 } });
+    const head = Buffer.alloc(50);
+    head.write('wOF2', 0, 'latin1');
+    head.writeUInt32BE(256 * 1024 * 1024, 16);
+    head.writeUInt16BE(1, 12);
+    head.writeUInt32BE(packed.length, 20);
+    head[48] = 1;
+    head[49] = 1;
+    const bomb = new Uint8Array(Buffer.concat([head, packed]));
+    const start = performance.now();
+    expect(readFontMetrics(bomb)).toBeUndefined();
+    expect(isReadableFont(bomb)).toBe(false);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+});
+
+describe('isReadableFont: the structure of a font, whatever script it holds', () => {
+  const folder = join(import.meta.dir, '..', '..', '..', 'definition', 'assets', 'files');
+  test('every font file in the sample is readable, including the ones with no letters a to z', () => {
+    const names = readdirSync(folder).filter(name => name.endsWith('.woff2'));
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) expect(isReadableFont(new Uint8Array(readFileSync(join(folder, name)))), name).toBe(true);
+  });
+
+  test('a TrueType file is readable too, and nothing else is', () => {
+    const arial = '/System/Library/Fonts/Supplemental/Arial.ttf';
+    if (existsSync(arial)) expect(isReadableFont(new Uint8Array(readFileSync(arial)))).toBe(true);
+    const real = new Uint8Array(file('figtree/files/figtree-latin-wght-normal.woff2'));
+    for (const bytes of [new Uint8Array(), real.slice(0, 40), real.slice(0, real.length - 200), new TextEncoder().encode('<html>wOF2</html>'), new Uint8Array(200).fill(0xff)]) {
+      expect(isReadableFont(bytes)).toBe(false);
     }
   });
 });
