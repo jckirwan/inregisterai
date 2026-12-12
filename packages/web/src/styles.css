@@ -643,6 +643,59 @@
   border-radius: 50%;
 }
 
+/* The quiet button has no shadow and no edge of its own: its words are what mark it. */
+.ir-quiet {
+  box-shadow: none;
+  border-width: 0;
+}
+
+/*
+ * A disabled control keeps the focus ring and the Tab key but takes the brand's disabled colour, with an edge, so it does not
+ * rest on colour alone. This is not in a layer, so it beats a button's own look and an emphasis class.
+ */
+[data-ir-disabled][aria-disabled='true'] {
+  border: var(--tier-border-width, 1px) dashed var(--color-disabled);
+  background-color: var(--color-surface);
+  color: var(--color-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/*
+ * A choice of one among a few, drawn as joined segments. The radios inside keep their real inputs, hidden to the eye and
+ * not to a screen reader or the Tab key. The chosen segment has a thick inside edge and heavier words, so it does not rest on colour.
+ */
+@utility ir-segments {
+  display: inline-flex;
+  overflow: hidden;
+  border: var(--tier-border-width) solid var(--color-line);
+  border-radius: var(--radius-control);
+  & > * + * {
+    border-inline-start: var(--rule-width) solid var(--color-line);
+  }
+  & label {
+    justify-content: center;
+    padding-inline: var(--space-3);
+    gap: 0;
+    background-color: var(--field-surface);
+  }
+  & input {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+  }
+  & label:has(input:checked) {
+    background-color: var(--pick-surface);
+    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--pick-line);
+    font-weight: 700;
+  }
+  & label:has(input:focus-visible) {
+    outline: var(--tier-border-width) solid var(--color-text);
+    outline-offset: -4px;
+  }
+}
+
 /* Lines of words kept before they are cut with an ellipsis. A fixed list, not a look. */
 @utility ir-clamp-1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
 @utility ir-clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }

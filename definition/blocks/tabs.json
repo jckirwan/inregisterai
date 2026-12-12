@@ -13,5 +13,6 @@
       "purpose": "What a screen reader calls the row of tabs, such as \"Plan details\". Required, because a page can hold more than one set of tabs."
     }
   },
-  "slots": ["items"]
+  "slots": ["items"],
+  "props": { "density?": "scale:density" }
 }

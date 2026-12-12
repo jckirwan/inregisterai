@@ -11,6 +11,7 @@ import type { Card, Scope, Visit } from './walk.ts';
 /**
  * Shared list and structure.
  *
+ * IR215 a disabled control with no reason (here, where a page uses it)
  * IR100 the definition could not be read cleanly (for example a name in the list twice)
  * IR101 a node uses a block that is not in the shared list
  * IR102 a node has neither `use` nor `outlet`, or both
@@ -184,6 +185,9 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
     }
     if (isBind(value)) checkBoundProp(visit, used, name, value, wanted, out);
     else checkLiteralProp(visit, used, name, value, wanted, out);
+  }
+  if ('disabled' in given && given['disabled'] !== false && used.text?.['reason'] !== undefined && node.text?.['reason'] === undefined) {
+    out.push(error('IR215', `"${card.name}" uses "${used.name}" as disabled but gives no reason. A person who cannot press it must be told why.`, `${where}.props.disabled`, `Give "${used.name}" a "reason" text, such as the step that has to come first.`));
   }
   for (const name of used.props?.required ?? []) {
     if (name in given) continue;

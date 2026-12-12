@@ -11,7 +11,7 @@ const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
 };
 
 /**
- * `ir-icon-button`: a button that shows only an icon. Props: `icon`, `size`. Text slot: `label` (required). Event: `press`.
+ * `ir-icon-button`: a button that shows only an icon. Props: `icon`, `density`, `emphasis`, `disabled`. Text slots: `label` (required), `reason`. Event: `press`.
  *
  * The label is what a screen reader says. With no label the button is not drawn at all,
  * so there is never a button nobody can name.
@@ -20,11 +20,14 @@ const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
  * with `aria-busy` and `aria-disabled` set. The button keeps its size, and its name stays for a screen reader.
  */
 export class IrIconButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'icon', 'size'] as const;
+  static readonly observedAttributes = ['label', 'icon', 'density', 'emphasis', 'disabled', 'reason'] as const;
 
   declare label: string;
   declare icon: string;
-  declare size: string;
+  declare density: string;
+  declare emphasis: string;
+  declare disabled: string;
+  declare reason: string;
 
   #button: HTMLButtonElement | undefined;
   #icon: Element | undefined;
@@ -64,7 +67,7 @@ export class IrIconButton extends IrBlock {
       });
       this.#button = button;
     }
-    this.#button.className = `${BUTTON_LOOK} relative ${SIZE_CLASSES[this.choice('size', SIZES, 'regular')]}`;
+    this.#button.className = `${BUTTON_LOOK} relative ${this.scaleStep('density', this.getAttribute('size') === 'small' ? 'compact' : '') === 'compact' ? 'px-ir-3 py-ir-2' : 'min-h-ir-tap px-ir-4 py-ir-2'} ${this.emphasisClass()}`;
     this.#button.setAttribute('aria-label', label);
     const icon = drawIcon(this.getAttribute('icon') || 'plus');
     this.#icon = icon;

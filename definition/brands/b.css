@@ -109,3 +109,14 @@
 --data-7-text: #FFFFFF;
 --data-8: #982424;
 --data-8-text: #FFFFFF;
+
+/* Added for button emphasis: a secondary, a quiet and a danger button, each with its own fill, words and edge. */
+--button-secondary-surface: var(--palette-white);
+--button-secondary-text: var(--palette-black);
+--button-secondary-border-color: var(--palette-black);
+--button-quiet-surface: var(--color-surface);
+--button-quiet-text: var(--color-text);
+--button-quiet-border-color: var(--color-surface);
+--button-danger-surface: var(--palette-blood);
+--button-danger-text: var(--palette-white);
+--button-danger-border-color: var(--palette-black);

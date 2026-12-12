@@ -1,0 +1,18 @@
+{
+  "name": "segmented",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour.",
+  "aliases": ["segmented-control", "button-group", "choice-bar"],
+  "targets": { "web": "../../packages/web/src/blocks/segmented.ts" },
+  "madeFrom": ["radio"],
+  "props": { "density?": "scale:density" },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the set of choices, such as \"Billing\". Required, because a page can hold more than one set."
+    }
+  },
+  "slots": ["items"]
+}

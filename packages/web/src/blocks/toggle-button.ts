@@ -2,17 +2,20 @@ import { IrBlock, reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
 
 /**
- * `ir-toggle-button`: a button that stays pressed or not pressed. Prop: `pressed`. Text slot: `label`.
+ * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `density`, `disabled`. Text slots: `label`, `reason`.
  * Event: `change` with `{ value }`, which is true when it is now pressed.
  *
  * It draws a real `<button>` with `aria-pressed`, so a screen reader says which state it is in.
  * Pressed is shown by a tick as well as by colour.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'pressed'] as const;
+  static readonly observedAttributes = ['label', 'pressed', 'density', 'disabled', 'reason'] as const;
 
   declare label: string;
   declare pressed: string;
+  declare density: string;
+  declare disabled: string;
+  declare reason: string;
 
   #button: HTMLButtonElement | undefined;
 

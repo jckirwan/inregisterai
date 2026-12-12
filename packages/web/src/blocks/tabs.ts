@@ -36,7 +36,9 @@ interface Tab {
  * With no label, or no disclosure, nothing is drawn.
  */
 export class IrTabs extends IrBlock {
-  static readonly observedAttributes = ['label'] as const;
+  static readonly observedAttributes = ['label', 'density'] as const;
+
+  declare density: string;
 
   declare label: string;
 
@@ -60,6 +62,7 @@ export class IrTabs extends IrBlock {
   #adopt(): void {
     for (const source of [...this.children].filter((child): child is HTMLElement => child.localName === blockTag('disclosure'))) {
       const button = document.createElement(blockTag('button'));
+      if (this.hasAttribute('density')) button.setAttribute('density', this.getAttribute('density') ?? '');
       const panel = document.createElement('div');
       panel.id = nextId('ir-tab-panel');
       panel.setAttribute('role', 'tabpanel');

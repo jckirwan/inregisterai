@@ -4,7 +4,21 @@
   "kind": "coded",
   "purpose": "A button that stays pressed or not pressed.",
   "targets": { "web": "../../packages/web/src/blocks/toggle-button.ts" },
-  "props": { "pressed?": { "type": "boolean", "description": "Whether it starts pressed." } },
-  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the button says." } },
+  "props": {
+    "pressed?": { "type": "boolean", "description": "Whether it starts pressed." },
+    "density?": "scale:density",
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the button says." },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
+  },
   "events": { "change": { "value": "boolean" } }
 }

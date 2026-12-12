@@ -84,6 +84,68 @@
         "face"
       ]
     },
+    "emphasis": {
+      "purpose": "How loud a button is: the main action, a second action, a quiet one, or one that cannot be undone. Each step has its own fill, words and edge in every brand.",
+      "steps": [
+        "primary",
+        "secondary",
+        "quiet",
+        "danger"
+      ],
+      "reads": "--button-{step}",
+      "settings": {
+        "primary": "--button"
+      },
+      "floors": [
+        {
+          "text": "{setting}-text",
+          "on": "{setting}-surface",
+          "min": 4.5
+        },
+        {
+          "text": "{setting}-border-color",
+          "on": "--color-surface",
+          "min": 3,
+          "steps": [
+            "primary",
+            "secondary",
+            "danger"
+          ]
+        }
+      ],
+      "css": {
+        "emphasis": {
+          "background-color": "{setting}-surface",
+          "color": "{setting}-text",
+          "border-color": "{setting}-border-color"
+        }
+      },
+      "suffixes": [
+        "-surface",
+        "-text",
+        "-border-color"
+      ]
+    },
+    "density": {
+      "purpose": "How tall a control is. Compact is for dense forms and tables, and may not be under 24px. Regular is the tap size.",
+      "steps": [
+        "compact",
+        "regular"
+      ],
+      "reads": "--control-height-{step}",
+      "settings": {
+        "regular": "--control-height",
+        "compact": "--control-height-compact"
+      },
+      "ramp": true,
+      "minPixels": 24,
+      "owns": [
+        "density"
+      ],
+      "css": {
+        "density": "min-block-size"
+      }
+    },
     "tone": {
       "purpose": "The colour of words. Every step but a data step is readable on the page and on a field, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
       "steps": [
@@ -243,6 +305,24 @@
       "setting": "kind",
       "old": {
         "plain": "bullets"
+      }
+    },
+    {
+      "block": "button",
+      "setting": "size",
+      "to": "density",
+      "old": {
+        "small": "compact",
+        "regular": "regular"
+      }
+    },
+    {
+      "block": "icon-button",
+      "setting": "size",
+      "to": "density",
+      "old": {
+        "small": "compact",
+        "regular": "regular"
       }
     }
   ]

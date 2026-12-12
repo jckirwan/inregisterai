@@ -20,7 +20,7 @@
                 { "text": { "tone": "muted", "text": "@feature", "each": "@props.plan.features as feature" } },
                 {
                   "button": {
-                    "size": "small",
+                    "density": "compact",
                     "label": "@text.chooseLabel",
                     "on press": { "plans.choose": { "plan": "@props.plan.id" } }
                   }

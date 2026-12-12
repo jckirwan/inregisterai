@@ -1821,7 +1821,7 @@
                                               "actions": [
                                                 {
                                                   "button": {
-                                                    "size": "small",
+                                                    "density": "compact",
                                                     "label": "@content.molecules.alert.action"
                                                   }
                                                 }
@@ -1846,7 +1846,7 @@
                                           "children": [
                                             {
                                               "button": {
-                                                "size": "small",
+                                                "density": "compact",
                                                 "label": "@content.molecules.emptyState.action"
                                               }
                                             }
@@ -1868,7 +1868,7 @@
                                             { "text": { "text": "@content.molecules.popover.note" } },
                                             {
                                               "button": {
-                                                "size": "small",
+                                                "density": "compact",
                                                 "label": "@content.molecules.popover.action"
                                               }
                                             }
@@ -2101,7 +2101,10 @@
                                           ],
                                           "actions": [
                                             {
-                                              "button": { "size": "small", "label": "@content.organisms.navbar.action" }
+                                              "button": {
+                                                "density": "compact",
+                                                "label": "@content.organisms.navbar.action"
+                                              }
                                             }
                                           ]
                                         }

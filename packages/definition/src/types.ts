@@ -212,6 +212,10 @@ export interface Scale {
   readonly settings?: Readonly<Record<string, string>>;
   /** The floors every step of this scale needs, each against a surface. The check refuses a step with no matching floor in `floors.json` (IR511). */
   readonly floors?: readonly ScaleFloor[];
+  /** The least size in pixels any step may have in any brand (IR512). */
+  readonly minPixels?: number;
+  /** When each step is a group of settings, such as `--button-quiet-surface` and `--button-quiet-text`, what each setting adds to the step's name. */
+  readonly suffixes?: readonly string[];
   /** True when the steps must not shrink: each step's value is at least the one before, in every brand. */
   readonly ramp?: boolean;
   /** For each block setting that draws this scale: the CSS property its generated class sets, such as `{ "gap": "gap" }`. The names are the settings that always take this scale. */

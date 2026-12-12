@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 86 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 87 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -96,6 +96,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [mosaic](#mosaic) | molecule | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
 | [pagination](#pagination) | molecule | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. |
 | [popover](#popover) | molecule | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a click away closes it, and focus goes back to the button. Use a tooltip for a short note, and a dialog for something that must be dealt with first. |
+| [segmented](#segmented) | molecule | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. |
 | [tabs](#tabs) | molecule | A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together. |
 | [tooltip](#tooltip) | molecule | A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press. |
 | [wordmark](#wordmark) | molecule | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
@@ -274,14 +275,17 @@ Starts an action when pressed.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `regular`, `small` | no |  |
 | `submits` | boolean |  | no | Makes this the button that sends the form it sits in. |
+| `density` | any | `compact`, `regular` | no |  |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger` | no |  |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button says. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -332,12 +336,14 @@ One yes or no.
 | `mixed` | boolean |  | no | Shows the in-between state, such as a select-all box when only some of its boxes are ticked. It is the input's own indeterminate state, so a screen reader says "mixed". The first press settles it. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | Names the checkbox. Pressing the words ticks it too. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -471,6 +477,13 @@ A field for a date. It uses the browser's own date control.
 | `min` | string |  | no |  |
 | `max` | string |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -794,13 +807,16 @@ A button that shows only an icon. Its spoken label is required.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `icon` | string (icon) |  | yes |  |
-| `size` | any | `regular`, `small` | no |  |
+| `density` | any | `compact`, `regular` | no |  |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger` | no |  |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What a screen reader says. Required, because nothing else names it. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -989,6 +1005,13 @@ A field for a number.
 | `max` | number |  | no |  |
 | `step` | number |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1134,12 +1157,14 @@ One choice out of a few. Radios with the same name work as a set.
 | `value` | string |  | yes | What is sent when this one is chosen. |
 | `checked` | boolean |  | no | Whether it starts chosen. |
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | Names the choice. Pressing the words chooses it too. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1274,6 +1299,14 @@ Pick one from a list.
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no | The value of the option picked to start with. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `density` | any | `compact`, `regular` | no |  |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Slots:** `options`
 
@@ -1429,12 +1462,14 @@ Something that is on or off, and takes effect at once.
 | `name` | string |  | yes | The name the value is sent under. |
 | `checked` | boolean |  | no | Whether it starts on. |
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | Names the switch. Pressing the words flips it too. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1555,6 +1590,13 @@ Several lines of typed input. It grows with what is typed.
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1581,12 +1623,15 @@ One line of typed input. Its label is read aloud by screen readers.
 | `autocomplete` | any | `name`, `given-name`, `family-name`, `organization`, `organization-title`, `email`, `tel`, `url`, `username`, `new-password`, `current-password`, `street-address`, `postal-code`, `country-name`, `off` | no | What the field asks for, so the browser can fill it in (WCAG 1.3.5). Use it for any field that asks about the person: their name, company, email or phone. A kind of email, tel, url or password already sets one. |
 | `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
 | `suggestions` | string |  | no | The "name" setting of a suggestions block whose choices the field offers as you type. |
+| `density` | any | `compact`, `regular` | no |  |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | Names the field. Required, so a field can never be unlabelled. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1614,6 +1659,13 @@ A field for a time. It uses the browser's own time control.
 | `min` | string |  | no |  |
 | `max` | string |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -1636,12 +1688,15 @@ A button that stays pressed or not pressed.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `pressed` | boolean |  | no | Whether it starts pressed. |
+| `density` | any | `compact`, `regular` | no |  |
+| `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the button says. |
+| `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
 
@@ -2013,6 +2068,31 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 
 **Slots:** `body`
 
+### segmented
+
+One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour.
+
+- **Level:** molecule
+- **Web element:** `<ir-segmented>`, exported as `IrSegmented`
+- **Other names:** `segmented-control`, `button-group`, `choice-bar`
+- **Drawn by:** web
+- **Made from:** [radio](#radio)
+- **Defined in:** `definition/blocks/segmented.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `density` | any | `compact`, `regular` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the set of choices, such as "Billing". Required, because a page can hold more than one set. |
+
+**Slots:** `items`
+
 ### tabs
 
 A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together.
@@ -2023,6 +2103,12 @@ A row of tabs that chooses one panel to show out of several. Give it disclosure 
 - **Drawn by:** web
 - **Made from:** [button](#button), [disclosure](#disclosure)
 - **Defined in:** `definition/blocks/tabs.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `density` | any | `compact`, `regular` | no |  |
 
 **Words**
 
