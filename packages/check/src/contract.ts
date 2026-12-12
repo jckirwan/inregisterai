@@ -20,6 +20,7 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR610 a value an action sets does not fit the shape of the state
  * IR611 a slice of shared state asks to be kept or shared in a way no target knows
  * IR612 a name in shared state, a slice or one of its fields, is not a plain identifier (a letter, then letters and digits)
+ * IR613 a call's path has a {blank} that what the call takes does not name
  */
 export function checkContract(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -85,6 +86,20 @@ function checkCalls(definition: Definition, out: Problem[]): void {
     const where = `contract/calls.json: ${name}`;
     const backend = backendFor(definition, name);
     const address = `${call.backend.method} ${call.backend.path}`;
+    for (const blank of call.backend.path.matchAll(/\{([^}]*)\}/g)) {
+      const field = blank[1] ?? '';
+      const named = call.takes?.properties?.[field];
+      if (named === undefined || !(call.takes?.required ?? []).includes(field)) {
+        out.push(
+          error(
+            'IR613',
+            `The call "${name}" goes to ${call.backend.path}, but what it takes has no required "${field}" to fill the blank {${field}}.`,
+            where,
+            `Add "${field}" to what "${name}" takes, as a required string or number. The client puts it in the path.`,
+          ),
+        );
+      }
+    }
     if (backend === undefined) {
       out.push(error('IR601', `The call "${name}" goes to ${address}, which the backend does not have.${affected(definition, name)}`, where, 'Check the method and path against contract/backend.json.'));
       continue;

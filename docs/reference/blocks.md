@@ -41,7 +41,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
 | [icon-button](#icon-button) | atom | A button that shows only an icon. Its spoken label is required. |
-| [image](#image) | atom | A picture. Its description is required. |
+| [image](#image) | atom | A registered picture or logo, drawn by its name. The registry holds the file, its size, its alt text and a picture for each brand that has its own. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
 | [link](#link) | atom | Goes to another page. |
@@ -757,7 +757,7 @@ A button that shows only an icon. Its spoken label is required.
 
 ### image
 
-A picture. Its description is required.
+A registered picture or logo, drawn by its name. The registry holds the file, its size, its alt text and a picture for each brand that has its own.
 
 - **Level:** atom
 - **Web element:** `<ir-image>`, exported as `IrImage`
@@ -769,16 +769,7 @@ A picture. Its description is required.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `src` | string |  | yes | The address of the picture. |
-| `width` | number |  | no | The width of the picture file, so the page keeps room for it. |
-| `height` | number |  | no | The height of the picture file. |
-| `decorative` | boolean |  | no | The picture adds nothing a person needs, such as a flourish. Screen readers skip it. The description is still required, for the people who write the page. |
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `description` | plain | yes | What the picture shows, for people who cannot see it. Required. |
+| `name` | string (image) |  | yes |  |
 
 **Events**
 

@@ -1,0 +1,20 @@
+{
+  "story": "A new call removes a team member at /v2/team/members/{id}, but what it takes has no id to fill the blank.",
+  "contract": {
+    "calls": {
+      "team.remove": {
+        "purpose": "Removes someone from the team.",
+        "backend": { "method": "DELETE", "path": "/v2/team/members/{id}" },
+        "takes": { "reason": "string" },
+        "returns": { "ok": "boolean" }
+      }
+    },
+    "backend": {
+      "/v2/team/members/{id}": {
+        "delete": {
+          "returns": { "type": "object", "properties": { "ok": { "type": "boolean" } }, "required": ["ok"] }
+        }
+      }
+    }
+  }
+}

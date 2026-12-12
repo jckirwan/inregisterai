@@ -12,7 +12,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'hand-rolled-button.json': ['IR101'],
   'recomposed-pricing.json': ['IR402'],
   'typed-in-words.json': ['IR201'],
-  'missing-spanish.json': ['IR210', 'IR210'],
+  // The new word is also not used by any page yet, so IR214 warns beside the two errors.
+  'missing-spanish.json': ['IR210', 'IR210', 'IR214'],
+  'unused-word.json': ['IR214'],
   'unreadable-brand.json': ['IR505'],
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
@@ -33,6 +35,12 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'font-weight-missing.json': ['IR815'],
   'font-button-weight-missing.json': ['IR815'],
   'font-system-body.json': ['IR816'],
+  'path-blank-not-taken.json': ['IR613'],
+  'image-no-alt-text.json': ['IR821'],
+  'image-svg-with-script.json': ['IR820'],
+  'image-file-not-stored.json': ['IR818'],
+  'image-not-registered.json': ['IR824'],
+  'image-wrong-brand.json': ['IR823'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

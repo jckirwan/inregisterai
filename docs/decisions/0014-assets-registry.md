@@ -18,3 +18,4 @@ Brands name fonts, but the registry ships no font files. A site shows the brand'
 
 - The check can refuse a page that uses a missing asset, an image with no alt text, or a font with no fallback.
 - Swapping a logo reaches every subscribed site, like a colour change.
+- Images are drawn by the `image` block from a name. The block takes no address, size or words of its own: the entry holds the file, its size, the alt text (a shared word, so it has every language) or the decorative mark, and a picture for each brand that has its own. How an image is shaped where it is used (fit, ratio, radius, size) is not decided here; see [#36](https://github.com/jckirwan/inregisterai/issues/36).

@@ -157,7 +157,6 @@
         "offline": "string",
         "announce": "string",
         "announceNote": "string",
-        "imageAlt": "string",
         "favourite": "string",
         "warning": "string",
         "person": "string",
@@ -1295,16 +1294,7 @@
                                   "atom-example": {
                                     "name": "@content.atoms.image.name",
                                     "what": "@content.atoms.image.what",
-                                    "children": [
-                                      {
-                                        "image": {
-                                          "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect width='320' height='180' fill='%23c5cee6'/%3E%3Ccircle cx='230' cy='60' r='28' fill='%23ffffff'/%3E%3Cpath d='M0 180l110-110 70 70 50-40 90 80z' fill='%2355607f'/%3E%3C/svg%3E",
-                                          "width": 320,
-                                          "height": 180,
-                                          "description": "@content.samples.imageAlt"
-                                        }
-                                      }
-                                    ]
+                                    "children": [{ "image": { "name": "landscape" } }]
                                   }
                                 },
                                 {
@@ -1349,16 +1339,7 @@
                                       {
                                         "figure": {
                                           "caption": "@content.samples.caption",
-                                          "children": [
-                                            {
-                                              "image": {
-                                                "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Crect width='320' height='180' fill='%23c5cee6'/%3E%3Ccircle cx='230' cy='60' r='28' fill='%23ffffff'/%3E%3Cpath d='M0 180l110-110 70 70 50-40 90 80z' fill='%2355607f'/%3E%3C/svg%3E",
-                                                "width": 320,
-                                                "height": 180,
-                                                "description": "@content.samples.imageAlt"
-                                              }
-                                            }
-                                          ]
+                                          "children": [{ "image": { "name": "landscape" } }]
                                         }
                                       }
                                     ]

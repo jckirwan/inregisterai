@@ -12,7 +12,21 @@ for (const name of names) Reflect.set(globalThis, name, Reflect.get(window, name
 const ROOT = join(import.meta.dir, '..', '..', '..', '..');
 await import(join(ROOT, 'generated', 'web', 'registered.ts'));
 const { defineRegistered } = await import('../../src/blocks/register.ts');
+const { definition } = await import('../../src/definition.ts');
+const { useDefinition } = await import('../../src/defaults.ts');
 defineRegistered();
+
+// Two registered pictures of its own: one with alt text, one decorative.
+useDefinition({
+  ...definition,
+  words: { ...definition.words, en: { ...definition.words.en, 'pic.bridge': 'A bridge' } },
+  images: {
+    items: {
+      bridge: { alt: 'pic.bridge', variants: { default: { url: '/bridge.png', width: 40, height: 20 } } },
+      flourish: { decorative: true, variants: { default: { url: '/flourish.png', width: 10, height: 10 } } },
+    },
+  },
+} as unknown as typeof definition);
 
 function block(tag: string, attributes: Readonly<Record<string, string>> = {}): HTMLElement {
   const element = document.createElement(`ir-${tag}`);
@@ -44,8 +58,8 @@ anchor?.dispatchEvent(second);
 const third = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true });
 anchor?.dispatchEvent(third);
 
-const picture = block('image', { description: 'A bridge', src: '/bridge.png' });
-const flourish = block('image', { description: 'A flourish', src: '/flourish.png', decorative: 'true' });
+const picture = block('image', { name: 'bridge' });
+const flourish = block('image', { name: 'flourish' });
 const events: string[] = [];
 picture.addEventListener('load', () => events.push('load'));
 picture.addEventListener('error', () => events.push('error'));

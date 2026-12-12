@@ -4,7 +4,7 @@
   "kind": "coded",
   "purpose": "A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand.",
   "aliases": ["block-mosaic", "tile-picture"],
-  "targets": { "web": "mosaic.ts" },
+  "targets": { "web": "mosaic/web.ts" },
   "madeFrom": [],
   "text": { "label": { "shape": "plain", "required": true, "purpose": "What the picture shows, for a screen reader." } }
 }

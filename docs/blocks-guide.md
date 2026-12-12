@@ -44,12 +44,13 @@ An AI tool can do all of this through the registry's `register` tool with `cards
 
 ## A coded block
 
-A coded block is a card plus the code that draws it on a target. There are two files, side by side:
+A coded block is a card plus the code that draws it on a target. Keep the code in a folder of its own, named for the block, so it never sits beside a file with the same name (the card), which a bundler could pick instead of the code:
 
 ```text
 registered/
   tooltip.json     the card
-  tooltip.ts       the web code
+  tooltip/
+    web.ts         the web code
 ```
 
 Both are read from a folder. The product's own blocks sit in `definition/blocks/` with their code in `packages/web/src/blocks/`. A block of your own sits in a folder you name in `inregister.json`:
@@ -69,7 +70,7 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
   "kind": "coded",
   "purpose": "A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press.",
   "aliases": ["tip", "hover-text", "hint-bubble"],
-  "targets": { "web": "tooltip.ts" },
+  "targets": { "web": "tooltip/web.ts" },
   "madeFrom": [],
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The note. Keep it short." } },
   "slots": ["trigger"]
@@ -82,7 +83,7 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
 | `level` | `atom`, `molecule`, `organism` |
 | `purpose` | One sentence. People and AI tools search it |
 | `aliases` | Other names people search for. An alias may not be the name or alias of another entry (IR119) |
-| `targets` | The file that draws it per target, read from the card's own folder: `{ "web": "tooltip.ts" }` |
+| `targets` | The file that draws it per target, read from the card's own folder: `{ "web": "tooltip/web.ts" }` |
 | `madeFrom` | For anything above atom: the blocks its code uses. `[]` when it uses none |
 | `builtOn` | For a block with a surface of its own: the one browser element it is built on, such as `dialog` |
 | `props` | Settings. In the shorthand: `{ "size?": "regular | small" }` |
@@ -112,7 +113,7 @@ export class IrNote extends IrBlock {
 reflect(IrNote);
 ```
 
-Inside this repository, import from the file by path (the sample's `registered/tooltip.ts` does: `../packages/web/src/blocks/base.ts`). A company outside it imports from the package.
+Inside this repository, import from the file by path (the sample's `registered/tooltip/web.ts` does: `../../packages/web/src/blocks/base.ts`). A company outside it imports from the package.
 
 What `IrBlock` gives a block:
 
@@ -127,7 +128,7 @@ What `IrBlock` gives a block:
 | `raiseAndWait(name, detail)` | The same, and returns a promise for the whole run of the action the page tied to it. A button uses this to ignore a second press and show a spinner |
 | `language()` | The language of the page around the block, for `Intl` formatting |
 
-The registration needs no code: `generate` writes `generated/web/registered.ts`, one `register` call for each coded card, and the web target loads that file and nothing else. There is no second way in.
+The registration needs no code: `generate` writes `generated/web/registered.ts`, which exports `registerOwnBlocks()`, one `register` call for each coded card. The web target calls it and nothing else. There is no second way in. It is a call, not an import for its side effect, so a bundler cannot drop it as unused, even in a package marked `"sideEffects": false`. Imports in the file have no extension, so keep the code out of a folder that holds a file of the same name (IR713).
 
 ### What the check reads
 
@@ -147,6 +148,7 @@ For a coded block above atom level, the check reads the card and the code, with 
 | IR710 | The code uses a block that is not in `madeFrom` |
 | IR711 | `madeFrom` names a block the code never uses |
 | IR712 | Warning. A page uses an entry that a target in `inregister.json` cannot draw |
+| IR713 | Web code that sits beside a file of the same name (its card), where an import without an extension could reach the wrong one |
 
 So the code may make its `builtOn` element, plain wrappers (`div`, `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`. Write each element name out in full so it can be read.
 

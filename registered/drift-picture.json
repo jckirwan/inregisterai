@@ -4,7 +4,7 @@
   "kind": "coded",
   "purpose": "A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract).",
   "aliases": ["drift-graphic"],
-  "targets": { "web": "drift-picture.ts" },
+  "targets": { "web": "drift-picture/web.ts" },
   "madeFrom": [],
   "props": { "kind": "architecture | design | contract" },
   "text": {

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 const ROOT = join(import.meta.dir, '..', '..', '..', '..');
 const { loadDefinition } = await import('@inregister/definition');
-await import(join(ROOT, 'generated', 'web', 'registered.ts'));
+((await import(join(ROOT, 'generated', 'web', 'registered.ts'))) as { registerOwnBlocks: () => void }).registerOwnBlocks();
 const { renderPageToHtml } = await import('../../src/server/render-html.ts');
 const { generate } = await import('../../../generate/src/index.ts');
 
