@@ -1,6 +1,6 @@
 # 0025. A hosted registry holds projects, and says which release a block came in
 
-**Status:** Accepted, 2026-12-13 (by recommendation; the maintainer confirms at review)
+**Status:** Accepted, 2026-12-13 (by recommendation; the maintainer confirms at review). Point 3 partly replaced by [0028](0028-the-registry-owners-make-projects.md): who makes projects and gives them new keys.
 **Box:** State: state registry (its door, MCP); components: block registry
 
 ## Context
