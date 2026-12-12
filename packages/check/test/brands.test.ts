@@ -10,6 +10,47 @@ function brand(d: Mutable<Definition>, id: string): Record<string, string> {
   return tokens;
 }
 
+describe('brand values hold no CSS punctuation (IR514)', () => {
+  const UNSAFE = ['#fff; } body{display:none}', 'red }', '{', '<b>', 'a /* b', 'a */ b', 'a\\b', 'a\nb', 'a\u0007b', '@import "x"', 'URL(x)', 'Expression(1)'];
+  for (const value of UNSAFE) {
+    test(`refuses ${JSON.stringify(value)}`, () => {
+      const problems = checkWith(d => {
+        brand(d, 'a')['--color-surface'] = value;
+      });
+      expect(codes(problems)).toContain('IR514');
+      expect(problems.find(p => p.code === 'IR514')?.fix).toBeString();
+    });
+  }
+
+  test('refuses a setting name that is not a setting name', () => {
+    expect(codes(checkWith(d => { brand(d, 'a')['--x; y'] = '1'; }))).toContain('IR514');
+  });
+
+  test('refuses an unsafe value in the shared file', () => {
+    expect(codes(checkWith(d => { d.sharedTokens['--x'] = 'a; b'; }))).toContain('IR514');
+  });
+
+  test('the sample brands, shared settings and quoted font stacks still pass', () => {
+    expect(codes(checkWith(() => {}))).not.toContain('IR514');
+    expect(codes(checkWith(d => { brand(d, 'a')['--font-body'] = '"Inter", system-ui, sans-serif'; }))).not.toContain('IR514');
+  });
+});
+
+describe('scale step names (IR515)', () => {
+  test('refuses a step that is not plain', () => {
+    const problems = checkWith(d => {
+      const space = d.scales['space'];
+      if (space === undefined) throw new Error('no space scale');
+      space.steps = [...space.steps, '9 } x'];
+    });
+    expect(codes(problems)).toContain('IR515');
+  });
+
+  test('the sample scales pass', () => {
+    expect(codes(checkWith(() => {}))).not.toContain('IR515');
+  });
+});
+
 describe('brands', () => {
   test('IR501 a brand does not set something the others set', () => {
     const problems = checkWith(d => {

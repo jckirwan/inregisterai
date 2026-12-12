@@ -15,17 +15,44 @@ import type { Problem } from './problem.ts';
  * IR507 a floor names a setting a brand does not have
  * IR508 a brand does not set something the blocks of the released library read
  * IR509 (warning) a floor cannot be measured, because a see-through colour has no solid colour behind it
+ * IR514 a setting's name or value holds CSS punctuation or a function that would change the stylesheet around it
+ * IR515 a step of a scale has a name that is not plain (letters, digits and hyphens); it is raised in scales.ts
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out: Problem[] = [];
   checkSameList(definition, out);
   checkPointers('shared', definition.sharedTokens, {}, out);
+  checkText('shared', definition.sharedTokens, out);
   for (const [id, tokens] of Object.entries(definition.brands)) {
+    checkText(id, tokens, out);
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
   }
   return out;
+}
+
+/** A brand value may not hold what would end its declaration, open a rule, a comment or a fetch, or carry a hidden character. */
+const UNSAFE_VALUE = /[;{}<\\\u0000-\u001f\u007f]|\/\*|\*\/|@import|url\(|expression\(/i;
+const SETTING_NAME = /^--[A-Za-z0-9_-]+$/;
+
+/** Says why a setting's name or value cannot be written into a stylesheet, or undefined when it is fine. */
+export function unsafeBrandText(name: string, value: string): string | undefined {
+  if (!SETTING_NAME.test(name)) return `the name "${name}" is not a setting name`;
+  const found = UNSAFE_VALUE.exec(value);
+  if (found === null) return undefined;
+  const bad = found[0];
+  return `the value of "${name}" holds ${/[\u0000-\u001f\u007f]/.test(bad) ? 'a control character or a new line' : `"${bad}"`}`;
+}
+
+function checkText(id: string, tokens: Tokens, out: Problem[]): void {
+  const file = `brands/${id}.css`;
+  for (const [name, value] of Object.entries(tokens)) {
+    const why = unsafeBrandText(name, value);
+    if (why !== undefined) {
+      out.push(error('IR514', `In brand "${id}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line, @import, url( or expression(.`, `${file}: ${name}`, `Write "${name}" as a plain value such as a colour, a length or a font stack, with none of those in it.`));
+    }
+  }
 }
 
 function ownSettings(tokens: Tokens): string[] {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { request } from 'node:http';
+import { createServer, request } from 'node:http';
 import { WebSocket } from 'ws';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -349,5 +349,54 @@ describe('changing a project key', () => {
     });
     expect(closed).toBe(1008);
     expect(await connect('bolt', `?ticket=${unused}`)).toBe('refused');
+  });
+});
+
+describe('who may make or rekey a project', () => {
+  /** A bare server over one Projects, where the header stands for the caller: the write key, a maintainer, or a signed-in writer who is neither. */
+  async function serve(): Promise<{ call: (path: string, who: string, body?: string) => Promise<number>; lines: string[] }> {
+    const lines: string[] = [];
+    const root = mkdtempSync(join(tmpdir(), 'inregister-projects-who-'));
+    made.push(root);
+    const projects = await Projects.open({
+      root,
+      library: join(scratch, 'library'),
+      brand: { id: 'a', name: 'Calm and corporate', css: readFileSync(join(scratch, 'definition', 'brands', 'a.css'), 'utf8') },
+      store: new MemoryStore(),
+      hosts: [HOST],
+      log: line => lines.push(line),
+      isAdmin: req => req.headers.authorization !== undefined,
+      maintainer: req => ({ 'Bearer key': 'write-key', 'Bearer maint': 'carol' })[req.headers.authorization ?? ''],
+      start: (registry, project) => startLiveFor(registry, SOURCE_LIVE, { attach: true, urlPrefix: `/p/${project.name}`, public: { hosts: [HOST], writeKeyHash: project.keyHash } }),
+    });
+    const server = createServer((req, res) => void projects.before(req, res).then(done => { if (!done) { res.writeHead(404); res.end(); } }));
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    lives.push({ close: async () => { server.close(); await projects.close(); } } as unknown as Live);
+    const port = (server.address() as { port: number }).port;
+    const call = (path: string, who: string, body?: string): Promise<number> =>
+      new Promise(resolve => {
+        const req = request({ host: '127.0.0.1', port, path, method: 'POST', headers: { host: HOST, authorization: who } }, res => {
+          res.resume();
+          res.on('end', () => resolve(res.statusCode ?? 0));
+        });
+        req.end(body);
+      });
+    return { call, lines };
+  }
+
+  test('a signed-in writer who is not a maintainer can make neither a project nor a new key', async () => {
+    const { call, lines } = await serve();
+    expect(await call('/projects', 'Bearer writer', '{"name":"acme"}')).toBe(403);
+    expect(await call('/projects/acme/key', 'Bearer writer')).toBe(403);
+    expect(lines.filter(line => line.includes('was made') || line.includes('new key'))).toEqual([]);
+  });
+
+  test('the write key and a maintainer may, and each is logged with the actor and the name, never the key', async () => {
+    const { call, lines } = await serve();
+    expect(await call('/projects', 'Bearer key', '{"name":"acme"}')).toBe(201);
+    expect(await call('/projects/acme/key', 'Bearer maint')).toBe(200);
+    expect(lines).toContain('projects: acme was made by write-key');
+    expect(lines).toContain('projects: acme was given a new key by carol');
+    expect(lines.join('\n')).not.toMatch(/[0-9a-f]{40}/);
   });
 });

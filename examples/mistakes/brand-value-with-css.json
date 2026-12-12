@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool set a brand colour to a value that ends its own line, opens a new rule and hides the page, which would have been written into the stylesheet as it was.",
+  "brands": {
+    "a": { "--color-surface": "#fff; } body { display: none } .x { y: z" }
+  }
+}

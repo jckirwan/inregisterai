@@ -77,6 +77,11 @@ export interface ProjectsOptions {
   readonly start: (registry: Registry, project: { readonly name: string; readonly keyHash: string }) => Promise<Live>;
   /** Is this request from someone who may write the shared registry? */
   readonly isAdmin: (request: IncomingMessage) => boolean;
+  /**
+   * Who may make a project or give one a new key, as the name to log: "write-key", or the login of a maintainer.
+   * `undefined` means this caller may not. When this is not given, anyone `isAdmin` accepts may, and is logged as "admin".
+   */
+  readonly maintainer?: (request: IncomingMessage) => string | undefined;
   readonly log?: (line: string) => void;
 }
 
@@ -296,6 +301,9 @@ export class Projects {
     const parts = url.pathname.split('/').filter(part => part !== '');
     const base = this.#options.hosts[0] === undefined ? '' : `https://${this.#options.hosts[0]}`;
     if (parts.length === 1 && request.method === 'GET') return say(200, { projects: this.names });
+    const mayChange = parts.length === 1 ? request.method === 'POST' : parts.length === 3 && parts[2] === 'key' && request.method === 'POST';
+    const actor = this.#options.maintainer === undefined ? 'admin' : this.#options.maintainer(request);
+    if (mayChange && actor === undefined) return say(403, { error: 'Only a maintainer or the write key may make a project or give one a new key.' });
     if (parts.length === 1 && request.method === 'POST') {
       const body = await readLimited(request, 2048);
       let name: unknown;
@@ -307,11 +315,12 @@ export class Projects {
       if (typeof name !== 'string') return say(400, { error: 'The body must be JSON like { "name": "acme" }.' });
       const made = await this.create(name);
       if (!made.ok) return say(made.status, { error: made.message });
-      this.#log(`projects: ${name} was made`);
+      this.#log(`projects: ${name} was made by ${actor ?? 'admin'}`);
       return say(201, { name, key: made.key, url: `${base}/p/${name}`, mcp: `${base}/p/${name}/mcp`, note: 'This key is shown once. Keep it as a secret. Only its hash is kept here.' });
     }
     if (parts.length === 3 && parts[2] === 'key' && request.method === 'POST') {
       const key = await this.rotate(parts[1] ?? '');
+      if (key !== undefined) this.#log(`projects: ${parts[1] ?? ''} was given a new key by ${actor ?? 'admin'}`);
       return key === undefined ? say(404, { error: `There is no project called "${parts[1] ?? ''}".` }) : say(200, { name: parts[1], key, note: 'The old key no longer works. This one is shown once.' });
     }
     return say(405, { error: 'GET /projects lists, POST /projects makes one, POST /projects/<name>/key gives it a new key.' });

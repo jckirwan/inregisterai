@@ -16,6 +16,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'missing-spanish.json': ['IR210', 'IR210', 'IR214'],
   'unused-word.json': ['IR214'],
   'unreadable-brand.json': ['IR505'],
+  // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
+  'brand-value-with-css.json': [...Array(24).fill('IR506'), 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // IR509 comes once for each floor that sits on the page colour.
   'see-through-page-colour.json': Array(24).fill('IR509'),
