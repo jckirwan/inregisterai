@@ -35,6 +35,8 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR122 | A `columns` setting cannot be read | Write it the Tailwind way: `"1 md:2 xl:3"`, `"1 @md:2"`, `"1 @3xl/page:2"` |
 | IR123 | `container` on a node is not `true` and not a lower-case-words name | Use `true` or a name such as `page` |
 | IR124 | A value follows a named container that no page or composition names | Mark a node with that `container` name |
+| IR133 | A block you registered has the name, or another name, of a released block's other name (a warning) | Nothing, if you meant it: yours wins. To reach the released block, use its own name |
+| IR134 | The `postGenerate` command failed after a change was accepted (a warning) | Run the command yourself in the definition folder and fix what it says |
 
 ### Words and text (IR2xx)
 

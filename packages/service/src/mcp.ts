@@ -139,7 +139,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
           const near = registry.find(name);
           return `There is no ${at === undefined || names.length > 1 ? `entry called "${name}"` : `placed block at "${at}" in "${name}"`}.${near.found.length === 0 ? '' : `\n${formatFound(near)}`}`;
         }
-        const head = `${got.name} (${got.file})${got.locked ? ', from the released library: it can be used, not changed' : ''}`;
+        const head = `${got.name} (${got.file})${got.locked ? ', from the released library: it can be used, not changed' : registry.outsideRelease(got.name) ? `, registered here, not in release ${version}: a site built on the release cannot draw it` : ''}`;
         if (got.outline === undefined) return [head, print(got.card).trimEnd()].join('\n');
         const purpose = typeof (got.card as { purpose?: unknown }).purpose === 'string' ? [(got.card as { purpose: string }).purpose] : [];
         if (liveUrl !== undefined && (got.card as { level?: unknown }).level === 'page') purpose.push(`As HTML5: ${liveUrl}/pages/${encodeURIComponent(got.name)}`);

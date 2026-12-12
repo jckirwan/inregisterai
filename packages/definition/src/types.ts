@@ -179,6 +179,11 @@ export interface Manifest {
   readonly library?: string;
   /** Write `generated/contract/rtk.ts`, the contract on Redux Toolkit. Off unless this is true, so an app without Redux Toolkit still compiles. */
   readonly rtk?: boolean;
+  /**
+   * A command to run, from the definition folder, after the registry writes the generated files for an accepted `register`,
+   * so a project's own types and bundles are not left stale. Run by a registry on your own machine only, never by a hosted one.
+   */
+  readonly postGenerate?: string;
 }
 
 /** What a released library says about itself, in its `library.json`. */

@@ -156,6 +156,8 @@ Everything above an atom gets onto the shared list by being registered. A regist
 
 Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/tooltip.json` is the card and `registered/tooltip/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton`.
 
+`postGenerate` in `inregister.json` is a command to run after each accepted `register`, from the definition folder, once the generated files are written. Use it for your own steps, such as types or a bundle: `"postGenerate": "bun run build:types"`. It gets `INREGISTER_VERSION` and, with `--out`, `INREGISTER_OUT_DIR`. A command that fails is a warning (IR134) and the change stays in. Only a registry on your own machine runs it. A hosted registry (`--public`) never does, because the command is a shell command.
+
 `targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
 
 ### Rules for a coded entry above atom level
@@ -183,7 +185,7 @@ The check reads the code as text, with patterns. It does not run it.
 
 ### Other names
 
-`aliases` on a card lists other names people use for it. An alias may not be the name of an entry, and two entries may not share one (IR119). When a page uses a name that is not on the list and is an alias, the IR101 message names the real block.
+`aliases` on a card lists other names people use for it. An alias may not be the name of an entry, and two entries may not share one (IR119). A block your definition registers may take a released block's other name, such as `chip` for the released `tag`: yours wins and the check warns (IR133). When a page uses a name that is not on the list and is an alias, the IR101 message names the real block.
 
 ### Left out on purpose
 

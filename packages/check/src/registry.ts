@@ -14,6 +14,7 @@ import type { Card } from './walk.ts';
  * The code is read as text, with patterns. It is not run.
  *
  * IR119 another name (alias) is already a name or another name of something else
+ * IR133 a block the definition registers has the name, or another name, of a released block's other name: the definition's block wins (a warning)
  * IR121 something left out on purpose points at a block that is not in the shared list
  * IR701 a coded block names no code that draws it, or the file is not there
  * IR702 the code does not hold the element the registration expects
@@ -47,18 +48,32 @@ export function checkRegistry(definition: Definition): Problem[] {
 
 function checkAliases(definition: Definition, out: Problem[]): void {
   const owners = new Map<string, string>();
+  const locked = new Set(definition.locked);
   for (const card of allCards(definition)) {
     for (const alias of card.aliases ?? []) {
       const at = `${card.file}: aliases`;
       const taken = definition.entries[alias];
       if (taken !== undefined) {
         const same = taken.name === card.name;
+        // A released block's other name may be shadowed by a block the definition registers: the definition's block wins.
+        if (!same && locked.has(card.name) && !locked.has(taken.name)) {
+          out.push(warning('IR133', `"${taken.name}" has the name "${alias}", which is also another name of the released block "${card.name}". "${alias}" now leads to "${taken.name}".`, `${taken.file}: name`, `Nothing to fix if you meant it. To reach the released block, use "${card.name}".`));
+          continue;
+        }
         const message = same ? `"${card.name}" lists its own name as another name.` : `"${card.name}" lists "${alias}" as another name, but "${alias}" is a block in the shared list.`;
         out.push(error('IR119', message, at, `Remove "${alias}" from the other names of "${card.name}". Every name must lead to one block.`));
         continue;
       }
       const earlier = owners.get(alias);
       if (earlier !== undefined) {
+        const mixed = locked.has(earlier) !== locked.has(card.name);
+        if (mixed) {
+          const own = locked.has(card.name) ? earlier : card.name;
+          const released = own === card.name ? earlier : card.name;
+          out.push(warning('IR133', `"${own}" lists "${alias}" as another name, which is also another name of the released block "${released}". "${alias}" now leads to "${own}".`, at, `Nothing to fix if you meant it. To reach the released block, use "${released}".`));
+          owners.set(alias, own);
+          continue;
+        }
         const who = earlier === card.name ? 'twice' : `and so does "${earlier}"`;
         out.push(error('IR119', `"${card.name}" lists "${alias}" as another name, ${who}.`, at, `Keep "${alias}" on the one block people mean by it, and remove it from the other.`));
         continue;

@@ -677,3 +677,37 @@ describe('page content through the registry', () => {
     expect(snapshot(root)).toEqual(before);
   });
 });
+
+describe('postGenerate', () => {
+  const setCommand = (command: string): void => {
+    const path = join(root, 'inregister.json');
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+    writeFileSync(path, JSON.stringify({ ...manifest, postGenerate: command }, null, 2));
+  };
+  const change: Change = { words: { en: { 'pg.hello': 'Hello' }, es: { 'pg.hello': 'Hola' }, fr: { 'pg.hello': 'Bonjour' } } };
+
+  test('runs after an accepted change, from the definition folder, when the registry may', () => {
+    setCommand('echo "$INREGISTER_VERSION" > ran.txt');
+    const local = new Registry(root, { runPostGenerate: true });
+    expect(local.register(change).accepted).toBe(true);
+    expect(readFileSync(join(root, 'ran.txt'), 'utf8').trim()).toBe(String(local.version));
+  });
+
+  test('never runs for a registry that was not asked to, and never for a refused change', () => {
+    setCommand('echo x > ran.txt');
+    expect(new Registry(root).register(change).accepted).toBe(true);
+    expect(existsSync(join(root, 'ran.txt'))).toBe(false);
+    const local = new Registry(root, { runPostGenerate: true });
+    expect(local.register({ removeCards: ['home'] }).accepted).toBe(false);
+    expect(existsSync(join(root, 'ran.txt'))).toBe(false);
+  });
+
+  test('a command that fails is a warning, and the change stays in', () => {
+    setCommand('echo broken >&2; exit 3');
+    const local = new Registry(root, { runPostGenerate: true });
+    const answer = local.register(change);
+    expect(answer.accepted).toBe(true);
+    expect(answer.problems.map(problem => problem.code)).toContain('IR134');
+    expect(answer.problems.find(problem => problem.code === 'IR134')?.message).toContain('broken');
+  });
+});

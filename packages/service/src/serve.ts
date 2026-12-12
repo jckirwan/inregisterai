@@ -1,8 +1,15 @@
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { PageDrawer } from './drawer.ts';
+import { Projects, PROJECT_PREFIX, withoutPrefix } from './projects.ts';
 import { createAuth } from './auth.ts';
+import type { Auth } from './auth.ts';
 import type { AuthStore } from './store.ts';
-import { startLive } from './live.ts';
+import { sameKey, startLive } from './live.ts';
 import type { Live } from './live.ts';
 import { mcpServer } from './mcp.ts';
 import { Registry } from './registry.ts';
@@ -21,6 +28,8 @@ export interface LiveParts {
   readonly drawerFile: string;
   /** What to hand that script, such as the generated list of registrations. */
   readonly drawerArgs?: (registry: Registry, outDir: string | undefined) => readonly string[];
+  /** The release's library folder, for the projects of a hosted registry to be built on. `INREGISTER_LIBRARY` overrides it. */
+  readonly library?: string;
   /** The blocks' stylesheet, with no brand in it. Asked for again after every change. */
   readonly blocksCss: (registry: Registry) => string | Promise<string>;
 }
@@ -97,6 +106,8 @@ export function hostsFromEnv(env: Readonly<Record<string, string | undefined>>):
 export interface PublicOptions {
   readonly hosts: readonly string[];
   readonly writeKey?: string;
+  /** The SHA-256 of a write key, for a project, whose key is never kept. */
+  readonly writeKeyHash?: string;
   readonly github?: {
     readonly clientId: string;
     readonly clientSecret: string;
@@ -124,7 +135,21 @@ function assetLimit(env: NodeJS.ProcessEnv, log: (line: string) => void): number
 export async function startLiveFor(
   registry: Registry,
   parts: LiveParts,
-  options: { port?: number; outDir?: string; log?: (line: string) => void; public?: PublicOptions; version?: string; saved?: boolean; commit?: string; maxAssetBytes?: number },
+  options: {
+    port?: number;
+    outDir?: string;
+    log?: (line: string) => void;
+    public?: PublicOptions;
+    version?: string;
+    saved?: boolean;
+    commit?: string;
+    maxAssetBytes?: number;
+    /** For a registry that a front door routes to, as a project: do not listen, and say the path it is reached under. */
+    attach?: boolean;
+    urlPrefix?: string;
+    /** Adds routes in front of the registry's own. Given who may write, it answers for them. */
+    extend?: (context: { readonly auth: Auth | undefined }) => Promise<{ before: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>; beforeUpgrade: (request: IncomingMessage, socket: Duplex, head: Buffer) => boolean; close: () => Promise<void> }>;
+  },
 ): Promise<Live> {
   const { github, ...hosted } = options.public ?? { hosts: [] };
   const baseUrl = github?.baseUrl ?? (hosted.hosts[0] === undefined ? undefined : `https://${hosted.hosts[0]}`);
@@ -133,9 +158,13 @@ export async function startLiveFor(
     github === undefined || baseUrl === undefined
       ? undefined
       : await createAuth({ ...github, baseUrl, ...(options.log === undefined ? {} : { log: options.log }) });
+  const extra = await options.extend?.({ auth });
   const drawer = new PageDrawer(parts.drawerFile, parts.drawerArgs?.(registry, options.outDir) ?? []);
   const live = await startLive(registry, {
     port: options.port ?? 0,
+    ...(options.attach === true ? { attach: true } : {}),
+    ...(options.urlPrefix === undefined ? {} : { urlPrefix: options.urlPrefix }),
+    ...(extra === undefined ? {} : { before: extra.before, beforeUpgrade: extra.beforeUpgrade }),
     draw: drawOptions => drawer.draw(drawOptions),
     blocksCss: () => parts.blocksCss(registry),
     ...(options.log === undefined ? {} : { log: options.log }),
@@ -151,6 +180,7 @@ export async function startLiveFor(
     async close() {
       await live.close();
       drawer.close();
+      await extra?.close();
     },
   };
 }
@@ -173,8 +203,8 @@ export async function runServe(args: readonly string[], version: string, parts?:
   const database: Database = options.public === true ? chooseDatabase(process.env) : { kind: 'memory' };
   const { store, openAuth } = await openDatabase(database);
   const databaseName = describeDatabase(database);
-  const kept = store === undefined ? undefined : await restore(options.definitionDir, store, log);
-  const registry = new Registry(options.definitionDir, options.outDir === undefined ? {} : { outDir: options.outDir });
+  const kept = store === undefined ? undefined : await restore(options.definitionDir, withoutPrefix(store, PROJECT_PREFIX), log);
+  const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), runPostGenerate: options.public !== true });
   const failing = registry.problems.filter(problem => problem.severity === 'error').length;
   console.error(`InRegisterAi registry for ${registry.definition.manifest.name}: ${Object.keys(registry.definition.entries).length} entries${failing === 0 ? '' : `, ${failing} problems to fix`}.`);
 
@@ -190,8 +220,38 @@ export async function runServe(args: readonly string[], version: string, parts?:
     const authStore = signIn && openAuth !== undefined ? await openAuth() : undefined;
     const port = options.port ?? Number(env['PORT'] ?? 0);
     const maxAssetBytes = assetLimit(env, log);
+    // Projects: a registry of their own for each team, on this service. Off unless asked for.
+    const projectsOn = ['1', 'true', 'on', 'yes'].includes((env['INREGISTER_PROJECTS'] ?? '').trim().toLowerCase());
+    const library = resolve(env['INREGISTER_LIBRARY'] ?? parts.library ?? 'dist/release/library');
+    const brandFile = join(registry.root, 'brands', `${registry.definition.manifest.defaultBrand}.css`);
+    const projectsPossible = projectsOn && existsSync(join(library, 'library.json')) && existsSync(brandFile);
+    if (projectsOn && !projectsPossible) log(`projects: INREGISTER_PROJECTS is on, but there is no release library at ${library} (set INREGISTER_LIBRARY), so projects are off.`);
     const hosted = await startLiveFor(registry, parts, {
       port,
+      ...(!projectsPossible
+        ? {}
+        : {
+            extend: async ({ auth }: { auth: Auth | undefined }) => {
+              const projects = await Projects.open({
+                root: resolve(env['INREGISTER_PROJECTS_DIR'] ?? join(tmpdir(), 'inregister-projects')),
+                library,
+                brand: { id: registry.definition.manifest.defaultBrand, name: registry.definition.manifest.brandNames[registry.definition.manifest.defaultBrand] ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') },
+                ...(store === undefined ? {} : { store }),
+                hosts,
+                ...(Number(env['INREGISTER_MAX_PROJECTS']) > 0 ? { max: Number(env['INREGISTER_MAX_PROJECTS']) } : {}),
+                log,
+                isAdmin: request => {
+                  const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+                  if (shown === undefined) return false;
+                  return (writeKey !== undefined && writeKey !== '' && sameKey(shown, writeKey)) || auth?.whoIs(shown) !== undefined;
+                },
+                start: (projectRegistry, project) =>
+                  startLiveFor(projectRegistry, parts, { attach: true, urlPrefix: `/p/${project.name}`, version, log, saved: store !== undefined, public: { hosts, writeKeyHash: project.keyHash } }),
+              });
+              log(`projects: on, ${projects.names.length} running. They are made with POST /projects.`);
+              return { before: (request, response) => projects.before(request, response), beforeUpgrade: (request, socket, head) => projects.beforeUpgrade(request, socket, head), close: () => projects.close() };
+            },
+          }),
       version,
       ...(options.outDir === undefined ? {} : { outDir: options.outDir }),
       log: line => console.error(line),

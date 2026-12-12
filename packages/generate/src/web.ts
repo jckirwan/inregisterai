@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FONT_FAMILY, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, storedFaces, usedNames } from '@inregister/definition';
+import { FONT_FAMILY, aliasOwner, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -452,7 +452,8 @@ export function sharedList(definition: Definition): SharedList {
     targets: knownTargets(definition),
     entries: Object.values(definition.entries).map(card => ({
       name: card.name,
-      aliases: [...(card.aliases ?? [])],
+      // A name that another block now has, or that a block of the definition claims over a released one, is not offered twice.
+      aliases: (card.aliases ?? []).filter(alias => definition.entries[alias] === undefined && aliasOwner(definition, alias) === card.name),
       level: card.level,
       purpose: card.purpose,
       kind: card.kind,

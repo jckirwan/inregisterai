@@ -51,6 +51,10 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`.
 | `MONGODB_URI` | A MongoDB address, as before. Setting both this and `DATABASE_URL` is an error and the service will not start |
 | `INREGISTER_STORE_MODULE` | A module of your own that opens the stores, for any other database. `DATABASE_URL` is handed to it with any scheme. See [storage](#storage) |
 | `INREGISTER_MAX_ASSET_BYTES` | The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2097152 (2 MB). A value that is not a whole number above zero is said in the log and the default is used |
+| `INREGISTER_PROJECTS` | `1` turns on projects: a registry of its own for each team, on this service. See [projects](#projects) |
+| `INREGISTER_MAX_PROJECTS` | The most projects. Default 20 |
+| `INREGISTER_PROJECTS_DIR` | Where projects keep their working copies. Default a temporary folder. They are made again from the database at every start |
+| `INREGISTER_LIBRARY` | The release's library folder, which a project is built on. Default `library/` in the release, or `dist/release/library` |
 | `INREGISTER_BUILD_HOOK` | A web address called with `POST` after accepted changes, so the site builds again |
 
 ## Routes
@@ -67,6 +71,9 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise |
 | `/assets/files` | PUT | Stores one font or image file. The body is the raw bytes. Needs a writer (`401` otherwise). Answers `201` with `{"file":"<sha256>","url":"/assets/files/<sha256>.<type>"}`, or `200` with the same answer when these bytes were already stored. See [font files](#font-files) and [image files](#image-files) |
 | `/assets/files/<sha256>.<type>` | GET, HEAD | A stored font or image file, as bytes. The type is `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. `404` for a hash that is not stored, for a type the file was not stored as, and for any name that is not 64 lower case hex letters and a type |
+| `/projects` | GET, POST | Only with projects on, and only for a writer of the shared registry. `GET` lists project names. `POST {"name":"acme"}` makes one and answers `201` with its `key` (shown once), `url` and `mcp` address. A name is 3 to 40 lower case letters, digits and hyphens. `422` for a bad name, `409` for a taken one, `429` over the limit |
+| `/projects/<name>/key` | POST | A writer of the shared registry gives a project a new key. The old key stops working at once |
+| `/p/<name>/...` | any | One project: every route on this page, under its own address. Every request needs the project's key as `Authorization: Bearer <key>`, even to read. `401` for a wrong key and for a project that does not exist. See [projects](#projects) |
 | `/mcp` | POST and the rest | The MCP server over streamable HTTP |
 | `/live` | WebSocket | Subscribers. See below |
 | `/backend/<path>` | any | The stand-in backend: each call's canned answer from `contract/mock/<call>.json`, matched by the call's own method and path. `404` when there is none. Nothing sent to it is kept |
@@ -122,6 +129,25 @@ curl -X PUT https://registry.example/assets/files \
 
 `POST /try/brand` with `{"settings":{"--palette-blue":"#2447f9"}}` lays one colour over brand `a` for ten minutes, so a visitor can see it live. It runs the real check with nothing written, holds the colour in memory only, and pushes it to subscribers of `stylesheet` and `brands`. `DELETE` clears it. Only `--palette-blue` may be tried, as `#rrggbb`. A refusal is `422` with the check's problems. At most 30 tries a minute per address (`429` over that). Real changes never see it.
 
+## Projects
+
+[Decision 0025](decisions/0025-a-hosted-registry-holds-projects.md). The shared registry is one definition. With `INREGISTER_PROJECTS=1` on a `--public` service, each team gets a project: a registry of its own, built on the release's library, with its own saved changes and its own key.
+
+```sh
+curl -X POST https://registry.example/projects -H "Authorization: Bearer $INREGISTER_WRITE_KEY" -d '{"name":"acme"}'
+# { "name": "acme", "key": "...", "url": "https://registry.example/p/acme", "mcp": "https://registry.example/p/acme/mcp" }
+```
+
+Point an AI tool at the `mcp` address with the project key as its bearer token. `find`, `get` and `register` work as on the shared registry, and `register` goes through the same check. Because a project is built on the release, `find` returns the release's blocks and the project's own, never a block the release cannot draw. A project cannot see or change another project, or the shared registry. The key is kept as a hash, so keep the one you are given.
+
+What to know:
+
+- A project's pages are fetched with its key, by a build. A browser cannot send the key, so the page viewer at `/p/<name>/pages/<page>` is for tools, not people. The `/live` socket also takes the key as `?access_token=`, because a browser cannot set a header on a web socket.
+- Projects are saved in the same database as the shared registry, under their own paths. With no database they are lost at a restart.
+- The service needs the release's library. With none, projects stay off and the log says where it looked.
+
+On the shared registry, `find` and `get` mark a coded block that is registered there and not in the release as `registered here, not in the release`.
+
 ## The MCP tools
 
 The server also offers one prompt, `migrate-finding`. It is not a tool. It takes one scanner finding (`kind`, `file`, `line`, `what`, `instead`) and returns the steps to clear it. It reads and writes nothing. See [Migrating a drifted app](migrating.md).
@@ -136,7 +162,7 @@ Search the shared list by what you need.
 |---|---|
 | `query` (string) | Words such as `download link`. Matches names, other names and purposes |
 
-The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. It never writes.
+The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. A coded block that is registered on this registry and is not in the release is marked `registered here, not in the release`: a site built on the release cannot draw it. It never writes.
 
 ### `get`
 
@@ -151,7 +177,7 @@ Read entries by name.
 
 Generated files are output, not for reading: everything an agent needs is in the answers of `find`, `get` and `register`. `register` is the one way to write (words, brand settings, blocks, pages) and names only the definition files it changed.
 
-For a block it gives the card. For a page or composition it gives the file, the purpose, a link to the page as HTML5 when the registry has a public address, the outline (one placed block per line with its address, settings and words as written), and the words it uses with their default-language text. An entry from a released library is marked as usable but not changeable. For a name that does not exist it says so and offers near matches.
+For a block it gives the card. For a page or composition it gives the file, the purpose, a link to the page as HTML5 when the registry has a public address, the outline (one placed block per line with its address, settings and words as written), and the words it uses with their default-language text. An entry from a released library is marked as usable but not changeable. A coded block the release does not carry is marked `registered here, not in release <version>`. For a name that does not exist it says so and offers near matches.
 
 ### `register`
 

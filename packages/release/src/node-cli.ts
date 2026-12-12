@@ -29,6 +29,7 @@ async function serve(args: readonly string[]): Promise<number> {
   const { runServe } = await import('../../service/src/serve.ts');
   return runServe(args, RELEASE.version, {
     drawerFile: join(HERE, 'web', 'draw-worker.js'),
+    library: join(HERE, 'library'),
     // A release's blocks are compiled when it is made. Their stylesheet does not change while the service runs.
     blocksCss: () => readFileSync(join(HERE, 'web', 'blocks.css'), 'utf8'),
   });
