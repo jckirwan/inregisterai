@@ -2,7 +2,7 @@
 
 The registry gives an AI tool three things over MCP: a way to look things up (`find`), a way to read them (`get`), and a way to change them (`register`). The tool does not edit the definition files by hand. It hands the registry a change, the registry runs the check, and the tool is told at once whether the change was accepted. This page shows how to connect a tool and how an agent should work.
 
-The tools and their inputs are in [the registry service](registry.md#the-mcp-tools).
+The tools and their inputs are in [the registry service](registry.md#the-mcp-tools). To clear scanner findings with an agent, see [Migrating a drifted app](migrating.md).
 
 ## Connect over standard input and output
 

@@ -1,5 +1,6 @@
 import type { StateSlice } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
+import { stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
 
 /**
@@ -28,14 +29,14 @@ function fits(slice: StateSlice, value: unknown): boolean {
 
 /** The starting state, with each kept slice read back from storage when what is there still fits its shape. */
 export function readKept(slices: Readonly<Record<string, StateSlice>>, starting: ContractState, prefix: string): ContractState {
-  const state: Record<string, unknown> = { ...starting };
+  let state: ContractState = starting;
   for (const [name, slice] of Object.entries(slices)) {
     const storage = storageFor(slice.keep);
     const raw = storage?.getItem(`${prefix}:${name}`);
     if (raw === undefined || raw === null) continue;
     try {
       const value: unknown = JSON.parse(raw);
-      if (fits(slice, value)) state[name] = value;
+      if (fits(slice, value)) state = withStateAt(state, name, value);
       else console.warn(`InRegisterAi: the kept value of the shared state "${name}" no longer fits its shape. The starting value is used.`);
     } catch {
       console.warn(`InRegisterAi: the kept value of the shared state "${name}" could not be read. The starting value is used.`);
@@ -71,40 +72,52 @@ function changes(name: string, was: unknown, now: unknown): Shared {
   return { name, fields: Object.fromEntries(keys.filter(key => !Object.is(was[key], now[key])).map(key => [key, now[key]])) };
 }
 
+/** Keeps and shares slices as they join. See `createKeeper`. */
+export interface Keeper {
+  /** Starts keeping and sharing these slices. A slice already added is left as it is. */
+  add(slices: Readonly<Record<string, StateSlice>>): void;
+  /** Stops keeping and sharing. */
+  close(): void;
+}
+
 /**
  * Writes each kept slice when it changes, and keeps slices marked `shareAcrossTabs` the same in every open tab.
- * A write that storage refuses (it may be full) is said once on the console, and the rest carry on.
- * Returns a function that stops it.
+ * Slices are added as their owners activate. A write that storage refuses (it may be full) is said once on the console,
+ * and the rest carry on.
  */
-export function keepAndShare(slices: Readonly<Record<string, StateSlice>>, store: Store<ContractState>, prefix: string): () => void {
-  const shared = Object.entries(slices).filter(([, slice]) => slice.shareAcrossTabs === true);
-  const channel = shared.length > 0 && typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(`${prefix}:state`) : undefined;
+export function createKeeper(store: Store<ContractState>, prefix: string): Keeper {
+  const slices: Record<string, StateSlice> = {};
+  let channel: BroadcastChannel | undefined;
   let fromOtherTab = false;
   let before = store.get();
   let said = false;
 
   const stop = store.subscribe(next => {
     for (const [name, slice] of Object.entries(slices)) {
-      if (Object.is(before[name], next[name])) continue;
+      const was = stateAt(before, name);
+      const now = stateAt(next, name);
+      if (Object.is(was, now)) continue;
       try {
-        storageFor(slice.keep)?.setItem(`${prefix}:${name}`, JSON.stringify(next[name]));
+        storageFor(slice.keep)?.setItem(`${prefix}:${name}`, JSON.stringify(now));
       } catch {
         if (!said) console.warn(`InRegisterAi: the shared state "${name}" could not be kept, because storage refused it. It stays in this page.`);
         said = true;
       }
       // A change that came from another tab is not sent back.
-      if (slice.shareAcrossTabs === true && !fromOtherTab) channel?.postMessage(changes(name, before[name], next[name]));
+      if (slice.shareAcrossTabs === true && !fromOtherTab) channel?.postMessage(changes(name, was, now));
     }
     before = next;
   });
 
-  if (channel !== undefined) {
+  const listen = (): void => {
+    if (channel !== undefined || typeof BroadcastChannel === 'undefined') return;
+    channel = new BroadcastChannel(`${prefix}:state`);
     channel.onmessage = (event: MessageEvent<unknown>) => {
       const data = event.data;
       if (!isShared(data)) return;
-      const slice = slices[data.name];
+      const slice = Object.hasOwn(slices, data.name) ? slices[data.name] : undefined;
       if (slice?.shareAcrossTabs !== true) return;
-      const current = store.get()[data.name];
+      const current = stateAt(store.get(), data.name);
       // Fields are laid over the slice as it is here. A whole slice from an older tab replaces it.
       const value = data.fields !== undefined && isRecord(current) ? { ...current, ...data.fields } : data.value;
       if (data.fields !== undefined && !isRecord(current)) return;
@@ -114,15 +127,32 @@ export function keepAndShare(slices: Readonly<Record<string, StateSlice>>, store
       }
       fromOtherTab = true;
       try {
-        store.set({ ...store.get(), [data.name]: value });
+        store.set(withStateAt(store.get(), data.name, value));
       } finally {
         fromOtherTab = false;
       }
     };
-  }
-
-  return () => {
-    stop();
-    channel?.close();
   };
+
+  return {
+    add(added) {
+      for (const [name, slice] of Object.entries(added)) {
+        if (!Object.hasOwn(slices, name)) slices[name] = slice;
+      }
+      // The state a slice joined with is the one to compare its next change with.
+      before = store.get();
+      if (Object.values(slices).some(slice => slice.shareAcrossTabs === true)) listen();
+    },
+    close() {
+      stop();
+      channel?.close();
+    },
+  };
+}
+
+/** Keeps and shares a fixed set of slices. Returns a function that stops it. */
+export function keepAndShare(slices: Readonly<Record<string, StateSlice>>, store: Store<ContractState>, prefix: string): () => void {
+  const keeper = createKeeper(store, prefix);
+  keeper.add(slices);
+  return () => keeper.close();
 }

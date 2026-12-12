@@ -1,0 +1,29 @@
+{
+  "story": "An AI tool made a page show what the trial owner holds, without listing the owner in the page's activates.",
+  "entries": [
+    {
+      "name": "cold-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/cold-page",
+      "purpose": "A page made to show a mistake.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$bind": "state.trial.message"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

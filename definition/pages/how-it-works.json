@@ -3,6 +3,7 @@
   "level": "page",
   "kind": "composition",
   "route": "/how-it-works",
+  "activates": ["signup.start", "team.invite"],
   "purpose": "Explains how the system works, step by step, with a live example for each step.",
   "content": {
     "key": "how-it-works",

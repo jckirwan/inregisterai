@@ -13,5 +13,6 @@
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
   },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "free"
 }

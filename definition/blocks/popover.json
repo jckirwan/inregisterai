@@ -13,5 +13,6 @@
       "purpose": "What the button says. It also names the panel to a screen reader. Required, because the button must have a name."
     }
   },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "stable"
 }

@@ -18,5 +18,6 @@
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
-  }
+  },
+  "children": "stable"
 }

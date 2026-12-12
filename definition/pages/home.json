@@ -3,6 +3,7 @@
   "level": "page",
   "kind": "composition",
   "route": "/demo/signup",
+  "activates": ["signup.start"],
   "purpose": "The demo app's sign-up screen: what the product does, beside the form to start a free trial.",
   "content": { "key": "home", "shape": { "title": "string", "intro": "string" } },
   "composition": [

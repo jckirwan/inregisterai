@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool said an answer stays new for a week.",
+  "contract": {
+    "calls": {
+      "plans.list": {
+        "purpose": "The plans someone can choose from.",
+        "backend": { "method": "GET", "path": "/v2/pricing/plans" },
+        "returns": [{ "id": "string", "name": "string", "features": ["string"] }],
+        "fresh": 604800
+      }
+    }
+  }
+}

@@ -86,8 +86,8 @@ describe('the cards of the new blocks', () => {
 
   test('the molecules say what they are made from', () => {
     expect(card('accordion')?.madeFrom).toEqual(['disclosure']);
-    expect(card('breadcrumb')?.madeFrom).toEqual(['region', 'list', 'link']);
-    expect(card('pagination')?.madeFrom).toEqual(['region', 'list', 'link']);
+    expect(card('breadcrumb')?.madeFrom).toEqual(['link']);
+    expect(card('pagination')?.madeFrom).toEqual(['link']);
     expect(card('alert')?.madeFrom).toEqual(['icon', 'hidden-text', 'text', 'announce']);
   });
 
@@ -175,9 +175,9 @@ describe('accordion', () => {
 });
 
 describe('breadcrumb', () => {
-  test('is a labelled nav holding an ordered list of links', () => {
+  test('is itself a labelled navigation, and its links stay where they were put', () => {
     expect(seen.breadcrumb.nav).toBe('Breadcrumb');
-    expect(seen.breadcrumb.listTag).toBe('ol');
+    expect(seen.breadcrumb.listTag).toBe('navigation');
     expect(seen.breadcrumb.items).toBe(3);
   });
 
@@ -201,9 +201,9 @@ describe('pagination', () => {
     expect(seen.pagination.chevrons).toEqual([1, 0, 0]);
   });
 
-  test('is a labelled nav holding a list of links, and no buttons', () => {
+  test('is itself a labelled navigation of links, and no buttons', () => {
     expect(seen.pagination.nav).toBe('Pages');
-    expect(seen.pagination.listTag).toBe('ul');
+    expect(seen.pagination.listTag).toBe('navigation');
     expect(seen.pagination.links).toBe(3);
     expect(seen.pagination.buttons).toBe(0);
   });

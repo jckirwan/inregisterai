@@ -35,5 +35,6 @@
     }
   },
   "slots": ["items"],
+  "children": "stable",
   "events": { "reorder": { "from": "integer", "to": "integer" } }
 }

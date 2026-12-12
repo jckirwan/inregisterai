@@ -52,6 +52,18 @@ describe('shared list and structure', () => {
     expect(codes(problems)).toContain('IR104');
   });
 
+  test('IR134 a coded block with a slot must say what a framework may do to its children', () => {
+    const problems = checkWith(d => {
+      Reflect.deleteProperty(entry(d, 'list'), 'children');
+      Reflect.set(entry(d, 'form'), 'children', 'sometimes');
+    });
+    expect(codes(problems)).toEqual(['IR134', 'IR134']);
+  });
+
+  test('IR134 a composition with a slot is not asked', () => {
+    expect(codes(checkWith(d => Reflect.deleteProperty(entry(d, 'team-list'), 'children')))).toEqual([]);
+  });
+
   test('IR105 a literal setting that does not fit', () => {
     expect(codes(checkPage([{ ...heading, props: { rank: 7 } }]))).toEqual(['IR105']);
   });
@@ -81,7 +93,7 @@ describe('shared list and structure', () => {
   });
 
   test('IR109 an event the block does not raise', () => {
-    expect(codes(checkPage([{ ...heading, on: { press: { action: 'signup.start' } } }]))).toEqual(['IR109']);
+    expect(codes(checkPage([{ ...heading, on: { press: { action: 'session.choosePlan', args: { plan: 'pro' } } } }]))).toEqual(['IR109']);
   });
 
   test('IR110 an action that does not exist', () => {
@@ -117,7 +129,7 @@ describe('shared list and structure', () => {
     const button = (args?: Record<string, unknown>): CompositionNode => ({
       use: 'button',
       text: { label: word },
-      on: { press: args === undefined ? { action: 'plans.choose' } : { action: 'plans.choose', args } },
+      on: { press: args === undefined ? { action: 'session.choosePlan' } : { action: 'session.choosePlan', args } },
     });
     expect(codes(checkPage([button()]))).toEqual(['IR113']);
     expect(codes(checkPage([button({ plan: 4 })]))).toEqual(['IR113']);
@@ -168,7 +180,7 @@ describe('binding', () => {
       use: 'text-field',
       props: { name: 'plan' },
       text: { label: word },
-      on: { change: { action: 'plans.choose', args: { plan: { $bind: bind } } } },
+      on: { change: { action: 'session.choosePlan', args: { plan: { $bind: bind } } } },
     });
     expect(checkPage([field('event.value')])).toEqual([]);
     expect(codes(checkPage([field('event.nothing')]))).toEqual(['IR302']);

@@ -7,5 +7,6 @@
   "targets": { "web": "../../packages/web/src/blocks/accordion.ts" },
   "madeFrom": ["disclosure"],
   "props": { "many?": { "type": "boolean", "description": "Lets any number be open at once." } },
-  "slots": ["items"]
+  "slots": ["items"],
+  "children": "free"
 }

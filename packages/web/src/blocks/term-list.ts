@@ -1,37 +1,43 @@
 import { IrBlock, reflect } from './base.ts';
 
 /**
- * `ir-term-list`: pairs of a name and its value. Slots: `names` and `values`.
+ * Each name and value is a flex item. On a narrow block a value wraps under its name. On a wide one the name is a fixed column and the
+ * value takes the rest. A rule separates the rows.
+ */
+const NAME = '[&>[data-ir-term]]:shrink-0 [&>[data-ir-term]]:basis-[12rem] [&>[data-ir-term]]:pe-ir-4 [&>[data-ir-term]]:pt-ir-3 [&>[data-ir-term]]:font-semibold [&>[data-ir-term]]:text-ir-ink [&>[data-ir-term]_p]:font-semibold [&>[data-ir-term]_p]:text-ir-ink';
+const VALUE = '[&>[data-ir-definition]]:min-w-0 [&>[data-ir-definition]]:grow [&>[data-ir-definition]]:basis-[16rem] [&>[data-ir-definition]]:pb-ir-3 [&>[data-ir-definition]]:pt-ir-1 [&>[data-ir-definition]]:text-ir-muted [&>[data-ir-definition]_p]:text-ir-muted';
+const LINE = '[&>[data-ir-term][data-ir-line]]:ir-rule [&>[data-ir-definition][data-ir-line]]:@md:ir-rule';
+const FIRST = '[&>[data-ir-term]:not([data-ir-line])]:pt-0 [&>[data-ir-definition]:not([data-ir-line])]:pt-0';
+
+/**
+ * `ir-term-list`: pairs of a name and its value. Slots: `names` and `values`. Children: `free`.
  *
- * The first block in `names` goes with the first block in `values`, and so on. It draws a real
- * `<dl>` with a `<dt>` and a `<dd>` for each pair, so a screen reader reads them as pairs.
+ * The first block in `names` goes with the first block in `values`, and so on. The block does not move them. It marks each name with the
+ * role `term` and each value with the role `definition`, and puts each pair next to each other with a flex order, so a framework that owns
+ * the children can add, remove and reorder them. A name and a value are told apart by the slot they were given (`data-ir-slot`).
  */
 export class IrTermList extends IrBlock {
-  protected override readonly handsOn = true;
-
   static readonly observedAttributes = [] as const;
 
+  /** Marks each name and value, and gives each pair its place. */
+  #pair(): void {
+    const given = (slot: string): HTMLElement[] => [...this.children].filter((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irSlot === slot);
+    const mark = (child: HTMLElement, kind: 'term' | 'definition', index: number): void => {
+      const order = String(index * 2 + (kind === 'term' ? 0 : 1));
+      if (child.getAttribute('role') !== kind) child.setAttribute('role', kind);
+      if (child.getAttribute(`data-ir-${kind}`) === null) child.setAttribute(`data-ir-${kind}`, '');
+      if (child.style.order !== order) child.style.order = order;
+      if (index > 0) child.setAttribute('data-ir-line', '');
+      else child.removeAttribute('data-ir-line');
+    };
+    given('names').forEach((child, index) => mark(child, 'term', index));
+    given('values').forEach((child, index) => mark(child, 'definition', index));
+  }
+
   protected override update(): void {
-    this.paint('block min-w-0');
-    const list = this.wrap('dl');
-    list.className = '@container flex flex-col font-ir-body text-ir-size-body';
-    const given = (slot: string): HTMLElement[] => [...list.children].filter((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irSlot === slot);
-    const names = given('names');
-    const values = given('values');
-    names.forEach((name, index) => {
-      const pair = document.createElement('div');
-      // One row: stacked on a narrow screen, a term column and a value column on a wide one. A rule separates the rows.
-      pair.className = 'ir-rule grid grid-cols-1 gap-x-ir-4 gap-y-ir-1 py-ir-3 first:border-t-0 first:pt-0 last:pb-0 @md:grid-cols-[12rem_minmax(0,1fr)]';
-      const term = document.createElement('dt');
-      term.className = 'font-semibold text-ir-ink [&_p]:font-semibold [&_p]:text-ir-ink';
-      term.append(name);
-      const detail = document.createElement('dd');
-      detail.className = 'text-ir-muted [&_p]:text-ir-muted';
-      const value = values[index];
-      if (value !== undefined) detail.append(value);
-      pair.append(term, detail);
-      list.append(pair);
-    });
+    this.paint(`@container flex min-w-0 flex-wrap font-ir-body text-ir-size-body ${NAME} ${VALUE} ${LINE} ${FIRST}`);
+    this.#pair();
+    this.watchChildren(() => this.#pair());
   }
 }
 

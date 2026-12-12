@@ -33,9 +33,19 @@ const LONGEST_WAIT = 15_000;
  * It reconnects by itself, waiting longer each time, with some chance in the wait so many pages do not return at once.
  * A value that has not changed since it was last handed over is not handed over again after a reconnect.
  */
-export function followRegistry(url: string, options: FollowOptions): () => void {
+export interface Following {
+  /** Stops following and closes the connection. */
+  (): void;
+  /** Follows more keys now, or when the connection opens. */
+  subscribe(keys: readonly string[]): void;
+  /** Stops following keys. */
+  unsubscribe(keys: readonly string[]): void;
+}
+
+export function followRegistry(url: string, options: FollowOptions): Following {
   const address = `${url.replace(/^http/, 'ws').replace(/\/+$/, '')}/live`;
   const seen = new Map<string, string>();
+  const wanted = new Set(options.keys);
   let socket: WebSocket | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let wait = FIRST_WAIT;
@@ -47,7 +57,7 @@ export function followRegistry(url: string, options: FollowOptions): () => void 
     socket = opened;
     opened.addEventListener('open', () => {
       wait = FIRST_WAIT;
-      opened.send(JSON.stringify({ v: PROTOCOL, type: 'subscribe', keys: options.keys }));
+      opened.send(JSON.stringify({ v: PROTOCOL, type: 'subscribe', keys: [...wanted] }));
       options.onConnection?.(true);
     });
     opened.addEventListener('message', event => {
@@ -72,9 +82,24 @@ export function followRegistry(url: string, options: FollowOptions): () => void 
   };
   connect();
 
-  return () => {
+  const tell = (type: 'subscribe' | 'unsubscribe', keys: readonly string[]): void => {
+    if (keys.length > 0 && socket?.readyState === 1) socket.send(JSON.stringify({ v: PROTOCOL, type, keys }));
+  };
+  const stop = (): void => {
     stopped = true;
     if (timer !== undefined) clearTimeout(timer);
     socket?.close(1000, 'the page stopped following');
   };
+  return Object.assign(stop, {
+    subscribe(keys: readonly string[]) {
+      const added = keys.filter(key => !wanted.has(key));
+      for (const key of added) wanted.add(key);
+      tell('subscribe', added);
+    },
+    unsubscribe(keys: readonly string[]) {
+      const dropped = keys.filter(key => wanted.delete(key));
+      for (const key of dropped) seen.delete(key);
+      tell('unsubscribe', dropped);
+    },
+  });
 }

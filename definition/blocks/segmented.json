@@ -14,5 +14,6 @@
       "purpose": "What a screen reader calls the set of choices, such as \"Billing\". Required, because a page can hold more than one set."
     }
   },
-  "slots": ["items"]
+  "slots": ["items"],
+  "children": "stable"
 }

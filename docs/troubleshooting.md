@@ -42,6 +42,8 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR129 | A card gives `clamp` or `truncate` to a block whose full words must be read (a heading, a field label, a field hint or error, an alert, a dialog, a drawer) | Remove the setting. Clamp text, quotes and dates instead |
 | IR130 | A block whose code can be dragged has no `drag` on its card, or the card names no block, setting or event that does the same without dragging (WCAG 2.5.7) | Add `"drag": { "does": "...", "instead": "close-button" }`, naming a block in `madeFrom` or a setting or event the block has |
 | IR131 | Warning. An old step name such as `gap: "large"`. It still works for one release | Run `bun run format definition`. It rewrites the old names to steps. After one release the check refuses them |
+| IR133 | A block you registered has the name, or another name, of a released block's other name (a warning) | Nothing, if you meant it: yours wins. To reach the released block, use its own name |
+| IR134 | A coded block with a slot does not say `children`, or gives a value that is not `stable`, `keyed` or `free` | Add `"children"` to the card. `free`: the block never moves its children. `keyed`: the page may add, remove and reorder them. `stable`: the block takes a fixed set once |
 
 ### Words and text (IR2xx)
 
@@ -139,8 +141,30 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR609 | A value an action sets is bound to something not there | Use `args.<name>` from its `takes`, or `result.<path>` when it has a `call` |
 | IR610 | A value an action sets does not fit the state's shape | Set a value with the shape `state.json` gives |
 | IR611 | State asks to be kept or shared in a way no target knows | `keep` is `page`, `tab` or `browser`. `shareAcrossTabs` is true or false |
-| IR612 | A state slice name, or a field name in one, is not a plain name | Use letters and digits only, starting with a letter |
+| IR612 | `The shared state name "wizard.step.one" is not a plain name.` An owner, a slice (one dot allowed) or a field is not plain | Use letters and digits only, starting with a letter, and at most one dot in a slice name, such as `cart.draft` |
 | IR613 | `The call "team.remove" goes to /v2/team/members/{id}, but what it takes has no required "id" to fill the blank {id}.` | Add the field to `takes` as a required string or number. The client puts it in the path |
+| IR614 | `The name "session" is provided by two owners: "session" and "app".` | Keep the name in one owner. Rename it in the other, or ask for it by name |
+| IR615 | `"cart-page" activates "cart.add", but no owner declares that name.` | Declare the name in `state/<owner>.json` first, or use one of the closest names it lists |
+| IR616 | `The owner "trial" sets "tier", which only the registry may set.` | Take it out. Tiers are set in `state/tiers.json`, and a page lists what it activates and warms on its own card |
+| IR617 | `state/tiers.json lists "cart" as always, but there is no owner called that.` | Use `always`, and only owners that exist |
+| IR618 | Warning: `"warm-page" warms "session", but the owner "session" is always active.` Also when the page activates the name, or the owner has no code | Take it out of `warms`. There is nothing to download |
+| IR619 | Warning: `"cold-page" shows or runs "trial.message", whose owner "trial" is not in its "activates".` | Add the name to the page's `activates`, or the page draws it as pending first |
+| IR620 | `The action "team.forgetPlan" of "team" sets "session.chosenPlan", which belongs to "session".` | Run the other owner's action by name with `runs`, or move the action to the owner whose state it changes |
+| IR623 | `The owner "signup" waits 10, which is outside 100 to 15000 milliseconds.` Also a page `budget.activates`, or `state.budget` in `inregister.json`, outside 1 to 50 | Use a value inside the range |
+| IR628 | `The call "team.invite" says the backend can tell it changed, but it does not read.` | Put `changes` only on a GET call, and list in `by` only fields from what the call takes |
+| IR630 | `The owner "signup" names its web code as "../../../outside.ts", which climbs out of its folder.` | Name a script file (.js, .ts, .tsx or .mjs) beside the owner's file or below it |
+| IR624 | `"heavy-page" activates 3 owners, which is over its budget of 1.` The count is the always owners plus the owners of the page's `activates` | Take a name out of `activates` so it activates when asked for, or raise the page's `budget.activates` |
+| IR625 | Warning: `The definition still keeps its shared state and actions in contract/state.json and contract/actions.json.` | Move each slice and action into `state/<owner>.json`, with every name starting with the owner's name |
+| IR626 | `The owner "team" publishes the action "sendInvite", which does not start with its name.` | Rename it `<owner>.<name>`, such as `team.invite`. A slice is named the owner, or `<owner>.<name>`, and is never also a field of another slice |
+| IR627 | `The action "signup.again" runs "signup.start", which belongs to the same owner.` | Run another owner's action that runs nothing further, or set the state directly if it is your own |
+| IR621 | `The action "x" sets "y" from what the reading call "z" returned.` | Read the call through the page's `data`. The cache holds the answer |
+| IR622 | `The action "team.invite" says it makes "team.members" out of date, but there is no call named that.` | Name a reading (GET) call from `contract/calls.json` |
+| IR623 | `The call "plans.list" has "fresh" set to 604800, which is outside 0 to 86400 seconds.` | Use `fresh` from 0 to 86400 seconds and `wait` from 100 to 15000 milliseconds |
+| IR629 | `inregister.json still has "rtk": true` | Take `"rtk"` out. Read calls with `useQuery` from `@inregister/web/react` |
+
+### The door (IR901)
+
+`IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS`, cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in.
 
 ### The registry (IR7xx)
 

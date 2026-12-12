@@ -6,7 +6,10 @@
   "aliases": ["details", "collapse", "collapsible", "spoiler"],
   "targets": { "web": "../../packages/web/src/blocks/disclosure.ts" },
   "props": {
-    "open?": { "type": "boolean", "description": "Starts open. After that the person decides." },
+    "open?": {
+      "type": "boolean",
+      "description": "Whether it is open. The page can change it at any time, and the person opening or closing it sets it too; that is raised as change."
+    },
     "group?": {
       "type": "string",
       "description": "Disclosures with the same group open one at a time. It is the browser's own name for a details element."
@@ -19,5 +22,7 @@
       "purpose": "What is pressed to open or close it. Required, because nothing else names the control."
     }
   },
-  "slots": ["body"]
+  "slots": ["body"],
+  "children": "stable",
+  "events": { "change": { "open": "boolean" } }
 }

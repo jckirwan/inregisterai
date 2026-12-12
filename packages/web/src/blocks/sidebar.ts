@@ -113,8 +113,8 @@ export class IrSidebar extends IrBlock {
           list = document.createElement(blockTag('list'));
           group.append(list);
           const heading = group.querySelector(blockTag('heading'));
-          // The list is a real `<ul>` a moment after it arrives. It is named by the heading above it.
-          if (heading !== null) queueMicrotask(() => list?.querySelector('ul')?.setAttribute('aria-labelledby', heading.id));
+          // The list is named by the heading above it.
+          if (heading !== null) list.setAttribute('aria-labelledby', heading.id);
         }
         list.append(child);
       }

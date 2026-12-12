@@ -1,0 +1,15 @@
+{
+  "story": "An AI tool made an action that says it makes a call out of date, but the call does not exist.",
+  "owners": {
+    "team": {
+      "purpose": "The team page: inviting people.",
+      "actions": {
+        "team.invite": {
+          "purpose": "Invites the person whose email is in the field.",
+          "call": "team.invite",
+          "invalidates": ["team.members"]
+        }
+      }
+    }
+  }
+}

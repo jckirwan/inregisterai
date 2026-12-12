@@ -3,6 +3,7 @@
   "level": "page",
   "kind": "composition",
   "route": "/demo/team",
+  "activates": ["team.invite"],
   "purpose": "The demo app's team screen: the people in the team, with how many of the plan's seats they use.",
   "content": { "key": "team", "shape": { "title": "string" } },
   "data": { "people": { "call": "team.list" } },

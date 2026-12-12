@@ -73,6 +73,15 @@
         "@inregister/definition": "workspace:*",
       },
     },
+    "packages/migrate": {
+      "name": "@inregister/migrate",
+      "version": "0.0.0",
+      "dependencies": {
+        "@inregister/check": "workspace:*",
+        "@inregister/definition": "workspace:*",
+        "@inregister/generate": "workspace:*",
+      },
+    },
     "packages/release": {
       "name": "@inregister/release-builder",
       "version": "0.0.0",
@@ -121,8 +130,18 @@
         "tailwindcss": "^4.3.5",
       },
       "devDependencies": {
+        "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.0",
         "happy-dom": "21.0.4",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
       },
+      "peerDependencies": {
+        "react": ">=18",
+      },
+      "optionalPeers": [
+        "react",
+      ],
     },
   },
   "packages": {
@@ -155,6 +174,8 @@
     "@inregister/definition": ["@inregister/definition@workspace:packages/definition"],
 
     "@inregister/generate": ["@inregister/generate@workspace:packages/generate"],
+
+    "@inregister/migrate": ["@inregister/migrate@workspace:packages/migrate"],
 
     "@inregister/plain-demo": ["@inregister/plain-demo@workspace:apps/plain-demo"],
 

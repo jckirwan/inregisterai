@@ -155,19 +155,25 @@ export class IrPage extends HTMLElement {
     if (turn !== this.#turn) return;
 
     const language = this.getAttribute('lang');
+    // Entering a page is an effect, not drawing: the owners the page lists activate now, so an owner with no code of its
+    // own is already in the state when the page is drawn. One with code is pending, and fills in when it is ready.
+    this.#contract?.enter(page.name);
     const state = this.#contract?.state.get();
     this.#shown = state;
     this.#drawing = true;
     try {
-      this.#drawn = drawPage(this, {
-        page: page.name,
-        definition: this.definition,
-        data,
-        ...(this.#content === undefined ? {} : { content: this.#content }),
-        ...(state === undefined ? {} : { state }),
-        ...(language === null ? {} : { language }),
-        onAction: request => this.#ask(request),
-      });
+      const draw = (): DrawnPage =>
+        drawPage(this, {
+          page: page.name,
+          definition: this.definition,
+          data,
+          ...(this.#content === undefined ? {} : { content: this.#content }),
+          ...(state === undefined ? {} : { state }),
+          ...(language === null ? {} : { language }),
+          onAction: request => this.#ask(request),
+        });
+      // While drawing, nothing may activate: reading is all a page does until an event or an effect asks.
+      this.#drawn = this.#contract === undefined ? draw() : this.#contract.whileDrawing(draw);
     } finally {
       this.#drawing = false;
     }

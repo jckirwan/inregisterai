@@ -1,0 +1,18 @@
+{
+  "story": "An AI tool gave the team owner an action called sendInvite, which does not start with the owner name.",
+  "owners": {
+    "team": {
+      "purpose": "The team page: inviting people.",
+      "actions": {
+        "team.invite": {
+          "purpose": "Invites the person whose email is in the field.",
+          "call": "team.invite"
+        },
+        "sendInvite": {
+          "purpose": "Invites someone.",
+          "call": "team.invite"
+        }
+      }
+    }
+  }
+}

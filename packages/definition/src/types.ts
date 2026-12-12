@@ -135,6 +135,13 @@ export interface BlockCard {
   readonly props?: Schema;
   readonly text?: Readonly<Record<string, TextSlot>>;
   readonly slots?: readonly string[];
+  /**
+   * What a framework that owns the page may do to the block's children (0022). Required on a coded block with a slot.
+   * `stable`: the block takes its children once and holds them, so the page gives it a fixed set.
+   * `keyed`: the block keeps every child where the page put it and builds its own parts beside them, so the page may add, remove and reorder.
+   * `free`: the block never moves or wraps its children, so the page may do anything.
+   */
+  readonly children?: 'stable' | 'keyed' | 'free';
   /** Events the block can raise, each with the shape of what it carries. */
   readonly events?: Readonly<Record<string, Schema>>;
   /** Present when kind is "composition". */
@@ -174,6 +181,12 @@ export interface PageCard extends BlockCard {
   readonly content?: { readonly key: string; readonly shape: Schema; readonly handedIn?: boolean };
   /** Data the page needs, each from a named call. */
   readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>> }>>;
+  /** Names (a slice, a field of one, or an action) whose owners activate when this page is reached. */
+  readonly activates?: readonly string[];
+  /** Names whose owners' code is downloaded at idle and not run. */
+  readonly warms?: readonly string[];
+  /** The most owners that may be active right after entering this page. */
+  readonly budget?: { readonly activates: number };
 }
 
 export interface Manifest {
@@ -194,8 +207,15 @@ export interface Manifest {
    * The blocks in it are locked: their code was checked when the release was made, and is not read again.
    */
   readonly library?: string;
-  /** Write `generated/contract/rtk.ts`, the contract on Redux Toolkit. Off unless this is true, so an app without Redux Toolkit still compiles. */
+  /** How state activates. `budget` is the most owners that may be active right after entering a page unless the page says its own. Default 6. */
+  readonly state?: { readonly budget?: number };
+  /** No longer used. The Redux Toolkit client is not written any more, and the check warns (IR629) while this is set. */
   readonly rtk?: boolean;
+  /**
+   * A command to run, from the definition folder, after the registry writes the generated files for an accepted `register`,
+   * so a project's own types and bundles are not left stale. Run by a registry on your own machine only, never by a hosted one.
+   */
+  readonly postGenerate?: string;
 }
 
 /** What a released library says about itself, in its `library.json`. */
@@ -296,6 +316,15 @@ export interface Call {
   readonly backend: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly path: string };
   readonly takes?: Schema;
   readonly returns: Schema;
+  /** Seconds an answer counts as new. After that it is still shown, and fetched again in the background when someone asks. Default 30. */
+  readonly fresh?: number;
+  /** The most, in milliseconds, the call may take before it is given up. Default 10000. */
+  readonly wait?: number;
+  /**
+   * The backend may say this call's data changed (`POST /changed`). `by` lists the fields of what the call takes that pick
+   * out an entry; an empty list means only "all of it changed". Only a reading (GET) call may have it.
+   */
+  readonly changes?: { readonly by: readonly string[] };
 }
 
 /** A named thing a screen can ask for. */
@@ -310,6 +339,16 @@ export interface Action {
    * or `{ "$bind": "result.<path>" }` (what the call gave back).
    */
   readonly sets?: Readonly<Record<string, unknown>>;
+  /** The reading calls whose cached answers this action makes out of date, once it has worked. */
+  readonly invalidates?: readonly string[];
+  /** Other owners' actions to run once this action's own `sets` and `call` have succeeded. */
+  readonly runs?: readonly ActionRun[];
+}
+
+/** One action to run after another, by name, with what it takes bound the way `sets` binds values. */
+export interface ActionRun {
+  readonly action: string;
+  readonly with?: Readonly<Record<string, unknown>>;
 }
 
 export interface StateSlice {
@@ -332,6 +371,46 @@ export const STATE_KEEPS = ['page', 'tab', 'browser'] as const;
 /** The backend's own description of itself. It is outside the product. A stand-in file here. */
 export interface BackendDescription {
   readonly paths: Readonly<Record<string, Readonly<Record<string, { readonly takes?: Schema; readonly returns: Schema }>>>>;
+}
+
+/**
+ * One owner of state: one piece of the app. It declares the slices and actions it provides, by name.
+ * Read from `state/<owner>.json`, or, for a definition that has not moved, from the old central files as the owner `app`.
+ */
+export interface Owner {
+  readonly name: string;
+  /** The file it was read from, relative to the definition folder. */
+  readonly file: string;
+  /** True for the owner `app`, made from `contract/state.json` and `contract/actions.json`. */
+  readonly legacy?: boolean;
+  readonly purpose: string;
+  readonly slices: Readonly<Record<string, StateSlice>>;
+  readonly actions: Readonly<Record<string, Action>>;
+  /** The module that goes with the owner on each target, relative to the owner's file. Optional. */
+  readonly code?: Readonly<Record<string, string>>;
+  /** The most, in milliseconds, a caller waits for this owner to activate. */
+  readonly wait?: number;
+  /** Fields the file has that an owner may not set, kept so the check can name them. */
+  readonly extra: readonly string[];
+}
+
+/** What an owner's file looks like, in the long or the short form. */
+export interface OwnerFile {
+  readonly purpose?: string;
+  readonly slices?: Readonly<Record<string, unknown>>;
+  readonly actions?: Readonly<Record<string, unknown>>;
+  readonly code?: Readonly<Record<string, string>>;
+  readonly wait?: number;
+  readonly [other: string]: unknown;
+}
+
+/** `state/tiers.json`, as written. Kept loose so the check can say what is wrong with it. */
+export interface Tiers {
+  /** True when the file exists. */
+  readonly present: boolean;
+  readonly raw: Readonly<Record<string, unknown>>;
+  /** The owners listed as `always`, when the file is well formed. */
+  readonly always: readonly string[];
 }
 
 /** The contract layer: what the frontends use from the backend, plus shared state and actions. */
@@ -357,6 +436,10 @@ export interface Definition {
   /** content[key][language] */
   readonly content: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly contract: Contract;
+  /** Every owner of state, by name. `contract.state` and `contract.actions` hold what they all provide together. */
+  readonly owners: Readonly<Record<string, Owner>>;
+  /** The registry's own file of tiers. */
+  readonly tiers: Tiers;
   /** Named helpers, from `helpers.json`. Empty when the file is not there. */
   readonly helpers: Readonly<Record<string, Helper>>;
   /** Things kept off the shared list on purpose, from `left-out.json`. */

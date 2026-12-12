@@ -13,5 +13,6 @@
       "purpose": "What the button that opens the menu says, such as \"Actions\". Required, because the button must have a name."
     }
   },
-  "slots": ["items"]
+  "slots": ["items"],
+  "children": "stable"
 }

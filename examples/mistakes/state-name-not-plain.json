@@ -1,0 +1,19 @@
+{
+  "story": "An AI tool named a slice with three parts.",
+  "owners": {
+    "wizard": {
+      "purpose": "A wizard.",
+      "slices": {
+        "wizard.step.one": {
+          "purpose": "Step one.",
+          "shape": {
+            "done": "boolean"
+          },
+          "initial": {
+            "done": false
+          }
+        }
+      }
+    }
+  }
+}

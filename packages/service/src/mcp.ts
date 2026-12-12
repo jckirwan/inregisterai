@@ -9,6 +9,7 @@ import { formatFound } from '../../generate/src/find.ts';
 import { print } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import type { Change, Registry } from './registry.ts';
+import { migrationSteps } from './migrate.ts';
 
 const text = (said: string, isError = false): { content: { type: 'text'; text: string }[]; isError?: boolean } => ({ content: [{ type: 'text', text: said }], ...(isError ? { isError: true } : {}) });
 
@@ -90,13 +91,15 @@ const changeShape = {
     .object({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
     .optional()
     .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. assets.images = images and logos, each with a variant per brand and alt text or decorative. Font and image files are uploaded first, over HTTP, with PUT /assets/files'),
-  state: items.optional().describe('Shared state slices by name'),
-  actions: items.optional().describe('Actions by name'),
+  owners: z.record(z.string(), z.unknown()).optional().describe('Owners of state, by name, each written to state/<owner>.json: { purpose, slices, actions, code?, wait? }. Every slice and action name starts with the owner name, such as cart, cart.draft, cart.add. null removes an owner'),
+  tiers: z.unknown().optional().describe('What state/tiers.json holds, such as { "always": ["session"] }. Only the maintainer may send this. null removes the file'),
+  state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
+  actions: items.optional().describe('Actions by name, in the old central file. Prefer owners'),
   calls: items.optional().describe('Calls by name'),
 };
 
 /** Builds the MCP server for one registry. */
-export function mcpServer(registry: Registry, version: string, liveUrl?: string, options: { readOnly?: boolean; signedIn?: boolean; who?: string; log?: (line: string) => void } = {}): McpServer {
+export function mcpServer(registry: Registry, version: string, liveUrl?: string, options: { readOnly?: boolean; signedIn?: boolean; who?: string; maintainer?: boolean; log?: (line: string) => void } = {}): McpServer {
   const server = new McpServer({ name: 'inregister', version });
 
   server.registerTool(
@@ -114,22 +117,31 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'get',
     {
       description:
-        'Read entries of the shared list by name, several at once. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "at" and one name: the placed block at that address with everything inside it.',
+        'Read entries of the shared list by name, several at once. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
       inputSchema: z.object({
-        names: z.array(z.string()).min(1),
+        names: z.array(z.string()).optional(),
+        words: z.array(z.string()).optional().describe('Look up words instead: a whole key such as "nav.pricing", or a start such as "nav." or "nav.*". Gives the text and the languages that lack it. Use this in place of opening the words file'),
         at: z.string().optional().describe('An address from the outline, such as "0.2.1"'),
         full: z.boolean().optional().describe('For a page or composite: also give the whole card, with its content shape. Rarely needed'),
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ names, at, full }) => {
+    async ({ names = [], words, at, full }) => {
+      if (words !== undefined && words.length > 0) {
+        const hits = registry.lookWords(words);
+        const lines = hits.map(hit => `${hit.key}: ${JSON.stringify(hit.text)}${hit.missing.length === 0 ? '' : ` (no text in ${hit.missing.join(', ')})`}`);
+        if (names.length === 0) return text(lines.length === 0 ? `No word matches ${words.map(word => `"${word}"`).join(', ')}.` : lines.join('\n'), lines.length === 0);
+        lines.unshift('Words:');
+        return text(lines.join('\n'));
+      }
+      if (names.length === 0) return text('Give names to read, or words to look up.', true);
       const parts = names.map(name => {
         const got = registry.get(name, names.length === 1 ? at : undefined);
         if (got === undefined) {
           const near = registry.find(name);
           return `There is no ${at === undefined || names.length > 1 ? `entry called "${name}"` : `placed block at "${at}" in "${name}"`}.${near.found.length === 0 ? '' : `\n${formatFound(near)}`}`;
         }
-        const head = `${got.name} (${got.file})${got.locked ? ', from the released library: it can be used, not changed' : ''}`;
+        const head = `${got.name} (${got.file})${got.locked ? ', from the released library: it can be used, not changed' : registry.outsideRelease(got.name) ? `, registered here, not in release ${version}: a site built on the release cannot draw it` : ''}`;
         if (got.outline === undefined) return [head, print(got.card).trimEnd()].join('\n');
         const purpose = typeof (got.card as { purpose?: unknown }).purpose === 'string' ? [(got.card as { purpose: string }).purpose] : [];
         if (liveUrl !== undefined && (got.card as { level?: unknown }).level === 'page') purpose.push(`As HTML5: ${liveUrl}/pages/${encodeURIComponent(got.name)}`);
@@ -139,6 +151,23 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     },
   );
 
+  // A prompt, not a tool, so the tool list stays at three. The agent still changes the registry only with `register`.
+  server.registerPrompt(
+    'migrate-finding',
+    {
+      title: 'Clear one drift finding',
+      description: 'Turns one finding from the drift scanner (findings.json) into the steps: find, get, register if needed, edit the code, scan again, check.',
+      argsSchema: z.object({
+        kind: z.string().describe('The finding kind, such as typed-in-words'),
+        file: z.string(),
+        line: z.string().describe('The line, as text'),
+        what: z.string(),
+        instead: z.string(),
+      }),
+    },
+    async args => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: migrationSteps(args) } }] }),
+  );
+
   // A caller who has not shown the key can look, and cannot change anything.
   if (options.readOnly === true) return server;
 
@@ -146,7 +175,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'register',
     {
       description:
-        'Hand a change to the registry. It is checked first. If it would add a problem it is refused, nothing is written, and the answer says what is wrong and what to do. If it passes it is written to the definition files and the generated files, so there is no need to try it first or to run the check after. One call can carry several parts, such as new words and the edit that uses them. Use this in place of editing the definition files by hand.',
+        'Hand a change to the registry. It is checked first. If it would add a problem it is refused, nothing is written, and the answer says what is wrong and what to do. If it passes it is written to the definition files and the generated files, so there is no need to try it first or to run the check after. One call can carry several parts, such as new words and the edit that uses them. Use this in place of editing the definition files by hand. It is the one way to write: words, brand settings, blocks, pages. The answer names only the definition files that changed. Do not open generated files to check.',
       inputSchema: z.object(changeShape),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
@@ -154,7 +183,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       // A hosted registry lists this tool to everyone, so a tool learns it must sign in. The HTTP door answers an
       // unsigned call with 401 first. This is the second lock.
       if (options.signedIn === false) return text('Sign in first. Nothing was written.', true);
-      const answer = registry.register(change as Change, options.who === undefined ? {} : { who: options.who });
+      const answer = registry.register(change as Change, { ...(options.who === undefined ? {} : { who: options.who }), ...(options.maintainer === true ? { maintainer: true } : {}) });
       if (answer.accepted) options.log?.(`mcp: ${options.who ?? 'someone'} registered version ${answer.version}, writing ${answer.written.join(', ')}`);
       if (!answer.accepted) return text(`Refused. Nothing was written.\n${problemLines(answer.problems)}`, true);
       const warnings = answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`;

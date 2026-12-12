@@ -1,5 +1,5 @@
 export * from './types.ts';
-export { BASE_ICON_SET, loadDefinition } from './load.ts';
+export { BASE_ICON_SET, loadDefinition, wordArea } from './load.ts';
 export { BLOCK_ICONS, ownValue, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, splitIconName } from './icons.ts';
 export type { FoundIcon } from './icons.ts';
 export { FONT_FAMILY, FONT_SUBSET, STRETCH_KEYWORDS, brandFont, fallbackFace, firstFamily, fontMetrics, isFontStretch, isSafeFace, isUnicodeRange, measuredFace, storedFaces } from './fonts.ts';
@@ -22,3 +22,6 @@ export { mergeScales, resolveScales, stepSetting } from './scales.ts';
 export { renameSteps } from './rename.ts';
 export { formatDefinition } from './format.ts';
 export type { FormatOptions, FormatResult } from './format.ts';
+export { BUDGET_RANGE, DEFAULT_BUDGET, DEFAULT_WAIT, LEGACY_OWNER, OWNER_FIELDS, WAIT_RANGE, mergeOwners, ownerFromFile, ownerToFile, planOf, tiersFrom } from './owners.ts';
+export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from './plan.ts';
+export type { Plan } from './plan.ts';

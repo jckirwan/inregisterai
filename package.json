@@ -20,7 +20,8 @@
     "demo:plain": "bun run --cwd apps/plain-demo dev",
     "typecheck": "tsc -p tsconfig.json --noEmit && bun run --cwd packages/web typecheck && bun run --cwd apps/react-demo typecheck && bun run --cwd apps/plain-demo typecheck",
     "test": "bun test",
-    "a11y": "bun tools/a11y/run.ts"
+    "a11y": "bun tools/a11y/run.ts",
+    "frameworks": "bun tools/frameworks/run.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

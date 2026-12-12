@@ -20,6 +20,7 @@
     }
   },
   "slots": ["options"],
+  "children": "free",
   "events": { "change": { "value": "string" } },
   "text": {
     "reason": {

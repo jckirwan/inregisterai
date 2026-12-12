@@ -9,8 +9,9 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
-import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
+import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check } from '../../check/src/index.ts';
@@ -66,9 +67,16 @@ export interface Change {
    * A font names its faces, and an image its variants, by the hash of their files, which must already be stored: see `addAssetFile`.
    */
   readonly assets?: { readonly iconSets?: readonly Omit<IconSet, 'file'>[]; readonly fonts?: readonly Omit<FontAsset, 'file'>[]; readonly images?: readonly Omit<ImageAsset, 'file'>[] };
-  /** Shared state slices, by name. `null` removes one. */
+  /**
+   * Owners of state, by name: each is written to state/<owner>.json with its slices and actions. `null` removes one.
+   * An owner's file is the home of its slices and actions. Every name in it starts with the owner's name.
+   */
+  readonly owners?: Readonly<Record<string, Json>>;
+  /** What state/tiers.json holds, such as { "always": ["session"] }. `null` removes the file. Only the maintainer may send this. */
+  readonly tiers?: Json;
+  /** Shared state slices, by name, in the old central file. `null` removes one. Prefer `owners`. */
   readonly state?: Readonly<Record<string, Json>>;
-  /** Actions, by name. `null` removes one. */
+  /** Actions, by name, in the old central file. `null` removes one. Prefer `owners`. */
   readonly actions?: Readonly<Record<string, Json>>;
   /** Calls, by name. `null` removes one. */
   readonly calls?: Readonly<Record<string, Json>>;
@@ -107,7 +115,23 @@ export interface RegistryEvent {
 export interface RegistryOptions {
   /** A folder to write the generated files to after every accepted change, so a running site picks the change up. */
   readonly outDir?: string;
+  /**
+   * Run the manifest's `postGenerate` command after each accepted change. Off unless asked: only a registry on your own
+   * machine asks, because the command is a shell command and a hosted registry must never run one.
+   */
+  readonly runPostGenerate?: boolean;
+  /** Where to say how a `postGenerate` command ended, and what to do with the answer (for tests). */
+  readonly log?: (line: string) => void;
+  readonly onPostGenerate?: (result: { readonly ok: boolean; readonly message: string }) => void;
+  /**
+   * Asked before any write, with what the change would add: how many bytes and how many files that are not there yet.
+   * Answer a sentence to refuse the change, with nothing written.
+   */
+  readonly room?: (added: { readonly bytes: number; readonly files: number }) => string | undefined;
 }
+
+/** How long a `postGenerate` command may run. */
+const POST_GENERATE_MS = 120_000;
 
 /** The most a font file may be, unless the service is told otherwise. */
 export const MAX_ASSET_BYTES = 2 * 1024 * 1024;
@@ -117,6 +141,8 @@ export type FileAnswer =
   | { readonly accepted: false; /** The HTTP status that fits: 413 too large, 415 not a font or an image, 500 could not be written. */ readonly status: 413 | 415 | 500; readonly message: string };
 
 const refusal = (message: string, where: string, fix?: string): Problem => ({ code: 'IR900', severity: 'error', message, where, ...(fix === undefined ? {} : { fix }) });
+const TIERS_FILE = 'state/tiers.json';
+const OWNER_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
 const sameProblem = (one: Problem, two: Problem): boolean => one.code === two.code && one.where === two.where && one.message === two.message;
 const isObject = (value: Json): value is Record<string, Json> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -190,12 +216,18 @@ export class Registry {
   #version = 1;
   #stamp = 0;
   readonly #outDir: string | undefined;
+  readonly #runPostGenerate: boolean;
+  readonly #options: RegistryOptions;
+  #postRunning = false;
+  #postAgain = false;
   readonly #listeners = new Set<(event: RegistryEvent) => void>();
 
   constructor(root: string, options: RegistryOptions = {}) {
     this.root = resolve(root);
     if (!existsSync(join(this.root, 'inregister.json'))) throw new Error(`${root} is not a definition folder. It has no inregister.json.`);
     this.#outDir = options.outDir === undefined ? undefined : resolve(options.outDir);
+    this.#runPostGenerate = options.runPostGenerate === true;
+    this.#options = options;
     this.#definition = loadDefinition(this.root);
     this.#problems = check(this.#definition);
     this.#stamp = this.#stampNow();
@@ -242,7 +274,34 @@ export class Registry {
   /** Searches the shared list by name, other name and purpose. */
   find(words: string): FindResult {
     this.#catchUp();
-    return find(sharedList(this.#definition), words);
+    const result = find(sharedList(this.#definition), words);
+    return { ...result, found: result.found.map(item => (this.outsideRelease(item.name) ? { ...item, outsideRelease: true as const } : item)) };
+  }
+
+  /**
+   * True for a coded block that is registered here and is not in the release. With a library, the release is the
+   * locked blocks. From source, the release is the product's own `blocks/` folder, and the rest came by `registerFrom`.
+   */
+  outsideRelease(name: string): boolean {
+    const card = this.#definition.entries[name];
+    if (card === undefined || card.kind !== 'coded' || this.#definition.locked.includes(name)) return false;
+    return this.#definition.locked.length > 0 || !card.file.startsWith('blocks/');
+  }
+
+  /**
+   * Looks words up by key, so nobody opens the words file. A query is a whole key, or a prefix that ends in a dot or a star
+   * ("nav." or "nav.*"). Answers in the default language, with the languages that have no text for the key.
+   */
+  lookWords(queries: readonly string[]): { readonly key: string; readonly text: unknown; readonly missing: readonly string[] }[] {
+    this.#catchUp();
+    const { words, manifest } = this.#definition;
+    const said = words[manifest.defaultLanguage] ?? {};
+    const keys = new Set<string>();
+    for (const query of queries) {
+      const prefix = query.endsWith('*') ? query.slice(0, -1) : query.endsWith('.') ? query : undefined;
+      for (const key of Object.keys(said)) if (prefix === undefined ? key === query : key.startsWith(prefix)) keys.add(key);
+    }
+    return [...keys].sort().map(key => ({ key, text: said[key], missing: Object.keys(words).filter(language => words[language]?.[key] === undefined) }));
   }
 
   /** One card in the shorthand, or one placed block of it when `at` is given. `undefined` when there is no such thing. */
@@ -276,7 +335,7 @@ export class Registry {
    * Checks a change, and writes it when it adds no problem. With `dryRun` nothing is written either way.
    * A change is all or nothing: one part that is refused refuses the whole change.
    */
-  register(given: Change, options: { dryRun?: boolean; who?: string } = {}): Answer {
+  register(given: Change, options: { dryRun?: boolean; who?: string; maintainer?: boolean } = {}): Answer {
     this.#catchUp();
     const before = this.#definition;
     const languages = [...before.manifest.languages, ...(given.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
@@ -293,6 +352,20 @@ export class Registry {
         : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...given.words?.[language], ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
     const written: string[] = [];
     const cards = new Map<string, WrittenCard>();
+    // The tiers file decides what loads on every page, so only the maintainer may change it. It is the door's first rule about which file.
+    if (change.tiers !== undefined && options.maintainer !== true) {
+      refused.push({ code: 'IR901', severity: 'error', message: `Only the maintainer may change ${TIERS_FILE}, which decides what loads on every page.`, where: TIERS_FILE, fix: `Leave ${TIERS_FILE} out of this change, and ask the maintainer to make the tier change while signed in.` });
+    }
+    for (const name of Object.keys(change.owners ?? {})) {
+      if (!OWNER_NAME.test(name) || name === 'tiers' || name === LEGACY_OWNER) refused.push(refusal(`"${name}" cannot be the name of an owner.`, `state/${name}.json`, 'Use letters and digits only, starting with a letter, such as "cart". "tiers" and "app" are taken.'));
+      else if (change.owners?.[name] !== null && !isObject(change.owners?.[name])) refused.push(refusal(`The owner "${name}" must be an object, with its slices and actions.`, `state/${name}.json`));
+    }
+    for (const kind of ['state', 'actions'] as const) {
+      for (const name of Object.keys(change[kind] ?? {})) {
+        const holder = Object.values(before.owners).find(owner => owner.legacy !== true && name in owner[kind === 'state' ? 'slices' : 'actions']);
+        if (holder !== undefined) refused.push(refusal(`"${name}" belongs to the owner "${holder.name}", so it is changed there.`, `${holder.file}: ${name}`, `Send the change in "owners", as "${holder.name}".`));
+      }
+    }
 
     // Whole cards first, then the small changes, which may build on them.
     for (const given of change.cards ?? []) {
@@ -366,6 +439,8 @@ export class Registry {
       // Fonts registered through the door are checked too, by name, as the loader would read them.
       ...(change.assets?.fonts === undefined ? {} : { fonts: Object.fromEntries(change.assets.fonts.map(font => [font.name, font])) }),
       ...(change.assets?.images === undefined ? {} : { images: Object.fromEntries(change.assets.images.map(image => [image.name, image])) }),
+      ...(change.owners === undefined ? {} : { owners: change.owners }),
+      ...(change.tiers === undefined ? {} : { tiers: change.tiers }),
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
@@ -397,7 +472,21 @@ export class Registry {
       const manifest = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
       writes.set('inregister.json', print({ ...manifest, languages }));
     }
-    for (const language of Object.keys(change.words ?? {})) writes.set(join('words', `${language}.json`), `${JSON.stringify(candidate.words[language] ?? {}, null, 2)}\n`);
+    const split = existsSync(join(this.root, 'words', before.manifest.defaultLanguage)) && !existsSync(join(this.root, 'words', `${before.manifest.defaultLanguage}.json`));
+    for (const [language, changed] of Object.entries(change.words ?? {})) {
+      const all = candidate.words[language] ?? {};
+      if (!split && !existsSync(join(this.root, 'words', language))) {
+        writes.set(join('words', `${language}.json`), `${JSON.stringify(all, null, 2)}\n`);
+        continue;
+      }
+      // Split by area: write only the areas this change touched, and drop an area that is now empty.
+      for (const area of new Set(Object.keys(changed).map(wordArea))) {
+        const inArea = Object.fromEntries(Object.entries(all).filter(([key]) => wordArea(key) === area));
+        const path = join('words', language, `${area}.json`);
+        if (Object.keys(inArea).length > 0) writes.set(path, `${JSON.stringify(inArea, null, 2)}\n`);
+        else if (existsSync(join(this.root, path))) removals.push(path);
+      }
+    }
     for (const [key, byLanguage] of Object.entries(change.content ?? {})) {
       for (const [language, content] of Object.entries(byLanguage)) writes.set(join('content', `${key}.${language}.json`), `${JSON.stringify(content, null, 2)}\n`);
     }
@@ -410,9 +499,25 @@ export class Registry {
     for (const font of change.assets?.fonts ?? []) writes.set(join('assets', `${font.name}.json`), `${JSON.stringify(font, null, 2)}\n`);
     for (const kind of ['calls', 'actions', 'state'] as const) {
       if (change[kind] === undefined) continue;
-      writes.set(join('contract', `${kind}.json`), print(shortenItems(candidate.contract[kind] as unknown as Record<string, Json>)));
+      // The old central files hold only what no owner's file holds.
+      const own = kind === 'calls' ? candidate.contract.calls : kind === 'state' ? (candidate.owners[LEGACY_OWNER]?.slices ?? {}) : (candidate.owners[LEGACY_OWNER]?.actions ?? {});
+      writes.set(join('contract', `${kind}.json`), print(shortenItems(own as unknown as Record<string, Json>)));
+    }
+    for (const [name, value] of Object.entries(change.owners ?? {})) {
+      const path = join('state', `${name}.json`);
+      const owner = candidate.owners[name];
+      if (value === null || owner === undefined) {
+        if (existsSync(join(this.root, path))) removals.push(path);
+      } else writes.set(path, print(ownerToFile(owner) as unknown as Json));
+    }
+    if (change.tiers !== undefined) {
+      if (change.tiers === null) removals.push(TIERS_FILE);
+      else writes.set(TIERS_FILE, print(change.tiers));
     }
 
+    const adding = { bytes: [...writes.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0), files: [...writes.keys()].filter(path => !existsSync(join(this.root, path))).length };
+    const full = this.#options.room?.(adding);
+    if (full !== undefined) return { accepted: false, version: this.#version, problems: [refusal(full, '(the definition folder)', 'Remove something that is not needed, then send the change again.')], written: [] };
     const failure = this.#putInPlace(writes, removals);
     if (failure !== undefined) return { accepted: false, version: this.#version, problems: [refusal(`Nothing was written. ${failure}`, '(the definition folder)', 'Check that the folder can be written to, then send the change again.')], written: [] };
     written.push(...writes.keys(), ...removals);
@@ -426,7 +531,62 @@ export class Registry {
         warnings.push({ code: 'IR900', severity: 'warning', message: `The change was accepted and written, but the generated files could not be written: ${problem instanceof Error ? problem.message : String(problem)}`, where: this.#outDir });
       }
     }
+    this.#postGenerate();
     return { accepted: true, version: this.#version, problems: warnings, written };
+  }
+
+  /**
+   * Runs the manifest's `postGenerate` command, when this registry was asked to. It runs on its own: the answer to the
+   * change does not wait for it, and how it ended is said in the log. A change that comes while it runs asks for one more
+   * run after it, so two never run together. It gets a short list of environment variables, not the service's own.
+   */
+  #postGenerate(): void {
+    const command = this.#definition.manifest.postGenerate;
+    if (!this.#runPostGenerate || command === undefined || command.trim() === '') return;
+    if (this.#postRunning) {
+      this.#postAgain = true;
+      return;
+    }
+    this.#postRunning = true;
+    const env: Record<string, string> = {};
+    for (const name of ['PATH', 'HOME', 'USERPROFILE', 'SystemRoot', 'ComSpec', 'TMPDIR', 'TEMP', 'TMP', 'LANG', 'SHELL']) {
+      const value = process.env[name];
+      if (value !== undefined) env[name] = value;
+    }
+    env['INREGISTER_VERSION'] = String(this.#version);
+    if (this.#outDir !== undefined) env['INREGISTER_OUT_DIR'] = this.#outDir;
+    let said = '';
+    let finished = false;
+    const done = (ok: boolean, why: string): void => {
+      if (finished) return;
+      finished = true;
+      this.#postRunning = false;
+      const tail = said.trim().split('\n').slice(-6).join('\n');
+      const message = ok ? 'the postGenerate command ran' : `the postGenerate command failed: ${why}.${tail === '' ? '' : `\n${tail}`} Run "${command}" yourself in ${this.root} and fix what it says.`;
+      this.#options.log?.(`postGenerate: ${message}`);
+      this.#options.onPostGenerate?.({ ok, message });
+      if (this.#postAgain) {
+        this.#postAgain = false;
+        this.#postGenerate();
+      }
+    };
+    try {
+      const child = spawn(command, { cwd: this.root, shell: true, env, stdio: ['ignore', 'pipe', 'pipe'] });
+      const timer = setTimeout(() => child.kill('SIGKILL'), POST_GENERATE_MS);
+      timer.unref();
+      child.stdout.on('data', (chunk: Buffer) => (said = `${said}${chunk.toString()}`.slice(-2000)));
+      child.stderr.on('data', (chunk: Buffer) => (said = `${said}${chunk.toString()}`.slice(-2000)));
+      child.once('error', problem => {
+        clearTimeout(timer);
+        done(false, problem.message);
+      });
+      child.once('close', code => {
+        clearTimeout(timer);
+        done(code === 0, `it exited with ${String(code)}`);
+      });
+    } catch (problem) {
+      done(false, problem instanceof Error ? problem.message : String(problem));
+    }
   }
 
   /**
@@ -459,6 +619,8 @@ export class Registry {
     const path = `assets/files/${file}.${type}`;
     const target = join(this.root, path);
     if (this.#definition.assetFiles[file] !== undefined && existsSync(target)) return { accepted: true, file, type, created: false, version: this.#version };
+    const full = this.#options.room?.({ bytes: bytes.length, files: 1 });
+    if (full !== undefined) return { accepted: false, status: 413, message: full };
     const temp = join(dirname(target), `.ir-tmp-${process.pid}-file`);
     try {
       mkdirSync(dirname(target), { recursive: true });

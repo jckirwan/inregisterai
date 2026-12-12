@@ -120,14 +120,12 @@ describe('the generated client', () => {
 });
 
 describe('rtk.ts', () => {
-  test('is written only when inregister.json asks for it', () => {
+  test('is not written any more, whatever inregister.json says', () => {
     const paths = (definition: Definition): string[] => contractFiles(definition).map(file => file.path);
-    expect(paths(withCalls({ rtk: undefined }))).not.toContain('contract/rtk.ts');
-    expect(paths(withCalls({ rtk: false }))).not.toContain('contract/rtk.ts');
-    expect(paths(withCalls({ rtk: true }))).toContain('contract/rtk.ts');
+    for (const rtk of [undefined, false, true]) expect(paths(withCalls({ rtk }))).not.toContain('contract/rtk.ts');
   });
 
-  test('the sample asks for it, because the React demo uses it', () => {
-    expect(SAMPLE.manifest.rtk).toBe(true);
+  test('the sample no longer asks for it', () => {
+    expect(SAMPLE.manifest.rtk).toBeUndefined();
   });
 });

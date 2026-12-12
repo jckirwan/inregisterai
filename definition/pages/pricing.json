@@ -3,6 +3,7 @@
   "level": "page",
   "kind": "composition",
   "route": "/demo/pricing",
+  "warms": ["signup.start"],
   "purpose": "The demo app's plans screen: the plans to choose from, then answers to the usual questions.",
   "content": { "key": "pricing", "shape": { "title": "string", "intro": "string" } },
   "data": { "plans": { "call": "plans.list" } },

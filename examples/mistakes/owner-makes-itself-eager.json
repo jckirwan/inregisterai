@@ -1,0 +1,32 @@
+{
+  "story": "An AI tool made the trial owner load on every page by writing a tier in its own file.",
+  "owners": {
+    "trial": {
+      "purpose": "The colour a visitor tries on the landing page.",
+      "tier": "always",
+      "actions": {
+        "trial.tryBrand": {
+          "purpose": "Tries the colour that was picked.",
+          "call": "brand.try"
+        },
+        "trial.resetBrand": {
+          "purpose": "Puts Brand A's colour back.",
+          "call": "brand.reset"
+        }
+      },
+      "slices": {
+        "trial": {
+          "purpose": "What became of the last colour tried.",
+          "shape": {
+            "accepted": "boolean",
+            "message": "string"
+          },
+          "initial": {
+            "accepted": false,
+            "message": ""
+          }
+        }
+      }
+    }
+  }
+}

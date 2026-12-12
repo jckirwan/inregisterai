@@ -168,6 +168,19 @@ describe('HTTP', () => {
     expect(reply.body).toContain('Pick a plan');
   });
 
+  test('a page that warms an owner carries a modulepreload for its code, and the registry serves that code', async () => {
+    const reply = await get(live, '/pages/pricing-page');
+    expect(reply.body).toContain('<link rel="modulepreload" href="/owners/signup.js">');
+    // A page that warms nothing carries none.
+    expect((await get(live, '/pages/home-page')).body).not.toContain('modulepreload');
+    const code = await get(live, '/owners/signup.js');
+    expect(code.status).toBe(200);
+    expect(code.type).toContain('text/javascript');
+    expect(code.body).toContain('export function activate');
+    expect((await get(live, '/owners/team.js')).status).toBe(404);
+    expect((await get(live, '/owners/..%2Fsecret.js')).status).toBe(404);
+  });
+
   test('?live=0 leaves out the script', async () => {
     const reply = await get(live, '/pages/pricing-page?live=0');
     expect(reply.status).toBe(200);

@@ -252,6 +252,24 @@ describe('other names', () => {
   });
 });
 
+describe('shadowing a released block\'s other name', () => {
+  test('IR133, not IR119, when a registered block is named like a released block\'s other name', () => {
+    const problems = checkWith(definition => {
+      (definition.locked as string[]).push('busy');
+      register(definition, "this.textContent = 'x';", {}, 'spinner');
+    });
+    expect(codes(problems.filter(problem => problem.code.startsWith('IR11') || problem.code === 'IR133'))).toEqual(['IR133']);
+    expect(problems.find(problem => problem.code === 'IR133')?.severity).toBe('warning');
+  });
+
+  test('IR119 still, when the block that lists the other name is not released', () => {
+    const problems = checkWith(definition => {
+      register(definition, "this.textContent = 'x';", {}, 'spinner');
+    });
+    expect(codes(problems.filter(problem => problem.code === 'IR119'))).toEqual(['IR119']);
+  });
+});
+
 describe('left out on purpose', () => {
   test('toast is left out, with a reason and what to use', () => {
     const toast = SAMPLE.leftOut.find(item => item.name === 'toast');

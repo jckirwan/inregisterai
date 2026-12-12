@@ -63,6 +63,10 @@ describe('asking the list a question', () => {
       kind: 'coded',
       targets: ['web'],
       aliases: ['modal', 'modal-dialog', 'popup'],
+      props: ['open'],
+      text: ['title', 'closelabel'],
+      slots: ['body'],
+      events: ['close'],
       matched: 'name',
     });
   });
