@@ -49,6 +49,8 @@ Say in each card what a framework may do to the block's children, and make the c
 | `keyed` | The block builds a wrapper per child. | Add, remove and reorder children, if every child has a stable key (`key` in React, `:key` in Vue). The block removes the wrapper of a child that left. |
 | `free` | The block never moves or wraps its children. | Do anything. |
 
+`combobox` and `select` are `free` too, but they add their own nodes (a list and a chevron) to the host beside the page's children. The page's children are never moved.
+
 The card carries `"children": "stable" | "keyed" | "free"`. The check refuses a card with a slot and no value. The reference lists it, one line per block.
 
 ## Recommendation

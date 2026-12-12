@@ -46,4 +46,5 @@ Adds to [0012](0012-state-slices-keys-and-owners.md) and [0013](0013-just-in-tim
 - A site never runs code it did not build, whatever comes through the door. The backend key can only say that data changed; it cannot change the definition.
 - A failed activation no longer needs a reload.
 - A React app that used the generated Redux Toolkit client moves to the adapter.
-- New check codes in area 6, IR614 to IR629. A new door code, IR901, beside IR900.
+- New check codes in area 6, IR614 to IR629. IR623 is used twice: for a call's `fresh` or `wait` out of range (`packages/check/src/contract.ts`), and for an owner's `wait` or a `budget.activates` out of range (`packages/check/src/owners.ts`). IR624 is only the page budget. A new door code, IR901, beside IR900.
+- IR900 and IR901 are refusals the service makes at the door (`packages/service/src/registry.ts`), not rules in `packages/check`. Every write goes through the one door, so every writer meets them.
