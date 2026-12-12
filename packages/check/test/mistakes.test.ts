@@ -12,7 +12,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'hand-rolled-button.json': ['IR101'],
   'recomposed-pricing.json': ['IR402'],
   'typed-in-words.json': ['IR201'],
-  'missing-spanish.json': ['IR210', 'IR210'],
+  // The new word is also not used by any page yet, so IR214 warns beside the two errors.
+  'missing-spanish.json': ['IR210', 'IR210', 'IR214'],
+  'unused-word.json': ['IR214'],
   'unreadable-brand.json': ['IR505'],
   'unreadable-brand-oklch.json': ['IR505'],
   // IR509 comes once for each floor that sits on the page colour.

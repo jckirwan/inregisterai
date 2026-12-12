@@ -55,6 +55,8 @@ export interface Change {
   readonly languages?: readonly string[];
   /** words[language][key]. `null` removes a key. */
   readonly words?: Readonly<Record<string, Readonly<Record<string, string | PluralForms | null>>>>;
+  /** Things to take out. `words` are keys, removed from every language at once. A word a page still uses is refused. */
+  readonly remove?: { readonly words?: readonly string[] };
   /** content[page's content key][language]: what a page says, for a page whose content is kept in the definition. */
   readonly content?: Readonly<Record<string, Readonly<Record<string, Json>>>>;
   /** brands[brand][setting]. `null` removes a setting. The brand "shared" is the shared file. */
@@ -274,11 +276,21 @@ export class Registry {
    * Checks a change, and writes it when it adds no problem. With `dryRun` nothing is written either way.
    * A change is all or nothing: one part that is refused refuses the whole change.
    */
-  register(change: Change, options: { dryRun?: boolean; who?: string } = {}): Answer {
+  register(given: Change, options: { dryRun?: boolean; who?: string } = {}): Answer {
     this.#catchUp();
     const before = this.#definition;
-    const languages = [...before.manifest.languages, ...(change.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
+    const languages = [...before.manifest.languages, ...(given.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
     const refused: Problem[] = [];
+    // `remove.words` is the same as a null for the key in every language, so it takes the same road through the check.
+    const defaults = before.words[before.manifest.defaultLanguage] ?? {};
+    const gone = given.remove?.words ?? [];
+    for (const key of gone) {
+      if (defaults[key] === undefined) refused.push(refusal(`There is no word called "${key}" to remove.`, `words/${before.manifest.defaultLanguage}.json: ${key}`, 'Use get on a page to see the words it uses.'));
+    }
+    const change: Change =
+      gone.length === 0
+        ? given
+        : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...given.words?.[language], ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
     const written: string[] = [];
     const cards = new Map<string, WrittenCard>();
 

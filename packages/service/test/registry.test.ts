@@ -266,6 +266,21 @@ describe('register: words', () => {
     expect(readJson('words/en.json')).toHaveProperty(['signup.name']);
   });
 
+  test('remove.words takes a word out of every language', () => {
+    registry.register({ words: all });
+    const answer = registry.register({ remove: { words: ['probe.new'] } });
+    expect(answer.accepted).toBe(true);
+    for (const language of ['en', 'es', 'fr']) expect(readJson(`words/${language}.json`)).not.toHaveProperty(['probe.new']);
+    expect(readJson('words/en.json')).toHaveProperty(['signup.name']);
+  });
+
+  test('remove.words refuses a word that does not exist, and one a page still uses, and writes nothing', () => {
+    const before = readFileSync(join(root, 'words', 'en.json'), 'utf8');
+    expectRefused({ remove: { words: ['no.such.word'] } }, /no word called "no.such.word"/);
+    expectRefused({ remove: { words: ['signup.name'] } }, /does not exist/);
+    expect(readFileSync(join(root, 'words', 'en.json'), 'utf8')).toBe(before);
+  });
+
   test('a word with plural forms is written as written', () => {
     const forms = { one: '{count} thing', many: '{count} things', other: '{count} things' };
     const answer = registry.register({ words: { en: { 'probe.count': forms }, es: { 'probe.count': forms }, fr: { 'probe.count': forms } } });

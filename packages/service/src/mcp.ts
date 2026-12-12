@@ -68,6 +68,7 @@ const changeShape = {
   cards: z.array(items).optional().describe('Whole pages or composites, new or replacing one of the same name'),
   removeCards: z.array(z.string()).optional(),
   words: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('words[language][key] = text. A new key needs its text in every language. null removes a key'),
+  remove: z.object({ words: z.array(z.string()).optional().describe('Word keys to remove from every language at once. A word a page still uses is refused') }).optional().describe('Things to take out'),
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting'),
