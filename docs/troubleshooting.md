@@ -88,6 +88,9 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR805 | `Brand "b" uses the icon set "material", which lacks "close". The blocks draw it themselves.` | Add the icon to the set, under its own name or as an alias, or pick another set for the brand |
 | IR806 | `"home-page" gives an icon a value that is bound, not a name typed in.` The check cannot see a bound value, so it cannot promise the icon exists in every brand | Type the icon name in. To choose between two icons, put each on its own node and show one with `when` |
 | IR807 | `The alias "sparkle" in the set "material" points at "sparkles_gone", which the set does not have.` | Point the alias at an icon the set has, or add the icon |
+| IR808 | `The icon set name "Brand Marks" is not lowercase letters, digits and hyphens.` Or `The icon set "brandmarks" is too large. The most is 2 MB.` The name goes into style names and file names | Name the set with lowercase letters, digits and hyphens, such as `brandmarks`. For size, put fewer icons in the set, or split them into more than one set |
+| IR809 | `The icon set "brandmarks" has "icons" that is not an object of icons.` The set is not the shape an icon set has: `kind`, `style`, `viewBox`, `licence`, `icons`, `aliases` or `flip` is wrong or missing. The other asset rules wait until this is fixed | Give it `"kind": "icon-set"`, a `style` of `line` or `fill`, a `viewBox` of four numbers, a `licence`, `icons` as lists of `[tag, attributes]`, and optional `aliases` and `flip` |
+| IR810 | `The icon set "lucide" takes the name of the base set, which would change the shared names under every page.` | Pick another name for the set. Set `--icon-set` in a brand to use it, pin an icon as `set:name`, or add an alias in your set |
 
 ### Contract (IR6xx)
 

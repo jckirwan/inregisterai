@@ -66,6 +66,67 @@ describe('assets', () => {
     expect(codes(problems)).toEqual(['IR801']);
   });
 
+  test('IR808 refuses a set name that is not lowercase letters, digits and hyphens', () => {
+    for (const name of ['Bad Name', 'a_b', '-x', 'x-', 'a--b', '', 'a.b']) {
+      const problems = checkWith(d => {
+        const set = structuredClone(SAMPLE.iconSets.material) as Mutable<IconSet>;
+        set.name = name;
+        set.file = 'assets/x.json';
+        d.iconSets[name === '' ? 'blank' : name] = set;
+      });
+      expect(codes(problems)).toContain('IR808');
+    }
+    expect(withSet('good-name-2', () => {})).toEqual([]);
+  });
+
+  test('IR808 refuses a set larger than 2 MB', () => {
+    const problems = withSet('huge', set => {
+      set.icons.pad = [['path', { d: '0'.repeat(2 * 1024 * 1024) }]];
+    });
+    expect(codes(problems)).toContain('IR808');
+    expect(problems.find(p => p.code === 'IR808')?.message).toContain('2 MB');
+  });
+
+  test('IR809 gives a problem, not a crash, for a set with no icons', () => {
+    const problems = withSet('hollow', set => {
+      delete (set as Record<string, unknown>).icons;
+    });
+    expect(codes(problems)).toEqual(['IR809']);
+    expect(problems[0]?.message).toContain('"icons"');
+  });
+
+  test('IR809 refuses each wrong part of the shape', () => {
+    const cases: Record<string, (set: Record<string, unknown>) => void> = {
+      '"kind"': set => (set.kind = 'font'),
+      '"style"': set => (set.style = 'blob'),
+      '"viewBox"': set => (set.viewBox = '0 0 24'),
+      '"icons"': set => (set.icons = []),
+      '"aliases"': set => (set.aliases = { a: 3 }),
+      '"flip"': set => (set.flip = [1]),
+      '"licence"': set => (set.licence = ''),
+      '"close"': set => (set.icons = { close: [['path', 'd']] }),
+    };
+    for (const [part, change] of Object.entries(cases)) {
+      const problems = withSet('wonky', set => change(set as Record<string, unknown>));
+      expect(codes(problems)).toEqual(['IR809']);
+      expect(problems[0]?.message).toContain(part);
+    }
+  });
+
+  test('IR810 refuses a set that takes the base set name', () => {
+    const problems = withSet('lucide', () => {});
+    expect(codes(problems)).toContain('IR810');
+    expect(problems.find(p => p.code === 'IR810')?.fix).toContain('another name');
+    expect(problems.find(p => p.code === 'IR810')?.fix).toContain('pin');
+  });
+
+  test('IR807 an alias to an inherited name is not an icon', () => {
+    const problems = withSet('shady', set => {
+      set.aliases = { thing: 'constructor' };
+    });
+    expect(codes(problems)).toEqual(['IR807']);
+  });
+
   test('IR802 a brand names a set that is not registered', () => {
     const problems = checkWith(d => {
       (d.brands.b as Record<string, string>)['--icon-set'] = 'nowhere';

@@ -1,0 +1,12 @@
+{
+  "story": "An AI tool registered an icon set named with capitals and a space, with no icons. The name goes into style names, and a set with no icons cannot be read.",
+  "iconSets": {
+    "Brand Marks": {
+      "name": "Brand Marks",
+      "kind": "icon-set",
+      "style": "line",
+      "viewBox": "0 0 24 24",
+      "licence": "MIT"
+    }
+  }
+}

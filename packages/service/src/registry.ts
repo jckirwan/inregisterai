@@ -12,7 +12,7 @@ import { dirname, join, resolve } from 'node:path';
 import { expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { isWordRef } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, IconSet, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
-import { applyOverlay, check } from '../../check/src/index.ts';
+import { MAX_SET_BYTES, SET_NAME, applyOverlay, check } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
 import { find } from '../../generate/src/find.ts';
 import type { FindResult } from '../../generate/src/find.ts';
@@ -105,9 +105,6 @@ export interface RegistryOptions {
 
 const refusal = (message: string, where: string, fix?: string): Problem => ({ code: 'IR900', severity: 'error', message, where, ...(fix === undefined ? {} : { fix }) });
 const sameProblem = (one: Problem, two: Problem): boolean => one.code === two.code && one.where === two.where && one.message === two.message;
-/** The most a registered set may weigh once written, in bytes. It matches the 2 MB the HTTP door reads. */
-const MAX_SET_BYTES = 2 * 1024 * 1024;
-const SAFE_SET_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const isObject = (value: Json): value is Record<string, Json> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The placed blocks directly inside one, slot by slot in the order the block lists its slots. */
@@ -313,7 +310,7 @@ export class Registry {
     }
     for (const set of change.assets?.iconSets ?? []) {
       const name = typeof set.name === 'string' ? set.name : '';
-      if (!SAFE_SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for an icon set.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brandmarks".'));
+      if (!SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for an icon set.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brandmarks".'));
       else if (JSON.stringify(set).length > MAX_SET_BYTES) refused.push(refusal(`The icon set "${name}" is too large. The most is 2 MB.`, `assets/${name}.json`, 'Register fewer icons, or split them into more than one set.'));
     }
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };

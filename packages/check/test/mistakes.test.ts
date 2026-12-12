@@ -24,6 +24,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'registered-block-rolls-a-button.json': ['IR706'],
   'icon-brand-b-lacks.json': ['IR803'],
   'icon-set-with-script.json': ['IR801'],
+  'icon-set-wrong-name-and-shape.json': ['IR808', 'IR809'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {
