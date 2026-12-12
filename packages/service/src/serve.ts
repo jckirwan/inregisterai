@@ -248,7 +248,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
                 brand: { id: registry.definition.manifest.defaultBrand, name: registry.definition.manifest.brandNames[registry.definition.manifest.defaultBrand] ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') },
                 ...(store === undefined ? {} : { store }),
                 hosts,
-                behindProxy: true,
+                behindProxy: /^(1|true|yes|on)$/i.test((env['INREGISTER_BEHIND_PROXY'] ?? '').trim()),
                 ...(Number(env['INREGISTER_PROJECT_MAX_BYTES']) > 0 ? { maxBytes: Number(env['INREGISTER_PROJECT_MAX_BYTES']) } : {}),
                 ...(Number(env['INREGISTER_PROJECT_MAX_FILES']) > 0 ? { maxFiles: Number(env['INREGISTER_PROJECT_MAX_FILES']) } : {}),
                 ...(Number(env['INREGISTER_MAX_PROJECTS']) > 0 ? { max: Number(env['INREGISTER_MAX_PROJECTS']) } : {}),

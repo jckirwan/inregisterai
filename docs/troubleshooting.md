@@ -163,7 +163,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 ### The door (IR901)
 
-`IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS`, cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in.
+`IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS` as `login:id` (a bare login matches no one), cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in.
 
 ### The registry (IR7xx)
 

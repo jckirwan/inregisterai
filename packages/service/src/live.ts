@@ -99,11 +99,11 @@ export interface LiveOptions {
   readonly mcp?: (context: { readonly write: boolean; readonly signIn: boolean; readonly url: string; readonly who?: string; readonly maintainer?: boolean }) => McpServer;
 }
 
-/** Is this account on a list of `login` or `login:id` entries? The login must match, and the id too when the entry gives one. */
+/** Is this account on a list of `login:id` entries? Both the login and the account number must match. An entry with no number matches no one, so a renamed or reused login gets nothing. */
 export function mayMaintain(entries: readonly string[], login: string, id: number): boolean {
   return entries.some(entry => {
-    const [name, wanted] = entry.trim().toLowerCase().split(':');
-    return name === login.toLowerCase() && (wanted === undefined || wanted === String(id));
+    const [name, wanted, extra] = entry.trim().toLowerCase().split(':');
+    return extra === undefined && name === login.toLowerCase() && wanted === String(id);
   });
 }
 
@@ -129,6 +129,8 @@ export interface Live {
   setContent(page: string, content: unknown): Promise<void>;
   /** How many open sockets follow a key. For checks. */
   watching(key: string): number;
+  /** How many `changed:` keys are held, each for a socket that follows it. */
+  heldChanged(): number;
   close(): Promise<void>;
 }
 
@@ -139,6 +141,8 @@ const HEARTBEAT = 30_000;
 const MAX_WAITING = 4 * 1024 * 1024;
 const MAX_MESSAGE = 64 * 1024;
 const MAX_KEYS = 64;
+/** The most `changed:` keys the service holds at once, each kept only while a socket follows it. */
+const MAX_HELD_CHANGED = 1000;
 const MAX_BODY = 2 * 1024 * 1024;
 /** The brand a visitor may try settings on, and the only settings of it they may try. Add a name here to allow more. */
 const TRIAL_BRAND = 'a';
@@ -231,6 +235,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const log = options.log ?? ((): void => undefined);
   const states = new Map<string, StateValue>();
   const subscribers = new Map<string, Set<WebSocket>>();
+  /** The `changed:` keys held in `states`. A key is held only while a socket follows it. */
+  const heldChanged = new Set<string>();
   const handedIn = new Map<string, unknown>();
   // The trial: settings laid over Brand A for now. In memory only.
   let trial: Readonly<Record<string, string>> = {};
@@ -368,6 +374,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     const { key } = worked;
     if (worked.kind === 'kept') return states.get(key);
     if (worked.kind === 'gone') {
+      heldChanged.delete(key);
       if (states.delete(key)) {
         // The version is kept, so the key counts on from here if it comes back. Those who followed it are told and let go.
         for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'error', key, message: `The page for "${key}" is gone. It was taken out of the registry.` });
@@ -377,8 +384,11 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     }
     const before = states.get(key);
     if (before !== undefined && before.value === worked.value) return before;
-    const version = Math.max(before?.version ?? 0, versions.get(key) ?? 0) + 1;
-    versions.set(key, version);
+    // A `changed:` key's version follows its count, so nothing is kept about it once it is let go.
+    const changed = key.startsWith('changed:');
+    const version = changed ? Number(worked.value) + 1 : Math.max(before?.version ?? 0, versions.get(key) ?? 0) + 1;
+    if (changed) heldChanged.add(key);
+    else versions.set(key, version);
     const next: StateValue = { key, version, value: worked.value };
     states.set(key, next);
     for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'state', ...next });
@@ -404,10 +414,57 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     return result;
   };
   // Always in the turn, so a read right after a change waits for that change's refresh and is never stale.
-  const state = (key: string): Promise<StateValue | undefined> => inTurn(async () => states.get(key) ?? refresh(key));
+  // A `changed:` key that is not held is answered without being kept: only a socket that follows it holds it.
+  const state = (key: string): Promise<StateValue | undefined> =>
+    inTurn(async () => {
+      const held = states.get(key);
+      if (held !== undefined) return held;
+      if (!key.startsWith('changed:')) return refresh(key);
+      const worked = await work(key);
+      return worked.kind === 'value' ? { key, version: Number(worked.value) + 1, value: worked.value } : undefined;
+    });
+  /** What a socket gets when it asks to follow a `changed:` key and the service already holds as many as it will. */
+  const FULL = Symbol('full');
+  /** Like `state`, but a `changed:` key is kept (up to `MAX_HELD_CHANGED`), for a socket that is about to follow it. */
+  const follow = (key: string): Promise<StateValue | undefined | typeof FULL> =>
+    !key.startsWith('changed:')
+      ? state(key)
+      : inTurn(async () => {
+          const held = states.get(key);
+          if (held !== undefined) return held;
+          if (heldChanged.size >= MAX_HELD_CHANGED) return FULL;
+          return refresh(key);
+        });
+  /** Lets a `changed:` key go once no socket follows it. */
+  const release = (key: string): void => {
+    if (!key.startsWith('changed:')) return;
+    void inTurn(async () => {
+      if ((subscribers.get(key)?.size ?? 0) > 0) return;
+      states.delete(key);
+      heldChanged.delete(key);
+      subscribers.delete(key);
+    });
+  };
   // The keys are read when the work starts, not when it is asked for, so one worked out meanwhile is included.
   const refreshAll = (): Promise<unknown> => inTurn(() => refreshKeys([...states.keys()]));
   const stopListening = registry.subscribe(() => void refreshAll());
+
+  // An owner's script is turned into plain JavaScript once per registry version. A new definition drops what was kept.
+  let scriptsFor: Definition | undefined;
+  let scriptsAt = -1;
+  const scripts = new Map<string, string>();
+  const ownerScript = (name: string): string | undefined => {
+    if (scriptsFor !== registry.definition || scriptsAt !== registry.version) {
+      scripts.clear();
+      scriptsFor = registry.definition;
+      scriptsAt = registry.version;
+    }
+    const kept = scripts.get(name);
+    if (kept !== undefined) return kept;
+    const made = ownerCode(registry.definition, name);
+    if (made !== undefined) scripts.set(name, made);
+    return made;
+  };
 
   const document = async (name: string, language: string, brand: string, live: boolean, pageOrigin?: string): Promise<string | undefined> => {
     // The card, the page and the stylesheet are read in one turn, so they all come from the same version of the registry.
@@ -615,7 +672,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       if (signalJoin.has(signalKey)) continue;
       const timer = setTimeout(() => {
         signalJoin.delete(signalKey);
-        void inTurn(() => refreshKeys([signalKey]));
+        void inTurn(() => refreshKeys(states.has(signalKey) ? [signalKey] : []));
       }, CHANGED_JOIN);
       timer.unref();
       signalJoin.set(signalKey, timer);
@@ -762,7 +819,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     if (parts.length === 0) return answer(response, 200, 'text/html', index());
     // One owner's code at its stable address, for a page to warm and to load. Anyone may read it, from any site.
     if (parts[0] === 'owners' && parts.length === 2 && parts[1] !== undefined && /^[A-Za-z0-9_-]+\.js$/.test(parts[1])) {
-      const code = request.method === 'GET' || request.method === 'HEAD' ? ownerCode(registry.definition, parts[1].slice(0, -3)) : undefined;
+      const code = request.method === 'GET' || request.method === 'HEAD' ? ownerScript(parts[1].slice(0, -3)) : undefined;
       if (code === undefined) return answer(response, 404, 'text/plain', 'There is no code for that owner.');
       response.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' });
       return void response.end(request.method === 'HEAD' ? undefined : code);
@@ -833,9 +890,13 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
           own.add(key);
           // The current value is sent at once, so a subscriber that reconnects is never left behind. The subscriber is
           // added only once that value is known, so it is not also sent the same value as a change.
-          void state(key).then(found => {
+          void follow(key).then(found => {
             // A socket that closed while its value was being worked out is not kept.
-            if (!own.has(key) || socket.readyState !== socket.OPEN) return;
+            if (!own.has(key) || socket.readyState !== socket.OPEN) return release(key);
+            if (found === FULL) {
+              own.delete(key);
+              return send(socket, { type: 'error', key, message: `The service follows as many change keys as it can (${MAX_HELD_CHANGED}). Try again later.` });
+            }
             if (found === undefined) {
               own.delete(key);
               return send(socket, { type: 'error', key, message: `There is no state with the key "${key}".` });
@@ -850,11 +911,15 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
         for (const key of keys) {
           own.delete(key);
           subscribers.get(key)?.delete(socket);
+          release(key);
         }
       } else send(socket, { type: 'error', message: 'A message is { "v": 1, "type": "subscribe" or "unsubscribe", "keys": [...] }.' });
     });
     socket.on('close', (code: number) => {
-      for (const key of own) subscribers.get(key)?.delete(socket);
+      for (const key of own) {
+        subscribers.get(key)?.delete(socket);
+        release(key);
+      }
       log(`live: subscriber ${id} closed with code ${code}`);
     });
     socket.on('error', problem => log(`live: subscriber ${id}: ${problem.message}`));
@@ -896,6 +961,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       for (const socket of sockets.clients) socket.close(1008, 'the key was changed');
     },
     watching: key => subscribers.get(key)?.size ?? 0,
+    heldChanged: () => heldChanged.size,
     async setContent(page, content) {
       handedIn.set(page, content);
       await inTurn(() => refreshKeys([...states.keys()].filter(key => key.startsWith(`page:${page}:`))));

@@ -113,9 +113,15 @@ describe('only the maintainer may change the tiers file', () => {
 });
 
 describe('who counts as a maintainer', () => {
-  test('the login must match, and the id too when the entry gives one', () => {
-    expect(mayMaintain(['jc'], 'JC', 7)).toBe(true);
-    expect(mayMaintain(['jc:7'], 'jc', 7)).toBe(true);
+  test('a bare login, or an entry with more parts, matches no one', () => {
+    expect(mayMaintain(['jc'], 'jc', 7)).toBe(false);
+    expect(mayMaintain(['jc:'], 'jc', 7)).toBe(false);
+    expect(mayMaintain(['jc:7:x'], 'jc', 7)).toBe(false);
+  });
+
+  test('both the login and the account number must match', () => {
+    expect(mayMaintain(['jc:7'], 'JC', 7)).toBe(true);
+    expect(mayMaintain(['other:1', ' Jc:7 '], 'jc', 7)).toBe(true);
     // The login matches but the account is not the one named: a renamed or re-registered login.
     expect(mayMaintain(['jc:7'], 'jc', 8)).toBe(false);
     expect(mayMaintain(['other:7'], 'jc', 7)).toBe(false);
