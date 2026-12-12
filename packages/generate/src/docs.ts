@@ -83,6 +83,7 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
   facts.push(`- **Drawn by:** ${(able[card.name] ?? []).length === 0 ? 'no target yet' : (able[card.name] ?? []).join(', ')}`);
   if (card.kind === 'coded') {
     if (card.level !== 'atom') facts.push(`- **Made from:** ${nameList(definition, card.madeFrom ?? [], from)}`);
+    if (card.drag !== undefined) facts.push(`- **Can be dragged to:** ${card.drag.does}. Without dragging: ${code(card.drag.instead)}`);
     if (card.builtOn !== undefined) facts.push(`- **Built on the browser's:** ${code(`<${card.builtOn}>`)}`);
   } else {
     facts.push(`- **Made from:** ${nameList(definition, usedNames(card.composition), from)}`);

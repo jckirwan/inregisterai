@@ -235,6 +235,7 @@ A node places one entry inside a composite or a page.
 | `on` | For an event the entry raises, the named action to ask for |
 | `outlet` | Used in place of `use`. Marks where the parent's own slot content goes |
 | `container` | Makes what the node draws a size container, like Tailwind's `@container`. `true` for one with no name, or a name such as `"page"`, like `@container/page`. Blocks inside can follow its width |
+| `enter`, `leave` | How what the node draws arrives and goes when `when` turns on and off: `none`, `fade`, `rise` or `slide`. Time and pace are the brand's motion settings, and nothing moves for a person who asked for less motion. A block that is going is out of reach (`inert`) until it is gone |
 
 ### Text values
 

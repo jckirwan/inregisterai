@@ -180,6 +180,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--media-thumb` | `96px` | The width of a picture at the thumb step. | `96px` | `96px` | `96px` |
 | `--media-card` | `320px` | The width of a picture at the card step. | `320px` | `320px` | `320px` |
 | `--sheet-max` | `80dvh` | How tall a sheet that slides in from the top or the bottom may grow. | `80dvh` | `80dvh` | `80dvh` |
+| `--motion-slide` | `24px` | How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace. | `24px` | `24px` | `24px` |
 
 ## Palette
 

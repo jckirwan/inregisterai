@@ -116,7 +116,15 @@ export interface CompositionNode {
    * fills the width it is given (a layout block), not on one that shrinks to fit its words.
    */
   readonly container?: string | true;
+  /** How what this node draws arrives when it is shown by `when`: none, fade, rise or slide. Motion follows the brand and stops for a person who asked for less. */
+  readonly enter?: MotionStep;
+  /** How it goes when `when` turns false. The same steps as `enter`. */
+  readonly leave?: MotionStep;
 }
+
+/** The steps of motion a node may arrive or leave with. Fixed by the product. */
+export const MOTION_STEPS = ['none', 'fade', 'rise', 'slide'] as const;
+export type MotionStep = (typeof MOTION_STEPS)[number];
 
 /** A block's card: everything known about it without its code. */
 export interface BlockCard {
@@ -144,6 +152,11 @@ export interface BlockCard {
   readonly madeFrom?: readonly string[];
   /** For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `dialog`. */
   readonly builtOn?: string;
+  /**
+   * A block that a person can drag says so here: what dragging does, and the block or setting that does the same without
+   * dragging (WCAG 2.5.7). The check refuses a card whose code drags and says nothing here (IR130).
+   */
+  readonly drag?: { readonly does: string; readonly instead: string };
   /** Where this card was read from. Filled in by the loader. */
   readonly file: string;
 }

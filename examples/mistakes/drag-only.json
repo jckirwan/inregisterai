@@ -1,0 +1,19 @@
+{
+  "story": "An AI tool registered a swipe card that is dismissed by dragging it away, and gave no other way to dismiss it. A person who cannot drag could not use it.",
+  "entries": [
+    {
+      "name": "swipe-card",
+      "level": "molecule",
+      "kind": "coded",
+      "purpose": "A note that goes away when it is dragged off the side.",
+      "targets": { "web": "swipe-card.ts" },
+      "madeFrom": ["text"],
+      "text": { "text": { "shape": "plain", "required": true, "purpose": "What the note says." } }
+    }
+  ],
+  "sources": {
+    "swipe-card": {
+      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrSwipeCard extends IrBlock {\n  static readonly observedAttributes = ['text'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    const words = document.createElement('ir-text');\n    words.setAttribute('text', this.getAttribute('text') ?? '');\n    box.addEventListener('pointermove', () => this.remove());\n    box.replaceChildren(words);\n  }\n}\n\nreflect(IrSwipeCard);\n"
+    }
+  }
+}

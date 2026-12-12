@@ -47,6 +47,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'typed-in-gap.json': ['IR125'],
   'typed-in-picture-width.json': ['IR125'],
   'two-sticky-bars.json': ['IR128'],
+  'drag-only.json': ['IR130'],
   // An old step name only warns for one release. It still means step 5.
   'old-gap-name.json': ['IR131'],
   'ramp-out-of-order.json': ['IR510'],

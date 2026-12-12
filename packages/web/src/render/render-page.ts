@@ -1,4 +1,4 @@
-import type { ActionRef, CompositionNode } from '@inregister/definition';
+import type { ActionRef, CompositionNode, MotionStep } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { blockTag, defineRegistered } from '../blocks/register.ts';
 import { trackRun } from '../blocks/runs.ts';
@@ -168,12 +168,12 @@ function drawNodes(nodes: readonly CompositionNode[], scope: Scope, drawing: Dra
  */
 function drawNode(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] {
   const eachPaths = statePaths(node.each);
-  if (eachPaths.length > 0) return drawRegion(eachPaths, scope, drawing, at => drawEach(node, at, drawing));
+  if (eachPaths.length > 0) return drawRegion(eachPaths, scope, drawing, at => drawEach(node, at, drawing), node.leave);
   if (node.each !== undefined) return drawEach(node, scope, drawing);
 
   const card = node.use === undefined ? undefined : drawing.source.entries[node.use];
   const regionPaths = [...statePaths(node.when), ...(card?.kind === 'composition' ? statePaths([node.props, node.text]) : [])];
-  if (regionPaths.length > 0) return drawRegion(regionPaths, scope, drawing, at => drawOne(node, at, drawing));
+  if (regionPaths.length > 0) return drawRegion(regionPaths, scope, drawing, at => drawOne(node, at, drawing), node.leave);
   return drawOne(node, scope, drawing);
 }
 
@@ -185,7 +185,7 @@ function drawEach(node: CompositionNode, scope: Scope, drawing: Drawing): Node[]
 }
 
 /** A part of the page drawn between two markers, so it can be drawn again on its own when the state it reads changes. */
-function drawRegion(paths: readonly string[], scope: Scope, drawing: Drawing, draw: (scope: Scope) => Node[]): Node[] {
+function drawRegion(paths: readonly string[], scope: Scope, drawing: Drawing, draw: (scope: Scope) => Node[], leave?: MotionStep): Node[] {
   const start = document.createComment('');
   const end = document.createComment('');
   let inside: Binding[] = [];
@@ -203,10 +203,16 @@ function drawRegion(paths: readonly string[], scope: Scope, drawing: Drawing, dr
       const parent = end.parentNode;
       if (parent === null) return;
       const old: ChildNode[] = [];
-      for (let at = start.nextSibling; at !== null && at !== end; at = at.nextSibling) old.push(at);
+      for (let at = start.nextSibling; at !== null && at !== end; at = at.nextSibling) {
+        // A block that is already going out is left to finish.
+        if (!(at instanceof Element && at.hasAttribute('data-ir-leaving'))) old.push(at);
+      }
       // A disclosure a person has opened stays open when its part is drawn again.
       const opened = keepOpen(old);
-      for (const node of old) node.remove();
+      for (const node of old) {
+        if (leave !== undefined && leave !== 'none' && node instanceof Element && !lessMotion()) goOut(node, leave);
+        else node.remove();
+      }
       const fresh = drawInside({ ...scope, state });
       end.before(...fresh);
       restoreOpen(fresh, opened);
@@ -237,7 +243,28 @@ function drawOne(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] 
   if (card.kind === 'coded') bindBlock(node, drawn[0], scope, drawing);
   if (node.on !== undefined) listen(drawn, node.on, scope, drawing, card.kind === 'coded');
   if (node.container !== undefined) markContainer(drawn, node.container);
+  if (node.enter !== undefined && node.enter !== 'none') for (const one of drawn) if (one instanceof Element) one.setAttribute('data-ir-enter', node.enter);
   return drawn;
+}
+
+/** Whether the person asked for less motion. Then a block arrives and goes at once. */
+function lessMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * A block shown by `when` that is going away plays its `leave` step, and is taken out when it ends. It is out of reach
+ * for the keyboard and for a screen reader while it goes, so nothing can be pressed on it.
+ */
+function goOut(element: Element, step: MotionStep): void {
+  element.setAttribute('data-ir-leave', step);
+  element.setAttribute('data-ir-leaving', '');
+  element.setAttribute('inert', '');
+  element.setAttribute('aria-hidden', 'true');
+  const done = (): void => element.remove();
+  element.addEventListener('animationend', done, { once: true });
+  // A block that never plays the animation is still taken out.
+  setTimeout(done, 800);
 }
 
 /** Sets one setting on a coded block's element, as the first drawing did. */

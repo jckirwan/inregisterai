@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 89 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 90 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -99,6 +99,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [pagination](#pagination) | molecule | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. |
 | [popover](#popover) | molecule | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a click away closes it, and focus goes back to the button. Use a tooltip for a short note, and a dialog for something that must be dealt with first. |
 | [segmented](#segmented) | molecule | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. |
+| [sortable-list](#sortable-list) | molecule | A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block keeps the new order and raises reorder with where the item came from and went to; the page keeps its own list in step. |
 | [tabs](#tabs) | molecule | A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together. |
 | [tooltip](#tooltip) | molecule | A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press. |
 | [wordmark](#wordmark) | molecule | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
@@ -1964,6 +1965,7 @@ A panel that slides in from one edge of the screen and must be dealt with before
 - **Other names:** `side-sheet`, `sheet`, `slide-over`, `offcanvas`
 - **Drawn by:** web
 - **Made from:** [heading](#heading), [close-button](#close-button)
+- **Can be dragged to:** close the sheet, by pulling it back the way it came in. Without dragging: `close-button`
 - **Built on the browser's:** `<dialog>`
 - **Defined in:** `definition/blocks/drawer.json`
 
@@ -2137,6 +2139,36 @@ One choice out of a few, drawn as joined segments, such as month or year. Give i
 | `label` | plain | yes | What a screen reader calls the set of choices, such as "Billing". Required, because a page can hold more than one set. |
 
 **Slots:** `items`
+
+### sortable-list
+
+A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block keeps the new order and raises reorder with where the item came from and went to; the page keeps its own list in step.
+
+- **Level:** molecule
+- **Web element:** `<ir-sortable-list>`, exported as `IrSortableList`
+- **Other names:** `reorderable-list`, `drag-list`, `sortable`, `drag-and-drop-list`
+- **Drawn by:** web
+- **Made from:** [icon-button](#icon-button), [announce](#announce)
+- **Can be dragged to:** move an item to a new place in the list. Without dragging: `icon-button`
+- **Defined in:** `definition/blocks/sortable-list.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the list, such as "Steps". Required. |
+| `moveuplabel` | plain | yes | What the move up button says, such as "Move up". The item's own words are added after it, so each button names its item. |
+| `movedownlabel` | plain | yes | What the move down button says, such as "Move down". |
+| `positionlabel` | plain | yes | The first word of the spoken update, such as "Position". The update reads like "Position 2 of 5". |
+| `oflabel` | plain | yes | The word between the place and the total in the spoken update, such as "of". |
+
+**Slots:** `items`
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `reorder` | `from`: integer, `to`: integer |
 
 ### tabs
 

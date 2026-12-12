@@ -146,6 +146,7 @@ Motion is a brand setting, so a brand can make everything snappier or calmer.
 | `--motion-ease` | `cubic-bezier(0.2, 0, 0, 1)` | The pace of every move, as a CSS timing function. A value that goes past 1 overshoots a little |
 | `--motion-rise` | `4px` | How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises |
 | `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action runs, so an action that ends at once never flashes one |
+| `--motion-slide` | `24px` | How far a block moves as it slides in or out with `enter` or `leave` set to `slide` |
 
 Motion runs only for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in `packages/web/src/styles.css` (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
 

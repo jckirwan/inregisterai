@@ -70,11 +70,58 @@ export class IrDrawer extends IrBlock {
     dialog.addEventListener('close', () => {
       if (this.flag('open')) this.raise('close', {});
     });
+    this.#pull(dialog);
     this.append(dialog);
     this.#dialog = dialog;
     this.#heading = heading;
     this.#closer = closer;
     return dialog;
+  }
+
+  /**
+   * Pulling the sheet back the way it came in closes it, once it has gone more than a third of the way. Letting go sooner puts it back.
+   * This is only a second way to close: the close button and the Escape key do the same, so dragging is never the only way (WCAG 2.5.7).
+   * A press on a control or a link inside the sheet is never taken as a pull.
+   */
+  #pull(dialog: HTMLDialogElement): void {
+    let from: { x: number; y: number } | undefined;
+    const along = (event: PointerEvent): number => {
+      if (from === undefined) return 0;
+      const side = this.choice('side', SIDES, 'end');
+      const flip = getComputedStyle(this).direction === 'rtl' ? -1 : 1;
+      const moved = side === 'bottom' ? event.clientY - from.y : side === 'top' ? from.y - event.clientY : (side === 'end' ? 1 : -1) * flip * (event.clientX - from.x);
+      return Math.max(0, moved);
+    };
+    const place = (distance: number): void => {
+      const side = this.choice('side', SIDES, 'end');
+      const flip = getComputedStyle(this).direction === 'rtl' ? -1 : 1;
+      const signed = side === 'bottom' ? distance : side === 'top' ? -distance : (side === 'end' ? 1 : -1) * flip * distance;
+      dialog.style.transition = distance === 0 ? '' : 'none';
+      dialog.style.translate = distance === 0 ? '' : side === 'bottom' || side === 'top' ? `0 ${signed}px` : `${signed}px 0`;
+    };
+    dialog.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || !dialog.open) return;
+      if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, [contenteditable]') !== null) return;
+      from = { x: event.clientX, y: event.clientY };
+      dialog.setPointerCapture?.(event.pointerId);
+    });
+    dialog.addEventListener('pointermove', event => {
+      if (from !== undefined) place(along(event));
+    });
+    const end = (event: PointerEvent): void => {
+      if (from === undefined) return;
+      const far = along(event);
+      const side = this.choice('side', SIDES, 'end');
+      const size = side === 'bottom' || side === 'top' ? dialog.offsetHeight : dialog.offsetWidth;
+      from = undefined;
+      place(0);
+      if (size > 0 && far > size / 3) dialog.close();
+    };
+    dialog.addEventListener('pointerup', end);
+    dialog.addEventListener('pointercancel', () => {
+      from = undefined;
+      place(0);
+    });
   }
 
   protected override update(): void {

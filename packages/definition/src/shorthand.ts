@@ -28,8 +28,8 @@
  * The long form is still accepted everywhere, and the two can be mixed in one file. `shorten` only writes the short
  * form where turning it back gives exactly what it started from. Anything else it leaves long.
  */
-import type { ActionRef, BlockCard, CompositionNode, Schema } from './types.ts';
-import { isBind, isWordRef } from './types.ts';
+import type { ActionRef, BlockCard, CompositionNode, MotionStep, Schema } from './types.ts';
+import { MOTION_STEPS, isBind, isWordRef } from './types.ts';
 
 type Json = unknown;
 type JsonObject = Record<string, Json>;
@@ -44,7 +44,7 @@ const STRUCTURAL = ['type', 'enum', 'properties', 'items', 'required'] as const;
 /** In a short shape, the key that stands for every other field name: `{ "[key]": "number" }` is a map from names to numbers. */
 const MAP_KEY = '[key]';
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'when', 'container', 'children'] as const;
+const RESERVED = ['each', 'as', 'when', 'container', 'enter', 'leave', 'children'] as const;
 
 const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
@@ -292,7 +292,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const text: Record<string, Json> = {};
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, ActionRef> = {};
-  const rest: { each?: Json; as?: string; when?: Json; container?: Json } = {};
+  const rest: { each?: Json; as?: string; when?: Json; container?: Json; enter?: MotionStep; leave?: MotionStep } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -304,6 +304,10 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     } else if (key === 'as' && typeof value === 'string') rest.as = value;
     else if (key === 'when') rest.when = expandValue(value);
     else if (key === 'container') rest.container = value;
+    else if (key === 'enter' || key === 'leave') {
+      if (typeof value === 'string' && (MOTION_STEPS as readonly string[]).includes(value)) rest[key] = value as MotionStep;
+      else problems.push(`${at}: "${key}" is one of ${MOTION_STEPS.join(', ')}`);
+    }
     else if (key.startsWith('on ')) on[key.slice(3)] = expandAction(value, problems, `${at}.${key}`);
     else if (key === 'children') {
       const only = known.slots.length === 1 ? known.slots[0] : undefined;
@@ -341,6 +345,8 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   } else if (node.as !== undefined) body['as'] = node.as;
   if (node.when !== undefined) body['when'] = shortenValue(node.when);
   if (node.container !== undefined) body['container'] = node.container;
+  if (node.enter !== undefined) body['enter'] = node.enter;
+  if (node.leave !== undefined) body['leave'] = node.leave;
   for (const [event, ref] of Object.entries(node.on ?? {})) {
     const args = Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, arg]) => [name, shortenValue(arg)]));
     body[`on ${event}`] = ref.args === undefined ? ref.action : { [ref.action]: args };

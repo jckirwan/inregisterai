@@ -31,6 +31,8 @@ function body(card: BlockCard | PageCard): JsonSchema {
       as: { type: 'string' },
       when: { anyOf: [BIND, WRITTEN_OUT] },
       container: { anyOf: [{ type: 'string' }, { const: true }] },
+      enter: { enum: ['none', 'fade', 'rise', 'slide'] },
+      leave: { enum: ['none', 'fade', 'rise', 'slide'] },
     },
     required: [...(card.props?.required ?? []), ...words.filter(([, slot]) => slot.required).map(([name]) => name)],
   };

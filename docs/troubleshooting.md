@@ -40,6 +40,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR127 | A card has a setting called `style`, `class`, `css` or `margin` | Remove it. Space comes from `gap`, `padding` and the `spacer` block |
 | IR128 | A page or composition has two `bar` blocks held to the same edge. The second would sit over the first | Keep one bar on each edge, or put both rows in one bar |
 | IR129 | A card gives `clamp` or `truncate` to a block whose full words must be read (a heading, a field label, a field hint or error, an alert, a dialog, a drawer) | Remove the setting. Clamp text, quotes and dates instead |
+| IR130 | A block whose code can be dragged has no `drag` on its card, or the card names no block, setting or event that does the same without dragging (WCAG 2.5.7) | Add `"drag": { "does": "...", "instead": "close-button" }`, naming a block in `madeFrom` or a setting or event the block has |
 | IR131 | Warning. An old step name such as `gap: "large"`. It still works for one release | Run `bun run format definition`. It rewrites the old names to steps. After one release the check refuses them |
 
 ### Words and text (IR2xx)

@@ -43,7 +43,7 @@ describe('the one list of web registrations', () => {
       .sort();
     const calls = [...written.matchAll(/register\(\{ name: '([a-z-]+)'/g)].map(match => match[1]);
     expect(calls).toEqual(coded);
-    expect(coded.length).toBe(89);
+    expect(coded.length).toBe(90);
   });
 
   test('a block from outside the product is written the same way as one inside it', () => {

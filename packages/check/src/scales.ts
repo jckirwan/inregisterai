@@ -1,8 +1,9 @@
-import { isBind, measureContrast, resolveToken, stepSetting } from '@inregister/definition';
+import { isBind, isPage, measureContrast, resolveToken, stepSetting } from '@inregister/definition';
 import type { Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
+import type { Card } from './walk.ts';
 
 /**
  * Scales: the named steps a per-use look may take (0024).
@@ -15,6 +16,7 @@ import { allCards, walkCard } from './walk.ts';
  * IR512 a step is under the least size the scale allows (a compact control under 24px)
  * IR510 a ramp scale's steps are out of order in a brand
  * IR128 two sticky bars on the same edge of one page
+ * IR130 a block whose code drags, with no non-drag way to do the same declared on its card
  * IR129 clamp or truncate on a block whose full words must be read
  * IR132 a link that takes a tone but is not underlined
  * IR513 a data colour used as words where it is not readable
@@ -146,10 +148,31 @@ function isLink(card: { props?: Schema }): boolean {
   return card.props?.properties?.['to']?.format === 'route';
 }
 
-/** IR129, IR132 and IR511. */
+/** The browser events a drag is made of. A block whose web code listens for one is a block a person can drag. */
+const DRAG_EVENTS = /\b(pointermove|dragstart|draggable|setPointerCapture)\b/;
+
+/** IR130: dragging must never be the only way (WCAG 2.5.7). */
+function dragProblem(definition: Definition, card: Card): Problem | undefined {
+  const source = definition.sources[card.name]?.['web'] ?? '';
+  const drags = card.kind === 'coded' && DRAG_EVENTS.test(source);
+  const declared = 'drag' in card ? (card as { drag?: { does: string; instead: string } }).drag : undefined;
+  if (drags && declared === undefined) {
+    return error('IR130', `The web code for "${card.name}" can be dragged, but its card does not say so, so nothing proves a person who cannot drag can do the same.`, `${card.file}: drag`, `Add "drag": { "does": "what dragging does", "instead": "the block or setting that does it without dragging" } to the card.`);
+  }
+  if (declared === undefined) return undefined;
+  const ways = [...(card.kind === 'coded' ? (card.madeFrom ?? []) : []), ...Object.keys(card.props?.properties ?? {}), ...Object.keys(card.events ?? {})];
+  if (declared.instead === '' || declared.instead === undefined || !ways.includes(declared.instead)) {
+    return error('IR130', `"${card.name}" can be dragged to ${declared.does ?? 'something'}, but "${String(declared.instead)}" is not a block it is made from, a setting or an event it has.`, `${card.file}: drag.instead`, `Name the block in "madeFrom", or the setting or event, that does the same without dragging, such as a close button or move up and move down buttons.`);
+  }
+  return undefined;
+}
+
+/** IR129, IR130, IR132 and IR511. */
 export function checkLooks(definition: Definition): Problem[] {
   const out: Problem[] = [];
   for (const card of allCards(definition)) {
+    const dragged = isPage(card) ? undefined : dragProblem(definition, card);
+    if (dragged !== undefined) out.push(dragged);
     const props = card.props?.properties ?? {};
     if ((MUST_BE_READ as readonly string[]).includes(card.name)) {
       for (const name of ['clamp', 'truncate']) {

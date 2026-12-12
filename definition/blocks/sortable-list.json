@@ -1,0 +1,39 @@
+{
+  "name": "sortable-list",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block keeps the new order and raises reorder with where the item came from and went to; the page keeps its own list in step.",
+  "aliases": ["reorderable-list", "drag-list", "sortable", "drag-and-drop-list"],
+  "targets": { "web": "../../packages/web/src/blocks/sortable-list.ts" },
+  "madeFrom": ["icon-button", "announce"],
+  "drag": { "does": "move an item to a new place in the list", "instead": "icon-button" },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the list, such as \"Steps\". Required."
+    },
+    "moveuplabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the move up button says, such as \"Move up\". The item's own words are added after it, so each button names its item."
+    },
+    "movedownlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the move down button says, such as \"Move down\"."
+    },
+    "positionlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The first word of the spoken update, such as \"Position\". The update reads like \"Position 2 of 5\"."
+    },
+    "oflabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The word between the place and the total in the spoken update, such as \"of\"."
+    }
+  },
+  "slots": ["items"],
+  "events": { "reorder": { "from": "integer", "to": "integer" } }
+}

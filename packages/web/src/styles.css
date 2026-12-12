@@ -868,6 +868,69 @@ html {
   scroll-padding-block-end: var(--ir-bar-bottom, 0px);
 }
 
+/*
+ * A block shown by `when` can arrive and leave with a step: fade, rise or slide. The time and pace are the brand's motion settings.
+ * Nothing moves for a person who asked for less motion, and the block is simply there or gone.
+ */
+@keyframes ir-in-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ir-in-rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--motion-rise);
+  }
+}
+@keyframes ir-in-slide {
+  from {
+    opacity: 0;
+    translate: calc(var(--motion-slide, 24px) * var(--ir-dir, -1)) 0;
+  }
+}
+@keyframes ir-out-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ir-out-rise {
+  to {
+    opacity: 0;
+    translate: 0 var(--motion-rise);
+  }
+}
+@keyframes ir-out-slide {
+  to {
+    opacity: 0;
+    translate: calc(var(--motion-slide, 24px) * var(--ir-dir, -1)) 0;
+  }
+}
+[data-ir-enter]:dir(rtl),
+[data-ir-leave]:dir(rtl) {
+  --ir-dir: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ir-enter='fade'] {
+    animation: ir-in-fade var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='rise'] {
+    animation: ir-in-rise var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='slide'] {
+    animation: ir-in-slide var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-leave='fade'] {
+    animation: ir-out-fade var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='rise'] {
+    animation: ir-out-rise var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='slide'] {
+    animation: ir-out-slide var(--motion-quick) var(--motion-ease) both;
+  }
+}
+
 /* A drawer slides in from the side the block sets in --ir-from, and slides back out. */
 @utility ir-motion-drawer {
   @media (prefers-reduced-motion: no-preference) {

@@ -130,5 +130,9 @@
   "--sheet-max": {
     "purpose": "How tall a sheet that slides in from the top or the bottom may grow.",
     "default": "80dvh"
+  },
+  "--motion-slide": {
+    "purpose": "How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace.",
+    "default": "24px"
   }
 }
