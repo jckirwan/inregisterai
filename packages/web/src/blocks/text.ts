@@ -5,15 +5,18 @@ const DEFAULTS = { size: 'text-ir-size-body', tone: 'text-ir-ink' } as const;
 /** `body` was the old name of the text tone, until the check refuses it (0024). */
 const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
 
-/** `ir-text`: a line or paragraph of text. Props: `size`, `weight`, `face`, `tone` (steps of brand scales), `align`, `clamp`, `truncate` and `numbers`. Text slot: `text`. */
+/** `ir-text`: a line or paragraph of text. Props: `size`, `weight`, `face`, `tone`, `leading`, `tracking` (steps of brand scales), `case`, `align`, `clamp`, `truncate` and `numbers`. Text slot: `text`. */
 export class IrText extends IrBlock {
-  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'align', 'clamp', 'truncate', 'numbers'] as const;
+  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align', 'clamp', 'truncate', 'numbers'] as const;
 
   declare text: string;
   declare tone: string;
   declare size: string;
   declare weight: string;
   declare face: string;
+  declare leading: string;
+  declare tracking: string;
+  declare case: string;
   declare align: string;
   declare clamp: string;
   declare truncate: string;
@@ -26,7 +29,7 @@ export class IrText extends IrBlock {
     const tone = this.scaleStep('tone', '');
     const named = OLD_TONES[tone] ?? tone;
     const own = `${size === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? 'leading-snug text-pretty' : ''}`;
-    const looks = [size === '' ? '' : `ir-size-${size}`, this.looks(['weight', 'face']), named === '' ? '' : `ir-tone-${named}`].join(' ');
+    const looks = [size === '' ? '' : `ir-size-${size}`, this.looks(['weight', 'face', 'leading', 'tracking']), this.letterCase(), named === '' ? '' : `ir-tone-${named}`].join(' ');
     paragraph.className = `font-ir-body max-w-[70ch] ${own} ${looks} ${this.behave()}`;
     paragraph.textContent = this.getAttribute('text') ?? '';
   }

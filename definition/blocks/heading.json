@@ -2,7 +2,7 @@
   "name": "heading",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections.",
+  "purpose": "A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step.",
   "aliases": ["title", "header"],
   "targets": { "web": "../../packages/web/src/blocks/heading.ts" },
   "props": {
@@ -11,6 +11,12 @@
     "weight?": "scale:weight",
     "face?": "scale:face",
     "tone?": "scale:tone",
+    "leading?": "scale:leading",
+    "tracking?": "scale:tracking",
+    "case?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters are drawn. Without it the heading takes its rank's case from the brand. The words stay as written for a screen reader."
+    },
     "align?": "start | center | end"
   },
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The words of the heading." } }

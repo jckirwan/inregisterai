@@ -152,10 +152,19 @@ export abstract class IrBlock extends HTMLElement {
     }
   }
 
-  /** The class for the emphasis of a button, a step of the emphasis scale. The quiet step also loses its shadow and edge. */
+  /** The class for the emphasis of a button, a step of the emphasis scale. The quiet and text steps also lose their shadow and edge. */
   protected emphasisClass(): string {
     const step = this.scaleStep('emphasis', '');
-    return step === '' ? '' : `ir-emphasis-${step}${step === 'quiet' ? ' ir-quiet' : ''}`;
+    return step === '' ? '' : `ir-emphasis-${step}${step === 'quiet' || step === 'text' ? ' ir-quiet' : ''}`;
+  }
+
+  /**
+   * The class for `case`: how the letters are drawn (`none`, `upper`, `lower` or `title`). A fixed list, not a look. With no
+   * case set it adds nothing, so the block keeps the brand's own case. The words stay as written for a screen reader.
+   */
+  protected letterCase(): string {
+    const step = this.choice('case', ['none', 'upper', 'lower', 'title', ''] as const, '');
+    return step === '' ? '' : `ir-case-${step}`;
   }
 
   /** Moves `id` and every `aria-*` attribute from the block to the element it drew, when it drew one. */

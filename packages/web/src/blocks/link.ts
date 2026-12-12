@@ -1,8 +1,9 @@
 import { routeOf } from '../routing.ts';
 import { IrBlock, reflect } from './base.ts';
+import { withIcon } from './icons.ts';
 
 /**
- * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face` and `tone`. Text slot: `label`.
+ * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `case`, `icon` and `iconplace`. Text slot: `label`.
  *
  * It draws a real `<a href>`, so a normal load always works. An app may catch the click and change
  * page without a full reload.
@@ -13,10 +14,14 @@ import { IrBlock, reflect } from './base.ts';
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'case', 'icon', 'iconplace'] as const;
 
   declare label: string;
   declare to: string;
+  declare tracking: string;
+  declare case: string;
+  declare icon: string;
+  declare iconplace: string;
 
   #watched: HTMLAnchorElement | undefined;
 
@@ -29,8 +34,9 @@ export class IrLink extends IrBlock {
     if (to !== null && to !== '' && routeOf(to) === routeOf(this.ownerDocument.location.pathname)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
     // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1).
-    link.className = `ir-focus inline-flex min-h-ir-tap items-center font-ir-body ${this.scaleStep('size', '') === '' ? 'text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} underline decoration-(length:--rule-width) underline-offset-(--space-1) aria-[current=page]:text-ir-muted aria-[current=page]:no-underline`;
-    link.textContent = this.getAttribute('label') ?? '';
+    link.className = `ir-focus inline-flex min-h-ir-tap items-center gap-ir-2 font-ir-body ${this.scaleStep('size', '') === '' ? 'text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking'])} ${this.letterCase()} underline decoration-(length:--rule-width) underline-offset-(--space-1) aria-[current=page]:text-ir-muted aria-[current=page]:no-underline`;
+    // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
+    link.replaceChildren(...withIcon(this.getAttribute('label') ?? '', this.getAttribute('icon') ?? '', this.choice('iconplace', ['start', 'end'] as const, 'start')));
     if (this.#watched !== link) {
       this.#watched = link;
       // A client router listens for `navigate` and takes the link. A plain click is the only one offered: new tab, middle click and the like stay the browser's.

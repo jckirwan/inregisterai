@@ -73,13 +73,41 @@
 
 /* Settings that have no Tailwind theme name get a utility each. Every value is still a setting. */
 
-@utility ir-type-heading {
+/* A heading of each rank. Each rank may have its own case and letter spacing; unless a brand sets them they follow every heading's. */
+@utility ir-type-heading-1 {
   font-family: var(--font-heading);
   font-stretch: var(--heading-stretch);
   font-weight: var(--heading-weight);
   font-style: var(--heading-style);
-  text-transform: var(--heading-case);
-  letter-spacing: var(--heading-tracking);
+  text-transform: var(--heading-1-case);
+  letter-spacing: var(--heading-1-tracking);
+}
+
+@utility ir-type-heading-2 {
+  font-family: var(--font-heading);
+  font-stretch: var(--heading-stretch);
+  font-weight: var(--heading-weight);
+  font-style: var(--heading-style);
+  text-transform: var(--heading-2-case);
+  letter-spacing: var(--heading-2-tracking);
+}
+
+@utility ir-type-heading-3 {
+  font-family: var(--font-heading);
+  font-stretch: var(--heading-stretch);
+  font-weight: var(--heading-weight);
+  font-style: var(--heading-style);
+  text-transform: var(--heading-3-case);
+  letter-spacing: var(--heading-3-tracking);
+}
+
+@utility ir-type-heading-4 {
+  font-family: var(--font-heading);
+  font-stretch: var(--heading-stretch);
+  font-weight: var(--heading-weight);
+  font-style: var(--heading-style);
+  text-transform: var(--heading-4-case);
+  letter-spacing: var(--heading-4-tracking);
 }
 
 @utility ir-type-button {
@@ -647,6 +675,23 @@
 .ir-quiet {
   box-shadow: none;
   border-width: 0;
+}
+
+/*
+ * The case of the letters on one use of a block: a fixed list, not a look. The words in the content stay as written, so a
+ * screen reader reads them as written. These are not in a layer, so they beat a heading's or a button's own case.
+ */
+.ir-case-none {
+  text-transform: none;
+}
+.ir-case-upper {
+  text-transform: uppercase;
+}
+.ir-case-lower {
+  text-transform: lowercase;
+}
+.ir-case-title {
+  text-transform: capitalize;
 }
 
 /*

@@ -20,13 +20,22 @@ const DISPLAY_CLASSES: Readonly<Record<(typeof RANKS)[number], string>> = {
   '4': 'text-[length:calc(var(--display-size)*0.3)]',
 };
 
+/** The brand's look for each rank: its face and weight, and its own case and letter spacing. Written out whole, so Tailwind's scan finds them. */
+const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
+  '1': 'ir-type-heading-1',
+  '2': 'ir-type-heading-2',
+  '3': 'ir-type-heading-3',
+  '4': 'ir-type-heading-4',
+};
+
 /**
- * `ir-heading`: a heading. Props: `rank` (1, 2, 3 or 4), `size`, `weight`, `face`, `tone` and `align`. Text slot: `text`.
+ * `ir-heading`: a heading. Props: `rank` (1, 2, 3 or 4), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case` and `align`. Text slot: `text`.
  *
  * Rank 1 is the page's own title. A page has exactly one. With no rank it is a rank 2 heading, for a section.
+ * The rank is structure only: a step of `size` or `leading` sets the look, so a rank 1 heading may be drawn at body size and still be the real `h1`.
  */
 export class IrHeading extends IrBlock {
-  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'align'] as const;
+  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align'] as const;
 
   declare text: string;
   declare rank: string;
@@ -34,6 +43,9 @@ export class IrHeading extends IrBlock {
   declare weight: string;
   declare face: string;
   declare tone: string;
+  declare leading: string;
+  declare tracking: string;
+  declare case: string;
   declare align: string;
 
   protected override update(): void {
@@ -48,7 +60,9 @@ export class IrHeading extends IrBlock {
     // A step other than display sets the size outright. Without one, the rank sets it.
     const size = display ? DISPLAY_CLASSES[rank] : named === '' ? RANK_CLASSES[rank] : `ir-size-${named}`;
     const tone = this.scaleStep('tone', '');
-    heading.className = `ir-type-heading ${tone === '' ? 'text-ir-ink' : `ir-tone-${tone}`} ${display ? 'leading-[0.95] text-balance' : 'leading-tight'} ${size} ${this.looks(['weight', 'face'])} ${this.behave()}`;
+    // A leading step takes the place of the heading's own line height.
+    const leading = this.scaleStep('leading', '') === '' ? (display ? 'leading-[0.95]' : 'leading-tight') : '';
+    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'text-ir-ink' : `ir-tone-${tone}`} ${leading} ${display ? 'text-balance' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()}`;
     heading.textContent = this.getAttribute('text') ?? '';
   }
 }
