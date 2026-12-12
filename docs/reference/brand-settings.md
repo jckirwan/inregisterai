@@ -8,7 +8,7 @@ Read [brands](../brands.md) for how to add or change a brand, and what each grou
 
 ## Settings every brand must set
 
-There are 81. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
+There are 85. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
 
 ### Colour
 
@@ -140,6 +140,10 @@ There are 81. A brand that leaves one out, or sets one the others do not, is ref
 | `--data-7-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
 | `--data-8` | `#B02929` | `#982424` | `#E79A9A` |
 | `--data-8-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--ring-thin` | `0 0 0 2px #2447F9` | `0 0 0 2px #000000` | `0 0 0 2px #C9A45C` |
+| `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #000000` | `0 0 0 4px #C9A45C` |
+| `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(192 0 102 / 0.35)` | `0 0 16px 2px rgb(201 164 92 / 0.3)` |
+| `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(192 0 102 / 0.5)` | `0 0 32px 8px rgb(201 164 92 / 0.45)` |
 
 ## Optional settings
 
@@ -249,6 +253,11 @@ The same in every brand. They live in `brands/shared.css`.
 | `--ratio-classic` | `1.3333` |
 | `--ratio-tall` | `0.75` |
 | `--ratio-portrait` | `0.6667` |
+| `--icon-size-small` | `16px` |
+| `--icon-size-large` | `32px` |
+| `--icon-size-huge` | `40px` |
+| `--ring-none` | `0 0 0 0 transparent` |
+| `--glow-none` | `0 0 0 0 transparent` |
 
 ## Readability floors
 

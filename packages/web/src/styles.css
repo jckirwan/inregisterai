@@ -123,6 +123,14 @@
   border: var(--tier-border-width) solid var(--color-line);
 }
 
+/*
+ * A ring and a glow round a picture. A `ring` step and a `glow` step each set one shadow, read from the brand,
+ * and this draws both together. A step left out draws nothing, so a picture with only a glow has no ring.
+ */
+@utility ir-halo {
+  box-shadow: var(--ir-ring, 0 0 0 0 transparent), var(--ir-glow, 0 0 0 0 transparent);
+}
+
 /* A dashed edge in the brand's rule width and line colour, for a place where something is still to be put (an empty state). */
 @utility ir-frame-dashed {
   border: var(--rule-width) dashed var(--color-line);

@@ -113,7 +113,7 @@ Every block, composite and page has a card. All the cards together are the share
 | `purpose` | One sentence. People and AI tools search this |
 | `kind` | `coded` (built in a target's own code) or `composition` (described as data) |
 | `props` | The plain-data settings it accepts, as a schema |
-| `text` | Its text slots. Each has `shape` (`plain` or `with-blanks`) and `required` |
+| `text` | Its text slots. Each has `shape` (`plain` or `with-blanks`) and `required`. `requiredFor` names an event: the words are needed when a page ties that event to an action, because the control that raises it is drawn only with them (IR216) |
 | `slots` | Names of the places other blocks can be put |
 | `events` | Events it can raise, each with the shape of what it carries |
 | `composition` | For `kind: "composition"`: the list of nodes that make it up |
@@ -129,13 +129,24 @@ With `"handedIn": true` in `content`, the page's content comes from a real conte
 
 ### Rich text
 
-`rich-text` draws paragraphs from structured data, never from markup:
+`rich-text` draws paragraphs, headings, lists and registered pictures from structured data, never from markup:
 
 ```json
-[{ "parts": [{ "text": "We are " }, { "text": "loud", "bold": true }, { "break": true }, { "text": "here", "link": "https://example.com" }] }]
+[
+  { "heading": 2, "parts": [{ "text": "Our story" }] },
+  { "parts": [{ "text": "We are " }, { "text": "loud", "bold": true }, { "break": true }, { "text": "here", "link": "https://example.com" }] },
+  { "item": "bullets", "parts": [{ "text": "Bread" }] },
+  { "item": "bullets", "depth": 2, "parts": [{ "text": "Rye" }] },
+  { "item": "numbered", "parts": [{ "text": "Order" }] },
+  { "image": "landscape" }
+]
 ```
 
-A part has words (`text`), which may be `bold`, have `emphasis` or a `link`, or is a line break (`break`). A link must start with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#`. Any other link is drawn as plain words, with a warning. `fromContentfulRichText` turns a Contentful rich text document into this shape. It keeps paragraphs, bold, italic, links and line breaks, and drops everything else with a warning.
+A block with only `parts` is a paragraph. `heading` (2 to 6) makes it a heading; level 1 is the page's own title. `item` (`bullets` or `numbered`) makes it a list item, and items side by side of the same kind and depth are one list. `depth` (1 to 3) puts an item in a list inside the item before it. `image` names a registered image, drawn as the `image` atom draws it; never an address ([0014](decisions/0014-assets-registry.md)).
+
+A part has words (`text`), which may be `bold`, have `emphasis` or a `link`, or is a line break (`break`). A link must start with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#`. Any other link is drawn as plain words, with a warning.
+
+`fromContentfulRichText` turns a Contentful rich text document into this shape. It keeps paragraphs, headings, bulleted and numbered lists, bold, italic, links, line breaks and embedded pictures. A picture needs the `image` option, which names the registered image for each asset. Nothing is dropped in silence: anything else (a quote, a table, a rule, an embedded entry, an underline) stays in the result as a `leftOut` note, in plain words, where it was. `rich-text` draws nothing for it and says so on the console, and `contentProblems` reports each one by where it is.
 
 The `route` is the page's address on the site. In the sample, `/` is the landing page, `/how-it-works` explains the system, `/atoms` shows every block, `/starting-from-a-scan` gives directions for a scan of your own app, and the three demo pages are at `/demo/signup`, `/demo/pricing` and `/demo/team`. Pages link to each other with the `link` block. The `page-shell` template puts the site's bar above every page of the site, and the `demo-shell` template frames the three demo screens as one made-up product.
 

@@ -354,7 +354,23 @@ export function stateReads(page: WebPageCard): string[] {
  */
 export function contentProblems(page: WebPageCard, content: unknown): string[] {
   if (content === undefined || page.content === undefined) return [];
-  return validate(content, page.content.shape, 'content').map(problem => `InRegisterAi: the content handed to "${page.name}" does not fit the shape on its card: ${problem}.`);
+  const handed = `InRegisterAi: the content handed to "${page.name}"`;
+  return [
+    ...validate(content, page.content.shape, 'content').map(problem => `${handed} does not fit the shape on its card: ${problem}.`),
+    ...leftOutIn(content, 'content').map(({ at, what }) => `${handed} has rich text that rich-text does not draw: ${at} holds ${what}. It is left out.`),
+  ];
+}
+
+/**
+ * Every `leftOut` note in content, with where it is. An adapter such as `fromContentfulRichText` leaves one wherever the
+ * source had something rich text cannot draw, so a loss is reported, never silent.
+ */
+function leftOutIn(value: unknown, at: string): { at: string; what: string }[] {
+  if (Array.isArray(value)) return value.flatMap((item, index) => leftOutIn(item, `${at}[${index}]`));
+  if (typeof value !== 'object' || value === null) return [];
+  const record = value as Readonly<Record<string, unknown>>;
+  const own = typeof record['leftOut'] === 'string' ? [{ at, what: record['leftOut'] }] : [];
+  return [...own, ...Object.entries(record).flatMap(([key, inner]) => (key === 'leftOut' ? [] : leftOutIn(inner, `${at}.${key}`)))];
 }
 
 /** What a person has typed, and where the cursor is, so a redraw of the same page can put it back. */

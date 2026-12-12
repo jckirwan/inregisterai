@@ -83,6 +83,11 @@ export type TextValue = Bind | WordRef;
 export interface TextSlot {
   readonly shape: 'plain' | 'with-blanks';
   readonly required: boolean;
+  /**
+   * The name of an event. The words are needed when a page ties that event to an action, because the control that
+   * raises it is drawn only with them, such as the remove button of a tag. The check says when they are missing (IR216).
+   */
+  readonly requiredFor?: string;
   readonly purpose?: string;
 }
 

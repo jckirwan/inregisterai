@@ -175,9 +175,13 @@
         "scrollLabel": "string",
         "richText": [
           {
-            "parts": [
+            "parts?": [
               { "text?": "string", "bold?": "boolean", "emphasis?": "boolean", "link?": "string", "break?": "boolean" }
-            ]
+            ],
+            "heading?": "2 | 3 | 4 | 5 | 6",
+            "item?": "bullets | numbered",
+            "depth?": "1 | 2 | 3",
+            "image?": "string"
           }
         ],
         "outsideLink": "string",
@@ -1140,7 +1144,25 @@
                                   "atom-example": {
                                     "name": "@content.atoms.badge.name",
                                     "what": "@content.atoms.badge.what",
-                                    "children": [{ "badge": { "label": "@content.samples.badge" } }]
+                                    "children": [
+                                      {
+                                        "row": {
+                                          "gap": 2,
+                                          "children": [
+                                            { "badge": { "label": "@content.samples.badge" } },
+                                            {
+                                              "badge": {
+                                                "size": "body",
+                                                "face": "code",
+                                                "paddinginline": 3,
+                                                "paddingblock": 2,
+                                                "label": "@content.samples.badge"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {
@@ -1149,9 +1171,17 @@
                                     "what": "@content.atoms.tag.what",
                                     "children": [
                                       {
-                                        "tag": {
-                                          "label": "@content.samples.tag",
-                                          "removelabel": "@content.samples.removeTag"
+                                        "row": {
+                                          "gap": 2,
+                                          "children": [
+                                            {
+                                              "tag": {
+                                                "label": "@content.samples.tag",
+                                                "removelabel": "@content.samples.removeTag"
+                                              }
+                                            },
+                                            { "tag": { "fill": "data-2", "label": "@content.samples.tag" } }
+                                          ]
                                         }
                                       }
                                     ]
@@ -1203,7 +1233,17 @@
                                   "atom-example": {
                                     "name": "@content.atoms.busy.name",
                                     "what": "@content.atoms.busy.what",
-                                    "children": [{ "busy": { "label": "@content.samples.loading" } }]
+                                    "children": [
+                                      {
+                                        "row": {
+                                          "gap": 3,
+                                          "children": [
+                                            { "busy": { "label": "@content.samples.loading" } },
+                                            { "busy": { "size": "huge", "label": "@content.samples.loading" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {
@@ -1316,7 +1356,26 @@
                                   "atom-example": {
                                     "name": "@content.atoms.image.name",
                                     "what": "@content.atoms.image.what",
-                                    "children": [{ "image": { "name": "landscape" } }]
+                                    "children": [
+                                      {
+                                        "row": {
+                                          "gap": 4,
+                                          "children": [
+                                            { "image": { "name": "landscape" } },
+                                            {
+                                              "image": {
+                                                "name": "landscape",
+                                                "ratio": "square",
+                                                "round": "round",
+                                                "width": "avatar",
+                                                "ring": "thin",
+                                                "glow": "soft"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {

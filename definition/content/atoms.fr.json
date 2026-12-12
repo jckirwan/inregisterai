@@ -405,6 +405,50 @@
             "text": "Cette ligne vient après un saut de ligne."
           }
         ]
+      },
+      {
+        "heading": 3,
+        "parts": [
+          {
+            "text": "Listes et images"
+          }
+        ]
+      },
+      {
+        "item": "bullets",
+        "parts": [
+          {
+            "text": "Un élément à puce"
+          }
+        ]
+      },
+      {
+        "item": "bullets",
+        "depth": 2,
+        "parts": [
+          {
+            "text": "Un élément à l'intérieur"
+          }
+        ]
+      },
+      {
+        "item": "numbered",
+        "parts": [
+          {
+            "text": "Un élément numéroté"
+          }
+        ]
+      },
+      {
+        "item": "numbered",
+        "parts": [
+          {
+            "text": "Un autre élément numéroté"
+          }
+        ]
+      },
+      {
+        "image": "logo"
       }
     ],
     "outsideLink": "Ouvrir example.com",

@@ -22,3 +22,12 @@
 --ratio-classic: 1.3333;
 --ratio-tall: 0.75;
 --ratio-portrait: 0.6667;
+
+/* Icon sizes past the shared one, for a busy ring or a symbol that leads an empty place. */
+--icon-size-small: 16px;
+--icon-size-large: 32px;
+--icon-size-huge: 40px;
+
+/* No ring and no glow round a picture. */
+--ring-none: 0 0 0 0 transparent;
+--glow-none: 0 0 0 0 transparent;

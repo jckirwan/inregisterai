@@ -10,7 +10,9 @@
     "fit?": "cover | contain",
     "ratio?": "scale:ratio",
     "round?": "scale:radius",
-    "width?": "scale:media"
+    "width?": "scale:media",
+    "ring?": "scale:ring",
+    "glow?": "scale:glow"
   },
   "events": {
     "load": { "type": "object", "properties": {}, "required": [] },

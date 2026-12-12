@@ -125,3 +125,9 @@
 --button-danger-surface: var(--color-danger);
 --button-danger-text: var(--palette-white);
 --button-danger-border-color: var(--color-danger);
+
+/* Added for pictures: a ring round a picture and a soft light behind it, each a step of the ring and glow scales. */
+--ring-thin: 0 0 0 2px var(--palette-blue);
+--ring-thick: 0 0 0 4px var(--palette-blue);
+--glow-soft: 0 0 16px 2px rgb(36 71 249 / 0.3);
+--glow-strong: 0 0 32px 8px rgb(36 71 249 / 0.45);
