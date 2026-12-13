@@ -58,4 +58,6 @@ export const EXPECTED: Readonly<Record<string, unknown>> = {
   disclosureReflects: 'true',
   fieldValueFollows: 'Grace',
   tapFollowsReact: 'ir-tap-roomy|ir-tap-roomy|ir-tap-compact|-',
+  newTabFollowsReact: '_blank,noopener noreferrer,Profile opens in a new window|-,-,Profile',
+  bareCloseInReact: 'Close,true',
 };

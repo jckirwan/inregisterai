@@ -81,6 +81,16 @@ All 1 files are already in the shorthand.
 
 `generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
 
+### Where font and picture files land
+
+The stylesheet and the pages ask for each registered font and picture at `/assets/files/<sha256>.<type>`. `generate` writes the files to `web/assets/files/` in its output. A site whose server serves one folder as it stands, such as a Next.js site's `public/`, names that folder with `--files`, and each file is written there too, under `assets/files/`, with no copy step of its own:
+
+```sh
+node vendor/inregister/cli.mjs generate definition src/inregister --files public
+```
+
+A site that follows a registry (`INREGISTER_URL`) may skip this: the addresses then point at the registry, which serves the same files.
+
 ### Point library at a release in your own folder
 
 A page must have one copy of the runtime. Each block file registers its block with the runtime in its own copy of the release, and the page draws with the copy the app imports the core from. If the blocks come from one copy and the core from another, every block registers with a runtime the page never uses, and nothing draws.

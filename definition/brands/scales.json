@@ -530,6 +530,7 @@
       ],
       "css": {
         "tone": "color",
+        "icontone": "color",
         "numbertone": {
           "--ir-number-tone": "{setting}"
         },
@@ -677,6 +678,22 @@
         "height": {
           "--ir-panel-height": "{setting}"
         }
+      }
+    },
+    "mediaheight": {
+      "purpose": "How tall a picture may be before it is cut, such as a tall screenshot in a card. Each step reads its own brand setting. The picture keeps its width, and fit and place say how it sits in the room it is given. The steps must not shrink as they go up.",
+      "steps": [
+        "short",
+        "regular",
+        "tall"
+      ],
+      "reads": "--media-height-{step}",
+      "ramp": true,
+      "owns": [
+        "maxheight"
+      ],
+      "css": {
+        "maxheight": "max-block-size"
       }
     }
   },

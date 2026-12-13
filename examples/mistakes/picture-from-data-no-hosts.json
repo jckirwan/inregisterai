@@ -1,0 +1,60 @@
+{
+  "story": "An AI tool bound a picture to the answer of a call, in a definition that lists no picture hosts, so the picture could never be drawn.",
+  "pictureHosts": null,
+  "contract": {
+    "calls": {
+      "people.list": {
+        "purpose": "The people, each with a photo.",
+        "backend": { "method": "GET", "path": "/v2/people" },
+        "returns": [{ "id": "string", "name": "string", "photo": { "src": "string", "alt": "string" } }]
+      }
+    },
+    "backend": {
+      "/v2/people": {
+        "get": {
+          "returns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "photo": {
+                  "type": "object",
+                  "properties": { "src": { "type": "string" }, "alt": { "type": "string" } },
+                  "required": ["src", "alt"]
+                }
+              },
+              "required": ["id", "name", "photo"]
+            }
+          }
+        }
+      }
+    }
+  },
+  "entries": [
+    {
+      "name": "people-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/people",
+      "purpose": "Shows a photo of each person.",
+      "data": { "people": { "call": "people.list" } },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "stack",
+                "each": { "$bind": "data.people" },
+                "as": "person",
+                "slots": { "items": [{ "use": "image", "props": { "picture": { "$bind": "person.photo" } } }] }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -46,7 +46,7 @@ describe('pictures from content (0031)', () => {
     expect(pageWith({ picture: { src: 'https://pictures.example.com/a.jpg', alt: 'A photo' } }, language => photo(language))).toEqual(['IR826']);
   });
 
-  test('IR826: a picture through a helper, or from data', () => {
+  test('IR826: a picture through a helper, or from shared state', () => {
     expect(pageWith({ picture: { $bind: 'content.photo', via: 'equals', args: { to: 1 } } }, language => photo(language))).toContain('IR826');
     expect(pageWith({ picture: { $bind: 'state.photo' } }, language => photo(language))).toContain('IR826');
   });
@@ -115,5 +115,52 @@ describe('pictures from content (0031)', () => {
     for (const bad of ['http://pictures.example.com/a.jpg', 'https://pictures.example.com:8443/a.jpg', 'https://user:pass@pictures.example.com/a.jpg', 'https://pictures.example.com.evil.example/a.jpg', '//pictures.example.com/a.jpg', '/a.jpg', 'data:image/png;base64,AAAA', 'javascript:alert(1)']) {
       expect(pictureAddressProblem(bad, hosts)).toBeString();
     }
+  });
+});
+
+describe("pictures from a call's answer (0048)", () => {
+  /** A content service, a call for the team that returns each person's photo, and a page that draws them. */
+  const teamPage = (props: Readonly<Record<string, unknown>>, photo: unknown = { src: 'string', alt: 'string' }, extra: Partial<Overlay> = {}): string[] =>
+    codes(
+      check(
+        applyOverlay(
+          SAMPLE,
+          {
+            contract: {
+              apis: { cms: { purpose: 'The content service.', base: { $setting: 'cms.url' } } as never },
+              calls: { 'cms.people': { purpose: 'The people, each with a photo.', backend: { method: 'GET', path: '/people', api: 'cms' }, returns: [{ name: 'string', photo }] } as never },
+            },
+            entries: [
+              {
+                name: 'people-page',
+                level: 'page',
+                kind: 'composition',
+                route: '/people',
+                purpose: 'Shows a photo of each person.',
+                data: { people: { call: 'cms.people' } },
+                composition: [{ use: 'page-shell', slots: { main: [{ use: 'stack', each: { $bind: 'data.people' }, as: 'person', slots: { items: [{ use: 'image', props }] } }] } }],
+              } as never,
+            ],
+            ...extra,
+          },
+          'test',
+        ),
+      ),
+    );
+
+  test("a picture bound to a call's answer, with alt text in its shape and a host listed, passes", () => {
+    expect(teamPage({ picture: { $bind: 'person.photo' } })).toEqual([]);
+  });
+
+  test("IR105: an answer whose shape leaves out the alt text cannot be bound to a picture", () => {
+    expect(teamPage({ picture: { $bind: 'person.photo' } }, { src: 'string' })).toContain('IR105');
+  });
+
+  test("IR826: a picture from a call's answer through a helper is still refused", () => {
+    expect(teamPage({ picture: { $bind: 'person.photo', via: 'equals', args: { to: 1 } } })).toContain('IR826');
+  });
+
+  test("IR832: with no hosts listed, a picture from a call's answer could never be drawn", () => {
+    expect(teamPage({ picture: { $bind: 'person.photo' } }, undefined, { pictureHosts: null })).toEqual(['IR832']);
   });
 });

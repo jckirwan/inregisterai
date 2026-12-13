@@ -21,7 +21,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [button](#button) | atom | Starts an action when pressed. |
 | [card](#card) | atom | A framed surface that holds other blocks. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
 | [checkbox](#checkbox) | atom | One yes or no. |
-| [close-button](#close-button) | atom | Closes the dialog or panel it sits in. Its spoken label is required. |
+| [close-button](#close-button) | atom | Closes the dialog or panel it sits in. Its spoken label is required. It is drawn like a button with a close symbol. With the text emphasis it is the bare symbol, and its tone may be a step of the brand's tones. |
 | [code-sample](#code-sample) | atom | Shows a piece of code or a file's contents exactly as written. |
 | [colour-field](#colour-field) | atom | Pick a colour. It uses the browser's own colour control. |
 | [columns](#columns) | atom | Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion from a screen size it names, one of which may stay in view while the other scrolls. Its widest and its space may be steps that change with the screen. |
@@ -42,7 +42,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
 | [icon-button](#icon-button) | atom | A button that shows only an icon. Its spoken label is required. |
-| [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. |
+| [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
 | [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. |
@@ -225,6 +225,8 @@ A short label that marks a status or a role.
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
@@ -328,7 +330,10 @@ Starts an action when pressed.
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
+| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
+| `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
+| `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
@@ -337,6 +342,12 @@ Starts an action when pressed.
 - `iconplace` needs `icon`. It places an icon, so it needs one.
 - `cardhover: nudge` needs `icon`. Only the icon moves, so with no icon nothing would.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
+- `iconsize` needs `icon`. It sizes an icon, so it needs one.
+- `icontone` needs `icon`. It colours an icon, so it needs one.
+- `icontone` needs `emphasis: secondary` or `emphasis: quiet` or `emphasis: text`. A tone is held on the page's surfaces, not on a fill.
+- `reach: words` needs `emphasis: text`. Only a text button may be that short.
+- `reach: words` cannot go with `density`. Both set how tall the button is.
+- `reach: words` cannot go with `tap`. Both set how large the target is.
 
 **Words**
 
@@ -416,7 +427,7 @@ One yes or no.
 
 ### close-button
 
-Closes the dialog or panel it sits in. Its spoken label is required.
+Closes the dialog or panel it sits in. Its spoken label is required. It is drawn like a button with a close symbol. With the text emphasis it is the bare symbol, and its tone may be a step of the brand's tones.
 
 - **Level:** atom
 - **Web element:** `<ir-close-button>`, exported as `IrCloseButton`
@@ -429,7 +440,14 @@ Closes the dialog or panel it sits in. Its spoken label is required.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
+| `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `icontone` needs `emphasis: secondary` or `emphasis: quiet` or `emphasis: text`. A tone is held on the page's surfaces, not on a fill.
 
 **Words**
 
@@ -961,7 +979,7 @@ A button that shows only an icon. Its spoken label is required.
 
 ### image
 
-A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card.
+A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab.
 
 - **Level:** atom
 - **Web element:** `<ir-image>`, exported as `IrImage`
@@ -974,15 +992,30 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `name` | string (image) |  | no |  |
-| `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content, bound with $bind and never typed in (0031). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both. |
+| `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both. |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `maxheight` | any | `short`, `regular`, `tall` | no |  |
+| `place` | any | `center`, `top`, `bottom`, `start`, `end`, `top-start`, `top-end`, `bottom-start`, `bottom-end` | no | Where the picture sits in its box. A picture with a ratio, a width or a height cap is placed inside its frame, such as top for a screenshot cut from the top. A picture that keeps its own shape moves to the start, middle or end of its line, such as end for a logo in a corner. Start and end follow the reading direction. |
 | `ring` | any | `none`, `thin`, `thick` | no |  |
 | `glow` | any | `none`, `soft`, `strong` | no |  |
 | `backing` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `fullsize` | boolean |  | no | The picture is a link to its own file, named by its alt text. With opens set to new it opens in a new window. A decorative picture is never a link. |
+| `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
+- `opens` needs `fullsize`. Only a picture that is a link to its full size opens anywhere.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `newwindowlabel` | plain | no | Read out when it opens a new window. |
 
 **Events**
 
@@ -1058,6 +1091,7 @@ Goes to another page.
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none. |
+| `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
@@ -1067,12 +1101,14 @@ Goes to another page.
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `iconplace` needs `icon`. It places an icon, so it needs one.
+- `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the link says. |
+| `newwindowlabel` | plain | no | Read out when it opens a new window. |
 
 **Events**
 
@@ -1248,8 +1284,16 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 | `look` | any | `link`, `button` | no | Drawn as words with a line under them, or like a button. |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `download` | boolean |  | no | Asks the browser to save the file rather than show it. Browsers only do this for files on the same site. |
+| `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. The words stay as written for a screen reader. |
+| `underline` | any | `line`, `none` | no | Whether the link look has a line under its words. None is allowed only with a bold or heavy weight, so the link is still marked by more than colour (WCAG 1.4.1). Line is the default. The button look has no line. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
+| `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
+| `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `show` | any | `words`, `icon-only` | no | With icon-only only the icon is seen. The words are still required, and a screen reader still reads them, so the link keeps its name. The link stays the brand's tap size. Words is the default. |
 | `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none. |
@@ -1261,12 +1305,19 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 - `iconplace` needs `icon`. It places an icon, so it needs one.
 - `show: icon-only` needs `icon`. With the words hidden and no icon, nothing would be seen.
 - `cardhover: action` cannot go with `look: button`. The action colour would paint over the button's own colours.
+- `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
+- `underline: none` needs `weight: bold` or `weight: heavy`. With no line under it, a link must still be marked by more than colour, so its words are drawn bold or heavier (WCAG 1.4.1).
+- `underline: none` cannot go with `look: button`. The button look has no line to take off.
+- `iconsize` needs `icon`. It sizes an icon, so it needs one.
+- `icontone` needs `icon`. It colours an icon, so it needs one.
+- `icontone` cannot go with `emphasis: primary` or `emphasis: danger`. A tone is held on the page's surfaces, not on a fill.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link. |
+| `newwindowlabel` | plain | no | Read out when it opens a new window. |
 
 **Not a copy of**
 
@@ -1774,8 +1825,15 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `edge` | any | `line`, `none` | no | Whether a filled tag has an edge. None takes it off, and is allowed only with a fill: a data fill is held at 3:1 against the page, so the fill still marks the tag. Line is the default. |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `edge: none` needs `fill`. With no edge only the fill marks the tag, and only a data fill is held at 3:1 against the page.
 
 **Words**
 
@@ -2350,7 +2408,7 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `name` | string (image) |  | no |  |
-| `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content, bound with $bind and never typed in (0031), as the image block takes it. Give either name or picture, not both. |
+| `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048), as the image block takes it. Give either name or picture, not both. |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |

@@ -19,6 +19,10 @@
       "enum": ["none", "nudge", "action"],
       "description": "What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none."
     },
+    "opens?": {
+      "enum": ["here", "new"],
+      "description": "Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel."
+    },
     "tracking?": "scale:tracking",
     "case?": {
       "enum": ["none", "upper", "lower", "title"],
@@ -35,7 +39,17 @@
     },
     "tap?": "scale:tap"
   },
-  "together": [{ "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." }],
+  "together": [
+    { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
+    {
+      "if": { "opens": "new" },
+      "needs": "newwindowlabel",
+      "why": "A person who cannot see a new window open must be told first, so a link that opens one always has its words."
+    }
+  ],
   "events": { "navigate": { "to": "string" } },
-  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the link says." } }
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the link says." },
+    "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Read out when it opens a new window." }
+  }
 }

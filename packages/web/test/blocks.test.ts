@@ -66,12 +66,12 @@ describe('coded blocks on the web', () => {
     expect(SAMPLE.entries['icon-button']?.props?.properties?.['icon']?.format).toBe('icon');
   });
 
-  test('the image block takes a registered image by name, or a picture from content (0031), and no words of its own, only steps for its shape', () => {
+  test('the image block takes a registered image by name, or a picture from content or an answer (0031, 0048), steps for its shape, and only the new tab hint as words', () => {
     expect(SAMPLE.entries['image']?.props?.properties?.['name']?.format).toBe('image');
-    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name', 'picture', 'fit', 'ratio', 'round', 'width', 'ring', 'glow', 'backing', 'padding']);
+    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'fullsize', 'opens']);
     expect(SAMPLE.entries['image']?.props?.properties?.['picture']?.required).toEqual(['src', 'alt']);
     expect(SAMPLE.entries['image']?.props?.required ?? []).toEqual([]);
-    expect(SAMPLE.entries['image']?.text).toBeUndefined();
+    expect(Object.keys(SAMPLE.entries['image']?.text ?? {})).toEqual(['newwindowlabel']);
   });
 
   test('a setting or text slot of a coded block is one lower-case word, so it can be an attribute', () => {

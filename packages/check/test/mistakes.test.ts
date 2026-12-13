@@ -115,6 +115,12 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-without-underline.json': ['IR132'],
   'icon-only-link-without-icon.json': ['IR136'],
   'outside-link-loud-and-coloured.json': ['IR136'],
+  // A new window with no words to say so, and a link with no line and no heavier weight (0048).
+  'new-window-without-words.json': ['IR136', 'IR136'],
+  'opens-on-a-block-that-is-no-link.json': ['IR139'],
+  // A tag with no edge and no fill, and an icon tone on a filled button (0048).
+  'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],
+  'picture-from-data-no-hosts.json': ['IR832'],
   'disabled-without-reason.json': ['IR215'],
   'tag-remove-without-words.json': ['IR216'],
   'compact-too-small.json': ['IR512'],

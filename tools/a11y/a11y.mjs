@@ -276,6 +276,21 @@ function targetSize() {
   return bad;
 }
 
+/**
+ * Every link that opens a new window (target=_blank), run in the page: its name must carry the words that say so, read by a
+ * screen reader (not hidden, no aria-label over them), and its rel must keep the new page from reaching back.
+ */
+function newWindowLinks() {
+  const bad = [];
+  for (const link of document.querySelectorAll('a[target=_blank]')) {
+    const words = [...link.querySelectorAll('[data-ir-newwindow]')].filter((one) => one.closest('[aria-hidden=true]') === null && one.textContent.trim() !== '');
+    const rel = (link.getAttribute('rel') ?? '').split(/\s+/);
+    if (words.length === 0 || link.hasAttribute('aria-label') || link.hasAttribute('aria-labelledby')) bad.push({ sel: __sel(link), what: 'opens a new window, and its name does not say so' });
+    if (!rel.includes('noopener')) bad.push({ sel: __sel(link), what: 'opens a new window without rel noopener' });
+  }
+  return bad;
+}
+
 if (mode === 'checks' || mode === 'all') {
   const out = [];
   const add = (r) => out.push(r);
@@ -298,6 +313,9 @@ if (mode === 'checks' || mode === 'all') {
 
       // Non-text contrast 1.4.11
       for (const r of await page.evaluate(nonText)) add({ sc: '1.4.11', ...where, ...r });
+
+      // A link that opens a new window says so in its name, and keeps the new page from reaching back (0048, G201).
+      for (const r of await page.evaluate(newWindowLinks)) add({ sc: '3.2.5', ...where, ...r });
 
       // custom checkbox/radio/switch: pixel-sample the unchecked outline (covers appearance:auto too)
       for (const r of await page.evaluate(() => [...document.querySelectorAll('input[type=checkbox],input[type=radio]')].filter(__vis).map((e) => { const s = getComputedStyle(e); return { sel: __sel(e), appearance: s.appearance, border: s.borderTopWidth + ' ' + s.borderTopStyle + ' ' + s.borderTopColor, bg: s.backgroundColor, parentBg: __bg(e.parentElement).join(','), outline: s.outlineStyle }; }))) {

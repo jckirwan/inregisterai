@@ -1,0 +1,27 @@
+{
+  "story": "An AI tool gave the badge block a setting to open in a new window, but a badge draws no link, so there is nothing to open.",
+  "entries": [
+    {
+      "name": "badge",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "A short label that marks a status or a role.",
+      "aliases": ["pill"],
+      "targets": { "web": "../../packages/web/src/blocks/badge.ts" },
+      "text": {
+        "label": { "shape": "plain", "required": true, "purpose": "What the badge says." },
+        "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Says a new window opens." }
+      },
+      "props": {
+        "fill?": "scale:fill",
+        "size?": "scale:size",
+        "face?": "scale:face",
+        "weight?": "scale:weight",
+        "round?": "scale:radius",
+        "paddinginline?": "scale:space",
+        "paddingblock?": "scale:space",
+        "opens?": { "enum": ["here", "new"], "description": "Where it opens." }
+      }
+    }
+  ]
+}

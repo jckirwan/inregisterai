@@ -31,6 +31,22 @@
     "purpose": "The least width and height of a pressed block whose use names the roomy step of the tap scale, for a target that must be easy to hit. It may not be under 24px, and it may not be smaller than the compact step.",
     "default": "56px"
   },
+  "--media-height-short": {
+    "purpose": "The most a picture given the short step of the mediaheight scale may be tall before it is cut. It may not be taller than the regular step.",
+    "default": "12rem"
+  },
+  "--media-height-regular": {
+    "purpose": "The most a picture given the regular step of the mediaheight scale may be tall before it is cut, such as a screenshot in a card.",
+    "default": "25rem"
+  },
+  "--media-height-tall": {
+    "purpose": "The most a picture given the tall step of the mediaheight scale may be tall before it is cut. It may not be shorter than the regular step.",
+    "default": "40rem"
+  },
+  "--button-quiet-border-width": {
+    "purpose": "How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge.",
+    "default": "0px"
+  },
   "--text-small": {
     "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030), and it may not be larger than body text.",
     "default": "13px"

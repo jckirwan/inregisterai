@@ -1,7 +1,27 @@
 import { IrBlock, reflect } from './base.ts';
+import { markOpens, newWindowWords, opensNew } from './opens.ts';
 import { contentPicture, registeredPictures } from './pictures.ts';
 
 export type { ContentPicture } from './pictures.ts';
+
+const PLACES = ['center', 'top', 'bottom', 'start', 'end', 'top-start', 'top-end', 'bottom-start', 'bottom-end'] as const;
+
+/**
+ * Where a picture sits in its box: a fixed list, not a look. A shaped picture is placed inside its frame (`object-position`);
+ * a picture that keeps its own shape and is narrower than its place moves to the start, the middle or the end of the line.
+ * Start and end follow the reading direction, so they swap in a language read right to left.
+ */
+const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; line: string }>> = {
+  center: { framed: 'ir:object-center', line: 'ir:mx-auto' },
+  top: { framed: 'ir:object-top', line: 'ir:mx-auto' },
+  bottom: { framed: 'ir:object-bottom', line: 'ir:mx-auto' },
+  start: { framed: 'ir:object-left ir:rtl:object-right', line: '' },
+  end: { framed: 'ir:object-right ir:rtl:object-left', line: 'ir:ms-auto' },
+  'top-start': { framed: 'ir:object-[0%_0%] ir:rtl:object-[100%_0%]', line: '' },
+  'top-end': { framed: 'ir:object-[100%_0%] ir:rtl:object-[0%_0%]', line: 'ir:ms-auto' },
+  'bottom-start': { framed: 'ir:object-[0%_100%] ir:rtl:object-[100%_100%]', line: '' },
+  'bottom-end': { framed: 'ir:object-[100%_100%] ir:rtl:object-[0%_100%]', line: 'ir:ms-auto' },
+};
 
 /**
  * `ir-image`: a registered picture or logo, drawn by name, or a picture from content. Props: `name`, `picture`, `fit`,
@@ -21,6 +41,12 @@ export type { ContentPicture } from './pictures.ts';
  * address is `https:` on a host listed in `pictureHosts` in inregister.json and its alt text is not blank. Anything else
  * draws nothing, says why on the console, and marks the block `data-ir-missing`.
  *
+ * `maxheight` is a step of the mediaheight scale: a taller picture is cut to it, keeping its width. `place` says where the
+ * picture sits in its box (a fixed list), such as `top` for a screenshot cut from the top, or `end` for a logo in a corner.
+ *
+ * With `fullsize` the picture is a link to its own file, named by the alt text. A decorative picture has no alt text, so it
+ * is never a link. With `opens: new` the link opens a new window, as every link-like block does (see `opens.ts`).
+ *
  * `ring` and `glow` draw an edge and a soft light round the picture, each a step the brand sets. With `round: round`
  * they make a round photo with a ring and a glow. They are only looks: what the picture says is in its alt text.
  * `backing` draws one of the brand's surfaces behind the picture, and `padding` leaves room round it, so a dark logo can be read on
@@ -30,7 +56,7 @@ export type { ContentPicture } from './pictures.ts';
 export class IrImage extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'ring', 'glow', 'backing', 'padding'] as const;
+  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'fullsize', 'opens', 'newwindowlabel'] as const;
 
   declare backing: string;
   declare padding: string;
@@ -42,6 +68,11 @@ export class IrImage extends IrBlock {
   declare width: string;
   declare ring: string;
   declare glow: string;
+  declare maxheight: string;
+  declare place: string;
+  declare fullsize: string;
+  declare opens: string;
+  declare newwindowlabel: string;
 
   #picture: unknown;
 
@@ -64,13 +95,15 @@ export class IrImage extends IrBlock {
 
   protected override update(): void {
     // With a shape or a width the picture fills what it is given and is cropped or fitted by `fit`.
-    const shaped = this.hasAttribute('ratio') || this.hasAttribute('width');
+    const capped = this.scaleStep('maxheight', '') !== '';
+    const shaped = this.hasAttribute('ratio') || this.hasAttribute('width') || capped;
+    const place = this.hasAttribute('place') ? PLACE_CLASSES[this.choice('place', PLACES, 'center')] : { framed: '', line: '' };
     const fit = this.choice('fit', ['cover', 'contain'] as const, 'cover') === 'contain' ? 'ir:object-contain' : 'ir:object-cover';
     // A ring and a glow are drawn together, each read from the brand, so a round photo can have both.
     const halo = this.hasAttribute('ring') || this.hasAttribute('glow') ? 'ir:ir-halo' : '';
     // A backing is one of the brand's surfaces behind the picture, with room round it from the space scale, inside the picture's width.
     const backed = this.hasAttribute('backing') || this.hasAttribute('padding') ? 'ir:box-border' : '';
-    const shape = `${shaped ? `ir:w-full ${fit}` : 'ir:h-auto'} ${this.looks(['ratio', 'round', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed}`.replace(/\s+/g, ' ').trim();
+    const shape = `${shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`} ${this.looks(['ratio', 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed}`.replace(/\s+/g, ' ').trim();
     const raise = (event: 'load' | 'error'): void => this.raise(event, {});
     const fromContent = this.picture !== undefined && !this.hasAttribute('name');
     const drawn = fromContent ? contentPicture(this.picture, shape, raise) : registeredPictures(this.getAttribute('name') ?? '', this.language(), shape, raise);
@@ -82,7 +115,31 @@ export class IrImage extends IrBlock {
     }
     delete this.dataset.irMissing;
     this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])}`);
-    this.replaceChildren(...drawn.pictures);
+    this.replaceChildren(...this.#linked(drawn.pictures));
+  }
+
+  /**
+   * Each picture as a link to its own file when `fullsize` is given, in a new window with `opens: new`. A picture with no
+   * alt text would make a link with no name, so it stays a plain picture. A brand's picture class moves to its link, so
+   * the link of a picture the brand does not show is hidden with it and cannot take focus.
+   */
+  #linked(pictures: HTMLImageElement[]): HTMLElement[] {
+    if (!this.flag('fullsize')) return pictures;
+    const fresh = opensNew(this);
+    return pictures.map(picture => {
+      const src = picture.getAttribute('src') ?? '';
+      if (picture.alt.trim() === '' || src === '') return picture;
+      const link = document.createElement('a');
+      link.href = src;
+      markOpens(link, fresh);
+      const brand = [...picture.classList].filter(name => name.startsWith('ir-img-'));
+      for (const name of brand) picture.classList.remove(name);
+      picture.classList.add('ir:block');
+      // The brand's class says whether the link shows, so it takes no display of its own beside it.
+      link.className = brand.length > 0 ? `ir:ir-focus ir:max-w-full ${brand.join(' ')}` : 'ir:ir-focus ir:block ir:max-w-full';
+      link.append(picture, ...(fresh ? [newWindowWords(this)] : []));
+      return link;
+    });
   }
 }
 

@@ -6,14 +6,20 @@ import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
 
 /**
- * Pictures from content (0031). The `image` block, and the `lightbox` built on it, draw a registered image by `name`, or a `picture` whose address and
- * alt text come from content. The address must be `https:` on a host listed in `pictureHosts` in inregister.json.
+ * Pictures from content (0031) or from a call's answer (0048). The `image` block, and the `lightbox` built on it, draw a
+ * registered image by `name`, or a `picture` whose address and alt text come from content or from the answer of a call the
+ * page names in its `data`. The address must be `https:` on a host listed in `pictureHosts` in inregister.json.
+ *
+ * The check reads every picture in content files. An answer arrives only while the site runs, so the check holds what it
+ * can see (the answer's shape has `src` and `alt`, through IR105, and some host is listed) and the block holds the rest at
+ * draw time: an address off the list, or blank alt text, draws nothing.
  *
  * IR825 an image is given both `name` and `picture`, or neither
- * IR826 a `picture` is typed in, comes through a helper, or comes from somewhere other than content
+ * IR826 a `picture` is typed in, comes through a helper, or comes from somewhere other than content or a call's answer
  * IR827 a picture in a content file has an address that is not `https:` on a listed host
  * IR828 a picture in a content file has no alt text
  * IR829 `pictureHosts` in inregister.json holds something that is not a plain host name
+ * IR832 a `picture` is bound to a call's answer, and inregister.json lists no picture hosts, so it could never be drawn
  */
 
 /** The blocks that draw a picture by `name` or `picture`: the image, and the lightbox, which draws an image that opens full size. */
@@ -40,8 +46,19 @@ export function pictureAddressProblem(src: string, hosts: readonly string[]): st
   return undefined;
 }
 
-/** A path into content, with `[]` for every item of a list. Undefined when it does not start in content. */
-type ContentPath = readonly string[] | undefined;
+/** Where a bound value comes from: content, a call's answer, or a composite's own setting. */
+type Source = 'content' | 'data' | 'props';
+
+/** Where a loop's list comes from, and for content the path into it, with `[]` for every item of a list. */
+interface Origin {
+  readonly head: Source;
+  readonly path: readonly string[] | undefined;
+}
+
+/** A loop variable's origin, or undefined when its list comes from somewhere a picture may not. */
+type ContentPath = Origin | undefined;
+
+const SOURCES: readonly string[] = ['content', 'data', 'props'];
 
 interface Use {
   readonly card: Card;
@@ -51,12 +68,13 @@ interface Use {
   readonly loops: Readonly<Record<string, ContentPath>>;
 }
 
-/** Works out where in content a bound path points, following loop variables back to their lists. */
-function contentPath(path: string, loops: Readonly<Record<string, ContentPath>>): { readonly head: string; readonly path: ContentPath } {
+/** Works out where a bound path comes from, and where in content it points, following loop variables back to their lists. */
+function contentPath(path: string, loops: Readonly<Record<string, ContentPath>>): { readonly head: string; readonly path: readonly string[] | undefined } {
   const [head = '', ...rest] = path.split('.');
   if (head in loops) {
     const base = loops[head];
-    return { head: base === undefined ? head : 'content', path: base === undefined ? undefined : [...base, ...rest] };
+    if (base === undefined) return { head, path: undefined };
+    return { head: base.head, path: base.path === undefined ? undefined : [...base.path, ...rest] };
   }
   return { head, path: head === 'content' ? rest : undefined };
 }
@@ -68,8 +86,9 @@ function imageUses(card: Card): Use[] {
       const here = `${where}[${index}]`;
       let inner = loops;
       if (isBind(node.each) && typeof node.as === 'string') {
-        const list = contentPath(node.each.$bind, loops).path;
-        inner = { ...loops, [node.as]: list === undefined ? undefined : [...list, '[]'] };
+        const list = contentPath(node.each.$bind, loops);
+        const from = node.each.via === undefined && SOURCES.includes(list.head) ? (list.head as Source) : undefined;
+        inner = { ...loops, [node.as]: from === undefined ? undefined : { head: from, path: list.path === undefined ? undefined : [...list.path, '[]'] } };
       }
       if (node.use !== undefined && PICTURE_BLOCKS.includes(node.use)) found.push({ card, node, where: here, loops: inner });
       for (const [slot, children] of childLists(node)) visit(children, children === node.otherwise ? `${here}.otherwise` : `${here}.slots.${slot}`, inner);
@@ -126,9 +145,13 @@ function checkUse(definition: Definition, use: Use, hosts: readonly string[], ou
     return;
   }
   const from = contentPath(picture.$bind, use.loops);
-  if (picture.via !== undefined || (from.head !== 'content' && from.head !== 'props')) {
+  if (picture.via !== undefined || !SOURCES.includes(from.head) || (from.head === 'data' && !isPage(use.card))) {
     const how = picture.via !== undefined ? `through the helper "${String(picture.via)}"` : `from "${picture.$bind}"`;
-    out.push(error('IR826', `"${use.card.name}" gives "${block}" a picture ${how}. A picture's address may come only from content (0031).`, `${at}.picture`, 'Bind "picture" straight to content, such as { "$bind": "content.photo" }, with no helper. In a composite, take it in a setting and let the page bind that setting to content.'));
+    out.push(error('IR826', `"${use.card.name}" gives "${block}" a picture ${how}. A picture's address may come only from content (0031) or from the answer of a call the page names (0048).`, `${at}.picture`, 'Bind "picture" straight to content or to a call\'s answer, such as { "$bind": "content.photo" } or { "$bind": "data.member.photo" }, with no helper. In a composite, take it in a setting and let the page bind that setting.'));
+    return;
+  }
+  if (from.head === 'data' && hosts.length === 0) {
+    out.push(error('IR832', `"${use.card.name}" binds the picture of "${block}" to "${picture.$bind}", a call's answer, but inregister.json lists no picture hosts. The block draws only pictures on a listed host, so it would never draw this one.`, `${at}.picture`, 'Add the host the answer\'s pictures are on to "pictureHosts" in inregister.json, such as "pictures.example.com".'));
     return;
   }
   if (from.path === undefined || !isPage(use.card) || use.card.content === undefined || use.card.content.handedIn === true) return;
