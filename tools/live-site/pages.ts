@@ -36,6 +36,12 @@ export interface SiteOptions {
   readonly needLive: boolean;
   /** How long to stay on each page in the walk between pages, in milliseconds. */
   readonly stay: number;
+  /**
+   * The secret for a host's automation bypass, such as Vercel's "Protection Bypass for Automation". A host's bot
+   * protection can refuse a headless browser from a cloud runner. The secret goes only to the site's own address,
+   * never to the registry or any other host.
+   */
+  readonly bypass?: string | undefined;
   /** Called on each page of the walk, such as to make the registry signal that a call's data changed. */
   readonly onRoute?: (route: string) => Promise<void>;
   readonly log: (line: string) => void;
@@ -108,10 +114,23 @@ const stateMessage = (key: string, value: string): string => JSON.stringify({ v:
 /** Opens a page with every watch in place. */
 async function openPage(browser: Browser, options: SiteOptions, label: string): Promise<{ page: Page; watch: Watch; toPage: () => WebSocketRoute | undefined; close: () => Promise<void> }> {
   const context = await browser.newContext();
+  if (options.bypass !== undefined && options.bypass !== '') {
+    const secret = options.bypass;
+    const origin = new URL(options.base).origin;
+    await context.route(
+      request => new URL(request).origin === origin,
+      route => route.continue({ headers: { ...route.request().headers(), 'x-vercel-protection-bypass': secret, 'x-vercel-set-bypass-cookie': 'true' } }),
+    );
+  }
   const page = await context.newPage();
   const watch: Watch = { failures: [], heard: new Map(), followed: new Set(), dropped: new Set(), pokes: 0 };
   const where = (): string => `${label} (${new URL(page.url() || options.base).pathname})`;
   page.on('pageerror', error => watch.failures.push(`${where()}: page error: ${error.message}`));
+  // A console error for a refused file does not say which file. This does, so a failure can be traced.
+  page.on('response', response => {
+    if (response.status() >= 400) watch.failures.push(`${where()}: ${response.status()} ${response.statusText()} from ${response.url()}`);
+  });
+  page.on('requestfailed', request => watch.failures.push(`${where()}: ${request.url()} failed: ${request.failure()?.errorText ?? 'no reason given'}`));
   page.on('console', message => {
     if (message.type() === 'error') watch.failures.push(`${where()}: console error: ${message.text()}`);
   });
