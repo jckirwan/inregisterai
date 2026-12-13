@@ -32,16 +32,51 @@ interface Category {
   readonly also?: RegExp;
   /** Why a value of this kind has no scale, for the gap list. */
   readonly noScale?: string;
+  /**
+   * The scale's own steps keep their values: blocks take their room from them (step 4 is a block's default), so a value
+   * is never set on one. A value they do not hold becomes a step of its own, placed among them by its size.
+   */
+  readonly keep?: true;
+  /** The size a value is put in order by, when it is not a plain number, such as how far a glow reaches. */
+  readonly order?: (value: string) => number | undefined;
+  /** Why a value cannot be a step of the scale at all, or nothing when it can. */
+  readonly notAStep?: (value: string) => string | undefined;
+  /** Why a value that is not one size fits no step, for the gap list. */
+  readonly notOne?: string;
+}
+
+/** The lengths in a shadow, after its colours are taken out: x, y, blur and spread. One list per shadow. */
+function shadowLengths(value: string): number[][] {
+  const plain = value.replace(/(rgba?|hsla?|lab|lch|oklab|oklch|color|color-mix|var)\([^()]*(\([^()]*\)[^()]*)*\)/g, ' ').replace(/#[0-9a-f]{3,8}\b/gi, ' ');
+  return plain
+    .split(',')
+    .map(part => part.trim().split(/\s+/).filter(word => /^-?[\d.]+(px)?$/.test(word)).map(word => Number.parseFloat(word)))
+    .filter(lengths => lengths.length >= 2);
+}
+
+/** How far a glow reaches: its blur and spread, for the largest shadow it draws. */
+export function glowReach(value: string): number | undefined {
+  if (value.trim() === 'none') return 0;
+  const all = shadowLengths(value);
+  return all.length === 0 ? undefined : Math.max(...all.map(l => (l[2] ?? 0) + (l[3] ?? 0)));
 }
 
 const CATEGORIES: readonly Category[] = [
-  { category: 'space', values: s => [...s.space.padding, ...s.space.gap, ...s.space.margin], read: 'length', scale: 'space' },
+  { category: 'space', values: s => [...s.space.padding, ...s.space.gap, ...s.space.margin], read: 'length', scale: 'space', keep: true },
   { category: 'font size', values: s => s.type.sizes, read: 'length', scale: 'size', also: /^--(text-[\w-]+|heading-size|display-size|button-size)$/ },
   { category: 'line height', values: s => s.type.lineHeights.filter(v => v.value !== 'normal'), read: 'number', scale: 'leading' },
   { category: 'letter spacing', values: s => s.type.letterSpacing, read: 'em', scale: 'tracking', also: /^--(tracking-[\w-]+|heading-tracking|heading-\d-tracking|button-tracking)$/ },
   { category: 'font weight', values: s => s.type.weights, read: 'weight', scale: 'weight', also: /^--(weight-[\w-]+|heading-weight|button-weight)$/ },
-  { category: 'corner radius', values: s => s.radius.values, read: 'radius', scale: 'radius', also: /^--radius-/ },
-  { category: 'shadow', values: s => s.shadows.filter(v => usedIn(v, ['image']) * 2 > v.count), read: 'text', scale: 'glow', also: /shadow|glow/ },
+  { category: 'corner radius', values: s => s.radius.values, read: 'radius', scale: 'radius', also: /^--radius-/, notOne: 'It rounds some corners and not others. A radius step rounds every corner the same, so it fits no step.' },
+  {
+    category: 'shadow',
+    values: s => s.shadows.filter(v => usedIn(v, ['image']) * 2 > v.count),
+    read: 'text',
+    scale: 'glow',
+    also: /shadow|glow/,
+    order: glowReach,
+    notAStep: value => (shadowLengths(value).every(l => (l[2] ?? 0) === 0) ? 'It has no blur, so it draws a hard edge, not a glow. A picture\'s edge is a ring or an edge setting.' : undefined),
+  },
   { category: 'shadow', values: s => s.shadows.filter(v => usedIn(v, ['image']) * 2 <= v.count), read: 'text', also: /shadow|glow/, noScale: 'No scale holds a shadow, apart from glow, which is for pictures. Cards and buttons have their own shadow settings.' },
   { category: 'colour', values: s => [...s.colours.text, ...s.colours.background, ...s.colours.border], read: 'colour', also: /./, noScale: 'A colour is a role (text, action, line and the rest), not a step.' },
   { category: 'font family', values: s => s.type.families, read: 'family', also: /^--font-(body|heading|display|code)$/, noScale: 'A brand names four faces: body, heading, code and display.' },
@@ -135,8 +170,10 @@ export interface AddedStep {
   readonly count: number;
   readonly examples: readonly string[];
   readonly members: Cluster['members'];
-  /** `added` is a new step at the end of the scale; `filled` is a step the scale had that the site gave no value. */
+  /** `added` is a new step of the site's own; `filled` is a step the scale had that the site gave no value. */
   readonly how: 'added' | 'filled';
+  /** The step an added step is placed straight after, so the scale stays in order of size (0042). None: on the end. */
+  readonly after?: string | number;
 }
 
 export interface Held {
@@ -181,15 +218,37 @@ export interface PlanInput {
 
 const numberSteps = (scale: Scale): boolean => scale.steps.every(s => typeof s === 'number');
 
-/** The next free name on a scale: the next number on a scale of numbers, or `<step>-2`, `<step>-3` beside a named step. */
-function nextName(scale: Scale, taken: Set<string>, beside: string | number | undefined): string | number {
-  if (numberSteps(scale)) {
-    let n = Math.max(...scale.steps.map(Number), ...[...taken].map(Number).filter(Number.isFinite)) + 1;
-    while (taken.has(String(n))) n++;
-    return n;
+/** A step of a scale with the size it holds now. */
+interface Sized {
+  readonly step: string | number;
+  readonly n: number;
+}
+
+/**
+ * Where a new step goes and what it is called, from its size. Names follow the size, never the order values were met:
+ * - above every step of a scale of numbers, the next number (`9`, then `10`);
+ * - otherwise after the step just under it, as `<step>-plus`, then `<step>-plus-2` for the next size up;
+ * - over a step of nothing (radius `none`, space `0`) it is named for the step above, as `<step>-minus`, then
+ *   `<step>-minus-2` for the next size up, and still placed after the step of nothing, so `none-` never names a radius.
+ * Undefined when there is no step to place it after, on a scale whose steps must grow.
+ */
+function placeStep(scale: Scale, known: readonly Sized[], n: number, taken: Set<string>): { step: string | number; after?: string | number } | undefined {
+  const sorted = [...known].sort((a, b) => a.n - b.n);
+  const below = sorted.filter(k => k.n < n).at(-1);
+  const above = sorted.find(k => k.n > n);
+  const free = (name: string | number): boolean => !taken.has(String(name)) && !scale.steps.some(s => String(s) === String(name));
+  if (numberSteps(scale) && above === undefined) {
+    let next = Math.max(...scale.steps.map(Number), ...[...taken].map(Number).filter(Number.isFinite)) + 1;
+    while (!free(next)) next++;
+    return { step: next };
   }
-  const anchor = String(beside ?? scale.steps.at(-1) ?? 'step');
-  for (let i = 2; ; i++) if (!taken.has(`${anchor}-${i}`) && !scale.steps.some(s => String(s) === `${anchor}-${i}`)) return `${anchor}-${i}`;
+  const nothing = below !== undefined && below.n <= 0;
+  const anchor = below === undefined || nothing ? above : below;
+  if (anchor === undefined || (below === undefined && scale.ramp === true)) return undefined;
+  const stem = `${anchor.step}-${anchor === above ? 'minus' : 'plus'}`;
+  let name = stem;
+  for (let i = 2; !free(name); i++) name = `${stem}-${i}`;
+  return below === undefined ? { step: name } : { step: name, after: below.step };
 }
 
 /** Works out, for every value the capture read, whether a setting holds it, a step should be made for it, or it is a gap. */
@@ -207,6 +266,7 @@ export function planSteps(input: PlanInput): StepPlan {
     const steps = scale === undefined ? [] : scale.steps.map(step => ({ step, setting: stepSetting(scale, step) }));
     const holders = [...new Set([...steps.map(s => s.setting), ...[...resolved.keys()].filter(name => cat.also?.test(name) ?? false)])].filter(name => resolved.has(name));
     const tol = tolOf(cat.read);
+    const sizeOf = (value: string): number | undefined => cat.order?.(value) ?? readAs(cat.read, value);
     const holderOf = (c: Cluster): { setting: string; exact: boolean } | undefined => {
       let best: { setting: string; exact: boolean; d: number } | undefined;
       for (const name of holders) {
@@ -223,7 +283,7 @@ export function planSteps(input: PlanInput): StepPlan {
       return best === undefined ? undefined : { setting: best.setting, exact: best.exact };
     };
     const clusters = clusterValues(cat.values(styles), cat.read).sort((a, b) => b.count - a.count || (a.n ?? 0) - (b.n ?? 0) || a.value.localeCompare(b.value));
-    const appends: Cluster[] = [];
+    const appends: { c: Cluster; n: number }[] = [];
     for (const c of clusters) {
       const key = `${cat.category}\u0000${sameAs(cat.read, c.value)}`;
       if (seen.has(key)) continue;
@@ -255,14 +315,19 @@ export function planSteps(input: PlanInput): StepPlan {
         continue;
       }
       const refused = (): void => gap(`No step of the ${cat.scale} scale holds it. It was proposed as a step, and the check refused it (see what the check refused).`);
-      if (scale.ramp === true) {
-        if (c.n === undefined) {
-          gap(`The ${cat.scale} scale's steps are sizes, and this is not one.`);
-          continue;
-        }
+      const notAStep = cat.notAStep?.(c.value);
+      if (notAStep !== undefined) {
+        gap(notAStep);
+        continue;
+      }
+      const n = c.n ?? cat.order?.(c.value);
+      if (n === undefined) {
+        gap(cat.notOne ?? `The ${cat.scale} scale's steps are sizes, and this is not one size.`);
+        continue;
+      }
+      if (scale.ramp === true && cat.keep !== true) {
         // A step the site gave no value may take one, when it sits between the steps either side that have a value.
-        const at = steps.map(s => ({ ...s, n: claimed.get(s.setting) ?? readAs(cat.read, resolved.get(s.setting) ?? ''), slot: claimed.has(s.setting) ? ('mine' as const) : input.slot(s.setting) }));
-        const n = c.n;
+        const at = steps.map(s => ({ ...s, n: claimed.get(s.setting) ?? sizeOf(resolved.get(s.setting) ?? ''), slot: claimed.has(s.setting) ? ('mine' as const) : input.slot(s.setting) }));
         const bracketed = (i: number, bound: (x: (typeof at)[number]) => boolean): boolean => {
           const before = at.slice(0, i).filter(x => bound(x) && x.n !== undefined).at(-1);
           const after = at.slice(i + 1).find(x => bound(x) && x.n !== undefined);
@@ -280,38 +345,38 @@ export function planSteps(input: PlanInput): StepPlan {
           added.push({ category: cat.category, scale: cat.scale as string, step: pick.s.step, setting: pick.s.setting, value: c.value, count: c.count, examples: c.examples, members: c.members, how: 'filled' });
           continue;
         }
-        const top = Math.max(...at.map(s => s.n ?? Number.NEGATIVE_INFINITY));
-        if (n > top) {
-          if (input.mode === 'final') refused();
-          else appends.push(c);
-          continue;
-        }
-        const below = at.filter(s => s.n !== undefined && (s.n as number) < n).at(-1);
-        const above = at.find(s => s.n !== undefined && (s.n as number) > n);
-        gap(
-          below === undefined
-            ? `It is under the smallest step of the ${cat.scale} scale, whose steps must not shrink, so a new step can only go above the largest. Use the nearest step.`
-            : `It falls between steps ${below.step} and ${above?.step ?? 'the next'} of the ${cat.scale} scale, whose steps must not shrink, so a new step can only go above the largest. Use the nearest step.`,
-        );
-        continue;
       }
       if (input.mode === 'final') refused();
-      else appends.push(c);
+      else appends.push({ c, n });
     }
     if (scale === undefined || appends.length === 0) continue;
+    // New steps are named and placed smallest first, so their names and their places both follow their size.
+    const known: Sized[] = steps.flatMap(s => {
+      const n = claimed.get(s.setting) ?? sizeOf(resolved.get(s.setting) ?? '');
+      return n === undefined ? [] : [{ step: s.step, n }];
+    });
     const taken = new Set<string>(added.filter(a => a.scale === cat.scale).map(a => String(a.step)));
-    const ordered = scale.ramp === true ? [...appends].sort((a, b) => (a.n as number) - (b.n as number)) : appends;
-    for (const c of ordered) {
-      const beside =
-        scale.ramp === true || c.n === undefined
-          ? undefined
-          : steps
-              .map(s => ({ step: s.step, n: readAs(cat.read, resolved.get(s.setting) ?? '') }))
-              .filter((x): x is { step: string | number; n: number } => x.n !== undefined)
-              .sort((a, b) => Math.abs(a.n - (c.n as number)) - Math.abs(b.n - (c.n as number)))[0]?.step;
-      const step = nextName(scale, taken, beside);
-      taken.add(String(step));
-      added.push({ category: cat.category, scale: cat.scale as string, step, setting: stepSetting(scale, step), value: c.value, count: c.count, examples: c.examples, members: c.members, how: 'added' });
+    for (const { c, n } of [...appends].sort((a, b) => a.n - b.n || a.c.value.localeCompare(b.c.value))) {
+      const place = placeStep(scale, known, n, taken);
+      if (place === undefined) {
+        const smallest = [...known].sort((a, b) => a.n - b.n)[0];
+        const nearest = holders
+          .map(name => ({ name, n: sizeOf(resolved.get(name) ?? '') }))
+          .filter((x): x is { name: string; n: number } => x.n !== undefined)
+          .sort((a, b) => Math.abs(a.n - n) - Math.abs(b.n - n) || a.name.localeCompare(b.name))[0]?.name;
+        gaps.push({
+          category: cat.category,
+          value: c.value,
+          count: c.count,
+          examples: c.examples,
+          members: c.members,
+          ...(nearest === undefined ? {} : { near: nearest }),
+          why: `It is under step ${smallest?.step ?? 'one'}, the smallest of the ${cat.scale} scale, and a new step can only be placed after a step the scale has. Use the nearest step.`,
+        });
+        continue;
+      }
+      taken.add(String(place.step));
+      added.push({ category: cat.category, scale: cat.scale as string, step: place.step, setting: stepSetting(scale, place.step), value: c.value, count: c.count, examples: c.examples, members: c.members, how: 'added', ...(place.after === undefined ? {} : { after: place.after }) });
     }
   }
   return { added, near, gaps: gaps.sort((a, b) => a.category.localeCompare(b.category) || b.count - a.count || a.value.localeCompare(b.value)) };

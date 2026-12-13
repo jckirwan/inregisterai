@@ -209,12 +209,31 @@ export function writeBrandDraft(options: BrandDraftOptions): BrandDraft {
   const scalesFile = join(out, 'brands', 'scales.json');
   const startScales: ScaleFile = existsSync(scalesFile) ? (JSON.parse(readFileSync(scalesFile, 'utf8')) as ScaleFile) : { scales: {} };
   let added: AddedStep[] = [];
-  /** Writes the draft's own scales: the steps it starts from with the added ones at the end of each scale. */
+  /**
+   * Writes the draft's own scales: the steps it starts from with the added ones placed by size. A scale the draft holds
+   * itself (no library) has each step put in its place; a scale the library holds is told where with `after` (0042).
+   * Steps placed after the same step keep the order they are added in, which is smallest first.
+   */
   const writeScales = (): void => {
-    const own: Record<string, Scale | { steps: (string | number)[] }> = { ...startScales.scales };
+    const own: Record<string, Scale | { steps: (string | number)[]; after?: Record<string, string | number> }> = { ...startScales.scales };
+    const same = (a: string | number, b: string | number | undefined): boolean => String(a) === String(b);
     for (const step of added.filter(a => a.how === 'added')) {
       const earlier = own[step.scale];
-      own[step.scale] = earlier === undefined ? { steps: [step.step] } : { ...earlier, steps: [...earlier.steps, step.step] };
+      const mine = new Set(added.filter(a => a.scale === step.scale).map(a => String(a.step)));
+      if (earlier !== undefined && startScales.scales[step.scale] !== undefined) {
+        const steps = [...earlier.steps];
+        const at = step.after === undefined ? -1 : steps.findIndex(s => same(s, step.after));
+        if (at === -1) steps.push(step.step);
+        else {
+          let place = at + 1;
+          while (place < steps.length && mine.has(String(steps[place]))) place += 1;
+          steps.splice(place, 0, step.step);
+        }
+        own[step.scale] = { ...earlier, steps };
+        continue;
+      }
+      const after = step.after === undefined ? {} : { [String(step.step)]: step.after };
+      own[step.scale] = earlier === undefined ? { steps: [step.step], ...(step.after === undefined ? {} : { after }) } : { ...earlier, steps: [...earlier.steps, step.step], after: { ...('after' in earlier ? earlier.after : {}), ...after } };
     }
     if (Object.keys(own).length === 0) rmSync(scalesFile, { force: true });
     else write(scalesFile, json({ ...startScales, scales: own }));
