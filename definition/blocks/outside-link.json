@@ -23,6 +23,21 @@
       "type": "boolean",
       "description": "Asks the browser to save the file rather than show it. Browsers only do this for files on the same site."
     },
+    "opens?": {
+      "enum": ["here", "new"],
+      "description": "Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel."
+    },
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "face?": "scale:face",
+    "case?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters are drawn. The words stay as written for a screen reader."
+    },
+    "underline?": {
+      "enum": ["line", "none"],
+      "description": "Whether the link look has a line under its words. None is allowed only with a bold or heavy weight, so the link is still marked by more than colour (WCAG 1.4.1). Line is the default. The button look has no line."
+    },
     "icon?": {
       "type": "string",
       "format": "icon",
@@ -32,6 +47,8 @@
       "enum": ["start", "end"],
       "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
     },
+    "iconsize?": "scale:icon",
+    "icontone?": "scale:tone",
     "show?": {
       "enum": ["words", "icon-only"],
       "description": "With icon-only only the icon is seen. The words are still required, and a screen reader still reads them, so the link keeps its name. The link stays the brand's tap size. Words is the default."
@@ -62,6 +79,28 @@
       "if": { "cardhover": "action" },
       "refuses": { "look": "button" },
       "why": "The action colour would paint over the button's own colours."
+    },
+    {
+      "if": { "opens": "new" },
+      "needs": "newwindowlabel",
+      "why": "A person who cannot see a new window open must be told first, so a link that opens one always has its words."
+    },
+    {
+      "if": { "underline": "none" },
+      "needs": { "weight": ["bold", "heavy"] },
+      "why": "With no line under it, a link must still be marked by more than colour, so its words are drawn bold or heavier (WCAG 1.4.1)."
+    },
+    {
+      "if": { "underline": "none" },
+      "refuses": { "look": "button" },
+      "why": "The button look has no line to take off."
+    },
+    { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
+    { "if": "icontone", "needs": "icon", "why": "It colours an icon, so it needs one." },
+    {
+      "if": "icontone",
+      "refuses": { "emphasis": ["primary", "danger"] },
+      "why": "A tone is held on the page's surfaces, not on a fill."
     }
   ],
   "text": {
@@ -69,6 +108,7 @@
       "shape": "plain",
       "required": true,
       "purpose": "What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link."
-    }
+    },
+    "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Read out when it opens a new window." }
   }
 }

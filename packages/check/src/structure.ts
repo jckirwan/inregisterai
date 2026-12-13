@@ -34,6 +34,8 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR123 `container` on a node is not true and not a container name
  * IR134 a coded block with a slot does not say what a framework may do to its children, or says something that is not `stable`, `keyed` or `free`
  * IR135 `inregister.json` has a key the product does not read (a misspelling would otherwise be ignored in silence)
+ * IR139 a card takes `opens` (where a link opens, 0048) but is no link: its web code draws no `<a>`, or a composite hands the
+ *       setting to nothing; or `opens` is not `here | new`, or the card has no `newwindowlabel` word to say a new window opens
  * IR136 a use of a block breaks a rule of its card's `together`: a setting without the one it needs, or two that fight, such as
  *       `density` and `tap` (0038). A node's own `otherwise`, `enterOn` and `stagger` are held the same way. The one
  *       mechanism for settings on one use; it lives in together.ts (0039)
@@ -52,9 +54,35 @@ export function checkStructure(definition: Definition): Problem[] {
     checkChildren(card, out);
     checkCardFormats(card, out);
     checkTogetherRules(card, out);
+    checkOpens(definition, card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
+}
+
+/**
+ * IR139: `opens` is one shared setting, on blocks that draw a link and on no others (0048). A coded block's web code must draw
+ * an `<a>`; a composite must hand the setting on to a block inside it. It takes `here | new`, and the card has the words
+ * that tell a person a new window opens.
+ */
+function checkOpens(definition: Definition, card: Card, out: Problem[]): void {
+  const shape = card.props?.properties?.['opens'];
+  if (shape === undefined) return;
+  const at = `${card.file}: props.opens`;
+  const values = Array.isArray(shape.enum) ? [...shape.enum].map(String).sort() : [];
+  if (values.join('|') !== 'here|new') {
+    out.push(error('IR139', `"${card.name}" takes "opens" with values other than "here" and "new".`, at, 'Write "opens?": { "enum": ["here", "new"] }, the same on every block that draws a link.'));
+  }
+  if (card.text?.['newwindowlabel'] === undefined) {
+    out.push(error('IR139', `"${card.name}" takes "opens" but has no "newwindowlabel" word, so a new window could not be told.`, `${card.file}: text`, 'Add the word "newwindowlabel", not required, and a "together" rule: { "if": { "opens": "new" }, "needs": "newwindowlabel" }.'));
+  }
+  const source = card.kind === 'coded' ? definition.sources[card.name]?.['web'] : undefined;
+  // A released library's code is locked and not read again (empty here), so only code that is read is held.
+  const drawsLink = source === undefined || source === '' ? true : /(?:inner|createElement)\(\s*['"]a['"]\s*\)/.test(source);
+  const handsOn = card.kind === 'coded' || JSON.stringify(card.composition ?? []).includes('props.opens');
+  if (!drawsLink || !handsOn) {
+    out.push(error('IR139', `"${card.name}" takes "opens", but it draws no link, so there is nothing to open in a new window.`, at, `Take "opens" off "${card.name}". Only a block that draws a link (link, outside-link, an image with fullsize) takes it${card.kind === 'coded' ? '' : ', and a composite that takes it hands it on with { "$bind": "props.opens" }'}.`));
+  }
 }
 
 /** IR135: every key in `inregister.json`, and in its `state`, is one the product reads. */

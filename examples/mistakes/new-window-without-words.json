@@ -1,0 +1,42 @@
+{
+  "story": "An AI tool made an outside link open in a new window, and took the line from under its words with no heavier weight, so a screen reader is not told about the window and colour alone marks the link.",
+  "entries": [
+    {
+      "name": "links-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/links",
+      "purpose": "Lists where to read more.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": { "title": { "type": "string" }, "intro": { "type": "string" } },
+          "required": ["title", "intro"]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "stack",
+                "slots": {
+                  "items": [
+                    { "use": "heading", "props": { "rank": 1 }, "text": { "text": { "$bind": "content.title" } } },
+                    {
+                      "use": "outside-link",
+                      "props": { "href": "https://example.com/source", "opens": "new", "underline": "none" },
+                      "text": { "label": { "$bind": "content.intro" } }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

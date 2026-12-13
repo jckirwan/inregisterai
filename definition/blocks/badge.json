@@ -10,6 +10,8 @@
     "fill?": "scale:fill",
     "size?": "scale:size",
     "face?": "scale:face",
+    "weight?": "scale:weight",
+    "round?": "scale:radius",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
   }

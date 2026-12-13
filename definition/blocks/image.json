@@ -2,14 +2,14 @@
   "name": "image",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card.",
+  "purpose": "A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab.",
   "aliases": ["img", "picture", "photo"],
   "targets": { "web": "../../packages/web/src/blocks/image.ts" },
   "props": {
     "name?": "string:image",
     "picture?": {
       "type": "object",
-      "description": "A picture from content, bound with $bind and never typed in (0031). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both.",
+      "description": "A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both.",
       "properties": {
         "src": { "type": "string" },
         "alt": { "type": "string" },
@@ -22,13 +22,37 @@
     "ratio?": "scale:ratio",
     "round?": "scale:radius",
     "width?": "scale:media",
+    "maxheight?": "scale:mediaheight",
+    "place?": {
+      "enum": ["center", "top", "bottom", "start", "end", "top-start", "top-end", "bottom-start", "bottom-end"],
+      "description": "Where the picture sits in its box. A picture with a ratio, a width or a height cap is placed inside its frame, such as top for a screenshot cut from the top. A picture that keeps its own shape moves to the start, middle or end of its line, such as end for a logo in a corner. Start and end follow the reading direction."
+    },
     "ring?": "scale:ring",
     "glow?": "scale:glow",
     "backing?": "scale:surface",
-    "padding?": "scale:space"
+    "padding?": "scale:space",
+    "fullsize?": {
+      "type": "boolean",
+      "description": "The picture is a link to its own file, named by its alt text. With opens set to new it opens in a new window. A decorative picture is never a link."
+    },
+    "opens?": {
+      "enum": ["here", "new"],
+      "description": "Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel."
+    }
   },
   "events": {
     "load": { "type": "object", "properties": {}, "required": [] },
     "error": { "type": "object", "properties": {}, "required": [] }
+  },
+  "together": [
+    {
+      "if": { "opens": "new" },
+      "needs": "newwindowlabel",
+      "why": "A person who cannot see a new window open must be told first, so a link that opens one always has its words."
+    },
+    { "if": "opens", "needs": "fullsize", "why": "Only a picture that is a link to its full size opens anywhere." }
+  ],
+  "text": {
+    "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Read out when it opens a new window." }
   }
 }

@@ -1,26 +1,30 @@
 import { IrBlock, reflect } from './base.ts';
 
 /**
- * How a badge and a tag look. A compact label: medium weight, set tight.
- * It is as round as the brand rounds its controls (a pill where the radius is more than zero, square where it is zero).
+ * How a badge and a tag look. A compact label, set tight. Its weight and corners are in `badgeSteps`.
  * The surface, the words and the edge are brand settings. A badge is not a control, so it has no hover.
  */
-export const BADGE_LOOK = 'ir:ir-frame-badge ir:ir-type-badge ir:rounded-[calc(var(--radius-control)*99)] ir:bg-ir-badge-surface ir:leading-none ir:font-medium ir:text-ir-badge-ink';
+export const BADGE_LOOK = 'ir:ir-frame-badge ir:ir-type-badge ir:bg-ir-badge-surface ir:leading-none ir:text-ir-badge-ink';
 
 /**
- * The face, size and room of a badge or a tag. Each is a step of a brand scale when the page gives one, and the
- * compact default when it does not: the body face, small type, a fixed height and step 2 of space at each side.
+ * The face, size, weight, corners and room of a badge or a tag. Each is a step of a brand scale when the page gives one,
+ * and the compact default when it does not: the body face, small type, medium weight, as round as the brand rounds its
+ * controls (a pill where the radius is more than zero, square where it is zero), a fixed height and step 2 of space at each side.
  * A `paddingblock` step sets the room above and below, so the height then follows the words.
  * `step` reads a setting as a scale step, or gives an empty string.
  */
 export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badge-height)' | 'ir:min-h-(--badge-height)'): string {
   const face = step('face');
   const size = step('size');
+  const weight = step('weight');
+  const round = step('round');
   const block = step('paddingblock');
   const inline = step('paddinginline');
   return [
     face === '' ? 'ir:font-ir-body' : `ir-face-${face}`,
     size === '' ? 'ir:text-(length:--text-badge)' : `ir-size-${size}`,
+    weight === '' ? 'ir:font-medium' : `ir-weight-${weight}`,
+    round === '' ? 'ir:rounded-[calc(var(--radius-control)*99)]' : `ir-round-${round}`,
     block === '' ? height : `ir-paddingblock-${block}`,
     inline === '' ? '' : `ir-paddinginline-${inline}`,
   ]
@@ -28,14 +32,16 @@ export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badg
     .join(' ');
 }
 
-/** `ir-badge`: a short label that marks a status or a role. Settings: `fill`, `size`, `face`, `paddinginline`, `paddingblock`. Text slot: `label`. */
+/** `ir-badge`: a short label that marks a status or a role. Settings: `fill`, `size`, `face`, `weight`, `round`, `paddinginline`, `paddingblock`. Text slot: `label`. */
 export class IrBadge extends IrBlock {
-  static readonly observedAttributes = ['label', 'fill', 'size', 'face', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['label', 'fill', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock'] as const;
 
   declare label: string;
   declare fill: string;
   declare size: string;
   declare face: string;
+  declare weight: string;
+  declare round: string;
   declare paddinginline: string;
   declare paddingblock: string;
 

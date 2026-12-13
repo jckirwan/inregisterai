@@ -168,10 +168,13 @@ export abstract class IrBlock extends HTMLElement {
     }
   }
 
-  /** The class for the emphasis of a button, a step of the emphasis scale. The quiet and text steps also lose their shadow and edge. */
+  /**
+   * The class for the emphasis of a button, a step of the emphasis scale. The text step loses its shadow and edge. The quiet
+   * step loses its shadow and keeps only the brand's quiet edge, which is none unless the brand sets one.
+   */
   protected emphasisClass(): string {
     const step = this.scaleStep('emphasis', '');
-    return step === '' ? '' : `ir-emphasis-${step}${step === 'quiet' || step === 'text' ? ' ir-quiet' : ''}`;
+    return step === '' ? '' : `ir-emphasis-${step}${step === 'text' ? ' ir-quiet' : step === 'quiet' ? ' ir-quiet-edge' : ''}`;
   }
 
   /**

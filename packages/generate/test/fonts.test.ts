@@ -192,6 +192,23 @@ describe('the font files', () => {
     }
   });
 
+  test('with a served folder, each file is also written there, under assets/files (#150)', () => {
+    const out = mkdtempSync(join(tmpdir(), 'ir-fonts-'));
+    const served = mkdtempSync(join(tmpdir(), 'ir-public-'));
+    try {
+      writeGenerated(SAMPLE, out, { files: served });
+      for (const font of usedFonts(SAMPLE).values()) {
+        for (const face of font.faces) {
+          const written = readFileSync(join(served, 'assets', 'files', `${face.file}.woff2`));
+          expect(written.equals(readFileSync(join(out, 'web', 'assets', 'files', `${face.file}.woff2`)))).toBe(true);
+        }
+      }
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+      rmSync(served, { recursive: true, force: true });
+    }
+  });
+
   test('the bundle the live registry serves carries the same fonts', () => {
     expect(webBundle(SAMPLE).fonts as WebFonts).toEqual(fonts);
   });

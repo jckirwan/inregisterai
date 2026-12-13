@@ -760,10 +760,20 @@
   border-radius: 50%;
 }
 
-/* The quiet button has no shadow and no edge of its own: its words are what mark it. */
+/* The text button has no shadow and no edge of its own: its words are what mark it. */
 .ir-quiet {
   box-shadow: none;
   border-width: 0;
+}
+
+/*
+ * The quiet button has no shadow, and an edge only as thick as the brand's quiet edge (none by default). Its words already
+ * mark it, so the edge is held by no floor and may be faint. Its colours, at rest, under a pointer and pressed, are the
+ * quiet step's own edge colours.
+ */
+.ir-quiet-edge {
+  box-shadow: none;
+  border-width: var(--button-quiet-border-width);
 }
 
 /*

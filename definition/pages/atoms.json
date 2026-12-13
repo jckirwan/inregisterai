@@ -187,6 +187,7 @@
           }
         ],
         "outsideLink": "string",
+        "newWindow": "string",
         "tableCaption": "string",
         "tableHeads": ["string"],
         "tableCells": ["string"],
@@ -521,6 +522,16 @@
                                           "show": "icon-only",
                                           "label": "@content.samples.outsideLink"
                                         }
+                                      },
+                                      {
+                                        "outside-link": {
+                                          "href": "https://example.com",
+                                          "opens": "new",
+                                          "weight": "bold",
+                                          "underline": "none",
+                                          "newwindowlabel": "@content.samples.newWindow",
+                                          "label": "@content.samples.outsideLink"
+                                        }
                                       }
                                     ]
                                   }
@@ -760,6 +771,13 @@
                                           "face": "code",
                                           "label": "@content.samples.button"
                                         }
+                                      },
+                                      {
+                                        "button": {
+                                          "emphasis": "text",
+                                          "reach": "words",
+                                          "label": "@content.samples.button"
+                                        }
                                       }
                                     ]
                                   }
@@ -793,7 +811,16 @@
                                   "atom-example": {
                                     "name": "@content.atoms.close-button.name",
                                     "what": "@content.atoms.close-button.what",
-                                    "children": [{ "close-button": { "label": "@content.samples.close" } }]
+                                    "children": [
+                                      { "close-button": { "label": "@content.samples.close" } },
+                                      {
+                                        "close-button": {
+                                          "emphasis": "text",
+                                          "icontone": "accent",
+                                          "label": "@content.samples.close"
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 {
@@ -1286,7 +1313,15 @@
                                               }
                                             },
                                             { "tag": { "fill": "data-2", "label": "@content.samples.tag" } },
-                                            { "tag": { "tone": "accent", "label": "@content.samples.tag" } }
+                                            { "tag": { "tone": "accent", "label": "@content.samples.tag" } },
+                                            {
+                                              "tag": {
+                                                "fill": "data-3",
+                                                "round": "control",
+                                                "edge": "none",
+                                                "label": "@content.samples.tag"
+                                              }
+                                            }
                                           ]
                                         }
                                       }
@@ -1484,6 +1519,16 @@
                                                 "backing": "inverse",
                                                 "padding": 2,
                                                 "round": "control"
+                                              }
+                                            },
+                                            {
+                                              "image": {
+                                                "name": "landscape",
+                                                "maxheight": "short",
+                                                "place": "top",
+                                                "fullsize": true,
+                                                "opens": "new",
+                                                "newwindowlabel": "@content.samples.newWindow"
                                               }
                                             }
                                           ]

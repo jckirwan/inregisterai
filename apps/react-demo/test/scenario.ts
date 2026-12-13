@@ -325,6 +325,24 @@ export async function run(): Promise<Report> {
     checks['tapFollowsReact'] = seen.join('|');
     await s.end();
   }
+  // ---- controls and pictures (0048): React sets a new tab and takes it away, and a bare close symbol keeps its tone ----
+  {
+    const s = stage();
+    const link = (opens: string | undefined): ReactElement => h('ir-outside-link', { label: 'Profile', href: 'https://example.com', icon: 'next', opens, newwindowlabel: 'opens in a new window' });
+    await s.draw(link('new'));
+    const anchor = (): string => {
+      const found = s.host.querySelector('a');
+      return `${found?.getAttribute('target') ?? '-'},${found?.getAttribute('rel') ?? '-'},${found?.textContent ?? ''}`;
+    };
+    const seen = [anchor()];
+    await s.draw(link(undefined));
+    seen.push(anchor());
+    checks['newTabFollowsReact'] = seen.join('|');
+    await s.draw(h('ir-close-button', { label: 'Close', emphasis: 'text', icontone: 'accent' }));
+    const close = s.host.querySelector('ir-close-button button');
+    checks['bareCloseInReact'] = `${close?.getAttribute('aria-label') ?? ''},${close?.querySelector('[data-ir-icon]')?.classList.contains('ir-icontone-accent') === true}`;
+    await s.end();
+  }
 
   console.warn = warn;
   globalThis.removeEventListener?.('error', onError);

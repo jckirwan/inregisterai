@@ -71,6 +71,20 @@ export function drawIcon(name: string): HTMLElement {
 }
 
 /**
+ * Dresses a drawn icon in one use's own steps: `size` a step of the icon scale in place of the brand's one icon size, and
+ * `tone` a step of the tone scale in place of the colour of the words beside it. An empty step leaves the icon as drawn.
+ * Each class reads a brand setting, so nothing is typed in.
+ */
+export function stepIcon(icon: HTMLElement, size: string, tone: string): HTMLElement {
+  if (size !== '') {
+    icon.classList.remove('ir:size-ir-icon');
+    icon.classList.add(`ir-iconsize-${size}`);
+  }
+  if (tone !== '') icon.classList.add(`ir-icontone-${tone}`);
+  return icon;
+}
+
+/**
  * The words of a label with an icon beside them (0020), for a block whose label may carry one. With no icon it is the words
  * alone, as a text node. With one, the words sit in a span and the icon goes before them (`start`) or after them (`end`).
  * The icon is hidden from a screen reader, is drawn at the brand's icon size in the colour of the words, and the label is named by its words alone.

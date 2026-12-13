@@ -3,12 +3,14 @@ import { BADGE_LOOK, badgeSteps } from './badge.ts';
 import { drawIcon } from './icons.ts';
 
 /** A tag in a step of the brand's tones: the badge's shape and type, with its words and edge in the tone and no fill. */
-const TONE_LOOK = 'ir:ir-frame-badge-tone ir:ir-type-badge ir:rounded-[calc(var(--radius-control)*99)] ir:leading-none ir:font-medium';
+const TONE_LOOK = 'ir:ir-frame-badge-tone ir:ir-type-badge ir:leading-none';
 
 /**
- * `ir-tag`: a label, which may be removed. Settings: `fill`, `tone`, `size`, `face`, `paddinginline`, `paddingblock`.
+ * `ir-tag`: a label, which may be removed. Settings: `fill`, `tone`, `size`, `face`, `weight`, `round`, `edge`, `paddinginline`, `paddingblock`.
  * With `fill` it is filled with a data colour and its own words colour. With `tone` and no fill, its words and edge are drawn
  * in that step of the brand's tones on the surface behind it, where every tone is held readable.
+ * With `edge: none` a filled tag has no edge: its data fill is held at 3:1 against the page, so the fill marks it. The check
+ * allows it only with a fill (IR136), and the block keeps the edge without one.
  * Text slots: `label`, `removelabel`. Event: `remove`.
  *
  * With `removelabel` the tag draws a remove button. The button shows only a symbol, so `removelabel` is what a screen
@@ -19,7 +21,7 @@ const TONE_LOOK = 'ir:ir-frame-badge-tone ir:ir-type-badge ir:rounded-[calc(var(
  * WCAG 2.5.8 asks for.
  */
 export class IrTag extends IrBlock {
-  static readonly observedAttributes = ['label', 'removelabel', 'fill', 'tone', 'size', 'face', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['label', 'removelabel', 'fill', 'tone', 'size', 'face', 'weight', 'round', 'edge', 'paddinginline', 'paddingblock'] as const;
 
   declare label: string;
   declare removelabel: string;
@@ -27,6 +29,9 @@ export class IrTag extends IrBlock {
   declare tone: string;
   declare size: string;
   declare face: string;
+  declare weight: string;
+  declare round: string;
+  declare edge: string;
   declare paddinginline: string;
   declare paddingblock: string;
 
@@ -38,7 +43,11 @@ export class IrTag extends IrBlock {
     const inline = this.scaleStep('paddinginline', '') !== '' ? '' : spoken === '' ? 'ir:px-ir-2' : 'ir:ps-ir-2';
     // A fill brings its own words colour, so a tone counts only with no fill.
     const tone = this.scaleStep('fill', '') === '' ? this.looks(['tone']) : '';
-    const look = tone === '' ? `${BADGE_LOOK} ${this.looks(['fill'])}` : `${TONE_LOOK} ${tone}`;
+    const filled = this.scaleStep('fill', '') !== '';
+    // No edge only where a data fill, held at 3:1 against the page, still marks the tag.
+    const edgeless = filled && this.choice('edge', ['line', 'none'] as const, 'line') === 'none';
+    const frame = edgeless ? BADGE_LOOK.replace('ir:ir-frame-badge ', '') : BADGE_LOOK;
+    const look = tone === '' ? `${frame} ${this.looks(['fill'])}` : `${TONE_LOOK} ${tone}`;
     tag.className = `${look} ${badgeSteps(name => this.scaleStep(name, ''), 'ir:min-h-(--badge-height)')} ir:inline-flex ir:items-center ir:gap-ir-1 ir:whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';

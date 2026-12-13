@@ -6,7 +6,7 @@ import type { SharedList } from './find.ts';
 import { writeGenerated } from './index.ts';
 import { GenerateRefusal } from './web.ts';
 
-export const GENERATE_USAGE = 'generate [definitionDir] [outDir]';
+export const GENERATE_USAGE = 'generate [definitionDir] [outDir] [--files <servedDir>]';
 export const FORMAT_USAGE = 'format [definitionDir] [--long] [--check]';
 export const FIND_USAGE = 'find <words> [--json] [--list <file>]';
 
@@ -25,16 +25,24 @@ export function fontBaseFromEnv(env: Readonly<Record<string, string | undefined>
   }
 }
 
-/** Writes everything each platform needs from a definition. Gives the exit code. */
+/**
+ * Writes everything each platform needs from a definition. Gives the exit code. With `--files <dir>`, every font and
+ * picture file is also written to `<dir>/assets/files/`, for a site that serves a folder as it stands (a Next.js `public/`).
+ */
 export function runGenerate(args: readonly string[]): number {
-  const [definitionDir = 'definition', outDir = 'generated'] = args;
+  const at = args.indexOf('--files');
+  const files = at === -1 ? undefined : args[at + 1];
+  if (at !== -1 && (files === undefined || files.startsWith('--'))) throw new Error('Say which folder the site serves after --files, such as --files public.');
+  const unknown = args.find((arg, index) => arg.startsWith('--') && index !== at);
+  if (unknown !== undefined) throw new Error(`Unknown option ${unknown}.`);
+  const [definitionDir = 'definition', outDir = 'generated'] = args.filter((_, index) => at === -1 || (index !== at && index !== at + 1));
   if (!existsSync(join(definitionDir, 'inregister.json'))) throw new Error(`${definitionDir} is not a definition folder. It has no inregister.json.`);
   const definition = loadDefinition(resolve(definitionDir));
   for (const problem of definition.loadProblems) console.error(`warning: ${problem}`);
   const fontBase = fontBaseFromEnv(process.env);
   let written: string[];
   try {
-    written = writeGenerated(definition, resolve(outDir), { fontBase });
+    written = writeGenerated(definition, resolve(outDir), { fontBase, ...(files === undefined ? {} : { files: resolve(files) }) });
   } catch (problem) {
     if (!(problem instanceof GenerateRefusal)) throw problem;
     console.error(problem.message);
@@ -42,6 +50,7 @@ export function runGenerate(args: readonly string[]): number {
   }
   if (fontBase !== '') console.log(`Font files are read from ${fontBase}, the registry this site follows (INREGISTER_URL).`);
   console.log(`Wrote ${written.length} files to ${outDir}/`);
+  if (files !== undefined) console.log(`Font and picture files are also in ${files}/assets/files/, where the site serves them.`);
   for (const path of written) console.log(`  ${path}`);
   return 0;
 }
