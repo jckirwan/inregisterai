@@ -65,7 +65,15 @@ export async function runCapture(options: CaptureRunOptions): Promise<CaptureRes
       };
     }),
   };
-  const styles = buildStyles({ url, routes, widths, pages: captured.pages.map(p => p.page.styles), states: captured.states });
+  const styles = buildStyles({
+    url,
+    routes,
+    widths,
+    pages: captured.pages.map(p => p.page.styles),
+    states: captured.states,
+    buttons: captured.pages.flatMap(p => p.page.buttons.map(b => ({ ...b, route: p.route, width: p.width }))),
+    controls: captured.pages.flatMap(p => p.page.controls.map(c => ({ ...c, route: p.route, width: p.width }))),
+  });
   writeFileSync(join(out, 'sections.json'), json(sections));
   writeFileSync(join(out, 'styles.json'), json(styles));
 

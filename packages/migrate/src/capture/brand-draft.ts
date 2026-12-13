@@ -7,11 +7,16 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { check } from '../../../check/src/index.ts';
 import type { Problem } from '../../../check/src/index.ts';
 import { loadDefinition, parseTokens, resolveToken } from '../../../definition/src/index.ts';
+import type { Definition, Scale, ScaleFile } from '../../../definition/src/index.ts';
 import { libraryFolder } from '../project.ts';
+import type { ButtonKinds } from './buttons.ts';
 import { firstFamilyOf, fitBrand } from './fit.ts';
 import type { FontDraft, How, Setting } from './fit.ts';
-import { distance, hex, hsl, pxOf } from './styles.ts';
-import type { StylesFile, Value } from './styles.ts';
+import { planSteps } from './steps.ts';
+import type { AddedStep, Gap, Held } from './steps.ts';
+import { hsl } from './styles.ts';
+import type { StylesFile } from './styles.ts';
+import type { TapFit } from './tap.ts';
 
 /** The repository's own sample definition: the base brands a draft starts from when no other is named. */
 export const SAMPLE_DEFINITION = resolve(import.meta.dir, '..', '..', '..', '..', 'definition');
@@ -25,15 +30,6 @@ export interface Reverted {
   readonly problem: string;
 }
 
-export interface Unmatched {
-  readonly category: string;
-  readonly value: string;
-  readonly count: number;
-  readonly examples: readonly string[];
-  /** The setting with the nearest colour, when one is close. */
-  readonly near?: string;
-}
-
 export interface BrandDraft {
   readonly out: string;
   readonly baseBrand: string;
@@ -43,7 +39,14 @@ export interface BrandDraft {
   readonly reverted: readonly Reverted[];
   readonly fonts: readonly FontDraft[];
   readonly problems: readonly Problem[];
-  readonly unmatched: readonly Unmatched[];
+  /** Steps written into the draft's scales and set in its brand, so a rebuild names a step, never a value. */
+  readonly added: readonly AddedStep[];
+  /** Values a setting holds within the tolerance, though written a little differently. */
+  readonly near: readonly Held[];
+  /** Values that fit no scale, or that the check refused as a step, each with the nearest setting. */
+  readonly gaps: readonly Gap[];
+  readonly buttons: ButtonKinds;
+  readonly tap?: TapFit;
   readonly notes: readonly string[];
 }
 
@@ -88,6 +91,7 @@ function pickBase(base: string, surface: string): { id: string; tokens: Record<s
 }
 
 const GROUPS: readonly [How, string][] = [
+  ['added', 'Steps added to a scale, or given a value the site uses. capture.md lists each with where it is used.'],
   ['measured', 'Measured on the site.'],
   ['follows', 'Follow another setting.'],
   ['base', 'Not seen on the site: the base brand\'s values. Set each one by eye.'],
@@ -131,6 +135,22 @@ function fontJson(font: FontDraft): unknown {
   };
 }
 
+/** Every setting of a definition's one brand and its shared settings, resolved to a plain value. */
+function resolveAll(out: string): { resolved: Map<string, string>; scales: Definition['scales'] } {
+  const definition = loadDefinition(out);
+  const brand = definition.brands.draft ?? {};
+  const resolved = new Map<string, string>();
+  for (const name of Object.keys(brand)) {
+    const value = resolveToken(name, brand, definition.sharedTokens);
+    if (value !== undefined) resolved.set(name, value);
+  }
+  for (const name of Object.keys(definition.sharedTokens)) {
+    const value = resolveToken(name, {}, definition.sharedTokens);
+    if (value !== undefined && !resolved.has(name)) resolved.set(name, value);
+  }
+  return { resolved, scales: definition.scales };
+}
+
 /** Writes the draft, checks it, and takes back what the check refuses until it passes or nothing is left to take back. */
 export function writeBrandDraft(options: BrandDraftOptions): BrandDraft {
   const out = resolve(options.out);
@@ -170,6 +190,20 @@ export function writeBrandDraft(options: BrandDraftOptions): BrandDraft {
       if (existsSync(from)) copyFileSync(from, join(out, 'brands', file));
     }
   }
+  // The scales the draft starts from: the base's, or none of its own when the library holds them.
+  const scalesFile = join(out, 'brands', 'scales.json');
+  const startScales: ScaleFile = existsSync(scalesFile) ? (JSON.parse(readFileSync(scalesFile, 'utf8')) as ScaleFile) : { scales: {} };
+  let added: AddedStep[] = [];
+  /** Writes the draft's own scales: the steps it starts from with the added ones at the end of each scale. */
+  const writeScales = (): void => {
+    const own: Record<string, Scale | { steps: (string | number)[] }> = { ...startScales.scales };
+    for (const step of added.filter(a => a.how === 'added')) {
+      const earlier = own[step.scale];
+      own[step.scale] = earlier === undefined ? { steps: [step.step] } : { ...earlier, steps: [...earlier.steps, step.step] };
+    }
+    if (Object.keys(own).length === 0) rmSync(scalesFile, { force: true });
+    else write(scalesFile, json({ ...startScales, scales: own }));
+  };
 
   const writeFonts = (): FontDraft[] => {
     rmSync(join(out, 'assets'), { recursive: true, force: true });
@@ -178,12 +212,33 @@ export function writeBrandDraft(options: BrandDraftOptions): BrandDraft {
     for (const f of fonts) if (f.loadedBySite && f.refused === undefined) write(join(out, 'assets', `${f.name}.json`), json(fontJson(f)));
     return fonts;
   };
+  const writeBrand = (): void => write(join(out, 'brands', 'draft.css'), brandCss(settings, palette, picked.id, options.styles.url));
+
+  // Every value with no setting that belongs to a scale becomes a step: written into the scales and set in the brand.
+  writeBrand();
+  const slot = (name: string): 'mine' | 'free' | 'fixed' => {
+    const s = settings.get(name);
+    if (s !== undefined && (s.how === 'measured' || s.how === 'added')) return 'mine';
+    return s !== undefined || picked.optional.has(name) ? 'free' : 'fixed';
+  };
+  const first = resolveAll(out);
+  added = [...planSteps({ styles: options.styles, resolved: first.resolved, scales: first.scales, slot, mode: 'propose' }).added];
+  for (const a of added) {
+    const said = `${a.count} use${a.count === 1 ? '' : 's'}${a.members.length > 1 ? `, with ${a.members.slice(1).map(m => m.value).join(', ')} folded in` : ''}`;
+    settings.set(a.setting, {
+      name: a.setting,
+      value: a.value,
+      how: 'added',
+      from: a.how === 'added' ? `a ${a.category} the site uses that no step held, added as step ${a.step} of the ${a.scale} scale (${said})` : `a ${a.category} the site uses that no step held, set on step ${a.step} of the ${a.scale} scale, which the site gave no value (${said})`,
+    });
+  }
+  writeScales();
 
   const reverted: Reverted[] = [];
   let fonts = writeFonts();
   let problems: Problem[] = [];
-  for (let round = 0; round < 120; round++) {
-    write(join(out, 'brands', 'draft.css'), brandCss(settings, palette, picked.id, options.styles.url));
+  for (let round = 0; round < 160; round++) {
+    writeBrand();
     fonts = writeFonts();
     problems = check(loadDefinition(out));
     const errors = problems.filter(p => p.severity === 'error');
@@ -192,29 +247,34 @@ export function writeBrandDraft(options: BrandDraftOptions): BrandDraft {
     for (const problem of errors) {
       const named = [...new Set(`${problem.where} ${problem.message}`.match(/--[\w-]+/g) ?? [])];
       const own = named.map(n => settings.get(n)).filter((s): s is Setting => s !== undefined && s.how !== 'base');
-      const target = own.find(s => s.how === 'follows') ?? own.sort((a, b) => CENTRAL.indexOf(a.name) - CENTRAL.indexOf(b.name)).find(s => !CENTRAL.includes(s.name)) ?? own[own.length - 1];
+      const target = own.find(s => s.how === 'follows') ?? own.find(s => s.how === 'added') ?? own.sort((a, b) => CENTRAL.indexOf(a.name) - CENTRAL.indexOf(b.name)).find(s => !CENTRAL.includes(s.name)) ?? own[own.length - 1];
       if (target === undefined) continue;
+      const why = `${problem.message}${problem.fix === undefined ? '' : ` ${problem.fix}`}`;
+      const step = added.find(a => a.setting === target.name);
+      if (step !== undefined) {
+        // A step the check refuses is taken out of the scale too, and its value goes on the list of gaps.
+        added = added.filter(a => a !== step);
+        writeScales();
+        const fallback = picked.tokens[target.name];
+        if (step.how === 'filled' && fallback !== undefined && !picked.optional.has(target.name)) settings.set(target.name, { name: target.name, value: fallback, how: 'base', from: `the site's value was refused by the check; the base brand's value` });
+        else settings.delete(target.name);
+        reverted.push({ name: target.name, value: target.value, now: step.how === 'added' ? 'not added' : fallback !== undefined && !picked.optional.has(target.name) ? fallback : 'its default', problem: why });
+        changed = true;
+        break;
+      }
       const fallback = picked.tokens[target.name];
       if (fallback !== undefined && !picked.optional.has(target.name)) settings.set(target.name, { name: target.name, value: fallback, how: 'base', from: `the site's value was refused by the check; the base brand's value` });
       else settings.delete(target.name);
-      reverted.push({ name: target.name, value: target.value, now: fallback !== undefined && !picked.optional.has(target.name) ? fallback : 'its default', problem: `${problem.message}${problem.fix === undefined ? '' : ` ${problem.fix}`}` });
+      reverted.push({ name: target.name, value: target.value, now: fallback !== undefined && !picked.optional.has(target.name) ? fallback : 'its default', problem: why });
       changed = true;
       break;
     }
     if (!changed) break;
   }
 
-  const definition = loadDefinition(out);
-  const brand = definition.brands.draft ?? {};
-  const resolved = new Map<string, string>();
-  for (const name of Object.keys(brand)) {
-    const value = resolveToken(name, brand, definition.sharedTokens);
-    if (value !== undefined) resolved.set(name, value);
-  }
-  for (const name of Object.keys(definition.sharedTokens)) {
-    const value = resolveToken(name, {}, definition.sharedTokens);
-    if (value !== undefined && !resolved.has(name)) resolved.set(name, value);
-  }
+  // What is left: values a setting holds within the tolerance, and gaps.
+  const last = resolveAll(out);
+  const plan = planSteps({ styles: options.styles, resolved: last.resolved, scales: last.scales, slot, mode: 'final' });
   return {
     out,
     baseBrand: picked.id,
@@ -224,67 +284,11 @@ export function writeBrandDraft(options: BrandDraftOptions): BrandDraft {
     reverted,
     fonts,
     problems,
-    unmatched: unmatchedValues(options.styles, resolved),
+    added,
+    near: plan.near,
+    gaps: plan.gaps,
+    buttons: fit.buttons,
+    ...(fit.tap === undefined ? {} : { tap: fit.tap }),
     notes: fit.notes,
   };
-}
-
-const MATCH: readonly { category: string; values: (s: StylesFile) => readonly Value[]; settings: RegExp; kind: 'colour' | 'length' | 'text' | 'family' | 'em' }[] = [
-  { category: 'text colour', values: s => s.colours.text, settings: /./, kind: 'colour' },
-  { category: 'background colour', values: s => s.colours.background, settings: /./, kind: 'colour' },
-  { category: 'border colour', values: s => s.colours.border, settings: /./, kind: 'colour' },
-  { category: 'font family', values: s => s.type.families, settings: /^--font-(body|heading|display|code)$/, kind: 'family' },
-  { category: 'font size', values: s => s.type.sizes, settings: /^--(text-[\w-]+|heading-size|display-size|button-size)$/, kind: 'length' },
-  { category: 'line height', values: s => s.type.lineHeights.filter(v => v.value !== 'normal'), settings: /^--leading-/, kind: 'text' },
-  { category: 'letter spacing', values: s => s.type.letterSpacing, settings: /^--(tracking-[\w-]+|heading-tracking|button-tracking)$/, kind: 'em' },
-  { category: 'font weight', values: s => s.type.weights, settings: /^--(weight-[\w-]+|heading-weight|button-weight)$/, kind: 'text' },
-  { category: 'text transform', values: s => s.type.transforms.filter(v => v.value !== 'none'), settings: /^--(heading-case|button-case|heading-\d-case)$/, kind: 'text' },
-  { category: 'space', values: s => [...s.space.padding, ...s.space.gap, ...s.space.margin], settings: /^--space-/, kind: 'length' },
-  { category: 'corner radius', values: s => s.radius.values, settings: /^--radius-/, kind: 'length' },
-  { category: 'shadow', values: s => s.shadows, settings: /shadow/, kind: 'text' },
-  { category: 'border width', values: s => [...s.borderWidths.all, ...s.borderWidths.top], settings: /border-width|top-width|rule-width/, kind: 'length' },
-  { category: 'control height', values: s => s.controlHeights, settings: /^--(tap-min|control-height[\w-]*|row-height)$/, kind: 'length' },
-  { category: 'max width', values: s => s.maxWidths, settings: /^--(panel-[\w-]+|sidebar-width|drawer-width|overlay-width-max|menu-width-min|term-width)$/, kind: 'length' },
-];
-
-/** Every value the capture read that no setting of the draft holds, most used first. */
-export function unmatchedValues(styles: StylesFile, resolved: ReadonlyMap<string, string>): Unmatched[] {
-  const out: Unmatched[] = [];
-  const merged = new Map<string, Value & { category: string }>();
-  for (const m of MATCH) {
-    const held = [...resolved].filter(([name]) => m.settings.test(name)).map(([, v]) => v);
-    const norm = (v: string): string | undefined => {
-      if (m.kind === 'colour') return hex(v);
-      if (m.kind === 'length') {
-        const px = pxOf(v);
-        return px === undefined ? undefined : String(Math.round(px * 100) / 100);
-      }
-      if (m.kind === 'family') return firstFamilyOf(v).toLowerCase();
-      if (m.kind === 'em') return String(Number.parseFloat(v === '0' ? '0' : v) || 0);
-      return v.trim().replace(/\s+/g, ' ').toLowerCase();
-    };
-    const have = new Set(held.map(norm).filter((v): v is string => v !== undefined));
-    for (const v of m.values(styles)) {
-      const n = norm(v.value);
-      if (n !== undefined && have.has(n)) continue;
-      // Colours read as text, fill and edge are one list, so a colour with no setting is listed once.
-      const key = m.kind === 'colour' ? `colour\u0000${v.value}` : `${m.category}\u0000${v.value}`;
-      const at = merged.get(key);
-      const category = m.kind === 'colour' ? 'colour' : m.category;
-      if (at === undefined) merged.set(key, { ...v, category });
-      else merged.set(key, { ...at, count: at.count + v.count, examples: [...new Set([...at.examples, ...v.examples])].slice(0, 3) });
-    }
-  }
-  for (const v of merged.values()) {
-    let near: string | undefined;
-    if (v.category === 'colour') {
-      const close = [...resolved]
-        .map(([name, value]) => ({ name, d: distance(value, v.value) }))
-        .filter((x): x is { name: string; d: number } => x.d !== undefined && x.d <= 24)
-        .sort((a, b) => a.d - b.d)[0];
-      if (close !== undefined) near = close.name;
-    }
-    out.push({ category: v.category, value: v.value, count: v.count, examples: v.examples, ...(near === undefined ? {} : { near }) });
-  }
-  return out.sort((a, b) => a.category.localeCompare(b.category) || b.count - a.count);
 }

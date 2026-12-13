@@ -1,7 +1,7 @@
 /** Every style value a capture read, added up across routes and widths, and grouped into likely scales. Pure: no browser here. */
 import { contrastOfColours, parseColour } from '../../../definition/src/index.ts';
 import type { Colour } from '../../../definition/src/index.ts';
-import type { StyleUse } from './page.ts';
+import type { ButtonSeen, ControlSeen, StyleUse } from './page.ts';
 
 export interface Value {
   readonly value: string;
@@ -71,7 +71,14 @@ export interface StylesFile {
   readonly maxWidths: readonly Value[];
   readonly controlHeights: readonly Value[];
   readonly states: readonly StateLook[];
+  /** Every button and button-like link, once per route and width, for its kind. */
+  readonly buttons: readonly Placed<ButtonSeen>[];
+  /** Every button and field, once per route and width, with its height, for the tap size. */
+  readonly controls: readonly Placed<ControlSeen>[];
 }
+
+/** A record read on one route at one width. */
+export type Placed<T> = T & { readonly route: string; readonly width: number };
 
 const CATEGORY: Record<string, string> = {
   text: 'text',
@@ -197,9 +204,14 @@ export function distance(a: string, b: string): number | undefined {
   return Math.hypot(x.rgb[0] - y.rgb[0], x.rgb[1] - y.rgb[1], x.rgb[2] - y.rgb[2]);
 }
 
+/** The first family of a font stack, without quotes. */
+export function firstFamilyOf(stack: string): string {
+  return (stack.split(',')[0] ?? '').trim().replace(/^["']|["']$/g, '');
+}
+
 /** A length in px, from px or rem (at 16px). Undefined for anything else. */
 export function pxOf(value: string): number | undefined {
-  const m = /^(-?[\d.]+)(px|rem)?$/.exec(value.trim());
+  const m = /^(-?[\d.]+(?:e[+-]?\d+)?)(px|rem)?$/i.exec(value.trim());
   if (m === null) return undefined;
   const n = Number(m[1]);
   if (!Number.isFinite(n)) return undefined;
@@ -285,7 +297,15 @@ export function colourScale(values: readonly Value[]): StylesFile['colours']['sc
 }
 
 /** Builds styles.json from the uses read on every page and the hover and focus looks. */
-export function buildStyles(input: { url: string; routes: readonly string[]; widths: readonly number[]; pages: readonly (readonly StyleUse[])[]; states: readonly StateLook[] }): StylesFile {
+export function buildStyles(input: {
+  url: string;
+  routes: readonly string[];
+  widths: readonly number[];
+  pages: readonly (readonly StyleUse[])[];
+  states: readonly StateLook[];
+  buttons?: readonly Placed<ButtonSeen>[];
+  controls?: readonly Placed<ControlSeen>[];
+}): StylesFile {
   const all = addUp(input.pages);
   const get = (p: string): Value[] => all.get(p) ?? [];
   const space = [...get('padding'), ...get('gap'), ...get('margin')];
@@ -328,5 +348,7 @@ export function buildStyles(input: { url: string; routes: readonly string[]; wid
     maxWidths: get('max-width'),
     controlHeights: get('control-height'),
     states: input.states,
+    buttons: input.buttons ?? [],
+    controls: input.controls ?? [],
   };
 }

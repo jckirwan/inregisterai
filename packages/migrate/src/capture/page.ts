@@ -65,6 +65,47 @@ export interface Target {
   readonly focusable: boolean;
 }
 
+/** One button or button-like link as drawn, with what its markup says about it. Read so its kind can be worked out. */
+export interface ButtonSeen {
+  readonly selector: string;
+  /** `button`, `a` or `input`. */
+  readonly tag: string;
+  /** The type of a button or input (`submit`, `button`, `reset`); empty for a link. */
+  readonly type: string;
+  readonly inForm: boolean;
+  /** Class names, data attributes as `name=value`, the role and the id, lowercase, split by spaces. */
+  readonly marks: string;
+  /** Its words: the text, or the aria-label, or an input's value. */
+  readonly words: string;
+  readonly disabled: boolean;
+  /** Computed styles. */
+  readonly fill: string;
+  readonly fillImage: boolean;
+  readonly ink: string;
+  readonly edgeWidth: number;
+  readonly edgeStyle: string;
+  readonly edgeColour: string;
+  readonly weight: string;
+  readonly size: string;
+  readonly paddingX: number;
+  readonly radius: string;
+  readonly shadow: string;
+  /** The fill of the nearest box behind it that has one, or the page's. */
+  readonly behind: string;
+  readonly box: Box;
+  /** The most common colour inside it and round it, read from the screenshot. Set by the browser driver. */
+  readonly pixels?: { readonly inside: string; readonly around: string };
+}
+
+/** A button or a field, with its drawn height, for the tap size. */
+export interface ControlSeen {
+  readonly selector: string;
+  readonly kind: 'button' | 'field';
+  /** A field's type (`text`, `email`, `select`, `checkbox` and the rest); `button` for a button. */
+  readonly type: string;
+  readonly height: number;
+}
+
 export interface PageCapture {
   readonly title: string;
   readonly height: number;
@@ -72,6 +113,8 @@ export interface PageCapture {
   readonly styles: readonly StyleUse[];
   readonly fontsLoaded: readonly string[];
   readonly targets: readonly Target[];
+  readonly buttons: readonly ButtonSeen[];
+  readonly controls: readonly ControlSeen[];
 }
 
 /** The properties read for a hover or focus look. */
@@ -466,11 +509,15 @@ export function collectPage(options: { targetsPerKind: number }): PageCapture {
     const corners = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius];
     if (corners.some(c => px(c) > 0)) add('radius', corners.every(c => c === corners[0]) ? (corners[0] as string) : corners.join(' '), context, el);
     if (cs.boxShadow !== 'none') add('shadow', cs.boxShadow, context, el);
+    // A box centred with auto margins reports them as lengths that only fill the room left over, so they are not space.
+    const parent = el.parentElement;
+    const room = parent === null ? 0 : parent.clientWidth - px(getComputedStyle(parent).paddingLeft) - px(getComputedStyle(parent).paddingRight);
+    const centred = px(cs.marginLeft) > 0 && Math.abs(px(cs.marginLeft) - px(cs.marginRight)) < 1 && Math.abs(room - el.getBoundingClientRect().width - px(cs.marginLeft) - px(cs.marginRight)) < 1.5;
     for (const side of sides) {
       const pad = cs.getPropertyValue(`padding-${side.toLowerCase()}`);
       if (px(pad) > 0) add('padding', pad, context, el);
       const margin = cs.getPropertyValue(`margin-${side.toLowerCase()}`);
-      if (px(margin) > 0) add('margin', margin, context, el);
+      if (px(margin) > 0 && !(centred && (side === 'Left' || side === 'Right'))) add('margin', margin, context, el);
     }
     if (cs.display.includes('flex') || cs.display.includes('grid')) {
       if (cs.rowGap !== 'normal' && px(cs.rowGap) > 0) add('gap', cs.rowGap, context, el);
@@ -521,6 +568,61 @@ export function collectPage(options: { targetsPerKind: number }): PageCapture {
   pick('link', clickable.filter(el => el.tagName === 'A' && !isButton(el)));
   pick('card', [...document.querySelectorAll('*')].filter(el => cards.has(el) && visible(el)));
 
+  // Buttons, and links drawn or named as buttons, one record each, for their kind.
+  const namedAButton = (el: Element): boolean => [...el.classList].some(c => /(^|[-_])(btn|button)([-_]|$)/i.test(c));
+  const behindOf = (el: Element): string => {
+    for (let at = el.parentElement; at !== null; at = at.parentElement) {
+      const fill = getComputedStyle(at).backgroundColor;
+      if (!transparent(fill)) return fill;
+    }
+    return 'rgb(255, 255, 255)';
+  };
+  const marksOf = (el: Element): string => {
+    const out = [...el.classList];
+    for (const attr of [...el.attributes]) if (attr.name.startsWith('data-') && attr.name !== 'data-capture-target') out.push(`${attr.name}=${attr.value}`);
+    const role = el.getAttribute('role');
+    if (role !== null) out.push(`role=${role}`);
+    if (el.id !== '') out.push(`id=${el.id}`);
+    return out.join(' ').toLowerCase();
+  };
+  const buttonEls = clickable.filter(el => isButton(el) || (el.tagName === 'A' && namedAButton(el)));
+  const buttons: ButtonSeen[] = buttonEls.map(el => {
+    const cs = getComputedStyle(el);
+    const words = el instanceof HTMLInputElement ? el.value : clean((el as HTMLElement).innerText, 80) || clean(el.getAttribute('aria-label'), 80) || clean(el.getAttribute('title'), 80);
+    return {
+      selector: selectorOf(el),
+      tag: el.tagName.toLowerCase(),
+      type: el instanceof HTMLButtonElement || el instanceof HTMLInputElement ? el.type : '',
+      inForm: el.closest('form') !== null,
+      marks: marksOf(el),
+      words,
+      disabled: (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true',
+      fill: cs.backgroundColor,
+      fillImage: cs.backgroundImage !== 'none',
+      ink: cs.color,
+      edgeWidth: px(cs.borderTopWidth),
+      edgeStyle: cs.borderTopStyle,
+      edgeColour: cs.borderTopColor,
+      weight: cs.fontWeight,
+      size: cs.fontSize,
+      paddingX: px(cs.paddingLeft),
+      radius: cs.borderTopLeftRadius,
+      shadow: cs.boxShadow,
+      behind: behindOf(el),
+      box: boxOf(el),
+    };
+  });
+  const fieldEls = [...document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]), select, textarea')].filter(visible);
+  const controls: ControlSeen[] = [
+    ...buttonEls.map(el => ({ selector: selectorOf(el), kind: 'button' as const, type: 'button', height: Math.round(el.getBoundingClientRect().height) })),
+    ...fieldEls.map(el => ({
+      selector: selectorOf(el),
+      kind: 'field' as const,
+      type: el instanceof HTMLInputElement ? el.type : el.tagName.toLowerCase(),
+      height: Math.round(el.getBoundingClientRect().height),
+    })),
+  ];
+
   return {
     title: document.title,
     height: Math.round(document.documentElement.scrollHeight),
@@ -528,6 +630,8 @@ export function collectPage(options: { targetsPerKind: number }): PageCapture {
     styles: [...uses.values()],
     fontsLoaded: [...fontsLoaded].filter(f => f !== ''),
     targets,
+    buttons,
+    controls,
   };
 }
 

@@ -2,12 +2,12 @@
  * Loads each route of a running site in Chromium at each width, takes a full-page screenshot, and reads its sections,
  * styles, fonts and hover and focus looks. The only file of this package that drives a browser.
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import type { Page } from 'playwright';
 import { collectPage, readTarget, STATE_PROPERTIES } from './page.ts';
-import type { PageCapture, Target } from './page.ts';
+import type { Box, PageCapture, Target } from './page.ts';
 import type { StateLook } from './styles.ts';
 
 export interface CaptureOptions {
@@ -107,6 +107,55 @@ async function stateOf(page: Page, target: Target): Promise<{ hover: Record<stri
   return { hover, focus };
 }
 
+/**
+ * The most common colour inside each box and in a thin ring round it, read from a screenshot. Runs in the page just read,
+ * on an offscreen canvas, so it changes nothing on the page and needs no image library. Undefined for a box off the screenshot.
+ */
+export function samplePixels(args: { data: string; boxes: readonly Box[] }): Promise<({ inside: string; around: string } | undefined)[]> {
+  return (async () => {
+    // Decoded as a bitmap on an offscreen canvas, which does not wait for the page to be drawn.
+    const bytes = Uint8Array.from(atob(args.data), c => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    if (g === null) return args.boxes.map(() => undefined);
+    g.drawImage(image, 0, 0);
+    const W = canvas.width;
+    const H = canvas.height;
+    const mode = (rects: { x: number; y: number; w: number; h: number }[]): string | undefined => {
+      const counts = new Map<number, number>();
+      for (const r of rects) {
+        const x = Math.max(0, Math.floor(r.x));
+        const y = Math.max(0, Math.floor(r.y));
+        const w = Math.min(W, Math.floor(r.x + r.w)) - x;
+        const h = Math.min(H, Math.floor(r.y + r.h)) - y;
+        if (w <= 0 || h <= 0) continue;
+        const d = g.getImageData(x, y, w, h).data;
+        for (let i = 0; i < d.length; i += 4) {
+          const key = ((d[i] as number) << 16) | ((d[i + 1] as number) << 8) | (d[i + 2] as number);
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+      }
+      const top = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+      return top === undefined ? undefined : `#${top[0].toString(16).padStart(6, '0')}`;
+    };
+    return args.boxes.map(b => {
+      if (b.width < 2 || b.height < 2 || b.x >= W || b.y >= H) return undefined;
+      const inset = Math.min(3, Math.floor(Math.min(b.width, b.height) / 4));
+      const inside = mode([{ x: b.x + inset, y: b.y + inset, w: b.width - 2 * inset, h: b.height - 2 * inset }]);
+      const gap = 2;
+      const ring = 4;
+      const around = mode([
+        { x: b.x - gap - ring, y: b.y - gap - ring, w: b.width + 2 * (gap + ring), h: ring },
+        { x: b.x - gap - ring, y: b.y + b.height + gap, w: b.width + 2 * (gap + ring), h: ring },
+        { x: b.x - gap - ring, y: b.y - gap, w: ring, h: b.height + 2 * gap },
+        { x: b.x + b.width + gap, y: b.y - gap, w: ring, h: b.height + 2 * gap },
+      ]);
+      return inside === undefined || around === undefined ? undefined : { inside, around };
+    });
+  })();
+}
+
 export async function captureInBrowser(options: CaptureOptions): Promise<BrowserCapture> {
   mkdirSync(options.screens, { recursive: true });
   const browser = await chromium.launch();
@@ -124,7 +173,20 @@ export async function captureInBrowser(options: CaptureOptions): Promise<Browser
         await settle(page);
         const screenshot = join(options.screens, `${routeSlug(route)}-${width}.png`);
         await page.screenshot({ path: screenshot, fullPage: true, animations: 'disabled' });
-        const captured = await page.evaluate(collectPage, { targetsPerKind: options.targetsPerKind ?? 4 });
+        const read = await page.evaluate(collectPage, { targetsPerKind: options.targetsPerKind ?? 4 });
+        // The screenshot's evidence is a help, not a need: a sample that fails or takes too long is left out.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const samples =
+          read.buttons.length === 0
+            ? []
+            : await Promise.race([
+                page.evaluate(samplePixels, { data: readFileSync(screenshot).toString('base64'), boxes: read.buttons.map(b => b.box) }).catch(() => []),
+                new Promise<[]>(done => {
+                  timer = setTimeout(() => done([]), 15000);
+                }),
+              ]);
+        clearTimeout(timer);
+        const captured: PageCapture = { ...read, buttons: read.buttons.map((b, i) => (samples[i] === undefined ? b : { ...b, pixels: samples[i] })) };
         for (const f of captured.fontsLoaded) fontsLoaded.add(f);
         await page.addStyleTag({ content: NO_MOTION });
         for (const target of captured.targets) {

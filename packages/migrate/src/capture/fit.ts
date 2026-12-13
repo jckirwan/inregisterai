@@ -1,12 +1,19 @@
 /**
  * Fits what a capture measured to brand settings. Pure: it reads styles.json and a base brand, and says, for each
  * setting, whether it was measured, follows another setting, or is still the base brand's. A value it cannot fit
- * to a setting is never typed in anywhere: it goes on the list of values with no setting.
+ * to a setting is never typed in anywhere: steps.ts makes it a step on a scale, or lists it as a gap.
  */
-import { contrast, hex, hsl, isNeutral, pxOf, readIn, usedIn } from './styles.ts';
+import { LEAST_SETTINGS } from '../../../check/src/scales.ts';
+import { classifyButtons } from './buttons.ts';
+import type { ButtonKinds, Kind, Look } from './buttons.ts';
+import { clusterValues } from './steps.ts';
+import { contrast, firstFamilyOf, hex, hsl, isNeutral, pxOf, readIn, usedIn } from './styles.ts';
 import type { StylesFile, Value } from './styles.ts';
+import { tapSize } from './tap.ts';
+import type { TapFit } from './tap.ts';
 
-export type How = 'measured' | 'follows' | 'base';
+/** `added` is a step the capture added to a scale, or a step it gave the value of a value the site uses. */
+export type How = 'measured' | 'follows' | 'base' | 'added';
 
 export interface Setting {
   readonly name: string;
@@ -38,7 +45,12 @@ export interface Fit {
   readonly settings: ReadonlyMap<string, Setting>;
   readonly fonts: readonly FontDraft[];
   readonly notes: readonly string[];
+  readonly buttons: ButtonKinds;
+  readonly tap?: TapFit;
 }
+
+/** The brand settings of each button kind, by the prefix each of its settings starts with. */
+export const KIND_PREFIX: Readonly<Record<Kind, string>> = { primary: '--button', secondary: '--button-secondary', quiet: '--button-quiet', danger: '--button-danger' };
 
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 const RUNNING = ['text', 'nav', 'link'];
@@ -56,10 +68,7 @@ function mostRead(values: readonly Value[], kinds: readonly string[], keep: (v: 
 const uses = (v: Value, kinds: readonly string[]): string => `${usedIn(v, kinds)} use${usedIn(v, kinds) === 1 ? '' : 's'}`;
 const pxText = (n: number): string => `${Math.round(n * 100) / 100}px`;
 
-/** The first family of a font stack, without quotes. */
-export function firstFamilyOf(stack: string): string {
-  return (stack.split(',')[0] ?? '').trim().replace(/^["']|["']$/g, '');
-}
+export { firstFamilyOf };
 
 function fallbackOf(stack: string): FontDraft['fallback'] {
   if (/\bmonospace\b|ui-monospace/.test(stack)) return 'mono';
@@ -154,7 +163,12 @@ export function fitBrand(styles: StylesFile, base: BaseBrand, fontsLoaded: Reado
   const fieldWidth = most([...styles.borderWidths.all, ...styles.borderWidths.top], ['field']);
   if (fieldWidth !== undefined) measure('--field-border-width', fieldWidth.value, `the edge of fields (${uses(fieldWidth, ['field'])})`);
 
-  // Buttons.
+  // Buttons: each kind's settings come from the most frequent look of that kind.
+  const kinds = classifyButtons(styles.buttons, action?.[0]);
+  const kindLook = (kind: Kind): { look: Look; count: number; of: number } | undefined => {
+    const k = kinds.kinds.find(x => x.kind === kind);
+    return k?.look === undefined ? undefined : { look: k.look, count: k.lookCount, of: k.count };
+  };
   const buttonFill = most(background, ['button']);
   const hasButtons = [...text, ...t.sizes].some(v => usedIn(v, ['button']) > 0);
   if (buttonFill !== undefined) measure('--button-surface', buttonFill.value, `the fill of buttons (${uses(buttonFill, ['button'])})`);
@@ -177,16 +191,54 @@ export function fitBrand(styles: StylesFile, base: BaseBrand, fontsLoaded: Reado
     const size = most(t.sizes, ['button']);
     if (size !== undefined) measure('--button-size', size.value, `the size of button words (${uses(size, ['button'])})`);
   }
+  for (const kind of ['primary', 'secondary', 'quiet', 'danger'] as const) {
+    const seen = kindLook(kind);
+    if (seen === undefined) continue;
+    const prefix = KIND_PREFIX[kind];
+    const { look } = seen;
+    const said = `the most frequent look of the ${kind} buttons (${seen.count} of ${seen.of})`;
+    const set = (suffix: string, value: string, what: string): void => measure(`${prefix}${suffix}`, value, `${what} of ${said}`);
+    const follow = (suffix: string, value: string, why: string): void => {
+      settings.set(`${prefix}${suffix}`, { name: `${prefix}${suffix}`, value, how: 'follows', from: why });
+    };
+    // A kind with no fill of its own shows what is behind it: the page colour, when that is what is behind it.
+    if (look.fill !== 'none') set('-surface', look.fill, 'the fill');
+    else if (look.behind === surface) follow('-surface', 'var(--color-surface)', `${kind} buttons have no fill, so they show the page colour`);
+    else set('-surface', look.behind, `what shows behind, as they have no fill,`);
+    set('-text', look.text, 'the words');
+    if (look.edge !== 'none') set('-border-color', look.edge, 'the edge');
+    else follow('-border-color', `var(${prefix}-surface)`, `${kind} buttons draw no edge, so the edge is the fill`);
+    if (kind === 'primary') measure('--button-border-width', look.edgeWidth, `the edge of ${said}`);
+    // A quiet button drawn as words alone, with no padding to its sides, is the text step of emphasis too.
+    if (kind === 'quiet' && look.bare) {
+      if (look.fill === 'none' && look.behind === surface) settings.set('--button-bare-surface', { name: '--button-bare-surface', value: 'var(--color-surface)', how: 'follows', from: 'quiet buttons drawn as words alone show the page colour' });
+      measure('--button-bare-text', look.text, `the words of ${said}, drawn as words alone`);
+      settings.set('--button-bare-border-color', { name: '--button-bare-border-color', value: 'var(--button-bare-surface)', how: 'follows', from: 'a text button draws no edge' });
+    }
+  }
   const controlRadius = most(styles.radius.values, ['button', 'field']);
   if (controlRadius !== undefined) measure('--radius-control', controlRadius.value, `the corners of buttons and fields (${uses(controlRadius, ['button', 'field'])})`);
   else if (hasButtons) measure('--radius-control', '0px', 'buttons and fields have square corners');
   const round = styles.radius.values.find(v => usedIn(v, ['image']) > 0 && /50%|9999|999px/.test(v.value));
   if (round !== undefined) measure('--radius-avatar', '9999px', `round pictures (${uses(round, ['image'])})`);
-  const heights = styles.controlHeights.map(v => pxOf(v.value)).filter((n): n is number => n !== undefined && n > 0);
-  if (heights.length > 0) {
-    measure('--tap-min', pxText(Math.min(...heights)), 'the least height of a button or field');
+  // The tap size: the height most controls share, never the smallest, never under the check's floor.
+  const floor = LEAST_SETTINGS['--tap-min']?.pixels ?? 0;
+  const tap = tapSize(
+    styles.controls,
+    kinds.buttons.filter(b => b.kind === 'primary').map(b => b.height),
+    floor,
+  );
+  if (tap !== undefined) {
+    measure('--tap-min', pxText(tap.value), tap.from);
+    settings.set('--control-height', { name: '--control-height', value: 'var(--tap-min)', how: 'follows', from: 'a regular control is the tap size tall, the height most controls share' });
+    notes.push(...tap.notes);
+  } else {
+    const heights = styles.controlHeights.map(v => pxOf(v.value)).filter((n): n is number => n !== undefined && n > 0);
     const usual = most(styles.controlHeights, ['button', 'field']);
-    if (usual !== undefined) measure('--control-height', usual.value, `the most used height of buttons and fields (${uses(usual, ['button', 'field'])})`);
+    if (heights.length > 0 && usual !== undefined) {
+      measure('--tap-min', pxText(Math.max(floor, pxOf(usual.value) ?? floor)), `the most used height of buttons and fields (${uses(usual, ['button', 'field'])})`);
+      settings.set('--control-height', { name: '--control-height', value: 'var(--tap-min)', how: 'follows', from: 'a regular control is the tap size tall' });
+    }
   }
 
   // Type.
@@ -258,14 +310,17 @@ export function fitBrand(styles: StylesFile, base: BaseBrand, fontsLoaded: Reado
   const widest = wider.at(-1);
   if (widest !== undefined && widest !== wider[0]) measure('--tracking-wider', widest.value, `the widest letter spacing (${widest.count} uses)`);
 
-  // Space: the eight most used lengths, smallest first.
-  // When most space is on a unit, only lengths on it are steps; the rest are listed, not fitted.
-  const picked = [...styles.space.scale.steps]
-    .filter(s => s.px > 0 && s.px <= 160)
-    .sort((a, b) => b.count - a.count || a.px - b.px)
-    .slice(0, 8)
-    .sort((a, b) => a.px - b.px);
-  picked.forEach((s, i) => measure(`--space-${i + 1}`, pxText(s.px), `one of the eight most used space lengths (${s.count} uses)`));
+  // Space: every length on the site's unit, near lengths folded together, smallest first. The eight smallest are steps
+  // 1 to 8; steps.ts adds the rest above them as steps 9 and up, so every length on the unit is a step. A length off
+  // the unit is held by a step near it, added above the top, or listed.
+  const unitWords = styles.space.scale.unit === null ? '' : ` on the ${styles.space.scale.unit}px unit`;
+  const picked = clusterValues(
+    styles.space.scale.steps.filter(s => s.px > 0).map(s => ({ value: pxText(s.px), count: s.count, in: {}, examples: [] })),
+    'length',
+  )
+    .sort((a, b) => (a.n ?? 0) - (b.n ?? 0))
+    .slice(0, 8);
+  picked.forEach((s, i) => measure(`--space-${i + 1}`, s.value, `the ${ordinal(i + 1)} smallest space length the site uses${unitWords} (${s.count} uses${s.members.length > 1 ? `, with ${s.members.slice(1).map(m => m.value).join(', ')} folded in` : ''})`));
   for (let i = picked.length + 1; picked.length > 0 && i <= 8; i++) {
     settings.set(`--space-${i}`, { name: `--space-${i}`, value: `var(--space-${i - 1})`, how: 'follows', from: `the site uses fewer than eight space lengths, so step ${i} is step ${i - 1}` });
   }
@@ -313,7 +368,11 @@ export function fitBrand(styles: StylesFile, base: BaseBrand, fontsLoaded: Reado
       ...(plain ? {} : { refused: 'its family holds characters other than letters, digits, spaces and hyphens, as a font loader that renames families writes' }),
     });
   }
-  return { settings, fonts, notes };
+  return { settings, fonts, notes, buttons: kinds, ...(tap === undefined ? {} : { tap }) };
+}
+
+function ordinal(n: number): string {
+  return ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][n - 1] ?? `${n}th`;
 }
 
 function mode(values: readonly string[]): string | undefined {

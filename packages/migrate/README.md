@@ -14,3 +14,9 @@ Exit codes: 0 done, 1 `verify` found a change that did not clear its finding, or
 The package never imports the scanner and never writes into the scanned project unless `fix --write` is given. The check is its only rulebook.
 
 `capture` lives in `src/capture/` and is loaded only when it is asked for, so `draft`, `fix` and `verify` never load a browser. It needs Chromium: `bunx playwright install chromium`. It writes `sections.json`, `styles.json`, `screens/<route>-<width>.png`, a draft definition in `brand/`, and `capture.md`. Defaults: route `/`, widths 390 and 1440, folder `capture`.
+
+What it hands a rebuild, so the right path is the easy one:
+
+- **Steps, not a list of values** (`steps.ts`). A measured value that belongs to a scale becomes a step: written into the draft's own `brands/scales.json` and set in its brand, so the draft passes the check with it. Near values are one step, with the tolerance stated. Only values that fit no scale are left as gaps, with the nearest setting.
+- **Button kinds** (`buttons.ts`). Every button is sorted into primary, secondary, quiet or danger from its markup, styles and screenshot, with the evidence kept. The most frequent look of each kind sets that kind's settings. A button whose evidence disagrees is listed, not guessed.
+- **The tap size from the common control** (`tap.ts`). `--tap-min` is the height most controls share, or the primary button's, never the smallest and never under the check's floor. Smaller controls are listed as exceptions for a per-use step.

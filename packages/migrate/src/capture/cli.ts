@@ -79,7 +79,14 @@ export async function captureCommand(args: readonly string[], fail: (message: st
     );
     console.log(`  Brand draft from base brand "${result.brand.baseBrand}": ${by('measured')} settings measured, ${by('follows')} follow another, ${by('base')} not seen on the site, ${result.brand.reverted.length} refused by the check.`);
     console.log(`  The check on the draft: ${errors} errors, ${warnings} warnings.`);
-    console.log(`  ${result.brand.unmatched.length} values have no setting. They are listed in ${result.out}/capture.md.`);
+    const added = result.brand.added;
+    const byScale = [...new Set(added.map(a => a.scale))].map(scale => `${scale} ${added.filter(a => a.scale === scale).map(a => a.step).join(', ')}`);
+    console.log(`  ${added.length} steps added to the scales${byScale.length === 0 ? '' : ` (${byScale.join('; ')})`}. ${result.brand.gaps.length} values fit no scale and are listed as gaps.`);
+    const kinds = result.brand.buttons;
+    console.log(`  Buttons: ${kinds.kinds.map(k => `${k.count} ${k.kind}`).join(', ')}, ${kinds.unclassified.length} not classified.`);
+    const tap = result.brand.tap;
+    if (tap !== undefined) console.log(`  Tap size ${result.brand.settings.find(x => x.name === '--tap-min')?.value ?? `${tap.value}px`}, with ${tap.exceptions.length} smaller controls listed as exceptions.`);
+    console.log(`  See ${result.out}/capture.md.`);
     if (errors > 0) process.exitCode = 1;
   } catch (error) {
     if (error instanceof ProjectError) fail(error.message);
