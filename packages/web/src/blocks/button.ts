@@ -1,14 +1,23 @@
 import { IrBlock, reflect } from './base.ts';
+import { CARD_HOVER_CLASSES } from './card-hover.ts';
 import { Hold } from './hold.ts';
 import { drawIcon } from './icons.ts';
 import { ROW_LOOK } from './overlay.ts';
 
-/** The look every kind of button shares. Each value is a brand setting. */
-export const BUTTON_LOOK =
-  'ir-focus ir-frame-button ir-type-button inline-flex cursor-pointer items-center justify-center gap-ir-2 rounded-ir-control bg-ir-button-surface text-center text-ir-size-button text-ir-button-ink';
+/** The look every kind of button shares, but for the size of its words. Each value is a brand setting. */
+export const BUTTON_FRAME =
+  'ir-focus ir-frame-button ir-type-button inline-flex cursor-pointer items-center justify-center gap-ir-2 rounded-ir-control bg-ir-button-surface text-center text-ir-button-ink';
+
+/** The look every kind of button shares, with the brand's button size for its words. */
+export const BUTTON_LOOK = `${BUTTON_FRAME} text-ir-size-button`;
 
 /**
- * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `tracking`, `case`, `icon`, `iconplace`, `submits`, `disabled`. Text slots: `label`, `reason`. Event: `press`.
+ * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `face`, `tracking`, `case`, `icon`, `iconplace`, `cardhover`, `submits`, `disabled`. Text slots: `label`, `reason`. Event: `press`.
+ *
+ * `size` and `face` are steps of the brand's size and face scales. Without them the words take the brand's button size and face.
+ * A `text` button has no padding to its sides. At the compact density it has none above and below either, so it is the
+ * brand's compact height and no taller; at the regular density, and with none, it keeps the tap height.
+ * With `cardhover` set to `nudge`, its icon slides toward the reading end when its card is hovered or has focus inside it.
  *
  * With `submits`, it is the button that sends the form it sits in, so pressing Enter in a field of that form works too.
  *
@@ -21,15 +30,18 @@ export const BUTTON_LOOK =
  * has `data-ir-opens`, which adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'density', 'emphasis', 'tracking', 'case', 'icon', 'iconplace', 'submits', 'disabled', 'reason'] as const;
+  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'face', 'tracking', 'case', 'icon', 'iconplace', 'cardhover', 'submits', 'disabled', 'reason'] as const;
 
   declare label: string;
   declare density: string;
   declare emphasis: string;
+  declare size: string;
+  declare face: string;
   declare tracking: string;
   declare case: string;
   declare icon: string;
   declare iconplace: string;
+  declare cardhover: string;
   declare disabled: string;
   declare reason: string;
   declare submits: string;
@@ -66,15 +78,17 @@ export class IrButton extends IrBlock {
       });
       this.#button = button;
     }
-    // `size: small` was the old name of the compact density, until the check refuses it (0024).
-    const compact = this.scaleStep('density', this.getAttribute('size') === 'small' ? 'compact' : '') === 'compact';
+    // `size` was the density until 0024 and is now the size of the words. Only `regular`, which is no size step, is still read as the density.
+    const compact = this.scaleStep('density', '') === 'compact';
+    const sized = this.scaleStep('size', '') !== '' && this.getAttribute('size') !== 'regular';
     this.#button.type = this.flag('submits') ? 'submit' : 'button';
     const row = this.closest('[role=menu],[role=tablist]') !== null;
     const opens = this.hasAttribute('data-ir-opens');
-    // A text button keeps the tap height but has no padding to its sides, so its words line up with the words around it.
-    const room = bare ? (compact ? 'py-ir-2' : 'min-h-ir-tap py-ir-2') : compact ? 'px-ir-3 py-ir-2' : 'min-h-ir-tap px-ir-4 py-ir-2';
-    const look = `${this.looks(['tracking'])} ${this.letterCase()}`;
-    this.#button.className = row ? `${ROW_LOOK} relative ${look}` : `${BUTTON_LOOK} relative ${opens || bare ? '' : 'w-full'} ${room} ${this.emphasisClass()} ${look}`;
+    // A text button has no padding to its sides, so its words line up with the words around it. It keeps the tap height,
+    // but at the compact density it is only as tall as the brand's compact height (set by the density class) or its words.
+    const room = bare ? (compact ? '' : 'min-h-ir-tap py-ir-2') : compact ? 'px-ir-3 py-ir-2' : 'min-h-ir-tap px-ir-4 py-ir-2';
+    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['face', 'tracking'])} ${this.letterCase()}`;
+    this.#button.className = row ? `${ROW_LOOK} relative ${look}` : `${sized ? BUTTON_FRAME : BUTTON_LOOK} relative ${opens || bare ? '' : 'w-full'} ${room} ${this.emphasisClass()} ${look}`;
     // The words sit in a span of their own, so the spinner can take their place to the eye while they stay for a screen reader.
     const words = this.#words ?? document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
@@ -82,6 +96,11 @@ export class IrButton extends IrBlock {
     // An icon beside the words is hidden from a screen reader, which reads the label (0020).
     const name = this.getAttribute('icon') ?? '';
     const icon = name === '' ? undefined : drawIcon(name);
+    // The icon alone reacts to its card. The distance and timing are the brand's, and it stays still for less motion.
+    if (icon !== undefined) {
+      const hover = CARD_HOVER_CLASSES[this.choice('cardhover', ['none', 'nudge'] as const, 'none')];
+      if (hover !== '') icon.classList.add(hover);
+    }
     this.#icon = icon;
     const label: Node[] = icon === undefined ? [words] : this.choice('iconplace', ['start', 'end'] as const, 'start') === 'end' ? [words, icon] : [icon, words];
     if (opens) {

@@ -5,6 +5,7 @@ import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { closestNames } from './suggest.ts';
+import { checkTogetherRules, togetherProblems } from './together.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
 
@@ -33,6 +34,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR123 `container` on a node is not true and not a container name
  * IR134 a coded block with a slot does not say what a framework may do to its children, or says something that is not `stable`, `keyed` or `free`
  * IR135 `inregister.json` has a key the product does not read (a misspelling would otherwise be ignored in silence)
+ * IR136 a use of a block breaks a rule of its card's `together`: a setting without the one it needs, or two that fight (together.ts)
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -47,6 +49,7 @@ export function checkStructure(definition: Definition): Problem[] {
     checkAtom(card, out);
     checkChildren(card, out);
     checkCardFormats(card, out);
+    checkTogetherRules(card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
@@ -232,6 +235,7 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   if ('disabled' in given && given['disabled'] !== false && used.text?.['reason'] !== undefined && node.text?.['reason'] === undefined) {
     out.push(error('IR215', `"${card.name}" uses "${used.name}" as disabled but gives no reason. A person who cannot press it must be told why.`, `${where}.props.disabled`, `Give "${used.name}" a "reason" text, such as the step that has to come first.`));
   }
+  out.push(...togetherProblems(used, node, where, card.name));
   for (const name of used.props?.required ?? []) {
     if (name in given) continue;
     out.push(error('IR106', `"${card.name}" uses "${used.name}" without "${name}", which it needs.`, where, `Give "${used.name}" a value for "${name}".`));

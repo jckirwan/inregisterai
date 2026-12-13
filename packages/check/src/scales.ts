@@ -375,6 +375,11 @@ function checkBars(definition: Definition): Problem[] {
 /** Raised by structure.ts: what a page gives a setting that takes a step. */
 export function stepProblem(definition: Definition, block: string, name: string, value: unknown, wanted: Schema, at: string, card: string): Problem | undefined {
   const rename = definition.renames.find(entry => entry.block === block && entry.setting === name);
+  // A setting whose old name now means something else (a button's `size` was its density and is now its type size):
+  // an old value that is not a step of the new meaning is still the old setting.
+  if (rename?.to !== undefined && (typeof value === 'string' || typeof value === 'number') && String(value) in rename.old && !(wanted.enum ?? []).map(String).includes(String(value))) {
+    return movedSettingProblem(definition, block, name, value, at, card);
+  }
   if (rename !== undefined && rename.to === undefined && (typeof value === 'string' || typeof value === 'number') && String(value) in rename.old) {
     const now = rename.old[String(value)];
     return warning(

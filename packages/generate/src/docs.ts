@@ -11,7 +11,7 @@
  */
 import { dirname, relative, resolve } from 'node:path';
 import { contrast, drawableTargets, elementExport, usedNames } from '@inregister/definition';
-import type { BlockCard, Definition, Level, PageCard, Schema } from '@inregister/definition';
+import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 import { resolvedTokens } from './web.ts';
 
@@ -101,6 +101,12 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
   if (props.length > 0) {
     const required = new Set(card.props?.required ?? []);
     lines.push('**Settings**', '', ...table(['Name', 'Type', 'Choices', 'Needed', 'What it does'], props.map(([name, schema]) => [code(name), typeText(schema), choicesText(schema), required.has(name) ? 'yes' : 'no', schema.description ?? ''])), '');
+  }
+  const together = card.together ?? [];
+  if (together.length > 0) {
+    const said = (given: SettingGiven): string => (typeof given === 'string' ? code(given) : Object.entries(given).map(([name, value]) => code(`${name}: ${String(value)}`)).join(', '));
+    const rule = (one: Together): string => [one.needs === undefined ? '' : `needs ${said(one.needs)}`, one.refuses === undefined ? '' : `cannot go with ${said(one.refuses)}`].filter(part => part !== '').join(', and ');
+    lines.push('**Settings that go together** (the check refuses a use that breaks one, IR136)', '', ...together.map(one => `- ${said(one.if)} ${rule(one)}. ${one.why}`), '');
   }
   const words = Object.entries(card.text ?? {});
   if (words.length > 0) {

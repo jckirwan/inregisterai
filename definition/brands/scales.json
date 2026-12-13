@@ -532,7 +532,6 @@
       "setting": "size",
       "to": "density",
       "old": {
-        "small": "compact",
         "regular": "regular"
       }
     },

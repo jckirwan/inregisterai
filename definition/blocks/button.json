@@ -9,6 +9,8 @@
     "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
     "density?": "scale:density",
     "emphasis?": "scale:emphasis",
+    "size?": "scale:size",
+    "face?": "scale:face",
     "tracking?": "scale:tracking",
     "case?": {
       "enum": ["none", "upper", "lower", "title"],
@@ -23,11 +25,19 @@
       "enum": ["start", "end"],
       "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
     },
+    "cardhover?": {
+      "enum": ["none", "nudge"],
+      "description": "What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none."
+    },
     "disabled?": {
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     }
   },
+  "together": [
+    { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
+    { "if": { "cardhover": "nudge" }, "needs": "icon", "why": "Only the icon moves, so with no icon nothing would." }
+  ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the button says." },
     "reason": {

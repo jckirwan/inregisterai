@@ -500,6 +500,24 @@
                                           "look": "link",
                                           "label": "@content.samples.outsideLink"
                                         }
+                                      },
+                                      {
+                                        "outside-link": {
+                                          "href": "https://example.com",
+                                          "look": "button",
+                                          "emphasis": "secondary",
+                                          "icon": "next",
+                                          "iconplace": "end",
+                                          "label": "@content.samples.outsideLink"
+                                        }
+                                      },
+                                      {
+                                        "outside-link": {
+                                          "href": "https://example.com",
+                                          "icon": "next",
+                                          "show": "icon-only",
+                                          "label": "@content.samples.outsideLink"
+                                        }
                                       }
                                     ]
                                   }
@@ -706,6 +724,15 @@
                                           "iconplace": "end",
                                           "case": "upper",
                                           "tracking": "wide",
+                                          "label": "@content.samples.button"
+                                        }
+                                      },
+                                      {
+                                        "button": {
+                                          "emphasis": "text",
+                                          "density": "compact",
+                                          "size": "small",
+                                          "face": "code",
                                           "label": "@content.samples.button"
                                         }
                                       }

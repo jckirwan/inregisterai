@@ -34,6 +34,7 @@
       "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
     }
   },
+  "together": [{ "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." }],
   "events": { "navigate": { "to": "string" } },
   "text": { "label": { "shape": "plain", "required": true, "purpose": "What the link says." } }
 }
