@@ -15,8 +15,8 @@ export { composite, contrastOfColours, measureContrast, parseColour } from './me
 export type { Colour, Measured } from './measure.ts';
 export { aliasOwner, drawableTargets, elementExport, knownTargets, leftOutFor, usedNames } from './registry.ts';
 export { parseTokens, referencesIn, resolveToken } from './brand.ts';
-export { BREAKPOINTS, BREAKPOINT_NAMES, CONTAINERS, isContainerName, parseResponsive, valueAt } from './responsive.ts';
-export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from './responsive.ts';
+export { BREAKPOINTS, BREAKPOINT_NAMES, CONTAINERS, isContainerName, parseResponsive, parseScreenSteps, valueAt } from './responsive.ts';
+export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep, ScreenStep, ScreenSteps } from './responsive.ts';
 export { expandCardComposition, expandCardShapes, expandItems, expandNode, expandSchema, expandValue, print, sameData, shortenCard, shortenItems, shortenNode, shortenSchema, shortenValue } from './shorthand.ts';
 export type { CardIndex, WrittenCard } from './shorthand.ts';
 export { mergeScales, resolveScales, stepSetting } from './scales.ts';

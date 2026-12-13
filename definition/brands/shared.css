@@ -40,3 +40,20 @@
 /* No ring and no glow round a picture. */
 --ring-none: 0 0 0 0 transparent;
 --glow-none: 0 0 0 0 transparent;
+
+/* How wide a frame or a set of columns grows, a step of the frame scale. A brand may set its own. */
+--frame-narrow: 40rem;
+--frame-regular: 64rem;
+--frame-wide: 80rem;
+--frame-wider: 96rem;
+
+/* How long a line of words runs, a step of the measure scale. Regular is the 70 characters a text block keeps by default. */
+--measure-narrow: 45ch;
+--measure-regular: 70ch;
+--measure-wide: 90ch;
+--measure-none: none;
+
+/* How long each item of a list waits after the one before it to arrive, a step of the stagger scale. */
+--stagger-short: 40ms;
+--stagger-regular: 80ms;
+--stagger-long: 140ms;

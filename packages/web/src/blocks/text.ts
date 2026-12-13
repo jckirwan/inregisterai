@@ -5,9 +5,14 @@ const DEFAULTS = { size: 'text-ir-size-body', tone: 'text-ir-ink' } as const;
 /** `body` was the old name of the text tone, until the check refuses it (0024). */
 const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
 
-/** `ir-text`: a line or paragraph of text. Props: `size`, `weight`, `face`, `tone`, `leading`, `tracking` (steps of brand scales), `case`, `align`, `clamp`, `truncate` and `numbers`. Text slot: `text`. */
+/**
+ * `ir-text`: a line or paragraph of text. Props: `size`, `weight`, `face`, `tone`, `leading`, `tracking` and `measure` (steps of
+ * brand scales), `case`, `align`, `clamp`, `truncate` and `numbers`. Text slot: `text`.
+ *
+ * `measure` is how long a line may run before it wraps. Left out it is the regular step, 70 characters in every sample brand.
+ */
 export class IrText extends IrBlock {
-  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align', 'clamp', 'truncate', 'numbers'] as const;
+  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers'] as const;
 
   declare text: string;
   declare tone: string;
@@ -21,6 +26,7 @@ export class IrText extends IrBlock {
   declare clamp: string;
   declare truncate: string;
   declare numbers: string;
+  declare measure: string;
 
   protected override update(): void {
     this.paint('block');
@@ -31,7 +37,7 @@ export class IrText extends IrBlock {
     // A leading step takes the place of the lede's own line height, so the two never meet on one paragraph.
     const own = `${size === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? `${this.scaleStep('leading', '') === '' ? 'leading-snug' : ''} text-pretty` : ''}`;
     const looks = [size === '' ? '' : `ir-size-${size}`, this.looks(['weight', 'face', 'leading', 'tracking']), this.letterCase(), named === '' ? '' : `ir-tone-${named}`].join(' ');
-    paragraph.className = `font-ir-body max-w-[70ch] ${own} ${looks} ${this.behave()}`;
+    paragraph.className = `font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks} ${this.behave()}`;
     paragraph.textContent = this.getAttribute('text') ?? '';
   }
 }

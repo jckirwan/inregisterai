@@ -239,10 +239,24 @@ export abstract class IrBlock extends HTMLElement {
     return names
       .map(name => {
         const step = this.scaleStep(name, '');
-        return step === '' ? '' : `ir-${name}-${step}`;
+        return step === '' ? this.perScreen(name) : `ir-${name}-${step}`;
       })
       .filter(text => text !== '')
       .join(' ');
+  }
+
+  /**
+   * The classes for a step given per screen, such as `"5 lg:6"`: step 5, then step 6 from Tailwind's lg screen up (0040).
+   * The brand stylesheet has a class for each step at each screen size. Anything that is not steps and screen sizes adds nothing.
+   */
+  protected perScreen(name: string): string {
+    const parts = (this.getAttribute(name) ?? '').trim().split(/\s+/);
+    const [first = '', ...rest] = parts;
+    const plain = /^(\d+|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/;
+    if (rest.length === 0 || !plain.test(first)) return '';
+    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):(\d+|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/.exec(part));
+    if (sized.some(match => match === null)) return '';
+    return [`ir-${name}-${first}`, ...sized.map(match => `${match?.[1] ?? ''}:ir-${name}-${match?.[2] ?? ''}`)].join(' ');
   }
 
   /** Reads a yes or no attribute. Only the text `true` means yes. */

@@ -5,7 +5,7 @@ import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { closestNames } from './suggest.ts';
-import { checkTogetherRules, togetherProblems } from './together.ts';
+import { checkTogetherRules, nodeTogetherProblems, togetherProblems } from './together.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
 
@@ -35,7 +35,8 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR134 a coded block with a slot does not say what a framework may do to its children, or says something that is not `stable`, `keyed` or `free`
  * IR135 `inregister.json` has a key the product does not read (a misspelling would otherwise be ignored in silence)
  * IR136 a use of a block breaks a rule of its card's `together`: a setting without the one it needs, or two that fight, such as
- *       `density` and `tap` (0038). The one mechanism for settings on one use; it lives in together.ts (0039)
+ *       `density` and `tap` (0038). A node's own `otherwise`, `enterOn` and `stagger` are held the same way. The one
+ *       mechanism for settings on one use; it lives in together.ts (0039)
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -140,6 +141,8 @@ function unknownUse(visit: Visit, use: string): Problem {
 
 function checkNode(visit: Visit, out: Problem[]): void {
   const { definition, card, node, where } = visit;
+  out.push(...nodeTogetherProblems(node, where, card.name));
+  checkStagger(visit, out);
   const hasUse = typeof node.use === 'string';
   const hasOutlet = typeof node.outlet === 'string';
   if (hasUse === hasOutlet) {
@@ -163,6 +166,15 @@ function checkNode(visit: Visit, out: Problem[]): void {
   checkEach(visit, out);
   checkWhen(visit, out);
   checkContainer(visit, out);
+}
+
+/** IR105: `stagger` on a node is a step of the brand's stagger scale (0040). */
+function checkStagger(visit: Visit, out: Problem[]): void {
+  const { definition, card, node, where } = visit;
+  if (node.stagger === undefined) return;
+  const steps = (definition.scales['stagger']?.steps ?? []).map(String);
+  if (steps.includes(String(node.stagger))) return;
+  out.push(error('IR105', `A node in "${card.name}" has the stagger "${String(node.stagger)}", which is not a step of the scale "stagger".`, `${where}.stagger`, steps.length > 0 ? `Use one of ${quoteList(steps)}.` : 'Add the scale "stagger" to brands/scales.json first.'));
 }
 
 /** `container` is `true` (the nearest container), or a name like Tailwind's `@container/page`. */

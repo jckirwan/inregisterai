@@ -1,4 +1,4 @@
-import { isBind, isPage, measureContrast, resolveToken, stepSetting } from '@inregister/definition';
+import { isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting } from '@inregister/definition';
 import type { Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -397,13 +397,20 @@ export function stepProblem(definition: Definition, block: string, name: string,
       `Write ${String(now)}. Run "bun run format definition" to rewrite every old name. The old names stop working in the next release.`,
     );
   }
+  // A step per screen, such as "5 lg:6", is steps only. Whether each part is a step is IR105 (0040).
+  // Parts that are each a plain name, only not steps the scale has, are IR105 too. A typed-in length or colour in any part is IR125.
+  if (wanted.scale !== undefined && wanted.responsive === true && typeof value === 'string') {
+    if ('value' in parseScreenSteps(value, wanted.enum ?? [])) return undefined;
+    const parts = value.trim().split(/\s+/).map(part => part.replace(/^[a-z0-9]+:/, ''));
+    if (parts.length > 1 && !parts.some(isTypedInLook)) return undefined;
+  }
   if (wanted.scale !== undefined && isTypedInLook(value)) {
     const steps = (wanted.enum ?? []).map(String);
     return error(
       'IR125',
       `"${card}" gives "${block}" the typed-in value "${String(value)}" for "${name}". A look is a named step, never a value.`,
       at,
-      `Use one of the steps of the scale "${wanted.scale}": ${steps.join(', ')}.`,
+      `Use one of the steps of the scale "${wanted.scale}": ${steps.join(', ')}.${wanted.responsive === true ? ' To change it at a screen size, write steps, such as "5 lg:6".' : ''}`,
     );
   }
   return undefined;

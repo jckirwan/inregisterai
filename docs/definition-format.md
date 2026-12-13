@@ -171,7 +171,7 @@ Every block, composite and page has a card. All the cards together are the share
 | `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "tooltip/web.ts" }`. The path is read from the folder the card is in |
 | `madeFrom` | For a coded entry above atom level: the names of the entries its code uses. Use `[]` when it uses none |
 | `builtOn` | For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `"dialog"` |
-| `together` | Optional. Settings that only make sense together, or that fight, on one use. A list of `{ "if", "needs", "refuses", "why" }`: when `if` is given, `needs` must be given too and `refuses` must not be. Each names a setting (`"icon"`, given any value) or one setting and its value (`{ "look": "button" }`). A setting left out has no value, and a yes or no setting given `false` counts as left out. A bound value the rule must know is passed over. The check refuses a use that breaks a rule, and a rule that names a setting or value the card does not have (IR136) |
+| `together` | Optional. Settings that only make sense together, or that fight, on one use. A list of `{ "if", "needs", "refuses", "why" }`: when `if` is given, `needs` must be given too and `refuses` must not be. Each names a setting (`"icon"`, given any value), one setting and its value (`{ "look": "button" }`), or one setting and a list of values, any of which meets it (`{ "grow": ["first", "last"] }`). A word of the card counts as a setting, named alone. A setting left out has no value, and a yes or no setting given `false` counts as left out. A bound value the rule must know is passed over. The check refuses a use that breaks a rule, and a rule that names a setting or value the card does not have (IR136). It is the one way to say this: the check holds no other list ([0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
 
 A page also has `route`, `content` (`{ key, shape }`) and `data` (each item names a call).
 
@@ -298,10 +298,13 @@ A node places one entry inside a composite or a page.
 | `slots` | For each named slot, a list of nodes |
 | `each`, `as` | Repeat the node once per item of a list, calling each item `as` |
 | `when` | Show the node only when the bound value is truthy |
+| `otherwise` | With `when`: a list of nodes drawn in the node's place while the value is not truthy, such as a placeholder icon for an entry with no logo. It sees the same loop names as the node. When `when` reads shared state, the two take turns as it changes. Without `when` it is refused (IR136, by the same rules as a card's `together`, written once for every node) |
 | `on` | For an event the entry raises, the named action to ask for |
 | `outlet` | Used in place of `use`. Marks where the parent's own slot content goes |
 | `container` | Makes what the node draws a size container, like Tailwind's `@container`. `true` for one with no name, or a name such as `"page"`, like `@container/page`. Blocks inside can follow its width |
 | `enter`, `leave` | How what the node draws arrives and goes when `when` turns on and off: `none`, `fade`, `rise` or `slide`. Time and pace are the brand's motion settings, and nothing moves for a person who asked for less motion. A block that is going is out of reach (`inert`) until it is gone |
+| `enterOn` | When `enter` plays. `draw`, the default, plays it each time the node is drawn: on the page's first paint, and each time `when` turns it on. `view` waits, unseen, until the node first comes into view. Nothing waits for a person who asked for less motion, on a page drawn on a server, or in print. Only with `enter` (IR136) |
+| `stagger` | With `each` and `enter`: each item starts its `enter` one step of the brand's `stagger` scale (`short`, `regular`, `long`) after the one before, so cards arrive one after another. It counts no further than the eighth item. A step the scale does not have is IR105; without `each` or `enter` it is IR136 |
 
 ### Looks on one use
 
@@ -427,7 +430,10 @@ Layout sizes are Tailwind's defaults, used by their Tailwind names, so they mean
 - A container is any node in a page or composite marked with `container`. It is a node field, like `when`, so it works on any block, composite or registered block, and no card has to declare it. Put it on a block that fills the width it is given, such as `container`, `stack` or `card`, not one that shrinks to fit its words.
 - The check refuses a container name that is not lower-case words joined by "-" (IR123), and a value that follows a named container no page or composite names (IR124).
 - On the web, a value that follows the screen is drawn with Tailwind's own classes. One that follows a container is measured against that container's width, the way a container query measures it. A named container also gets the CSS `container-name`, so any stylesheet can query it with `@container page (...)`.
-- `container` holds a page to a width, centred, stepping up at each breakpoint like Tailwind's `container`, up to its `max`.
+- `container` holds a page to a width, centred, stepping up at each breakpoint like Tailwind's `container`, up to its `max`. With `frame`, a step of the brand's frame scale, it takes the whole width it is given up to that step instead, so a page column can be the width a design measures. A `together` rule on the card says `frame` fights `max` and `widen: step` (IR136).
+- `columns` with `proportions` puts two columns side by side from the screen size `split` names (`md` when it is left out), and one below it. Its `together` rules say `split` and `stick` need `proportions`, and `proportions` fights `min` and `columns` (IR136). `frame` caps the columns at a step of the frame scale, centred.
+- A space setting written `scale:space per screen` on a card (the gap and padding of `columns` and the padding of `container`) takes a step, or a step for the smallest screen and then a step at each screen size where it changes: `"paddinginline": "5 lg:6"` is step 5, and step 6 from `lg` up. Every part is a step of the scale (IR105), never a length (IR125). On the web each part is a class from the brand stylesheet, such as `lg:ir-paddinginline-6`.
+- `row` takes `spread` (`start`, `center`, `end`, `apart`, `around`, `evenly`) for where its items sit along it, and `align` (`start`, `center`, `end`, `baseline`, `stretch`) for how they line up across it. A `together` rule says `spread` fights a growing item (`grow` set to anything but `none`), which takes the room spread would share out (IR136).
 - `columns` with no `columns` setting fits as many as there is room for, each at least the container size `3xs` (or `xs` with `min: "wide"`). `row` puts its items side by side once its own box is 24rem wide (`sm`). A dialog is at most 32rem wide (`lg`).
 - `masonry` packs blocks of different heights into columns. The blocks stay in the page's order for keyboard and screen reader users.
 

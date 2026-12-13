@@ -31,6 +31,7 @@ The components layer, block registry box ([0010](../../../docs/decisions/0010-at
 5. `observedAttributes` is exactly the card's settings and words.
 6. Logical properties only (`start`, `end`), so right to left works.
 7. Icons are drawn by name through `drawIcon`, from the brand's set; never a path or a list in the block ([0015](../../../docs/decisions/0015-agnostic-icon-atom.md)).
+8. Two settings that fight, or one that does nothing without another, go in the card's `together`, each rule with a `why`, so the check refuses the use (IR136, [0039](../../../docs/decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)). It is the only place such a rule goes.
 
 ## 4. Prove it
 

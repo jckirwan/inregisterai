@@ -1,4 +1,4 @@
-import { isBind, isPage, provides, schemaAt, sliceOfPath, validate } from '@inregister/definition';
+import { childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -223,9 +223,7 @@ function walkNodes(nodes: readonly CompositionNode[], where: string, outer: Scop
     const here = `${where}[${index}]`;
     const scope = loopScope(outer, node);
     visit({ definition: outer.definition, card: outer.card, node, where: here, scope, outer });
-    for (const [slot, children] of Object.entries(node.slots ?? {})) {
-      if (Array.isArray(children)) walkNodes(children as readonly CompositionNode[], `${here}.slots.${slot}`, scope, visit);
-    }
+    for (const [slot, children] of childLists(node)) walkNodes(children, children === node.otherwise ? `${here}.otherwise` : `${here}.slots.${slot}`, scope, visit);
   });
 }
 

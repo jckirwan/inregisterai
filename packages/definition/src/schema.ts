@@ -1,3 +1,4 @@
+import { parseScreenSteps } from './responsive.ts';
 import type { Schema } from './types.ts';
 
 function typeOf(value: unknown): string {
@@ -11,6 +12,12 @@ function typeOf(value: unknown): string {
 export function validate(value: unknown, schema: Schema, path = ''): string[] {
   const at = path === '' ? 'value' : path;
   const problems: string[] = [];
+  if (schema.enum !== undefined && schema.responsive === true && typeof value === 'string' && /\s/.test(value.trim())) {
+    // A step per screen, such as "5 lg:6": every part is a step of the scale (0040).
+    const read = parseScreenSteps(value, schema.enum);
+    if ('problem' in read) problems.push(`${at} must be a step, or a step and then a step at each screen size such as "5 lg:6", but ${read.problem}`);
+    return problems;
+  }
   if (schema.enum !== undefined) {
     if (!schema.enum.includes(value as string | number | boolean)) {
       problems.push(`${at} must be one of ${schema.enum.map(v => JSON.stringify(v)).join(', ')}, but is ${JSON.stringify(value)}`);

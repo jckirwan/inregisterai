@@ -306,6 +306,8 @@
     "item1": "Write it down once",
     "item2": "Check it",
     "item3": "Use it everywhere",
+    "separator": "·",
+    "notSent": "Nothing sent yet.",
     "term1": "Price",
     "term2": "Starts",
     "key": "Enter",

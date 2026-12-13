@@ -1,3 +1,4 @@
+import { childLists } from './types.ts';
 import type { CompositionNode, Definition, LeftOut } from './types.ts';
 
 /** The name a coded entry's element class is exported under: `close-button` is `IrCloseButton`. */
@@ -14,7 +15,7 @@ export function usedNames(nodes: readonly CompositionNode[] | undefined): string
   const visit = (list: readonly CompositionNode[]): void => {
     for (const node of list) {
       if (typeof node.use === 'string') found.add(node.use);
-      for (const children of Object.values(node.slots ?? {})) if (Array.isArray(children)) visit(children);
+      for (const [, children] of childLists(node)) visit(children);
     }
   };
   visit(nodes ?? []);

@@ -52,7 +52,8 @@ export function typeText(schema: Schema | undefined, depth = 0): string {
   return schema.format === undefined ? base : `${base} (${schema.format})`;
 }
 
-const choicesText = (schema: Schema | undefined): string => (schema?.enum === undefined ? '' : schema.enum.map(value => code(String(value))).join(', '));
+const choicesText = (schema: Schema | undefined): string =>
+  schema?.enum === undefined ? '' : `${schema.enum.map(value => code(String(value))).join(', ')}${schema.responsive === true ? `, or one per screen such as ${code('"5 lg:6"')}` : ''}`;
 
 /** What an event carries, in a few words. */
 function carries(schema: Schema | undefined): string {
@@ -104,7 +105,8 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
   }
   const together = card.together ?? [];
   if (together.length > 0) {
-    const said = (given: SettingGiven): string => (typeof given === 'string' ? code(given) : Object.entries(given).map(([name, value]) => code(`${name}: ${String(value)}`)).join(', '));
+    const said = (given: SettingGiven): string =>
+      typeof given === 'string' ? code(given) : Object.entries(given).map(([name, value]) => (Array.isArray(value) ? value : [value]).map(one => code(`${name}: ${String(one)}`)).join(' or ')).join(', ');
     const rule = (one: Together): string => [one.needs === undefined ? '' : `needs ${said(one.needs)}`, one.refuses === undefined ? '' : `cannot go with ${said(one.refuses)}`].filter(part => part !== '').join(', and ');
     lines.push('**Settings that go together** (the check refuses a use that breaks one, IR136)', '', ...together.map(one => `- ${said(one.if)} ${rule(one)}. ${one.why}`), '');
   }

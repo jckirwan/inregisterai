@@ -306,6 +306,8 @@
     "item1": "Escríbelo una vez",
     "item2": "Compruébalo",
     "item3": "Úsalo en todas partes",
+    "separator": "·",
+    "notSent": "Aún no se ha enviado nada.",
     "term1": "Precio",
     "term2": "Empieza",
     "key": "Intro",

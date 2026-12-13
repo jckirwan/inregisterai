@@ -1,4 +1,4 @@
-import { FORMATS, isPage, parseResponsive } from '@inregister/definition';
+import { childLists, FORMATS, isPage, parseResponsive } from '@inregister/definition';
 import type { CompositionNode, Definition, Schema } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -62,7 +62,7 @@ function containerNames(definition: Definition): ReadonlySet<string> {
   const visit = (nodes: readonly CompositionNode[]): void => {
     for (const node of nodes) {
       if (typeof node.container === 'string') names.add(node.container);
-      for (const children of Object.values(node.slots ?? {})) visit(children);
+      for (const [, children] of childLists(node)) visit(children);
     }
   };
   for (const card of Object.values(definition.entries)) visit(card.composition ?? []);

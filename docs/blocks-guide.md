@@ -90,6 +90,7 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
 | `text` | Words. Each has `shape` (`plain` or `with-blanks`), `required`, `purpose` |
 | `slots` | Places other blocks can be put |
 | `events` | Events it raises, each with the shape of what it carries |
+| `together` | Settings that only make sense together, or that fight, on one use: a list of rules `{ "if", "needs", "refuses", "why" }`, such as `{ "if": "split", "needs": "proportions", "why": "..." }` or `{ "if": "density", "refuses": "tap", "why": "..." }`. A setting is named alone, with a value (`{ "kind": "inline" }`), or with a list of values. A word counts as a setting. The check refuses a use that breaks a rule, with the `why` in the message (IR136, [0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
 
 On a coded block, each setting and word is an attribute of its element, so each name is one lower-case word, such as `removelabel`.
 
@@ -208,6 +209,7 @@ The scenario that proves this is `apps/react-demo/test/scenario.ts`. `bun test` 
 7. **Work with every brand and language.** Right to left included: use logical properties (`start`, `end`, `ms`, `me`).
 8. **Left out on purpose?** If the name is on [the left-out list](reference/left-out.md), registering a block with that name is allowed, and is your decision. Read the reason first.
 9. **Icons are drawn by name.** Call `drawIcon` with a name, from the brand's set; never a path or a list in the block.
+10. **Two settings that fight are said on the card.** When one setting undoes another, or does nothing without it, write a rule in the card's `together`, with a `why`, so the check refuses the use (IR136) instead of the block quietly picking one. It is the only place such a rule goes.
 
 ## Test a block
 

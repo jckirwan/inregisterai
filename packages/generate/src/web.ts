@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -322,6 +322,8 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
  */
 export function scaleRules(definition: Definition): string {
   const rules: string[] = [];
+  const perScreen = screenSettings(definition);
+  const screens: Record<string, string[]> = Object.fromEntries(BREAKPOINT_NAMES.map(size => [size, []]));
   for (const scale of Object.values(definition.scales)) {
     for (const [setting, property] of Object.entries(scale.css ?? {})) {
       for (const step of scale.steps) {
@@ -329,10 +331,24 @@ export function scaleRules(definition: Definition): string {
         // A string is one or more properties that read the step's setting. An object says what each property reads.
         const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:var(${webSettingName(read.replaceAll('{setting}', own))})`);
         rules.push(`.ir-${setting}-${step}{${declarations.join(';')}}`);
+        // A setting some card takes per screen (0040) gets a class for each screen size too: `md:ir-padding-6`, from md up.
+        if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.${size.replace(/^(\d)/, '\\3$1 ')}\\:ir-${setting}-${step}{${declarations.join(';')}}`);
       }
     }
   }
-  return rules.length === 0 ? '' : `/* Scale steps: a class for each step a block may be given. */\n${rules.join('\n')}\n`;
+  if (rules.length === 0) return '';
+  // Smallest first, so a larger screen's step wins over a smaller one's.
+  const sized = BREAKPOINT_NAMES.filter(size => (screens[size] ?? []).length > 0).map(size => `@media (width >= ${BREAKPOINTS[size]}rem){\n${(screens[size] ?? []).join('\n')}\n}`);
+  return `/* Scale steps: a class for each step a block may be given. */\n${[...rules, ...sized].join('\n')}\n`;
+}
+
+/** Every block setting that some card says may change at each screen size (`scale:space per screen`). */
+function screenSettings(definition: Definition): Set<string> {
+  const names = new Set<string>();
+  for (const card of Object.values(definition.entries)) {
+    for (const [name, shape] of Object.entries(card.props?.properties ?? {})) if (shape.scale !== undefined && shape.responsive === true) names.add(name);
+  }
+  return names;
 }
 
 type WebIconSetData = { style: 'line' | 'fill'; viewBox: string; flip: string[]; icons: Record<string, IconNode[]> };
