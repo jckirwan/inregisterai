@@ -6,7 +6,14 @@
   "aliases": ["hstack", "inline"],
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
   "props": {
-    "spread?": "start | apart",
+    "spread?": {
+      "enum": ["start", "center", "end", "apart", "around", "evenly"],
+      "description": "Where the items sit along the row and how the room left over is shared: at the start, in the centre or at the end, or spread apart (the first and last at the edges), around (equal room round each item) or evenly (equal room between each item and the edges). The default is start. It fights grow, because a growing item takes the room spread would share out."
+    },
+    "align?": {
+      "enum": ["start", "center", "end", "baseline", "stretch"],
+      "description": "How the items line up across the row: by their tops, their middles, their bottoms, the first line of their words, or stretched to the tallest. Left out, a row with grow set to first lines up by the bottoms (a field beside its button) and any other row by the middles."
+    },
     "grow?": {
       "enum": ["none", "first", "second", "third", "last"],
       "description": "Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none."
@@ -20,6 +27,7 @@
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
   },
+  "fights": { "spread": ["grow=first|second|third|last"] },
   "slots": ["items"],
   "children": "free"
 }

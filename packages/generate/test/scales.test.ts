@@ -31,6 +31,24 @@ describe('scales in the output', () => {
     expect(scaleRules(more)).toContain('.ir-gap-9{gap:var(--space-9)}');
   });
 
+  test('a setting a card takes per screen gets a class for each step at each screen size, smallest first (0040)', () => {
+    const css = scaleRules(SAMPLE);
+    expect(css).toContain('@media (width >= 48rem){');
+    expect(css).toContain('.md\\:ir-paddinginline-4{padding-inline:var(--space-4)}');
+    expect(css).toContain('.\\32 xl\\:ir-gap-6{gap:var(--space-6)}');
+    expect(css.indexOf('@media (width >= 40rem)')).toBeLessThan(css.indexOf('@media (width >= 96rem)'));
+    // Only settings some card takes per screen: a stack's gap is not one, and a fill step never is.
+    expect(css).not.toContain('\\:ir-fill-');
+    expect(css).not.toContain('\\:ir-tone-');
+  });
+
+  test('the frame, measure and stagger steps read their brand settings', () => {
+    const css = scaleRules(SAMPLE);
+    expect(css).toContain('.ir-frame-wide{max-inline-size:var(--frame-wide)}');
+    expect(css).toContain('.ir-measure-regular{max-inline-size:var(--measure-regular)}');
+    expect(css).toContain('.ir-stagger-regular{--ir-stagger:var(--stagger-regular)}');
+  });
+
   test('the stylesheet carries the scale classes', () => {
     const css = generate(SAMPLE).find(file => file.path === 'web/brands.css')?.content;
     expect(String(css)).toContain('.ir-gap-4{');

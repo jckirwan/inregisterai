@@ -2,7 +2,7 @@
   "name": "columns",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion, one of which may stay in view while the other scrolls.",
+  "purpose": "Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion from a screen size it names, one of which may stay in view while the other scrolls. Its widest and its space may be steps that change with the screen.",
   "aliases": ["grid"],
   "targets": { "web": "../../packages/web/src/blocks/columns.ts" },
   "props": {
@@ -17,17 +17,24 @@
     },
     "proportions?": {
       "enum": ["1:1", "1:2", "1:3", "2:1", "3:1"],
-      "description": "Two columns side by side in this proportion, from Tailwind's md screen width up, and one column below it. 1:3 is a quarter beside three quarters. With proportions, min and columns are not used."
+      "description": "Two columns side by side in this proportion, from the screen size split names (md when it is left out), and one column below it. 1:3 is a quarter beside three quarters. With proportions, min and columns are not used."
     },
+    "split?": {
+      "enum": ["sm", "md", "lg", "xl", "2xl"],
+      "description": "With proportions, the screen size from which the two columns sit side by side, one of Tailwind's breakpoints. Below it they are one column. The default is md."
+    },
+    "frame?": "scale:frame",
     "stick?": {
       "enum": ["none", "first", "last"],
       "description": "With proportions, the column that stays in view while the other scrolls past it, below any sticky bar at the top. Only while the columns sit side by side. The default is none."
     },
-    "gap?": "scale:space",
-    "padding?": "scale:space",
-    "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "gap?": "scale:space per screen",
+    "padding?": "scale:space per screen",
+    "paddinginline?": "scale:space per screen",
+    "paddingblock?": "scale:space per screen"
   },
+  "needs": { "split": "proportions", "stick": "proportions" },
+  "fights": { "proportions": ["min", "columns"] },
   "slots": ["items"],
   "children": "free"
 }

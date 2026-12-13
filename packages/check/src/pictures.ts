@@ -1,4 +1,4 @@
-import { isBind, isPage } from '@inregister/definition';
+import { childLists, isBind, isPage } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -72,9 +72,7 @@ function imageUses(card: Card): Use[] {
         inner = { ...loops, [node.as]: list === undefined ? undefined : [...list, '[]'] };
       }
       if (node.use === IMAGE) found.push({ card, node, where: here, loops: inner });
-      for (const [slot, children] of Object.entries(node.slots ?? {})) {
-        if (Array.isArray(children)) visit(children as readonly CompositionNode[], `${here}.slots.${slot}`, inner);
-      }
+      for (const [slot, children] of childLists(node)) visit(children, children === node.otherwise ? `${here}.otherwise` : `${here}.slots.${slot}`, inner);
     });
   };
   visit(card.composition ?? [], `${card.file}: composition`, {});

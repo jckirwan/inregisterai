@@ -267,6 +267,39 @@
         }
       }
     },
+    "frame": {
+      "purpose": "How wide a frame (a container) or a set of columns grows at its widest, so a page's column can be the width a design measures. Each step reads its own brand setting, so a brand sets how wide each one is. A frame is never wider than the room it is given. The steps must not shrink as they go up.",
+      "steps": [
+        "narrow",
+        "regular",
+        "wide",
+        "wider"
+      ],
+      "reads": "--frame-{step}",
+      "ramp": true,
+      "owns": [
+        "frame"
+      ],
+      "css": {
+        "frame": "max-inline-size"
+      }
+    },
+    "measure": {
+      "purpose": "How long a line of words may run before it wraps, in characters. Regular is the 70 characters a text block keeps when no step is named, and none lets the words take the whole width they are given.",
+      "steps": [
+        "narrow",
+        "regular",
+        "wide",
+        "none"
+      ],
+      "reads": "--measure-{step}",
+      "owns": [
+        "measure"
+      ],
+      "css": {
+        "measure": "max-inline-size"
+      }
+    },
     "icon": {
       "purpose": "How big a symbol or a busy ring is, from the size that sits in a line of words to the size that fills an empty place. Each step reads its own brand setting. The steps must not shrink as they go up.",
       "steps": [
@@ -472,6 +505,20 @@
         },
         "bar": {
           "--ir-bar": "{setting}"
+        }
+      }
+    },
+    "stagger": {
+      "purpose": "How long each item of a repeated list waits after the one before it to play its enter motion, so cards arrive one after another. It is motion, so it stops for a person who asked for less.",
+      "steps": [
+        "short",
+        "regular",
+        "long"
+      ],
+      "reads": "--stagger-{step}",
+      "css": {
+        "stagger": {
+          "--ir-stagger": "{setting}"
         }
       }
     }

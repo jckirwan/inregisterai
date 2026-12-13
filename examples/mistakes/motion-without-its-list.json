@@ -1,0 +1,38 @@
+{
+  "story": "An AI tool wanted cards to rise in one after another and to show a placeholder when a logo is missing. It put stagger on a node that does not repeat, enterOn on a node with no enter step, and otherwise on a node with no when.",
+  "entries": [
+    {
+      "name": "motion-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/motion",
+      "purpose": "A page whose motion and otherwise have nothing to work on.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "divider",
+                "enter": "rise",
+                "stagger": "regular"
+              },
+              {
+                "use": "divider",
+                "enterOn": "view"
+              },
+              {
+                "use": "divider",
+                "otherwise": [
+                  {
+                    "use": "divider"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { isBind } from './types.ts';
+import { childLists, isBind } from './types.ts';
 import type { CompositionNode, Definition } from './types.ts';
 
 /** The file types an image may be, as the extension a stored file carries. */
@@ -154,7 +154,7 @@ export function imageUses(definition: Definition): { readonly card: string; read
           const value = node.props[prop];
           found.push({ card: card.name, file: card.file, name: typeof value === 'string' && !isBind(value) ? value : undefined });
         }
-        for (const children of Object.values(node.slots ?? {})) visit(children);
+        for (const [, children] of childLists(node)) visit(children);
       }
     };
     visit(card.composition ?? []);

@@ -2,7 +2,7 @@
   "name": "container",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Holds what is inside to a set width, centred, stepping up at Tailwind's breakpoints like Tailwind's container.",
+  "purpose": "Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoints like Tailwind's container, or to a step of the brand's frame scale, the width a design measures. Its padding may change with the screen.",
   "aliases": ["wrapper", "page-width", "max-width"],
   "targets": { "web": "../../packages/web/src/blocks/container.ts" },
   "props": {
@@ -14,10 +14,12 @@
       "enum": ["step", "fill"],
       "description": "How it grows toward max. With step it jumps to the width of each of Tailwind's breakpoints as the screen passes it, like Tailwind's container. With fill it takes the whole width it is given, up to max, such as a page capped at 2xl. The default is step."
     },
-    "padding?": "scale:space",
-    "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "frame?": "scale:frame",
+    "padding?": "scale:space per screen",
+    "paddinginline?": "scale:space per screen",
+    "paddingblock?": "scale:space per screen"
   },
+  "fights": { "frame": ["max", "widen=step"] },
   "slots": ["body"],
   "children": "free"
 }

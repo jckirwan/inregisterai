@@ -21,6 +21,11 @@ export interface Schema {
   readonly scale?: string;
   /** With `scale`: values that are allowed besides the scale's steps, such as `fill`. Written `scale:space | fill`. */
   readonly extra?: readonly (string | number | boolean)[];
+  /**
+   * With `scale`: the setting may also change at Tailwind's screen sizes. Written `scale:space per screen` in a card, and
+   * given as a step for the smallest screen, then a step at each size where it changes: `"5 lg:6"` (0040). Every part is a step.
+   */
+  readonly responsive?: boolean;
 }
 
 /** The things a string setting can be required to name. */
@@ -125,11 +130,30 @@ export interface CompositionNode {
   readonly enter?: MotionStep;
   /** How it goes when `when` turns false. The same steps as `enter`. */
   readonly leave?: MotionStep;
+  /**
+   * What is drawn in this node's place while its `when` is false (0040). Only with `when`. The same kind of list as a slot.
+   * When `when` reads shared state, the two take turns as it changes.
+   */
+  readonly otherwise?: readonly CompositionNode[];
+  /**
+   * When the `enter` step plays. `draw` (the default) plays it each time the node is drawn: on the page's first paint, and each
+   * time `when` turns it on. `view` waits until the node first comes into view. Only with `enter` (0040).
+   */
+  readonly enterOn?: EnterOn;
+  /**
+   * With `each` and `enter`: each item starts its `enter` a step later than the one before, a step of the brand's `stagger`
+   * scale such as `regular` (0040). It stops, with all motion, for a person who asked for less.
+   */
+  readonly stagger?: string;
 }
 
 /** The steps of motion a node may arrive or leave with. Fixed by the product. */
 export const MOTION_STEPS = ['none', 'fade', 'rise', 'slide'] as const;
 export type MotionStep = (typeof MOTION_STEPS)[number];
+
+/** When a node's `enter` step plays: each time it is drawn, or the first time it comes into view. Fixed by the product. */
+export const ENTER_ONS = ['draw', 'view'] as const;
+export type EnterOn = (typeof ENTER_ONS)[number];
 
 /** A block's card: everything known about it without its code. */
 export interface BlockCard {
@@ -169,6 +193,17 @@ export interface BlockCard {
    * dragging (WCAG 2.5.7). The check refuses a card whose code drags and says nothing here (IR130).
    */
   readonly drag?: { readonly does: string; readonly instead: string };
+  /**
+   * Settings that do nothing without another (0040). `{ "split": "proportions" }`: a page that gives `split` must also give
+   * `proportions`. `{ "separator": "kind=inline" }`: it must give `kind` as `inline`. A word counts as a setting here. The
+   * check refuses a use that breaks one (IR136).
+   */
+  readonly needs?: Readonly<Record<string, string>>;
+  /**
+   * Settings that fight on one use (0040). `{ "frame": ["max", "widen"] }`: a page may not give `frame` with `max` or with
+   * `widen`. `{ "spread": ["grow=first|last"] }`: not with `grow` as `first` or `last`. The check refuses a use that gives both (IR136).
+   */
+  readonly fights?: Readonly<Record<string, readonly string[]>>;
   /** Where this card was read from. Filled in by the loader. */
   readonly file: string;
 }
@@ -672,4 +707,14 @@ export function isWordRef(value: unknown): value is WordRef {
 
 export function isPage(card: BlockCard | PageCard): card is PageCard {
   return card.level === 'page';
+}
+
+/**
+ * Every list of nodes inside a node, each with the name it goes by: one per slot, then `otherwise` when the node has one.
+ * Anything that walks a card walks these, so a node drawn only while `when` is false is seen like any other.
+ */
+export function childLists(node: CompositionNode): [string, readonly CompositionNode[]][] {
+  const lists: [string, readonly CompositionNode[]][] = Object.entries(node.slots ?? {}).filter((entry): entry is [string, readonly CompositionNode[]] => Array.isArray(entry[1]));
+  if (Array.isArray(node.otherwise)) lists.push(['otherwise', node.otherwise]);
+  return lists;
 }

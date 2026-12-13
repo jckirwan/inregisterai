@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -524,7 +524,114 @@ if (mode === 'layout' || mode === 'all') {
     if (seen.linkTops[0] !== seen.linkTops[1]) fail('layout', `${where}: short links in a row stack one per line (${seen.linkTops})`);
     await ctx.close();
   }
+  // Layout steps (0040), measured in a real browser at a phone, a tablet between md and lg, and a wide screen.
+  for (const width of [320, 900, 1440]) {
+    const { ctx, page } = await open('/atoms', width);
+    const seen = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.id = 'steps-fixture';
+      const badge = (label) => `<ir-badge label="${label}"></ir-badge>`;
+      const words = (text) => `<ir-text text="${text}"></ir-text>`;
+      const long = 'A sentence long enough to run past seventy characters on a wide screen, so the cap on its line shows. '.repeat(3);
+      host.innerHTML = `
+        <ir-row id="sf-centre" spread="center">${badge('One')}${badge('Two')}</ir-row>
+        <ir-columns id="sf-md" proportions="1:2">${badge('One')}${badge('Two')}</ir-columns>
+        <ir-columns id="sf-lg" proportions="1:2" split="lg">${badge('One')}${badge('Two')}</ir-columns>
+        <ir-container id="sf-frame" frame="narrow" paddinginline="2 md:4">${words(long)}</ir-container>
+        <div id="sf-probe-space" style="padding-inline: var(--space-2) var(--space-4)"></div>
+        <ir-text id="sf-text" text="${long}"></ir-text>
+        <p id="sf-probe-ch" class="font-ir-body text-ir-size-body" style="max-width: 70ch">${long}</p>
+        <ir-list id="sf-inline" kind="inline" separator="·">${words('Plan')}${words('Seats')}${words('Price')}</ir-list>`;
+      document.body.prepend(host);
+      const box = (element) => element.getBoundingClientRect();
+      const byId = (id) => document.getElementById(id);
+      const row = byId('sf-centre');
+      const badges = [...row.children].map(box);
+      const rowBox = box(row);
+      const tops = (id) => [...byId(id).children].map((child) => Math.round(box(child).top));
+      const frame = byId('sf-frame');
+      const probe = getComputedStyle(byId('sf-probe-space'));
+      const items = [...byId('sf-inline').children];
+      const after = items.map((item) => getComputedStyle(item, '::after').content);
+      const out = {
+        leftRoom: badges[0].left - rowBox.left,
+        rightRoom: rowBox.right - badges[badges.length - 1].right,
+        mdTops: tops('sf-md'),
+        lgTops: tops('sf-lg'),
+        frameWidth: box(frame).width,
+        framePadding: getComputedStyle(frame).paddingInlineStart,
+        space2: probe.paddingInlineStart,
+        space4: probe.paddingInlineEnd,
+        textCap: getComputedStyle(byId('sf-text').querySelector('p')).maxWidth,
+        textWidth: Math.round(box(byId('sf-text').querySelector('p')).width),
+        probeWidth: Math.round(box(byId('sf-probe-ch')).width),
+        inlineTops: items.map((item) => Math.round(box(item).top)),
+        after,
+      };
+      host.remove();
+      return out;
+    });
+    const where = `layout steps at ${width}px`;
+    if (Math.abs(seen.leftRoom - seen.rightRoom) > 1) fail('layout', `${where}: a row with spread center is not centred (${seen.leftRoom}px before, ${seen.rightRoom}px after)`);
+    const side = (tops) => tops[0] === tops[1];
+    if (side(seen.mdTops) !== width >= 768) fail('layout', `${where}: columns in a proportion ${width >= 768 ? 'do not sit' : 'sit'} side by side (${seen.mdTops})`);
+    if (side(seen.lgTops) !== width >= 1024) fail('layout', `${where}: columns that split at lg ${width >= 1024 ? 'do not sit' : 'sit'} side by side (${seen.lgTops})`);
+    if (seen.frameWidth > 640.5) fail('layout', `${where}: a container with frame narrow is ${seen.frameWidth}px wide, over the 40rem step`);
+    const padding = width >= 768 ? seen.space4 : seen.space2;
+    if (seen.framePadding !== padding) fail('layout', `${where}: padding "2 md:4" is ${seen.framePadding}, not the step for this screen (${padding})`);
+    // Text left alone keeps exactly the 70 characters it always had.
+    if (Math.abs(seen.textWidth - seen.probeWidth) > 1) fail('layout', `${where}: text with no measure is ${seen.textWidth}px wide, but 70 characters are ${seen.probeWidth}px (${seen.textCap})`);
+    if (new Set(seen.inlineTops).size !== 1) fail('layout', `${where}: an inline list does not keep its short items on one line (${seen.inlineTops})`);
+    const shown = seen.after.map((content) => content.includes('·'));
+    if (JSON.stringify(shown) !== JSON.stringify([true, true, false])) fail('layout', `${where}: an inline list's separator is not after every item but the last (${seen.after.join(' | ')})`);
+    await ctx.close();
+  }
   console.log('layout done');
+}
+
+// ---------- 7. motion: items that rise into view one after another, and stay still for a person who asked for less ----------
+if (mode === 'motion' || mode === 'all') {
+  const STAGGERED = 'ir-badge[data-ir-enter][class*="ir-stagger-"]';
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(STUCK);
+    await page.goto(BASE + '/atoms');
+    await page.waitForSelector(STAGGERED, { state: 'attached' });
+    const read = () =>
+      page.evaluate((selector) =>
+        [...document.querySelectorAll(selector)].map((element) => {
+          const style = getComputedStyle(element);
+          return { waiting: element.hasAttribute('data-ir-enter-wait'), opacity: style.opacity, delay: style.animationDelay, name: style.animationName, top: element.getBoundingClientRect().top };
+        }), STAGGERED);
+    const before = await read();
+    const where = `motion (${reducedMotion})`;
+    if (before.length < 2) fail('motion', `${where}: the staggered items on /atoms were not found`);
+    if (reducedMotion === 'reduce') {
+      // Nothing waits, nothing is hidden, and nothing moves.
+      for (const [index, item] of before.entries()) {
+        if (item.waiting || item.opacity !== '1' || item.name !== 'none') fail('motion', `${where}: item ${index} waits, is hidden or moves (${JSON.stringify(item)})`);
+      }
+    } else {
+      // Below the fold, an item waits unseen until it comes into view.
+      const below = before.filter((item) => item.top > 900);
+      if (below.length === 0) fail('motion', `${where}: no staggered item starts below the fold, so waiting for view is not tested`);
+      for (const item of below) if (!item.waiting || item.opacity !== '0') fail('motion', `${where}: an item below the fold does not wait unseen (${JSON.stringify(item)})`);
+      await page.locator(STAGGERED).first().scrollIntoViewIfNeeded();
+      await page.waitForFunction((selector) => [...document.querySelectorAll(selector)].every((element) => !element.hasAttribute('data-ir-enter-wait')), STAGGERED);
+      const after = await read();
+      const delays = after.map((item) => Math.round(parseFloat(item.delay) * (item.delay.endsWith('ms') ? 1 : 1000)));
+      // Each item waits one more step of the brand's stagger than the one before it.
+      const steps = delays.slice(1).map((delay, index) => delay - (delays[index] ?? 0));
+      if (!(steps.length > 0 && steps.every((step) => step > 0 && step === steps[0]))) fail('motion', `${where}: the items do not arrive one after another (${delays.join(', ')}ms)`);
+      if (after.some((item) => item.name !== 'ir-in-rise')) fail('motion', `${where}: an item in view does not rise (${after.map((item) => item.name).join(', ')})`);
+      await settle(page);
+      const still = await read();
+      if (still.some((item) => item.opacity !== '1')) fail('motion', `${where}: an item is not fully shown once it has arrived (${still.map((item) => item.opacity).join(', ')})`);
+    }
+    await ctx.close();
+  }
+  console.log('motion done');
 }
 } finally {
   await browser.close();

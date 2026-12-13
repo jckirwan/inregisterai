@@ -12,6 +12,7 @@ import { checkRegistry } from './registry.ts';
 import { checkScales } from './scales.ts';
 import { checkStructure } from './structure.ts';
 import { checkText } from './text.ts';
+import { checkTogether } from './together.ts';
 import { checkUnusedAssets } from './unused-assets.ts';
 
 export type { Problem } from './problem.ts';
@@ -40,6 +41,7 @@ function assetProblems(definition: Definition): Problem[] {
 export function check(definition: Definition): Problem[] {
   const problems = [
     ...checkStructure(definition),
+    ...checkTogether(definition),
     ...checkFields(definition),
     ...checkText(definition),
     ...checkHelpers(definition),

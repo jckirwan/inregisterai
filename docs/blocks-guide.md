@@ -90,6 +90,8 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
 | `text` | Words. Each has `shape` (`plain` or `with-blanks`), `required`, `purpose` |
 | `slots` | Places other blocks can be put |
 | `events` | Events it raises, each with the shape of what it carries |
+| `needs` | Settings that do nothing without another: `{ "split": "proportions" }`, or with a value, `{ "separator": "kind=inline" }`. A word counts as a setting here ([0040](decisions/0040-layout-steps-per-screen-and-motion-on-view.md)) |
+| `fights` | Settings that fight on one use: `{ "frame": ["max", "widen=step"] }`. The check refuses a use that gives both, or a setting without what it needs (IR136) |
 
 On a coded block, each setting and word is an attribute of its element, so each name is one lower-case word, such as `removelabel`.
 
@@ -208,6 +210,7 @@ The scenario that proves this is `apps/react-demo/test/scenario.ts`. `bun test` 
 7. **Work with every brand and language.** Right to left included: use logical properties (`start`, `end`, `ms`, `me`).
 8. **Left out on purpose?** If the name is on [the left-out list](reference/left-out.md), registering a block with that name is allowed, and is your decision. Read the reason first.
 9. **Icons are drawn by name.** Call `drawIcon` with a name, from the brand's set; never a path or a list in the block.
+10. **Two settings that fight are said on the card.** When one setting undoes another, or does nothing without it, write it in `fights` or `needs`, so the check refuses the use (IR136) instead of the block quietly picking one.
 
 ## Test a block
 

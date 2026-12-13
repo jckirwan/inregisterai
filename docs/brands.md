@@ -112,9 +112,12 @@ A page never types a size or a colour. When one use of a block needs its own loo
 | `ratio` | `square`, `wide`, `classic`, `tall`, `portrait` | `--ratio-square` and the rest, width over height. Fixed by the product, in `shared.css` | `ratio` on image, video and ratio-box. A ratio box with `cap: screen` keeps the shape while it is held under `--ratio-cap` |
 | `radius` | `none`, `control`, `card`, `round` | `--radius-none` (0), `--radius-control`, `--radius-card`, `--radius-avatar` | `round` on image, avatar, video and ratio-box. It is called `round` because `radius` is not a setting a person says |
 | `media` | `icon`, `avatar`, `thumb`, `card`, `full` | `--icon-size`, `--avatar-size`, `--media-thumb`, `--media-card`, `--media-full` (100%) | `width` on image and avatar. It is called `width` because `size` already means the size of words |
+| `frame` | `narrow`, `regular`, `wide`, `wider` | `--frame-narrow` to `--frame-wider`, shared defaults in `shared.css` (40rem, 64rem, 80rem, 96rem) | `frame` on container and columns: the widest it grows, so a page column can be the width a design measures. A brand may set its own. The steps must not shrink as they go up (IR510) |
+| `measure` | `narrow`, `regular`, `wide`, `none` | `--measure-narrow` to `--measure-none`, shared defaults (45ch, 70ch, 90ch, none) | `measure` on text: how long a line runs before it wraps. Left out it is `regular`, the 70 characters text always had |
+| `stagger` | `short`, `regular`, `long` | `--stagger-short` to `--stagger-long`, shared defaults (40ms, 80ms, 140ms) | `stagger` on a node with `each` and `enter`: how long each item waits after the one before it to arrive. It is motion, so it stops for a person who asked for less |
 | `fill` | `data-1` to `data-8` | `--data-1` to `--data-8`, with `--data-1-text` to `--data-8-text` on each | `fill` on badge, tag, avatar, status-dot, meter and progress. A fill always brings its own text colour. A status dot's shape still says its state |
 
-A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
+A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
 - **Brands choose values.** `--space-1` to `--space-8` are optional settings with defaults, so a brand may set its own. The steps must not shrink as they go up (IR510). `--space-0` is always none.
 - **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class.
@@ -160,6 +163,8 @@ Motion is a brand setting, so a brand can make everything snappier or calmer.
 | `--motion-rise` | `4px` | How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises |
 | `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action runs, so an action that ends at once never flashes one |
 | `--motion-slide` | `24px` | How far a block moves as it slides in or out with `enter` or `leave` set to `slide` |
+
+A node may also arrive when it first comes into view (`enterOn: view`), and the items of one `each` may arrive one after another (`stagger`, a step of the stagger scale). The a11y gate proves that a person who asked for less motion sees every item at once, still.
 
 Motion runs only for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in `packages/web/src/styles.css` (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
 

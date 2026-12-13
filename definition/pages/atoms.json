@@ -108,6 +108,8 @@
         "item1": "string",
         "item2": "string",
         "item3": "string",
+        "separator": "string",
+        "notSent": "string",
         "term1": "string",
         "term2": "string",
         "key": "string",
@@ -544,6 +546,17 @@
                                             { "text": { "text": "@content.samples.item1" } },
                                             { "text": { "text": "@content.samples.item2" } },
                                             { "text": { "text": "@content.samples.item3" } }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "list": {
+                                          "kind": "inline",
+                                          "separator": "@content.samples.separator",
+                                          "children": [
+                                            {
+                                              "text": { "text": "@head", "each": "@content.samples.tableHeads as head" }
+                                            }
                                           ]
                                         }
                                       }
@@ -1105,6 +1118,9 @@
                                         "text": {
                                           "text": "@content.samples.sent",
                                           "when": "@state.atoms.sent",
+                                          "otherwise": [
+                                            { "text": { "tone": "muted", "text": "@content.samples.notSent" } }
+                                          ],
                                           "enter": "rise",
                                           "leave": "fade"
                                         }
@@ -1542,7 +1558,16 @@
                                           "children": [
                                             { "badge": { "label": "@content.samples.one" } },
                                             { "badge": { "label": "@content.samples.two" } },
-                                            { "badge": { "label": "@content.samples.three" } }
+                                            { "badge": { "label": "@content.samples.three" } },
+                                            {
+                                              "badge": {
+                                                "label": "@head",
+                                                "each": "@content.samples.tableHeads as head",
+                                                "enter": "rise",
+                                                "enterOn": "view",
+                                                "stagger": "regular"
+                                              }
+                                            }
                                           ]
                                         }
                                       }
@@ -1598,6 +1623,16 @@
                                             { "badge": { "label": "@content.samples.three" } }
                                           ]
                                         }
+                                      },
+                                      {
+                                        "row": {
+                                          "spread": "center",
+                                          "align": "baseline",
+                                          "children": [
+                                            { "badge": { "label": "@content.samples.one" } },
+                                            { "badge": { "label": "@content.samples.two" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }
@@ -1614,6 +1649,17 @@
                                             { "badge": { "label": "@content.samples.one" } },
                                             { "badge": { "label": "@content.samples.two" } },
                                             { "badge": { "label": "@content.samples.three" } }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "columns": {
+                                          "proportions": "1:2",
+                                          "split": "lg",
+                                          "gap": "2 lg:4",
+                                          "children": [
+                                            { "badge": { "label": "@content.samples.one" } },
+                                            { "badge": { "label": "@content.samples.two" } }
                                           ]
                                         }
                                       }
@@ -1669,6 +1715,15 @@
                                         "container": {
                                           "max": "sm",
                                           "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      },
+                                      {
+                                        "container": {
+                                          "frame": "narrow",
+                                          "paddinginline": "2 md:4",
+                                          "children": [
+                                            { "text": { "measure": "narrow", "text": "@content.samples.sentence" } }
+                                          ]
                                         }
                                       }
                                     ]

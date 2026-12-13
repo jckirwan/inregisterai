@@ -306,6 +306,8 @@
     "item1": "L'écrire une fois",
     "item2": "Le vérifier",
     "item3": "L'utiliser partout",
+    "separator": "·",
+    "notSent": "Rien n'a encore été envoyé.",
     "term1": "Prix",
     "term2": "Début",
     "key": "Entrée",

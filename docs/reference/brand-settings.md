@@ -300,6 +300,17 @@ The same in every brand. They live in `brands/shared.css`.
 | `--icon-size-huge` | `40px` |
 | `--ring-none` | `0 0 0 0 transparent` |
 | `--glow-none` | `0 0 0 0 transparent` |
+| `--frame-narrow` | `40rem` |
+| `--frame-regular` | `64rem` |
+| `--frame-wide` | `80rem` |
+| `--frame-wider` | `96rem` |
+| `--measure-narrow` | `45ch` |
+| `--measure-regular` | `70ch` |
+| `--measure-wide` | `90ch` |
+| `--measure-none` | `none` |
+| `--stagger-short` | `40ms` |
+| `--stagger-regular` | `80ms` |
+| `--stagger-long` | `140ms` |
 
 ## Readability floors
 

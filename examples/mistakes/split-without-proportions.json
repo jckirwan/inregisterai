@@ -1,0 +1,38 @@
+{
+  "story": "An AI tool wanted equal columns to sit side by side only from the lg screen size, and gave columns split. Split only works with proportions, so the columns ignored it.",
+  "entries": [
+    {
+      "name": "split-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/split",
+      "purpose": "A page whose columns split without proportions.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "columns",
+                "props": {
+                  "columns": "1 md:2",
+                  "split": "lg"
+                },
+                "slots": {
+                  "items": [
+                    {
+                      "use": "divider"
+                    },
+                    {
+                      "use": "divider"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

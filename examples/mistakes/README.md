@@ -21,6 +21,10 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `brand-value-with-css.json` | A brand value carries a semicolon and a brace, so it would end its line and open a new rule | IR514 |
 | `backend-renamed-field.json` | The backend renames a field the pricing page uses | IR602, IR607 |
 | `wrong-level.json` | A molecule uses an organism | IR103 |
+| `settings-that-fight.json` | A row with a growing field and spread set to center, and a container with a frame step and the old max | IR136 |
+| `split-without-proportions.json` | Equal columns given split, which only works with proportions | IR136 |
+| `motion-without-its-list.json` | Stagger on a node that does not repeat, enterOn with no enter step, otherwise with no when | IR136 |
+| `space-per-screen-typed-in.json` | A container's padding per screen typed in as pixels, not steps | IR125 |
 | `children-not-said.json` | A block with a slot that does not say what a framework may do to its children | IR134 |
 | `misspelled-manifest-key.json` | `inregister.json` has a misspelled key, which would otherwise be ignored in silence | IR135 |
 | `state-in-a-composite.json` | A composite reads shared state itself | IR303 |

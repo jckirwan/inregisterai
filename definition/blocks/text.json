@@ -22,7 +22,8 @@
       "type": "boolean",
       "description": "Cuts the words at one line, with an ellipsis. The same as clamp 1."
     },
-    "numbers?": "tabular | proportional"
+    "numbers?": "tabular | proportional",
+    "measure?": "scale:measure"
   },
   "text": {
     "text": { "shape": "with-blanks", "required": true, "purpose": "The words. May have blanks filled from data." }

@@ -86,6 +86,12 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'drag-only.json': ['IR130'],
   // An old step name only warns for one release. It still means step 5.
   'old-gap-name.json': ['IR131'],
+  // A row with a growing field and spread, and a container with a frame step and the old max.
+  'settings-that-fight.json': ['IR136', 'IR136'],
+  'split-without-proportions.json': ['IR136'],
+  // Stagger on a node that does not repeat, enterOn with no enter step, and otherwise with no when.
+  'motion-without-its-list.json': ['IR136', 'IR136', 'IR136'],
+  'space-per-screen-typed-in.json': ['IR125'],
   'ramp-out-of-order.json': ['IR510'],
   'look-setting-with-margin.json': ['IR126', 'IR127'],
   'clamped-heading.json': ['IR129'],

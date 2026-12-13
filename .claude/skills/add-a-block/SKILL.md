@@ -31,6 +31,7 @@ The components layer, block registry box ([0010](../../../docs/decisions/0010-at
 5. `observedAttributes` is exactly the card's settings and words.
 6. Logical properties only (`start`, `end`), so right to left works.
 7. Icons are drawn by name through `drawIcon`, from the brand's set; never a path or a list in the block ([0015](../../../docs/decisions/0015-agnostic-icon-atom.md)).
+8. Two settings that fight, or one that does nothing without another, go in the card's `fights` or `needs`, so the check refuses the use (IR136, [0040](../../../docs/decisions/0040-layout-steps-per-screen-and-motion-on-view.md)).
 
 ## 4. Prove it
 

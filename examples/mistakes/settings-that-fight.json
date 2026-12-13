@@ -1,0 +1,52 @@
+{
+  "story": "An AI tool wanted a search field and its button centred, so it gave the row both a growing field and spread set to center. The field takes all the room, so spread does nothing. It also capped a page column with a frame step and kept the old max beside it, so two settings say how wide it is.",
+  "entries": [
+    {
+      "name": "fighting-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/fighting",
+      "purpose": "A page whose settings fight.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "row",
+                "props": {
+                  "grow": "first",
+                  "spread": "center"
+                },
+                "slots": {
+                  "items": [
+                    {
+                      "use": "divider"
+                    },
+                    {
+                      "use": "divider"
+                    }
+                  ]
+                }
+              },
+              {
+                "use": "container",
+                "props": {
+                  "frame": "regular",
+                  "max": "lg"
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "use": "divider"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

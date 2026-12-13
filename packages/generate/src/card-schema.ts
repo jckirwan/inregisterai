@@ -9,9 +9,12 @@ const WORD: JsonSchema = { type: 'string', pattern: '^#' };
 const WRITTEN_OUT: JsonSchema = { type: 'object' };
 const CHILDREN: JsonSchema = { type: 'array', items: { $ref: '#/$defs/placed' } };
 
-/** A setting takes a plain value of its own shape, or a bind. */
+/** A step per screen, such as "5 lg:6": steps and screen sizes only. The check says whether each step is one of the scale's. */
+const PER_SCREEN: JsonSchema = { type: 'string', pattern: '^\\S+( (sm|md|lg|xl|2xl):\\S+)+$' };
+
+/** A setting takes a plain value of its own shape, or a bind. A setting a card takes per screen also takes a step per screen. */
 function setting(shape: Schema): JsonSchema {
-  return { anyOf: [shape, BIND, WRITTEN_OUT] };
+  return { anyOf: [shape, ...(shape.responsive === true ? [PER_SCREEN] : []), BIND, WRITTEN_OUT] };
 }
 
 function body(card: BlockCard | PageCard): JsonSchema {
@@ -30,8 +33,11 @@ function body(card: BlockCard | PageCard): JsonSchema {
       each: { anyOf: [{ type: 'string', pattern: '^@\\S+( as \\S+)?$' }, WRITTEN_OUT] },
       as: { type: 'string' },
       when: { anyOf: [BIND, WRITTEN_OUT] },
+      otherwise: CHILDREN,
       container: { anyOf: [{ type: 'string' }, { const: true }] },
       enter: { enum: ['none', 'fade', 'rise', 'slide'] },
+      enterOn: { enum: ['draw', 'view'] },
+      stagger: { type: 'string' },
       leave: { enum: ['none', 'fade', 'rise', 'slide'] },
     },
     required: [...(card.props?.required ?? []), ...words.filter(([, slot]) => slot.required).map(([name]) => name)],

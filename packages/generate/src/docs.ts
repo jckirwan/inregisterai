@@ -52,7 +52,8 @@ export function typeText(schema: Schema | undefined, depth = 0): string {
   return schema.format === undefined ? base : `${base} (${schema.format})`;
 }
 
-const choicesText = (schema: Schema | undefined): string => (schema?.enum === undefined ? '' : schema.enum.map(value => code(String(value))).join(', '));
+const choicesText = (schema: Schema | undefined): string =>
+  schema?.enum === undefined ? '' : `${schema.enum.map(value => code(String(value))).join(', ')}${schema.responsive === true ? `, or one per screen such as ${code('"5 lg:6"')}` : ''}`;
 
 /** What an event carries, in a few words. */
 function carries(schema: Schema | undefined): string {
@@ -106,6 +107,16 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
   if (words.length > 0) {
     lines.push('**Words**', '', ...table(['Name', 'Shape', 'Needed', 'What it is for'], words.map(([name, slot]) => [code(name), slot.shape === 'with-blanks' ? 'with blanks' : 'plain', slot.required ? 'yes' : slot.requiredFor === undefined ? 'no' : `when ${code(slot.requiredFor)} is tied to an action`, slot.purpose ?? ''])), '');
   }
+  // Settings that only work with another, and settings that fight: the check refuses a use that breaks one (IR136, 0040).
+  const side = (text: string): string => {
+    const [name = '', values] = text.split('=');
+    return values === undefined ? code(name) : `${code(name)} as ${values.split('|').map(code).join(' or ')}`;
+  };
+  const together = [
+    ...Object.entries(card.needs ?? {}).map(([name, other]) => `- ${code(name)} needs ${side(other)}.`),
+    ...Object.entries(card.fights ?? {}).flatMap(([name, others]) => others.map(other => `- ${code(name)} fights ${side(other)}: give one or the other.`)),
+  ];
+  if (together.length > 0) lines.push('**Settings that go together**', '', ...together, '');
   if ((card.slots ?? []).length > 0) {
     lines.push(`**Slots:** ${(card.slots ?? []).map(code).join(', ')}`, '');
     if (card.children !== undefined) lines.push(`**Children:** ${code(card.children)}: ${CHILDREN_MEANING[card.children]}`, '');

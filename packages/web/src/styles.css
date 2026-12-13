@@ -992,6 +992,23 @@ html {
   [data-ir-leave='slide'] {
     animation: ir-out-slide var(--motion-quick) var(--motion-ease) both;
   }
+  /*
+   * An item of a staggered `each` waits its place in the list times the brand's stagger step (--ir-stagger, from an
+   * ir-stagger-* class) before it arrives. It counts no further than the eighth item, so a long list never keeps a person waiting.
+   */
+  [data-ir-enter]:not([data-ir-enter-wait]) {
+    animation-delay: calc(var(--ir-stagger, 0s) * min(var(--ir-index, 0), 8));
+  }
+  /* A block whose enter plays when it comes into view is not seen until then. The drawer takes the mark off as it does. */
+  [data-ir-enter][data-ir-enter-wait] {
+    animation: none;
+    opacity: 0;
+  }
+}
+@media print {
+  [data-ir-enter][data-ir-enter-wait] {
+    opacity: 1;
+  }
 }
 
 /*
