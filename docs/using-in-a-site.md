@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.7.0 to dist/release/ with 79 blocks.
+Wrote InRegisterAi 0.7.0 to dist/release/ with 84 blocks.
 ```
 
 It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/release/src/library.ts`.
@@ -217,6 +217,65 @@ drawn.update(nextState);
 
 Links between pages are real `<a href>` elements, so addresses, reloads and the back button work. `clickedRoute(definition, event)` tells you, for a click, which route to change to without a full reload.
 
+## Pages made of parts
+
+A page can be made of parts built apart: micro-frontends, islands, a widget dropped into a host page. Every copy of the blocks' stylesheet uses the same class names in the same layer, so a part that builds the blocks' CSS into its own bundle decides how every block on the page looks, by loading last. So a page has **one blocks stylesheet, of one release**, the way it has one runtime ([0051](decisions/0051-several-parts-on-one-page.md)).
+
+**Install it once.** Each part mounts with `mountPart`. The first one installs the release's `web/blocks.css` (and the site's `brands.css`) as one `CSSStyleSheet`, shared through the global object; every other part, and every shadow root, gets the same object. It is installed before the part draws, so no block is ever shown without it.
+
+```js
+import * as ir from '/vendor/inregister/web/core.js';
+import blocksCss from '/vendor/inregister/web/blocks.css?raw';  // or fetch it, or let the bundler give you the text
+import brandsCss from '/src/inregister/web/brands.css?raw';
+
+const part = ir.mountPart(document.querySelector('#newsletter'), {
+  css: blocksCss,
+  brands: brandsCss,
+  draw: (root, signal) => {
+    ir.renderPage(root, { page: 'newsletter-page', language: 'en' });
+    // Listeners the part adds take `signal`, so they go when the part does.
+  },
+});
+
+// When the part leaves the page:
+part.dispose();  // safe to call twice; the shared sheet stays while any other part uses it
+```
+
+A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `blocks.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
+
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.7.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a blocks stylesheet of another release than the runtime, or a second runtime of another release:
+
+- in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
+- in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
+
+Pass `mode: 'development'` or `'production'` to `mountPart` or `installBlocksStylesheet` to choose. A `<style>` a page fills with the registry's newer brand stylesheet while it follows the registry live is the same sheet, not a second one: mark it `data-ir-live`, as the React demo does in `apps/react-demo/src/live.ts`. The messages and their fixes are in [troubleshooting](troubleshooting.md#a-page-made-of-parts).
+
+**Every part moves to a new release together.** The release's `web/manifest.json` names the script and the sheet as one pair, each with its hash and a copy named by it (`web/blocks.<hash>.css`, `web/index.<hash>.js`), so a site that serves them with a long cache never pairs an old sheet with a new runtime. Two parts that need two brands choose them with `data-brand` on their own root, never with a second brand stylesheet.
+
+### A part in its own shadow root
+
+When a part must not touch its host page, or take anything from it, give it `shadow: true`:
+
+```js
+const part = ir.mountPart(host, { shadow: true, css: blocksCss, brands: brandsCss, draw: root => ir.renderPage(root, { page: 'newsletter-page' }) });
+```
+
+The part draws inside a shadow root on `host`, which adopts the same shared sheet object as every other part. What crosses the boundary is handled for you:
+
+- **The brand.** The part's brand is `data-brand` on the host. A host with none takes the page's `data-brand` from `html`, kept in step, and the default brand when the page has none either. A part may carry its own brand. There is no dark-mode attribute to copy: a dark look is a brand of its own, and `prefers-color-scheme` reaches into a shadow root as it is.
+- **Rules anchored on the document.** `:root`, `html`, `body` and `[data-brand]` never match inside a shadow root, so each has a `:host` twin, from a closed list. The release build fails on any other document anchor in the sheet (`packages/generate/src/anchors.ts`).
+- **`@property` and `@font-face`.** A shadow root does not take these from its own sheets, and Tailwind's transforms, rings, shadows and gradients read registered properties. The runtime puts them on the document once, in a small sheet of their own, while any shadow-root part lives.
+
+`bun run frameworks` holds this in Chromium: a part in a shadow root, with and without `data-brand` on its host, draws every block box as it is on the page. `bun run a11y part` audits every sample page drawn inside a shadow-root part, in every brand, language and width, and must find an image with no text planted inside a part.
+
+What does not cross: a page's own CSS, its focus styles and its print rules that name the part's insides. The part's look comes from brand settings only, which is the rule anyway.
+
+### A part in a page's definition
+
+A page or composition marks a part with `"part": true` on a node. The page drawer then draws what that node draws inside a shadow root on an element of its own (`<div data-ir-part>`, which takes no room), adopting the installed sheets. Where no sheet is installed and the page links none, as on a server, the part is drawn in the light DOM, under the page's own sheet.
+
+A part boundary sits only at the root of a whole part. The check refuses one inside a block that owns what it holds (a list, a term list, a table, a form, a field group, tabs and the other `stable` and `keyed` blocks), and a field reference (a label, hint or error and its field) across a part's edge (IR141). Those are the reasons a shadow root per block was rejected ([0022](decisions/0022-blocks-and-frameworks-that-own-the-dom.md)).
+
 ## In React
 
 React keeps what it is good at here: the frame of the app, the store and fetching data. The page itself is drawn by the shared renderer into an element you give it. See `apps/react-demo/src/PageView.tsx` for the whole component: it asks for the page's data, waits until every answer has arrived, calls `drawPage`, and hands new shared state to `drawn.update`.
@@ -317,7 +376,9 @@ const server = await import('./vendor/inregister/web/server.js');
 const html = server.renderPageToHtml({ definition, page: 'home-page', language: 'en', data: {} });
 ```
 
-It takes the same options as `renderPage`, without `onAction`. The result is the page's own element with everything inside it, plus a small stylesheet for the column layouts that only a browser can measure. Once the runtime is in the browser, draw the page again and swap it in. `server.js` also exports `fromContentfulRichText` and `contentProblems`.
+It takes the same options as `renderPage`, without `onAction`. The result is the page's own element with everything inside it, plus a small stylesheet for the column layouts that only a browser can measure. Once the runtime is in the browser, draw the page again and swap it in.
+
+A page with parts (`"part": true`) draws them in the light DOM by default, which works on any host. Pass `partStylesheets: ['/vendor/inregister/web/blocks.css', '/src/inregister/web/brands.css']` and each part is written as declarative shadow DOM instead: a `<template shadowrootmode="open">` with a `<link>` to each sheet inside it, so the browser shares the fetched files. `mountPart` on such a host takes the shadow root over and swaps the links for the shared adopted sheet. Leave it out where the host's stack strips `<template>`. `server.js` also exports `fromContentfulRichText` and `contentProblems`.
 
 The registry uses the same drawer to serve pages as HTML5 at `/pages/<name>`.
 

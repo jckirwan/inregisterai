@@ -5,7 +5,16 @@ import type { RenderPageOptions } from '../render/render-page.ts';
 import { readColumns } from '../responsive.ts';
 
 /** What a page drawn on the server needs. The same as drawing in the browser, without actions. */
-export type ServerPageOptions = Omit<RenderPageOptions, 'onAction'>;
+export type ServerPageOptions = Omit<RenderPageOptions, 'onAction'> & {
+  /**
+   * Where the browser finds the release's blocks stylesheet and the site's brand stylesheet, such as
+   * `['/inregister/blocks.css', '/inregister/brands.css']`. Given, each part (`"part": true`, 0051) is written as declarative
+   * shadow DOM, with a `<link>` to each inside it: the browser shares the fetched files, and the runtime swaps the links for
+   * the shared adopted sheets when it starts. Left out, parts are drawn in the light DOM, under the page's own sheets, which
+   * works on any host, including one whose stack strips `<template>`.
+   */
+  readonly partStylesheets?: readonly string[];
+};
 
 /** The query a responsive step sits under: a screen width, or a container's width. */
 function query(value: Responsive, rem: number): string {
@@ -44,6 +53,26 @@ function layoutCss(root: Element): string {
 }
 
 /**
+ * Writes each part as declarative shadow DOM: a `<template shadowrootmode="open">` holding a link to each stylesheet, the
+ * page's layout rules (they cannot reach in from outside), and what the part drew. Inner parts first, so each is written once.
+ */
+function partsAsShadowRoots(root: Element, stylesheets: readonly string[], layout: string): void {
+  for (const host of Array.from(root.querySelectorAll('[data-ir-part]')).reverse()) {
+    const template = document.createElement('template');
+    template.setAttribute('shadowrootmode', 'open');
+    for (const href of stylesheets) {
+      const link = document.createElement('link');
+      link.setAttribute('rel', 'stylesheet');
+      link.setAttribute('href', href);
+      template.content.append(link);
+    }
+    if (layout !== '') template.content.append(Object.assign(document.createElement('style'), { textContent: layout }));
+    template.content.append(...Array.from(host.childNodes));
+    host.replaceChildren(template);
+  }
+}
+
+/**
  * Draws a page on the server and gives its HTML: the page's own element with everything inside it, and a small
  * stylesheet for layout that only the browser can measure. Content is checked against the page's shape as in the browser.
  *
@@ -58,6 +87,7 @@ export function renderPageToHtml(options: ServerPageOptions): string {
     resetIds();
     drawPage(host, options);
     const css = layoutCss(host);
+    if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);
     if (css !== '') host.prepend(Object.assign(document.createElement('style'), { textContent: css }));
     return host.outerHTML;
   } finally {

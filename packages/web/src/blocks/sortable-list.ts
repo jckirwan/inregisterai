@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { blockTag } from './register.ts';
+import { focusedIn } from './root.ts';
 
 const WORDS = ['label', 'moveuplabel', 'movedownlabel', 'positionlabel', 'oflabel'] as const;
 
@@ -149,7 +150,7 @@ export class IrSortableList extends IrBlock {
     const wanted = shown.map(kid => this.#controls.get(kid)).filter((one): one is HTMLElement => one !== undefined);
     const own = [...this.children].filter(child => wanted.includes(child as HTMLElement));
     if (wanted.some((controls, place) => controls !== own[place])) {
-      const kept = this.ownerDocument.activeElement;
+      const kept = focusedIn(this);
       for (const controls of wanted) this.append(controls);
       this.#refocus(kept);
     }
@@ -204,7 +205,7 @@ export class IrSortableList extends IrBlock {
     if (!(kept instanceof HTMLElement) || !kept.isConnected) return;
     const reach = kept.closest('[inert]') === null ? kept : kept.closest('[data-ir-controls]')?.querySelector<HTMLElement>('[data-ir-move]:not([inert])');
     const target = reach instanceof HTMLElement ? (reach.querySelector<HTMLElement>('button') ?? reach) : undefined;
-    if (target !== undefined && this.ownerDocument.activeElement !== target) target.focus();
+    if (target !== undefined && focusedIn(this) !== target) target.focus();
   }
 
   /** The child an event came from: the child itself, something inside it, or its buttons. */
@@ -235,7 +236,7 @@ export class IrSortableList extends IrBlock {
     const shown = this.#shown;
     const kid = shown[from];
     if (kid === undefined || to < 0 || to >= shown.length || to === from) return;
-    const kept = this.ownerDocument.activeElement;
+    const kept = focusedIn(this);
     shown.splice(from, 1);
     shown.splice(to, 0, kid);
     this.#draw();

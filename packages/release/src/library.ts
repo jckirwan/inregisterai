@@ -2,9 +2,10 @@ import { stepSetting } from '@inregister/definition';
 import type { BlockCard, Definition, Floor, LibraryNote, OptionalSetting, PageCard } from '@inregister/definition';
 import { sharedList } from '../../generate/src/web.ts';
 import type { OutputFile } from '../../generate/src/index.ts';
+import { RELEASE_VERSION } from '../../web/src/release.ts';
 
 /** What a release says about itself. */
-export const RELEASE: LibraryNote = { name: 'InRegisterAi', version: '0.7.0', package: '@inregister/release' };
+export const RELEASE: LibraryNote = { name: 'InRegisterAi', version: RELEASE_VERSION, package: '@inregister/release' };
 
 /** Where, inside a release, the library's cards point for their web code. Read from `library/blocks/`. */
 const WEB_CODE = '../../web/index.js';

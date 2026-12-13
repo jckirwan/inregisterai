@@ -4,7 +4,9 @@ import { compile, optimize } from '@tailwindcss/node';
 import { Scanner } from '@tailwindcss/oxide';
 import postcss from 'postcss';
 import type { Definition } from '@inregister/definition';
+import { anchorProblems } from '../../generate/src/anchors.ts';
 import { BLOCKS_LAYER, madeImportant } from '../../generate/src/layer.ts';
+import { RELEASE_VERSION } from '../../web/src/release.ts';
 
 /**
  * Takes the cascade layers out of a stylesheet, keeping what is inside them in the same order.
@@ -150,10 +152,13 @@ function scopedSelector(selector: string, outermost: string): string[] {
  *   Where a block moves, turns or scales, `transform` is set to none: Tailwind 3 moves with `transform`, and a page's `.rotate-180`
  *   on a block's element would turn it twice.
  *
+ * - **Its release, written in.** The scope carries `--ir-release: "<version>"`, first in the layer, so the runtime can tell a second
+ *   copy or a copy of another release on the page (record 0051).
+ *
  * What only names a thing (`@property`, `@keyframes`) stays at the top. The one rule for the page's `html` is kept to a page with a
  * sticky bar (`html:has(ir-bar)`), and reads only the blocks' own settings.
  */
-export function scopedToBlocks(css: string, tags: readonly string[]): string {
+export function scopedToBlocks(css: string, tags: readonly string[], release: string = RELEASE_VERSION): string {
   const root = postcss.parse(withTailwindNamesRenamed(css));
   const scopes = [...new Set(tags)].sort().concat('[data-ir-page]');
   const list = scopes.join(', ');
@@ -213,6 +218,7 @@ export function scopedToBlocks(css: string, tags: readonly string[]): string {
     if (moves && !transforms) rule.append({ prop: 'transform', value: 'none', important: true });
   });
   if ((first.nodes ?? []).length > 0) layer.prepend(postcss.atRule({ name: 'layer', params: 'first', nodes: [first] }));
+  layer.prepend(postcss.rule({ selector: `:where(${list})`, nodes: [postcss.decl({ prop: '--ir-release', value: JSON.stringify(release) })] }));
   layer.append(scope);
   root.append(layer);
   return root.toString();
@@ -283,4 +289,28 @@ export function tailwindPreset(webSource: string): string {
     .trimStart();
   if (preset.includes('generated/') || /^@import/m.test(preset)) throw new Error('The Tailwind preset still names a file of the product. The release builder must be told about it.');
   return preset;
+}
+
+/**
+ * The most the blocks stylesheet may weigh, in bytes, before the release build fails. Every block's look comes through it, and
+ * a page made of parts loads it once, so it is held to a budget rather than left to grow. Raise it on purpose, in review.
+ */
+export const STYLESHEET_BUDGET = 200 * 1024;
+
+/**
+ * What stops a blocks stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a
+ * constructed sheet refuses `@import`), a document anchor outside the closed list or with no `:host` twin, no release mark,
+ * or a size over the budget. Empty when it may ship.
+ */
+export function stylesheetGate(css: string, release: string, budget: number = STYLESHEET_BUDGET): string[] {
+  const out: string[] = [];
+  let imports = 0;
+  postcss.parse(css).walkAtRules('import', () => void (imports += 1));
+  if (imports > 0) out.push(`The blocks stylesheet has ${imports} @import rule${imports === 1 ? '' : 's'}. It must be one file: a constructed sheet refuses @import, and each one is another request before the page can draw.`);
+  out.push(...anchorProblems(css, 'The blocks stylesheet'));
+  const mark = /--ir-release:\s*"([^"]*)"/.exec(css)?.[1];
+  if (mark !== release) out.push(`The blocks stylesheet carries the release ${mark === undefined ? 'nowhere' : `"${mark}"`}, not "${release}". The runtime reads it to tell a copy of another release.`);
+  const bytes = new TextEncoder().encode(css).length;
+  if (bytes > budget) out.push(`The blocks stylesheet is ${bytes} bytes, over its budget of ${budget}. Find what grew (a block writing many one-off classes, a theme name made into many utilities) before raising STYLESHEET_BUDGET in packages/release/src/css.ts.`);
+  return out;
 }

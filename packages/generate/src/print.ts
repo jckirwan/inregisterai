@@ -30,7 +30,7 @@ export function printStylesheet(definition: Definition): string {
   const overrides = Object.entries(printOverrides(definition))
     .map(([name, value]) => `  ${webSettingName(name)}: ${webSettingValue(value)};`)
     .join('\n');
-  const gates = manifest.brands.flatMap(id => [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`, ...(id === manifest.defaultBrand ? [':root:not([data-brand])'] : [])]);
+  const gates = manifest.brands.flatMap(id => [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`, ...(id === manifest.defaultBrand ? [':root:not([data-brand])', ':host(:not([data-brand]))'] : [])]);
   const margin = resolveToken('--print-margin', definition.brands[manifest.defaultBrand] ?? {}, definition.sharedTokens)?.trim();
   const page = margin !== undefined && PRINT_MARGIN.test(margin) ? `@page { margin: ${margin}; }\n` : '';
   const kept = PRINT_USES.filter(use => use !== 'hide').map(use => `[${PRINT_ATTRIBUTE}="${use}"]`);

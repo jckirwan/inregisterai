@@ -8,10 +8,12 @@ import { findPage, isRightToLeft } from '../lookup.ts';
 import { initialState } from '../contract/store.ts';
 import type { ContractState } from '../contract/store.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
+import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { bind, collect, dispatch, livePaths } from './bindings.ts';
 import type { Binding, CallStatus, Live } from './bindings.ts';
 import { isBind, resolveText, resolveValue } from './resolve.ts';
 import type { Language, Scope, SlotFill } from './resolve.ts';
+import { focusedIn } from '../blocks/root.ts';
 
 /** A block raised an event, and the page asks for a named action. */
 export interface ActionRequest {
@@ -139,7 +141,7 @@ function rememberAsker(root: HTMLElement, origin: Element): void {
 
 function restoreFocus(root: HTMLElement): void {
   const steps = askers.get(root);
-  const active = root.ownerDocument.activeElement;
+  const active = focusedIn(root);
   // Focus is only put back when it was lost. If a person has moved it somewhere, it stays there.
   if (steps === undefined || (active !== null && active !== root.ownerDocument.body)) return;
   // While a dialog is open the browser keeps focus inside it.
@@ -212,6 +214,7 @@ function drawNodes(nodes: readonly CompositionNode[], scope: Scope, drawing: Dra
  * of the page stays. So a part that waits for a call fills in when the call answers, and nothing else is drawn again.
  */
 function drawNode(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] {
+  if (node.part === true) return [drawPart(node, scope, drawing)];
   // A node that reads a call's data waits for that call: it is drawn, on its own, once the call has answered (#147).
   const waiting = waitsFor(node, scope);
   if (waiting.length > 0) {
@@ -231,6 +234,26 @@ function drawNode(node: CompositionNode, scope: Scope, drawing: Drawing): Node[]
   const regionPaths = [...livePaths(node.when), ...(card?.kind === 'composition' ? livePaths([node.props, node.text]) : [])];
   if (regionPaths.length > 0) return drawRegion(regionPaths, scope, drawing, at => drawOne(node, at, drawing), node.leave);
   return drawOne(node, scope, drawing);
+}
+
+/**
+ * A node marked `"part": true` (0051): what it draws goes inside a shadow root on an element of its own, which adopts the
+ * page's one shared blocks and brand stylesheets, so the part is kept apart from the page's CSS. The element takes no room of
+ * its own (`display: contents`), so the part sits in the layout as the node would. Where no shared sheet is installed and the
+ * page links none, as on a server, what it draws stays in the light DOM inside the element: the fallback 0051 names.
+ */
+function drawPart(node: CompositionNode, scope: Scope, drawing: Drawing): HTMLElement {
+  const { part: _part, ...inner } = node;
+  const host = document.createElement('div');
+  host.setAttribute('data-ir-part', '');
+  host.style.display = 'contents';
+  const drawn = drawNode(inner, scope, drawing);
+  if (typeof host.attachShadow === 'function' && stylesheetReady()) {
+    const shadow = host.attachShadow({ mode: 'open' });
+    adoptInstalled(shadow);
+    shadow.append(...drawn);
+  } else host.append(...drawn);
+  return host;
 }
 
 /**
@@ -521,7 +544,7 @@ function keepTyped(target: HTMLElement): Typed {
     // A file control cannot be given its file back, so it is left alone.
     if (input instanceof HTMLInputElement && input.type === 'file') continue;
     values.set(key, { value: input.value, checked: input instanceof HTMLInputElement ? input.checked : undefined });
-    if (input === target.ownerDocument.activeElement) focused = key;
+    if (input === focusedIn(target)) focused = key;
   }
   return { values, focused, opened: keepOpen([target]) };
 }

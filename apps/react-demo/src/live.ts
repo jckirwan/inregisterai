@@ -55,6 +55,8 @@ const following =
         let sheet = document.getElementById('ir-live-brands');
         if (sheet === null) {
           sheet = Object.assign(document.createElement('style'), { id: 'ir-live-brands' });
+          // The registry's newer copy of the brand stylesheet the page was built with, not a second one (0051).
+          sheet.setAttribute('data-ir-live', '');
           document.head.append(sheet);
         }
         sheet.textContent = value;

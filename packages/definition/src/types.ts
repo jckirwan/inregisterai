@@ -151,6 +151,13 @@ export interface CompositionNode {
    * as a phone number written only on the printed page. Left out, the card's own `print` decides. Fixed by the product.
    */
   readonly print?: PrintUse;
+  /**
+   * Draws what this node draws as a part of its own (0051): inside a shadow root on an element of its own, apart from the
+   * page's CSS, with the page's one shared blocks stylesheet adopted there. Only at the root of a whole part: never inside a
+   * block that owns what it holds (a list, a form, a field group, a table, tabs), and no field reference may cross its edge
+   * (IR141). Where no shared sheet is installed, as on a page drawn on a server, the part is drawn in the page.
+   */
+  readonly part?: boolean;
 }
 
 /** What one use of any block may say about paper (0032). Fixed by the product. */

@@ -41,6 +41,7 @@ function body(card: BlockCard | PageCard): JsonSchema {
       stagger: { type: 'string' },
       leave: { enum: ['none', 'fade', 'rise', 'slide'] },
       print: { enum: [...PRINT_USES] },
+      part: { const: true },
     },
     required: [...(card.props?.required ?? []), ...words.filter(([, slot]) => slot.required).map(([name]) => name)],
   };

@@ -46,6 +46,13 @@ const iconPage = { name: 'icon-page', level: 'page', kind: 'composition', route:
 const iconBundle = { ...bundle, entries: { ...bundle.entries, [iconPage.name]: iconPage }, icons: { base: 'lucide', brands: {}, sets: { lucide: { style: 'line', viewBox: '0 0 24 24', flip: [], icons: { x: [['path', { d: 'M1 2h3' }]] } } } } };
 const iconHtml = renderPageToHtml({ definition: iconBundle as never, page: 'icon-page' });
 
+// A part (0051): in the light DOM by default, and as declarative shadow DOM with a link to each sheet when they are named.
+const partPage = { name: 'part-page', level: 'page', kind: 'composition', route: '/part', purpose: 'Test page.', composition: [{ use: 'heading', props: { rank: 1 }, text: { text: { $bind: 'content.title' } } }, { use: 'stack', part: true, slots: { items: [{ use: 'text', text: { text: { $bind: 'content.title' } } }] } }] };
+const partBundle = { ...bundle, entries: { ...bundle.entries, [partPage.name]: partPage } };
+const lightPart = renderPageToHtml({ definition: partBundle as never, page: 'part-page', content: { title: 'Inside' } });
+const shadowPart = renderPageToHtml({ definition: partBundle as never, page: 'part-page', content: { title: 'Inside' }, partStylesheets: ['/r/blocks.css', '/r/brands.css'] });
+const template = /<div data-ir-part="" style="display: contents;"><template shadowrootmode="open"><link rel="stylesheet" href="\/r\/blocks.css"><link rel="stylesheet" href="\/r\/brands.css"><ir-stack[^]*Inside[^]*<\/ir-stack><\/template><\/div>/;
+
 console.log(
   JSON.stringify({
     iconDrawn: iconHtml.includes('<path') && iconHtml.includes('M1 2h3'),
@@ -57,5 +64,7 @@ console.log(
     threeColumns: html.includes('@container page (min-width: 72rem)'),
     inTurn: html.includes('[data-ir-server="s1"]>:nth-child(3n+2){grid-column:2}'),
     noPlacement: !html.includes('grid-row:') && !html.includes('grid-auto-rows'),
+    partInLightDom: /<div data-ir-part="" style="display: contents;"><ir-stack[^]*Inside/.test(lightPart) && !lightPart.includes('<template'),
+    partAsDeclarativeShadow: template.test(shadowPart),
   }),
 );
