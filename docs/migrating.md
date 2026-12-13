@@ -175,6 +175,7 @@ Anything else is not done. The agent leaves the finding for a person and says wh
 | `likely-copy` | Fits when one shared block can replace both copies |
 | `typed-in-colour` | Fits when a brand setting matches. A new setting is a design choice for a person |
 | `accessibility-gap` | Fits when a shared block carries the label and focus rules |
+| `overrides` | Fits when a setting of the block's use, such as `tap`, says it. Otherwise the brand file. A new setting on a block is a design choice for a person |
 
 ### Check the loop works
 

@@ -8,6 +8,8 @@ import type { Unit } from './copies.ts';
 import { isAllowedCall, isApiLayer, matchCall, readRtkEndpoints } from './contract.ts';
 import { matchesAny } from './glob.ts';
 import { blankComments, walkMarkup } from './markup.ts';
+import { hostMatcher, parseHostRules, styleElements, styleProperties, templateStyles } from './overrides.ts';
+import type { HostRule } from './overrides.ts';
 import type { Attr, Tag } from './markup.ts';
 import type { ResolvedConfig, Role } from './config.ts';
 import { adviceFor } from './messages.ts';
@@ -15,9 +17,9 @@ import { inregisterDefaults } from './presets/inregister.ts';
 import { readTokenFiles } from './tokens.ts';
 import { isSharedSource, readImports, resolveRole, sharedEntries, sharedSources } from './shared.ts';
 import { FINDING_KINDS } from './types.ts';
-import type { ButtonSeen, Finding, FindingKind, KnownCall, ScanDetail, ScanOptions, ScanResult, SharedEntry } from './types.ts';
+import type { AllowedOverride, ButtonSeen, Finding, FindingKind, KnownCall, ScanDetail, ScanOptions, ScanResult, SharedEntry } from './types.ts';
 
-const EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.html', '.vue', '.css']);
+const EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.html', '.vue', '.css', '.scss']);
 const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'coverage', 'generated', '__tests__', '__mocks__', '__fixtures__']);
 /** Tests, stories, generated files and type declarations are never app code on screen. */
 const SKIPPED_FILE = /\.(?:test|spec|stories|generated)\.[^.]+$|\.d\.ts$/;
@@ -402,6 +404,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
   const allColours: ColourHit[] = [];
   const units: Unit[] = [];
   const rules: CssRule[] = [];
+  const host = hostMatcher(config.overrides);
+  const allowedOverrides: AllowedOverride[] = [];
   let sharedUses = 0;
   let filesRead = 0;
 
@@ -474,9 +478,10 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     filesRead += 1;
     const file = relative(folder, path).split(sep).join('/');
     const extension = extname(path).toLowerCase();
-    const isCss = extension === '.css';
+    const isCss = extension === '.css' || extension === '.scss';
     const isTemplate = extension === '.html' || extension === '.vue';
-    const source = blankComments(original, isCss ? 'css' : isTemplate ? 'html' : 'script');
+    // Sass has line comments, which read like script comments.
+    const source = blankComments(original, extension === '.scss' ? 'script' : isCss ? 'css' : isTemplate ? 'html' : 'script');
     const lineAt = lineFinder(source);
     const add = (kind: FindingKind, offset: number, what: string, instead: string): void => {
       findings.push({ kind, file, line: lineAt(offset), what, instead });
@@ -487,6 +492,52 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     const colours = colourSkipped ? [] : findColours(source, isCss);
     allColours.push(...colours);
     for (const hit of colours) add('typed-in-colour', hit.offset, `A colour typed in: ${hit.raw}.`, colourAdvice(hit.rgba));
+
+    // A token file is where brand settings are meant to be set, so host rules are not looked for there.
+    const hostHere = host !== null && !colourSkipped && !host.skips(file);
+    /** Reports one place where host code reaches into a shared piece or a brand setting, or counts it as kept on purpose. */
+    const override = (offset: number, selectors: readonly string[], names: readonly string[], via: string, block: string | null, target: string | null): void => {
+      if (host === null) return;
+      const kept = host.allowedBy(file, selectors, names);
+      if (kept !== undefined) {
+        allowedOverrides.push({ file, line: lineAt(offset), selector: selectors[0] ?? names[0] ?? '', reason: kept.reason });
+        return;
+      }
+      const shown = names.length > 4 ? [...names.slice(0, 4), `${names.length - 4} more`] : names;
+      if (target === null) {
+        const name = names[0] ?? '';
+        add('overrides', offset, say.overrideSetting(via, name), say.overrideBrand(name));
+        return;
+      }
+      const pieces = block === null ? {} : (config.overrides.pieces[block] ?? {});
+      const parts: string[] = [];
+      const other: string[] = [];
+      for (const name of names) {
+        const setting = config.overrides.useSettings[name];
+        const steps = setting === undefined ? undefined : pieces[setting];
+        if (block !== null && setting !== undefined && steps !== undefined) {
+          parts.push(say.overrideUse(name, block, setting, steps));
+          if (host.isSetting(name)) parts.push(say.overrideBrandToo(name));
+        } else if (host.isSetting(name)) parts.push(say.overrideBrand(name));
+        else other.push(name);
+      }
+      if (other.length > 0) parts.push(say.overrideOther(other));
+      add('overrides', offset, say.overrideBlock(via, target, block, shown), [...new Set(parts)].join(' '));
+    };
+    const hostRule = (rule: HostRule, via: string): void => {
+      if (host === null) return;
+      const target = host.targetOf(rule.selectors);
+      if (target !== null) {
+        override(rule.offset, rule.selectors, [...new Set(rule.declarations.map(item => item.name))], via, target.block, target.selector);
+      } else {
+        for (const item of rule.declarations) if (host.isSetting(item.name)) override(item.offset, rule.selectors, [item.name], via, null, null);
+      }
+    };
+    if (hostHere) {
+      if (isCss) for (const rule of parseHostRules(source)) hostRule(rule, 'Host CSS');
+      else if (isTemplate) for (const part of styleElements(source)) for (const rule of parseHostRules(part.css, part.offset)) hostRule(rule, 'Host CSS');
+      else for (const part of templateStyles(source)) for (const rule of parseHostRules(part.css, part.offset, ['&'])) hostRule(rule, 'Host CSS');
+    }
 
     if (isCss) {
       rules.push(...classRules(source));
@@ -537,7 +588,26 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     const handRolled = (tag: Tag, what: string, instead: string): void => add('hand-rolled-control', tag.start, what, instead);
     const gap = (tag: Tag, what: string, instead: string): void => add('accessibility-gap', tag.start, what, instead);
 
+    /** Styles written on one element: an inline style, and utility classes that set a brand setting or reach a shared piece. */
+    const inspectHost = (tag: Tag): void => {
+      if (host === null) return;
+      const own = host.blockOfTag(tag.name);
+      const style = attr(tag, 'style', ':style');
+      if (style !== undefined && style.value !== null) {
+        const names = styleProperties(style.value, style.kind === 'code');
+        if (own !== null && names.length > 0) override(tag.start, [tag.name], names, 'An inline style', own, tag.name);
+        else for (const name of names) if (host.isSetting(name)) override(tag.start, [tag.name], [name], 'An inline style', null, null);
+      }
+      for (const token of classesOf(tag)) {
+        for (const hit of host.classHits(token)) {
+          if (hit.kind === 'setting') override(tag.start, [token], [hit.name], 'A utility class', null, null);
+          else override(tag.start, [token], [token], 'A utility class', hit.block, hit.selector);
+        }
+      }
+    };
+
     const element = (tag: Tag): PendingButton | null => {
+      if (hostHere) inspectHost(tag);
       const name = tag.name;
       const lower = name.toLowerCase();
       // Words in an attribute, and a colour picked with a palette class, are on screen whatever the element is.
@@ -740,6 +810,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     'hand-written-call': 0,
     'likely-copy': 0,
     'accessibility-gap': 0,
+    overrides: 0,
   };
   for (const finding of findings) counts[finding.kind] += 1;
 
@@ -758,6 +829,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       distinct: colourGroups.reduce((sum, group) => sum + group.members.length, 0),
       nearIdenticalGroups: colourGroups.filter(group => group.members.length > 1).length,
     },
+    ...(allowedOverrides.length > 0 ? { allowedOverrides } : {}),
     sharedUses,
     builtByHand,
     buttons,
@@ -779,5 +851,6 @@ export function scan(folder: string, sharedList: readonly SharedEntry[], options
     counts: detail.counts,
     fromSharedList: detail.fromSharedList,
     colours: detail.colours,
+    ...(detail.allowedOverrides === undefined ? {} : { allowedOverrides: detail.allowedOverrides }),
   };
 }

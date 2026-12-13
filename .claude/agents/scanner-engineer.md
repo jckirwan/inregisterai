@@ -1,6 +1,6 @@
 ---
 name: scanner-engineer
-description: 'Owns the drift scanner: packages/scan and the npm package @inregisterai/scan. Config and presets, the six finding kinds, the health report, findings.json and findings.md, the npm build. Use for any scanner work.'
+description: 'Owns the drift scanner: packages/scan and the npm package @inregisterai/scan. Config and presets, the seven finding kinds, the health report, findings.json and findings.md, the npm build. Use for any scanner work.'
 model: sonnet
 skills:
   - change-the-scanner

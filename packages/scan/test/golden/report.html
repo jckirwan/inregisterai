@@ -111,7 +111,7 @@ main.wrap { margin-top:-40px; position:relative; padding-bottom:64px; }
   <div class="mast">
     <div class="wrap">
       <div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="10" fill="none" stroke="#FFB400" stroke-width="3"/><path d="M17 1v32M1 17h32" stroke="#FFFFFF" stroke-width="2"/></svg><div><div class="brand-name">InRegister<b>Ai</b></div><div class="brand-line">Assertive Interfaces for Agentic Frontends</div></div></div>
-      <div class="mast-meta"><strong>Health report</strong>apps/messy-app &middot; 16 files read &middot; 10 December 2026</div>
+      <div class="mast-meta"><strong>Health report</strong>apps/messy-app &middot; 17 files read &middot; 10 December 2026</div>
     </div>
   </div>
   <div class="hero">
@@ -134,6 +134,7 @@ main.wrap { margin-top:-40px; position:relative; padding-bottom:64px; }
     <li class="count"><div class="count-number">10</div><div class="count-label">Backend calls written by hand</div><p class="count-note">Each one guesses the address and the field names for itself.</p></li>
     <li class="count"><div class="count-number">3</div><div class="count-label">Likely copies</div><p class="count-note">Pairs of sections that do the same job with small differences.</p></li>
     <li class="count"><div class="count-number">21</div><div class="count-label">Accessibility gaps</div><p class="count-note">Inputs with no label, clicks a keyboard cannot reach, images with no description.</p></li>
+    <li class="count"><div class="count-number">1</div><div class="count-label">Host overrides</div><p class="count-note">Site styles that restyle a shared piece or set a brand setting from outside.</p></li>
   </ul>
   <section class="panel" aria-labelledby="folders-title">
     <p class="kicker">Folders</p>
@@ -141,9 +142,9 @@ main.wrap { margin-top:-40px; position:relative; padding-bottom:64px; }
     <div class="folders-scroll" role="region" aria-labelledby="folders-title" tabindex="0">
     <table class="folders">
       <caption class="sr">Findings by folder and kind, most first</caption>
-      <thead><tr><th scope="col">Folder</th><th scope="col">Controls</th><th scope="col">Colours</th><th scope="col">Words</th><th scope="col">Calls</th><th scope="col">Copies</th><th scope="col">Access</th><th scope="col">Total</th></tr></thead>
+      <thead><tr><th scope="col">Folder</th><th scope="col">Controls</th><th scope="col">Colours</th><th scope="col">Words</th><th scope="col">Calls</th><th scope="col">Copies</th><th scope="col">Access</th><th scope="col">Overrides</th><th scope="col">Total</th></tr></thead>
       <tbody>
-        <tr><th scope="row">src</th><td>50</td><td>115</td><td>74</td><td>10</td><td>3</td><td>21</td><td>273</td></tr>
+        <tr><th scope="row">src</th><td>50</td><td>115</td><td>74</td><td>10</td><td>3</td><td>21</td><td>1</td><td>274</td></tr>
       </tbody>
     </table>
     </div>
@@ -370,6 +371,7 @@ main.wrap { margin-top:-40px; position:relative; padding-bottom:64px; }
 <li><span><strong>Send the 10 hand-written backend calls through the contract layer.</strong> Then no screen has to guess a field name.</span></li>
 <li><span><strong>Move the 74 pieces of typed-in words into the words files.</strong> Then they can be translated and changed in one place.</span></li>
 <li><span><strong>Close the 21 accessibility gaps.</strong> Most of them go away when blocks replace hand-built controls.</span></li>
+<li><span><strong>Move the 1 host override to where it belongs.</strong> Each finding says whether a setting on the use or the brand does the job. If one must stay, write it down in the settings file with its reason.</span></li>
 <li><span><strong>Turn on the gate.</strong> Run the scan with <code>--fail-on</code> when code is saved, so new drift is blocked before it lands.</span></li></ol>
   </section>
   <section class="foot" aria-labelledby="how-title">

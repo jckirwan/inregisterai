@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A new kind of finding, `overrides`: host code that restyles a shared component, or sets a design token, from outside the place that holds it. It reads stylesheets (`.css` and `.scss`, with nesting), `<style>` elements, CSS in template strings (`styled`, `css`, `createGlobalStyle`), style attributes and props, and Tailwind arbitrary properties and variants. It reports a rule that targets an element or a class with a prefix you name, or that sets a token you name, and each finding has a key, a place and a fix. A preset can also name the settings a use of a component takes (`overrides.pieces` and `overrides.useSettings`), so the fix can say which one does the job.
+- Settings: `overrides.elementPrefix`, `overrides.classPrefixes`, `overrides.settings`, `overrides.skip`, and `overrides.allow`, a short list of selectors or files kept on purpose, each with a written reason. What is allowed is counted as allowed, not as drift, and is listed in `findings.json` as `allowedOverrides` (a new field, so `formatVersion` stays 1), in `findings.md` and in the summary.
+- `--fail-on overrides`, and the new kind is counted in the health report, SARIF, the ratchet and `--group-by` like the others.
+- The `inregister` preset names the `ir-` element and the `ir-` and `ir:` classes, reads the brand setting names and the settings of each block from the definition, and leaves its own written-out files (`inregister` and `generated` folders) out.
+
+### Changed
+
+- `.scss` files are read, for colours and for host overrides.
+- `counts` in `--json` holds `overrides`, at 0 when there are none. A tool that reads `counts` by kind must accept the new key.
+
 ## 0.2.0
 
 ### Added

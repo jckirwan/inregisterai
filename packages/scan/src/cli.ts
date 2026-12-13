@@ -39,6 +39,7 @@ const LABELS: Readonly<Record<FindingKind, string>> = {
   'hand-written-call': 'Backend calls written by hand',
   'likely-copy': 'Likely copies',
   'accessibility-gap': 'Accessibility gaps',
+  overrides: 'Host overrides',
 };
 
 interface Args {
@@ -216,7 +217,9 @@ function printText(result: ScanResult, onScreen: number, checkLines: readonly Ch
     const extra =
       kind === 'typed-in-colour'
         ? `  (${result.colours.distinct} distinct, ${result.colours.nearIdenticalGroups} groups of near-identical ones)`
-        : '';
+        : kind === 'overrides' && (result.allowedOverrides?.length ?? 0) > 0
+          ? `  (${result.allowedOverrides?.length ?? 0} more kept on purpose)`
+          : '';
     console.log(`  ${String(result.counts[kind]).padStart(4)}  ${LABELS[kind]}${extra}`);
   }
   if (checkLines !== null) {

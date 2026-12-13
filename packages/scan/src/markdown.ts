@@ -46,5 +46,16 @@ export function renderMarkdown(result: ScanResult, onScreen: number, words: Mark
     }
     out.push('');
   }
+  const allowed = result.allowedOverrides ?? [];
+  if (allowed.length > 0) {
+    out.push(
+      '## Kept on purpose',
+      '',
+      `These host rules reach into a shared piece or a brand setting, and the settings file says to keep them. They are not counted as ${words.labels.overrides.toLowerCase()}.`,
+      '',
+      ...allowed.map(item => `- ${item.file}, line ${item.line}, ${item.selector}: ${item.reason}`),
+      '',
+    );
+  }
   return out.join('\n');
 }

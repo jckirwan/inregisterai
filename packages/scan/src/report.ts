@@ -130,6 +130,7 @@ const FOLDER_HEADS: Readonly<Record<FindingKind, string>> = {
   'hand-written-call': 'Calls',
   'likely-copy': 'Copies',
   'accessibility-gap': 'Access',
+  overrides: 'Overrides',
 };
 
 function folderSection(extras: ReportExtras): string {
@@ -285,6 +286,7 @@ function toDo(detail: ScanDetail, words: ReportWords): string {
   if (counts['hand-written-call'] > 0) steps.push(`<strong>Send the ${plural(counts['hand-written-call'], 'hand-written backend call', 'hand-written backend calls')} through ${words.callHome}.</strong> Then no screen has to guess a field name.`);
   if (counts['typed-in-words'] > 0) steps.push(`<strong>Move the ${plural(counts['typed-in-words'], 'piece', 'pieces')} of typed-in words into ${words.wordsHome}.</strong> Then they can be translated and changed in one place.`);
   if (counts['accessibility-gap'] > 0) steps.push(`<strong>Close the ${plural(counts['accessibility-gap'], 'accessibility gap', 'accessibility gaps')}.</strong> Most of them go away when ${words.sharedReplace} hand-built controls.`);
+  if (counts['overrides'] > 0) steps.push(`<strong>Move the ${plural(counts['overrides'], 'host override', 'host overrides')} to where ${counts['overrides'] === 1 ? 'it belongs' : 'they belong'}.</strong> Each finding says whether a setting on the use or the brand does the job. If one must stay, write it down in the settings file with its reason.`);
   steps.push(`<strong>Turn on the gate.</strong> Run the scan with <code>--fail-on</code> when code is saved, so new drift is blocked before it lands.`);
   return `<section class="panel panel-ink" aria-labelledby="todo-title">
     <p class="kicker">Next</p>
@@ -411,6 +413,7 @@ export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
     [counts['hand-written-call'], 'Backend calls written by hand', 'Each one guesses the address and the field names for itself.'],
     [counts['likely-copy'], 'Likely copies', 'Pairs of sections that do the same job with small differences.'],
     [counts['accessibility-gap'], 'Accessibility gaps', 'Inputs with no label, clicks a keyboard cannot reach, images with no description.'],
+    [counts['overrides'], 'Host overrides', `Site styles that restyle a shared piece or set a brand setting from outside${detail.allowedOverrides === undefined ? '' : `. ${plural(detail.allowedOverrides.length, 'more is', 'more are')} kept on purpose`}.`],
   ];
   const summary =
     onScreen === 0

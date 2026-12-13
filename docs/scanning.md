@@ -6,7 +6,7 @@ The code is in `packages/scan`. The scanner reads source files as text, with pat
 
 It works on **any** React codebase, not only InRegisterAi ones. A settings file says what "shared" means in your codebase: your component package, your API layer and your colour tokens. See [Scan a codebase that is not InRegisterAi](#scan-a-codebase-that-is-not-inregisterai).
 
-[See a sample report](https://www.inregisterai.dev/scan/sample/): what `npx @inregisterai/scan` writes for a made-up app, with every kind of finding in it. The site build makes it again on every deploy, from `apps/messy-app` and the settings in `apps/react-demo/scan-sample/`.
+[See a sample report](https://www.inregisterai.dev/scan/sample/): what `npx @inregisterai/scan` writes for a made-up app, with the kinds of finding a generic app shows in it (not host overrides, which need a design system's element or setting names). The site build makes it again on every deploy, from `apps/messy-app` and the settings in `apps/react-demo/scan-sample/`.
 
 ## Run it
 
@@ -54,7 +54,7 @@ bun run scan apps/messy-app --definition definition
 
 ```text
 InRegisterAi scan of apps/messy-app
-Files read: 16
+Files read: 17
 From the shared list: 0% of 50 controls and sections on screen
 
     50  Controls built by hand
@@ -63,6 +63,7 @@ From the shared list: 0% of 50 controls and sections on screen
     10  Backend calls written by hand
      3  Likely copies
     21  Accessibility gaps
+     1  Host overrides
 
 The definition's own check: 0 errors, 0 warnings
 
@@ -79,6 +80,8 @@ Top findings
       Use the plan-card composite from the shared list in both places.
   src/components/Header.tsx:11  An image with no description.
       Add a short description in alt, or an empty alt if it is only decoration.
+  src/styles/globals.css:2  Host CSS restyles the close-button block from outside the definition: ir-dialog ir-close-button sets --tap-min.
+      To change --tap-min for close-button, set tap on its use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.
   ...
 ```
 
@@ -94,8 +97,64 @@ Do not copy anything from `apps/messy-app`. It is written to drift on purpose.
 | `hand-written-call` | A backend request written by hand with `fetch` or `axios`. The advice names the contract call that matches its method and path |
 | `likely-copy` | A component that is mostly the same as another, with the percentage. The advice names the composition on the shared list that does that job |
 | `accessibility-gap` | Things such as an image with no description, or a click handler on an element a keyboard cannot reach |
+| `overrides` | The site's own code restyles a shared block, or sets a brand setting, from outside the definition. See [Host overrides](#host-overrides) |
 
 The line "From the shared list" is the share of controls and sections on screen that come from the shared list, out of those it found.
+
+## Host overrides
+
+The check reads the definition and never sees the site's own CSS. So a site can restyle a block, or change a brand setting, from outside the one place that holds it, and nothing says so. A global rule such as this passes the check and looks right on screen:
+
+```css
+ir-dialog ir-close-button { --tap-min: 44px; }
+```
+
+It is drift all the same: the next writer cannot see it, the floors never measured it, and the registry does not hold it. The `overrides` kind reports it, in the site's own code, when a rule, style or class:
+
+- targets an `ir-` element, or a part of one (`ir-dialog::part(title)`), or a class that starts with `ir-` or `ir:`; or
+- sets a brand setting the definition knows by name (`--tap-min`, `--color-action`, `--radius-card`, `--space-3`, `--print-ink` and the rest), from a rule that is not a brand file.
+
+It reads stylesheets (`.css` and `.scss`, with nesting and `@media`), `<style>` elements in `.html` and `.vue` files, CSS in template strings (`styled.div`...``, `css`...``, `createGlobalStyle`...``), style attributes and `style` props, and Tailwind utility classes: an arbitrary property such as `[--tap-min:44px]`, or an arbitrary variant that reaches a block such as `[&_ir-close-button]:p-2`. It reads rules as text, so a rule made up at run time is not seen. A rule that only reads a setting (`var(--tap-min)`) is not drift.
+
+Each finding gives the place and a fix that names the right way. For a block, the fix names the setting of a use that does the job, read from the block's card: `tap` for `--tap-min`, `padding`, `round` for `border-radius`, `gap`, `size`, `weight`, `tracking`, `leading`, `face`, `case`, `align` and `tone`, with the steps it takes. Anything else, or a setting the block does not take, is sent to the one brand. For a brand setting set from outside, the fix is to set it in the brand file. One rule that targets a block is one finding, whatever it sets. A brand setting set in a rule that targets no block is one finding for each setting. The advice needs `--definition`, which supplies the block cards and the setting names. Without one, the scan still finds rules that target `ir-` elements and classes, and names the brand settings it can read, but names no setting of a use.
+
+### Keep one on purpose
+
+A site may keep a host rule on purpose, written down. `overrides.allow` in the settings file is a short list. Each entry names a `selector`, a `file`, or both, and always gives a `reason`:
+
+```json
+{
+  "overrides": {
+    "allow": [
+      { "selector": "ir-dialog ir-close-button", "reason": "The legal dialog needs a 48px close target until the brand has a step for it." },
+      { "file": "src/legacy/**", "reason": "Old pages, removed when the new checkout ships." }
+    ]
+  }
+}
+```
+
+A `selector` is the selector as it is written in the site's code (spaces do not matter), or a setting name such as `--tap-min`, which keeps every rule that sets it. A `file` is a pattern from the scanned folder. With both, a rule must match both. An entry with no reason, or with neither a selector nor a file, is a setup problem (exit 2). What an entry keeps is counted as allowed, not as drift: it is not in `counts`, `findings` or the ratchet, and `findings.json` lists it under `allowedOverrides` with its reason, `findings.md` under "Kept on purpose", and the text output and the report give the number.
+
+### What it leaves out
+
+- The release's own written-out files are not the site's code. The `inregister` preset skips any folder named `inregister` (such as `src/inregister` and `vendor/inregister`) and `generated`, and any file the product marked as written out. `overrides.skip` replaces that list.
+- The brand files and token files (`tokens.css`) are where settings belong, so they are not read for this kind.
+
+### For other design systems
+
+The core knows no design system. A settings file or a preset gives it the names:
+
+| Key | What it does |
+|---|---|
+| `overrides.elementPrefix` | An element prefix, such as `acme-`. A rule that targets an element with it is an override. `null` for none |
+| `overrides.classPrefixes` | Class prefixes, such as `["acme-"]` |
+| `overrides.settings` | Brand setting names that no rule outside the brand files may set, such as `["--acme-brand"]` |
+| `overrides.skip` | File patterns left out of this kind |
+| `overrides.allow` | Rules kept on purpose, as above |
+
+The advice names a setting of a use only when a preset gives it (`inregister` does). Otherwise it sends the fix to your token files and your component library.
+
+Use `--fail-on overrides` to block new ones, or the ratchet to block new ones and keep today's.
 
 ## The health report
 
@@ -192,6 +251,7 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
 | `counts` | The number of findings of each kind. Every kind is present, at 0 when there are none |
 | `fromSharedList` | Of the controls and sections on screen, the share that come from the shared list, from 0 to 1 |
 | `colours` | `distinct` colours typed in, and `nearIdenticalGroups` of near-identical ones |
+| `allowedOverrides[]` | Host rules the settings file keeps on purpose: `file`, `line`, `selector` and `reason`. Left out when there are none |
 
 See also [accessibility](accessibility.md) for the gate that measures the blocks themselves.
 
@@ -235,6 +295,7 @@ Put `drift-scan.config.json` in the folder you scan. Every key is optional, and 
 | `words.attributes` | The attributes whose text counts as words on screen |
 | `words.translatedCalls` | Function names whose result is already translated, such as `t`. Text inside a call to one, in any branch of a conditional, is not reported as typed-in words |
 | `copies` | The likely-copy threshold, the smallest piece compared (in code words, `minWords`), how common a run of code can be before it stops counting as a sign of a copy, and `sameFolderOnly` to compare only pieces in the same folder |
+| `overrides` | What counts as host code restyling the shared pieces, and which rules are kept on purpose. See [Host overrides](#host-overrides) |
 | `groupBy` | What a folder is for counts and the ratchet: a whole number as text, or a pattern such as `apps/plugins/*`. Default `"1"` |
 
 A tag counts as shared when the file imports it from a shared source, including `import X from`, `import { A as B }` and `import * as UI` with `<UI.Dialog>`. Any other component is the app's own, and is counted neither way.

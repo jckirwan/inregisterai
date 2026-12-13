@@ -31,6 +31,10 @@ const BY_KIND: Readonly<Record<string, { ask: string; how: string }>> = {
     ask: 'the element involved, such as "icon button"',
     how: 'Use the shared block that already carries its label and focus rules, in place of the bare element.',
   },
+  overrides: {
+    ask: 'the block named in the finding, to see which of its settings does the job',
+    how: 'Take the host rule out. Set what it did on the block\'s use, with the setting the finding names, or in the brand file for every block. If neither can say it, stop: a new setting on a block is a design choice for a person.',
+  },
 };
 
 export interface FindingInput {

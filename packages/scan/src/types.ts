@@ -8,7 +8,8 @@ export type FindingKind =
   | 'typed-in-words'
   | 'hand-written-call'
   | 'likely-copy'
-  | 'accessibility-gap';
+  | 'accessibility-gap'
+  | 'overrides';
 
 export const FINDING_KINDS: readonly FindingKind[] = [
   'hand-rolled-control',
@@ -17,7 +18,18 @@ export const FINDING_KINDS: readonly FindingKind[] = [
   'hand-written-call',
   'likely-copy',
   'accessibility-gap',
+  'overrides',
 ];
+
+/** A host rule that restyles a shared piece or sets a brand setting, kept on purpose and written down. */
+export interface AllowedOverride {
+  readonly file: string;
+  readonly line: number;
+  /** The selector, tag or class it was found under. */
+  readonly selector: string;
+  /** The reason given in the settings file. */
+  readonly reason: string;
+}
 
 /** One thing the scanner found. */
 export interface Finding {
@@ -40,6 +52,8 @@ export interface ScanResult {
   readonly fromSharedList: number;
   /** Distinct colours typed in, and how many groups of near-identical ones there are. */
   readonly colours: { readonly distinct: number; readonly nearIdenticalGroups: number };
+  /** Host rules the settings keep on purpose. They are not findings. Left out when there are none. */
+  readonly allowedOverrides?: readonly AllowedOverride[];
 }
 
 /** One entry of the shared list. */

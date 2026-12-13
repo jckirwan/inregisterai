@@ -27,10 +27,47 @@ export const INREGISTER_RULES = {
   rendererTags: ['ir-page', 'ir-app', 'IrPage', 'PageRenderer', 'InRegisterPage'],
   rendererCalls: ['renderPage', 'mountPage'],
   roles: { button: 'button', 'text-field': 'text-field', heading: 'heading', card: 'card' },
+  /** The element and class prefixes a host rule must not reach into. `ir:` is a class written with a colon. */
+  overrideClassPrefixes: ['ir-', 'ir:'],
+  /** What generate and the release write out. They are the product's own files, not the site's. */
+  overrideSkip: ['**/inregister/**', '**/generated/**'],
+  /**
+   * A CSS property, or a brand setting, and the setting of a use that does the same job. Used only when the block's
+   * card has that setting, so the advice never names one a block does not take.
+   */
+  useSettings: {
+    '--tap-min': 'tap',
+    '--tap-compact': 'tap',
+    '--tap-roomy': 'tap',
+    padding: 'padding',
+    'padding-inline': 'paddinginline',
+    'padding-block': 'paddingblock',
+    gap: 'gap',
+    'border-radius': 'round',
+    'font-size': 'size',
+    'font-weight': 'weight',
+    'letter-spacing': 'tracking',
+    'line-height': 'leading',
+    'font-family': 'face',
+    'text-transform': 'case',
+    'text-align': 'align',
+    color: 'tone',
+  },
 } as const;
 
+/** What the preset reads from a definition to give the advice for host overrides. */
+export interface OverrideKnowledge {
+  /** Every brand setting a brand file sets or may set. */
+  readonly brandSettings?: readonly string[];
+  /** For each block, composition and page, its settings, and the steps each one takes. */
+  readonly pieces?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+}
+
 /** The rules for an InRegisterAi scan, given the shared list and what was read from the definition. */
-export function inregisterDefaults(sharedList: readonly SharedEntry[], options: Pick<ScanOptions, 'settings' | 'defaults' | 'calls' | 'definition'> = {}): ResolvedConfig {
+export function inregisterDefaults(
+  sharedList: readonly SharedEntry[],
+  options: Pick<ScanOptions, 'settings' | 'defaults' | 'calls' | 'definition'> & OverrideKnowledge = {},
+): ResolvedConfig {
   return {
     ...EMPTY_CONFIG,
     preset: 'inregister',
@@ -54,6 +91,15 @@ export function inregisterDefaults(sharedList: readonly SharedEntry[], options: 
     words: { ...EMPTY_CONFIG.words, translatedCalls: INREGISTER_RULES.translatedCalls },
     // Registered coded blocks are built from the same atoms on purpose. Their card, not their code, says what they are.
     copies: { ...EMPTY_CONFIG.copies, skip: options.definition === undefined ? [] : [join(options.definition, 'blocks')] },
+    overrides: {
+      ...EMPTY_CONFIG.overrides,
+      elementPrefix: INREGISTER_RULES.customElementPrefix,
+      classPrefixes: INREGISTER_RULES.overrideClassPrefixes,
+      settings: [...new Set([...(options.brandSettings ?? []), ...Object.keys(options.settings ?? {})])].sort(),
+      skip: INREGISTER_RULES.overrideSkip,
+      pieces: options.pieces ?? {},
+      useSettings: INREGISTER_RULES.useSettings,
+    },
     // InRegisterAi apps do not use the generic API-layer markers. The written-out mark covers its contract files.
   };
 }
@@ -93,12 +139,8 @@ function jsonIn(folder: string): string[] {
     .map(name => join(folder, name));
 }
 
-/**
- * The shared list read straight from a definition folder: every card in its blocks, compositions and pages,
- * in the library its manifest names, and in the folders it registers from. Used when no generated list exists
- * and nothing can write one.
- */
-function listFromDefinition(definition: string, cwd: string): SharedEntry[] | null {
+/** The folders of a definition that hold cards: the library's blocks, its own blocks, compositions and pages, and the folders it registers from. */
+function cardFolders(definition: string, cwd: string): string[] | null {
   const root = resolve(cwd, definition);
   const manifestFile = join(root, 'inregister.json');
   if (!existsSync(manifestFile)) return null;
@@ -109,6 +151,71 @@ function listFromDefinition(definition: string, cwd: string): SharedEntry[] | nu
     const registerFrom = manifest['registerFrom'];
     if (Array.isArray(registerFrom)) for (const item of registerFrom as readonly unknown[]) if (typeof item === 'string') folders.push(resolve(root, item));
   }
+  return folders;
+}
+
+/** The names a brand sets or may set: every custom property in its brand files, and every optional one with a default. */
+export function readBrandSettings(definition: string | null, cwd: string): string[] {
+  if (definition === null) return [];
+  const brands = resolve(cwd, definition, 'brands');
+  if (!existsSync(brands)) return [];
+  const names = new Set<string>();
+  for (const name of readdirSync(brands).sort()) {
+    const file = join(brands, name);
+    if (name.endsWith('.css')) {
+      for (const match of readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/(--[\w-]+)\s*:/g)) names.add(match[1] ?? '');
+    } else if (name === 'optional.json') {
+      const optional = readJson(file);
+      if (isRecord(optional)) for (const key of Object.keys(optional)) if (key.startsWith('--')) names.add(key);
+    }
+  }
+  return [...names].sort();
+}
+
+/** The steps a setting of a use takes: the steps of its scale, or the values of its enum. A setting with no steps takes any value. */
+function stepsOf(value: unknown, scales: Record<string, readonly string[]>): readonly string[] {
+  if (typeof value === 'string') {
+    if (value.startsWith('scale:')) return scales[value.slice('scale:'.length).split(/\s/)[0] ?? ''] ?? [];
+    return value.includes(' | ') ? value.split(' | ').map(item => item.trim()) : [];
+  }
+  if (isRecord(value) && Array.isArray(value['enum'])) return (value['enum'] as readonly unknown[]).filter((item): item is string => typeof item === 'string');
+  return [];
+}
+
+/** For each card of a definition, the settings of a use it takes (`tap`, `padding`, `round`) and the steps each one takes. */
+export function readPieces(definition: string | null, cwd: string): Record<string, Record<string, readonly string[]>> {
+  const folders = definition === null ? null : cardFolders(definition, cwd);
+  if (definition === null || folders === null) return {};
+  const scales: Record<string, readonly string[]> = {};
+  const scalesFile = resolve(cwd, definition, 'brands', 'scales.json');
+  if (existsSync(scalesFile)) {
+    const read = readJson(scalesFile);
+    const all = isRecord(read) && isRecord(read['scales']) ? read['scales'] : {};
+    for (const [name, scale] of Object.entries(all)) {
+      if (isRecord(scale) && Array.isArray(scale['steps'])) scales[name] = (scale['steps'] as readonly unknown[]).map(step => String(step));
+    }
+  }
+  const pieces: Record<string, Record<string, readonly string[]>> = {};
+  for (const folder of folders) {
+    for (const file of jsonIn(folder)) {
+      const card = readJson(file);
+      if (!isRecord(card) || typeof card['name'] !== 'string' || pieces[card['name']] !== undefined || !isRecord(card['props'])) continue;
+      const props: Record<string, readonly string[]> = {};
+      for (const [key, value] of Object.entries(card['props'])) props[key.replace(/\?$/, '')] = stepsOf(value, scales);
+      pieces[card['name']] = props;
+    }
+  }
+  return pieces;
+}
+
+/**
+ * The shared list read straight from a definition folder: every card in its blocks, compositions and pages,
+ * in the library its manifest names, and in the folders it registers from. Used when no generated list exists
+ * and nothing can write one.
+ */
+function listFromDefinition(definition: string, cwd: string): SharedEntry[] | null {
+  const folders = cardFolders(definition, cwd);
+  if (folders === null) return null;
   const byName = new Map<string, SharedEntry>();
   for (const folder of folders) {
     for (const file of jsonIn(folder)) {
@@ -218,6 +325,8 @@ export function inregisterConfig(context: LoadContext): ResolvedConfig {
     settings: readSettings(context.definition, context.cwd),
     defaults: readDefaults(context.definition, context.cwd),
     calls: readCalls(context.definition, context.cwd),
+    brandSettings: readBrandSettings(context.definition, context.cwd),
+    pieces: readPieces(context.definition, context.cwd),
     ...(context.definition !== null && existsSync(resolve(context.cwd, context.definition, 'inregister.json')) ? { definition: resolve(context.cwd, context.definition) } : {}),
   });
 }

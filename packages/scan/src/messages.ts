@@ -27,6 +27,29 @@ export interface Advice {
   readonly realButton: string;
   readonly copyComposite: (entry: SharedEntry) => string;
   readonly copyKeepOne: string;
+  /** A host rule, style or class restyles a shared piece. `via` says how, such as `Host CSS`; `block` is null when the piece is not known. */
+  readonly overrideBlock: (via: string, selector: string, block: string | null, names: readonly string[]) => string;
+  /** A host rule, style or class sets a brand setting from outside the brand files. */
+  readonly overrideSetting: (via: string, name: string) => string;
+  /** The setting of a use that does the job, with the steps it takes. */
+  readonly overrideUse: (name: string, block: string, setting: string, steps: readonly string[]) => string;
+  /** Setting it in the brand changes it for every block. */
+  readonly overrideBrandToo: (name: string) => string;
+  /** Setting it in the brand file, when nothing on the use does the job. */
+  readonly overrideBrand: (name: string) => string;
+  /** Names with no setting of a use and no brand setting of their own. */
+  readonly overrideOther: (names: readonly string[]) => string;
+}
+
+/** `a`, `a and b`, `a, b and c`. */
+export function sayList(items: readonly string[]): string {
+  return items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1] ?? ''}`;
+}
+
+function viaSteps(steps: readonly string[]): string {
+  if (steps.length === 0) return '';
+  if (steps.length === 1) return `, to ${steps[0] ?? ''}`;
+  return `, to ${steps.slice(0, -1).join(', ')} or ${steps[steps.length - 1] ?? ''}`;
 }
 
 function blockOrComposite(entry: SharedEntry): string {
@@ -48,6 +71,12 @@ const INREGISTER: Advice = {
   realButton: 'Use a real button.',
   copyComposite: entry => `Use the ${entry.name} composite from the shared list in both places.`,
   copyKeepOne: 'Keep one, add it to the shared list, and use it in both places.',
+  overrideBlock: (via, selector, block, names) => `${via} restyles ${block === null ? 'a block' : `the ${block} block`} from outside the definition: ${selector} sets ${sayList(names)}.`,
+  overrideSetting: (via, name) => `${via} sets the brand setting ${name} from outside the brand files.`,
+  overrideUse: (name, block, setting, steps) => `To change ${name} for ${block}, set ${setting} on its use${viaSteps(steps)}.`,
+  overrideBrandToo: name => `Or set ${name} in the brand file, to change it for every block.`,
+  overrideBrand: name => `Set ${name} in the brand file.`,
+  overrideOther: names => `For ${sayList(names)}, set it in the one brand, or change the block's card in the definition.`,
 };
 
 /** `Button from @acme/ui`, or `Button from your component library` when the import path is not known. */
@@ -70,6 +99,12 @@ const GENERIC: Advice = {
   realButton: 'Use a real button.',
   copyComposite: entry => `Use ${named(entry)} in both places.`,
   copyKeepOne: 'Keep one, add it to your component library, and use it in both places.',
+  overrideBlock: (via, selector, block, names) => `${via} restyles ${block === null ? 'a shared component' : `the ${block} component`} from outside your component library: ${selector} sets ${sayList(names)}.`,
+  overrideSetting: (via, name) => `${via} sets the token ${name} from outside your token files.`,
+  overrideUse: (name, block, setting, steps) => `To change ${name} for ${block}, set ${setting} on its use${viaSteps(steps)}.`,
+  overrideBrandToo: name => `Or set ${name} in your token files, to change it everywhere.`,
+  overrideBrand: name => `Set ${name} in your token files.`,
+  overrideOther: names => `For ${sayList(names)}, set it in your token files, or change the component in your component library.`,
 };
 
 export function adviceFor(messages: Messages): Advice {
