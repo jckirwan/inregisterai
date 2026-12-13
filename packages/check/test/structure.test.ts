@@ -213,3 +213,39 @@ describe('binding', () => {
     expect(codes(checkPage([{ use: 'heading', text: { text: { $bind: 'event.value' } } }]))).toEqual(['IR301']);
   });
 });
+
+describe('IR141 a part boundary sits only at the root of a whole part (0051)', () => {
+  const field: CompositionNode = { use: 'text-field', props: { name: 'email', field: 'email' }, text: { label: word } };
+  const hint: CompositionNode = { use: 'field-hint', props: { for: 'email' }, text: { text: word } };
+
+  test('a part around a whole tree of blocks is fine, with its field and what points at it inside', () => {
+    expect(codes(checkPage([{ use: 'stack', part: true, slots: { items: [heading, field, hint] } }]))).toEqual([]);
+  });
+
+  test('a part inside a form, splitting it from the controls it sends, is refused with the fix', () => {
+    const problems = checkPage([{ use: 'form', slots: { body: [{ use: 'stack', part: true, slots: { items: [field] } }] } }]);
+    expect(codes(problems)).toEqual(['IR141']);
+    expect(problems[0]?.message).toBe('"test-page" puts a part boundary inside "form", which owns what it holds. A shadow root there would split "form" from it: a screen reader, a label and the browser would no longer see them together.');
+    expect(problems[0]?.where).toContain('.slots.body[0]');
+    expect(problems[0]?.fix).toBe('Move "part": true up to a node that holds the whole "form", or take it off.');
+  });
+
+  test('a part inside a list or tabs is refused', () => {
+    expect(codes(checkPage([{ use: 'list', slots: { items: [{ use: 'text', part: true, text: { text: word } }] } }]))).toEqual(['IR141']);
+    expect(codes(checkPage([{ use: 'tabs', slots: { items: [{ use: 'text', part: true, text: { text: word } }] } }]))).toContain('IR141');
+  });
+
+  test('a field reference that crosses a part edge is refused, whichever side the part is on', () => {
+    const outside = checkPage([hint, { use: 'stack', part: true, slots: { items: [field] } }]);
+    expect(codes(outside)).toEqual(['IR141']);
+    expect(outside[0]?.message).toBe('"test-page" points "field-hint" at the field "email" across the edge of a part. The two are drawn in two roots, so the browser cannot tie them together.');
+    expect(outside[0]?.fix).toBe('Put "field-hint" and the field "email" inside the same part, or both outside it.');
+    expect(codes(checkPage([field, { use: 'stack', part: true, slots: { items: [hint] } }]))).toEqual(['IR141']);
+  });
+
+  test('"part" takes only true', () => {
+    const problems = checkPage([raw({ use: 'stack', part: 'yes', slots: { items: [heading] } })]);
+    expect(codes(problems)).toEqual(['IR141']);
+    expect(problems[0]?.fix).toBe('Write "part": true, or take it off.');
+  });
+});

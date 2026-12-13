@@ -1,5 +1,5 @@
-import { LEVELS, MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
-import type { ActionRef, Bind, Definition, Schema } from '@inregister/definition';
+import { LEVELS, MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, childLists, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
+import type { ActionRef, Bind, CompositionNode, Definition, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -40,6 +40,9 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR139 a card takes `opens` (where a link opens, 0048) but is no link: its web code draws no `<a>`, or a composite hands the
  *       setting to nothing; or `opens` is not `here | new`, or the card has no `newwindowlabel` word to say a new window opens
  * IR140 a node's `print` is not show, hide or only, or a card's `print` is not prints or hidden (0032)
+ * IR141 a part boundary (`"part": true`, 0051) is not at the root of a whole part: it sits inside a block that owns what it
+ *       holds (a `stable` or `keyed` block of 0022, a list, a term list or a table), or a field reference crosses its edge,
+ *       or `part` is not true
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -57,9 +60,79 @@ export function checkStructure(definition: Definition): Problem[] {
     checkTogetherRules(card, out);
     checkCardPrint(card, out);
     checkOpens(definition, card, out);
+    checkParts(definition, card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
+}
+
+/** Blocks that own what they hold by name, beside the `stable` and `keyed` ones (0022, 0051). */
+const OWNERS_BY_NAME = new Set(['list', 'term-list', 'table']);
+
+/** A field, or a setting that points at one, and the part it sits in (`''` outside every part). */
+interface PartPlaced {
+  readonly key: string;
+  readonly shown: string;
+  readonly block: string;
+  readonly where: string;
+  readonly part: string;
+}
+
+/**
+ * IR141: a part boundary sits only at the root of a whole part (0051). A part is drawn in a shadow root of its own, so a
+ * boundary inside a block that owns what it holds would split the owner from its items, controls, cells or panels: the
+ * reasons 0022 refused a shadow root per block. A field and the label, hint or error that points at it must be on the same
+ * side of every edge, or the browser cannot tie them together.
+ */
+function checkParts(definition: Definition, card: Card, out: Problem[]): void {
+  const fields: PartPlaced[] = [];
+  const pointers: PartPlaced[] = [];
+  const keyOf = (value: unknown): { key: string; shown: string } => (isBind(value) ? { key: `bind:${value.$bind}`, shown: value.$bind } : { key: `value:${String(value)}`, shown: String(value) });
+  const walk = (nodes: readonly CompositionNode[], where: string, owner: string | undefined, part: string): void => {
+    nodes.forEach((node, index) => {
+      const here = `${where}[${index}]`;
+      let inside = part;
+      if (node.part !== undefined) {
+        if (node.part !== true) out.push(error('IR141', `"${card.name}" gives "part" the value ${JSON.stringify(node.part)}. A part is marked with true, or not at all.`, `${here}.part`, 'Write "part": true, or take it off.'));
+        else if (owner !== undefined) {
+          out.push(
+            error(
+              'IR141',
+              `"${card.name}" puts a part boundary inside "${owner}", which owns what it holds. A shadow root there would split "${owner}" from it: a screen reader, a label and the browser would no longer see them together.`,
+              here,
+              `Move "part": true up to a node that holds the whole "${owner}", or take it off.`,
+            ),
+          );
+        }
+        if (node.part === true) inside = here;
+      }
+      const used = node.use === undefined ? undefined : definition.entries[node.use];
+      if (used !== undefined) {
+        const settings = used.props?.properties ?? {};
+        const given: Readonly<Record<string, unknown>> = node.props ?? {};
+        if ('field' in settings && given['field'] !== undefined) fields.push({ ...keyOf(given['field']), block: used.name, where: here, part: inside });
+        for (const [name, setting] of Object.entries(settings)) {
+          if (setting.format === 'field' && given[name] !== undefined) pointers.push({ ...keyOf(given[name]), block: used.name, where: `${here}.props.${name}`, part: inside });
+        }
+      }
+      const owns = used !== undefined && used.kind === 'coded' && (used.children === 'stable' || used.children === 'keyed' || OWNERS_BY_NAME.has(used.name));
+      const below = owns ? used.name : owner;
+      for (const [slot, children] of childLists(node)) walk(children, children === node.otherwise ? `${here}.otherwise` : `${here}.slots.${slot}`, below, inside);
+    });
+  };
+  walk(card.composition ?? [], `${card.file}: composition`, undefined, '');
+  for (const pointer of pointers) {
+    const matches = fields.filter(field => field.key === pointer.key);
+    if (matches.length === 0 || matches.some(field => field.part === pointer.part)) continue;
+    out.push(
+      error(
+        'IR141',
+        `"${card.name}" points "${pointer.block}" at the field "${pointer.shown}" across the edge of a part. The two are drawn in two roots, so the browser cannot tie them together.`,
+        pointer.where,
+        `Put "${pointer.block}" and the field "${pointer.shown}" inside the same part, or both outside it.`,
+      ),
+    );
+  }
 }
 
 /**

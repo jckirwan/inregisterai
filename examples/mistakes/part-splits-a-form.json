@@ -1,0 +1,39 @@
+{
+  "story": "An AI tool was asked to keep a sign-up widget apart from the host page's CSS. It put the part boundary inside the form, around the fields only, and left the hint for the email field outside the part.",
+  "entries": [
+    {
+      "name": "signup-widget-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/signup-widget",
+      "purpose": "A sign-up form dropped into a host page as a part of its own.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "form",
+                "slots": {
+                  "body": [
+                    {
+                      "use": "stack",
+                      "part": true,
+                      "slots": {
+                        "items": [
+                          { "use": "text-field", "props": { "name": "email", "kind": "email", "field": "email" }, "text": { "label": { "$word": "signup.email" } } }
+                        ]
+                      }
+                    },
+                    { "use": "field-hint", "props": { "for": "email" }, "text": { "text": { "$word": "signup.email" } } },
+                    { "use": "button", "props": { "submits": true }, "text": { "label": { "$word": "signup.submit" } } }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

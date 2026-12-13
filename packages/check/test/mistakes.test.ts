@@ -141,6 +141,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'print-ink-unreadable.json': ['IR522', 'IR522', 'IR522'],
   'print-too-small.json': ['IR523', 'IR523'],
   'print-not-a-choice.json': ['IR140', 'IR140'],
+  // Several parts on one page (0051): a part boundary inside a form, and a hint pointing at its field across the part's edge.
+  'part-splits-a-form.json': ['IR141', 'IR141'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {
