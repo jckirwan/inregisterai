@@ -207,15 +207,32 @@ function checkLeast(id: string, name: string, scale: Scale, least: number, token
   }
 }
 
+/**
+ * The size of a step for putting steps in order: a length, or a `calc()` that multiplies one length by a number, as a brand
+ * writes a step that follows another (`calc(15px * 1.35)` once its `var()` is followed). Undefined for anything else.
+ */
+export function rampPixels(value: string): number | undefined {
+  const plain = pixels(value);
+  if (plain !== undefined) return plain;
+  const product = /^calc\(\s*([^()*\s]+)\s*\*\s*([^()*\s]+)\s*\)$/i.exec(value.trim());
+  if (product === null) return undefined;
+  const [left, right] = [product[1] ?? '', product[2] ?? ''];
+  const number = /^\d*\.?\d+$/;
+  if (number.test(right)) return scaled(pixels(left), Number(right));
+  if (number.test(left)) return scaled(pixels(right), Number(left));
+  return undefined;
+}
+
+const scaled = (size: number | undefined, by: number): number | undefined => (size === undefined ? undefined : size * by);
+
 function checkRamp(id: string, name: string, scale: Scale, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {
   let before: { step: string | number; size: number } | undefined;
   for (const step of scale.steps) {
     const value = resolveToken(stepSetting(scale, step), tokens, definition.sharedTokens);
-    const size = value === undefined ? undefined : pixels(value);
-    if (size === undefined) {
-      before = undefined;
-      continue;
-    }
+    const size = value === undefined ? undefined : rampPixels(value);
+    // A step the check cannot read is skipped, and the next one is held to the last step it could, so a step placed in the
+    // middle of a scale is still held to a readable step on each side of it.
+    if (size === undefined) continue;
     if (before !== undefined && size < before.size) {
       out.push(
         error(

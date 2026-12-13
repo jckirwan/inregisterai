@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { CompositionNode, Definition, Schema } from '@inregister/definition';
+import { applyOverlay, check } from '../src/index.ts';
 import { isTypedInLook } from '../src/scales.ts';
 import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
@@ -94,6 +95,36 @@ describe('scales', () => {
       reshapeGap(d, { scale: 'space', enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] });
     });
     expect(codes(problems)).toEqual([]);
+  });
+
+  describe('a site step in the middle of a growing scale', () => {
+    const withStep = (values: Readonly<Record<string, string>>, after: Readonly<Record<string, string>> = { 'body-plus': 'body' }): Definition =>
+      applyOverlay(SAMPLE, { scales: { size: { purpose: '', reads: '', steps: ['body-plus'], after } }, brands: Object.fromEntries(Object.entries(values).map(([id, value]) => [id, { '--text-body-plus': value }])) }, 'test.json');
+
+    test('a 17px step between body and lede is accepted, placed after body, and a page may use it', () => {
+      const definition = withStep({ a: '17px', b: '17px', c: '17px' });
+      expect(definition.scales['size']?.steps).toEqual(['small', 'body', 'body-plus', 'lede', 'title', 'heading', 'display', 'figure']);
+      expect(definition.entries['text']?.props?.properties?.['size']?.enum).toContain('body-plus');
+      expect(codes(check(definition))).toEqual([]);
+    });
+
+    test('IR510: it is held to the step before it', () => {
+      const problems = check(withStep({ a: '14px', b: '17px', c: '17px' }));
+      expect(codes(problems)).toEqual(['IR510']);
+      expect(problems[0]?.message).toContain('step body-plus of the scale "size" (14px) is smaller than step body');
+    });
+
+    test('IR510: and to the step after it', () => {
+      const problems = check(withStep({ a: '17px', b: '17px', c: '40px' }));
+      expect(codes(problems)).toEqual(['IR510']);
+      expect(problems[0]?.message).toContain('In brand "c", step lede');
+    });
+
+    test('IR100: a place after a step the scale does not have', () => {
+      const problems = check(withStep({ a: '99px', b: '99px', c: '99px' }, { 'body-plus': 'bodyy' }));
+      expect(codes(problems)).toEqual(['IR100']);
+      expect(problems[0]?.message).toContain('"bodyy", which is not a step of the scale');
+    });
   });
 
   test('IR510: a step smaller than the one before it in a brand', () => {

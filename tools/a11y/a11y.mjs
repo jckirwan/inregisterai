@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -855,6 +855,87 @@ if (mode === 'panels' || mode === 'all') {
     await ctx.close();
   }
   console.log('panels done');
+}
+
+// ---------- 9. brand looks a browser draws (#132): button states, the page backdrop, toned dividers and tags ----------
+// Each button kind is hovered and pressed in every brand: it must draw the brand's own state settings, with its words readable
+// on the fill (4.5) and the edge of an edged kind seen on the page (3). The page backdrop must be drawn by the frame, and not
+// in print or forced colours. A toned divider's line must be seen (3) where it sits.
+if (mode === 'brand' || mode === 'all') {
+  const KINDS = [['', '--button'], ['secondary', '--button-secondary'], ['quiet', '--button-quiet'], ['danger', '--button-danger']];
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    await page.evaluate(inPage.helpers);
+    await page.evaluate((kinds) => {
+      const host = document.createElement('div');
+      host.id = 'brand-fixture';
+      host.innerHTML = kinds.map(([kind], i) => `<ir-button id="bf-${i}" label="Kind ${i}"${kind === '' ? '' : ` emphasis="${kind}"`}></ir-button>`).join('');
+      document.querySelector('[data-ir-page]').prepend(host);
+    }, KINDS);
+    for (const [index, [kind, setting]] of KINDS.entries()) {
+      const name = kind === '' ? 'primary' : kind;
+      const button = page.locator(`#bf-${index} button`);
+      for (const state of ['hover', 'press']) {
+        await page.mouse.move(0, 0);
+        await button.hover();
+        if (state === 'press') await page.mouse.down();
+        const seen = await page.evaluate(([id, setting, state]) => {
+          const b = document.querySelector(`#${id} button`);
+          const probe = document.createElement('span');
+          probe.style.backgroundColor = `var(${setting}-${state}-surface)`;
+          probe.style.color = `var(${setting}-${state}-text)`;
+          b.parentElement.append(probe);
+          const want = getComputedStyle(probe);
+          const got = getComputedStyle(b);
+          const behind = __bg(b.parentElement);
+          const fill = __over(__rgba(got.backgroundColor), behind);
+          const out = {
+            fill: got.backgroundColor, wantFill: want.backgroundColor, ink: got.color, wantInk: want.color,
+            words: __cr(__over(__rgba(got.color), fill), fill),
+            edge: parseFloat(got.borderTopWidth) > 0 ? __cr(__over(__rgba(got.borderTopColor), behind), behind) : undefined,
+          };
+          probe.remove();
+          return out;
+        }, [`bf-${index}`, setting, state]);
+        if (state === 'press') { await page.mouse.move(0, 0); await page.mouse.up(); }
+        const where = `brand ${brand}, ${name} button ${state === 'hover' ? 'under a pointer' : 'pressed'}`;
+        // Both are read back from the browser, so both are in its own colour form and can be compared as text.
+        if (seen.fill !== seen.wantFill || seen.ink !== seen.wantInk) fail('brand', `${where}: draws ${seen.fill} / ${seen.ink}, not the brand's ${setting}-${state}-surface and -text (${seen.wantFill} / ${seen.wantInk})`);
+        if (seen.words < 4.5) fail('brand', `${where}: words ${seen.words.toFixed(2)} on the fill, under 4.5`);
+        if (name !== 'quiet' && seen.edge !== undefined && seen.edge < 3) fail('brand', `${where}: edge ${seen.edge.toFixed(2)} on the page, under 3`);
+      }
+    }
+    // The page backdrop, drawn by the frame, and gone in print and in forced colours.
+    const backdrop = () => page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-page]')).backgroundImage);
+    const glowing = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-page]')).getPropertyValue('--page-backdrop-1').trim());
+    const drawn = await backdrop();
+    if (!drawn.includes('radial-gradient')) fail('brand', `brand ${brand}: the page frame draws no backdrop (${drawn.slice(0, 80)})`);
+    if (brand === 'a' && !/color-mix|rgba|oklab|srgb/.test(glowing + drawn)) fail('brand', `brand a: its backdrop glow is not drawn from its setting (${glowing})`);
+    await page.emulateMedia({ media: 'print' });
+    if ((await backdrop()) !== 'none') fail('brand', `brand ${brand}: the page backdrop is drawn in print`);
+    await page.emulateMedia({ media: 'screen', forcedColors: 'active' });
+    if ((await backdrop()) !== 'none') fail('brand', `brand ${brand}: the page backdrop is drawn in forced colours`);
+    await page.emulateMedia({ media: 'screen', forcedColors: 'none' });
+    // A toned divider's line is seen where it sits, and a toned tag's words read on it.
+    const toned = await page.evaluate(() => {
+      const out = [];
+      for (const hr of document.querySelectorAll('hr.ir-rule-tone')) {
+        if (!__vis(hr)) continue;
+        const behind = __bg(hr.parentElement);
+        out.push({ what: 'toned divider line', ratio: __cr(__over(__rgba(getComputedStyle(hr).borderTopColor), behind), behind), min: 3 });
+      }
+      for (const tag of document.querySelectorAll('.ir-frame-badge-tone')) {
+        if (!__vis(tag)) continue;
+        const behind = __bg(tag.parentElement);
+        out.push({ what: 'toned tag words', ratio: __cr(__over(__rgba(getComputedStyle(tag).color), behind), behind), min: 4.5 });
+      }
+      return out;
+    });
+    if (!toned.some((t) => t.what === 'toned divider line') || !toned.some((t) => t.what === 'toned tag words')) fail('brand', `brand ${brand}: /atoms shows no toned divider or tag to measure`);
+    for (const t of toned) if (t.ratio < t.min) fail('brand', `brand ${brand}: ${t.what} ${t.ratio.toFixed(2)}, under ${t.min}`);
+    await ctx.close();
+  }
+  console.log('brand done');
 }
 } finally {
   await browser.close();

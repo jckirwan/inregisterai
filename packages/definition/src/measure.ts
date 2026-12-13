@@ -81,6 +81,7 @@ export function parseColour(value: string): Colour | undefined {
   if (text === 'transparent') return { rgb: [0, 0, 0], alpha: 0 };
   const named = NAMED_COLOURS.get(text);
   if (named !== undefined) return parseColour(`#${named}`);
+  if (text.startsWith('color-mix(')) return mixColours(text);
 
   const fn = /^(rgba?|hsla?|oklab|oklch)\(\s*([^()]*?)\s*\)$/.exec(text);
   if (fn === null) return undefined;
@@ -125,6 +126,58 @@ export function parseColour(value: string): Colour | undefined {
   const radians = (hue * Math.PI) / 180;
   const c = Math.max(0, chroma);
   return { rgb: fromOklab(clamp(l, 0, 1), c * Math.cos(radians), c * Math.sin(radians)), alpha: a };
+}
+
+/** The arguments of a function call, split at the commas that are not inside brackets. */
+function splitTopLevel(inside: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let at = 0; at < inside.length; at += 1) {
+    const char = inside[at];
+    if (char === '(') depth += 1;
+    else if (char === ')') depth -= 1;
+    else if (char === ',' && depth === 0) {
+      parts.push(inside.slice(start, at).trim());
+      start = at + 1;
+    }
+  }
+  parts.push(inside.slice(start).trim());
+  return parts;
+}
+
+/** A colour with an optional percentage after it, as `color-mix()` takes it: `#0ff 14%`. */
+function mixPart(text: string): { colour: Colour; share: number | undefined } | undefined {
+  const match = new RegExp(`^(.*?)(?:\\s+(${NUMBER})%)?$`, 'i').exec(text);
+  const colour = match === null ? undefined : parseColour(match[1] ?? '');
+  if (match === null || colour === undefined) return undefined;
+  return { colour, share: match[2] === undefined ? undefined : Number(match[2]) / 100 };
+}
+
+/**
+ * `color-mix(in srgb, A p%, B q%)`, the way CSS Color 5 mixes: the shares are made to add up to one, the colours are mixed
+ * with their alpha taken into each channel, and a pair of shares under one in all makes the result that much see-through. So
+ * `color-mix(in srgb, #0ff 14%, transparent)` is `#0ff` at 14%. Only the `srgb` space is read; any other is undefined.
+ */
+function mixColours(text: string): Colour | undefined {
+  const inner = /^color-mix\((.*)\)$/.exec(text)?.[1];
+  if (inner === undefined) return undefined;
+  const [space, first, second, ...extra] = splitTopLevel(inner);
+  if (space !== 'in srgb' || first === undefined || second === undefined || extra.length > 0) return undefined;
+  const a = mixPart(first);
+  const b = mixPart(second);
+  if (a === undefined || b === undefined) return undefined;
+  let p = a.share ?? (b.share === undefined ? 0.5 : 1 - b.share);
+  let q = b.share ?? 1 - p;
+  if (p < 0 || q < 0 || p + q === 0) return undefined;
+  const total = p + q;
+  const fade = Math.min(total, 1);
+  p /= total;
+  q /= total;
+  const alpha = a.colour.alpha * p + b.colour.alpha * q;
+  if (alpha === 0) return { rgb: [0, 0, 0], alpha: 0 };
+  const channel = (i: 0 | 1 | 2): number => clamp(Math.round((a.colour.rgb[i] * a.colour.alpha * p + b.colour.rgb[i] * b.colour.alpha * q) / alpha), 0, 255);
+  return { rgb: [channel(0), channel(1), channel(2)], alpha: alpha * fade };
 }
 
 /** Lays a colour that is not fully solid over another, the way the screen does. */

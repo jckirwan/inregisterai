@@ -434,7 +434,10 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     const rgba = name.startsWith('--palette-') ? null : parseColour(value);
     if (rgba !== null) settings.push({ name, rgba });
   }
-  settings.sort((a, b) => Number(b.name.startsWith('--color-')) - Number(a.name.startsWith('--color-')));
+  // A colour setting is offered first, and a setting for a state (under a pointer, pressed) last: a colour at rest is better
+  // matched to a setting at rest, when two are equally near.
+  const state = (name: string): number => Number(/-(hover|press|pressed|active)(-|$)/.test(name));
+  settings.sort((a, b) => Number(b.name.startsWith('--color-')) - Number(a.name.startsWith('--color-')) || state(a.name) - state(b.name));
   const colourAdvice = (colour: Rgba): string => {
     let nearest: { name: string; distance: number } | undefined;
     for (const setting of settings) {

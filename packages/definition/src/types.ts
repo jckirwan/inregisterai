@@ -337,6 +337,11 @@ export interface Scale {
   readonly unit?: 'number' | 'em';
   /** For each block setting that draws this scale: the CSS property its generated class sets, such as `{ "gap": "gap" }`. The names are the settings that always take this scale. */
   readonly css?: Readonly<Record<string, string | Readonly<Record<string, string>>>>;
+  /**
+   * Only in a customer's own `brands/scales.json`: where a step it adds goes, by the step it comes straight after, such as
+   * `{ "body-plus": "body" }`. A step with no place goes on the end. The steps keep that order, so a ramp still grows (IR510).
+   */
+  readonly after?: Readonly<Record<string, string | number>>;
 }
 
 /**

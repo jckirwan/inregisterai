@@ -162,9 +162,9 @@ describe('columns proportions, sticky column and a container that fills (#75)', 
 
 describe('the page frame (#77)', () => {
   test('full by default, and plain draws no padding, height or fill', () => {
-    expect(seen.page.framed).toEqual(expect.arrayContaining(['min-h-dvh', 'bg-ir-surface', 'p-ir-5', 'text-ir-ink']));
+    expect(seen.page.framed).toEqual(expect.arrayContaining(['min-h-dvh', 'bg-ir-surface', 'ir-backdrop', 'p-ir-5', 'text-ir-ink']));
     expect(seen.page.bare).toContain('text-ir-ink');
-    for (const name of ['min-h-dvh', 'bg-ir-surface', 'p-ir-5']) expect(seen.page.bare).not.toContain(name);
+    for (const name of ['min-h-dvh', 'bg-ir-surface', 'ir-backdrop', 'p-ir-5']) expect(seen.page.bare).not.toContain(name);
   });
 
   test('a frame outside the fixed list is refused when the definition is read', () => {

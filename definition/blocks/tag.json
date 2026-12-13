@@ -2,7 +2,7 @@
   "name": "tag",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A label, which may be removed. Without a remove action it is a plain filled chip.",
+  "purpose": "A label, which may be removed. Without a remove action it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips.",
   "aliases": ["chip"],
   "targets": { "web": "../../packages/web/src/blocks/tag.ts" },
   "text": {
@@ -17,6 +17,7 @@
   "events": { "remove": { "type": "object", "properties": {}, "required": [] } },
   "props": {
     "fill?": "scale:fill",
+    "tone?": "scale:tone",
     "size?": "scale:size",
     "face?": "scale:face",
     "paddinginline?": "scale:space",

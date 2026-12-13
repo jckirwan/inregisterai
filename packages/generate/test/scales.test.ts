@@ -49,6 +49,34 @@ describe('scales in the output', () => {
     expect(css).toContain('.ir-stagger-regular{--ir-stagger:var(--stagger-regular)}');
   });
 
+  test('a step a site places in the middle of a scale gets its class, in its place, and the phones list it in order', () => {
+    const size = SAMPLE.scales['size']!;
+    const steps = [...size.steps.slice(0, 2), 'body-plus', ...size.steps.slice(2)];
+    const more = { ...SAMPLE, scales: { ...SAMPLE.scales, size: { ...size, steps } } } as Definition;
+    const css = scaleRules(more);
+    expect(css).toContain('.ir-size-body-plus{font-size:var(--text-body-plus)}');
+    expect(css.indexOf('.ir-size-body-plus')).toBeGreaterThan(css.indexOf('.ir-size-body{'));
+    expect(css.indexOf('.ir-size-body-plus')).toBeLessThan(css.indexOf('.ir-size-lede'));
+    const swift = String(phoneFiles(more).find(file => file.path.endsWith('Scales.swift'))?.content);
+    expect(swift.indexOf('body')).toBeLessThan(swift.search(/body-?plus|bodyPlus/i));
+  });
+
+  test('each emphasis step points the button states at its own hover and press settings', () => {
+    const css = scaleRules(SAMPLE);
+    expect(css).toContain('--ir-button-hover-surface:var(--button-quiet-hover-surface)');
+    expect(css).toContain('--ir-button-press-border-color:var(--button-danger-press-border-color)');
+    expect(css).toContain('--ir-button-hover-text:var(--button-bare-hover-text)');
+  });
+
+  test('the stylesheet draws a button under a pointer and pressed, never while disabled, and hover only where a pointer can hover', () => {
+    const css = String(generate(SAMPLE).find(file => file.path === 'web/brands.css')?.content);
+    expect(css).toContain('.ir-frame-button{--ir-button-hover-surface:var(--button-hover-surface)');
+    expect(css).toContain('@media (hover:hover){.ir-frame-button:hover:not([aria-disabled="true"]){background-color:var(--ir-button-hover-surface)!important');
+    expect(css).toContain('.ir-frame-button:active:not([aria-disabled="true"]){background-color:var(--ir-button-press-surface)!important');
+    // The defaults come before the emphasis classes, so a class's own states win.
+    expect(css.indexOf('.ir-frame-button{')).toBeLessThan(css.indexOf('.ir-emphasis-quiet{'));
+  });
+
   test('the stylesheet carries the scale classes', () => {
     const css = generate(SAMPLE).find(file => file.path === 'web/brands.css')?.content;
     expect(String(css)).toContain('.ir-gap-4{');

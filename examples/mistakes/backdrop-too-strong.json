@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool made brand A's first page glow stronger, so accent words and the edge of a disabled control are no longer readable where its two glows meet.",
+  "brands": {
+    "a": {
+      "--page-backdrop-1": "color-mix(in srgb, var(--palette-blue) 8%, transparent)"
+    }
+  }
+}

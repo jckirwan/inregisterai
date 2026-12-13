@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, mergeOwners, ownerFromFile, tiersFrom } from '@inregister/definition';
-import type { Owner, OwnerFile, WrittenCard } from '@inregister/definition';
+import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
+import type { Owner, OwnerFile, ScaleFile, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
@@ -27,6 +27,8 @@ export interface Overlay {
   readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** Extra floors, added to the existing ones. */
   readonly floors?: readonly Floor[];
+  /** A customer's own `brands/scales.json`, laid over the scales the way the loader lays it: new steps, and where they go (`after`). */
+  readonly scales?: ScaleFile['scales'];
   /** content[key][language] */
   readonly content?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   /** helpers[name] */
@@ -165,11 +167,18 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
   const shapeProblems: string[] = [];
   const calls = contract.calls === undefined ? undefined : expandItems(contract.calls, file, shapeProblems);
   const maps = contract.maps === undefined ? undefined : expandItems(contract.maps, file, shapeProblems);
+  const scaleProblems: string[] = [];
+  const scales = overlay.scales === undefined ? definition.scales : mergeScales({ scales: definition.scales }, { scales: overlay.scales }, scaleProblems).scales;
+  // With new steps, every setting that names a scale gets the new list, as the loader does.
+  const entries = Object.fromEntries(
+    Object.entries(overlayEntries(definition, overlay, file)).map(([name, card]) => [name, overlay.scales === undefined || card.props === undefined ? card : ({ ...card, props: resolveScales(card.props, scales) } as BlockCard | PageCard)]),
+  );
   return {
     ...definition,
-    loadProblems: [...definition.loadProblems, ...shapeProblems],
+    loadProblems: [...definition.loadProblems, ...shapeProblems, ...scaleProblems],
     manifest: merged(definition.manifest as unknown as Readonly<Record<string, unknown>>, manifestChanges) as unknown as Definition['manifest'],
-    entries: overlayEntries(definition, overlay, file),
+    entries,
+    scales,
     words: mergedDeep(definition.words, overlay.words),
     sharedTokens: merged(definition.sharedTokens, shared),
     brands: mergedDeep(definition.brands, brandChanges),

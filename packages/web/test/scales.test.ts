@@ -19,6 +19,41 @@ const lacks = (name: string, pattern: RegExp): void => {
   expect((seen[name] ?? []).filter(one => pattern.test(one))).toEqual([]);
 };
 
+describe('a divider and a tag take a tone', () => {
+  test('a divider in a tone draws its solid line in that tone', () => {
+    has('dividerTone', 'ir-rule-tone', 'ir-tone-accent');
+    lacks('dividerTone', /^ir-rule$/);
+    has('dividerDefault', 'ir-rule');
+    lacks('dividerDefault', /^ir-tone-/);
+  });
+
+  test('a gradient line keeps the rule gradient, and a typed-in colour draws nothing', () => {
+    has('dividerGradientTone', 'ir-rule-gradient');
+    lacks('dividerGradientTone', /^ir-tone-/);
+    has('dividerTyped', 'ir-rule');
+    lacks('dividerTyped', /^ir-tone-|#/);
+  });
+
+  test('a tag in a tone draws its words and edge in the tone, with no fill', () => {
+    has('tagTone', 'ir-frame-badge-tone', 'ir-tone-accent');
+    lacks('tagTone', /^(bg-ir-badge-surface|text-ir-badge-ink|ir-frame-badge)$/);
+    has('tagToneRemove', 'text-current');
+    has('tagDefault', 'bg-ir-badge-surface', 'text-ir-badge-ink');
+  });
+
+  test('a fill brings its own words colour, so a tone with a fill counts for nothing', () => {
+    has('tagFillAndTone', 'ir-fill-data-2', 'bg-ir-badge-surface');
+    lacks('tagFillAndTone', /^ir-tone-|^ir-frame-badge-tone$/);
+  });
+});
+
+describe('a step a site adds in the middle of a scale', () => {
+  test('a step named from the one it follows is drawn as its class, and a typed-in length is not', () => {
+    has('stepAfter', 'ir-gap-4-half');
+    lacks('stepAfterTyped', /4px/);
+  });
+});
+
 describe('blocks take a step, and write a class for it', () => {
   test('a stack takes a gap and padding steps', () => {
     has('stack', 'ir-gap-6', 'ir-padding-4', 'ir-paddinginline-2');

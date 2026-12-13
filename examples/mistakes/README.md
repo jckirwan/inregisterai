@@ -96,6 +96,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `words` | `{ "<language>": { "<key>": "word" } }`. Adds or replaces shared words |
 | `brands` | `{ "<brand>": { "--setting": "value" } }`. Adds or replaces brand settings. Use the brand id `shared` for `brands/shared.css` |
 | `floors` | A list of extra floors, added to the ones in `brands/floors.json` |
+| `scales` | `{ "<scale>": { "steps": [...], "after": { "<step>": "<step before it>" } } }`. A site's own `brands/scales.json`, laid over the scales as the loader lays it: new steps, and where each goes |
 | `content` | `{ "<key>": { "<language>": { ... } } }`. Adds or replaces page content |
 | `iconSets` | `{ "<name>": { "name", "kind": "icon-set", "style", "viewBox", "licence", "icons" } }`. Registers or replaces an icon set |
 | `fonts` | `{ "<name>": { "name", "kind": "font", "family", "fallback", "licence", "faces" } }`. Registers or replaces a font |

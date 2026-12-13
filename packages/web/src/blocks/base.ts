@@ -208,7 +208,7 @@ export abstract class IrBlock extends HTMLElement {
    */
   protected scaleStep(name: string, fallback: string): string {
     const value = this.getAttribute(name);
-    return value !== null && /^(\d+|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/.test(value) ? value : fallback;
+    return value !== null && /^(\d+|[a-z][a-z0-9]*)(-[a-z0-9]+)*$/.test(value) ? value : fallback;
   }
 
   /**

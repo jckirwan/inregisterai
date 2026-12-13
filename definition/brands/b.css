@@ -147,3 +147,16 @@
 --color-action-hover: #8F004C;
 --color-accent: #0047AB;
 --color-line-strong: var(--color-text);
+
+/* Added for button states: each kind of button under a pointer. Pressed follows hover unless set. */
+--button-hover-surface: var(--palette-magenta);
+--button-hover-text: var(--palette-white);
+--button-hover-border-color: var(--palette-black);
+--button-secondary-hover-surface: var(--palette-black);
+--button-secondary-hover-text: var(--palette-yellow);
+--button-secondary-hover-border-color: var(--palette-black);
+--button-quiet-hover-surface: var(--palette-white);
+--button-quiet-hover-text: var(--palette-black);
+--button-danger-hover-surface: var(--palette-black);
+--button-danger-hover-text: var(--palette-white);
+--button-danger-hover-border-color: var(--palette-black);

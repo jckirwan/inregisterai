@@ -311,9 +311,31 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   const pictures = imageRules(definition, fontBase);
   // A block's element carries these classes beside the blocks' own, so they sit in the blocks' layer too (see layer.ts).
   if (pictures !== '') parts.push(inBlocksLayer(pictures));
+  // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') parts.push(inBlocksLayer(steps));
+  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules()}${steps}`));
   return parts.join('\n');
+}
+
+/** What a button's fill, words and edge read under a pointer and while pressed. */
+const BUTTON_STATE_PARTS = { surface: 'background-color', text: 'color', 'border-color': 'border-color' } as const;
+
+/**
+ * A button under a pointer and while pressed (#132). Each emphasis class points `--ir-button-hover-*` and `--ir-button-press-*`
+ * at its step's brand settings; a button with no emphasis reads the primary ones. The rules sit in the blocks' layer beside the
+ * emphasis classes and are more particular than them, so the state wins. A disabled or working button (`aria-disabled`) keeps
+ * its look. Hover is only for a pointer that can hover, so a tap on a phone does not leave a button looking hovered.
+ */
+export function buttonStateRules(): string {
+  const read = (state: string): string => Object.entries(BUTTON_STATE_PARTS).map(([part, property]) => `${property}:var(--ir-button-${state}-${part})`).join(';');
+  const defaults = ['hover', 'press'].flatMap(state => Object.keys(BUTTON_STATE_PARTS).map(part => `--ir-button-${state}-${part}:var(${webSettingName(`--button-${state}-${part}`)})`));
+  return [
+    '/* Buttons under a pointer and while pressed: each emphasis step sets what these read. */',
+    `.ir-frame-button{${defaults.join(';')}}`,
+    `@media (hover:hover){.ir-frame-button:hover:not([aria-disabled="true"]){${read('hover')}}}`,
+    `.ir-frame-button:active:not([aria-disabled="true"]){${read('press')}}`,
+    '',
+  ].join('\n');
 }
 
 /**

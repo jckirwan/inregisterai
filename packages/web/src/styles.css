@@ -351,6 +351,41 @@
   border-block-start: var(--rule-width) solid var(--color-line);
 }
 
+/*
+ * The page backdrop (#132): up to three soft radial glows the page frame draws over the page colour, each one brand colour
+ * fading to nothing at its edge. The brand says each glow's colour, place and size; the product writes the gradient, so no
+ * brand writes one. The check holds every floor on the page where the glows are strongest (IR505, IR518). A glow is only a
+ * look, so it is not drawn in print, where the page stays plain, or in forced colours, where the person's own colours rule.
+ */
+@utility ir-backdrop {
+  background-image:
+    radial-gradient(var(--page-backdrop-1-size) at var(--page-backdrop-1-at), var(--page-backdrop-1), transparent),
+    radial-gradient(var(--page-backdrop-2-size) at var(--page-backdrop-2-at), var(--page-backdrop-2), transparent),
+    radial-gradient(var(--page-backdrop-3-size) at var(--page-backdrop-3-at), var(--page-backdrop-3), transparent);
+  background-repeat: no-repeat;
+  @media print {
+    background-image: none;
+  }
+  @media (forced-colors: active) {
+    background-image: none;
+  }
+}
+
+/* A line between two sections in a step of the brand's tones: the tone's class sets the colour, and the line is drawn in it. */
+@utility ir-rule-tone {
+  border: 0;
+  border-block-start: var(--rule-width) solid currentColor;
+}
+
+/*
+ * A tag in a step of the brand's tones: the words and the edge are drawn in the tone on the surface behind the tag, where every
+ * tone is held readable (4.5), so the edge is always seen too. The edge is at least 1px, so a brand with no badge edge still has one.
+ */
+@utility ir-frame-badge-tone {
+  border: max(1px, var(--badge-border-width)) solid currentColor;
+  background-color: transparent;
+}
+
 /* A quotation: a line down its reading-start side. */
 @utility ir-frame-quote {
   border-inline-start: max(2px, var(--rule-width)) solid var(--color-action);

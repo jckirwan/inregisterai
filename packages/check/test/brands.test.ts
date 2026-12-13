@@ -10,6 +10,51 @@ function brand(d: Mutable<Definition>, id: string): Record<string, string> {
   return tokens;
 }
 
+describe('the page backdrop (#132)', () => {
+  const set = (id: string, settings: Readonly<Record<string, string>>) => checkWith(d => Object.assign(brand(d, id), settings));
+
+  test('off by default: every layer is transparent, so a brand with no backdrop is measured as before', () => {
+    expect(codes(set('b', {}))).toEqual([]);
+  });
+
+  test('a see-through brand colour, a place and a size are accepted in every form the frame can draw', () => {
+    const ok = { '--page-backdrop-3': 'color-mix(in srgb, var(--color-accent) 3%, transparent)', '--page-backdrop-3-at': 'right top', '--page-backdrop-3-size': '40rem' };
+    expect(codes(set('c', ok))).toEqual([]);
+    expect(codes(set('c', { '--page-backdrop-2': 'rgb(201 164 92 / 0.04)', '--page-backdrop-2-at': '20% -10rem', '--page-backdrop-2-size': '70vw 30rem' }))).toEqual([]);
+  });
+
+  test('IR518: a layer that is not one colour, a place that is not a position, or a size that is not a size', () => {
+    for (const [name, value] of [
+      ['--page-backdrop-1', '40rem'],
+      ['--page-backdrop-1', 'color-mix(in oklab, red, blue)'],
+      ['--page-backdrop-1', 'currentColor'],
+      ['--page-backdrop-2-at', 'middle'],
+      ['--page-backdrop-2-at', '10% 20% 30%'],
+      ['--page-backdrop-3-size', '50%'],
+      ['--page-backdrop-3-size', '-4rem 2rem'],
+    ] as const) {
+      const problems = set('c', { [name]: value });
+      expect(codes(problems)).toEqual(['IR518']);
+      expect(problems[0]?.where).toBe(`brands/c.css: ${name}`);
+    }
+  });
+
+  test('IR505: every floor on the page is measured again where the glows are strongest, all of them laid over the page', () => {
+    // Each glow on its own leaves accent words readable; together they do not.
+    const one = { '--page-backdrop-1': 'color-mix(in srgb, var(--palette-blue) 6%, transparent)' };
+    expect(codes(set('a', { ...one, '--page-backdrop-2': 'transparent' }))).toEqual([]);
+    const problems = set('a', { ...one, '--page-backdrop-2': 'color-mix(in srgb, var(--color-accent) 6%, transparent)' });
+    expect(codes(problems)).toContain('IR505');
+    expect(problems.find(problem => problem.message.includes('--color-accent'))?.message).toContain('"--page-backdrop-1" and "--page-backdrop-2" over "--color-surface"');
+  });
+
+  test('a backdrop in a dark brand is held the same way', () => {
+    const problems = set('c', { '--page-backdrop-1': 'color-mix(in srgb, var(--palette-cream) 40%, transparent)' });
+    expect(codes(problems)).toContain('IR505');
+    expect(problems[0]?.where).toContain('on --page-backdrop-1');
+  });
+});
+
 describe('font-synthesis is a value the stylesheet can write (IR517)', () => {
   test('refuses a word font-synthesis does not know', () => {
     const problems = checkWith(d => { brand(d, 'a')['--font-synthesis'] = 'bold'; });
@@ -141,10 +186,10 @@ describe('brands', () => {
 
   test('IR506 a value that cannot be measured is a warning, and does not fail the check', () => {
     const problems = checkWith(d => {
-      brand(d, 'a')['--button-text'] = 'color-mix(in srgb, red, blue)';
+      brand(d, 'a')['--button-text'] = 'color-mix(in oklab, red, blue)';
     });
     expect(problems.map(p => [p.code, p.severity])).toEqual([['IR506', 'warning']]);
-    expect(problems[0]?.message).toContain('"color-mix(in srgb, red, blue)"');
+    expect(problems[0]?.message).toContain('"color-mix(in oklab, red, blue)"');
     expect(summarize(problems).passed).toBe(true);
   });
 

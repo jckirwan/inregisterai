@@ -1,4 +1,5 @@
-import { FONT_SYNTHESIS, measureContrast, referencesIn, resolveToken } from '@inregister/definition';
+import { FONT_SYNTHESIS, composite, contrastOfColours, measureContrast, parseColour, referencesIn, resolveToken } from '@inregister/definition';
+import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -18,6 +19,8 @@ import type { Problem } from './problem.ts';
  * IR514 a setting's name or value holds CSS punctuation or a function that would change the stylesheet around it
  * IR515 a step of a scale has a name that is not plain (letters, digits and hyphens); it is raised in scales.ts
  * IR517 `--font-synthesis` is not auto, none, or a list of weight, style, small-caps and position
+ * IR518 a page backdrop layer is not what the page frame can draw: its colour is not one colour the check can read, or its place or size is not a position or a size
+ * IR505 (here too) a floor that sits on the page fails where the page backdrop's glows are strongest
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -31,8 +34,81 @@ export function checkBrands(definition: Definition): Problem[] {
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
+    checkBackdrop(id, tokens, definition, out);
   }
   return out;
+}
+
+/** The layers of the page backdrop: soft glows the page frame draws behind everything, each from a brand colour (#132). */
+export const BACKDROP_LAYERS = [1, 2, 3] as const;
+
+const LENGTH = /^(0|-?\d*\.?\d+(px|rem|em|vw|vh|vmin|vmax|dvh|svh|lvh))$/;
+const PERCENT = /^-?\d*\.?\d+%$/;
+const PLACE_WORD = /^(left|center|right|top|bottom)$/;
+
+/** Whether a layer's place is not a position, such as `20% 0%` or `right top`. */
+function badPlace(value: string): boolean {
+  const parts = value.trim().split(/\s+/);
+  return parts.length < 1 || parts.length > 2 || parts.some(part => !(LENGTH.test(part) || PERCENT.test(part) || PLACE_WORD.test(part)));
+}
+
+/** A layer's size: one length (a circle), or two lengths or percentages (an ellipse, across then down). */
+function badSize(value: string): boolean {
+  const parts = value.trim().split(/\s+/);
+  const positive = (part: string): boolean => !part.startsWith('-');
+  if (parts.length === 1) return !(LENGTH.test(parts[0] ?? '') && positive(parts[0] ?? ''));
+  return parts.length !== 2 || parts.some(part => !((LENGTH.test(part) || PERCENT.test(part)) && positive(part)));
+}
+
+/**
+ * IR518 and IR505: the page backdrop. Each layer's colour must be one colour (a see-through brand colour such as
+ * `color-mix(in srgb, var(--palette-cyan) 14%, transparent)`), its place a position and its size a size, so the frame's
+ * gradient is always one the product writes. Then every floor that sits on the page must hold where all the glows meet at
+ * their strongest, laid over the page colour, since words and edges on the page may sit over any of them.
+ */
+function checkBackdrop(id: string, tokens: Tokens, definition: Definition, out: Problem[]): void {
+  const file = `brands/${id}.css`;
+  const shared = definition.sharedTokens;
+  const glows: { setting: string; colour: Colour }[] = [];
+  for (const layer of BACKDROP_LAYERS) {
+    const setting = `--page-backdrop-${layer}`;
+    const value = resolveToken(setting, tokens, shared);
+    if (value === undefined) continue;
+    const colour = parseColour(value);
+    if (colour === undefined) {
+      out.push(error('IR518', `In brand "${id}", "${setting}" (${value}) is not one colour the check can read, so the page backdrop would not be built from a brand colour.`, `${file}: ${setting}`, `Write "${setting}" as one colour, usually a see-through brand colour such as color-mix(in srgb, var(--palette-name) 14%, transparent), or transparent to turn the layer off.`));
+    } else if (colour.alpha > 0) glows.push({ setting, colour });
+    const place = resolveToken(`${setting}-at`, tokens, shared);
+    if (place !== undefined && badPlace(place)) {
+      out.push(error('IR518', `In brand "${id}", "${setting}-at" (${place}) is not a place on the page.`, `${file}: ${setting}-at`, `Write "${setting}-at" as one or two of a percentage, a length, left, center, right, top or bottom, such as "20% 0%".`));
+    }
+    const size = resolveToken(`${setting}-size`, tokens, shared);
+    if (size !== undefined && badSize(size)) {
+      out.push(error('IR518', `In brand "${id}", "${setting}-size" (${size}) is not the size of a glow.`, `${file}: ${setting}-size`, `Write "${setting}-size" as one length for a circle, such as "40rem", or two lengths or percentages for an ellipse, across then down, such as "60% 50%".`));
+    }
+  }
+  if (glows.length === 0) return;
+  const pageValue = resolveToken('--color-surface', tokens, shared);
+  const page = pageValue === undefined ? undefined : parseColour(pageValue);
+  // A see-through page colour is warned about by the page's own floors (IR509), so there is nothing solid to lay the glows on.
+  if (page === undefined || page.alpha < 1) return;
+  const under = glows.reduce((below, glow) => composite(glow.colour, below), page);
+  const shown = `rgb(${under.rgb.join(' ')})`;
+  for (const floor of definition.floors.filter(one => one.on === '--color-surface')) {
+    const textValue = resolveToken(floor.text, tokens, shared);
+    const text = textValue === undefined ? undefined : parseColour(textValue);
+    if (text === undefined) continue;
+    const ratio = contrastOfColours(text.alpha < 1 ? composite(text, under) : text, under);
+    if (ratio >= floor.min) continue;
+    out.push(
+      error(
+        'IR505',
+        `In brand "${id}", "${floor.text}" (${textValue}) on the page where its backdrop glows are strongest (${shown}, ${quoteList(glows.map(glow => glow.setting))} over "--color-surface") has a contrast of ${ratio.toFixed(2)}. The least allowed is ${floor.min}. ${floor.why}`,
+        `${file}: ${floor.text} on ${glows.map(glow => glow.setting).join(' + ')}`,
+        `Make the backdrop glows fainter (a smaller share in color-mix) or pick colours nearer the page colour, until the contrast is at least ${floor.min}.`,
+      ),
+    );
+  }
 }
 
 /** A brand value may not hold what would end its declaration, open a rule, a comment or a fetch, or carry a hidden character. */

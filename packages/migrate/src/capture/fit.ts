@@ -265,6 +265,14 @@ export function fitBrand(styles: StylesFile, base: BaseBrand, fontsLoaded: Reado
   if (display !== undefined) measure('--display-size', display.value, `the size of rank 1 headings (${uses(display, ['h1'])})`);
   const title = sizeOf(['h3'], px => bodyPx !== undefined && headingPx !== undefined && px > bodyPx && px < headingPx);
   if (title !== undefined) measure('--text-title', title.value, `the size of rank 3 headings (${uses(title, ['h3'])})`);
+  // Lede and title keep the brand's defaults unless measured: a third over body, and 0.85 of the heading. The check holds the
+  // size steps in order (IR510), so where the page's headings sit close to its body text those defaults would cross. Then
+  // lede follows body, and an unmeasured title follows the heading, so the steps still grow.
+  if (bodyPx !== undefined && headingPx !== undefined) {
+    const titlePx = title === undefined ? headingPx * 0.85 : pxOf(title.value);
+    if (titlePx !== undefined && bodyPx * 1.35 > titlePx) settings.set('--text-lede', { name: '--text-lede', value: 'var(--text-body)', how: 'follows', from: 'the headings are close to body size, so a lede is body size and the size steps still grow' });
+    if (title === undefined && headingPx * 0.85 < bodyPx) settings.set('--text-title', { name: '--text-title', value: 'var(--heading-size)', how: 'follows', from: 'no rank 3 heading was seen and the headings are close to body size, so the title step is the heading size' });
+  }
   const headWeight = most(t.weights, ['h1', 'h2', 'h3']);
   if (headWeight !== undefined) measure('--heading-weight', headWeight.value, `the weight of headings (${uses(headWeight, ['h1', 'h2', 'h3'])})`);
   const headCase = most(t.transforms, HEADINGS);

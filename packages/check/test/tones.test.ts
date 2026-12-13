@@ -37,6 +37,24 @@ describe('tones and the data palette', () => {
     expect(problems[0]?.fix).toContain('fill: data-3');
   });
 
+  describe('a divider and a tag take a tone (#132)', () => {
+    const dividerIn = (tone: unknown): CompositionNode => ({ use: 'divider', props: { tone } }) as unknown as CompositionNode;
+    const tagIn = (tone: unknown): CompositionNode => ({ use: 'tag', props: { tone }, text: { label: word } }) as unknown as CompositionNode;
+
+    test('a tone step is accepted on both', () => {
+      for (const tone of ['accent', 'danger', 'action', 'data-1']) expect(codes(checkPage([dividerIn(tone), tagIn(tone)]))).toEqual([]);
+    });
+
+    test('IR513: a data colour that is only a fill is refused on both, since the tone is drawn as words or a line on the surface', () => {
+      expect(codes(checkPage([dividerIn('data-3'), tagIn('data-3')]))).toEqual(['IR513', 'IR513']);
+    });
+
+    test('IR125 and IR105: a typed-in colour or a step the scale does not have is refused', () => {
+      expect(codes(checkPage([dividerIn('#e11')]))).toContain('IR125');
+      expect(codes(checkPage([tagIn('cyan')]))).toContain('IR105');
+    });
+  });
+
   test('IR513: a tone chosen by tone-for can give any data colour, so all of them must read as words', () => {
     const bound = { use: 'text', props: { tone: { $bind: 'content.tone', via: 'tone-for' } }, text: { text: word } } as unknown as CompositionNode;
     const problems = checkPage([bound], { content: { key: 'home', shape: { type: 'object', properties: { tone: { type: 'string' } }, required: ['tone'] } } });
@@ -61,7 +79,13 @@ describe('tones and the data palette', () => {
 
   test('IR505: a disabled colour under 3:1 is refused, and 3:1 is enough', () => {
     expect(codes(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--color-disabled'] = '#CCCCCC')))).toContain('IR505');
-    expect(codes(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--color-disabled'] = '#949494')))).toEqual([]);
+    // Just at 3:1 on the plain page: with brand A's glows off, since the glows take the page a little darker.
+    const plain = (d: Parameters<Parameters<typeof checkWith>[0]>[0]): void => {
+      for (const layer of [1, 2]) (d.brands['a'] as Record<string, string>)[`--page-backdrop-${layer}`] = 'transparent';
+    };
+    expect(codes(checkWith(d => { plain(d); (d.brands['a'] as Record<string, string>)['--color-disabled'] = '#949494'; }))).toEqual([]);
+    // With the glows on, the same colour fails where they meet.
+    expect(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--color-disabled'] = '#949494')).map(p => p.where)).toContain('brands/a.css: --color-disabled on --page-backdrop-1 + --page-backdrop-2');
   });
 
   test('IR505: text on a data colour must reach 4.5', () => {
@@ -90,7 +114,8 @@ describe('tones and the data palette', () => {
     const edge = checkWith(d => {
       (d.brands['a'] as Record<string, string>)['--color-line-strong'] = '#EEEEEE';
     });
-    expect(edge.filter(p => p.code === 'IR505').map(p => p.where)).toEqual(['brands/a.css: --color-line-strong on --color-surface', 'brands/a.css: --color-line-strong on --field-surface']);
+    // Brand A has a page backdrop, so an edge that fails on the page fails where its glows meet too.
+    expect(edge.filter(p => p.code === 'IR505').map(p => p.where)).toEqual(['brands/a.css: --color-line-strong on --color-surface', 'brands/a.css: --color-line-strong on --field-surface', 'brands/a.css: --color-line-strong on --page-backdrop-1 + --page-backdrop-2']);
   });
 
   test('a data colour as words is held to the raised and overlay surfaces too (#81)', () => {
