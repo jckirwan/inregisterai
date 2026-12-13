@@ -40,6 +40,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0034](0034-owner-code-changes-need-the-maintainer.md) | Changing an owner's code through the door needs the maintainer (IR902) | State: state registry (its door), owners |
 | [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md) | Calls can go to other APIs, send headers from settings or secrets the site gives, fix values, and be turned by registered maps | State: API (the contract layer) |
 | [0036](0036-fonts-follow-the-site-and-files-go-through-register.md) | Font-synthesis is the brand's to set, font settings are prefixed in the stylesheet, a font the site loads is registered by family, and `register` may carry files. Replaces a line each of 0014 and 0021 | UI config and brand: assets registry |
+| [0042](0042-a-page-backdrop-from-brand-colours-and-site-steps-in-the-middle.md) | Proposed: a page backdrop of up to three glows built from brand colours, held by every floor on the page and off in print and forced colours (IR518); a site may place its own step in the middle of a growing scale with `after` (IR510 holds it) | UI config and brand: base UI config, UI config registry |
 
 ## Adding one
 

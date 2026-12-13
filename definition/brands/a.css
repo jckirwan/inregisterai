@@ -165,3 +165,11 @@
 --button-danger-hover-surface: #8C1D17;
 --button-danger-hover-text: var(--palette-white);
 --button-danger-hover-border-color: #8C1D17;
+
+/* Added for the page backdrop: two faint glows from the brand colours behind the page. Off in print and in forced colours. */
+--page-backdrop-1: color-mix(in srgb, var(--palette-blue) 3%, transparent);
+--page-backdrop-1-at: 0% 0%;
+--page-backdrop-1-size: 55% 40%;
+--page-backdrop-2: color-mix(in srgb, var(--color-accent) 3%, transparent);
+--page-backdrop-2-at: 100% 0%;
+--page-backdrop-2-size: 45% 35%;

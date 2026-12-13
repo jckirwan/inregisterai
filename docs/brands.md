@@ -64,6 +64,7 @@ A value of `null` removes a setting. The brand name `shared` stands for `brands/
 | IR514 | A setting's name or value holds what would change the stylesheet around it: `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a control character, `@import`, a function outside the plain colour, length and timing ones (`url(`, `image-set(` and the like), or a quote or bracket that is never closed |
 | IR515 | A step of a scale has a name that is not lowercase letters, digits and hyphens |
 | IR517 | `--font-synthesis` is not `auto`, `none`, or a list of `weight`, `style`, `small-caps` and `position` |
+| IR518 | A page backdrop glow that is not one colour the check can read, or whose place or size the frame cannot draw. See [Page backdrop](#page-backdrop) |
 
 ## The settings, by purpose
 
@@ -87,6 +88,7 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Tap size and type sizes | `--tap-min`, `--text-small`, `--text-body` | The least size of anything pressed, and the small and body steps of the size scale. Optional, with defaults (44px, 13px, 15px), and held by floors. See below |
 | Shared | `--space-0`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
 | Shared control sizes | `--row-height`, `--group-label-height`, `--badge-height`, `--text-badge`, `--badge-icon-size`, `--switch-width`, `--switch-height`, `--slider-track`, `--slider-thumb`, `--meter-height` | The least height of a row of links or choices (a menu item, a nav link, a crumb, a page number), a sidebar group label, a badge or tag, its words and its icon, a switch's track, a slider's track and thumb, and a progress bar or meter. The same in every brand. They live in `brands/shared.css` |
+| Page backdrop | `--page-backdrop-1` to `--page-backdrop-3`, each with `-at` and `-size` | Up to three soft glows the page frame draws behind everything. Optional, off by default. See [Page backdrop](#page-backdrop) |
 | Panel widths | `--term-width`, `--menu-width-min`, `--drawer-width`, `--overlay-width-max`, `--list-height-max`, `--sidebar-width` | The names column of a list of terms, the least width of a menu, a drawer's width, the widest a popover grows, the tallest a list of choices grows before it scrolls, and an open sidebar's width. Optional: a brand may set its own, and the default is the size the blocks always had |
 
 `--tap-min` is the least size of anything pressed. Each brand picks its own, at 24px or more: 24 by 24 CSS px is the WCAG 2.2 AA floor (2.5.8). The sample keeps 44px, the AAA size, in every brand. The check refuses a brand under 24px (IR512), and the WCAG gate measures every target at the brand's own size and again at 24px, where a smaller target passes only by the spacing exception ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)).
@@ -155,6 +157,27 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
 
 The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+
+## Page backdrop
+
+A page may sit on soft radial glows behind everything, such as a faint blue light in one top corner and a green one in the other. They are brand settings, drawn by the page frame (a page set to `full`, the default), so no site writes them in its own CSS ([0042](decisions/0042-a-page-backdrop-from-brand-colours-and-site-steps-in-the-middle.md), proposed).
+
+```css
+--page-backdrop-1: color-mix(in srgb, var(--palette-blue) 3%, transparent);
+--page-backdrop-1-at: 0% 0%;
+--page-backdrop-1-size: 55% 40%;
+```
+
+| Setting | Default | What it decides |
+|---|---|---|
+| `--page-backdrop-1` to `--page-backdrop-3` | `transparent` (off) | The colour of each glow, at its middle. It fades to nothing at its edge |
+| `--page-backdrop-1-at` to `--page-backdrop-3-at` | `0% 0%`, `100% 0%`, `50% 100%` | Where the middle of each glow sits, across then down |
+| `--page-backdrop-1-size` to `--page-backdrop-3-size` | `60% 50%` | How far each glow reaches: one length for a circle, or two lengths or percentages for an ellipse |
+
+- **Built from brand colours only.** A glow is one colour, usually a see-through brand colour written with `color-mix(in srgb, var(--palette-name) 14%, transparent)`. The product writes the gradient, so a brand never writes one (a gradient in a brand value is refused anyway, IR514). A glow that is not one colour the check can read, a place that is not a position or a size that is not a size is refused (IR518).
+- **Every floor still holds.** Words and edges on the page may sit over any glow, so the check lays every glow at full strength over the page colour, the way they meet at their brightest, and measures every floor that sits on the page against that again (IR505). A brand that wants stronger glows picks colours nearer its page colour.
+- **Only a look.** The glows are not drawn in print, where the page stays plain, or in forced colours, where the person's own colours rule. They carry no meaning. A page set to `plain` draws no frame, so no glows.
+- The sample's brand A has two faint glows. Brands B and C have none.
 
 ## Motion
 
@@ -304,7 +327,7 @@ A floor is a pair that must stay readable. `definition/brands/floors.json` lists
 IR505 brands/a.css: --button-text on --button-surface: In brand "a", "--button-text" (#c2185b) on "--button-surface" (#c2185b) has a contrast of 1.00. The least allowed is 4.5. A button's label must be readable on the button. Fix: Pick a darker or lighter colour for one of the two, until the contrast is at least 4.5.
 ```
 
-- Contrast is measured for hex (3, 4, 6 or 8 digits), `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`, `oklab()` and colour names, after every `var()` is followed. A colour outside what a screen can draw is clamped to the nearest one it can. A see-through surface is laid over `--color-surface`, and see-through text over its surface, before measuring. For anything else (a gradient, a `var()` with a fallback) the check warns (IR506). If a see-through surface has no solid page colour behind it, the check warns (IR509). Neither warning measures the pair.
+- Contrast is measured for hex (3, 4, 6 or 8 digits), `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`, `oklab()`, `color-mix(in srgb, ...)` and colour names, after every `var()` is followed. A colour outside what a screen can draw is clamped to the nearest one it can. A see-through surface is laid over `--color-surface`, and see-through text over its surface, before measuring. For anything else (a gradient, a `var()` with a fallback) the check warns (IR506). If a see-through surface has no solid page colour behind it, the check warns (IR509). Neither warning measures the pair.
 - A floor that names a setting the brand lacks is IR507.
 
 To add a floor, add an entry to `floors.json`. The check applies it to every brand at once. The current floors, with each sample brand's measured ratio, are in [brand settings](reference/brand-settings.md#readability-floors). The same standard is held in the browser by `bun run a11y`, which measures what is really drawn: see [accessibility](accessibility.md).
