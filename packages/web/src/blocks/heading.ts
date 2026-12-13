@@ -33,6 +33,7 @@ const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
 
 /**
  * `ir-heading`: a heading. Props: `rank` (1, 2, 3 or 4), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case` and `align`. Text slot: `text`.
+ * `size` and `leading` take a step, or a step per screen such as `"title lg:heading"`.
  *
  * Rank 1 is the page's own title. A page has exactly one. With no rank it is a rank 2 heading, for a section.
  * The rank is structure only: a step of `size` or `leading` sets the look, so a rank 1 heading may be drawn at body size and still be the real `h1`.
@@ -60,13 +61,17 @@ export class IrHeading extends IrBlock {
     // `display` was a setting of its own until the check refuses it (0024). It reads as the display step of the size scale.
     const named = this.scaleStep('size', this.flag('display') ? 'display' : '');
     const display = named === 'display';
+    // A step per screen, such as "title lg:heading" (0040, issue 145): a class for each part, each reading the step's brand setting.
+    const perScreen = named === '' ? this.perScreen('size') : '';
     // A step sets the size outright. Without one, the rank sets it.
-    const size = display ? DISPLAY_CLASSES[rank] : named === '' ? RANK_CLASSES[rank] : `ir-size-${named}`;
+    const size = display ? DISPLAY_CLASSES[rank] : named !== '' ? `ir-size-${named}` : perScreen !== '' ? perScreen : RANK_CLASSES[rank];
     const tone = this.scaleStep('tone', '');
-    // A leading step takes the place of the heading's own line height.
-    const leading = this.scaleStep('leading', '') === '' ? (display ? 'ir:leading-[0.95]' : 'ir:leading-tight') : '';
+    // A leading step, or a step per screen, takes the place of the heading's own line height.
+    const leading = this.space(['leading']) === '' ? (display ? 'ir:leading-[0.95]' : 'ir:leading-tight') : '';
     // A word at display size may be wider than a narrow screen. It breaks, so the page never scrolls sideways (WCAG 1.4.10).
-    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${display ? 'ir:text-balance ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()}`;
+    // That holds at any screen size where a step per screen reaches display too.
+    const wide = display || /(^|:)ir-size-display(\s|$)/.test(perScreen);
+    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wide ? 'ir:text-balance ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()}`;
     heading.textContent = this.getAttribute('text') ?? '';
   }
 }

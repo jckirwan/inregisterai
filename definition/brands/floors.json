@@ -663,5 +663,12 @@
     "min": 3,
     "kind": "non-text",
     "why": "The edge of a danger button must be visible on the page while pressed."
+  },
+  {
+    "text": "--selection-text",
+    "on": "--selection-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words a person selects must stay readable on the selection's fill."
   }
 ]

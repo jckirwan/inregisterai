@@ -63,7 +63,7 @@ describe('asking the list a question', () => {
       kind: 'coded',
       targets: ['web'],
       aliases: ['modal', 'modal-dialog', 'popup'],
-      props: ['open', 'width', 'size', 'height', 'backdropblur', 'titlesize', 'titleface', 'titlecase', 'titletracking'],
+      props: ['open', 'width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking'],
       text: ['title', 'closelabel'],
       slots: ['body', 'footer'],
       events: ['close'],

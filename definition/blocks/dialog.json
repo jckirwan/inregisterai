@@ -2,7 +2,7 @@
   "name": "dialog",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, face, case and letter spacing. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them.",
+  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them.",
   "aliases": ["modal", "modal-dialog", "popup"],
   "targets": { "web": "../../packages/web/src/blocks/dialog.ts" },
   "madeFrom": ["heading", "close-button"],
@@ -13,7 +13,8 @@
     "size?": "scale:size",
     "height?": "scale:panelheight",
     "backdropblur?": "scale:blur",
-    "titlesize?": "scale:size",
+    "titlesize?": "scale:size per screen",
+    "titleleading?": "scale:leading per screen",
     "titleface?": "scale:face",
     "titlecase?": {
       "enum": ["none", "upper", "lower", "title"],

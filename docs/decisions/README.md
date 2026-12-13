@@ -48,6 +48,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0042](0042-a-page-backdrop-from-brand-colours-and-site-steps-in-the-middle.md) | Proposed: a page backdrop of up to three glows built from brand colours, held by every floor on the page and off in print and forced colours (IR518); a site may place its own step in the middle of a growing scale with `after` (IR510 holds it) | UI config and brand: base UI config, UI config registry |
 | [0044](0044-named-shapes-fixed-by-the-product.md) | Proposed: named shapes such as `rich-text` are fixed by the product and read as their tree spelled out, in maps, calls and every other shape | State: API (the contract layer) |
 | [0045](0045-block-utilities-carry-the-ir-prefix.md) | Proposed: every utility a block writes has `ir:` in front, and every other class starts with `ir-`, so a site's own Tailwind reading the blocks' code makes no rule for them. Adds to 0016 and #78 | Components: atoms, block registry |
+| [0049](0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md) | Proposed: type size and line height take a step per screen; the page backdrop is apart from the frame, with its own `backdrop` switch, a brand page padding, a grain (IR518), the document canvas and selection colours (a floor, 4.5). Extends 0040 and changes one line of 0042 | UI config and brand: base UI config; Components: the page drawer |
 
 ## Adding one
 

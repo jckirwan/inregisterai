@@ -27,6 +27,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Each floor that sits on the page is measured again where the glows meet: here the edge of a disabled control and accent words.
   'backdrop-too-strong.json': ['IR505', 'IR505'],
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
+  // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
+  'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
   'see-through-page-colour.json': Array(37).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.

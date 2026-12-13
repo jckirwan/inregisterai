@@ -44,7 +44,7 @@
       "file": "src/components/BillingBanner.tsx",
       "line": 6,
       "what": "A colour typed in: #ffe082.",
-      "instead": "Use the setting --mark-surface. It is the closest one in the brand files.",
+      "instead": "Use the setting --selection-surface. It is the closest one in the brand files.",
       "key": "b48d4bea7dcbef11",
       "folder": "src"
     },

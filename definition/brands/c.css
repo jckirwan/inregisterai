@@ -158,3 +158,8 @@
 --button-danger-hover-surface: var(--palette-cream);
 --button-danger-hover-text: var(--palette-forest);
 --button-danger-hover-border-color: var(--palette-cream);
+
+
+/* Added for the page grain: a faint film grain in the text colour over the page. Off in print, forced colours and for less data. */
+--page-grain: 0.04;
+--page-grain-size: 160px;

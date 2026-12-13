@@ -313,7 +313,7 @@
   },
   "--button-hover-surface": {
     "purpose": "The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
-    "default": "var(--button-surface)"
+    "default": "var(--mark-surface)"
   },
   "--button-press-surface": {
     "purpose": "The fill of a primary button while it is pressed. The default is its fill under a pointer.",
@@ -321,7 +321,7 @@
   },
   "--button-hover-text": {
     "purpose": "The words of a primary button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
-    "default": "var(--button-text)"
+    "default": "var(--mark-text)"
   },
   "--button-press-text": {
     "purpose": "The words of a primary button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
@@ -466,5 +466,29 @@
   "--page-backdrop-3-size": {
     "purpose": "How far glow 3 reaches before it fades out: one length for a circle, such as 40rem, or two lengths or percentages of the page for an ellipse, across then down, such as 60% 50% (IR518).",
     "default": "60% 50%"
+  },
+  "--page-padding": {
+    "purpose": "The room round a page set to full, between the screen's edge and the page's blocks. A setting of its own, apart from the space steps, so a page's edge can be matched without moving a step other blocks share. It may follow the width of the screen, such as clamp(2rem, 4vw, 3rem). The default is space step 5.",
+    "default": "var(--space-5)"
+  },
+  "--page-grain": {
+    "purpose": "How strong the grain over the page backdrop is: a number from 0 to 1, where 0 is none (IR518). The grain is a fine noise the product draws in --page-grain-color, over the glows and under every word. Every floor on the page must still hold where the grain is at its strongest (IR505). It is not drawn in print, in forced colours, or for a person who asked for less data. The default is 0.",
+    "default": "0"
+  },
+  "--page-grain-color": {
+    "purpose": "The colour of the grain over the page backdrop: one colour the check can read (IR518), usually the text colour or white. The default is the text colour.",
+    "default": "var(--color-text)"
+  },
+  "--page-grain-size": {
+    "purpose": "How large one tile of the grain is, as one length such as 180px (IR518). Smaller is finer.",
+    "default": "180px"
+  },
+  "--selection-surface": {
+    "purpose": "The fill behind words a person selects on a drawn page. Its words, --selection-text, must be readable on it (4.5). The default is the highlight's fill, --mark-surface.",
+    "default": "var(--mark-surface)"
+  },
+  "--selection-text": {
+    "purpose": "The colour of words a person selects on a drawn page, on --selection-surface (4.5). The default is the highlight's words, --mark-text.",
+    "default": "var(--mark-text)"
   }
 }

@@ -6,7 +6,7 @@ import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner,
 import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
-import { inBlocksLayer } from './layer.ts';
+import { BLOCKS_LAYER, inBlocksLayer } from './layer.ts';
 import type { WebImages } from './images.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { jsxTypes } from './jsx.ts';
@@ -314,7 +314,28 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
   if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules()}${steps}`));
+  parts.push(canvasRules(definition));
   return parts.join('\n');
+}
+
+/** The mark the page drawer sets on a framed page, or one with its backdrop (issue 146). */
+const CANVAS = '[data-ir-canvas]';
+
+/**
+ * The document canvas behind a framed page, in the page's surface (issue 146), so nothing of another colour shows past the page's
+ * edge or when it is pulled past its end. A page in the brand of the document reads the brand's setting. A page in a brand set
+ * on a section inside the document cannot pass its setting up, so each brand's surface is written out here, as the brand
+ * resolves it. Not important: a site's own rule for its document still wins, and a page set to plain with no backdrop paints nothing.
+ */
+export function canvasRules(definition: Definition): string {
+  const { manifest, brands, sharedTokens } = definition;
+  const rules = [`:root:has(${CANVAS}){background-color:var(--color-surface)}`];
+  for (const id of manifest.brands) {
+    const surface = resolveToken('--color-surface', brands[id] ?? {}, sharedTokens);
+    if (surface === undefined) continue;
+    rules.push(`:root:has(${CANVAS}:is([data-brand="${id}"],[data-brand="${id}"] *)){background-color:${webSettingValue(surface)}}`);
+  }
+  return `/* The document canvas behind a framed page, in the page's surface. */\n@layer ${BLOCKS_LAYER} {\n${rules.join('\n')}\n}\n`;
 }
 
 /** What a button's fill, words and edge read under a pointer and while pressed. */

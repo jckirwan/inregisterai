@@ -7,11 +7,11 @@
   "targets": { "web": "../../packages/web/src/blocks/heading.ts" },
   "props": {
     "rank?": "1 | 2 | 3 | 4",
-    "size?": "scale:size",
+    "size?": "scale:size per screen",
     "weight?": "scale:weight",
     "face?": "scale:face",
     "tone?": "scale:tone",
-    "leading?": "scale:leading",
+    "leading?": "scale:leading per screen",
     "tracking?": "scale:tracking",
     "case?": {
       "enum": ["none", "upper", "lower", "title"],
