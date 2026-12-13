@@ -127,6 +127,8 @@ It sets `lang` and `dir` on `target`, expands composites, handles `each`/`as`, `
 
 `ir-page` wraps it: `<ir-page route="/demo/pricing" lang="es">`. Set its `contract` property to a contract layer and it fetches its own data and runs its own actions. Changing its `lang` attribute redraws the page in that language.
 
+`ir-page` draws the page at once, before its calls answer. Each call's answer reaches only the parts that read it. The page reads where each call is as `status.<name>` (`pending`, `ready` or `error`), and a node that reads `data.<name>` waits until that call is `ready`. A failed call ends its wait and is said on the console. Each call that answers or fails raises `ir-data`, with `{ name, call, status, reason? }`. While any call is pending, the page's root carries `data-ir-waiting="<names>"`. Outside `ir-page`, hand `drawPage` the `data` and `status` you have, and call `loaded(data, status)` on its handle as calls answer.
+
 A page may read shared state with `state.` binds. Hand `renderPage` the state as `state`, or let `ir-page` take it from its contract layer. `ir-page` draws again when a piece of state the page reads changes. Drawing the same page again keeps what a person has typed into its fields.
 
 ## Contract layer

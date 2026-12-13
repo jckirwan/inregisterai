@@ -727,8 +727,9 @@ describe('PageDrawer', () => {
     const drawer = fresh();
     const [home, team] = await Promise.all([drawer.draw(options('home-page')), drawer.draw(options('team-page'))]);
     expect(home).toContain('Your name');
-    expect(home).not.toContain('Add by email');
-    expect(team).toContain('Add by email');
+    // Drawn with no data, the team page shows its busy part where the list waits for its call (0046).
+    expect(home).not.toContain('Loading the team');
+    expect(team).toContain('Loading the team');
   });
 });
 

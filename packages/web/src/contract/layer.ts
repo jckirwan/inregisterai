@@ -122,6 +122,11 @@ export interface ContractLayer {
   /** Fetches the data a page lists on its card, by the names the page gave. It reads through the cache, and turns each answer with its map. */
   load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>>;
   /**
+   * The same data, one answer for each name, so a page can draw each part as its call answers and the rest at once.
+   * Each answer fails on its own, naming the call, and gives up after the call's `wait`. `ir-page` uses this.
+   */
+  loading(page: WebPageCard): Readonly<Record<string, Promise<unknown>>>;
+  /**
    * Registers the code of a map the definition declares in `contract/maps.json`. Registering a name again with the same
    * code changes nothing; with other code, the first is kept and a warning is said. An undeclared name is refused.
    */
@@ -325,21 +330,29 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     return value;
   }
 
-  async function load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>> {
-    const wanted = Object.entries(page.data ?? {});
-    const answers = await Promise.all(
-      wanted.map(async ([name, item]): Promise<[string, unknown]> => {
-        if (client === undefined || !isCallName(item.call)) throw new Error(`The page "${page.name}" asks for a call the contract does not have: "${item.call}".`);
-        const answer = await cache.read(item.call, item.input);
-        return [name, item.map === undefined ? answer : map(item.map, answer)];
-      }),
+  function loading(page: WebPageCard): Readonly<Record<string, Promise<unknown>>> {
+    return Object.fromEntries(
+      Object.entries(page.data ?? {}).map(([name, item]) => [
+        name,
+        (async (): Promise<unknown> => {
+          if (client === undefined || !isCallName(item.call)) throw new Error(`The page "${page.name}" asks for a call the contract does not have: "${item.call}".`);
+          // The cache gives up on a call after its `wait`, so no part of a page waits for ever.
+          const answer = await cache.read(item.call, item.input);
+          return item.map === undefined ? answer : map(item.map, answer);
+        })(),
+      ]),
     );
-    return Object.fromEntries(answers);
+  }
+
+  async function load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>> {
+    const each = loading(page);
+    return Object.fromEntries(await Promise.all(Object.entries(each).map(async ([name, answer]): Promise<[string, unknown]> => [name, await answer])));
   }
 
   return {
     state,
     load,
+    loading,
     registerMap,
     map,
     run,

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { Action, CompositionNode, Definition, Helper } from '@inregister/definition';
-import { addComposite, checkPage, checkWith, codes, entry, nodeAt } from './helpers.ts';
+import { applyOverlay, check } from '../src/index.ts';
+import { SAMPLE, addComposite, checkPage, checkWith, codes, entry, nodeAt } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
 function action(d: Mutable<Definition>, name: string): Mutable<Action> {
@@ -23,6 +24,32 @@ function withSets(sets: Record<string, unknown>, change: (chosen: Mutable<Action
     change(chosen);
   });
 }
+
+describe('an action written in the shorthand (#137)', () => {
+  const owner = (sets: Record<string, unknown>) => ({
+    owners: {
+      session: {
+        purpose: 'What this visitor has chosen so far.',
+        slices: { session: { purpose: 'x', shape: { chosenPlan: 'string' }, initial: { chosenPlan: '' }, keep: 'tab' } },
+        actions: { 'session.choosePlan': { purpose: 'x', takes: { plan: 'string' }, sets } },
+      },
+    },
+  });
+
+  test('"@args.plan" in sets is a bind, and passes', () => {
+    expect(check(applyOverlay(SAMPLE, owner({ 'session.chosenPlan': '@args.plan' }) as never, 'overlay.json'))).toEqual([]);
+  });
+
+  test('a bind that leads nowhere is refused, never stored as text', () => {
+    const problems = check(applyOverlay(SAMPLE, owner({ 'session.chosenPlan': '@arg.plan' }) as never, 'overlay.json'));
+    expect(codes(problems)).toEqual(['IR609']);
+    expect(problems[0]?.fix).toContain('"args."');
+  });
+
+  test('text that starts with @ is written "\\\\@", and is stored as it is', () => {
+    expect(check(applyOverlay(SAMPLE, owner({ 'session.chosenPlan': '\\@home' }) as never, 'overlay.json'))).toEqual([]);
+  });
+});
 
 describe('an action says which shared state it sets', () => {
   test('the sample action is good, and so are a literal and a result from a call', () => {
@@ -85,6 +112,30 @@ describe('an action says which shared state it sets', () => {
       chosen.takes = { type: 'object', properties: { plan: { type: 'number' } }, required: ['plan'] };
     });
     expect(codes(bound)).toContain('IR610');
+  });
+});
+
+describe('a page reads where each of its calls is (#147)', () => {
+  const data = { data: { people: { call: 'team.list' } } };
+  const busy: CompositionNode = { use: 'busy', text: { label: { $word: 'team.invite.button' } }, when: { $bind: 'status.people', via: 'equals', args: { to: 'pending' } } };
+
+  test('"status.<name>" is pending, ready or error, for each name the page lists in data', () => {
+    expect(checkPage([busy], data)).toEqual([]);
+    expect(checkPage([{ use: 'text', text: { text: { $bind: 'status.people' } } }], data)).toEqual([]);
+  });
+
+  test('IR302 a name the page does not list, or a path inside a status', () => {
+    const unknown = checkPage([{ use: 'text', text: { text: { $bind: 'status.shows' } } }], data);
+    expect(codes(unknown)).toEqual(['IR302']);
+    expect(unknown[0]?.fix).toContain('"status.people"');
+    expect(codes(checkPage([{ use: 'text', text: { text: { $bind: 'status.people.done' } } }], data))).toEqual(['IR302']);
+  });
+
+  test('a composite may not read it: only a page has calls', () => {
+    const problems = checkWith(d => {
+      nodeAt(entry(d, 'pricing-table'), 'body', 0, 'items', 2, 'items', 0).props = { plan: { $bind: 'plan' }, picked: { $bind: 'status.people' } };
+    });
+    expect(codes(problems)).toEqual(['IR301']);
   });
 });
 

@@ -332,7 +332,8 @@ No block holds any words, and no structure may hold a literal string as text. A 
 | `props.` | Inside a composite | The composite's own props |
 | `text.` | Inside a composite | The composite's own text slots |
 | `content.` | Inside a page | The page's content |
-| `data.<name>.` | Inside a page | The result of a call the page lists under `data` |
+| `data.<name>.` | Inside a page | The result of a call the page lists under `data`. A node that reads it is drawn once the call answers |
+| `status.<name>` | Inside a page | Where that call is: `pending`, `ready` or `error` ([0046](decisions/0046-a-page-draws-before-its-calls-answer.md)) |
 | `state.<name>.` | Inside a page **only** | Shared state from an owner's file in `state/`, such as `state.session.chosenPlan` |
 | `<as>.` | Inside a repeated node and its children | The current item |
 | `event.` | Inside `on` args | What the event carried |
@@ -340,6 +341,18 @@ No block holds any words, and no structure may hold a literal string as text. A 
 | `result.` | Inside an action's `sets`, when the action has a `call` | What the call gave back |
 
 `length` on a list gives its size.
+
+### A page draws before its calls answer
+
+A page is drawn at once. Each call it lists under `data` answers on its own, and only the parts that read it fill in. A node that reads `data.<name>` in its `each`, `when`, settings or words is not drawn until that call is `ready`, so nothing is drawn half filled. Show a busy part while it waits, and a message from words if it fails, with `when` on `status.<name>`:
+
+```json
+{ "busy": { "label": "#team.loading", "when": { "@status.people": "equals", "to": "pending" } } },
+{ "alert": { "tone": "danger", "headline": "#team.failed", "toneword": "#team.failed.tone", "when": { "@status.people": "equals", "to": "error" } } },
+{ "team-list": { "people": "@data.people", "title": "@content.title" } }
+```
+
+A failed call never leaves a part busy: its status becomes `error`, and the parts that read its data stay empty. A call gives up after its `wait`.
 
 ### Shared state is read by pages only
 
@@ -495,7 +508,7 @@ Each piece of the app is an owner, and has one file, `state/<owner>.json`. The f
 {
   "purpose": "What this visitor has chosen so far.",
   "slices": { "session": { "purpose": "...", "shape": { "chosenPlan": "string" }, "initial": { "chosenPlan": "" }, "keep": "tab" } },
-  "actions": { "session.choosePlan": { "purpose": "...", "takes": { "plan": "string" }, "sets": { "session.chosenPlan": { "$bind": "args.plan" } } } },
+  "actions": { "session.choosePlan": { "purpose": "...", "takes": { "plan": "string" }, "sets": { "session.chosenPlan": "@args.plan" } } },
   "code": { "web": "session.ts" },
   "wait": 5000
 }
@@ -516,13 +529,13 @@ An action says which shared state it changes with `sets`, a map from a state pat
 ```json
 "session.choosePlan": {
   "purpose": "Remembers which plan was chosen.",
-  "takes": { "type": "object", "properties": { "plan": { "type": "string" } }, "required": ["plan"] },
-  "sets": { "session.chosenPlan": { "$bind": "args.plan" } }
+  "takes": { "plan": "string" },
+  "sets": { "session.chosenPlan": "@args.plan" }
 }
 ```
 
 - The path starts with the name of a piece of shared state and must exist in its shape.
-- A value is a literal, `{ "$bind": "args.<name>" }` (something in the action's `takes`), or `{ "$bind": "result.<path>" }` (something in what the action's `call` returns, so the action needs a `call`).
+- A value is a literal, `"@args.<name>"` (something in the action's `takes`), or `"@result.<path>"` (something in what the action's `call` returns, so the action needs a `call`). The `@` shorthand reads here as it does on a page, and so does the long form, `{ "$bind": "args.<name>" }`. `bun run format definition` writes the short one. Text that starts with `@` is written `"\\@"`, as on a page. `with` in `runs` reads its values the same way.
 - The value's shape must fit the state it is put in.
 - With a `call`, the state is set only after the call has worked.
 - A bind inside `sets` cannot use `via`.

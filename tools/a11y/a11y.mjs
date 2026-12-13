@@ -35,7 +35,8 @@ async function open(route, width, brand = 'a', lang = 'en') {
   if (brand !== 'a') await page.selectOption('select[name=brand]', brand);
   if (lang !== 'en') await page.selectOption('select[name=language]', lang);
   // The page has been drawn again in this brand and language: the document says the language, and the page sits in the brand.
-  await page.waitForFunction(([brand, lang]) => document.documentElement.lang === lang && (document.querySelector(`[data-brand="${brand}"] [data-ir-page]`)?.childElementCount ?? 0) > 0, [brand, lang]);
+  // The page draws before its calls answer (0046), so it is measured once none is still on its way.
+  await page.waitForFunction(([brand, lang]) => { const drawn = document.querySelector(`[data-brand="${brand}"] [data-ir-page]`); return document.documentElement.lang === lang && (drawn?.childElementCount ?? 0) > 0 && !drawn.hasAttribute('data-ir-waiting'); }, [brand, lang]);
   await scrollAll(page);
   return { ctx, page };
 }
