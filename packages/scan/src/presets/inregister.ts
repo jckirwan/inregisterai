@@ -30,7 +30,7 @@ export const INREGISTER_RULES = {
 } as const;
 
 /** The rules for an InRegisterAi scan, given the shared list and what was read from the definition. */
-export function inregisterDefaults(sharedList: readonly SharedEntry[], options: Pick<ScanOptions, 'settings' | 'calls' | 'definition'> = {}): ResolvedConfig {
+export function inregisterDefaults(sharedList: readonly SharedEntry[], options: Pick<ScanOptions, 'settings' | 'defaults' | 'calls' | 'definition'> = {}): ResolvedConfig {
   return {
     ...EMPTY_CONFIG,
     preset: 'inregister',
@@ -49,7 +49,7 @@ export function inregisterDefaults(sharedList: readonly SharedEntry[], options: 
       roles: INREGISTER_RULES.roles,
     },
     contract: { ...EMPTY_CONFIG.contract, calls: options.calls ?? [] },
-    tokens: { ...EMPTY_CONFIG.tokens, settings: options.settings ?? {}, skip: options.definition === undefined ? [] : [options.definition] },
+    tokens: { ...EMPTY_CONFIG.tokens, settings: options.settings ?? {}, defaults: options.defaults ?? [], skip: options.definition === undefined ? [] : [options.definition] },
     // The words function of the contract layer returns text already translated.
     words: { ...EMPTY_CONFIG.words, translatedCalls: INREGISTER_RULES.translatedCalls },
     // Registered coded blocks are built from the same atoms on purpose. Their card, not their code, says what they are.
@@ -171,6 +171,31 @@ export function readSettings(definition: string | null, cwd: string): Record<str
   return settings;
 }
 
+/**
+ * The optional settings the default brand's file does not set itself, so each holds only the product's default. A typed-in
+ * colour equally near one of these and a setting the brand chose is pointed at the brand's own.
+ */
+export function readDefaults(definition: string | null, cwd: string): string[] {
+  if (definition === null) return [];
+  const brands = resolve(cwd, definition, 'brands');
+  const optionalFile = join(brands, 'optional.json');
+  if (!existsSync(optionalFile)) return [];
+  const optional = readJson(optionalFile);
+  if (!isRecord(optional)) return [];
+  let brand: string | undefined;
+  const manifestFile = resolve(cwd, definition, 'inregister.json');
+  if (existsSync(manifestFile)) {
+    const manifest = readJson(manifestFile);
+    if (isRecord(manifest) && typeof manifest['defaultBrand'] === 'string') brand = manifest['defaultBrand'];
+  }
+  brand ??= readdirSync(brands).filter(file => file.endsWith('.css') && file !== 'shared.css').sort()[0]?.slice(0, -'.css'.length);
+  // The brand's own file, and the settings every brand shares.
+  const files = [...(brand === undefined ? [] : [`${brand}.css`]), 'shared.css'].map(file => join(brands, file)).filter(file => existsSync(file));
+  const css = files.map(file => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ')).join('\n');
+  const set = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]));
+  return Object.keys(optional).filter(name => !set.has(name));
+}
+
 /** The calls in the definition's contract, so a hand-written call can be matched to one. */
 export function readCalls(definition: string | null, cwd: string): KnownCall[] {
   const file = definition === null ? null : resolve(cwd, definition, 'contract', 'calls.json');
@@ -191,6 +216,7 @@ export function readCalls(definition: string | null, cwd: string): KnownCall[] {
 export function inregisterConfig(context: LoadContext): ResolvedConfig {
   return inregisterDefaults(readSharedList(context.definition, context.cwd), {
     settings: readSettings(context.definition, context.cwd),
+    defaults: readDefaults(context.definition, context.cwd),
     calls: readCalls(context.definition, context.cwd),
     ...(context.definition !== null && existsSync(resolve(context.cwd, context.definition, 'inregister.json')) ? { definition: resolve(context.cwd, context.definition) } : {}),
   });

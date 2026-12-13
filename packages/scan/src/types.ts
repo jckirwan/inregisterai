@@ -64,6 +64,8 @@ export interface KnownCall {
 export interface ScanOptions {
   /** Brand settings by name, for example `{ "--color-action": "#2447F9" }`. */
   readonly settings?: Readonly<Record<string, string>>;
+  /** Settings among them that hold only a default the brand files do not set. On a tie, a setting the brand files set wins. */
+  readonly defaults?: readonly string[];
   readonly calls?: readonly KnownCall[];
   /** Every rule of the scan. With none, the default preset rules are used with the list, settings and calls given. */
   readonly config?: ResolvedConfig;

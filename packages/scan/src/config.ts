@@ -64,6 +64,11 @@ export interface ResolvedConfig {
     readonly settings: Readonly<Record<string, string>>;
     readonly css: readonly string[];
     readonly maxDistance: number;
+    /**
+     * Settings that hold only a default, which the brand files do not set themselves. When two settings are equally near a
+     * typed-in colour, one the brand files set wins over one of these. A preset sets them.
+     */
+    readonly defaults: readonly string[];
     /** Absolute folders where no colour is reported, such as a definition's brand files. A preset sets them. */
     readonly skip: readonly string[];
   };
@@ -126,7 +131,7 @@ export const EMPTY_CONFIG: ResolvedConfig = {
   skipMarks: [],
   shared: { list: [], packageExports: [], importSources: [], tagPrefixes: [], customElementPrefix: null, anyCustomElement: false, rendererTags: [], rendererCalls: [], roles: {} },
   contract: { markers: [], calls: [], allowCalls: [] },
-  tokens: { settings: {}, css: [], maxDistance: 25, skip: [] },
+  tokens: { settings: {}, css: [], maxDistance: 25, skip: [], defaults: [] },
   words: { attributes: DEFAULT_WORD_ATTRIBUTES, translatedCalls: [] },
   copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40, sameFolderOnly: false, skip: [] },
 };
@@ -317,6 +322,7 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
       css: raw.tokens?.css === undefined ? base.tokens.css : fromConfigDir(raw.tokens.css, configDir),
       maxDistance: raw.tokens?.maxDistance ?? base.tokens.maxDistance,
       skip: base.tokens.skip,
+      defaults: base.tokens.defaults,
     },
     words: {
       attributes: raw.words?.attributes ?? base.words.attributes,

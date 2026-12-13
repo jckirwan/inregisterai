@@ -89,7 +89,7 @@ Do not copy anything from `apps/messy-app`. It is written to drift on purpose.
 | Kind (for `--fail-on`) | What it is |
 |---|---|
 | `hand-rolled-control` | A control built by hand: a raw `<button>`, an `<a>` or `<span>` styled as one, a click handler on something that is not a control. The advice names the block to use |
-| `typed-in-colour` | A colour written into the code, or picked with a Tailwind palette class such as `text-cyan-700`, `bg-gray-200` or `bg-black/70`. A colour that defines a custom property (`--ink: #121114;`) is a token, not drift. The advice names the nearest brand setting. The report also counts how many are distinct and how many groups are nearly identical |
+| `typed-in-colour` | A colour written into the code, or picked with a Tailwind palette class such as `text-cyan-700`, `bg-gray-200` or `bg-black/70`. A colour that defines a custom property (`--ink: #121114;`) is a token, not drift. The advice names the nearest brand setting. When several are equally near, a setting the brand files set themselves wins over an optional one left at its default, and a setting at rest wins over one for hover or press. The report also counts how many are distinct and how many groups are nearly identical |
 | `typed-in-words` | Words typed between tags, including short labels, names such as GitHub, and the words in `alt`, `title`, `label` and `placeholder`, on any element. The advice: put them in the words files and use them by key |
 | `hand-written-call` | A backend request written by hand with `fetch` or `axios`. The advice names the contract call that matches its method and path |
 | `likely-copy` | A component that is mostly the same as another, with the percentage. The advice names the composition on the shared list that does that job |

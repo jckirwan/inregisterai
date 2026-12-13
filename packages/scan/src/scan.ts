@@ -435,10 +435,17 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     const rgba = name.startsWith('--palette-') || name.startsWith('--print-') ? null : parseColour(value);
     if (rgba !== null) settings.push({ name, rgba });
   }
-  // A colour setting is offered first, and a setting for a state (under a pointer, pressed) last: a colour at rest is better
-  // matched to a setting at rest, when two are equally near.
+  // When two settings are equally near, the first wins. A colour setting is offered first; then one the brand files set
+  // themselves before one that only holds a default; and a setting for a state (under a pointer, pressed) last, so a colour
+  // at rest is matched to a setting at rest.
+  const defaults = new Set(config.tokens.defaults);
   const state = (name: string): number => Number(/-(hover|press|pressed|active)(-|$)/.test(name));
-  settings.sort((a, b) => Number(b.name.startsWith('--color-')) - Number(a.name.startsWith('--color-')) || state(a.name) - state(b.name));
+  settings.sort(
+    (a, b) =>
+      Number(b.name.startsWith('--color-')) - Number(a.name.startsWith('--color-')) ||
+      Number(defaults.has(a.name)) - Number(defaults.has(b.name)) ||
+      state(a.name) - state(b.name),
+  );
   const colourAdvice = (colour: Rgba): string => {
     let nearest: { name: string; distance: number } | undefined;
     for (const setting of settings) {
