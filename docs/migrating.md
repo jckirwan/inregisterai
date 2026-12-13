@@ -1,12 +1,41 @@
 # Migrating from a scan
 
-You have scanned an app and want to try InRegisterAi. Two tools in `packages/migrate` use the scan's `findings.json` to get you started. They are separate from the scanner on purpose ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)).
+You have scanned an app and want to try InRegisterAi. Two tools in `packages/migrate` use the scan's `findings.json` to get you started. They are separate from the scanner on purpose ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)). A third, `capture`, reads the running site instead of the scan: see [Start from the rendered site](#start-from-the-rendered-site).
 
 Scan first, with finding keys:
 
 ```sh
 bun run scan apps/messy-app --json --no-report > findings.json
 ```
+
+## Start from the rendered site
+
+Rebuilding a site goes best from what it draws, not from its components one at a time. `capture` does the measuring, so an AI tool only does the judgement: which blocks draw each section, and binding the data. It reads a running site in Chromium, so run the site first (a local build is fine) and install the browser once with `bunx playwright install chromium`.
+
+```sh
+bun packages/migrate/src/cli.ts capture http://localhost:3000 \
+  --routes / /about /work --widths 390,1440 --out capture --library-release dist/release
+```
+
+`--routes` and `--widths` take every value up to the next option. The defaults are `/`, 390 and 1440, and the folder `capture`. It never writes into the site. The decision is in [0037](decisions/0037-capture-reads-the-rendered-site.md) (proposed).
+
+| In the folder | What it holds |
+|---|---|
+| `sections.json` | Each route at each width: its sections from top to bottom (landmarks such as banner, navigation, main and contentinfo, and large bands with no landmark), each with its box, headings, sample words, links, controls and pictures. Items that repeat with the same shape, such as a row of cards, are one pattern with a count |
+| `styles.json` | Every computed colour (words, fill and edge), font family, size, line height, letter spacing, weight, case, corner radius, shadow, space (padding, gap and margin), edge width, control height and max width in use, each with how often and an example of where. Grouped into likely scales: colours as greys and hues from dark to light, sizes as ratios to body text, space on the unit most of it fits. Also how links, buttons and cards change on hover and focus |
+| `screens/<route>-<width>.png` | A full-page screenshot. The names are the same on every run, so a pixel diff can compare a rebuild with the original |
+| `brand/` | A draft definition with one brand, `brands/draft.css`, that passes the check. A font the site loads itself is registered in `assets/` with `"loaded": "site"` |
+| `capture.md` | Where each brand setting came from, what the check refused, and every value with no setting |
+
+**How the brand draft is made.** It starts from the sample brand whose page colour is nearest the site's, so a dark site starts dark. Then each setting is one of three things:
+
+- **Measured.** The page colour, body text and its quieter greys, the action colour (links and button fills) and its hover, edges, cards, fields, buttons, corners, fonts, the type sizes, weights, line heights, letter spacing, the space scale and the tap size.
+- **Following another.** A setting the base brand draws in its action colour, such as a tick box's edge, follows the site's action colour.
+- **Not seen on the site.** Badges, the data palette, dialogs and the rest keep the base brand's value. Set each one by eye.
+
+The check is run on the draft as it is written. A measured value it refuses, such as a field edge too pale to see on the field, goes back to the base value, and `capture.md` gives the check's reason. A value no setting holds, such as a one-off colour or a max width, is never typed into the brand: it is listed in `capture.md`, most used first, to name as a setting, map to one, or drop.
+
+**Then rebuild.** Give an AI tool the screenshots, `sections.json` and `capture.md`. For each section it finds the blocks that draw it, then binds the words and data. Capture again after the rebuild and diff the screenshots of the same name.
 
 ## Draft a definition
 
