@@ -77,12 +77,12 @@ await wait();
 const inverseDialog = dialogOf(inverseDrawer);
 const drawers = {
   plain: { classes: classes(dialogOf(plainDrawer)), swaps: dialogOf(plainDrawer).style.getPropertyValue('--color-text') },
-  inverse: { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), surface: inverseDialog.style.getPropertyValue('--color-surface'), kept: inverseDrawer.style.getPropertyValue('--inverse-text'), titleCase: headingOf(inverseDrawer)?.getAttribute('case') ?? null },
+  inverse: { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), surface: inverseDialog.style.getPropertyValue('--color-surface'), kept: inverseDrawer.style.getPropertyValue('--ir-page-surface'), titleCase: headingOf(inverseDrawer)?.getAttribute('case') ?? null },
   raised: classes(dialogOf(raisedDrawer)),
 };
 inverseDrawer.setAttribute('surface', 'page');
 await wait();
-const drawerBackToPage = { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), kept: inverseDrawer.style.getPropertyValue('--inverse-text') };
+const drawerBackToPage = { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), kept: inverseDrawer.style.getPropertyValue('--ir-page-surface') };
 
 // ---- tabs: face, case, tracking and a row that scrolls ----
 const lookTabs = make('tabs', { label: 'Looks', face: 'code', case: 'upper', tracking: 'wider', overflow: 'scroll' });

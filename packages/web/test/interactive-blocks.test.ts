@@ -52,7 +52,7 @@ describe('the cards of the interactive blocks', () => {
   test('they say what they are made from', () => {
     expect(card('popover')?.madeFrom).toEqual(['button']);
     expect(card('menu')?.madeFrom).toEqual(['button']);
-    expect(card('drawer')?.madeFrom).toEqual(['heading', 'close-button']);
+    expect(card('drawer')?.madeFrom).toEqual(['heading', 'close-button', 'icon']);
     expect(card('drawer')?.builtOn).toBe('dialog');
     expect(card('tabs')?.madeFrom).toEqual(['button', 'disclosure']);
     expect(card('combobox')?.madeFrom).toEqual(['text-field', 'option']);

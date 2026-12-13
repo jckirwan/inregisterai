@@ -47,7 +47,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [key](#key) | atom | A keyboard key, such as Enter. |
 | [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. |
 | [link](#link) | atom | Goes to another page. |
-| [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. |
+| [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. |
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
 | [number-field](#number-field) | atom | A field for a number. |
@@ -90,8 +90,8 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [breadcrumb](#breadcrumb) | molecule | The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown. |
 | [change-story](#change-story) | molecule | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [combobox](#combobox) | molecule | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. |
-| [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them. |
-| [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. |
+| [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. |
+| [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, face, case, letter spacing and tone, with an icon beside it, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. |
 | [drift-picture](#drift-picture) | molecule | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [layers-picture](#layers-picture) | molecule | A picture of how the system fits together: three layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
 | [lightbox](#lightbox) | molecule | A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is a dialog: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to the button. The page behind it is dimmed, and may be blurred by a step of the blur scale. |
@@ -101,7 +101,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [popover](#popover) | molecule | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a click away closes it, and focus goes back to the button. Use a tooltip for a short note, and a dialog for something that must be dealt with first. |
 | [segmented](#segmented) | molecule | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. |
 | [sortable-list](#sortable-list) | molecule | A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block never moves or wraps the blocks it is given: it draws the order it shows with CSS, keeps its own buttons in the shown order so Tab and a screen reader follow it, and raises reorder with where the item came from and went to and the new order of the children. The page keeps its own list in step and draws the children in that order. Items should hold words, not controls. |
-| [tabs](#tabs) | molecule | A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together. |
+| [tabs](#tabs) | molecule | A row of tabs that chooses one panel to show out of several. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together. |
 | [tooltip](#tooltip) | molecule | A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press. |
 | [wordmark](#wordmark) | molecule | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
 
@@ -1082,7 +1082,7 @@ Goes to another page.
 
 ### list
 
-A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last.
+A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones.
 
 - **Level:** atom
 - **Web element:** `<ir-list>`, exported as `IrList`
@@ -1096,10 +1096,12 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 |---|---|---|---|---|
 | `kind` | any | `bullets`, `numbered`, `bare`, `inline` | no | How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `separatortone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `separator` needs `kind: inline`. The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another.
+- `separatortone` needs `separator`. The separator tone colours the separator between the items, so it does nothing in a list with no separator.
 
 **Words**
 
@@ -2178,7 +2180,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 
 ### dialog
 
-A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them.
+A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges.
 
 - **Level:** molecule
 - **Web element:** `<ir-dialog>`, exported as `IrDialog`
@@ -2203,10 +2205,17 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
 | `titlecase` | any | `none`, `upper`, `lower`, `title` | no | How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader. |
 | `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `titletone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `edge` | any | `card`, `line`, `strong`, `none` | no | The edge round the dialog. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card. |
+| `scrolling` | any | `dialog`, `body` | no | What scrolls when the dialog holds more than fits. With dialog the whole dialog scrolls, and the title and the footer stick to its top and bottom. With body only the body scrolls: the title, what is in the head, and the footer stay where they are, and the body is a region a person can reach and scroll with the keyboard. The default is dialog. |
+| `resettabs` | boolean |  | no | With true, every set of tabs inside goes back to its first tab each time the dialog opens. Without it the dialog opens on the tab that was chosen last. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `width: full` cannot go with `height`. A dialog at the full width already fills the whole screen, so a height step has nothing to set.
+- `width: full` cannot go with `round`. A dialog at the full width fills the whole screen edge to edge, so rounded corners would only cut its corners off the screen.
 
 **Words**
 
@@ -2215,7 +2224,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `title` | plain | yes | The dialog's heading. It is also the name a screen reader gives the dialog. |
 | `closelabel` | plain | yes | What a screen reader says for the close button. |
 
-**Slots:** `body`, `footer`
+**Slots:** `body`, `footer`, `head`
 
 **Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
@@ -2227,13 +2236,13 @@ A window over the page that must be dealt with before going on. It has a title, 
 
 ### drawer
 
-A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale.
+A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, face, case, letter spacing and tone, with an icon beside it, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale.
 
 - **Level:** molecule
 - **Web element:** `<ir-drawer>`, exported as `IrDrawer`
 - **Other names:** `side-sheet`, `sheet`, `slide-over`, `offcanvas`
 - **Drawn by:** web
-- **Made from:** [heading](#heading), [close-button](#close-button)
+- **Made from:** [heading](#heading), [close-button](#close-button), [icon](#icon)
 - **Can be dragged to:** close the sheet, by pulling it back the way it came in. Without dragging: `close-button`
 - **Built on the browser's:** `<dialog>`
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
@@ -2254,6 +2263,14 @@ A panel that slides in from one edge of the screen and must be dealt with before
 | `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
 | `titlecase` | any | `none`, `upper`, `lower`, `title` | no | How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader. |
 | `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `titletone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `titleicon` | string (icon) |  | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `width: full` cannot go with `round`. A drawer at the full width fills the whole screen edge to edge, so it has no corner that faces the page to round.
 
 **Words**
 
@@ -2512,7 +2529,7 @@ A list a person can put in order. Give it one block for each item. Every item ha
 
 ### tabs
 
-A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together.
+A row of tabs that chooses one panel to show out of several. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together.
 
 - **Level:** molecule
 - **Web element:** `<ir-tabs>`, exported as `IrTabs`
@@ -2528,16 +2545,23 @@ A row of tabs that chooses one panel to show out of several. Give it disclosure 
 | `selected` | number |  | no | The place of the chosen tab, counted from 1. The first when left out. The page can change it at any time; a choice made by a person is raised as change. |
 | `density` | any | `compact`, `regular` | no |  |
 | `look` | any | `underline`, `pill` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
-| `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
+| `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
+| `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `numbergap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the tabs are drawn. Without it the tabs take the brand's button case. The words stay as written for a screen reader. |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `tabpadding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `overflow` | any | `wrap`, `scroll` | no | What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
+- `numbertone` needs `labels: numbered`. The number tone colours the numbers before the tabs' words, and only numbered tabs show numbers.
+- `numbergap` needs `labels: numbered`. The number gap is the room after each tab's number, and only numbered tabs show numbers.
 
 **Words**
 

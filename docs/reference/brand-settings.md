@@ -302,6 +302,11 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--page-grain-size` | `180px` | How large one tile of the grain is, as one length such as 180px (IR518). Smaller is finer. | `180px` | `180px` | `160px` |
 | `--selection-surface` | `var(--mark-surface)` | The fill behind words a person selects on a drawn page. Its words, --selection-text, must be readable on it (4.5). The default is the highlight's fill, --mark-surface. | `#FFE9A8` | `#000000` | `#C9A45C` |
 | `--selection-text` | `var(--mark-text)` | The colour of words a person selects on a drawn page, on --selection-surface (4.5). The default is the highlight's words, --mark-text. | `#111A33` | `#FFE600` | `#10261E` |
+| `--dialog-fade` | `var(--space-4)` | How tall the fade at the end of a dialog's scrolling part is, from the dialog's surface colour to clear, to show there is more to scroll. It goes once the part is scrolled to its end, so it never covers words that cannot be scrolled to, and it is not drawn in forced colours. 0px turns it off. The default is the fourth space step. | `20px` | `20px` | `20px` |
+| `--inverse-panel` | `var(--color-text)` | The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are the page's surface colour, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--inverse-accent` | `var(--color-surface)` | The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is the page's surface colour, the panel's own words. | `#5EEAD4` | `#FFE600` | `#10261E` |
+| `--inverse-raised` | `var(--inverse-panel)` | The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are the page's surface colour, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour. | `#1F2B4F` | `#000000` | `#F3EBDD` |
+| `--inverse-line` | `var(--color-muted)` | The colour of edges and rules between parts inside an inverse panel, such as a card's edge. The default is the page's muted colour. | `#3B4A75` | `#1C1C1C` | `#B9B4A6` |
 
 ## Palette
 
@@ -490,3 +495,6 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-danger-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page under a pointer. | 9.12 | 16.57 | 13.46 |
 | `--button-danger-press-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page while pressed. | 9.12 | 16.57 | 13.46 |
 | `--selection-text` | `--selection-surface` | 4.5 | text | Words a person selects must stay readable on the selection's fill. | 14.33 | 16.57 | 6.79 |
+| `--inverse-panel` | `--color-surface` | 4.5 | text | Words on an inverse panel are the page's surface colour, and must be readable on the panel. | 17.22 | 16.57 | 13.46 |
+| `--inverse-accent` | `--inverse-panel` | 4.5 | text | Accent words, titles and rules inside an inverse panel must be readable on it. | 11.64 | 16.57 | 13.46 |
+| `--color-surface` | `--inverse-raised` | 4.5 | text | Words on a card inside an inverse panel must be readable on the card. | 13.85 | 16.57 | 13.46 |

@@ -500,7 +500,8 @@
       "open": "Ouvrir le dialogue",
       "heading": "Changer de formule ?",
       "message": "Ce dialogue a été ouvert par une action nommée, et il reste ouvert jusqu'à ce que l'état partagé dise qu'il est fermé.",
-      "done": "Garder ma formule"
+      "done": "Garder ma formule",
+      "lead": "Seule cette partie défile. Le titre et le pied restent en place."
     },
     "tooltip": {
       "code": "tooltip",
@@ -580,7 +581,8 @@
       "heading": "Filtres",
       "message": "Ce tiroir a été ouvert par une action nommée, et il reste ouvert jusqu'à ce que l'état partagé dise qu'il est fermé.",
       "done": "Terminé",
-      "printed": "Sur papier, le tiroir ci-dessus imprime ici ses mots, comme une partie de la page, et cette ligne n'apparaît que sur papier."
+      "printed": "Sur papier, le tiroir ci-dessus imprime ici ses mots, comme une partie de la page, et cette ligne n'apparaît que sur papier.",
+      "card": "Une carte sur le panneau garde la couleur de carte inverse de la marque."
     },
     "sortable": {
       "code": "sortable-list",

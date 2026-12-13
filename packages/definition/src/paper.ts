@@ -29,6 +29,18 @@ const QUIET = new Set(['--color-muted', '--color-disabled']);
 const ACTION = new Set(['--color-action', '--color-action-hover']);
 
 /**
+ * An inverse panel on paper (0047). Its settings are set inline on the panel, so print styles cannot turn it back into the page;
+ * it prints as it draws, in ink with the paper's colour for its words. Its accent takes the words' colour, and a card inside it
+ * the panel's fill, so every pair the floors hold inside it still reads on paper.
+ */
+const INVERSE_ON_PAPER: Readonly<Record<string, string>> = {
+  '--inverse-panel': 'var(--print-ink)',
+  '--inverse-accent': PAPER,
+  '--inverse-raised': 'var(--print-ink)',
+  '--inverse-line': 'var(--print-line)',
+};
+
+/**
  * What each brand setting the floors measure points at on paper: a surface at the paper, words at an ink, an edge at the line
  * ink. Worked out from the floors, so a floor a customer adds is printed too. The page's own pair is fixed first. A setting
  * that is a surface in one floor and words in another is left as it is, and the floors measure it on paper as it stands.
@@ -45,7 +57,7 @@ export function printOverrides(definition: Pick<Definition, 'floors'>): Tokens {
     if (floor.kind === 'non-text') edges.add(floor.text);
     else words.add(floor.text);
   }
-  const out: Record<string, string> = { '--color-surface': PAPER, '--color-text': 'var(--print-ink)' };
+  const out: Record<string, string> = { '--color-surface': PAPER, '--color-text': 'var(--print-ink)', ...INVERSE_ON_PAPER };
   for (const name of surfaces) {
     if (name in out || words.has(name) || edges.has(name)) continue;
     out[name] = PAPER;

@@ -22,7 +22,13 @@
         "paddinginline": "padding-inline",
         "paddingblock": "padding-block",
         "box": "min-block-size,min-inline-size",
-        "length": "inline-size"
+        "length": "inline-size",
+        "tabpadding": {
+          "--ir-tab-padding": "{setting}"
+        },
+        "numbergap": {
+          "--ir-number-gap": "{setting}"
+        }
       },
       "owns": [
         "gap",
@@ -284,7 +290,10 @@
         "round"
       ],
       "css": {
-        "round": "border-radius"
+        "round": "border-radius",
+        "corner": {
+          "--ir-corner": "{setting}"
+        }
       }
     },
     "media": {
@@ -520,7 +529,13 @@
         }
       ],
       "css": {
-        "tone": "color"
+        "tone": "color",
+        "numbertone": {
+          "--ir-number-tone": "{setting}"
+        },
+        "separatortone": {
+          "--ir-separator-tone": "{setting}"
+        }
       },
       "settings": {
         "data-1": "--data-1",
@@ -583,7 +598,7 @@
       }
     },
     "surface": {
-      "purpose": "Which of the brand's surfaces one panel, or the backing of one picture, is drawn on: the page, a raised or an overlay surface, or inverse, which is the page's text colour with the page's surface colour as its words. Each is a pair the floors already hold, so words on it stay readable in every brand. A block that takes it draws its usual surface when it is left out.",
+      "purpose": "Which of the brand's surfaces one panel, or the backing of one picture, is drawn on: the page, a raised or an overlay surface, or inverse, the brand's inverse panel (the page's text colour unless the brand sets --inverse-panel), with the page's surface colour as its words. Each is a pair the floors already hold, so words on it stay readable in every brand. A block that takes it draws its usual surface when it is left out.",
       "steps": [
         "page",
         "raised",
@@ -593,7 +608,7 @@
       "reads": "--color-{step}",
       "settings": {
         "page": "--color-surface",
-        "inverse": "--color-text"
+        "inverse": "--inverse-panel"
       },
       "owns": [
         "surface",

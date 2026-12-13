@@ -578,5 +578,25 @@
   "--selection-text": {
     "purpose": "The colour of words a person selects on a drawn page, on --selection-surface (4.5). The default is the highlight's words, --mark-text.",
     "default": "var(--mark-text)"
+  },
+  "--dialog-fade": {
+    "purpose": "How tall the fade at the end of a dialog's scrolling part is, from the dialog's surface colour to clear, to show there is more to scroll. It goes once the part is scrolled to its end, so it never covers words that cannot be scrolled to, and it is not drawn in forced colours. 0px turns it off. The default is the fourth space step.",
+    "default": "var(--space-4)"
+  },
+  "--inverse-panel": {
+    "purpose": "The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are the page's surface colour, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round.",
+    "default": "var(--color-text)"
+  },
+  "--inverse-accent": {
+    "purpose": "The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is the page's surface colour, the panel's own words.",
+    "default": "var(--color-surface)"
+  },
+  "--inverse-raised": {
+    "purpose": "The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are the page's surface colour, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour.",
+    "default": "var(--inverse-panel)"
+  },
+  "--inverse-line": {
+    "purpose": "The colour of edges and rules between parts inside an inverse panel, such as a card's edge. The default is the page's muted colour.",
+    "default": "var(--color-muted)"
   }
 }

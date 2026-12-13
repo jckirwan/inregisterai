@@ -41,6 +41,7 @@ export const EXPECTED: Readonly<Record<string, unknown>> = {
   tabsClicked: 'false,false,true',
   tabsSelectedAttr: '3',
   tabsSourcesKept: 3,
+  dialogTabsFirst: 'false,false,true|true,false,false',
   'stable:ir-disclosure': same,
   'stable:ir-dialog': same,
   'stable:ir-drawer': same,

@@ -235,6 +235,27 @@ export async function run(): Promise<Report> {
     await s.end();
   }
 
+  // ---- a dialog with resettabs opens on the first tab each time, not the one chosen last (#142) ----
+  {
+    const s = stage();
+    const dialog = (open: boolean): ReactElement =>
+      h(
+        'ir-dialog',
+        { title: 'Plan', closelabel: 'Close', open: open ? 'true' : 'false', resettabs: 'true' },
+        h('ir-tabs', { label: 'Parts' }, ...['a', 'b', 'c'].map(key => h('ir-disclosure', { key, summary: `Part ${key}` }, h('div', null, text(`d${key}`, `Part ${key} in full`))))),
+      );
+    await s.draw(dialog(true));
+    const chosen = (): string => [...s.host.querySelectorAll('[role=tablist] button')].map(button => button.getAttribute('aria-selected')).join(',');
+    (s.host.querySelectorAll('[role=tablist] button')[2] as HTMLElement | undefined)?.click();
+    await settle();
+    const picked = chosen();
+    await s.draw(dialog(false));
+    await s.draw(dialog(true));
+    checks['dialogTabsFirst'] = `${picked}|${chosen()}`;
+    await s.draw(dialog(false));
+    await s.end();
+  }
+
   // ---- stable: one wrapper child, whose own children the page changes freely ----
   const stable: readonly [string, Record<string, string>][] = [
     ['ir-disclosure', { summary: 'More' }],

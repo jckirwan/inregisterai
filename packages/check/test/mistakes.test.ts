@@ -19,7 +19,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'app-word-renamed.json': ['IR214', 'IR217'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(37).fill('IR506'), 'IR514'],
+  'brand-value-with-css.json': [...Array(39).fill('IR506'), 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
   // has a page backdrop, so the two pale edges fail again where its glows meet.
@@ -30,7 +30,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(37).fill('IR509'),
+  'see-through-page-colour.json': Array(38).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
@@ -132,7 +132,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'picture-typed-in.json': ['IR826'],
   // Print (0032): a light print ink fails on white paper, once for words and once for edges; a print size and margin under
   // their floors; and a use and a card that say what the product does not know about print.
-  'print-ink-unreadable.json': ['IR522', 'IR522'],
+  'print-ink-unreadable.json': ['IR522', 'IR522', 'IR522'],
   'print-too-small.json': ['IR523', 'IR523'],
   'print-not-a-choice.json': ['IR140', 'IR140'],
 };

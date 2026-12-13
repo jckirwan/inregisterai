@@ -36,7 +36,7 @@ describe('two settings that fight on one use, a together rule on the dialog (IR1
   });
 
   test('each of the two alone is fine, and so is a height with another width', () => {
-    expect(withProps('dialog', { width: 'full', height: undefined })).not.toContain('IR136');
+    expect(withProps('dialog', { width: 'full', height: undefined, round: undefined })).not.toContain('IR136');
     expect(withProps('dialog', { height: 'tall' })).not.toContain('IR136');
     expect(withProps('dialog', { width: 'large', height: 'half' })).not.toContain('IR136');
   });
@@ -98,5 +98,65 @@ describe('a surface, a blur and a height for one use are steps (0024)', () => {
       }),
     );
     expect(found).toContain('IR511');
+  });
+});
+
+describe('overlay looks as steps (#142, #143, #144, record 0047)', () => {
+  test('the sample uses padding, corners, an edge, a scrolling body and a title tone on its dialog, and passes', () => {
+    expect(withProps('dialog', {})).toEqual([]);
+  });
+
+  test('a dialog or a drawer at the full width with a corner step is refused (IR136)', () => {
+    expect(withProps('dialog', { width: 'full', height: undefined, round: 'card' })).toContain('IR136');
+    expect(withProps('drawer', { width: 'full', round: 'card' })).toContain('IR136');
+    expect(withProps('drawer', { width: 'half', round: 'card' })).not.toContain('IR136');
+  });
+
+  test('padding is a step, or one per screen, never a length', () => {
+    expect(withProps('dialog', { padding: '3 lg:6' })).toEqual([]);
+    expect(withProps('drawer', { padding: '32px' })).toContain('IR125');
+    expect(withProps('dialog', { padding: '3 lg:13' })).toContain('IR105');
+  });
+
+  test('an edge is one of the named edges, and what scrolls one of two', () => {
+    expect(withProps('dialog', { edge: 'thick' })).not.toEqual([]);
+    expect(withProps('dialog', { scrolling: 'page' })).not.toEqual([]);
+  });
+
+  test('a number tone or a number gap on tabs that show no numbers is refused (IR136)', () => {
+    expect(withProps('tabs', { labels: 'plain' })).toContain('IR136');
+    expect(withProps('tabs', { labels: 'numbered', numbertone: 'accent', numbergap: '1 sm:2' })).toEqual([]);
+  });
+
+  test('tab room is a step per screen, never a length', () => {
+    expect(withProps('tabs', { tabpadding: '12px' })).toContain('IR125');
+    expect(withProps('tabs', { gap: '0 md:2' })).toEqual([]);
+  });
+
+  test('a data colour that is not readable as words is refused as a number tone or a title tone (IR513)', () => {
+    expect(withProps('tabs', { numbertone: 'data-3' })).toContain('IR513');
+    expect(withProps('drawer', { titletone: 'data-3' })).toContain('IR513');
+  });
+
+  test('a title icon is a name from the brand icon sets (IR803)', () => {
+    expect(withProps('drawer', { titleicon: 'not-an-icon-anywhere' })).toContain('IR803');
+  });
+});
+
+describe('an inverse panel keeps four brand colours of its own (0047)', () => {
+  test('a brand that sets none of them gets the defaults, which draw what the panel drew before', () => {
+    expect(SAMPLE.brands['b']?.['--inverse-panel']).toBe('var(--color-text)');
+    expect(SAMPLE.brands['b']?.['--inverse-accent']).toBe('var(--color-surface)');
+    expect(SAMPLE.brands['a']?.['--inverse-accent']).toBe('#5EEAD4');
+  });
+
+  test('an inverse accent that is not readable on the panel is refused (IR505)', () => {
+    const found = codes(checkWith(definition => void ((definition.brands['a'] as Record<string, string>)['--inverse-accent'] = '#1F2B4F')));
+    expect(found).toContain('IR505');
+  });
+
+  test('a card on the panel whose words are not readable on it is refused (IR505)', () => {
+    const found = codes(checkWith(definition => void ((definition.brands['a'] as Record<string, string>)['--inverse-raised'] = '#FFFFFF')));
+    expect(found).toContain('IR505');
   });
 });

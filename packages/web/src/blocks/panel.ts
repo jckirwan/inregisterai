@@ -4,7 +4,7 @@
  */
 
 /** The settings a dialog or a drawer hands to its heading, each under the heading's own name without `title`. */
-export const TITLE_SETTINGS = ['titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking'] as const;
+export const TITLE_SETTINGS = ['titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone'] as const;
 
 /** Hands the title settings of `block` to its heading. A setting left out is taken off, so the heading keeps the brand's look. */
 export function dressTitle(block: Element, heading: Element | undefined): void {
@@ -27,48 +27,50 @@ export function blurClasses(step: string): string {
 }
 
 /**
- * The settings as they stand outside an inverse panel, kept under other names so the panel can swap them without a loop.
- * They are set on the block, which holds the panel.
+ * The page's surface colour as it stands outside an inverse panel, kept under another name so the panel can swap it without a
+ * loop. It is set on the block, which holds the panel.
  */
 export const INVERSE_KEPT: Readonly<Record<string, string>> = {
-  '--inverse-surface': 'var(--color-surface)',
-  '--inverse-text': 'var(--color-text)',
-  '--inverse-muted': 'var(--color-muted)',
+  '--ir-page-surface': 'var(--color-surface)',
 };
 
 /**
- * What an inverse panel points the settings at, for everything inside it: the page's text colour is its surface, and the
- * page's surface colour is its words. That pair is held readable by the floors in every brand (4.5). Every colour a block
- * draws on the panel, or draws its own box in, is pointed at one of the two, so words, edges, fields, ticks and badges stay
- * readable (WCAG 1.4.3 and 1.4.11). Muted words and error words take the words' colour too, because a brand's own muted and
- * red are not held readable on its text colour; error words still say they are an error. The edge between parts takes the
- * page's muted colour. Marks, avatars and tooltips keep their own colours: each is a pair the floors hold, in a box of its own.
+ * What an inverse panel points the settings at, for everything inside it. Its fill is the brand's inverse panel (`--inverse-panel`,
+ * the page's text colour unless the brand sets its own), and its words are the page's surface colour. The floors hold that pair in
+ * every brand (4.5). Every colour a block draws on the panel, or draws its own box in, is pointed at one of the two, so words, edges,
+ * fields, ticks and badges stay readable (WCAG 1.4.3 and 1.4.11). Muted words and error words take the words' colour too, because a
+ * brand's own muted and red are not held readable on its panel; error words still say they are an error.
+ *
+ * Three colours keep a colour of the brand's own (0047): the accent is `--inverse-accent`, held to 4.5 on the panel; a card is
+ * drawn on `--inverse-raised`, with the panel's words held to 4.5 on it; and the edge between parts is `--inverse-line`. A brand
+ * that sets none of them draws the panel as before. Marks, avatars, tooltips and data colours keep their own colours: each is a pair
+ * the floors hold, in a box of its own.
  */
 export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
-  '--color-surface': 'var(--inverse-text)',
-  '--color-text': 'var(--inverse-surface)',
-  '--color-muted': 'var(--inverse-surface)',
-  '--color-line': 'var(--inverse-muted)',
-  '--color-action': 'var(--inverse-surface)',
-  '--color-danger': 'var(--inverse-surface)',
-  '--color-raised': 'var(--inverse-text)',
-  '--color-overlay': 'var(--inverse-text)',
-  '--color-secondary': 'var(--inverse-surface)',
-  '--color-accent': 'var(--inverse-surface)',
-  '--color-action-hover': 'var(--inverse-surface)',
-  '--color-line-strong': 'var(--inverse-surface)',
-  '--highlight-surface': 'var(--inverse-text)',
-  '--card-top-color': 'var(--inverse-surface)',
-  '--button-surface': 'var(--inverse-surface)',
-  '--button-text': 'var(--inverse-text)',
-  '--button-border-color': 'var(--inverse-surface)',
-  '--field-surface': 'var(--inverse-text)',
-  '--field-line': 'var(--inverse-surface)',
-  '--pick-surface': 'var(--inverse-text)',
-  '--pick-line': 'var(--inverse-surface)',
-  '--badge-surface': 'var(--inverse-text)',
-  '--badge-text': 'var(--inverse-surface)',
-  '--badge-border-color': 'var(--inverse-surface)',
+  '--color-surface': 'var(--inverse-panel)',
+  '--color-text': 'var(--ir-page-surface)',
+  '--color-muted': 'var(--ir-page-surface)',
+  '--color-line': 'var(--inverse-line)',
+  '--color-action': 'var(--ir-page-surface)',
+  '--color-danger': 'var(--ir-page-surface)',
+  '--color-raised': 'var(--inverse-raised)',
+  '--color-overlay': 'var(--inverse-panel)',
+  '--color-secondary': 'var(--ir-page-surface)',
+  '--color-accent': 'var(--inverse-accent)',
+  '--color-action-hover': 'var(--ir-page-surface)',
+  '--color-line-strong': 'var(--ir-page-surface)',
+  '--highlight-surface': 'var(--inverse-panel)',
+  '--card-top-color': 'var(--ir-page-surface)',
+  '--button-surface': 'var(--ir-page-surface)',
+  '--button-text': 'var(--inverse-panel)',
+  '--button-border-color': 'var(--ir-page-surface)',
+  '--field-surface': 'var(--inverse-panel)',
+  '--field-line': 'var(--ir-page-surface)',
+  '--pick-surface': 'var(--inverse-panel)',
+  '--pick-line': 'var(--ir-page-surface)',
+  '--badge-surface': 'var(--inverse-panel)',
+  '--badge-text': 'var(--ir-page-surface)',
+  '--badge-border-color': 'var(--ir-page-surface)',
 };
 
 /**
