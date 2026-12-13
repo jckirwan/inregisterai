@@ -136,3 +136,47 @@ Each part builds its own sheet with its own prefix or layer name, so copies neve
 - The brand stylesheet gains `:host` twins for its default and shared rules, and the blocks' stylesheet gains them for its `html` and `body` rules.
 - The check gains one rule in the structure area, and `docs/troubleshooting.md` its message.
 - `docs/using-in-a-site.md` gains a section for pages made of parts.
+
+## Implementation note
+
+Built in issue [#153](https://github.com/jckirwan/inregisterai/issues/153). The decision above is unchanged; this says how it was built, and what was left.
+
+**Layer 1, one blocks stylesheet per page.**
+
+- `installBlocksStylesheet({ root, css, brands, mode })` in `packages/web/src/stylesheet.ts`, as named. One `CSSStyleSheet` per kind (blocks, brands), held under `Symbol.for('inregister.stylesheet')`, adopted by the document or a shadow root, counted per root, with a `<style>` per root where constructed sheets are missing. The sheet stays while any root uses it; the last disposer takes it off. Left out, `css` is read from the page's own `<link>` or `<style>` marked `data-ir-stylesheet`, or the only blocks stylesheet on the page.
+- The mark is `--ir-release: "<version>"`, first in the `inregister` layer, on the scope (`scopedToBlocks`). The brand stylesheet carries `--ir-brands: "<definition name> <fingerprint>"`, a hash of the rest of the sheet. The runtime's own release is `packages/web/src/release.ts`, which the release builder reads too.
+- A second copy, a sheet of another release than the runtime, a second brand stylesheet, or a second runtime of another release throws in development and warns once in production, naming both. In production the second copy is also switched off (`sheet.disabled`), so the page has one; this goes a step past "warns" and is for the maintainer to keep or drop. Development or production follows the bundler's `process.env.NODE_ENV`; with no bundler (no `process`) it is production. The release build keeps that expression for the site's bundler rather than writing in its own guess.
+- The check runs on every install and when a block connects, walking the page's sheets again only when their number changed. A page that links its sheets itself and never installs is still told.
+- `web/manifest.json` names the script (`web/index.js`, `web/core.js`) and the sheet, each with its SHA-256 and a copy named by it (`web/blocks.<hash>.css`). Code-split chunks already carry a hash in their names.
+- The release build gate (`stylesheetGate` in `packages/release/src/css.ts`): no `@import`, every document anchor from the closed list with its `:host` twin (`packages/generate/src/anchors.ts`), the release mark present, and under `STYLESHEET_BUDGET`, 200 KiB. The sheet is 160,213 bytes today.
+
+**Layer 2, a shadow-root part.**
+
+- `mountPart(host, { shadow, css, brands, mode, draw })` in `packages/web/src/part.ts`: one call for a part in the page or in its own shadow root. Its own abort signal, a dispose that can be called twice, a guard against mounting twice on one host, and a mount that waits (`css` or `brands` as promises) cancelled by dispose.
+- The shadow root adopts the same shared object. `data-brand` is copied from `html` onto a host with none, and kept in step; a host's own brand is kept. There is no dark-mode attribute in the product (a dark look is a brand, chosen by `data-brand`, and `prefers-color-scheme` crosses as it is), so `data-brand` is the one mirrored attribute.
+- The closed anchor list is `:root`, `html`, `body` (twin `:host`), `[data-brand="x"]` (twin `:host([data-brand="x"])`), `:root:not([data-brand])` (twin `:host(:not([data-brand]))`), and `:root:has()` or `html:has()`, which style the document itself and need no twin. The blocks' stylesheet has no anchor that needs a twin (its `html:has(ir-bar)` styles the document's scroll padding). The brand stylesheet gained `:host(:not([data-brand]))` for the default brand.
+- `@property` and `@font-face` are put on the document in one small adopted sheet of their own while any shadow-root part lives, rather than by `CSS.registerProperty`, so they can be taken off again. Registering on the document is the same either way.
+- A node may say `"part": true`. The page drawer draws it inside a shadow root on `<div data-ir-part>` (`display: contents`), adopting the installed sheets; with none installed and none linked it draws in the light DOM. On the server, `renderPageToHtml({ partStylesheets })` writes each part as declarative shadow DOM with a `<link>` per sheet; left out, parts stay in the light DOM.
+- Blocks looked up ids and the focused element in the document, which a shadow root hides. The field's notes (`aria-describedby`, `aria-invalid`), the menu, the sortable list, the sidebar and the page drawer's focus keeping now look in the tree they are drawn in (`packages/web/src/blocks/root.ts`). The frameworks run found the field one: an error field drew without its error border inside a part.
+
+**The check.** IR141, in the structure area: a part inside a `stable` or `keyed` block, a list, a term list or a table; a field reference across a part's edge; or `part` not `true`. Mistake file `examples/mistakes/part-splits-a-form.json`.
+
+**What proves it.** `bun run frameworks` is strict, always (`IR_PARTS_STRICT` is gone): each case below runs before (each part's sheets as `<style>` elements, as pages were) and after (each part mounts with `mountPart`, in production). After must change 0 boxes, development must refuse part B's mount, and production must warn.
+
+| Case | Before | After |
+|---|---|---|
+| fewer-last | 77 of 2061 | 0, refused in development |
+| fewer-first (control) | 0 | 0 |
+| older-last | 1094 of 2061 | 0, refused in development naming 0.6.0 and 0.7.0 |
+| part-gone (part B's boxes) | 84 of 92 | 0 |
+| brand-fight | 1203 of 2061 | 0, refused in development |
+| shadow-part | 539 of 1969 | 0 |
+| shadow-part, no `data-brand` on the host | 1968 of 1969 | 0 |
+
+`bun run a11y part` draws every sample page inside a shadow-root part, in every brand, language and width, under axe, and must find an image with no text planted inside a part. `packages/web/test/stylesheet.test.ts` holds the lifecycle; `packages/release/test/one-stylesheet.test.ts` the gate, the manifest and the brand stylesheet's twins and mark.
+
+**Left for later.**
+
+- A shadow-root part on the Tailwind 3 and Tailwind 4 hosts of the frameworks run. The four hosts are measured with the light page only.
+- The `layout` CSS the server writes for masonry and columns is copied into each declarative shadow root, but the client draws a part's layout itself once it starts, as it does for the page.
+- A part drawn by the drawer from `"part": true` lives as long as the page; it is not counted, so it never takes the shared sheet off.
