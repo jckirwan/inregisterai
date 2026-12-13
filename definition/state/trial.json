@@ -11,12 +11,12 @@
     "trial.tryBrand": {
       "purpose": "Tries the colour that was picked.",
       "call": "brand.try",
-      "sets": { "trial.accepted": { "$bind": "result.accepted" }, "trial.message": { "$bind": "result.message" } }
+      "sets": { "trial.accepted": "@result.accepted", "trial.message": "@result.message" }
     },
     "trial.resetBrand": {
       "purpose": "Puts Brand A's colour back.",
       "call": "brand.reset",
-      "sets": { "trial.accepted": { "$bind": "result.accepted" }, "trial.message": { "$bind": "result.message" } }
+      "sets": { "trial.accepted": "@result.accepted", "trial.message": "@result.message" }
     }
   }
 }

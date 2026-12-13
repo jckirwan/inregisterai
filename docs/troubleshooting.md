@@ -155,7 +155,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR604, IR605 | A page's data or an action names a call that does not exist | Add the call, or use the one the fix names |
 | IR606, IR607 | A page hands a block the result of a call that does not give what the block expects | Fix the call's shape, the block's prop, or the binding |
 | IR608 | An action sets state that does not exist | Name a state slice and a path in its shape |
-| IR609 | A value an action sets is bound to something not there | Use `args.<name>` from its `takes`, or `result.<path>` when it has a `call` |
+| IR609 | `"args.planId" points at something that is not in what the action "session.choosePlan" takes.` A value an action sets is bound to something not there. `"@args.planId"` in `sets` is a bind, as on a page | Use `"@args.<name>"` from its `takes`, or `"@result.<path>"` when it has a `call`. For text that starts with `@`, write `"\\@"` |
 | IR610 | A value an action sets does not fit the state's shape | Set a value with the shape `state.json` gives |
 | IR611 | State asks to be kept or shared in a way no target knows | `keep` is `page`, `tab` or `browser`. `shareAcrossTabs` is true or false |
 | IR612 | `The shared state name "wizard.step.one" is not a plain name.` An owner, a slice (one dot allowed) or a field is not plain | Use letters and digits only, starting with a letter, and at most one dot in a slice name, such as `cart.draft` |
