@@ -256,6 +256,16 @@ A node places one entry inside a composite or a page.
 | `container` | Makes what the node draws a size container, like Tailwind's `@container`. `true` for one with no name, or a name such as `"page"`, like `@container/page`. Blocks inside can follow its width |
 | `enter`, `leave` | How what the node draws arrives and goes when `when` turns on and off: `none`, `fade`, `rise` or `slide`. Time and pace are the brand's motion settings, and nothing moves for a person who asked for less motion. A block that is going is out of reach (`inert`) until it is gone |
 
+### Looks on one use
+
+A look set on one use is a named step of a brand scale, never a value ([0024](decisions/0024-per-use-looks-are-named-steps.md)). It is written in `props`, as any other setting, in a page, a composition or a block's own composition:
+
+```json
+{ "button": { "tap": "roomy", "emphasis": "secondary", "label": "@content.samples.button" } }
+```
+
+`tap` sets the least size of what a person presses, for this one use, from the brand's `--tap-compact` or `--tap-roomy`. Left out, the block reads the brand's `--tap-min`. A step that is not on the scale is refused (IR105), as is a typed-in size (IR125). The scales and their steps are in [brands](brands.md#scales), and the tap steps in [A tap size for one use](brands.md#a-tap-size-for-one-use).
+
 ### Text values
 
 No block holds any words, and no structure may hold a literal string as text. A text value is one of:

@@ -7,7 +7,7 @@ import { IrBlock, reflect } from './base.ts';
  * It stays out of sight until the keyboard reaches it, and then it shows.
  */
 export class IrSkipLink extends IrBlock {
-  static readonly observedAttributes = ['label', 'to'] as const;
+  static readonly observedAttributes = ['label', 'to', 'tap'] as const;
 
   declare label: string;
   declare to: string;

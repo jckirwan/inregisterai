@@ -1,6 +1,6 @@
 # migrate
 
-Two tools built on a drift scan's `findings.json`, and one that reads a running site. The decisions are in [0026](../../docs/decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md), [0033](../../docs/decisions/0033-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md) and, proposed, [0037](../../docs/decisions/0037-capture-reads-the-rendered-site.md). The guide is [docs/migrating.md](../../docs/migrating.md).
+Two tools built on a drift scan's `findings.json`, and one that reads a running site. The decisions are in [0026](../../docs/decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md), [0033](../../docs/decisions/0033-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md) and [0037](../../docs/decisions/0037-capture-reads-the-rendered-site.md). The guide is [docs/migrating.md](../../docs/migrating.md).
 
 ```sh
 bun packages/migrate/src/cli.ts draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]

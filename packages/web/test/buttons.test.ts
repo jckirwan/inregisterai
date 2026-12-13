@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
 interface Seen {
+  tap: Record<string, unknown>;
   loud: string[];
   quiet: string[];
   old: string[];
@@ -34,6 +35,28 @@ describe('buttons take emphasis and density steps', () => {
   });
   test('a typed-in emphasis is ignored, not written as a class', () => {
     expect(seen.typed.filter(one => one.startsWith('ir-emphasis'))).toEqual([]);
+  });
+});
+
+describe('a tap step on one use (0029)', () => {
+  test('unset, a button adds no tap class and its control reads the brand\'s --tap-min', () => {
+    expect(seen.tap['plain']).toEqual([]);
+    expect(seen.tap['innerReadsTap']).toBe(true);
+  });
+  test('a step is a class on the block, which sets --tap-min for what it draws', () => {
+    expect(seen.tap['roomy']).toEqual(['ir-tap-roomy']);
+    expect(seen.tap['field']).toEqual(['ir-tap-compact']);
+  });
+  test('changing the step swaps the class, and taking it away removes it', () => {
+    expect(seen.tap['changed']).toEqual(['ir-tap-compact']);
+    expect(seen.tap['removed']).toEqual([]);
+  });
+  test('a framework that sets className does not take the step away', () => {
+    expect(seen.tap['afterClassName']).toEqual(['ir-tap-compact']);
+    expect(seen.tap['hostKept']).toBe(true);
+  });
+  test('a typed-in size is ignored, not written as a class', () => {
+    expect(seen.tap['typed']).toEqual([]);
   });
 });
 

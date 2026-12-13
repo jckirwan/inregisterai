@@ -12,7 +12,8 @@
     },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "accept?": { "type": "string", "description": "The kinds of file allowed, such as image/* or .pdf." },
-    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." }
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "tap?": "scale:tap"
   },
   "events": { "change": { "value": "string" } }
 }

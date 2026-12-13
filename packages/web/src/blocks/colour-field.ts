@@ -6,7 +6,7 @@ import { IrInputField } from './field.ts';
  * It is the browser's own colour control, as it comes.
  */
 export class IrColourField extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'tap'] as const;
 
   declare field: string;
   declare name: string;

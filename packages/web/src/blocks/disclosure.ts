@@ -12,7 +12,7 @@ import { drawIcon } from './icons.ts';
  * With no summary nothing is drawn, so there is never a control with no name.
  */
 export class IrDisclosure extends IrBlock {
-  static readonly observedAttributes = ['summary', 'open', 'group'] as const;
+  static readonly observedAttributes = ['summary', 'open', 'group', 'tap'] as const;
 
   declare summary: string;
   declare open: string;

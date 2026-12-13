@@ -185,6 +185,24 @@
         "density": "min-block-size"
       }
     },
+    "tap": {
+      "purpose": "How large the target of one use of a pressed block is, when it should differ from the brand's tap size (--tap-min). Compact is for a dense row of controls, roomy for a target that must be easy to hit. Unset, a block reads --tap-min. No step may be under 24px, the WCAG 2.2 AA floor (record 0029), and the steps must not shrink as they go up.",
+      "steps": [
+        "compact",
+        "roomy"
+      ],
+      "reads": "--tap-{step}",
+      "ramp": true,
+      "minPixels": 24,
+      "owns": [
+        "tap"
+      ],
+      "css": {
+        "tap": {
+          "--tap-min": "{setting}"
+        }
+      }
+    },
     "ratio": {
       "purpose": "The shape of a picture or a box. The ratios are fixed by the product, as width over height.",
       "steps": [

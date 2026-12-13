@@ -101,7 +101,7 @@ async function watchDeployed(address: string): Promise<string[]> {
   log(`Watching ${address} for about ${seconds} seconds (${routes.length} routes).`);
   const browser = await chromium.launch();
   try {
-    return await checkSite(browser, { base: address, routes, poke: false, needLive: false, stay, log });
+    return await checkSite(browser, { base: address, routes, poke: false, needLive: false, stay, log, bypass: process.env['VERCEL_AUTOMATION_BYPASS_SECRET'] });
   } finally {
     await browser.close();
   }

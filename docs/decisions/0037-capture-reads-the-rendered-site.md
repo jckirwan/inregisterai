@@ -1,6 +1,6 @@
 # 0037. Capture reads the rendered site, apart from draft and fix
 
-**Status:** Proposed, 2026-12-13. Asked for in issue #119. The maintainer accepts or changes it at review.
+**Status:** Accepted, 2026-12-13, by the maintainer. Asked for in issue #119.
 **Box:** UI config and brand: the brand draft (base UI config, UI config registry). The migration tool itself stays outside the three layers, as [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md) says.
 
 Extends [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md) and [0033](0033-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md). Both still stand for `draft`, `fix` and `verify`.

@@ -20,7 +20,7 @@ const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
  * with `aria-busy` and `aria-disabled` set. The button keeps its size, and its name stays for a screen reader.
  */
 export class IrIconButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'icon', 'density', 'emphasis', 'disabled', 'reason'] as const;
+  static readonly observedAttributes = ['label', 'icon', 'density', 'emphasis', 'disabled', 'reason', 'tap'] as const;
 
   declare label: string;
   declare icon: string;

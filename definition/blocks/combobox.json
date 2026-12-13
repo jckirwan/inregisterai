@@ -13,7 +13,8 @@
       "description": "The name of the field on the page. A field-hint or field-error with the same \"for\" is tied to it."
     },
     "value?": { "type": "string", "description": "The words in the field to start with." },
-    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." }
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "tap?": "scale:tap"
   },
   "text": {
     "label": {

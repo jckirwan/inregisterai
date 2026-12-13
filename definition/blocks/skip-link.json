@@ -5,7 +5,10 @@
   "purpose": "Lets a keyboard user jump past the navigation.",
   "aliases": ["skip-to-content"],
   "targets": { "web": "../../packages/web/src/blocks/skip-link.ts" },
-  "props": { "to": { "type": "string", "description": "The \"anchor\" setting of the region to jump to." } },
+  "props": {
+    "to": { "type": "string", "description": "The \"anchor\" setting of the region to jump to." },
+    "tap?": "scale:tap"
+  },
   "text": {
     "label": {
       "shape": "plain",
