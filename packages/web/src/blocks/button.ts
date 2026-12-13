@@ -21,7 +21,7 @@ export const BUTTON_LOOK =
  * has `data-ir-opens`, which adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'density', 'emphasis', 'tracking', 'case', 'icon', 'iconplace', 'submits', 'disabled', 'reason'] as const;
+  static readonly observedAttributes = ['label', 'density', 'emphasis', 'tracking', 'case', 'icon', 'iconplace', 'submits', 'disabled', 'reason', 'tap'] as const;
 
   declare label: string;
   declare density: string;

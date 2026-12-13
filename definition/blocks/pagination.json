@@ -10,7 +10,8 @@
     "current?": {
       "type": "number",
       "description": "The place of the page being shown among the links, counted from 1. That link is marked as the current page."
-    }
+    },
+    "tap?": "scale:tap"
   },
   "text": {
     "label": {

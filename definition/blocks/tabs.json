@@ -19,7 +19,8 @@
     "labels?": {
       "enum": ["plain", "numbered"],
       "description": "With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour. The number is part of the tab's name, so a screen reader says what is shown. The default is plain."
-    }
+    },
+    "tap?": "scale:tap"
   },
   "text": {
     "label": {

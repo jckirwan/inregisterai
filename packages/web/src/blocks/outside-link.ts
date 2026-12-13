@@ -18,7 +18,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
  * and it still goes somewhere: it is a link, not a button.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['label', 'href', 'look', 'download'] as const;
+  static readonly observedAttributes = ['label', 'href', 'look', 'download', 'tap'] as const;
 
   declare label: string;
   declare href: string;

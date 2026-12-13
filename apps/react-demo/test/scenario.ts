@@ -308,6 +308,23 @@ export async function run(): Promise<Report> {
     checks['fieldValueFollows'] = input.value;
     await s.end();
   }
+  // ---- a tap step on one use (0029): React sets it, changes it, takes it away, and sets className beside it ----
+  {
+    const s = stage();
+    const button = (tap: string | undefined, className: string): ReactElement => h('ir-button', { label: 'Go', tap, className });
+    await s.draw(button('roomy', 'first'));
+    const block = s.host.firstElementChild as HTMLElement;
+    const tapOf = (): string => [...block.classList].filter(name => name.startsWith('ir-tap-')).join(',') || '-';
+    const seen = [tapOf()];
+    await s.draw(button('roomy', 'second'));
+    seen.push(tapOf());
+    await s.draw(button('compact', 'second'));
+    seen.push(tapOf());
+    await s.draw(button(undefined, 'second'));
+    seen.push(tapOf());
+    checks['tapFollowsReact'] = seen.join('|');
+    await s.end();
+  }
 
   console.warn = warn;
   globalThis.removeEventListener?.('error', onError);

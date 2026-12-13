@@ -6,7 +6,7 @@
   "aliases": ["segmented-control", "button-group", "choice-bar"],
   "targets": { "web": "../../packages/web/src/blocks/segmented.ts" },
   "madeFrom": ["radio"],
-  "props": { "density?": "scale:density" },
+  "props": { "density?": "scale:density", "tap?": "scale:tap" },
   "text": {
     "label": {
       "shape": "plain",

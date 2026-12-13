@@ -56,4 +56,5 @@ export const EXPECTED: Readonly<Record<string, unknown>> = {
   disclosureChange: '[{"open":true}]',
   disclosureReflects: 'true',
   fieldValueFollows: 'Grace',
+  tapFollowsReact: 'ir-tap-roomy|ir-tap-roomy|ir-tap-compact|-',
 };

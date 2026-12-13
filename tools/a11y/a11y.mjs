@@ -524,6 +524,46 @@ if (mode === 'layout' || mode === 'all') {
     if (seen.linkTops[0] !== seen.linkTops[1]) fail('layout', `${where}: short links in a row stack one per line (${seen.linkTops})`);
     await ctx.close();
   }
+  // A tap step on one use (0029): the control's least size is the brand's value for that step, and with no step it is the
+  // brand's --tap-min. Measured in every brand, and again with the steps set to other values, so a fixed size would show.
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    const seen = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.id = 'tap-fixture';
+      host.innerHTML = `
+        <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-icon-button label="Find" icon="search" tap="roomy"></ir-icon-button></div>
+        <div style="--tap-roomy: 72px; --tap-compact: 40px"><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button></div>`;
+      document.querySelector('[data-ir-page]').prepend(host);
+      const px = (value) => Math.round(parseFloat(value));
+      const control = (e) => e.querySelector('button');
+      const least = (e) => ({ height: px(getComputedStyle(control(e)).minHeight), width: px(getComputedStyle(control(e)).minWidth), drawn: Math.round(control(e).getBoundingClientRect().height) });
+      const brandValue = (name) => px(getComputedStyle(host).getPropertyValue(name));
+      const [first, second] = host.children;
+      const out = {
+        brand: { tap: brandValue('--tap-min'), roomy: brandValue('--tap-roomy'), compact: brandValue('--tap-compact') },
+        plain: least(first.children[0]),
+        roomy: least(first.children[1]),
+        compact: least(first.children[2]),
+        icon: least(first.children[3]),
+        otherRoomy: least(second.children[0]),
+        otherCompact: least(second.children[1]),
+      };
+      host.remove();
+      return out;
+    });
+    const where = `tap steps in brand ${brand}`;
+    const want = (what, got, size) => { if (got !== size) fail('layout', `${where}: ${what} is ${got}px, expected ${size}px`); };
+    want('a button with no step, least height', seen.plain.height, seen.brand.tap);
+    want('a roomy button, least height', seen.roomy.height, seen.brand.roomy);
+    want('a compact button, least height', seen.compact.height, seen.brand.compact);
+    want('a roomy icon button, least height', seen.icon.height, seen.brand.roomy);
+    want('a roomy button where the step is 72px, least height', seen.otherRoomy.height, 72);
+    want('a compact button where the step is 40px, least height', seen.otherCompact.height, 40);
+    if (seen.roomy.drawn < seen.brand.roomy) fail('layout', `${where}: a roomy button is drawn ${seen.roomy.drawn}px tall, under its step of ${seen.brand.roomy}px`);
+    if (seen.brand.roomy === seen.brand.tap) fail('layout', `${where}: the roomy step is the same as the tap size, so this proves nothing`);
+    await ctx.close();
+  }
   console.log('layout done');
 }
 } finally {
