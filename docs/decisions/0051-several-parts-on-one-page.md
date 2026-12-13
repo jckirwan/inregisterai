@@ -145,7 +145,7 @@ Built in issue [#153](https://github.com/jckirwan/inregisterai/issues/153). The 
 
 - `installBlocksStylesheet({ root, css, brands, mode })` in `packages/web/src/stylesheet.ts`, as named. One `CSSStyleSheet` per kind (blocks, brands), held under `Symbol.for('inregister.stylesheet')`, adopted by the document or a shadow root, counted per root, with a `<style>` per root where constructed sheets are missing. The sheet stays while any root uses it; the last disposer takes it off. Left out, `css` is read from the page's own `<link>` or `<style>` marked `data-ir-stylesheet`, or the only blocks stylesheet on the page.
 - The mark is `--ir-release: "<version>"`, first in the `inregister` layer, on the scope (`scopedToBlocks`). The brand stylesheet carries `--ir-brands: "<definition name> <fingerprint>"`, a hash of the rest of the sheet. The runtime's own release is `packages/web/src/release.ts`, which the release builder reads too.
-- A second copy, a sheet of another release than the runtime, a second brand stylesheet, or a second runtime of another release throws in development and warns once in production, naming both. In production the second copy is also switched off (`sheet.disabled`), so the page has one; this goes a step past "warns" and is for the maintainer to keep or drop. Development or production follows the bundler's `process.env.NODE_ENV`; with no bundler (no `process`) it is production. The release build keeps that expression for the site's bundler rather than writing in its own guess.
+- A second copy, a sheet of another release than the runtime, a second brand stylesheet, or a second runtime of another release throws in development and warns once in production, naming both. In production it only warns and leaves the second copy alone (the maintainer's decision), so a live part never goes blank: a stray sheet from a newer release may hold classes the shared one lacks. Development or production follows the bundler's `process.env.NODE_ENV`; with no bundler (no `process`) it is production. The release build keeps that expression for the site's bundler rather than writing in its own guess.
 - The check runs on every install and when a block connects, walking the page's sheets again only when their number changed. A page that links its sheets itself and never installs is still told.
 - `web/manifest.json` names the script (`web/index.js`, `web/core.js`) and the sheet, each with its SHA-256 and a copy named by it (`web/blocks.<hash>.css`). Code-split chunks already carry a hash in their names.
 - The release build gate (`stylesheetGate` in `packages/release/src/css.ts`): no `@import`, every document anchor from the closed list with its `:host` twin (`packages/generate/src/anchors.ts`), the release mark present, and under `STYLESHEET_BUDGET`, 200 KiB. The sheet is 160,213 bytes today.
@@ -161,17 +161,19 @@ Built in issue [#153](https://github.com/jckirwan/inregisterai/issues/153). The 
 
 **The check.** IR141, in the structure area: a part inside a `stable` or `keyed` block, a list, a term list or a table; a field reference across a part's edge; or `part` not `true`. Mistake file `examples/mistakes/part-splits-a-form.json`.
 
-**What proves it.** `bun run frameworks` is strict, always (`IR_PARTS_STRICT` is gone): each case below runs before (each part's sheets as `<style>` elements, as pages were) and after (each part mounts with `mountPart`, in production). After must change 0 boxes, development must refuse part B's mount, and production must warn.
+**What proves it.** `bun run frameworks` is strict, always (`IR_PARTS_STRICT` is gone). Each case below runs before (each part's sheets as `<style>` elements, as pages were) and after (each part mounts with `mountPart`, in production, as the site is once fixed: part B brings no copy of its own). After must change 0 boxes. Where part B brings its own copy, the same page runs twice more: in development part B's mount must be refused, and in production it must keep drawing, warn, and leave the copy on.
 
-| Case | Before | After |
-|---|---|---|
-| fewer-last | 77 of 2061 | 0, refused in development |
-| fewer-first (control) | 0 | 0 |
-| older-last | 1094 of 2061 | 0, refused in development naming 0.6.0 and 0.7.0 |
-| part-gone (part B's boxes) | 84 of 92 | 0 |
-| brand-fight | 1203 of 2061 | 0, refused in development |
-| shadow-part | 539 of 1969 | 0 |
-| shadow-part, no `data-brand` on the host | 1968 of 1969 | 0 |
+| Case | Before | After | Production, stray copy left on | Development |
+|---|---|---|---|---|
+| fewer-last | 77 of 2061 | 0 | 0, warned, left on | refused |
+| fewer-first (control) | 0 | 0 | 0, warned, left on | |
+| older-last | 1094 of 2061 | 0 | 0, warned, left on | refused, naming 0.6.0 and 0.7.0 |
+| part-gone (part B's boxes) | 84 of 92 | 0 | | |
+| brand-fight | 1203 of 2061 | 0 | 0, warned, left on | refused |
+| shadow-part | 539 of 1969 | 0 | | |
+| shadow-part, no `data-brand` on the host | 1968 of 1969 | 0 | | |
+
+A stray copy left on still changes 0 boxes here because the shared sheet is adopted, and adopted sheets come after every `<link>` and `<style>` in the cascade: the shared sheet wins each rule it holds in the same layer. A stray's own extra classes still apply, which is why production leaves it on. Where constructed sheets are missing, the shared sheet is a `<style>` put last in the head, so it still comes after a copy already there, but not after one added later.
 
 `bun run a11y part` draws every sample page inside a shadow-root part, in every brand, language and width, under axe, and must find an image with no text planted inside a part. `packages/web/test/stylesheet.test.ts` holds the lifecycle; `packages/release/test/one-stylesheet.test.ts` the gate, the manifest and the brand stylesheet's twins and mark.
 

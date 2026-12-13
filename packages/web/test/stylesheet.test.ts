@@ -45,13 +45,14 @@ describe('a second copy, or another release', () => {
     }
   });
 
-  test('in production it is warned once, naming both releases, the copy is switched off and the page keeps drawing', () => {
+  test('in production it is warned once, naming both releases, the copy is left alone and the page keeps drawing', () => {
     expect(seen['prodOlder']).toBe('ok');
     expect(seen['prodOlder again']).toBe('ok');
     expect(seen['prodWarned']).toBe(1);
     expect(seen['prodWarning']).toContain('0.6.0');
     expect(seen['prodWarning']).toContain('0.7.0');
-    expect(seen['prodSwitchedOff']).toBe(true);
+    // Warn only (0051): a stray sheet of a newer release may hold classes the shared one lacks, so it is not switched off.
+    expect(seen['prodLeftOn']).toBe(true);
   });
 
   test('a second brand stylesheet is refused too', () => {

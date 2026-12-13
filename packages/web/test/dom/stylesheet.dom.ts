@@ -119,7 +119,7 @@ const seen: Record<string, unknown> = {};
   seen['prodOlder again'] = attempt(() => installBlocksStylesheet({ mode: 'production' }));
   seen['prodWarned'] = said.length;
   seen['prodWarning'] = said[0] ?? '';
-  seen['prodSwitchedOff'] = olderCopy.sheet?.disabled ?? null;
+  seen['prodLeftOn'] = olderCopy.sheet?.disabled === false;
 
   fresh();
   installBlocksStylesheet({ css: WHOLE, brands: BRANDS, mode: 'development' });

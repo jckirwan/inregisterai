@@ -210,7 +210,7 @@ Not from the check. The registry says IR900 when a change cannot even be tried: 
 
 ## A page made of parts
 
-The runtime says these in the browser console (record [0051](decisions/0051-several-parts-on-one-page.md)). In development and in CI it throws, so the build or the test run fails. In production it warns once and keeps the page drawing, with the second copy switched off. See [Pages made of parts](using-in-a-site.md#pages-made-of-parts).
+The runtime says these in the browser console (record [0051](decisions/0051-several-parts-on-one-page.md)). In development and in CI it throws, so the build or the test run fails. In production it only warns, once, and leaves the second copy alone, so a live part never goes blank. See [Pages made of parts](using-in-a-site.md#pages-made-of-parts).
 
 | Message | Cause | Fix |
 |---|---|---|

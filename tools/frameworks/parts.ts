@@ -23,8 +23,13 @@
  * Each case runs twice. **Before** is the page as it was before 0051: each part's sheets are `<style>` elements on the page, and
  * a shadow part adopts its own copies. It is printed, so the hazard stays in view; it does not fail the run. **After** is the
  * page with the fix: each part mounts with `mountPart`, which installs the one shared sheet (`installBlocksStylesheet`). In
- * production a second copy is switched off and warned once, and every case must change 0 boxes. In development the same steps
- * must be refused: part B's mount throws, naming both releases where they differ.
+ * production a second copy is warned once and left alone, so a live part never goes blank. So a case whose part brings its own
+ * copy runs three ways after the fix:
+ *
+ *   after       the site as fixed: part B mounts on the shared sheet and brings no copy. Must change 0 boxes.
+ *   stray       production with part B's copy still on the page: must keep drawing, must warn, and must leave the copy on.
+ *               The boxes it changes are printed, not failed: development refuses that page before it ships.
+ *   development the same stray page must be refused: part B's mount throws, naming both releases where they differ.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -168,6 +173,8 @@ interface Seen {
   readonly measure: Record<string, string>;
   readonly errors: readonly string[];
   readonly said: readonly string[];
+  /** The ids of the `<style>` elements on the page that are switched off. Production must leave a stray copy on (0051). */
+  readonly off: readonly string[];
 }
 
 /** Builds the script that runs a plan (`parts-entry.ts`). */
@@ -207,7 +214,8 @@ export async function checkParts(browser: Browser, script: string, planScript: s
       await run(page);
       await page.waitForFunction(() => Reflect.get(window, 'drawn') === true, undefined, { timeout: 30_000 });
       const errors = ((await page.evaluate(() => Reflect.get(window, 'partsErrors'))) ?? []) as string[];
-      return { measure: await page.evaluate(MEASURE), errors, said };
+      const off = await page.evaluate(() => [...document.querySelectorAll('style')].filter(one => one.sheet?.disabled === true).map(one => one.id));
+      return { measure: await page.evaluate(MEASURE), errors, said, off };
     } finally {
       await page.close();
     }
@@ -283,13 +291,23 @@ export async function checkParts(browser: Browser, script: string, planScript: s
     const held = one.held === 'B' ? only(reference.measure, 'B') : reference.measure;
     const was = await one.before();
     lines.push(`before ${describe(one.name, held, was.measure).line}`);
-    const now = await after('production', one.after);
+    const clean = one.after.filter(step => !('add' in step));
+    const now = await after('production', clean);
     const fixed = describe(one.name, held, now.measure);
     lines.push(`after  ${fixed.line}`);
     for (const box of fixed.boxes.slice(0, 3)) lines.push(`    ${one.name}: ${box}`);
     for (const box of fixed.boxes.slice(0, 10)) failures.push(`${one.name}: ${box}`);
-    if (now.errors.length > 0) failures.push(`${one.name}: production must keep drawing, but a mount threw: ${now.errors.join(' | ')}`);
-    warnings.push(...now.said);
+    if (now.errors.length > 0 || aboutSheets(now.said).length > 0) failures.push(`${one.name}: the fixed page said something: ${[...now.errors, ...aboutSheets(now.said)].join(' | ')}`);
+    if (clean.length !== one.after.length) {
+      const stray = await after('production', one.after);
+      const left = describe(one.name, held, stray.measure);
+      const told = stray.said.filter(text => /second copy|another release|second brand stylesheet/.test(text));
+      lines.push(`       ${one.name} in production with the stray copy: ${left.line.slice(left.line.indexOf(': ') + 2)}; ${told.length} warning${told.length === 1 ? '' : 's'}; copy ${stray.off.length === 0 ? 'left on' : `switched off (${stray.off.join(', ')})`}`);
+      if (stray.errors.length > 0) failures.push(`${one.name}: production must keep drawing, but a mount threw: ${stray.errors.join(' | ')}`);
+      if (told.length === 0) failures.push(`${one.name}: production must warn about the stray copy, and said nothing`);
+      if (stray.off.length > 0) failures.push(`${one.name}: production must only warn, and leave the stray copy on; it switched off ${stray.off.join(', ')}`);
+      warnings.push(...stray.said);
+    }
     if (one.refused !== undefined) {
       const dev = await after('development', one.after);
       const refusal = dev.errors.find(error => error.startsWith('{"mount":"B"'));

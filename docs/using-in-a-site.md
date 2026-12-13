@@ -246,7 +246,7 @@ A part that mounts after the first can leave out `css`: it gets the sheet alread
 **A second copy is refused.** The sheet carries its release (`--ir-release: "0.7.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a blocks stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
-- in production, warns once in the console, naming both releases, switches the second copy off, and keeps the page drawing.
+- in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
 
 Pass `mode: 'development'` or `'production'` to `mountPart` or `installBlocksStylesheet` to choose. A `<style>` a page fills with the registry's newer brand stylesheet while it follows the registry live is the same sheet, not a second one: mark it `data-ir-live`, as the React demo does in `apps/react-demo/src/live.ts`. The messages and their fixes are in [troubleshooting](troubleshooting.md#a-page-made-of-parts).
 

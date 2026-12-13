@@ -241,7 +241,7 @@ function constructed(text: string): CSSStyleSheet | undefined {
   return sheet;
 }
 
-/** The sheets of a kind on the page that are not the installed one, and not switched off. */
+/** The sheets of a kind on the page that are not the installed one, and not switched off by the site. */
 function strays(kind: Kind): { sheet: CSSStyleSheet; mark: string }[] {
   const installed = shared().installed[kind];
   const ours = new Set([installed?.sheet, installed?.source, shared().pageWide].filter(one => one !== undefined));
@@ -294,14 +294,14 @@ function ensure(kind: Kind, text: string | undefined, mode: StylesheetMode): Ins
   return made;
 }
 
-/** A second copy already on the page: refused, and in production switched off so the page has one. */
+/**
+ * A second copy already on the page: refused in development, warned once in production. Production leaves the copy alone,
+ * so a live part never goes blank: a stray sheet of a newer release may hold classes the shared one lacks (0051).
+ */
 function sweep(kind: Kind, mode: StylesheetMode): void {
   const installed = shared().installed[kind];
   if (installed === undefined) return;
-  for (const stray of strays(kind)) {
-    if (mode === 'production') stray.sheet.disabled = true;
-    refuse(mode, secondCopy(kind, stray.mark, installed.mark));
-  }
+  for (const stray of strays(kind)) refuse(mode, secondCopy(kind, stray.mark, installed.mark));
 }
 
 /** `@property` and `@font-face`: rules a shadow root's sheet does not take, which must be on the document. */
