@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -1201,6 +1201,38 @@ if (mode === 'brand' || mode === 'all') {
     await ctx.close();
   }
   console.log('type and frame done');
+}
+
+// ---------- 12. every sample page inside a shadow-root part (record 0051) ----------
+// The page at /part/ draws one sample page inside mountPart(host, { shadow: true }), with the release's blocks stylesheet and
+// the brand stylesheet adopted in the part and none on the page. axe looks inside shadow roots; a planted image with no text
+// inside a part proves it does, or the section fails.
+if (mode === 'part' || mode === 'all') {
+  const store = {};
+  const openPart = async (route, width, brand, lang, plant = false) => {
+    const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 } });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(STUCK);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(`${BASE}/part/?route=${encodeURIComponent(route)}&brand=${brand}&lang=${lang}${plant ? '&plant' : ''}`);
+    await page.waitForFunction(() => document.body.hasAttribute('data-part-drawn') && (document.getElementById('part')?.shadowRoot?.querySelector('[data-ir-page]')?.childElementCount ?? 0) > 0);
+    await scrollAll(page);
+    return { ctx, page, errors };
+  };
+  for (const route of ROUTES) for (const width of WIDTHS) for (const brand of BRANDS) for (const lang of LANGS) {
+    const { ctx, page, errors } = await openPart(route, width, brand, lang);
+    for (const error of errors) fail('part', `${route}@${width}/${lang} brand ${brand}: ${error}`);
+    collect(store, await axe(page), { route, width, brand, lang, state: 'part' });
+    await ctx.close();
+  }
+  dump('part', store);
+  for (const e of Object.values(store)) if (e.kind === 'violations') fail('part', `${e.rule} (${e.impact}) brand ${e.brand} ${e.target} [${[...e.seen].slice(0, 3).join(', ')}] ${e.summary}`);
+  const { ctx, page } = await openPart('/atoms', 1440, 'a', 'en', true);
+  const planted = (await axe(page)).violations.some((v) => v.id === 'image-alt' && v.nodes.some((n) => JSON.stringify(n.target).includes('#part')));
+  if (!planted) fail('part', 'the image with no text planted inside a shadow-root part was not found: the gate is not looking inside parts');
+  await ctx.close();
+  console.log('part done', Object.keys(store).length, planted ? 'planted fault found' : 'planted fault MISSED');
 }
 } finally {
   await browser.close();

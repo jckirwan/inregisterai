@@ -1,32 +1,32 @@
 /**
- * Several separately built parts on one page, each with its own copy of the blocks' stylesheet (#153). REPORT ONLY.
+ * Several separately built parts on one page (#153, record 0051). MUST PASS.
  *
  * A page made of parts built apart (micro-frontends, islands, widgets) can carry one compiled blocks stylesheet per part.
  * Every copy uses the same class names (`ir:flex`) in the same cascade layer (`inregister`), so for each class the copy that
- * loaded last wins. This reproduces that in a real browser, with two parts on one page:
+ * loaded last wins. This holds that in a real browser, with two parts on one page:
  *
- *   part A   draws `atoms-page`, built with the release's whole blocks stylesheet
- *   part B   draws `home-page`, built by its own Tailwind with its own content globs, which read only a few block files,
- *            so its copy holds fewer classes
+ *   part A   draws `atoms-page`
+ *   part B   draws `home-page`, and its own bundle may bring its own copy of a sheet: one built by its own Tailwind from narrow
+ *            content globs (fewer classes), a copy of an older release, or a brand stylesheet from an older definition
  *
- * and holds every box both parts draw to how it looks with one whole stylesheet on the page:
+ * Every box both parts draw is held to how it looks with one whole stylesheet on the page:
  *
- *   fewer-last    A's whole copy, then B's smaller copy loaded last
- *   fewer-first   B's smaller copy, then A's whole copy last (the control: expected to look the same as one copy)
- *   older-last    A's copy, then a copy of an older release loaded last. A stand-in: the same copy with two theme names
- *                 mapped to other settings, as a release that mapped them differently would be
- *   part-gone     both copies, then part A's copy taken out, as when part A unloads and part B stays. Part B's boxes are the
- *                 ones that matter: they drew right only because part A's whole copy was on the page
- *   brand-fight   one stylesheet, then part B's brand stylesheet for brand `a`, generated from an older definition, loaded last
- *   shadow-part   part A inside a shadow root on its own section, the blocks and brand stylesheets adopted there and none on
- *                 the page: what an isolated part looks like today, with `data-brand` on the host and with none. It shows
- *                 what does not cross the boundary: rules anchored on the document (`:root`, `html`, `body`) and `@property`
+ *   fewer-last    part B's smaller copy loaded after part A mounted
+ *   fewer-first   part B's smaller copy loaded first (the control)
+ *   older-last    a copy of an older release loaded after part A mounted. A stand-in: the same copy with two theme names mapped
+ *                 to other settings and an older release written in, as a release that mapped them differently would be
+ *   part-gone     part A unloads, and part B stays. Part B's boxes are the ones held: part A's are gone with it
+ *   brand-fight   part B's brand stylesheet, generated from an older definition of brand `a`, loaded after part A mounted
+ *   shadow-part   part A inside a shadow root on its own section, with `data-brand` on the host and with none, and no sheet on
+ *                 the page: rules anchored on the document and `@property` must not be lost at the boundary
  *
- * Nothing warns about a second copy today, so the check also notes whether anything was said in the console.
- *
- * Today each case but the control is expected to change boxes. The lines are printed and the run stays green, until the
- * product fix (record 0051) lands. Set `IR_PARTS_STRICT=1` to make every changed box a failure, which is how the fix is proved.
+ * Each case runs twice. **Before** is the page as it was before 0051: each part's sheets are `<style>` elements on the page, and
+ * a shadow part adopts its own copies. It is printed, so the hazard stays in view; it does not fail the run. **After** is the
+ * page with the fix: each part mounts with `mountPart`, which installs the one shared sheet (`installBlocksStylesheet`). In
+ * production a second copy is switched off and warned once, and every case must change 0 boxes. In development the same steps
+ * must be refused: part B's mount throws, naming both releases where they differ.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { compile, optimize } from '@tailwindcss/node';
@@ -35,6 +35,8 @@ import postcss from 'postcss';
 import type { Browser } from 'playwright';
 import { loadDefinition } from '../../packages/definition/src/index.ts';
 import { blockElementNames, blocksStylesheet, scopedToBlocks, withoutLayers } from '../../packages/release/src/css.ts';
+import { RELEASE_VERSION } from '../../packages/web/src/release.ts';
+import type { PartStep, PartsPlan } from './parts-entry.ts';
 
 const root = resolve(import.meta.dir, '..', '..');
 const WEB_SOURCE = join(root, 'packages', 'web', 'src');
@@ -42,9 +44,13 @@ const WEB_SOURCE = join(root, 'packages', 'web', 'src');
 /** The files part B's own Tailwind reads: a few blocks and the page drawer, as a part's narrow content globs would. */
 const PART_B_GLOBS = ['blocks/base.ts', 'blocks/button.ts', 'blocks/heading.ts', 'blocks/text.ts', 'blocks/stack.ts', 'blocks/row.ts', 'render/render-page.ts'];
 
+/** The release an older copy carries. Any release other than the runtime's. */
+const OLDER_RELEASE = '0.6.0';
+
 /**
- * A part's own copy of the blocks' stylesheet, built the way the release builds it, but reading only `files` for class names
- * and with `theme` applied to the source first. This is what a part that compiles the blocks' CSS in its own build ends up with.
+ * A part's own copy of the blocks' stylesheet, built the way the release builds it, but reading only `files` for class names.
+ * This is what a part that compiles the blocks' CSS in its own build ends up with. It carries the release mark, as any copy
+ * made the product's way does.
  */
 async function partStylesheet(tags: readonly string[], files: readonly string[]): Promise<string> {
   const source = readFileSync(join(WEB_SOURCE, 'styles.css'), 'utf8')
@@ -56,19 +62,22 @@ async function partStylesheet(tags: readonly string[], files: readonly string[])
   return scopedToBlocks(withoutLayers(optimize(compiler.build(candidates), { minify: false }).code), tags);
 }
 
-/** Brand `a`'s rule from a brand stylesheet, with some settings changed: what a part generated from an older definition carries. */
-function olderBrandA(brands: string, changes: Readonly<Record<string, string>>): string {
-  const out = postcss.root();
-  postcss.parse(brands).walkRules(rule => {
+/**
+ * The brand stylesheet as generated from an older definition: brand `a` with some settings changed, and the mark such a sheet
+ * carries, a fingerprint of the rest of it, so the runtime can tell it from the installed one.
+ */
+function olderBrands(brands: string, changes: Readonly<Record<string, string>>): string {
+  const parsed = postcss.parse(brands);
+  parsed.walkRules(rule => {
     if (!rule.selectors.includes('[data-brand="a"]')) return;
-    const copy = rule.clone();
-    copy.walkDecls(decl => {
+    rule.walkDecls(decl => {
       const value = changes[decl.prop];
       if (value !== undefined) decl.value = value;
     });
-    out.append(copy);
   });
-  return out.toString();
+  const text = parsed.toString();
+  const name = /--ir-brands:\s*"(.*) [0-9a-f]+"/.exec(brands)?.[1] ?? 'older';
+  return text.replace(/--ir-brands:\s*"[^"]*"/, `--ir-brands: "${name} ${createHash('sha256').update(text).digest('hex').slice(0, 12)}"`);
 }
 
 function utilityCount(css: string): number {
@@ -118,17 +127,19 @@ function changes(reference: Record<string, string>, seen: Record<string, string>
   return { boxes: [...boxes, ...followers], properties };
 }
 
+const only = (measure: Record<string, string>, part: 'A' | 'B'): Record<string, string> => Object.fromEntries(Object.entries(measure).filter(([key]) => key.startsWith(`part ${part} `)));
+
 interface Sheet {
   readonly id: string;
   readonly css: string;
 }
 
+/** The page: each part is its own box with a fixed width, on brand `a`, as two parts mounted side by side on one host page. */
 function documentFor(sheets: readonly Sheet[]): string {
   return [
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Two parts on one page</title>',
     ...sheets.map(sheet => `<style id="${sheet.id}">${sheet.css}</style>`),
     '</head><body>',
-    // Each part is its own box with a fixed width, on brand `a`, as two parts mounted side by side on one host page.
     '<section data-part="A" data-brand="a" style="width: 1200px; contain: layout"><div data-draw="atoms-page"></div></section>',
     '<section data-part="B" data-brand="a" style="width: 1200px; contain: layout"><div data-draw="home-page"></div></section>',
     '</body></html>',
@@ -136,8 +147,8 @@ function documentFor(sheets: readonly Sheet[]): string {
 }
 
 /**
- * Moves part A into a shadow root on its section, as an isolated part would be, with the given stylesheets adopted: one
- * `CSSStyleSheet` each, shared, not copied. The section carries `data-brand` or, with `brand: null`, none.
+ * Before 0051: moves part A into a shadow root on its section with the given stylesheets adopted, one `CSSStyleSheet` each.
+ * The section carries `data-brand` or, with `brand: null`, none.
  */
 const SHADOW_PART = ({ brand, adopt }: { brand: string | null; adopt: readonly string[] }): void => {
   const part = document.querySelector<HTMLElement>('[data-part="A"]');
@@ -153,84 +164,158 @@ const SHADOW_PART = ({ brand, adopt }: { brand: string | null; adopt: readonly s
   shadow.append(...part.childNodes);
 };
 
-/** Runs the reproduction. Returns the lines to print and, only when strict, the failures. */
-export async function checkParts(browser: Browser, script: string): Promise<{ lines: string[]; failures: string[] }> {
+interface Seen {
+  readonly measure: Record<string, string>;
+  readonly errors: readonly string[];
+  readonly said: readonly string[];
+}
+
+/** Builds the script that runs a plan (`parts-entry.ts`). */
+export async function partsScript(outDir: string): Promise<string> {
+  const built = await Bun.build({ entrypoints: [join(import.meta.dir, 'parts-entry.ts')], outdir: outDir, target: 'browser', naming: 'parts.js' });
+  if (!built.success) throw new AggregateError(built.logs, 'The parts page did not build.');
+  return readFileSync(join(outDir, 'parts.js'), 'utf8');
+}
+
+/** Runs the check. `script` draws the page as it was before 0051 (`stylesheet-entry.ts`); `planScript` runs a plan with the fix. */
+export async function checkParts(browser: Browser, script: string, planScript: string): Promise<{ lines: string[]; failures: string[] }> {
   const definition = loadDefinition(join(root, 'definition'));
   const tags = blockElementNames(definition);
   const whole = await blocksStylesheet(WEB_SOURCE, tags, (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
   const fewer = await partStylesheet(tags, PART_B_GLOBS);
   // The theme maps a utility straight onto a setting (`@theme inline`), so remapping in the built copy is the same as an older theme.
-  const older = whole.replaceAll('var(--space-4)', 'var(--space-3)').replaceAll('var(--radius-control)', 'var(--radius-card)');
-  if (older === whole) throw new Error('Could not make the older copy: the theme names were not found in the blocks stylesheet.');
+  const older = whole
+    .replaceAll('var(--space-4)', 'var(--space-3)')
+    .replaceAll('var(--radius-control)', 'var(--radius-card)')
+    .replace(`--ir-release: "${RELEASE_VERSION}"`, `--ir-release: "${OLDER_RELEASE}"`);
+  if (older === whole || !older.includes(OLDER_RELEASE)) throw new Error('Could not make the older copy: the theme names or the release mark were not found in the blocks stylesheet.');
   const brands = readFileSync(join(root, 'generated', 'web', 'brands.css'), 'utf8');
-  const brandB = olderBrandA(brands, { '--radius-control': '12px', '--color-action': 'var(--palette-magenta)', '--space-4': '12px' });
-  if (brandB.length === 0) throw new Error('Could not find brand a in the brand stylesheet.');
+  const brandB = olderBrands(brands, { '--radius-control': '12px', '--color-action': 'var(--palette-magenta)', '--space-4': '12px' });
+  if (brandB === brands) throw new Error('Could not find brand a in the brand stylesheet.');
+  // Before 0051 the brand stylesheet had no twin for a shadow root's host with no data-brand, and no mark.
+  const brandsBefore = brands.replaceAll(':host(:not([data-brand])),\n', '').replace(/\/\* Its mark \(0051\)\. \*\/\n:where\(:root, :host\) \{\n {2}--ir-brands: "[^"]*";\n\}\n/, '');
+  if (brandsBefore.includes(':host(:not([data-brand]))') || brandsBefore.includes('--ir-brands')) throw new Error('Could not write the brand stylesheet as it was before 0051.');
+  const brandBBefore = olderBrands(brandsBefore, { '--radius-control': '12px', '--color-action': 'var(--palette-magenta)', '--space-4': '12px' });
 
-  const said: string[] = [];
-  const measure = async (sheets: readonly Sheet[], remove?: string, shadow?: { brand: string | null; adopt: readonly string[] }): Promise<Record<string, string>> => {
+  const open = async (html: string, run: (page: import('playwright').Page) => Promise<void>): Promise<Seen> => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+    const said: string[] = [];
     try {
       page.on('console', message => (message.type() === 'error' || message.type() === 'warning') && said.push(message.text()));
-      await page.setContent(documentFor(sheets));
-      if (shadow !== undefined) await page.evaluate(SHADOW_PART, shadow);
-      await page.addScriptTag({ content: script, type: 'module' });
+      page.on('pageerror', error => said.push(error.message));
+      await page.setContent(html);
+      await run(page);
       await page.waitForFunction(() => Reflect.get(window, 'drawn') === true, undefined, { timeout: 30_000 });
-      if (remove !== undefined) {
-        await page.evaluate(id => document.getElementById(id)?.remove(), remove);
-        await page.waitForTimeout(100);
-      }
-      return await page.evaluate(MEASURE);
+      const errors = ((await page.evaluate(() => Reflect.get(window, 'partsErrors'))) ?? []) as string[];
+      return { measure: await page.evaluate(MEASURE), errors, said };
     } finally {
       await page.close();
     }
   };
 
-  const A: Sheet = { id: 'part-a', css: whole };
-  const B: Sheet = { id: 'part-b', css: fewer };
-  const brand: Sheet = { id: 'brands', css: brands };
-  const reference = await measure([A, brand]);
-  const cases: { name: string; expect: 'changes' | 'same'; seen: Record<string, string> }[] = [
-    { name: 'fewer-last', expect: 'changes', seen: await measure([A, B, brand]) },
-    { name: 'fewer-first', expect: 'same', seen: await measure([B, A, brand]) },
-    { name: 'older-last', expect: 'changes', seen: await measure([A, { id: 'older', css: older }, brand]) },
-    { name: 'part-gone', expect: 'changes', seen: await measure([A, B, brand], 'part-a') },
-    { name: 'brand-fight', expect: 'changes', seen: await measure([A, brand, { id: 'brand-b', css: brandB }]) },
+  /** Before 0051: the sheets as `<style>` elements, drawn by the page as it was. */
+  const before = (sheets: readonly Sheet[], remove?: string, shadow?: { brand: string | null; adopt: readonly string[] }): Promise<Seen> =>
+    open(documentFor(sheets), async page => {
+      if (shadow !== undefined) await page.evaluate(SHADOW_PART, shadow);
+      await page.addScriptTag({ content: script, type: 'module' });
+      if (remove !== undefined) {
+        await page.waitForFunction(() => Reflect.get(window, 'drawn') === true, undefined, { timeout: 30_000 });
+        await page.evaluate(id => document.getElementById(id)?.remove(), remove);
+        await page.waitForTimeout(100);
+      }
+    });
+
+  const SHEETS = { whole, fewer, older, brands, brandB };
+  /** With the fix: each part mounts through the runtime. */
+  const after = (mode: PartsPlan['mode'], steps: readonly PartStep[]): Promise<Seen> =>
+    open(documentFor([]), async page => {
+      const plan: PartsPlan = { mode, sheets: SHEETS, steps };
+      await page.evaluate(given => Reflect.set(window, 'partsPlan', given), plan);
+      await page.addScriptTag({ content: planScript, type: 'module' });
+    });
+
+  const A = { mount: 'A', css: 'whole', brands: 'brands' } as const;
+  const B = { mount: 'B' } as const;
+  interface Case {
+    readonly name: string;
+    /** What is held: both parts, or only part B (part A is gone). */
+    readonly held: 'both' | 'B';
+    readonly before: () => Promise<Seen>;
+    readonly after: readonly PartStep[];
+    /** What development mode must say when part B mounts. */
+    readonly refused?: readonly string[];
+  }
+  const blocksSheet = (id: string, css: string): Sheet => ({ id, css });
+  const cases: Case[] = [
+    { name: 'fewer-last', held: 'both', before: () => before([blocksSheet('part-a', whole), blocksSheet('part-b', fewer), blocksSheet('brands', brandsBefore)]), after: [A, { add: 'fewer' }, B], refused: ['a second copy of the blocks stylesheet'] },
+    { name: 'fewer-first', held: 'both', before: () => before([blocksSheet('part-b', fewer), blocksSheet('part-a', whole), blocksSheet('brands', brandsBefore)]), after: [{ add: 'fewer' }, A, B] },
+    {
+      name: 'older-last',
+      held: 'both',
+      before: () => before([blocksSheet('part-a', whole), blocksSheet('older', older), blocksSheet('brands', brandsBefore)]),
+      after: [A, { add: 'older' }, B],
+      refused: ['from another release', `release ${OLDER_RELEASE}`, `release ${RELEASE_VERSION}`],
+    },
+    { name: 'part-gone', held: 'B', before: () => before([blocksSheet('part-a', whole), blocksSheet('part-b', fewer), blocksSheet('brands', brandsBefore)], 'part-a'), after: [A, B, { dispose: 'A' }] },
+    { name: 'brand-fight', held: 'both', before: () => before([blocksSheet('part-a', whole), blocksSheet('brands', brandsBefore), blocksSheet('brand-b', brandBBefore)]), after: [A, { add: 'brandB' }, B], refused: ['a second brand stylesheet'] },
   ];
-  // Part A in a shadow root, the page itself carrying no blocks stylesheet. Only part A is compared: part B has no sheet here.
-  const partA = Object.fromEntries(Object.entries(reference).filter(([key]) => key.startsWith('part A ')));
-  const shadowCases: { name: string; seen: Record<string, string> }[] = [
-    { name: 'shadow-part', seen: await measure([], undefined, { brand: 'a', adopt: [whole, brands] }) },
-    { name: 'shadow-part, no data-brand on the host', seen: await measure([], undefined, { brand: null, adopt: [whole, brands] }) },
+  const shadowCases = [
+    { name: 'shadow-part', brand: 'a', after: [{ ...A, shadow: true, brand: 'a' }] as PartStep[] },
+    { name: 'shadow-part, no data-brand on the host', brand: null, after: [{ ...A, shadow: true, brand: null }] as PartStep[] },
   ];
 
-  const strict = process.env['IR_PARTS_STRICT'] === '1';
-  const lines = [`part A's copy: ${utilityCount(whole)} utilities; part B's copy: ${utilityCount(fewer)} utilities; ${Object.keys(reference).length} block boxes across both parts`];
+  const lines: string[] = [];
   const failures: string[] = [];
-  for (const one of cases) {
-    const { boxes, properties } = changes(reference, one.seen);
-    const top = [...properties].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([name, count]) => `${name} x${count}`).join(', ');
+  const reference = await after('production', [A, B]);
+  const aboutSheets = (said: readonly string[]): string[] => said.filter(text => /stylesheet|InRegisterAi: this element/.test(text));
+  if (reference.errors.length > 0 || aboutSheets(reference.said).length > 0) failures.push(`reference: one sheet on the page said something: ${[...reference.errors, ...aboutSheets(reference.said)].join(' | ')}`);
+  const total = Object.keys(reference.measure).length;
+  lines.push(`part A's copy: ${utilityCount(whole)} utilities; part B's copy: ${utilityCount(fewer)} utilities; ${total} block boxes across both parts`);
+  const describe = (name: string, held: Record<string, string>, seen: Record<string, string>): { line: string; boxes: string[] } => {
+    const { boxes, properties } = changes(held, seen);
+    const top = [...properties].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([property, count]) => `${property} x${count}`).join(', ');
     const byPart = ['A', 'B'].map(part => `${boxes.filter(box => box.startsWith(`part ${part} `)).length} in part ${part}`).join(', ');
-    const known = one.expect === 'changes' && boxes.length > 0 ? ' (known #153, report only)' : '';
-    lines.push(`${one.name}: ${boxes.length} of ${Object.keys(reference).length} boxes changed (${byPart})${top === '' ? '' : `; most changed: ${top}`}${known}`);
-    for (const box of boxes.slice(0, 3)) lines.push(`    ${one.name}: ${box}`);
-    if (one.expect === 'same' && boxes.length > 0) lines.push(`    ${one.name}: the control changed, so the measure itself is unsteady`);
-    if (one.expect === 'changes' && boxes.length === 0) lines.push(`    ${one.name}: no box changed. If the fix for #153 has landed, make this check strict.`);
-    if (strict) for (const box of boxes.slice(0, 10)) failures.push(`${one.name}: ${box}`);
+    return { line: `${name}: ${boxes.length} of ${Object.keys(held).length} boxes changed (${byPart})${top === '' ? '' : `; most changed: ${top}`}`, boxes };
+  };
+
+  const warnings: string[] = [];
+  for (const one of cases) {
+    const held = one.held === 'B' ? only(reference.measure, 'B') : reference.measure;
+    const was = await one.before();
+    lines.push(`before ${describe(one.name, held, was.measure).line}`);
+    const now = await after('production', one.after);
+    const fixed = describe(one.name, held, now.measure);
+    lines.push(`after  ${fixed.line}`);
+    for (const box of fixed.boxes.slice(0, 3)) lines.push(`    ${one.name}: ${box}`);
+    for (const box of fixed.boxes.slice(0, 10)) failures.push(`${one.name}: ${box}`);
+    if (now.errors.length > 0) failures.push(`${one.name}: production must keep drawing, but a mount threw: ${now.errors.join(' | ')}`);
+    warnings.push(...now.said);
+    if (one.refused !== undefined) {
+      const dev = await after('development', one.after);
+      const refusal = dev.errors.find(error => error.startsWith('{"mount":"B"'));
+      const missing = one.refused.filter(words => refusal === undefined || !refusal.includes(words));
+      lines.push(`       ${one.name} in development: ${refusal === undefined ? 'not refused' : `refused: ${refusal.slice(refusal.indexOf(': ') + 2).split('\n')[0]}`}`);
+      if (missing.length > 0) failures.push(`${one.name}: development must refuse part B's mount with ${missing.map(words => JSON.stringify(words)).join(', ')}; it said ${refusal === undefined ? 'nothing' : JSON.stringify(refusal)}`);
+    }
   }
-  // Tailwind registers some of its own custom properties with `@property` (an initial value, a type). Inside a shadow root's
-  // sheet those rules are not taken, so a utility that reads one with no fallback (`translate`, `rotate`, `box-shadow`,
-  // gradients) draws nothing. The properties that read them are listed first.
+
+  // Part A in a shadow root, the page itself carrying no sheet. Only part A is held: part B was never mounted.
+  const partA = only(reference.measure, 'A');
   const atProperty = (whole.match(/@property /g) ?? []).length;
   for (const one of shadowCases) {
-    const { boxes, properties } = changes(partA, one.seen);
-    const top = [...properties].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([name, count]) => `${name} x${count}`).join(', ');
-    const registered = ['translate', 'rotate', 'scale', 'box-shadow', 'background-image', 'transform'].map(name => `${name} x${properties.get(name) ?? 0}`).join(', ');
-    lines.push(`${one.name}: ${boxes.length} of ${Object.keys(partA).length} part A boxes changed against the light page; most changed: ${top || 'none'}; read @property names (${atProperty} in the sheet): ${registered} (known #153, report only)`);
-    for (const box of boxes.slice(0, 3)) lines.push(`    ${one.name}: ${box}`);
-    if (strict) for (const box of boxes.slice(0, 10)) failures.push(`${one.name}: ${box}`);
+    const was = await before([], undefined, { brand: one.brand, adopt: [whole, brandsBefore] });
+    lines.push(`before ${describe(one.name, partA, was.measure).line}`);
+    const now = await after('production', one.after);
+    const fixed = describe(one.name, partA, now.measure);
+    const registered = ['translate', 'rotate', 'scale', 'box-shadow', 'background-image', 'transform'].map(name => `${name} x${fixed.boxes.filter(box => box.includes(`: ${name} `) || box.includes(`; ${name} `)).length}`).join(', ');
+    lines.push(`after  ${fixed.line}; read @property names (${atProperty} in the sheet): ${registered}`);
+    for (const box of fixed.boxes.slice(0, 3)) lines.push(`    ${one.name}: ${box}`);
+    for (const box of fixed.boxes.slice(0, 10)) failures.push(`${one.name}: ${box}`);
+    if (now.errors.length > 0 || aboutSheets(now.said).length > 0) failures.push(`${one.name}: a shadow part with one sheet said something: ${[...now.errors, ...aboutSheets(now.said)].join(' | ')}`);
   }
-  const warned = said.filter(text => /stylesheet|second copy/i.test(text));
-  lines.push(`second-copy warning: ${warned.length === 0 ? 'none said in the console (known #153, report only)' : warned[0]}`);
-  if (strict && warned.length === 0) failures.push('no warning about a second copy of the blocks stylesheet');
+
+  const warned = warnings.filter(text => /second copy|another release|second brand stylesheet/.test(text));
+  lines.push(`second-copy warning in production: ${warned.length === 0 ? 'none said in the console' : `${warned.length} said, the first: ${warned[0]?.split('\n')[0] ?? ''}`}`);
+  if (warned.length === 0) failures.push('no warning about a second copy of the blocks stylesheet in production');
   return { lines, failures };
 }

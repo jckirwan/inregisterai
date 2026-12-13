@@ -7,9 +7,13 @@
  *
  * Every process it starts (the server, the audit and its browser) is stopped when it finishes, on success, on failure and on Ctrl-C.
  *
- * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout`, `motion`, `panels`, `brand`, `print` or `all` (the default).
+ * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout`, `motion`, `panels`, `brand`, `print`, `part` or `all`
+ * (the default). `part` audits every sample page drawn inside a shadow-root part (record 0051), from the page `partPage` builds.
  */
-import { resolve } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { loadDefinition } from '../../packages/definition/src/index.ts';
+import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
 
 const root = resolve(import.meta.dir, '..', '..');
 const args = process.argv.slice(2);
@@ -65,6 +69,21 @@ async function listening(server: Bun.Subprocess<'ignore', 'pipe', 'inherit'>, ad
   void server.stdout.pipeTo(new WritableStream());
 }
 
+/**
+ * The page the `part` section audits (record 0051): `dist/part/`, with the runtime, the release's blocks stylesheet and the
+ * sample's brand stylesheet. Each sample page is drawn inside a shadow-root part, with nothing on the page itself.
+ */
+async function partPage(dist: string): Promise<void> {
+  const at = join(dist, 'part');
+  mkdirSync(at, { recursive: true });
+  const built = await Bun.build({ entrypoints: [join(import.meta.dir, 'part-entry.ts')], outdir: at, target: 'browser', naming: 'part.js', define: { 'process.env.NODE_ENV': '"development"' } });
+  if (!built.success) throw new AggregateError(built.logs, 'The part page did not build.');
+  const definition = loadDefinition(join(root, 'definition'));
+  writeFileSync(join(at, 'blocks.css'), await blocksStylesheet(join(root, 'packages', 'web', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder))));
+  writeFileSync(join(at, 'brands.css'), readFileSync(join(root, 'generated', 'web', 'brands.css'), 'utf8'));
+  writeFileSync(join(at, 'index.html'), '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A page in a shadow-root part</title></head><body><div id="part"></div><script type="module" src="part.js"></script></body></html>\n');
+}
+
 async function main(): Promise<number> {
   if (!skipBuild) {
     const build = Bun.spawn(['bun', 'run', '--cwd', 'apps/react-demo', 'build'], { cwd: root, stdout: 'ignore', stderr: 'inherit' });
@@ -74,6 +93,7 @@ async function main(): Promise<number> {
       return 1;
     }
   }
+  await partPage(resolve(root, 'apps/react-demo/dist'));
   const port = await freePort();
   const server = Bun.spawn(['bun', 'packages/web/mock/serve.ts', 'apps/react-demo/dist', String(port)], { cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'inherit' });
   started.push(server);
