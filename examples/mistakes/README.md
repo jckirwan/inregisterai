@@ -27,6 +27,10 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `unknown-helper.json` | A bind is passed through a helper that was made up | IR310 |
 | `link-to-nowhere.json` | A page links to a route no page has | IR114 |
 | `asks-for-a-toast.json` | A page asks for a toast, which is left out on purpose | IR120 |
+| `tap-step-too-small.json` | A brand's compact tap step is under 24px | IR512 |
+| `tap-step-not-set.json` | A brand leaves out the roomy tap step | IR501 |
+| `tap-step-not-on-scale.json` | A button use names a tap step that is not on the scale | IR105 |
+| `tap-and-density-on-one-use.json` | One button use sets both `density` and `tap` | IR136 |
 | `registered-block-rolls-a-button.json` | A registered coded block makes its own button | IR706 |
 | `icon-brand-b-lacks.json` | A page asks for an icon that one brand's icon set does not have | IR803 |
 | `icon-set-with-script.json` | An icon set draws a script element | IR801 |

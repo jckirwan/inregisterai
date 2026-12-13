@@ -1,12 +1,71 @@
 # Migrating from a scan
 
-You have scanned an app and want to try InRegisterAi. Two tools in `packages/migrate` use the scan's `findings.json` to get you started. They are separate from the scanner on purpose ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)).
+You have scanned an app and want to try InRegisterAi. Two tools in `packages/migrate` use the scan's `findings.json` to get you started. They are separate from the scanner on purpose ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)). A third, `capture`, reads the running site instead of the scan: see [Start from the rendered site](#start-from-the-rendered-site).
 
 Scan first, with finding keys:
 
 ```sh
 bun run scan apps/messy-app --json --no-report > findings.json
 ```
+
+## Start from the rendered site
+
+Rebuilding a site goes best from what it draws, not from its components one at a time. `capture` does the measuring, so an AI tool only does the judgement: which blocks draw each section, and binding the data. It reads a running site in Chromium, so run the site first (a local build is fine) and install the browser once with `bunx playwright install chromium`.
+
+```sh
+bun packages/migrate/src/cli.ts capture http://localhost:3000 \
+  --routes / /about /work --widths 390,1440 --out capture --library-release dist/release
+```
+
+`--routes` and `--widths` take every value up to the next option. The defaults are `/`, 390 and 1440, and the folder `capture`. It never writes into the site. The decision is in [0037](decisions/0037-capture-reads-the-rendered-site.md) (proposed).
+
+| In the folder | What it holds |
+|---|---|
+| `sections.json` | Each route at each width: its sections from top to bottom (landmarks such as banner, navigation, main and contentinfo, and large bands with no landmark), each with its box, headings, sample words, links, controls and pictures. Items that repeat with the same shape, such as a row of cards, are one pattern with a count |
+| `styles.json` | Every computed colour (words, fill and edge), font family, size, line height, letter spacing, weight, case, corner radius, shadow, space (padding, gap and margin), edge width, control height and max width in use, each with how often and an example of where. Grouped into likely scales: colours as greys and hues from dark to light, sizes as ratios to body text, space on the unit most of it fits. Also how links, buttons and cards change on hover and focus, every button with what its markup, styles and screenshot say about it, and every button and field with its height |
+| `screens/<route>-<width>.png` | A full-page screenshot. The names are the same on every run, so a pixel diff can compare a rebuild with the original |
+| `brand/` | A draft definition with one brand, `brands/draft.css`, and its own `brands/scales.json` with the steps it added. It passes the check. A font the site loads itself is registered in `assets/` with `"loaded": "site"` |
+| `capture.md` | First the steps added to the scales, then the gaps (values that fit no scale). Then the button kinds, the tap size and its exceptions, the sections, where each brand setting came from, and what the check refused |
+
+**How the brand draft is made.** It starts from the sample brand whose page colour is nearest the site's, so a dark site starts dark. Then each setting is one of three things:
+
+- **Measured.** The page colour, body text and its quieter greys, the action colour (links and button fills) and its hover, edges, cards, fields, each kind of button, corners, fonts, the type sizes, weights, line heights, letter spacing, the space scale and the tap size.
+- **Following another.** A setting the base brand draws in its action colour, such as a tick box's edge, follows the site's action colour.
+- **Not seen on the site.** Badges, the data palette, dialogs and the rest keep the base brand's value. Set each one by eye.
+
+The check is run on the draft as it is written. A measured value it refuses, such as a field edge too pale to see on the field, goes back to the base value, and `capture.md` gives the check's reason.
+
+A measured value can also land under a step before it on a scale whose steps must grow. A 24px tap size makes the regular control 24px, under the base's 32px compact control, for example. Then the step the site did not set moves to follow the one it did, so the compact control is 24px too. When the site set both, the later one gives way. `capture.md` lists each move under Moved to keep a scale in order, with what it was and why. The draft always passes the check.
+
+**Values become steps, not a list.** A rebuild should never have a reason to type a value, or to make a brand for one part of the site to hold one. So each value the site uses that no setting holds, and that belongs to a scale ([brands](brands.md#scales)), becomes a step on that scale, written into the draft for real: the draft's own `brands/scales.json` adds the step and the brand sets its value. The check then passes the draft with it, and a rebuild writes `gap: 9`.
+
+| Kind of value | Scale |
+|---|---|
+| Padding, gap and margin | `space` |
+| Font size | `size` |
+| Line height | `leading` |
+| Letter spacing | `tracking` |
+| Font weight | `weight` |
+| Corner radius | `radius` |
+| A shadow on pictures | `glow` |
+
+- **Near values are one step.** Lengths within 2% of the larger, or half a pixel, are one step, so 71px and 72px are one. Line heights within 0.02 and letter spacing within 0.005em are one too. The step takes the most used of them, and `capture.md` lists what was folded in.
+- **Names follow the scale.** A scale of numbers takes the next number: space steps 1 to 8 are the eight smallest lengths on the site's unit, and the rest are steps 9 and up. A scale of names takes the name of its nearest step and a number, such as radius `card-2`.
+- **A scale whose steps must grow only grows at its top.** The check refuses a step smaller than the one before it, and a site's steps are added after the product's. So a value above the largest step is a new step; a value between two steps fills a step the site gave no value, such as `lede`, when one sits between them; and otherwise it is a gap with the nearest step.
+- **What is left is a short list of gaps.** A one-off colour, a font family, a case, an edge width or a max width fits no scale. Each is listed with the nearest setting and why it fits none. A page column's width is the container's `max`, which is fixed, so a max width is a gap too.
+- A step the check refuses comes out of the scale again, and its value joins the gaps with the check's reason.
+
+**Button kinds.** Every button and button-like link is sorted into primary, secondary, quiet or danger, from three sources. A link is button-like when it is drawn as one: a fill or an edge, padding to its sides, and a box or rounded corners, such as a pill. The drawing may be on the link or on its one child, as when a router's link wraps a styled pill. A card drawn as a link is not one: it holds headings or paragraphs, or is taller than a button. Each piece of evidence gives points to one kind, and `capture.md` shows them all.
+
+- **Markup:** a submit button in a form; class names and data attributes such as `btn-primary`, `outline`, `ghost`, `link` or `danger` (a utility class such as `text-sm` does not count); the attributes of a custom element that wraps only the button, such as `variant="primary"`; words such as Delete or Remove (danger) and Cancel or Back (secondary or quiet).
+- **Styles:** filled with the action colour or another colour (primary), filled with a grey or drawn with an edge and no fill (secondary), no fill and no edge (quiet), a red fill or red words (danger), and heavy words on a fill. A faint edge counts as an edge. A button drawn as words alone (no fill, no edge, no padding above or below, and no taller than its line) counts toward quiet.
+- **Screenshot:** the most common colour inside the button against the colour round it, and how prominent it is (its area times that contrast) beside the other buttons on its page. The most prominent counts toward primary.
+
+A kind is given when it leads the next by at least 2 points and holds at least 45% of all points. Any other button is listed as not classified, with its points, for a person to choose. The most frequent look of each kind sets that kind's settings (`--button-*`, `--button-secondary-*`, `--button-quiet-*`, `--button-danger-*`, and `--button-bare-*` when quiet buttons are drawn as words alone). In a rebuild, each button takes its kind as its `emphasis` step.
+
+**The tap size.** `--tap-min` is the height most buttons and fields share. When no height is clearly the most shared (at least 40% of them, and half as common again as the next), it is the primary button's height. It is never the smallest control's height, and never under the least size the check allows ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)). Tick boxes, dots, sliders and text areas are left out. So are buttons drawn as words alone: they are quiet buttons, but as tall as their words, not as a control, so a page with one in every card still takes its tap size from its real controls. A control 4px or more under the tap size is listed as an exception with its route, selector and height. Do not lower the brand's tap size for it: each would take a per-use tap step on that one use, set by the page or composition.
+
+**Then rebuild.** Give an AI tool the screenshots, `sections.json` and `capture.md`. For each section it finds the blocks that draw it, then binds the words and data. Capture again after the rebuild and diff the screenshots of the same name.
 
 ## Draft a definition
 

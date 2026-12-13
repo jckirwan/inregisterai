@@ -13,7 +13,8 @@
     "group?": {
       "type": "string",
       "description": "Disclosures with the same group open one at a time. It is the browser's own name for a details element."
-    }
+    },
+    "tap?": "scale:tap"
   },
   "text": {
     "summary": {

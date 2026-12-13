@@ -9,7 +9,7 @@ import { drawIcon } from './icons.ts';
  * Pressed is shown by a tick as well as by colour.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'pressed', 'density', 'disabled', 'reason'] as const;
+  static readonly observedAttributes = ['label', 'pressed', 'density', 'disabled', 'reason', 'tap'] as const;
 
   declare label: string;
   declare pressed: string;

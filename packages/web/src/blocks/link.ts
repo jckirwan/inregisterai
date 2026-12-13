@@ -19,7 +19,7 @@ import { withIcon } from './icons.ts';
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'case', 'icon', 'iconplace', 'cover', 'cardhover'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'tap'] as const;
 
   declare label: string;
   declare to: string;

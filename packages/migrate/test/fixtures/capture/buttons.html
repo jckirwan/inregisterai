@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture buttons</title>
+<link rel="stylesheet" href="/site.css">
+<style>
+  .row { display: flex; gap: 16px; align-items: center; padding: 24px; }
+  .btn { display: inline-block; font: inherit; font-weight: 500; padding: 8px 16px; height: 40px; border: 0; border-radius: 6px; background: transparent; color: #1f2328; text-decoration: none; cursor: pointer; }
+  .btn-primary { background: #0b5fff; color: #ffffff; font-weight: 600; padding: 12px 32px; height: 48px; }
+  .btn-outline { border: 1px solid #1f2328; }
+  .btn-ghost { color: #0b5fff; }
+  .btn-danger { background: #c4161c; color: #ffffff; }
+  .btn-secondary.odd-one { background: #0b5fff; color: #ffffff; }
+  .field { height: 40px; padding: 8px; border: 1px solid #9ca3af; border-radius: 6px; background: #ffffff; font: inherit; }
+  .tiny { height: 28px; padding: 2px; border: 1px solid #6b7280; background: #ffffff; font: inherit; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Buttons of every kind</h1>
+  <form class="row" action="/save">
+    <input class="field" aria-label="Name" placeholder="Name">
+    <input class="field" type="email" aria-label="Email" placeholder="Email">
+    <button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
+  <div class="row">
+    <a class="btn btn-primary" href="/start">Get started</a>
+    <button class="btn btn-outline" type="button">Export</button>
+    <button class="btn btn-ghost" type="button">Learn more</button>
+    <button class="btn btn-danger" type="button">Delete project</button>
+    <button class="btn btn-secondary odd-one" type="button">Preview</button>
+    <label>Sort <select class="tiny"><option>Newest</option><option>Oldest</option></select></label>
+  </div>
+</main>
+</body>
+</html>

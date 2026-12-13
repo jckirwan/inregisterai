@@ -9,7 +9,7 @@ import { drawIcon } from './icons.ts';
  * Inside a real `<dialog>` it closes that dialog itself. Anywhere else, the page ties `press` to a named action.
  */
 export class IrCloseButton extends IrBlock {
-  static readonly observedAttributes = ['label'] as const;
+  static readonly observedAttributes = ['label', 'tap'] as const;
 
   declare label: string;
 

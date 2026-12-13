@@ -323,6 +323,7 @@ Starts an action when pressed.
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -384,6 +385,7 @@ One yes or no.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -407,6 +409,12 @@ Closes the dialog or panel it sits in. Its spoken label is required.
 - **Other names:** `dismiss-button`
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/close-button.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -453,6 +461,7 @@ Pick a colour. It uses the browser's own colour control.
 | `field` | string |  | yes | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no | A colour such as #336699. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Events**
 
@@ -532,6 +541,7 @@ A field for a date. It uses the browser's own date control.
 | `max` | string |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -586,6 +596,7 @@ Words that open to show more. The browser's own details and summary, so it works
 |---|---|---|---|---|
 | `open` | boolean |  | no | Whether it is open. The page can change it at any time, and the person opening or closing it sets it too; that is raised as change. |
 | `group` | string |  | no | Disclosures with the same group open one at a time. It is the browser's own name for a details element. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -758,6 +769,7 @@ Choose a file to send. It uses the browser's own file control.
 | `name` | string |  | yes | The name the value is sent under. |
 | `accept` | string |  | no | The kinds of file allowed, such as image/* or .pdf. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Events**
 
@@ -889,6 +901,7 @@ A button that shows only an icon. Its spoken label is required.
 | `density` | any | `compact`, `regular` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -1004,6 +1017,7 @@ Goes to another page.
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -1117,6 +1131,7 @@ A field for a number.
 | `step` | number |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -1169,6 +1184,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 | `href` | string |  | yes | The address. It must start with https:, http:, mailto:, tel:, / or #. |
 | `look` | any | `link`, `button` | no | Drawn as words with a line under them, or like a button. |
 | `download` | boolean |  | no | Asks the browser to save the file rather than show it. Browsers only do this for files on the same site. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -1269,6 +1285,7 @@ One choice out of a few. Radios with the same name work as a set.
 | `checked` | boolean |  | no | Whether it starts chosen. |
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -1426,6 +1443,7 @@ Pick one from a list.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `density` | any | `compact`, `regular` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -1458,6 +1476,7 @@ Lets a keyboard user jump past the navigation.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `to` | string |  | yes | The "anchor" setting of the region to jump to. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -1485,6 +1504,7 @@ A value picked along a line.
 | `min` | number |  | no |  |
 | `max` | number |  | no |  |
 | `step` | number |  | no |  |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Events**
 
@@ -1733,6 +1753,7 @@ Several lines of typed input. It grows with what is typed.
 | `value` | string |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -1767,6 +1788,7 @@ One line of typed input. Its label is read aloud by screen readers.
 | `suggestions` | string |  | no | The "name" setting of a suggestions block whose choices the field offers as you type. |
 | `density` | any | `compact`, `regular` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -1802,6 +1824,7 @@ A field for a time. It uses the browser's own time control.
 | `max` | string |  | no |  |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -1832,6 +1855,7 @@ A button that stays pressed or not pressed.
 | `pressed` | boolean |  | no | Whether it starts pressed. |
 | `density` | any | `compact`, `regular` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -2019,6 +2043,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 | `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
 | `value` | string |  | no | The words in the field to start with. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -2167,6 +2192,12 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 - **Made from:** [button](#button)
 - **Defined in:** `definition/blocks/menu.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `tap` | any | `compact`, `roomy` | no |  |
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
@@ -2210,6 +2241,7 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `current` | number |  | no | The place of the page being shown among the links, counted from 1. That link is marked as the current page. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -2258,6 +2290,7 @@ One choice out of a few, drawn as joined segments, such as month or year. Give i
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `density` | any | `compact`, `regular` | no |  |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 
@@ -2320,6 +2353,7 @@ A row of tabs that chooses one panel to show out of several. Give it disclosure 
 | `density` | any | `compact`, `regular` | no |  |
 | `look` | any | `underline`, `pill` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
 | `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
+| `tap` | any | `compact`, `roomy` | no |  |
 
 **Words**
 

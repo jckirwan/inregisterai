@@ -33,6 +33,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR123 `container` on a node is not true and not a container name
  * IR134 a coded block with a slot does not say what a framework may do to its children, or says something that is not `stable`, `keyed` or `free`
  * IR135 `inregister.json` has a key the product does not read (a misspelling would otherwise be ignored in silence)
+ * IR136 one use sets two settings that clash, such as `density` and `tap`, which both set the least height of one control (0038)
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -154,6 +155,7 @@ function checkNode(visit: Visit, out: Problem[]): void {
   }
   checkLevel(visit, used, out);
   checkProps(visit, used, out);
+  checkClashingProps(visit, used, out);
   checkSlots(visit, used, out);
   checkEvents(visit, used, out);
   checkEach(visit, out);
@@ -238,6 +240,31 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   }
 }
 
+/**
+ * Settings that must not both be set on one use. `density` and `tap` both set a least height on the same control, so with
+ * both set the order of the CSS would decide which one shows, and that is not something a writer can see or rely on (0038).
+ */
+const CLASHING_PROPS: readonly (readonly [string, string, string])[] = [
+  ['density', 'tap', 'both set the least height of the same control, so the order of the CSS would decide which one shows'],
+];
+
+/** IR136: one use sets two settings that clash. */
+function checkClashingProps(visit: Visit, used: Card, out: Problem[]): void {
+  const given = visit.node.props ?? {};
+  const known = used.props?.properties ?? {};
+  for (const [first, second, why] of CLASHING_PROPS) {
+    if (!(first in given) || !(second in given) || known[first] === undefined || known[second] === undefined) continue;
+    out.push(
+      error(
+        'IR136',
+        `"${visit.card.name}" gives one "${used.name}" both "${first}" and "${second}". They ${why}.`,
+        `${visit.where}.props`,
+        `Pick one. Use "${second}" for the least size a person can press, or "${first}" for how tall the control is drawn, and remove the other.`,
+      ),
+    );
+  }
+}
+
 function checkLiteralProp(visit: Visit, used: Card, name: string, value: unknown, wanted: Schema, out: Problem[]): void {
   const step = stepProblem(visit.definition, used.name, name, value, wanted, `${visit.where}.props.${name}`, visit.card.name);
   if (step !== undefined) {
@@ -254,7 +281,7 @@ function checkLiteralProp(visit: Visit, used: Card, name: string, value: unknown
       'IR105',
       `"${visit.card.name}" gives "${used.name}" a value that does not fit: ${issues.join('; ')}.`,
       `${visit.where}.props.${name}`,
-      `Give "${name}" a value that "${used.name}" accepts.`,
+      wanted.scale === undefined ? `Give "${name}" a value that "${used.name}" accepts.` : `Use one of the steps of the scale "${wanted.scale}": ${(wanted.enum ?? []).map(String).join(', ')}. A step that is missing is added to the scale in brands/scales.json, and every brand then sets it.`,
     ),
   );
 }

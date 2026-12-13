@@ -40,7 +40,8 @@
     "disabled?": {
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
-    }
+    },
+    "tap?": "scale:tap"
   },
   "text": {
     "label": {

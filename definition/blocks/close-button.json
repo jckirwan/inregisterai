@@ -5,6 +5,7 @@
   "purpose": "Closes the dialog or panel it sits in. Its spoken label is required.",
   "aliases": ["dismiss-button"],
   "targets": { "web": "../../packages/web/src/blocks/close-button.ts" },
+  "props": { "tap?": "scale:tap" },
   "text": {
     "label": {
       "shape": "plain",

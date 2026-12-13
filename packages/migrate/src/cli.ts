@@ -11,6 +11,7 @@ const USAGE = [
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate verify <before.json> <after.json> --keys <file>',
+  '  migrate capture <url> [--routes / /about ...] [--widths 390,1440 ...] [--out <folder>] [--library-release <folder>] [--base <definition>] [--name <text>]',
 ].join('\n');
 
 function fail(message: string): never {
@@ -37,6 +38,12 @@ function flags(args: readonly string[], switches: readonly string[]): { position
 }
 
 const [command, ...rest] = process.argv.slice(2);
+if (command === 'capture') {
+  // Capture reads a running site in a browser. It is loaded only here, so draft, fix and verify never load one.
+  const { captureCommand } = await import('./capture/cli.ts');
+  await captureCommand(rest, fail);
+  process.exit();
+}
 const { positional, values, on } = flags(rest, ['--write']);
 const one = (name: string): string | undefined => values.get(name)?.[0];
 const spread = <K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } => (value === undefined ? {} : ({ [key]: value } as { [P in K]?: V }));

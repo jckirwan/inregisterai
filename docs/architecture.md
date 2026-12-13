@@ -38,7 +38,7 @@ InRegisterAi is three layers, each a product base plus an empty registry the cus
 | Components | Page registry | Built | `definition/pages/`, drawn to HTML5 by `render-page.ts` and served at `/pages/<name>`. A page lists what it activates and warms, held to a budget by the check ([0023](decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)) | | |
 | Components | Subscription | Built (web) | Page keys over `/live` | | |
 | State | Projects on a hosted registry | Built | A project is a registry of its own, with its own key, under `/p/<name>/` (`packages/service/src/projects.ts`; [0025](decisions/0025-a-hosted-registry-holds-projects.md)) | | |
-| Outside the boxes | Migration | Built | `packages/migrate`: `draft`, `fix` and `verify`, built on a scan's `findings.json` ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)) | | |
+| Outside the boxes | Migration | Built | `packages/migrate`: `draft`, `fix` and `verify`, built on a scan's `findings.json` ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)), and `capture`, which reads a running site and drafts its brand ([0037](decisions/0037-capture-reads-the-rendered-site.md), proposed) | | |
 
 Outside the layers, on purpose: the registry service is the state registry made real, and the scanner (`packages/scan`) measures drift in other codebases ([0018](decisions/0018-the-scanner-measures.md)).
 

@@ -20,7 +20,7 @@ const TYPING = 700;
  * does its action and closes the menu. With no label nothing is drawn.
  */
 export class IrMenu extends IrBlock {
-  static readonly observedAttributes = ['label'] as const;
+  static readonly observedAttributes = ['label', 'tap'] as const;
 
   declare label: string;
 

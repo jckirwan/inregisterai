@@ -16,7 +16,8 @@
     "disabled?": {
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
-    }
+    },
+    "tap?": "scale:tap"
   },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the choice. Pressing the words chooses it too." },

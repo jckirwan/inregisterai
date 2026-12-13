@@ -188,14 +188,22 @@ function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>
   }
 }
 
-/** IR512: a step smaller than the least the scale allows, such as a compact control under 24px. */
+/**
+ * IR512: a step smaller than the least the scale allows, such as a compact control or a compact tap step under 24px, or one
+ * written so the check cannot read it (a calc()), so it cannot prove the step is not, as for the tap size itself (0029).
+ */
 function checkLeast(id: string, name: string, scale: Scale, least: number, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {
   for (const step of scale.steps) {
     const setting = stepSetting(scale, step);
     const value = resolveToken(setting, tokens, definition.sharedTokens);
-    const size = value === undefined ? undefined : pixels(value);
-    if (size === undefined || size >= least) continue;
-    out.push(error('IR512', `In brand "${id}", step ${step} of the scale "${name}" (${value}) is under ${least}px, the smallest a target may be (WCAG 2.5.8).`, `brands/${id}.css: ${setting}`, `Make ${setting} at least ${least}px.`));
+    if (value === undefined) continue;
+    const size = leastPixels(value);
+    const at = `brands/${id}.css: ${setting}`;
+    if (size === undefined) {
+      out.push(error('IR512', `In brand "${id}", step ${step} of the scale "${name}" (${value}) cannot be read as a size, so the check cannot prove it is at least ${least}px, the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029).`, at, `Write ${setting} in px or rem, or as clamp() whose first value is in px or rem, at least ${least}px.`));
+    } else if (size < least) {
+      out.push(error('IR512', `In brand "${id}", step ${step} of the scale "${name}" (${value}) is under ${least}px, the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029).`, at, `Make ${setting} at least ${least}px.`));
+    }
   }
 }
 

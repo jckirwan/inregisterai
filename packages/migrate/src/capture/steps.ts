@@ -1,0 +1,323 @@
+/**
+ * Turns each measured value that no setting holds into a step on a scale, so the right path is the easy one: a rebuild
+ * writes `gap: 9`, never a length. Near values are one step. A value that fits no scale stays a gap, with the nearest
+ * setting. Pure: it reads styles.json, the draft's resolved settings and its scales.
+ */
+import { stepSetting } from '../../../definition/src/index.ts';
+import type { Scale } from '../../../definition/src/index.ts';
+import { distance, firstFamilyOf, hex, pxOf, usedIn } from './styles.ts';
+import type { StylesFile, Value } from './styles.ts';
+
+/** `radius` is a length, but any radius of 999px or more draws the same fully round corner, so all of them are one. */
+type Read = 'length' | 'radius' | 'number' | 'em' | 'weight' | 'colour' | 'family' | 'text';
+
+/** The tolerance a kind of value is folded with. */
+const tolOf = (read: Read): (typeof TOLERANCE)[keyof typeof TOLERANCE] | undefined => (read === 'radius' ? TOLERANCE.length : read === 'length' || read === 'number' || read === 'em' || read === 'weight' ? TOLERANCE[read] : undefined);
+
+/** How near two values must be to be one step, and how that is said. */
+export const TOLERANCE: Readonly<Record<'length' | 'number' | 'em' | 'weight', { readonly say: string; readonly near: (a: number, b: number) => boolean }>> = {
+  length: { say: 'within 2% of the larger, or half a pixel', near: (a, b) => Math.abs(a - b) <= Math.max(0.5, 0.02 * Math.max(Math.abs(a), Math.abs(b))) + 1e-9 },
+  number: { say: 'within 0.02', near: (a, b) => Math.abs(a - b) <= 0.02 + 1e-9 },
+  em: { say: 'within 0.005em', near: (a, b) => Math.abs(a - b) <= 0.005 + 1e-9 },
+  weight: { say: 'the same weight', near: (a, b) => a === b },
+};
+
+interface Category {
+  readonly category: string;
+  readonly values: (s: StylesFile) => readonly Value[];
+  readonly read: Read;
+  /** The scale a value with no setting becomes a step on. */
+  readonly scale?: string;
+  /** Settings outside the scale that may hold a value too, such as the size of button words. */
+  readonly also?: RegExp;
+  /** Why a value of this kind has no scale, for the gap list. */
+  readonly noScale?: string;
+}
+
+const CATEGORIES: readonly Category[] = [
+  { category: 'space', values: s => [...s.space.padding, ...s.space.gap, ...s.space.margin], read: 'length', scale: 'space' },
+  { category: 'font size', values: s => s.type.sizes, read: 'length', scale: 'size', also: /^--(text-[\w-]+|heading-size|display-size|button-size)$/ },
+  { category: 'line height', values: s => s.type.lineHeights.filter(v => v.value !== 'normal'), read: 'number', scale: 'leading' },
+  { category: 'letter spacing', values: s => s.type.letterSpacing, read: 'em', scale: 'tracking', also: /^--(tracking-[\w-]+|heading-tracking|heading-\d-tracking|button-tracking)$/ },
+  { category: 'font weight', values: s => s.type.weights, read: 'weight', scale: 'weight', also: /^--(weight-[\w-]+|heading-weight|button-weight)$/ },
+  { category: 'corner radius', values: s => s.radius.values, read: 'radius', scale: 'radius', also: /^--radius-/ },
+  { category: 'shadow', values: s => s.shadows.filter(v => usedIn(v, ['image']) * 2 > v.count), read: 'text', scale: 'glow', also: /shadow|glow/ },
+  { category: 'shadow', values: s => s.shadows.filter(v => usedIn(v, ['image']) * 2 <= v.count), read: 'text', also: /shadow|glow/, noScale: 'No scale holds a shadow, apart from glow, which is for pictures. Cards and buttons have their own shadow settings.' },
+  { category: 'colour', values: s => [...s.colours.text, ...s.colours.background, ...s.colours.border], read: 'colour', also: /./, noScale: 'A colour is a role (text, action, line and the rest), not a step.' },
+  { category: 'font family', values: s => s.type.families, read: 'family', also: /^--font-(body|heading|display|code)$/, noScale: 'A brand names four faces: body, heading, code and display.' },
+  { category: 'text transform', values: s => s.type.transforms.filter(v => v.value !== 'none'), read: 'text', also: /^--(heading-case|button-case|heading-\d-case)$/, noScale: 'Case is a fixed list on the block (none, upper, lower, title), not a brand step.' },
+  { category: 'border width', values: s => [...s.borderWidths.all, ...s.borderWidths.top], read: 'length', also: /border-width|top-width|rule-width/, noScale: 'No scale holds an edge width; each block that draws an edge has its own setting.' },
+  {
+    category: 'max width',
+    values: s => s.maxWidths,
+    read: 'length',
+    also: /^--(panel-[\w-]+|sidebar-width|drawer-width|overlay-width-max|menu-width-min|term-width)$/,
+    noScale: 'No scale sets the width of a page column: a container grows to one of its fixed widths (its max setting). A dialog or drawer takes a panel step.',
+  },
+];
+
+function readAs(read: Read, value: string): number | undefined {
+  const v = value.trim();
+  if (read === 'length') return pxOf(v);
+  if (read === 'radius') {
+    const n = pxOf(v);
+    return n === undefined ? undefined : n >= 999 ? 9999 : n;
+  }
+  if (read === 'number' || read === 'weight') {
+    const n = Number(v);
+    return v === '' || !Number.isFinite(n) ? undefined : n;
+  }
+  if (read === 'em') {
+    if (v === '0' || v === 'normal') return 0;
+    const m = /^(-?[\d.]+)em$/.exec(v);
+    return m === null ? undefined : Number(m[1]);
+  }
+  return undefined;
+}
+
+/** The same value, written one way, for values that are not numbers. */
+function sameAs(read: Read, value: string): string {
+  if (read === 'colour') return hex(value);
+  if (read === 'family') return firstFamilyOf(value).toLowerCase();
+  return value.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export interface Cluster {
+  /** The value the step takes: the most used of the near values. */
+  readonly value: string;
+  readonly n?: number;
+  readonly count: number;
+  readonly examples: readonly string[];
+  /** Every value folded into this one, most used first, with its uses. */
+  readonly members: readonly { readonly value: string; readonly count: number }[];
+}
+
+/**
+ * Folds near values into one. Values are taken smallest first; each joins the group of the smallest value it is near,
+ * so a run of values a little apart never drifts into one group. The group's value is its most used member.
+ */
+export function clusterValues(values: readonly Value[], read: Read): Cluster[] {
+  const merged = new Map<string, Value>();
+  for (const v of values) {
+    const key = readAs(read, v.value)?.toString() ?? `\u0000${sameAs(read, v.value)}`;
+    const at = merged.get(key);
+    merged.set(key, at === undefined ? v : { ...at, count: at.count + v.count, in: {}, examples: [...new Set([...at.examples, ...v.examples])].slice(0, 3) });
+  }
+  const tol = tolOf(read);
+  const numbers = [...merged.values()].filter(v => readAs(read, v.value) !== undefined).sort((a, b) => (readAs(read, a.value) as number) - (readAs(read, b.value) as number));
+  const groups: Value[][] = [];
+  for (const v of numbers) {
+    const last = groups.at(-1);
+    if (last !== undefined && tol !== undefined && tol.near(readAs(read, (last[0] as Value).value) as number, readAs(read, v.value) as number)) last.push(v);
+    else groups.push([v]);
+  }
+  for (const v of merged.values()) if (readAs(read, v.value) === undefined) groups.push([v]);
+  return groups.map(group => {
+    const members = [...group].sort((a, b) => b.count - a.count || (readAs(read, a.value) ?? 0) - (readAs(read, b.value) ?? 0) || a.value.localeCompare(b.value));
+    const top = members[0] as Value;
+    const n = readAs(read, top.value);
+    return {
+      value: read === 'colour' ? hex(top.value) : top.value,
+      ...(n === undefined ? {} : { n }),
+      count: group.reduce((s, v) => s + v.count, 0),
+      examples: [...new Set(members.flatMap(m => m.examples))].slice(0, 3),
+      members: members.map(m => ({ value: m.value, count: m.count })),
+    };
+  });
+}
+
+export interface AddedStep {
+  readonly category: string;
+  readonly scale: string;
+  readonly step: string | number;
+  readonly setting: string;
+  readonly value: string;
+  readonly count: number;
+  readonly examples: readonly string[];
+  readonly members: Cluster['members'];
+  /** `added` is a new step at the end of the scale; `filled` is a step the scale had that the site gave no value. */
+  readonly how: 'added' | 'filled';
+}
+
+export interface Held {
+  readonly category: string;
+  readonly setting: string;
+  readonly value: string;
+  readonly count: number;
+  readonly members: Cluster['members'];
+}
+
+export interface Gap {
+  readonly category: string;
+  readonly value: string;
+  readonly count: number;
+  readonly examples: readonly string[];
+  readonly members: Cluster['members'];
+  /** The nearest setting, when one is close. */
+  readonly near?: string;
+  readonly why: string;
+}
+
+export interface StepPlan {
+  readonly added: readonly AddedStep[];
+  /** Values held by a setting, but written a little differently: within the tolerance. Exact matches are left out. */
+  readonly near: readonly Held[];
+  readonly gaps: readonly Gap[];
+}
+
+export interface PlanInput {
+  readonly styles: StylesFile;
+  /** Every setting of the draft, resolved to a plain value. */
+  readonly resolved: ReadonlyMap<string, string>;
+  readonly scales: Readonly<Record<string, Scale>>;
+  /**
+   * What a step's setting is to the draft: `mine` when the capture measured it, `free` when the brand may set it but the
+   * site gave it no value (so it may be filled), `fixed` when the product sets it, such as step 0 of space.
+   */
+  readonly slot: (setting: string) => 'mine' | 'free' | 'fixed';
+  /** Propose steps (`propose`), or only say what is held and what is a gap (`final`, after the check). */
+  readonly mode: 'propose' | 'final';
+}
+
+const numberSteps = (scale: Scale): boolean => scale.steps.every(s => typeof s === 'number');
+
+/** The next free name on a scale: the next number on a scale of numbers, or `<step>-2`, `<step>-3` beside a named step. */
+function nextName(scale: Scale, taken: Set<string>, beside: string | number | undefined): string | number {
+  if (numberSteps(scale)) {
+    let n = Math.max(...scale.steps.map(Number), ...[...taken].map(Number).filter(Number.isFinite)) + 1;
+    while (taken.has(String(n))) n++;
+    return n;
+  }
+  const anchor = String(beside ?? scale.steps.at(-1) ?? 'step');
+  for (let i = 2; ; i++) if (!taken.has(`${anchor}-${i}`) && !scale.steps.some(s => String(s) === `${anchor}-${i}`)) return `${anchor}-${i}`;
+}
+
+/** Works out, for every value the capture read, whether a setting holds it, a step should be made for it, or it is a gap. */
+export function planSteps(input: PlanInput): StepPlan {
+  const { styles, resolved, scales } = input;
+  const added: AddedStep[] = [];
+  const near: Held[] = [];
+  const gaps: Gap[] = [];
+  /** Steps given a value in this pass, with that value, so later values are placed against it. */
+  const claimed = new Map<string, number>();
+  const seen = new Set<string>();
+
+  for (const cat of CATEGORIES) {
+    const scale = cat.scale === undefined ? undefined : scales[cat.scale];
+    const steps = scale === undefined ? [] : scale.steps.map(step => ({ step, setting: stepSetting(scale, step) }));
+    const holders = [...new Set([...steps.map(s => s.setting), ...[...resolved.keys()].filter(name => cat.also?.test(name) ?? false)])].filter(name => resolved.has(name));
+    const tol = tolOf(cat.read);
+    const holderOf = (c: Cluster): { setting: string; exact: boolean } | undefined => {
+      let best: { setting: string; exact: boolean; d: number } | undefined;
+      for (const name of holders) {
+        const value = resolved.get(name) as string;
+        const n = readAs(cat.read, value);
+        for (const m of c.members) {
+          const mn = readAs(cat.read, m.value);
+          let d: number | undefined;
+          if (n !== undefined && mn !== undefined && tol !== undefined) d = tol.near(n, mn) ? Math.abs(n - mn) : undefined;
+          else if (sameAs(cat.read, value) === sameAs(cat.read, m.value)) d = 0;
+          if (d !== undefined && (best === undefined || d < best.d)) best = { setting: name, exact: d === 0 && m.value === c.value, d };
+        }
+      }
+      return best === undefined ? undefined : { setting: best.setting, exact: best.exact };
+    };
+    const clusters = clusterValues(cat.values(styles), cat.read).sort((a, b) => b.count - a.count || (a.n ?? 0) - (b.n ?? 0) || a.value.localeCompare(b.value));
+    const appends: Cluster[] = [];
+    for (const c of clusters) {
+      const key = `${cat.category}\u0000${sameAs(cat.read, c.value)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const held = holderOf(c);
+      if (held !== undefined) {
+        if (!held.exact || c.members.length > 1) near.push({ category: cat.category, setting: held.setting, value: c.value, count: c.count, members: c.members });
+        continue;
+      }
+      const nearest = (): string | undefined => {
+        if (cat.read === 'colour') {
+          return [...resolved]
+            .map(([name, value]) => ({ name, d: distance(value, c.value) }))
+            .filter((x): x is { name: string; d: number } => x.d !== undefined && x.d <= 24)
+            .sort((a, b) => a.d - b.d || a.name.localeCompare(b.name))[0]?.name;
+        }
+        if (c.n === undefined) return undefined;
+        return holders
+          .map(name => ({ name, n: readAs(cat.read, resolved.get(name) as string) }))
+          .filter((x): x is { name: string; n: number } => x.n !== undefined)
+          .sort((a, b) => Math.abs(a.n - (c.n as number)) - Math.abs(b.n - (c.n as number)) || a.name.localeCompare(b.name))[0]?.name;
+      };
+      const gap = (why: string): void => {
+        const n = nearest();
+        gaps.push({ category: cat.category, value: c.value, count: c.count, examples: c.examples, members: c.members, ...(n === undefined ? {} : { near: n }), why });
+      };
+      if (scale === undefined) {
+        gap(cat.noScale ?? 'No scale holds a value like this.');
+        continue;
+      }
+      const refused = (): void => gap(`No step of the ${cat.scale} scale holds it. It was proposed as a step, and the check refused it (see what the check refused).`);
+      if (scale.ramp === true) {
+        if (c.n === undefined) {
+          gap(`The ${cat.scale} scale's steps are sizes, and this is not one.`);
+          continue;
+        }
+        // A step the site gave no value may take one, when it sits between the steps either side that have a value.
+        const at = steps.map(s => ({ ...s, n: claimed.get(s.setting) ?? readAs(cat.read, resolved.get(s.setting) ?? ''), slot: claimed.has(s.setting) ? ('mine' as const) : input.slot(s.setting) }));
+        const n = c.n;
+        const bracketed = (i: number, bound: (x: (typeof at)[number]) => boolean): boolean => {
+          const before = at.slice(0, i).filter(x => bound(x) && x.n !== undefined).at(-1);
+          const after = at.slice(i + 1).find(x => bound(x) && x.n !== undefined);
+          return (before === undefined || (before.n as number) < n) && (after === undefined || (after.n as number) > n);
+        };
+        const candidates = at.map((s, i) => ({ s, i })).filter(({ s, i }) => s.slot === 'free' && bracketed(i, x => x.slot !== 'free'));
+        // Better still, a step whose neighbours with any value bracket it too, so the steps still grow.
+        const pick = candidates.find(({ i }) => bracketed(i, () => true)) ?? candidates[0];
+        if (pick !== undefined) {
+          if (input.mode === 'final') {
+            refused();
+            continue;
+          }
+          claimed.set(pick.s.setting, n);
+          added.push({ category: cat.category, scale: cat.scale as string, step: pick.s.step, setting: pick.s.setting, value: c.value, count: c.count, examples: c.examples, members: c.members, how: 'filled' });
+          continue;
+        }
+        const top = Math.max(...at.map(s => s.n ?? Number.NEGATIVE_INFINITY));
+        if (n > top) {
+          if (input.mode === 'final') refused();
+          else appends.push(c);
+          continue;
+        }
+        const below = at.filter(s => s.n !== undefined && (s.n as number) < n).at(-1);
+        const above = at.find(s => s.n !== undefined && (s.n as number) > n);
+        gap(
+          below === undefined
+            ? `It is under the smallest step of the ${cat.scale} scale, whose steps must not shrink, so a new step can only go above the largest. Use the nearest step.`
+            : `It falls between steps ${below.step} and ${above?.step ?? 'the next'} of the ${cat.scale} scale, whose steps must not shrink, so a new step can only go above the largest. Use the nearest step.`,
+        );
+        continue;
+      }
+      if (input.mode === 'final') refused();
+      else appends.push(c);
+    }
+    if (scale === undefined || appends.length === 0) continue;
+    const taken = new Set<string>(added.filter(a => a.scale === cat.scale).map(a => String(a.step)));
+    const ordered = scale.ramp === true ? [...appends].sort((a, b) => (a.n as number) - (b.n as number)) : appends;
+    for (const c of ordered) {
+      const beside =
+        scale.ramp === true || c.n === undefined
+          ? undefined
+          : steps
+              .map(s => ({ step: s.step, n: readAs(cat.read, resolved.get(s.setting) ?? '') }))
+              .filter((x): x is { step: string | number; n: number } => x.n !== undefined)
+              .sort((a, b) => Math.abs(a.n - (c.n as number)) - Math.abs(b.n - (c.n as number)))[0]?.step;
+      const step = nextName(scale, taken, beside);
+      taken.add(String(step));
+      added.push({ category: cat.category, scale: cat.scale as string, step, setting: stepSetting(scale, step), value: c.value, count: c.count, examples: c.examples, members: c.members, how: 'added' });
+    }
+  }
+  return { added, near, gaps: gaps.sort((a, b) => a.category.localeCompare(b.category) || b.count - a.count || a.value.localeCompare(b.value)) };
+}
+
+/** The tolerances, in plain words, for capture.md. */
+export function toleranceWords(): string {
+  return `lengths ${TOLERANCE.length.say}; line heights ${TOLERANCE.number.say}; letter spacing ${TOLERANCE.em.say}; weights ${TOLERANCE.weight.say}`;
+}

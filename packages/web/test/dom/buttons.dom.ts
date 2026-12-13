@@ -62,8 +62,30 @@ for (const value of ['month', 'year']) {
 group.append(document.createElement('p'));
 document.body.append(group);
 
+// A tap step on one use (0029): a class on the block that sets --tap-min for what it draws. Unset, nothing is added.
+const tapClasses = (element: Element): string[] => [...element.classList].filter(name => name.startsWith('ir-tap-'));
+const plain = make('button', { label: 'Plain' });
+const roomy = make('button', { label: 'Big', tap: 'roomy' });
+const tap: Record<string, unknown> = {
+  plain: tapClasses(plain),
+  roomy: tapClasses(roomy),
+  innerReadsTap: roomy.querySelector('button')?.classList.contains('min-h-ir-tap'),
+  typed: tapClasses(make('button', { label: 'Typed', tap: '48px' })),
+  field: tapClasses(make('text-field', { label: 'Who', name: 'who2', field: 'who2', tap: 'compact' })),
+};
+roomy.setAttribute('tap', 'compact');
+tap['changed'] = tapClasses(roomy);
+// A framework that sets className takes the class off; the block puts it back.
+roomy.className = 'host-own';
+await new Promise(resolve => setTimeout(resolve, 0));
+tap['afterClassName'] = tapClasses(roomy);
+tap['hostKept'] = roomy.classList.contains('host-own');
+roomy.removeAttribute('tap');
+tap['removed'] = tapClasses(roomy);
+
 console.log(
   JSON.stringify({
+    tap,
     loud: [...(loud.querySelector('button')?.classList ?? [])],
     quiet: [...(quiet.querySelector('button')?.classList ?? [])],
     old: [...(old.querySelector('button')?.classList ?? [])],

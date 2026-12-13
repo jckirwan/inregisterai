@@ -37,6 +37,7 @@ export abstract class IrBlock extends HTMLElement {
 
   /** Puts back any of the block's own classes that the page's framework took off the block. */
   #restore(): void {
+    if (this.#tap !== '' && !this.classList.contains(this.#tap)) this.classList.add(this.#tap);
     if (this.#painted.every(name => this.classList.contains(name))) return;
     this.classList.add(...this.#painted);
   }
@@ -87,17 +88,29 @@ export abstract class IrBlock extends HTMLElement {
 
   #guarded = false;
   #reasonId = '';
+  #tap = '';
 
   /**
-   * After each draw, a block that declares `disabled` or `density` is dressed for them.
+   * After each draw, a block that declares `disabled`, `density` or `tap` is dressed for them.
    *
    * A disabled control is not the browser's `disabled`, which cannot be focused and so cannot say why. It has `aria-disabled`,
    * stays in the Tab order, ignores presses and typing, and shows its `reason` beside it and ties the reason to the control, so
    * a screen reader says it with the control (WCAG 2.2). Its colours are the brand's disabled colour, in `styles.css`.
    * A density step sets the least height of the control the block drew.
+   * A tap step sets the least size of what a person presses in this one use: its class on the block sets `--tap-min` for
+   * everything inside it, from the brand's setting for that step. With no step the block reads the brand's `--tap-min`.
    */
   #settle(): void {
     const own = (this.constructor as unknown as { observedAttributes?: readonly string[] }).observedAttributes ?? [];
+    if (own.includes('tap')) {
+      const step = this.scaleStep('tap', '');
+      const wanted = step === '' ? '' : `ir-tap-${step}`;
+      if (this.#tap !== wanted) {
+        if (this.#tap !== '') this.classList.remove(this.#tap);
+        this.#tap = wanted;
+      }
+      if (wanted !== '' && !this.classList.contains(wanted)) this.classList.add(wanted);
+    }
     const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea')];
     if (own.includes('density')) {
       const step = this.scaleStep('density', '');

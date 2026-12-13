@@ -14,7 +14,8 @@
     "value?": "number",
     "min?": "number",
     "max?": "number",
-    "step?": "number"
+    "step?": "number",
+    "tap?": "scale:tap"
   },
   "events": { "change": { "value": "number" } }
 }
