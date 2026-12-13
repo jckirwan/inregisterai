@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
@@ -544,13 +545,106 @@ export function libraryBlocksFile(definition: Definition, outDir: string): strin
   const library = definition.manifest.library;
   if (library === undefined) return undefined;
   const from = join(outDir, 'web');
-  const blocksDir = join(resolve(definition.root, library), '..', 'web', 'blocks');
   const used = usedBlocks(definition).filter(name => definition.locked.includes(name));
+  const copy = releaseCopy(definition, outDir);
+  // Each block file registers with the runtime beside it. So the blocks are taken from the copy of the release the app's
+  // own import of the package reaches, and the page has one runtime (#125).
+  const target = (name: string): string =>
+    copy.useName ? `${copy.packageName}/blocks/${name}` : importPath(from, join(copy.root, 'web', 'blocks', `${name}.js`));
   return [
     `// ${GENERATED_NOTE}`,
     `// The ${used.length} blocks of the library that this definition's pages use. Importing each one registers it.`,
-    ...used.map(name => `import '${importPath(from, join(blocksDir, `${name}.js`))}';`),
+    ...copy.note.map(line => `// ${line}`),
+    ...used.map(name => `import '${target(name)}';`),
     '',
+  ].join('\n');
+}
+
+/** A library generate will not write a site against. Nothing is written when it is raised. */
+export class GenerateRefusal extends Error {}
+
+/** The copy of the release a definition's blocks are taken from, and why. */
+interface ReleaseCopy {
+  /** The release folder: the one that holds `web/` and `library/`. */
+  readonly root: string;
+  /** The package name the release is installed under. */
+  readonly packageName: string;
+  /** Import the blocks by the package's name, so they reach exactly what the app's import of the package reaches. */
+  readonly useName: boolean;
+  /** Lines for the generated file, saying where the blocks come from. */
+  readonly note: string[];
+}
+
+/**
+ * Finds which copy of the release the blocks must come from. A site may keep the release in its own folder (the
+ * `library` in `inregister.json` is inside it) and also have it installed as a package, which is where the app imports
+ * the core from. Each copy has its own runtime, and a block registers with the runtime of its own copy, so the blocks
+ * must come from the copy the app imports. When the package is installed beside the generated files, that is the
+ * installed one. A different version there is refused: its cards are not the ones the definition was checked against.
+ */
+function releaseCopy(definition: Definition, outDir: string): ReleaseCopy {
+  const vendored = resolve(definition.root, definition.manifest.library ?? '', '..');
+  const packageName = definition.library?.package;
+  const local = (note: string[]): ReleaseCopy => ({ root: vendored, packageName: packageName ?? '', useName: false, note });
+  if (packageName === undefined) return local([]);
+  const installed = installedRelease(packageName, join(outDir, 'web'));
+  if (installed === undefined) {
+    const core = importPath(join(outDir, 'web'), join(vendored, 'web', 'core.js'));
+    return local([`${packageName} is not installed here, so the blocks come from the library's own folder.`, `Import the core from that same folder (${core}), or the blocks register with a runtime the page does not use.`]);
+  }
+  const same = realPath(installed.root) === realPath(vendored);
+  if (!same && installed.version !== definition.library?.version) throw new GenerateRefusal(twoCopies(definition, vendored, installed));
+  const useName = installed.exportsBlocks;
+  return {
+    root: same ? vendored : installed.root,
+    packageName,
+    useName,
+    note: [
+      same
+        ? `The library is the installed ${packageName}, so the blocks and the core are one copy.`
+        : `The library and the installed ${packageName} are two copies of ${installed.version}. The blocks come from the installed one, the copy the app's import of ${packageName}/core reaches.`,
+    ],
+  };
+}
+
+/** The installed release, as found from a folder the way a bundler finds a package. Undefined when it is not installed there. */
+function installedRelease(packageName: string, from: string): { root: string; version: string; exportsBlocks: boolean } | undefined {
+  let file: string;
+  try {
+    file = createRequire(join(from, 'blocks.js')).resolve(`${packageName}/package.json`);
+  } catch {
+    return undefined;
+  }
+  try {
+    const pack = JSON.parse(readFileSync(file, 'utf8')) as { version?: unknown; exports?: Record<string, unknown> };
+    return { root: dirname(file), version: typeof pack.version === 'string' ? pack.version : 'unknown', exportsBlocks: pack.exports?.['./blocks/*'] !== undefined };
+  } catch {
+    return undefined;
+  }
+}
+
+function realPath(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return resolve(path);
+  }
+}
+
+/** What generate says when the library and the installed package are two different releases, with the two ways to fix it. */
+function twoCopies(definition: Definition, vendored: string, installed: { root: string; version: string }): string {
+  const name = definition.library?.package ?? '';
+  const shown = (path: string): string => relative(process.cwd(), path) || '.';
+  const site = installed.root.includes(`${sep}node_modules${sep}`) ? installed.root.slice(0, installed.root.lastIndexOf(`${sep}node_modules${sep}`)) : process.cwd();
+  const fileSpec = relative(site, vendored).split(sep).join('/');
+  return [
+    `The library in inregister.json is release ${definition.library?.version ?? 'unknown'} at ${shown(vendored)}, but the app imports ${name} ${installed.version} from ${shown(installed.root)}.`,
+    'These are two copies of the runtime. The blocks would register with one and the page would draw with the other, so no block would draw.',
+    'Fix it in one of two ways:',
+    `  - point "library" at the installed copy: "library": "${importPath(definition.root, join(installed.root, 'library'))}"`,
+    `  - or install the folder the library is in as the package, so there is one copy: "${name}": "file:${fileSpec.startsWith('.') ? fileSpec : `./${fileSpec}`}" in package.json, then install again.`,
+    'See "Point library at a release in your own folder" in docs/using-in-a-site.md.',
+    'Nothing was written.',
   ].join('\n');
 }
 

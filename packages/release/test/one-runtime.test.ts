@@ -5,7 +5,7 @@
  * runtime says so in the console, once.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { loadDefinition, resolveToken } from '@inregister/definition';
@@ -87,7 +87,33 @@ describe('a site with the release in its own folder and installed as a package (
     const generated = generate(at);
     expect(generated.stderr.toString()).toBe('');
     expect(generated.exitCode).toBe(0);
+    const blocks = readFileSync(join(at, 'src', 'inregister', 'web', 'blocks.js'), 'utf8');
+    expect(blocks).toContain("import '@inregister/release/blocks/heading';");
+    expect(blocks).toContain('two copies of 0.7');
     const app = await runApp(at, APP);
+    expect(app.stderr).toBe('');
+    expect(app.stdout).toBe('true');
+  }, 60_000);
+
+  test('installed as a link to its own folder, the release is one copy, and the blocks register with it', async () => {
+    const at = site('linked');
+    rmSync(join(at, 'node_modules', '@inregister', 'release'), { recursive: true });
+    symlinkSync(join(at, 'vendor', 'inregister'), join(at, 'node_modules', '@inregister', 'release'), 'dir');
+    expect(generate(at).exitCode).toBe(0);
+    expect(readFileSync(join(at, 'src', 'inregister', 'web', 'blocks.js'), 'utf8')).toContain('the blocks and the core are one copy');
+    const app = await runApp(at, APP);
+    expect(app.stderr).toBe('');
+    expect(app.stdout).toBe('true');
+  }, 60_000);
+
+  test('not installed, the blocks come from the library\'s own folder, and the file says to import the core from there too', async () => {
+    const at = site('not-installed');
+    rmSync(join(at, 'node_modules'), { recursive: true });
+    expect(generate(at).exitCode).toBe(0);
+    const blocks = readFileSync(join(at, 'src', 'inregister', 'web', 'blocks.js'), 'utf8');
+    expect(blocks).toContain("import '../../../vendor/inregister/web/blocks/heading.js';");
+    expect(blocks).toContain('../../../vendor/inregister/web/core.js');
+    const app = await runApp(at, APP.replace('@inregister/release/core', '../vendor/inregister/web/core.js'));
     expect(app.stderr).toBe('');
     expect(app.stdout).toBe('true');
   }, 60_000);
