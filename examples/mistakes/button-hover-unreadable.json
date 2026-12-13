@@ -1,0 +1,9 @@
+{
+  "story": "An AI tool gave brand A's buttons a hover look by eye: the primary label turns blue on a blue fill, and the secondary edge turns as pale as the page.",
+  "brands": {
+    "a": {
+      "--button-hover-text": "#2447F9",
+      "--button-secondary-hover-border-color": "#F4F6FC"
+    }
+  }
+}

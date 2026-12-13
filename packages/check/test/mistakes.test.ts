@@ -21,6 +21,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
   'brand-value-with-css.json': [...Array(29).fill('IR506'), 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
+  // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too.
+  'button-hover-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   // IR509 comes once for each floor that sits on the page colour.
   'see-through-page-colour.json': Array(29).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.

@@ -87,7 +87,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 
 ### Brands (IR5xx)
 
-See [brands](brands.md#what-the-check-enforces). The most common is IR505, a brand under a readability floor: the message gives both colours and the ratio, and the fix is to pick a darker or lighter colour for one of the two.
+See [brands](brands.md#what-the-check-enforces). The most common is IR505, a brand under a readability floor: the message gives both colours and the ratio, and the fix is to pick a darker or lighter colour for one of the two. A button's hover and press looks are held the same way: `In brand "a", "--button-hover-text" (#2447F9) on "--button-hover-surface" (#1A35C4) has a contrast of 1.42.` A press look follows the hover look unless the brand sets it, so one broken hover pair is reported for the press pair too; fixing the hover pair fixes both.
 
 | Code | What it says | What to do |
 |---|---|---|

@@ -302,5 +302,125 @@
   "--sidebar-width": {
     "purpose": "The widest a sidebar of links is when it is open, such as 16rem.",
     "default": "16rem"
+  },
+  "--button-hover-surface": {
+    "purpose": "The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
+    "default": "var(--button-surface)"
+  },
+  "--button-press-surface": {
+    "purpose": "The fill of a primary button while it is pressed. The default is its fill under a pointer.",
+    "default": "var(--button-hover-surface)"
+  },
+  "--button-hover-text": {
+    "purpose": "The words of a primary button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
+    "default": "var(--button-text)"
+  },
+  "--button-press-text": {
+    "purpose": "The words of a primary button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
+    "default": "var(--button-hover-text)"
+  },
+  "--button-hover-border-color": {
+    "purpose": "The edge of a primary button under a pointer, such as a coloured edge on a pill. It must be seen on the page (3). The default is its edge at rest, so nothing changes.",
+    "default": "var(--button-border-color)"
+  },
+  "--button-press-border-color": {
+    "purpose": "The edge of a primary button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer.",
+    "default": "var(--button-hover-border-color)"
+  },
+  "--button-secondary-hover-surface": {
+    "purpose": "The fill of a secondary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
+    "default": "var(--button-secondary-surface)"
+  },
+  "--button-secondary-press-surface": {
+    "purpose": "The fill of a secondary button while it is pressed. The default is its fill under a pointer.",
+    "default": "var(--button-secondary-hover-surface)"
+  },
+  "--button-secondary-hover-text": {
+    "purpose": "The words of a secondary button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
+    "default": "var(--button-secondary-text)"
+  },
+  "--button-secondary-press-text": {
+    "purpose": "The words of a secondary button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
+    "default": "var(--button-secondary-hover-text)"
+  },
+  "--button-secondary-hover-border-color": {
+    "purpose": "The edge of a secondary button under a pointer, such as a coloured edge on a pill. It must be seen on the page (3). The default is its edge at rest, so nothing changes.",
+    "default": "var(--button-secondary-border-color)"
+  },
+  "--button-secondary-press-border-color": {
+    "purpose": "The edge of a secondary button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer.",
+    "default": "var(--button-secondary-hover-border-color)"
+  },
+  "--button-quiet-hover-surface": {
+    "purpose": "The fill of a quiet button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
+    "default": "var(--button-quiet-surface)"
+  },
+  "--button-quiet-press-surface": {
+    "purpose": "The fill of a quiet button while it is pressed. The default is its fill under a pointer.",
+    "default": "var(--button-quiet-hover-surface)"
+  },
+  "--button-quiet-hover-text": {
+    "purpose": "The words of a quiet button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
+    "default": "var(--button-quiet-text)"
+  },
+  "--button-quiet-press-text": {
+    "purpose": "The words of a quiet button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
+    "default": "var(--button-quiet-hover-text)"
+  },
+  "--button-quiet-hover-border-color": {
+    "purpose": "The edge of a quiet button under a pointer, such as a coloured edge on a pill. It has no edge of its own, so this is not drawn. The default is its edge at rest, so nothing changes.",
+    "default": "var(--button-quiet-border-color)"
+  },
+  "--button-quiet-press-border-color": {
+    "purpose": "The edge of a quiet button while it is pressed. It has no edge of its own, so this is not drawn. The default is its edge under a pointer.",
+    "default": "var(--button-quiet-hover-border-color)"
+  },
+  "--button-danger-hover-surface": {
+    "purpose": "The fill of a danger button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
+    "default": "var(--button-danger-surface)"
+  },
+  "--button-danger-press-surface": {
+    "purpose": "The fill of a danger button while it is pressed. The default is its fill under a pointer.",
+    "default": "var(--button-danger-hover-surface)"
+  },
+  "--button-danger-hover-text": {
+    "purpose": "The words of a danger button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
+    "default": "var(--button-danger-text)"
+  },
+  "--button-danger-press-text": {
+    "purpose": "The words of a danger button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
+    "default": "var(--button-danger-hover-text)"
+  },
+  "--button-danger-hover-border-color": {
+    "purpose": "The edge of a danger button under a pointer, such as a coloured edge on a pill. It must be seen on the page (3). The default is its edge at rest, so nothing changes.",
+    "default": "var(--button-danger-border-color)"
+  },
+  "--button-danger-press-border-color": {
+    "purpose": "The edge of a danger button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer.",
+    "default": "var(--button-danger-hover-border-color)"
+  },
+  "--button-bare-hover-surface": {
+    "purpose": "The fill of a button drawn as words alone under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
+    "default": "var(--button-bare-surface)"
+  },
+  "--button-bare-press-surface": {
+    "purpose": "The fill of a button drawn as words alone while it is pressed. The default is its fill under a pointer.",
+    "default": "var(--button-bare-hover-surface)"
+  },
+  "--button-bare-hover-text": {
+    "purpose": "The words of a button drawn as words alone under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
+    "default": "var(--button-bare-text)"
+  },
+  "--button-bare-press-text": {
+    "purpose": "The words of a button drawn as words alone while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
+    "default": "var(--button-bare-hover-text)"
+  },
+  "--button-bare-hover-border-color": {
+    "purpose": "The edge of a button drawn as words alone under a pointer, such as a coloured edge on a pill. It has no edge of its own, so this is not drawn. The default is its edge at rest, so nothing changes.",
+    "default": "var(--button-bare-border-color)"
+  },
+  "--button-bare-press-border-color": {
+    "purpose": "The edge of a button drawn as words alone while it is pressed. It has no edge of its own, so this is not drawn. The default is its edge under a pointer.",
+    "default": "var(--button-bare-hover-border-color)"
   }
 }

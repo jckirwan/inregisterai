@@ -122,7 +122,7 @@
       }
     },
     "emphasis": {
-      "purpose": "How loud a button is: the main action, a second action, a quiet one, one that cannot be undone, or one drawn as words alone with no padding to its sides. Each step has its own fill, words and edge in every brand.",
+      "purpose": "How loud a button is: the main action, a second action, a quiet one, one that cannot be undone, or one drawn as words alone with no padding to its sides. Each step has its own fill, words and edge in every brand. Each step also has a fill, words and edge under a pointer and while pressed, held readable the same way.",
       "steps": [
         "primary",
         "secondary",
@@ -150,19 +150,61 @@
             "secondary",
             "danger"
           ]
+        },
+        {
+          "text": "{setting}-hover-text",
+          "on": "{setting}-hover-surface",
+          "min": 4.5
+        },
+        {
+          "text": "{setting}-press-text",
+          "on": "{setting}-press-surface",
+          "min": 4.5
+        },
+        {
+          "text": "{setting}-hover-border-color",
+          "on": "--color-surface",
+          "min": 3,
+          "steps": [
+            "primary",
+            "secondary",
+            "danger"
+          ]
+        },
+        {
+          "text": "{setting}-press-border-color",
+          "on": "--color-surface",
+          "min": 3,
+          "steps": [
+            "primary",
+            "secondary",
+            "danger"
+          ]
         }
       ],
       "css": {
         "emphasis": {
           "background-color": "{setting}-surface",
           "color": "{setting}-text",
-          "border-color": "{setting}-border-color"
+          "border-color": "{setting}-border-color",
+          "--ir-button-hover-surface": "{setting}-hover-surface",
+          "--ir-button-hover-text": "{setting}-hover-text",
+          "--ir-button-hover-border-color": "{setting}-hover-border-color",
+          "--ir-button-press-surface": "{setting}-press-surface",
+          "--ir-button-press-text": "{setting}-press-text",
+          "--ir-button-press-border-color": "{setting}-press-border-color"
         }
       },
       "suffixes": [
         "-surface",
         "-text",
-        "-border-color"
+        "-border-color",
+        "-hover-surface",
+        "-hover-text",
+        "-hover-border-color",
+        "-press-surface",
+        "-press-text",
+        "-press-border-color"
       ]
     },
     "density": {
