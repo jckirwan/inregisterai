@@ -1,6 +1,6 @@
 # The checks every pull request must pass before it is merged.
 # Branch protection on main requires the "checks" and "sign-off" jobs by name, and should require
-# "frameworks" too (a repository setting the maintainer changes, see CONTRIBUTING.md),
+# "frameworks" and "live-site" too (a repository setting the maintainer changes, see CONTRIBUTING.md),
 # so rename them only together with that setting.
 name: Checks
 
@@ -79,6 +79,33 @@ jobs:
 
       - name: Blocks under React and Vue, and the stylesheet on four host pages
         run: bun run frameworks
+
+  # The site following a registry over /live, in a real browser (tools/live-site/run.ts). Every other job builds the site
+  # without INREGISTER_URL, so none of them would see a page go blank when a value from /live is drawn wrongly.
+  live-site:
+    name: live-site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.3
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Write generated files
+        run: bun run generate
+
+      - name: Install the browser
+        run: bunx playwright install --with-deps chromium
+
+      - name: The site follows a local registry and stays drawn
+        run: bun run live-site
 
   sign-off:
     name: sign-off

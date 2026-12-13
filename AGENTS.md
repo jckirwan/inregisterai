@@ -62,6 +62,7 @@ bun run docs --check        # the generated reference is current
 bun run typecheck
 bun test
 bun run a11y                # WCAG 2.2 AA gate, for any change a person can see
+bun run live-site           # the site following a local registry over /live, in Chromium: no page error, no blank page
 ```
 
 Report the real output of these, not what you expect them to say.
@@ -72,7 +73,7 @@ Report the real output of these, not what you expect them to say.
 - Every commit is signed off (`git commit -s`), for the Developer Certificate of Origin. CI fails a pull request with an unsigned commit.
 - The pull request description says `Closes #N`. The project board then moves the issue to In Code Review, and to Done when it merges.
 - The maintainer merges. An AI tool never merges its own pull request.
-- Deploy order: the registry (Render) first, then the site (Vercel). The site follows the registry, so a site ahead of its registry shows the old definition. `.github/workflows/deploy.yml` keeps this order on every push to `main`: it deploys the registry, waits until `/health` reports the new commit, then deploys the site. Vercel does not deploy `main` on its own (`vercel.json`).
+- Deploy order: the registry (Render) first, then the site (Vercel). The site follows the registry, so a site ahead of its registry shows the old definition. `.github/workflows/deploy.yml` keeps this order on every push to `main`: it deploys the registry, waits until `/health` reports the new commit, then deploys the site. Once the site is out, it runs `bun run live-site --url https://www.inregisterai.dev` for about 30 seconds, and a page error or a blank page fails the run. Vercel does not deploy `main` on its own (`vercel.json`).
 
 ## Writing
 
