@@ -242,6 +242,7 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 - **Web element:** `<ir-bar>`, exported as `IrBar`
 - **Other names:** `sticky-header`, `sticky-bar`, `action-bar`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/bar.json`
 
 **Settings**
@@ -288,6 +289,7 @@ Shows that something is loading.
 - **Web element:** `<ir-busy>`, exported as `IrBusy`
 - **Other names:** `spinner`, `loader`, `loading`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/busy.json`
 
 **Settings**
@@ -310,6 +312,7 @@ Starts an action when pressed.
 - **Web element:** `<ir-button>`, exported as `IrButton`
 - **Other names:** `btn`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/button.json`
 
 **Settings**
@@ -382,6 +385,7 @@ One yes or no.
 - **Web element:** `<ir-checkbox>`, exported as `IrCheckbox`
 - **Other names:** `tickbox`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/checkbox.json`
 
 **Settings**
@@ -418,6 +422,7 @@ Closes the dialog or panel it sits in. Its spoken label is required.
 - **Web element:** `<ir-close-button>`, exported as `IrCloseButton`
 - **Other names:** `dismiss-button`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/close-button.json`
 
 **Settings**
@@ -462,6 +467,7 @@ Pick a colour. It uses the browser's own colour control.
 - **Web element:** `<ir-colour-field>`, exported as `IrColourField`
 - **Other names:** `color-field`, `color-picker`, `colour-picker`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/colour-field.json`
 
 **Settings**
@@ -553,6 +559,7 @@ A field for a date. It uses the browser's own date control.
 - **Web element:** `<ir-date-field>`, exported as `IrDateField`
 - **Other names:** `date-picker`, `datepicker`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/date-field.json`
 
 **Settings**
@@ -665,6 +672,7 @@ Says what is wrong with a field. It is read out with the field, and marks the fi
 - **Web element:** `<ir-field-error>`, exported as `IrFieldError`
 - **Other names:** `error-message`, `validation-message`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/field-error.json`
 
 **Settings**
@@ -716,6 +724,7 @@ A line of help under a field. It is read out with the field.
 - **Web element:** `<ir-field-hint>`, exported as `IrFieldHint`
 - **Other names:** `help-text`, `helper-text`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/field-hint.json`
 
 **Settings**
@@ -738,6 +747,7 @@ Names a field. Read aloud by screen readers.
 - **Web element:** `<ir-field-label>`, exported as `IrFieldLabel`
 - **Other names:** `label`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/field-label.json`
 
 **Settings**
@@ -785,6 +795,7 @@ Choose a file to send. It uses the browser's own file control.
 - **Web element:** `<ir-file-field>`, exported as `IrFileField`
 - **Other names:** `file-upload`, `upload`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/file-field.json`
 
 **Settings**
@@ -811,6 +822,7 @@ Gathers fields and sends them. Pressing Enter in a field sends it.
 - **Web element:** `<ir-form>`, exported as `IrForm`
 - **Other names:** none
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/form.json`
 
 **Slots:** `body`
@@ -917,6 +929,7 @@ A button that shows only an icon. Its spoken label is required.
 - **Web element:** `<ir-icon-button>`, exported as `IrIconButton`
 - **Other names:** none
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/icon-button.json`
 
 **Settings**
@@ -1163,6 +1176,7 @@ A field for a number.
 - **Web element:** `<ir-number-field>`, exported as `IrNumberField`
 - **Other names:** `number-input`, `stepper`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/number-field.json`
 
 **Settings**
@@ -1199,6 +1213,7 @@ One choice inside a select or a list of suggestions.
 - **Web element:** `<ir-option>`, exported as `IrOption`
 - **Other names:** none
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/option.json`
 
 **Settings**
@@ -1333,6 +1348,7 @@ One choice out of a few. Radios with the same name work as a set.
 - **Web element:** `<ir-radio>`, exported as `IrRadio`
 - **Other names:** `radio-button`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/radio.json`
 
 **Settings**
@@ -1505,6 +1521,7 @@ Pick one from a list.
 - **Web element:** `<ir-select>`, exported as `IrSelect`
 - **Other names:** `dropdown`, `picker`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/select.json`
 
 **Settings**
@@ -1547,6 +1564,7 @@ Lets a keyboard user jump past the navigation.
 - **Web element:** `<ir-skip-link>`, exported as `IrSkipLink`
 - **Other names:** `skip-to-content`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/skip-link.json`
 
 **Settings**
@@ -1570,6 +1588,7 @@ A value picked along a line.
 - **Web element:** `<ir-slider>`, exported as `IrSlider`
 - **Other names:** `range`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/slider.json`
 
 **Settings**
@@ -1662,6 +1681,7 @@ A list of suggestions a text-field can offer as you type. The browser draws the 
 - **Web element:** `<ir-suggestions>`, exported as `IrSuggestions`
 - **Other names:** `autocomplete`, `datalist`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/suggestions.json`
 
 **Settings**
@@ -1682,6 +1702,7 @@ Something that is on or off, and takes effect at once.
 - **Web element:** `<ir-switch>`, exported as `IrSwitch`
 - **Other names:** `toggle`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/switch.json`
 
 **Settings**
@@ -1822,6 +1843,7 @@ Several lines of typed input. It grows with what is typed.
 - **Web element:** `<ir-text-area>`, exported as `IrTextArea`
 - **Other names:** `textarea`, `multiline-field`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/text-area.json`
 
 **Settings**
@@ -1855,6 +1877,7 @@ One line of typed input. Its label is read aloud by screen readers.
 - **Web element:** `<ir-text-field>`, exported as `IrTextField`
 - **Other names:** `input`, `text-input`, `textbox`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/text-field.json`
 
 **Settings**
@@ -1895,6 +1918,7 @@ A field for a time. It uses the browser's own time control.
 - **Web element:** `<ir-time-field>`, exported as `IrTimeField`
 - **Other names:** `time-picker`, `timepicker`
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/time-field.json`
 
 **Settings**
@@ -1930,6 +1954,7 @@ A button that stays pressed or not pressed.
 - **Web element:** `<ir-toggle-button>`, exported as `IrToggleButton`
 - **Other names:** none
 - **Drawn by:** web
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/toggle-button.json`
 
 **Settings**
@@ -2074,6 +2099,7 @@ The way back up from this page to the front of the site: a navigation holding an
 - **Other names:** `breadcrumbs`, `trail`
 - **Drawn by:** web
 - **Made from:** [link](#link)
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/breadcrumb.json`
 
 **Words**
@@ -2121,6 +2147,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 - **Other names:** `typeahead`, `autocomplete-field`, `searchable-select`
 - **Drawn by:** web
 - **Made from:** [text-field](#text-field), [option](#option)
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/combobox.json`
 
 **Settings**
@@ -2159,6 +2186,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 - **Drawn by:** web
 - **Made from:** [heading](#heading), [close-button](#close-button)
 - **Built on the browser's:** `<dialog>`
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/dialog.json`
 
 **Settings**
@@ -2207,6 +2235,7 @@ A panel that slides in from one edge of the screen and must be dealt with before
 - **Made from:** [heading](#heading), [close-button](#close-button)
 - **Can be dragged to:** close the sheet, by pulling it back the way it came in. Without dragging: `close-button`
 - **Built on the browser's:** `<dialog>`
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/drawer.json`
 
 **Settings**
@@ -2327,6 +2356,7 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 - **Other names:** `action-menu`, `dropdown-menu`, `context-menu`, `kebab-menu`
 - **Drawn by:** web
 - **Made from:** [button](#button)
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/menu.json`
 
 **Settings**
@@ -2371,6 +2401,7 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 - **Other names:** `pager`, `page-links`
 - **Drawn by:** web
 - **Made from:** [link](#link)
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/pagination.json`
 
 **Settings**
@@ -2399,6 +2430,7 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 - **Other names:** `flyout`, `popout`, `disclosure-panel`
 - **Drawn by:** web
 - **Made from:** [button](#button)
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/popover.json`
 
 **Words**
@@ -2420,6 +2452,7 @@ One choice out of a few, drawn as joined segments, such as month or year. Give i
 - **Other names:** `segmented-control`, `button-group`, `choice-bar`
 - **Drawn by:** web
 - **Made from:** [radio](#radio)
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/segmented.json`
 
 **Settings**
@@ -2571,6 +2604,7 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 - **Other names:** `site-header`, `top-bar`, `app-bar`, `nav-bar`
 - **Drawn by:** web
 - **Made from:** [region](#region), [row](#row), [icon-button](#icon-button)
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/navbar.json`
 
 **Words**
@@ -2593,6 +2627,7 @@ A navigation down the side of a page, with its links in groups that have heading
 - **Other names:** `side-nav`, `side-navigation`, `nav-rail`, `left-nav`
 - **Drawn by:** web
 - **Made from:** [region](#region), [list](#list), [icon-button](#icon-button), [heading](#heading), [link](#link)
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/sidebar.json`
 
 **Settings**

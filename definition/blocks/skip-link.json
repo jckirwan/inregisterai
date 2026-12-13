@@ -15,5 +15,6 @@
       "required": true,
       "purpose": "What the link says. It shows only when it is reached with the keyboard."
     }
-  }
+  },
+  "print": "hidden"
 }

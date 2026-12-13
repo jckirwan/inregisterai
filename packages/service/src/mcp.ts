@@ -6,7 +6,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import { formatFound } from '../../generate/src/find.ts';
-import { print } from '@inregister/definition';
+import { print, printDefault } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import type { Change, Registry } from './registry.ts';
 import { migrationSteps } from './migrate.ts';
@@ -155,10 +155,12 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
           return `There is no ${at === undefined || names.length > 1 ? `entry called "${name}"` : `placed block at "${at}" in "${name}"`}.${near.found.length === 0 ? '' : `\n${formatFound(near)}`}`;
         }
         const head = `${got.name} (${got.file})${got.locked ? ', from the released library: it can be used, not changed' : registry.outsideRelease(got.name) ? `, registered here, not in release ${version}: a site built on the release cannot draw it` : ''}`;
-        if (got.outline === undefined) return [head, print(got.card).trimEnd()].join('\n');
+        // Every use of a block takes print: show, hide or only (0032). The card, or the blocks it is made from, says what a use that says nothing does.
+        const paper = (got.card as { level?: unknown }).level === 'page' || registry.definition.entries[got.name] === undefined ? '' : `\nOn paper: ${printDefault(registry.definition, got.name) === 'hidden' ? 'hidden in print' : 'prints'} (a use may say print: show, hide or only)`;
+        if (got.outline === undefined) return [`${head}${paper}`, print(got.card).trimEnd()].join('\n');
         const purpose = typeof (got.card as { purpose?: unknown }).purpose === 'string' ? [(got.card as { purpose: string }).purpose] : [];
         if (liveUrl !== undefined && (got.card as { level?: unknown }).level === 'page') purpose.push(`As HTML5: ${liveUrl}/pages/${encodeURIComponent(got.name)}`);
-        return [head, ...purpose, 'Outline:', got.outline, ...(got.words === undefined ? [] : ['Words it uses:', print(got.words).trimEnd()]), ...(full === true ? [print(got.card).trimEnd()] : [])].join('\n');
+        return [`${head}${paper}`, ...purpose, 'Outline:', got.outline, ...(got.words === undefined ? [] : ['Words it uses:', print(got.words).trimEnd()]), ...(full === true ? [print(got.card).trimEnd()] : [])].join('\n');
       });
       return text(parts.join('\n\n'), parts.every(part => part.startsWith('There is no ')));
     },

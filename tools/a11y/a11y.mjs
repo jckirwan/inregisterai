@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -937,6 +937,86 @@ if (mode === 'brand' || mode === 'all') {
     await ctx.close();
   }
   console.log('brand done');
+}
+
+// ---------- 10. print (record 0032): what is on paper, and that it reads on white ----------
+// In every brand, the atoms page is printed (emulateMedia print). Every block whose card says it is hidden in print is gone
+// unless its use says show or only, and no control is left to press. The drawer marked print: show prints its words where it
+// sits, without its close button, though it is closed. The line marked print: only shows on paper and never on screen. Every
+// link that leads somewhere prints its address. The paper is white, and every word on it reads (4.5), under axe too.
+if (mode === 'print' || mode === 'all') {
+  const list = JSON.parse(fs.readFileSync(new URL('../../generated/registry/shared-list.json', import.meta.url), 'utf8'));
+  const hidden = list.entries.filter((e) => e.print === 'hidden' && e.level !== 'page').map((e) => `ir-${e.name}`);
+  if (!hidden.includes('ir-button') || !hidden.includes('ir-drawer')) fail('print', `the shared list does not say button and drawer are hidden in print (${hidden.length} hidden)`);
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    await page.evaluate(inPage.helpers);
+    const screen = await page.evaluate(() => {
+      const only = [...document.querySelectorAll('[data-ir-page] [data-ir-print="only"]')];
+      return { only: only.length, shown: only.filter((e) => e.checkVisibility()).length, drawer: !!document.querySelector('[data-ir-print="show"] > dialog') };
+    });
+    if (screen.only === 0) fail('print', `brand ${brand}: /atoms has no part marked print: only`);
+    if (screen.shown > 0) fail('print', `brand ${brand}: ${screen.shown} part(s) marked print: only show on screen`);
+    if (!screen.drawer) fail('print', `brand ${brand}: /atoms has no drawer marked print: show`);
+    await page.emulateMedia({ media: 'print' });
+    await settle(page);
+    const paper = await page.evaluate((hidden) => {
+      const root = document.querySelector('[data-ir-page]');
+      const kept = (e) => e.closest('[data-ir-print="show"], [data-ir-print="only"]') !== null && hidden.some((tag) => e.closest(tag)?.matches('[data-ir-print="show"], [data-ir-print="only"]'));
+      const out = { blocks: [], controls: [], only: [], drawer: undefined, closer: false, links: [], addressed: 0, words: 0, unread: [], paper: '' };
+      for (const e of root.querySelectorAll(hidden.join(','))) {
+        if (e.checkVisibility() && !e.matches('[data-ir-print="show"], [data-ir-print="only"]')) out.blocks.push(e.localName);
+      }
+      for (const e of root.querySelectorAll('button, input, select, textarea, summary[role="tab"]')) {
+        if (!e.checkVisibility() || kept(e)) continue;
+        let block = e.parentElement;
+        while (block && !block.localName.startsWith('ir-')) block = block.parentElement;
+        out.controls.push(`${e.localName} "${(e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 24)}" in ${block?.localName ?? 'the page'}`);
+      }
+      out.only = [...root.querySelectorAll('[data-ir-print="only"]')].map((e) => e.checkVisibility() && e.textContent.trim().length > 0);
+      const dialog = root.querySelector('[data-ir-print="show"] > dialog');
+      if (dialog) {
+        out.drawer = { shown: dialog.checkVisibility(), open: dialog.open, words: dialog.innerText.trim().length, position: getComputedStyle(dialog).position };
+        out.closer = [...dialog.querySelectorAll('button')].some((b) => b.checkVisibility());
+      }
+      for (const a of root.querySelectorAll('a[href]')) {
+        if (!a.checkVisibility()) continue;
+        const href = a.getAttribute('href');
+        const after = getComputedStyle(a, '::after').content;
+        const wanted = !href.startsWith('#');
+        if (wanted !== after.includes(href)) out.links.push(`${href} prints ${after.slice(0, 60)}`);
+        else if (wanted) out.addressed += 1;
+      }
+      out.paper = getComputedStyle(root.closest('[data-brand]')).getPropertyValue('--color-surface').trim();
+      // Every piece of words on paper, against what is behind it.
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const e = t.parentElement;
+        if (!e || t.textContent.trim() === '' || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        if (e.closest('svg, [aria-hidden="true"]')) continue;
+        const behind = __bg(e);
+        const ratio = __cr(__over(__rgba(getComputedStyle(e).color), behind), behind);
+        out.words += 1;
+        if (ratio < 4.5) out.unread.push(`"${t.textContent.trim().slice(0, 30)}" ${ratio.toFixed(2)} in ${e.localName}`);
+      }
+      return out;
+    }, hidden);
+    const where = `brand ${brand}, printed`;
+    if (paper.blocks.length > 0) fail('print', `${where}: ${paper.blocks.length} block(s) hidden in print are on paper (${[...new Set(paper.blocks)].slice(0, 6).join(', ')})`);
+    if (paper.controls.length > 0) fail('print', `${where}: ${paper.controls.length} control(s) left on paper (${[...new Set(paper.controls)].slice(0, 6).join('; ')})`);
+    if (paper.only.length === 0 || paper.only.some((shown) => !shown)) fail('print', `${where}: a part marked print: only is not on paper`);
+    if (paper.drawer === undefined || !paper.drawer.shown || paper.drawer.words === 0) fail('print', `${where}: the closed drawer marked print: show does not print its words (${JSON.stringify(paper.drawer)})`);
+    else if (paper.drawer.open || paper.drawer.position !== 'static') fail('print', `${where}: the drawer does not print as page content (${JSON.stringify(paper.drawer)})`);
+    if (paper.closer) fail('print', `${where}: the drawer's close button is on paper`);
+    if (paper.addressed === 0 || paper.words === 0) fail('print', `${where}: nothing was measured (${paper.addressed} link addresses, ${paper.words} pieces of words)`);
+    if (paper.links.length > 0) fail('print', `${where}: ${paper.links.length} link(s) do not print their address as they should (${paper.links.slice(0, 3).join('; ')})`);
+    if (!/^#fff(fff)?$|^white$|^rgb\(255,? 255,? 255\)$/i.test(paper.paper)) fail('print', `${where}: the paper is ${paper.paper}, not white`);
+    if (paper.unread.length > 0) fail('print', `${where}: ${paper.unread.length} piece(s) of words under 4.5 on paper (${paper.unread.slice(0, 4).join('; ')})`);
+    const checked = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    for (const v of checked.violations) fail('print', `${where}: axe ${v.id} on ${v.nodes.length} node(s), such as ${v.nodes[0]?.target.join(' ')}`);
+    await ctx.close();
+  }
+  console.log('print done');
 }
 } finally {
   await browser.close();

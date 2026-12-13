@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool wanted brand c to print in its own light grey, so a dark brand looks the same on paper. Light grey words on white paper cannot be read.",
+  "brands": {
+    "c": { "--print-ink": "#BBBBBB" }
+  }
+}

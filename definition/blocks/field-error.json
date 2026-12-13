@@ -8,5 +8,6 @@
   "props": {
     "for": { "type": "string", "format": "field", "description": "The \"field\" setting of the field this belongs to." }
   },
-  "text": { "text": { "shape": "plain", "required": true, "purpose": "What is wrong." } }
+  "text": { "text": { "shape": "plain", "required": true, "purpose": "What is wrong." } },
+  "print": "hidden"
 }

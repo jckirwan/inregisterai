@@ -1,0 +1,28 @@
+{
+  "story": "An AI tool wanted a line to show only on paper. It wrote print: \"paper\" on a use and print: \"never\" on a card of its own, neither of which the product knows.",
+  "entries": [
+    {
+      "name": "print-note",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A short line for the printed page.",
+      "print": "never",
+      "composition": [{ "use": "divider" }]
+    },
+    {
+      "name": "print-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/print",
+      "purpose": "A page with a line meant only for paper.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [{ "use": "print-note" }, { "use": "divider", "print": "paper" }]
+          }
+        }
+      ]
+    }
+  ]
+}

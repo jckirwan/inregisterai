@@ -579,7 +579,8 @@
       "open": "Open the drawer",
       "heading": "Filters",
       "message": "This drawer was opened by a named action, and it stays open until the shared state says it is closed.",
-      "done": "Done"
+      "done": "Done",
+      "printed": "On paper, the drawer above prints its words here, as part of the page, and this line shows only on paper."
     },
     "sortable": {
       "code": "sortable-list",

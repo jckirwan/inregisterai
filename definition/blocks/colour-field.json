@@ -14,5 +14,6 @@
     "value?": { "type": "string", "description": "A colour such as #336699." },
     "tap?": "scale:tap"
   },
-  "events": { "change": { "value": "string" } }
+  "events": { "change": { "value": "string" } },
+  "print": "hidden"
 }

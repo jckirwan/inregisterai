@@ -67,6 +67,7 @@ describe('asking the list a question', () => {
       text: ['title', 'closelabel'],
       slots: ['body', 'footer'],
       events: ['close'],
+      print: 'hidden',
       matched: 'name',
     });
   });

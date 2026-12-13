@@ -1,4 +1,4 @@
-import { parseHex } from '@inregister/definition';
+import { isPrintSetting, parseHex } from '@inregister/definition';
 import type { Definition, PluralForms } from '@inregister/definition';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { resolvedTokens } from './web.ts';
@@ -90,7 +90,9 @@ function isForms(value: string | PluralForms): value is PluralForms {
 export function phoneFiles(definition: Definition): OutputFile[] {
   const files: OutputFile[] = [];
   const brands = resolvedTokens(definition);
-  for (const [id, tokens] of Object.entries(brands)) {
+  for (const [id, all] of Object.entries(brands)) {
+    // Print values are for the printed web page only: a phone takes none (0032).
+    const tokens = Object.fromEntries(Object.entries(all).filter(([name]) => !isPrintSetting(name)));
     files.push({ path: `swift/Brand${id.toUpperCase()}.swift`, content: swiftBrand(id, tokens) });
     files.push({ path: `maui/Brand.${id}.xaml`, content: mauiBrand(id, tokens) });
   }

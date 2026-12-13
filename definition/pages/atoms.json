@@ -270,7 +270,8 @@
           "open": "string",
           "heading": "string",
           "message": "string",
-          "done": "string"
+          "done": "string",
+          "printed": "string"
         },
         "sortable": {
           "code": "string",
@@ -2247,6 +2248,7 @@
                                               "titleface": "code",
                                               "title": "@content.molecules.drawer.heading",
                                               "closelabel": "#dialog.close",
+                                              "print": "show",
                                               "on close": "atoms.closeDrawer",
                                               "children": [
                                                 { "text": { "text": "@content.molecules.drawer.message" } },
@@ -2258,7 +2260,8 @@
                                                 }
                                               ]
                                             }
-                                          }
+                                          },
+                                          { "text": { "text": "@content.molecules.drawer.printed", "print": "only" } }
                                         ]
                                       }
                                     ]

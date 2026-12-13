@@ -431,7 +431,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
   const tokenFiles = readTokenFiles(config.tokens.css);
   const tokenPaths = new Set(tokenFiles.files.map(path => resolve(path)));
   for (const [name, value] of Object.entries({ ...config.tokens.settings, ...tokenFiles.settings })) {
-    const rgba = name.startsWith('--palette-') ? null : parseColour(value);
+    // A print value (0032) is only for paper, so a colour typed in for the screen is never pointed at one.
+    const rgba = name.startsWith('--palette-') || name.startsWith('--print-') ? null : parseColour(value);
     if (rgba !== null) settings.push({ name, rgba });
   }
   // A colour setting is offered first, and a setting for a state (under a pointer, pressed) last: a colour at rest is better

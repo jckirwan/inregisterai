@@ -13,5 +13,6 @@
     "tone?": "scale:tone",
     "align?": "start | center | end"
   },
-  "text": { "text": { "shape": "plain", "required": true, "purpose": "The name of the field." } }
+  "text": { "text": { "shape": "plain", "required": true, "purpose": "The name of the field." } },
+  "print": "hidden"
 }

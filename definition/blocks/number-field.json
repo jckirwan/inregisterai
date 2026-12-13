@@ -29,5 +29,6 @@
       "required": false,
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
-  }
+  },
+  "print": "hidden"
 }

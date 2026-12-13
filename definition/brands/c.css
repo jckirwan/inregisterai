@@ -158,3 +158,17 @@
 --button-danger-hover-surface: var(--palette-cream);
 --button-danger-hover-text: var(--palette-forest);
 --button-danger-hover-border-color: var(--palette-cream);
+
+/* Added for print: the paper is white, so this dark brand's light data colours print darker, each with white words on it. */
+--print-data-1: #275DA7;
+--print-data-1-text: #FFFFFF;
+--print-data-2: #196B3B;
+--print-data-2-text: #FFFFFF;
+--print-data-4: #AB285F;
+--print-data-4-text: #FFFFFF;
+--print-data-5: #7F30CD;
+--print-data-5-text: #FFFFFF;
+--print-data-7: #655F18;
+--print-data-7-text: #FFFFFF;
+--print-data-8: #B02929;
+--print-data-8-text: #FFFFFF;

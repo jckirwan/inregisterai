@@ -48,7 +48,7 @@ const PER_SCREEN = ' per screen';
 /** In a short shape, the key that stands for every other field name: `{ "[key]": "number" }` is a map from names to numbers. */
 const MAP_KEY = '[key]';
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'children'] as const;
+const RESERVED = ['each', 'as', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'children'] as const;
 
 const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
@@ -304,7 +304,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const text: Record<string, Json> = {};
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, ActionRef> = {};
-  const rest: { each?: Json; as?: string; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep } = {};
+  const rest: { each?: Json; as?: string; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -325,6 +325,8 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       else problems.push(`${at}: "stagger" is the name of a step of the stagger scale, such as "regular"`);
     }
     else if (key === 'container') rest.container = value;
+    // Kept as written: the check says when it is not show, hide or only (IR140), with a fix, as for any other setting.
+    else if (key === 'print') rest.print = value;
     else if (key === 'enter' || key === 'leave') {
       if (typeof value === 'string' && (MOTION_STEPS as readonly string[]).includes(value)) rest[key] = value as MotionStep;
       else problems.push(`${at}: "${key}" is one of ${MOTION_STEPS.join(', ')}`);
@@ -371,6 +373,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.enterOn !== undefined) body['enterOn'] = node.enterOn;
   if (node.stagger !== undefined) body['stagger'] = node.stagger;
   if (node.leave !== undefined) body['leave'] = node.leave;
+  if (node.print !== undefined) body['print'] = node.print;
   for (const [event, ref] of Object.entries(node.on ?? {})) {
     const args = Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, arg]) => [name, shortenValue(arg)]));
     body[`on ${event}`] = ref.args === undefined ? ref.action : { [ref.action]: args };

@@ -320,7 +320,21 @@ function drawOne(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] 
       if (node.enterOn === 'view') waitForView(one);
     }
   }
+  markPrint(drawn, node.print ?? (card.kind === 'composition' && card.print === 'hidden' ? 'hide' : undefined));
   return drawn;
+}
+
+/** What a use may say about paper (0032). The check refuses anything else (IR140); this holds if one slips by. */
+const PRINT_USES: readonly string[] = ['show', 'hide', 'only'];
+
+/**
+ * Marks what a node drew with its `print` (0032): `show`, `hide` or `only`. The brand stylesheet's print rules read the mark, so
+ * the same page prints the same way in the browser and from a server. A coded block whose card says `hidden` needs no mark: its
+ * element is hidden by its name. A composition has no element of its own, so its card's `hidden` is written here on what it drew.
+ */
+function markPrint(drawn: readonly Node[], print: string | undefined): void {
+  if (print === undefined || !PRINT_USES.includes(print)) return;
+  for (const one of drawn) if (one instanceof Element) one.setAttribute('data-ir-print', print);
 }
 
 let viewWatch: IntersectionObserver | undefined;
