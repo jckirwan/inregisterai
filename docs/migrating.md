@@ -22,18 +22,46 @@ bun packages/migrate/src/cli.ts capture http://localhost:3000 \
 | In the folder | What it holds |
 |---|---|
 | `sections.json` | Each route at each width: its sections from top to bottom (landmarks such as banner, navigation, main and contentinfo, and large bands with no landmark), each with its box, headings, sample words, links, controls and pictures. Items that repeat with the same shape, such as a row of cards, are one pattern with a count |
-| `styles.json` | Every computed colour (words, fill and edge), font family, size, line height, letter spacing, weight, case, corner radius, shadow, space (padding, gap and margin), edge width, control height and max width in use, each with how often and an example of where. Grouped into likely scales: colours as greys and hues from dark to light, sizes as ratios to body text, space on the unit most of it fits. Also how links, buttons and cards change on hover and focus |
+| `styles.json` | Every computed colour (words, fill and edge), font family, size, line height, letter spacing, weight, case, corner radius, shadow, space (padding, gap and margin), edge width, control height and max width in use, each with how often and an example of where. Grouped into likely scales: colours as greys and hues from dark to light, sizes as ratios to body text, space on the unit most of it fits. Also how links, buttons and cards change on hover and focus, every button with what its markup, styles and screenshot say about it, and every button and field with its height |
 | `screens/<route>-<width>.png` | A full-page screenshot. The names are the same on every run, so a pixel diff can compare a rebuild with the original |
-| `brand/` | A draft definition with one brand, `brands/draft.css`, that passes the check. A font the site loads itself is registered in `assets/` with `"loaded": "site"` |
-| `capture.md` | Where each brand setting came from, what the check refused, and every value with no setting |
+| `brand/` | A draft definition with one brand, `brands/draft.css`, and its own `brands/scales.json` with the steps it added. It passes the check. A font the site loads itself is registered in `assets/` with `"loaded": "site"` |
+| `capture.md` | First the steps added to the scales, then the gaps (values that fit no scale). Then the button kinds, the tap size and its exceptions, the sections, where each brand setting came from, and what the check refused |
 
 **How the brand draft is made.** It starts from the sample brand whose page colour is nearest the site's, so a dark site starts dark. Then each setting is one of three things:
 
-- **Measured.** The page colour, body text and its quieter greys, the action colour (links and button fills) and its hover, edges, cards, fields, buttons, corners, fonts, the type sizes, weights, line heights, letter spacing, the space scale and the tap size.
+- **Measured.** The page colour, body text and its quieter greys, the action colour (links and button fills) and its hover, edges, cards, fields, each kind of button, corners, fonts, the type sizes, weights, line heights, letter spacing, the space scale and the tap size.
 - **Following another.** A setting the base brand draws in its action colour, such as a tick box's edge, follows the site's action colour.
 - **Not seen on the site.** Badges, the data palette, dialogs and the rest keep the base brand's value. Set each one by eye.
 
-The check is run on the draft as it is written. A measured value it refuses, such as a field edge too pale to see on the field, goes back to the base value, and `capture.md` gives the check's reason. A value no setting holds, such as a one-off colour or a max width, is never typed into the brand: it is listed in `capture.md`, most used first, to name as a setting, map to one, or drop.
+The check is run on the draft as it is written. A measured value it refuses, such as a field edge too pale to see on the field, goes back to the base value, and `capture.md` gives the check's reason.
+
+**Values become steps, not a list.** A rebuild should never have a reason to type a value, or to make a brand for one part of the site to hold one. So each value the site uses that no setting holds, and that belongs to a scale ([brands](brands.md#scales)), becomes a step on that scale, written into the draft for real: the draft's own `brands/scales.json` adds the step and the brand sets its value. The check then passes the draft with it, and a rebuild writes `gap: 9`.
+
+| Kind of value | Scale |
+|---|---|
+| Padding, gap and margin | `space` |
+| Font size | `size` |
+| Line height | `leading` |
+| Letter spacing | `tracking` |
+| Font weight | `weight` |
+| Corner radius | `radius` |
+| A shadow on pictures | `glow` |
+
+- **Near values are one step.** Lengths within 2% of the larger, or half a pixel, are one step, so 71px and 72px are one. Line heights within 0.02 and letter spacing within 0.005em are one too. The step takes the most used of them, and `capture.md` lists what was folded in.
+- **Names follow the scale.** A scale of numbers takes the next number: space steps 1 to 8 are the eight smallest lengths on the site's unit, and the rest are steps 9 and up. A scale of names takes the name of its nearest step and a number, such as radius `card-2`.
+- **A scale whose steps must grow only grows at its top.** The check refuses a step smaller than the one before it, and a site's steps are added after the product's. So a value above the largest step is a new step; a value between two steps fills a step the site gave no value, such as `lede`, when one sits between them; and otherwise it is a gap with the nearest step.
+- **What is left is a short list of gaps.** A one-off colour, a font family, a case, an edge width or a max width fits no scale. Each is listed with the nearest setting and why it fits none. A page column's width is the container's `max`, which is fixed, so a max width is a gap too.
+- A step the check refuses comes out of the scale again, and its value joins the gaps with the check's reason.
+
+**Button kinds.** Every button and button-like link is sorted into primary, secondary, quiet or danger, from three sources. Each piece of evidence gives points to one kind, and `capture.md` shows them all.
+
+- **Markup:** a submit button in a form; class names and data attributes such as `btn-primary`, `outline`, `ghost`, `link` or `danger` (a utility class such as `text-sm` does not count); words such as Delete or Remove (danger) and Cancel or Back (secondary or quiet).
+- **Styles:** filled with the action colour or another colour (primary), filled with a grey or drawn with an edge and no fill (secondary), no fill and no edge (quiet), a red fill or red words (danger), and heavy words on a fill.
+- **Screenshot:** the most common colour inside the button against the colour round it, and how prominent it is (its area times that contrast) beside the other buttons on its page. The most prominent counts toward primary.
+
+A kind is given when it leads the next by at least 2 points and holds at least 45% of all points. Any other button is listed as not classified, with its points, for a person to choose. The most frequent look of each kind sets that kind's settings (`--button-*`, `--button-secondary-*`, `--button-quiet-*`, `--button-danger-*`, and `--button-bare-*` when quiet buttons are drawn as words alone). In a rebuild, each button takes its kind as its `emphasis` step.
+
+**The tap size.** `--tap-min` is the height most buttons and fields share. When no height is clearly the most shared (at least 40% of them, and half as common again as the next), it is the primary button's height. It is never the smallest control's height, and never under the least size the check allows ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)). Tick boxes, dots, sliders and text areas are left out. A control 4px or more under the tap size is listed as an exception with its route, selector and height. Do not lower the brand's tap size for it: each would take a per-use tap step on that one use, set by the page or composition.
 
 **Then rebuild.** Give an AI tool the screenshots, `sections.json` and `capture.md`. For each section it finds the blocks that draw it, then binds the words and data. Capture again after the rebuild and diff the screenshots of the same name.
 
