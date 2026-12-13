@@ -1,6 +1,6 @@
 # 0039. Settings that go together are written on the card, and a button's size is the size of its words
 
-**Status:** Proposed, 2026-12-13
+**Status:** Accepted, 2026-12-13, by the maintainer.
 **Box:** Components: atoms (link, outside-link, button), block registry (the card format, the check)
 
 ## Context
