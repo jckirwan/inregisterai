@@ -19,7 +19,7 @@ interface Seen {
   card: { plain: Classes; lift: Classes; odd: Classes; cover: Classes; arrow: Classes };
   divider: { plain: Classes; plainLine: Classes; short: Classes; shortLine: Classes };
   rows: Record<string, Classes>;
-  columns: { split: Classes; template: string; fill: Classes; stepped: Classes };
+  columns: { split: Classes; template: string; stickTop: string; fill: Classes; stepped: Classes };
   tabs: { list: Classes; plain: Classes; words: string[] };
   dialog: { box: Classes; parts: { classes: Classes; hidden: boolean; text: string }[]; full: Classes; bare: Classes; bareFooterHidden: boolean | null };
   drawer: Record<'spring' | 'fade' | 'none' | 'full' | 'large', Classes>;
@@ -147,7 +147,9 @@ describe('columns proportions, sticky column and a container that fills (#75)', 
   test('a proportion sets two columns and a column may stick below a sticky bar', () => {
     expect(seen.columns.split).toContain('md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]');
     expect(seen.columns.split).toContain('md:*:first:sticky');
-    expect(seen.columns.split).toContain('md:*:first:top-[var(--ir-bar-top,0px)]');
+    // The class reads the bar's height through a name set on the columns element, so a site's own class of the same name does not.
+    expect(seen.columns.split).toContain('md:*:first:top-(--ir-stick-top)');
+    expect(seen.columns.stickTop).toBe('var(--ir-bar-top, 0px)');
     expect(seen.columns.template).toBe('');
   });
 

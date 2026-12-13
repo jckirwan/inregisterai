@@ -24,12 +24,13 @@ const STICKS = ['none', 'first', 'last'] as const;
 
 /**
  * The column that stays in view while the columns sit side by side. It stays in the page's own layer and holds just below any
- * sticky bar at the top of the page, which tells the page its height in `--ir-bar-top`.
+ * sticky bar at the top of the page, which tells the page its height in `--ir-bar-top`. The class reads it through
+ * `--ir-stick-top`, set on the columns element itself, so a site's own class of the same name never reads the bar's height.
  */
 const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
   none: '',
-  first: 'md:*:first:sticky md:*:first:self-start md:*:first:top-[var(--ir-bar-top,0px)]',
-  last: 'md:*:last:sticky md:*:last:self-start md:*:last:top-[var(--ir-bar-top,0px)]',
+  first: 'md:*:first:sticky md:*:first:self-start md:*:first:top-(--ir-stick-top)',
+  last: 'md:*:last:sticky md:*:last:self-start md:*:last:top-(--ir-stick-top)',
 };
 
 /**
@@ -65,6 +66,7 @@ export class IrColumns extends IrBlock {
       this.#size.stop();
       this.#following = false;
       this.style.gridTemplateColumns = '';
+      this.style.setProperty('--ir-stick-top', 'var(--ir-bar-top, 0px)');
       this.paint(`grid min-w-0 ${this.space(['gap']) || 'gap-ir-4'} *:min-w-0 ${PROPORTION_CLASSES[proportions]} ${STICK_CLASSES[this.choice('stick', STICKS, 'none')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
       return;
     }
