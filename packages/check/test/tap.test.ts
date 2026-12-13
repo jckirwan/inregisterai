@@ -45,6 +45,21 @@ describe('per-use tap steps (0029, 0024)', () => {
     expect(problems[0]?.fix).toContain('Use one of the steps of the scale "tap": compact, roomy.');
   });
 
+  test('IR136: one use that sets both density and tap is refused, and told to pick one', () => {
+    const both = { use: 'button', props: { density: 'compact', tap: 'roomy' }, text: { label: { $word: 'plans.choose' } } } as unknown as CompositionNode;
+    const problems = checkPage([both]);
+    expect(codes(problems)).toEqual(['IR136']);
+    expect(problems[0]?.where).toEndWith('.props');
+    expect(problems[0]?.message).toContain('both "density" and "tap"');
+    expect(problems[0]?.fix).toStartWith('Pick one.');
+  });
+
+  test('IR136: density alone, or tap alone, is fine', () => {
+    const densityOnly = { use: 'button', props: { density: 'compact' }, text: { label: { $word: 'plans.choose' } } } as unknown as CompositionNode;
+    expect(codes(checkPage([densityOnly]))).toEqual([]);
+    expect(codes(checkPage([buttonWith('compact')]))).toEqual([]);
+  });
+
   test('IR125: a typed-in size is refused, with the steps in the fix', () => {
     const problems = checkPage([buttonWith('48px')]);
     expect(codes(problems)).toEqual(['IR125']);

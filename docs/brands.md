@@ -105,6 +105,7 @@ The brand's `--tap-min` is the common case. When one use of a pressed block need
 - **Unset, nothing changes.** A use with no `tap` reads the brand's `--tap-min`, as before.
 - **Which blocks take it.** Every block that is pressed: button, icon-button, close-button, toggle-button, link, outside-link, skip-link, disclosure, text-field, select, text-area, number-field, date-field, time-field, file-field, colour-field, slider, checkbox, radio, combobox, segmented, tabs, menu and pagination. On a block made of others (tabs, menu, segmented, pagination, combobox) the step reaches every control inside it that reads the tap size.
 - **How it is drawn.** The step is a class on the block, `.ir-tap-roomy{--tap-min:var(--tap-roomy)}`, so everything the block draws that reads `--tap-min` takes the step. `density` still sets how tall a control is drawn; `tap` sets the least size of the target.
+- **Not both on one use.** `density` and `tap` both set a least height on the same control, so with both the order of the CSS would decide which one shows. The check refuses a use that sets both (IR136): pick one.
 
 Every type step is a brand setting ([0030](decisions/0030-brands-set-their-own-type-sizes.md)). The floors: body text is at least 14px and small text at least 12px (IR512), the steps never shrink as they go up, so no step is under small (IR510), and every text colour is readable at 4.5 to 1 at every size (IR505), with no lower bar for large text. Write a floored size in px or rem, or as `clamp()` whose first value is one, so the check can read it.
 

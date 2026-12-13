@@ -17,6 +17,7 @@
 - **Unset, nothing changes.** A use with no `tap` reads the brand's `--tap-min`.
 - **The step re-scopes `--tap-min`.** The web output writes one class per step, `.ir-tap-roomy{--tap-min:var(--tap-roomy)}`, and the block puts it on its own element. Everything the block draws that reads `--tap-min` follows, so no block's code changes beyond naming the setting, and a block made of others passes the step to every control inside it. The block puts the class back when a framework sets `className`.
 - **`density` stays.** It sets how tall a control is drawn. `tap` sets the least size of the target. They are separate settings.
+- **Not both on one use.** `density` and `tap` both set a least height on the same control, so with both set the order of the CSS would decide which one shows, and that is not deterministic. The maintainer decided the check refuses a use that sets both (IR136), with a message saying to pick one.
 
 ## Consequences
 

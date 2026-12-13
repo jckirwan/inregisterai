@@ -45,6 +45,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR133 | A block you registered has the name, or another name, of a released block's other name (a warning) | Nothing, if you meant it: yours wins. To reach the released block, use its own name |
 | IR134 | A coded block with a slot does not say `children`, or gives a value that is not `stable`, `keyed` or `free` | Add `"children"` to the card. `free`: the block never moves its children. `keyed`: the page may add, remove and reorder them. `stable`: the block takes a fixed set once |
 | IR135 | `inregister.json has the key "defaultLangauge", which the product does not read.` A misspelled key would otherwise be ignored in silence | Use the key the fix names (`Did you mean "defaultLanguage"?`), or take the key out. The fix lists every key `inregister.json` may have, and every key `state` may have. `$schema` is allowed |
+| IR136 | `"settings-page" gives one "button" both "density" and "tap". They both set the least height of the same control, so the order of the CSS would decide which one shows.` | Pick one. Use `tap` for the least size a person can press, or `density` for how tall the control is drawn, and remove the other. See [A tap size for one use](brands.md#a-tap-size-for-one-use) |
 
 ### Words and text (IR2xx)
 

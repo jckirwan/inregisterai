@@ -101,6 +101,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-step-too-small.json': ['IR512'],
   'tap-step-not-set.json': ['IR501', 'IR501'],
   'tap-step-not-on-scale.json': ['IR105'],
+  // One use sets both density and tap, which both set the least height of the control (0038).
+  'tap-and-density-on-one-use.json': ['IR136'],
   'body-text-too-small.json': ['IR512'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],
