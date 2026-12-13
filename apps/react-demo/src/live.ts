@@ -1,21 +1,13 @@
 import { definition as built, followRegistry, useDefinition } from '@inregister/web';
 import type { WebDefinition } from '@inregister/web';
 import { useSyncExternalStore } from 'react';
+import { asSent, whatItIs } from './live-message.ts';
 
 /**
  * The address of this site's registry service, set when the site is built. Left empty, the site is drawn from the files
  * it was built with, and its calls go to the stand-in backend on the same address as the site.
  */
 export const REGISTRY: string = (process.env['INREGISTER_URL'] ?? '').replace(/\/+$/, '');
-
-/**
- * A definition as the registry sends it: the same JSON, without the note the generator writes at the top of its file.
- * Comparing these texts tells a copy that matches what is drawn from a real change, without walking either one.
- */
-const asSent = (definition: WebDefinition): string => {
-  const { note: _note, ...rest } = definition as WebDefinition & { readonly note?: unknown };
-  return JSON.stringify(rest);
-};
 
 let lost = false;
 let current: WebDefinition = built;
@@ -43,20 +35,23 @@ const following =
       }
     },
     onState: ({ key, value }) => {
-      const signal = signals.get(key);
-      if (signal !== undefined) {
+      // What each kind of message does is decided in live-message.ts, where it is tested.
+      const kind = whatItIs(key, value, { follows: followed => signals.has(followed), drawn: currentText });
+      if (kind === 'signal') {
+        const signal = signals.get(key);
+        if (signal === undefined) return;
         // The first value is where the count stands now. Only a change after it is news.
         const news = signal.last !== undefined && signal.last !== value;
         signal.last = value;
         if (news) for (const listener of signal.listeners) listener();
         return;
       }
-      if (key === 'plan') {
+      if (kind === 'plan') {
         planText = value;
         for (const listener of planListeners) listener(value);
         return;
       }
-      if (key === 'brands') {
+      if (kind === 'brands') {
         let sheet = document.getElementById('ir-live-brands');
         if (sheet === null) {
           sheet = Object.assign(document.createElement('style'), { id: 'ir-live-brands' });
@@ -66,11 +61,9 @@ const following =
         return;
       }
       // The registry's first message is usually the very definition the site was built with. Drawing it again would
-      // tear the page down and build it back the same, which shows as a flash. Only a real change is drawn.
-      // Only the definition key holds a definition. A key the site no longer follows, such as a `changed:` key the cache
-      // let go of when the registry's salt changed, can still deliver one last value; it must never be drawn as a page.
-      if (key !== 'definition') return;
-      if (value === currentText) return;
+      // tear the page down and build it back the same, which shows as a flash. Only a real change is drawn. A value for a
+      // key the site does not follow, such as a `changed:` key it just let go of, is never drawn as a page.
+      if (kind !== 'definition') return;
       current = JSON.parse(value) as WebDefinition;
       currentText = value;
       useDefinition(current);

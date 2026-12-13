@@ -1,0 +1,256 @@
+/**
+ * The page side of `bun run live-site`: loads a site that follows its registry over `/live` in Chromium, and fails on
+ * anything a visitor would see go wrong. Used against the site built here, and against the deployed site with `--url`.
+ *
+ * A page fails on:
+ * - a page error (an error nothing caught), such as a value drawn as a definition that is not one;
+ * - a console error;
+ * - its main content going empty after first paint, and staying empty for more than a moment.
+ *
+ * With `poke`, the registry's socket is passed through Playwright, and the page is handed values a registry can send but
+ * the site must never draw: one for a key the page never followed, and one for each `changed:` key just after the page
+ * stops following it. That last one is the race that blanked the site once: the page lets go of a key, and the registry
+ * delivers one last value for it before it hears.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Browser, Page, WebSocketRoute } from 'playwright';
+
+/** How long the main content may stay empty, such as while the next page loads, before it counts as blank. */
+const BLANK_FOR = 1_500;
+/** How long to wait for first paint, and for the registry's first values. Nothing waits longer. */
+const FIRST_WAIT = 30_000;
+/** The keys the site follows from the start. */
+const FIRST_KEYS = ['definition', 'brands', 'plan'] as const;
+/** A key no site follows. A value for it must be ignored. */
+const UNKNOWN_KEY = 'changed:live-site.never-followed';
+
+export interface SiteOptions {
+  /** The site's address, such as http://localhost:4300 or https://www.inregisterai.dev. */
+  readonly base: string;
+  /** The routes to load, from the definition's pages. */
+  readonly routes: readonly string[];
+  /** Hand the page values for keys it does not follow (see the note at the top). */
+  readonly poke: boolean;
+  /** Fail when the registry's first values do not arrive. Off for a deployed site, where only a warning is given. */
+  readonly needLive: boolean;
+  /** How long to stay on each page in the walk between pages, in milliseconds. */
+  readonly stay: number;
+  /** Called on each page of the walk, such as to make the registry signal that a call's data changed. */
+  readonly onRoute?: (route: string) => Promise<void>;
+  readonly log: (line: string) => void;
+}
+
+/** The routes of the definition's pages, read from the files, so this needs nothing generated. */
+export function pageRoutes(definitionDir: string): string[] {
+  const folder = join(definitionDir, 'pages');
+  const routes = readdirSync(folder)
+    .filter(file => file.endsWith('.json'))
+    .map(file => (JSON.parse(readFileSync(join(folder, file), 'utf8')) as { route?: unknown }).route)
+    .filter((route): route is string => typeof route === 'string');
+  return [...new Set(routes)].sort();
+}
+
+/** What one page saw. */
+interface Watch {
+  readonly failures: string[];
+  /** Keys the registry sent, and how many times. */
+  readonly heard: Map<string, number>;
+  /** `changed:` keys followed and dropped. */
+  readonly followed: Set<string>;
+  readonly dropped: Set<string>;
+  pokes: number;
+}
+
+/**
+ * Runs in the page before the app. Watches the app's root: once it has drawn something, it must keep something drawn.
+ * A blank that lasts longer than BLANK_FOR is written down with the address it happened on.
+ */
+const blankWatch = (blankFor: number): void => {
+  const seen = { painted: false, hadMain: false, blankSince: 0, blanks: [] as string[] };
+  Reflect.set(window, '__liveSite', seen);
+  const look = (): void => {
+    const root = document.getElementById('root');
+    const main = root?.querySelector('main');
+    const text = (root?.textContent ?? '').trim();
+    const filled = root !== null && text !== '' && (!seen.hadMain || (main !== null && main !== undefined && (main.textContent ?? '').trim() !== ''));
+    if (filled) {
+      if (!seen.painted) {
+        seen.painted = true;
+        seen.hadMain = main !== null && main !== undefined;
+      }
+      seen.blankSince = 0;
+      return;
+    }
+    if (!seen.painted) return;
+    const now = performance.now();
+    if (seen.blankSince === 0) seen.blankSince = now;
+    else if (now - seen.blankSince > blankFor) {
+      seen.blanks.push(`${location.pathname} went blank after first paint`);
+      seen.blankSince = now;
+    }
+  };
+  setInterval(look, 50);
+};
+
+const blankState = (page: Page): Promise<{ painted: boolean; blanks: string[] }> =>
+  page.evaluate(() => {
+    const seen = Reflect.get(window, '__liveSite') as { painted: boolean; blankSince: number; blanks: string[] } | undefined;
+    const blanks = [...(seen?.blanks ?? [])];
+    // Blank now, even for less than BLANK_FOR, is blank at the end: nothing more will be drawn.
+    if (seen !== undefined && seen.painted && seen.blankSince !== 0 && blanks.length === 0) blanks.push(`${location.pathname} is blank at the end`);
+    return { painted: seen?.painted ?? false, blanks };
+  });
+
+/** A message as the registry's socket sends one. */
+const stateMessage = (key: string, value: string): string => JSON.stringify({ v: 1, type: 'state', key, version: 1_000_000, value });
+
+/** Opens a page with every watch in place. */
+async function openPage(browser: Browser, options: SiteOptions, label: string): Promise<{ page: Page; watch: Watch; toPage: () => WebSocketRoute | undefined; close: () => Promise<void> }> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const watch: Watch = { failures: [], heard: new Map(), followed: new Set(), dropped: new Set(), pokes: 0 };
+  const where = (): string => `${label} (${new URL(page.url() || options.base).pathname})`;
+  page.on('pageerror', error => watch.failures.push(`${where()}: page error: ${error.message}`));
+  page.on('console', message => {
+    if (message.type() === 'error') watch.failures.push(`${where()}: console error: ${message.text()}`);
+  });
+  await page.addInitScript(blankWatch, BLANK_FOR);
+  const hear = (text: string): void => {
+    try {
+      const message = JSON.parse(text) as { type?: unknown; key?: unknown };
+      if (message.type === 'state' && typeof message.key === 'string') watch.heard.set(message.key, (watch.heard.get(message.key) ?? 0) + 1);
+    } catch {
+      // Not a message of the protocol: nothing to count.
+    }
+  };
+  let socket: WebSocketRoute | undefined;
+  if (options.poke) {
+    await page.routeWebSocket(/\/live$/, ws => {
+      socket = ws;
+      const server = ws.connectToServer();
+      ws.onMessage(message => {
+        server.send(message);
+        if (typeof message !== 'string') return;
+        try {
+          const sent = JSON.parse(message) as { type?: unknown; keys?: unknown };
+          const keys = Array.isArray(sent.keys) ? sent.keys.filter((key): key is string => typeof key === 'string' && key.startsWith('changed:')) : [];
+          if (sent.type === 'subscribe') for (const key of keys) watch.followed.add(key);
+          if (sent.type === 'unsubscribe') {
+            for (const key of keys) {
+              watch.dropped.add(key);
+              // The race: the page has let go, but the registry's last value for the key is already on its way.
+              ws.send(stateMessage(key, '0'));
+              watch.pokes += 1;
+            }
+          }
+        } catch {
+          // Not a message of the protocol: passed on as it is.
+        }
+      });
+      server.onMessage(message => {
+        ws.send(message);
+        if (typeof message === 'string') hear(message);
+      });
+    });
+  } else {
+    page.on('websocket', ws => {
+      if (!ws.url().endsWith('/live')) return;
+      ws.on('framereceived', frame => {
+        if (typeof frame.payload === 'string') hear(frame.payload);
+      });
+    });
+  }
+  return { page, watch, toPage: () => socket, close: () => context.close() };
+}
+
+/** Waits for first paint and the registry's first values. Every wait has a time limit, and says what it waited for. */
+async function settle(page: Page, watch: Watch, options: SiteOptions, label: string): Promise<void> {
+  try {
+    await page.waitForFunction(() => (Reflect.get(window, '__liveSite') as { painted?: boolean } | undefined)?.painted === true, undefined, { timeout: FIRST_WAIT });
+  } catch {
+    watch.failures.push(`${label}: nothing was drawn within ${FIRST_WAIT / 1000} seconds`);
+    return;
+  }
+  const deadline = Date.now() + FIRST_WAIT;
+  while (Date.now() < deadline && !FIRST_KEYS.every(key => watch.heard.has(key))) await page.waitForTimeout(100);
+  const missing = FIRST_KEYS.filter(key => !watch.heard.has(key));
+  if (missing.length === 0) return;
+  const said = `${label}: the registry did not send ${missing.join(', ')} within ${FIRST_WAIT / 1000} seconds`;
+  if (options.needLive) watch.failures.push(said);
+  else options.log(`warning: ${said}`);
+}
+
+async function finish(page: Page, watch: Watch, label: string): Promise<void> {
+  const state = await blankState(page).catch(() => ({ painted: true, blanks: ['the page could not be read at the end'] }));
+  watch.failures.push(...state.blanks.map(blank => `${label}: ${blank}`));
+}
+
+/**
+ * Loads every route on its own, then walks between them in one page, as a visitor would. Returns what went wrong, one
+ * line each. An empty list is a pass.
+ */
+export async function checkSite(browser: Browser, options: SiteOptions): Promise<string[]> {
+  const failures: string[] = [];
+  const stats = { heard: new Map<string, number>(), followed: new Set<string>(), dropped: new Set<string>(), pokes: 0 };
+  const gather = (watch: Watch): void => {
+    failures.push(...watch.failures);
+    for (const [key, count] of watch.heard) stats.heard.set(key, (stats.heard.get(key) ?? 0) + count);
+    for (const key of watch.followed) stats.followed.add(key);
+    for (const key of watch.dropped) stats.dropped.add(key);
+    stats.pokes += watch.pokes;
+  };
+
+  // 1. Each route, loaded on its own: the first paint, then the registry's first values on top of it.
+  for (const route of options.routes) {
+    const label = `load ${route}`;
+    const { page, watch, toPage, close } = await openPage(browser, options, label);
+    try {
+      await page.goto(new URL(route, options.base).href, { waitUntil: 'load', timeout: FIRST_WAIT });
+      await settle(page, watch, options, label);
+      const socket = toPage();
+      if (socket !== undefined) {
+        socket.send(stateMessage(UNKNOWN_KEY, '0'));
+        watch.pokes += 1;
+      }
+      await page.waitForTimeout(options.stay);
+      await finish(page, watch, label);
+    } catch (problem) {
+      watch.failures.push(`${label}: ${problem instanceof Error ? problem.message.split('\n')[0] : String(problem)}`);
+    } finally {
+      gather(watch);
+      await close();
+    }
+    options.log(`${label}: done`);
+  }
+
+  // 2. One page, walking between every route and back, so `changed:` keys are followed and dropped as data comes and goes.
+  const label = 'walk';
+  const { page, watch, close } = await openPage(browser, options, label);
+  try {
+    await page.goto(new URL('/', options.base).href, { waitUntil: 'load', timeout: FIRST_WAIT });
+    await settle(page, watch, options, label);
+    for (const route of [...options.routes, ...[...options.routes].reverse()]) {
+      await page.evaluate(to => {
+        window.history.pushState(null, '', to);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      }, route);
+      await page.waitForTimeout(options.stay);
+      await options.onRoute?.(route);
+    }
+    await page.waitForTimeout(options.stay);
+    await finish(page, watch, label);
+  } catch (problem) {
+    watch.failures.push(`${label}: ${problem instanceof Error ? problem.message.split('\n')[0] : String(problem)}`);
+  } finally {
+    gather(watch);
+    await close();
+  }
+
+  const heard = [...stats.heard].map(([key, count]) => `${key} x${count}`).join(', ');
+  options.log(`The registry sent: ${heard === '' ? 'nothing' : heard}.`);
+  if (options.poke) {
+    options.log(`changed: keys followed: ${stats.followed.size}, dropped: ${stats.dropped.size}. Values handed to the page for keys it does not follow: ${stats.pokes}.`);
+  }
+  return failures;
+}

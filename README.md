@@ -89,6 +89,7 @@ Everything is in [docs/](docs/README.md). The index has a reading order for a de
 | `bun run release` | Write `dist/release/` |
 | `bun run scan <folder>` | Find drift in app code. `bun run report` writes the health report |
 | `bun run a11y` | The WCAG 2.2 AA gate |
+| `bun run live-site` | The site following a local registry over `/live` in Chromium: fails on a page error or a blank page. `--url <address>` watches a deployed site instead |
 | `bun run docs` | Write the generated reference in `docs/reference/` |
 | `bun test`, `bun run typecheck` | Tests and type checks |
 
