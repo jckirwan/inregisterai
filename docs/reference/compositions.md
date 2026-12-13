@@ -30,7 +30,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [how-it-works-page](#how-it-works-page) | `/how-it-works` | Explains how the system works, step by step, with a live example for each step. |
 | [landing-page](#landing-page) | `/` | The front door: what InRegisterAi is for, the three kinds of drift it stops, how it works, the same blocks in three brands, and how to start on the free tier. |
 | [pricing-page](#pricing-page) | `/demo/pricing` | The demo app's plans screen: the plans to choose from, then answers to the usual questions. |
-| [starting-from-a-scan-page](#starting-from-a-scan-page) | `/starting-from-a-scan` | Directions for someone who has run the scanner on their own app: how to run it, how to tell it what is shared, and where each kind of finding would live in InRegisterAi. |
+| [starting-from-a-scan-page](#starting-from-a-scan-page) | `/starting-from-a-scan` | Directions for someone who has run the scanner on their own app: how to run it, how to tell it what is shared, how to block new drift in CI, and where each kind of finding would live in InRegisterAi. |
 | [team-page](#team-page) | `/demo/team` | The demo app's team screen: the people in the team, with how many of the plan's seats they use. |
 
 ## Compositions in detail
@@ -346,7 +346,7 @@ The demo app's plans screen: the plans to choose from, then answers to the usual
 
 ### starting-from-a-scan-page
 
-Directions for someone who has run the scanner on their own app: how to run it, how to tell it what is shared, and where each kind of finding would live in InRegisterAi.
+Directions for someone who has run the scanner on their own app: how to run it, how to tell it what is shared, how to block new drift in CI, and where each kind of finding would live in InRegisterAi.
 
 - **Level:** page
 - **Route:** `/starting-from-a-scan`

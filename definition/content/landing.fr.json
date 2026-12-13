@@ -12,7 +12,7 @@
   },
   "drifts": {
     "title": "Trois sortes de dérive. Une porte qui les arrête.",
-    "intro": "Aucun écran écrit par un outil d'IA n'est faux. Mais l'ensemble donne un produit qui n'a plus l'air, le comportement ni le langage d'un seul produit avec son backend. Chaque réponse ci-dessous est celle de la vérification, mot pour mot.",
+    "intro": "Aucun écran écrit par un outil d'IA n'est faux. Mais l'ensemble donne un produit qui n'a plus l'air, le comportement ni le langage d'un seul produit avec son backend. Chaque réponse ci-dessous est celle de la vérification, raccourcie là où elle est longue.",
     "source": "La vérification",
     "items": [
       {
@@ -42,7 +42,7 @@
         "name": "Dérive de contrat.",
         "what": "Chaque écran invente son propre appel au backend. Puis le backend renomme un champ, et personne ne sait quels écrans viennent de casser.",
         "stops": "Chaque frontend atteint le backend par une seule entrée que le frontend possède. Quand le backend change quelque chose dont un écran a besoin, la vérification nomme les pages qui vont casser.",
-        "says": "The backend does not return what the call \"plans.list\" promises: \"features\" is needed, but is not there. \"how-it-works-page\" and \"pricing-page\" depend on this call.",
+        "says": "The backend does not return what the call \"plans.list\" promises: \"features\" (in each item) is needed, but is not there. \"how-it-works-page\", \"landing-page\" and \"pricing-page\" depend on this call.",
         "picture": "Une page demande trois champs au backend. Le backend en a renommé un, et le lien est rompu. Passé par une seule entrée, le problème est repéré et les trois liens tiennent.",
         "before": "renommé, sans prévenir personne",
         "after": "repéré avant la mise en ligne",
@@ -56,7 +56,7 @@
     "items": [
       {
         "title": "Lisible dans chaque marque.",
-        "text": "La vérification mesure huit paires de texte sur fond dans chaque marque. En dessous de 4,5 pour 1, la marque est refusée, avant qu'une page ne la porte."
+        "text": "La vérification mesure 68 paires de texte sur fond dans chaque marque, à l'écran et à nouveau sur papier. En dessous de 4,5 pour 1, la marque est refusée, avant qu'une page ne la porte."
       },
       {
         "title": "Rien ne part sans ses mots.",
@@ -68,7 +68,7 @@
       },
       {
         "title": "Clavier et tactile, dès le départ.",
-        "text": "Chaque contrôle affiche un contour de focus net dans la couleur du texte de la marque, et chaque zone tactile mesure au moins 44 pixels."
+        "text": "Chaque contrôle affiche un contour de focus net dans la couleur du texte de la marque. Chaque zone tactile mesure au moins 24 pixels, le seuil WCAG 2.2 AA, et une marque qui en met moins est refusée. Les marques de cette page utilisent 44."
       },
       {
         "title": "Chaque page dit sa langue.",
@@ -85,7 +85,7 @@
     "intro": "Un registre contient vos blocs, vos marques, vos pages et votre contrat. Un changement entre par une porte et est vérifié avant d'être gardé. Ce qui est gardé sort sous forme d'instantané à la construction, puis d'état en direct ensuite.",
     "change": {
       "title": "Un changement, du début à la fin.",
-      "intro": "On demande à un agent d'IA d'ajouter un bouton d'achat à la page des tarifs. Suivez le point. Ce sont les réponses du registre, mot pour mot.",
+      "intro": "On demande à un agent d'IA d'ajouter un bouton d'achat à la page des tarifs. Suivez le point. Ce sont les réponses du registre, raccourcies là où elles sont longues.",
       "label": "Ce qu'un agent d'IA a demandé trois fois à un registre, et ce que le registre a répondu.",
       "path": "Agent d'IA | La porte | La vérification | Le registre | Web socket | Page ouverte",
       "agent": "agent",
@@ -102,10 +102,10 @@
       "title": "Tout s'enregistre une fois. Tout écoute.",
       "intro": "Chaque couche vient avec une base et un registre vide que votre entreprise remplit. Chaque bloc, page, marque et donnée d'état s'enregistre en un seul lieu, avec sa propre clé, et passe la vérification à l'entrée. Quand quelque chose change, le web socket n'envoie que ce changement à tous les abonnés : vos propres couches, une app dans n'importe quel framework, une page simple, un agent d'IA. Un changement. Tous les écrans, en même temps.",
       "label": "Trois couches, composants, marque et état, s'enregistrent dans un seul registre d'état en passant la vérification. Un web socket renvoie chaque changement à tous les abonnés : les trois couches, une app React, une app dans un autre framework, une page HTML5 simple et un agent d'IA par MCP. Un micro-frontend dans un shadow root est prévu.",
-      "words": "Composants | 66 atomes, les mêmes sur chaque plateforme | Blocs | Pages | Textes | Écoute : chaque page se redessine | Marque | Les réglages que toute marque doit donner | Marques | Polices, icônes, images | Écoute : la feuille de style se résout à nouveau | État | Le contrat avec votre backend | UI seule | API | Données par socket | Écoute : l'état partagé se met à jour | La vérification | Refuse la dérive à la porte, avec la correction | Registre d'état | Tout s'enregistre ici, juste à temps, chacun avec sa clé | Web socket | N'envoie que ce qui a changé, avec une version | Une app React | N'importe quel autre framework. Les blocs sont des web components | Une page HTML5 simple, servie par le registre | Un agent d'IA par MCP : find, get, register | La build de votre site. Chaque changement en lance une | Un micro-frontend dans son propre shadow root",
+      "words": "Composants | 69 atomes, les mêmes sur chaque plateforme | Blocs | Pages | Textes | Écoute : chaque page se redessine | Marque | Les réglages que toute marque doit donner | Marques | Polices, icônes, images | Écoute : la feuille de style se résout à nouveau | État | Le contrat avec votre backend | UI seule | API | Données par socket | Écoute : l'état partagé se met à jour | La vérification | Refuse la dérive à la porte, avec la correction | Registre d'état | Tout s'enregistre ici, juste à temps, chacun avec sa clé | Web socket | N'envoie que ce qui a changé, avec une version | Une app React | N'importe quel autre framework. Les blocs sont des web components | Une page HTML5 simple, servie par le registre | Un agent d'IA par MCP : find, get, register | La build de votre site. Chaque changement en lance une | Un micro-frontend dans son propre shadow root",
       "caption": "Un cadre en pointillés est décidé et pas encore construit. Tout le reste fonctionne en ce moment derrière cette page.",
       "styleTitle": "Tailwind, compilé une fois. Chaque marque, en direct.",
-      "style": "Les blocs utilisent Tailwind, mais aucune classe ne nomme une couleur, une police ou un arrondi. Le thème de Tailwind pointe chaque utilitaire vers un réglage de la marque, donc bg-ir-surface veut dire la surface de cette marque, quelle qu'elle soit. Tailwind se compile une fois. Une marque n'est qu'un ensemble de valeurs dans le registre. Changez-en une et le registre résout à nouveau la feuille de style et l'envoie par le web socket : chaque page ouverte change de style en même temps, sans recompiler Tailwind et sans changer une classe. Le sélecteur de marque dans le coin de cette page change tout l'ensemble de la même façon."
+      "style": "Les blocs utilisent Tailwind, mais aucune classe ne nomme une couleur, une police ou un arrondi. Le thème de Tailwind pointe chaque utilitaire vers un réglage de la marque, donc ir:bg-ir-surface veut dire la surface de cette marque, quelle qu'elle soit. Le ir: devant empêche le Tailwind propre à un site de créer des règles pour les blocs. Tailwind se compile une fois. Une marque n'est qu'un ensemble de valeurs dans le registre. Changez-en une et le registre résout à nouveau la feuille de style et l'envoie par le web socket : chaque page ouverte change de style en même temps, sans recompiler Tailwind et sans changer une classe. Le sélecteur de marque dans le coin de cette page change tout l'ensemble de la même façon."
     }
   },
   "mcp": {
@@ -141,7 +141,7 @@
       },
       {
         "name": "Isolée quand il le faut.",
-        "text": "Une app peut vivre derrière une shadow root, pour que ses styles et ceux de ses voisines ne se heurtent pas. C'est utile seulement dans un site fait de plusieurs apps. C'est décidé et encore en construction."
+        "text": "Une app peut vivre derrière une shadow root, pour que ses styles et ceux de ses voisines ne se heurtent pas, et toutes les apps de la page partagent une seule feuille de style des blocs. C'est utile seulement dans un site fait de plusieurs apps. C'est décidé et pas encore construit."
       }
     ]
   },
@@ -167,7 +167,7 @@
         "label": "contrôles faits à la main."
       },
       {
-        "figure": "114",
+        "figure": "115",
         "label": "couleurs tapées à la main. 68 sont différentes."
       },
       {
@@ -192,7 +192,7 @@
     "zeroNote": "erreur livrée en 60 essais d'un agent d'IA modifiant une page faite avec InRegisterAi.",
     "six": "6",
     "sixNote": "en 30 essais sur la même page faite à la manière habituelle. Toutes étaient la même erreur : la page n'a jamais dit au navigateur qu'elle avait changé de langue.",
-    "note": "C'est une page, un site et un modèle d'IA. C'est un premier signal, pas une preuve. La manière habituelle était aussi plus rapide pour l'agent sur trois des cinq changements. Les essais, le script de notation et le dossier de chaque agent sont dans le dépôt."
+    "note": "C'est une page, un site et un modèle d'IA. C'est un premier signal, pas une preuve. La manière habituelle était aussi plus rapide pour l'agent sur trois des cinq changements."
   },
   "why": {
     "title": "Pourquoi ne pas le construire vous-même ?",
@@ -200,7 +200,7 @@
     "items": [
       {
         "title": "La valeur, ce sont les règles.",
-        "text": "La vérification compte 79 règles, chacune avec une correction claire, écrites pour qu'un agent puisse agir sur un refus dans le même tour. Un registre fait maison commence sans aucune."
+        "text": "La vérification compte 166 règles, chacune avec une correction claire, écrites pour qu'un agent puisse agir sur un refus dans le même tour. Un registre fait maison commence sans aucune."
       },
       {
         "title": "Ce doit être la seule porte.",
@@ -222,7 +222,7 @@
     "steps": [
       {
         "title": "Construisez la version.",
-        "text": "C'est un dossier : l'exécution web, 79 blocs, la vérification et le service de registre. Un site se construit avec Node 18. Le service tourne sur Node 20.",
+        "text": "C'est un dossier : l'exécution web, 84 blocs, la vérification et le service de registre. Un site se construit avec Node 18. Le service tourne sur Node 20.",
         "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
       },
       {

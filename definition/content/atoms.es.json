@@ -204,7 +204,7 @@
     },
     "image": {
       "name": "image",
-      "what": "Una imagen o logotipo registrado, dibujado por su nombre."
+      "what": "Una imagen o logotipo, registrado por su nombre o dado por el contenido o por la respuesta de una llamada."
     },
     "icon": {
       "name": "icon",

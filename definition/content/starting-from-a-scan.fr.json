@@ -3,13 +3,18 @@
   "intro": "L'analyseur lit n'importe quelle app React et liste ce qui a été fait à la main. Chaque type de constat a une place dans InRegisterAi. Cette page dit laquelle.",
   "run": {
     "title": "Lancez-le dans votre app.",
-    "body": "Lancez-le depuis le dossier principal de votre app, avec Node 22 ou plus récent. Rien à installer, et rien ne quitte votre machine. Il affiche un résumé et écrit le rapport complet dans drift-scan/index.html. Ouvrez ce fichier dans un navigateur. À côté, findings.md liste chaque constat par fichier, pour vous ou un outil d'IA.",
+    "body": "Lancez-le depuis le dossier principal de votre app, avec Node 22 ou plus récent. Rien à installer, et rien ne quitte votre machine. Il affiche un résumé et écrit trois fichiers dans drift-scan/. Ouvrez index.html, le rapport, dans un navigateur. findings.md liste chaque constat par fichier, pour vous ou un outil d'IA, et findings.json contient la même chose pour les scripts.",
     "code": "npx @inregisterai/scan src"
   },
   "settings": {
     "title": "Dites-lui ce qui est partagé.",
     "body": "Placez drift-scan.config.json à côté de votre code. Indiquez votre bibliothèque de composants, votre couche d'API et vos fichiers de jetons. Les conseils nomment alors vos propres composants, hooks et jetons, et le rapport reprend les couleurs et les polices de votre marque.",
     "code": "{\n  \"include\": [\"src/**\"],\n  \"shared\": {\n    \"packageExports\": [\n      { \"entry\": \"../ui/src/index.ts\", \"importPath\": \"@acme/ui\" }\n    ]\n  },\n  \"contract\": { \"markers\": [\".injectEndpoints(\"] },\n  \"tokens\": { \"css\": [\"../tokens/*.css\"] }\n}"
+  },
+  "ratchet": {
+    "title": "Gardez la dérive d'aujourd'hui. Bloquez la nouvelle.",
+    "body": "Écrivez une base une fois et enregistrez-la dans le dépôt. En CI, le cliquet échoue alors seulement sur les constats que la base ne contient pas, ou sur un dossier dont le compte a monté. Chaque constat a une clé qui ne change pas quand le code bouge. --format sarif affiche les constats pour l'analyse de code, et le rapport les compte par dossier.",
+    "code": "npx @inregisterai/scan src --no-report --write-baseline drift-baseline.json\nnpx @inregisterai/scan src --no-report --baseline drift-baseline.json --ratchet"
   },
   "homes": {
     "title": "Où vivrait chaque constat.",

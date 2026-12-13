@@ -3,13 +3,18 @@
   "intro": "El escáner lee cualquier app de React y enumera lo que se hizo a mano. Cada tipo de hallazgo tiene un lugar en InRegisterAi. Esta página dice cuál.",
   "run": {
     "title": "Ejecútalo en tu app.",
-    "body": "Ejecútalo desde la carpeta principal de tu app, con Node 22 o posterior. No hace falta instalar nada y nada sale de tu equipo. Muestra un resumen y escribe el informe completo en drift-scan/index.html. Abre ese archivo en un navegador. A su lado, findings.md enumera cada hallazgo por archivo, para que tú o una herramienta de IA los resolváis.",
+    "body": "Ejecútalo desde la carpeta principal de tu app, con Node 22 o posterior. No hace falta instalar nada y nada sale de tu equipo. Muestra un resumen y escribe tres archivos en drift-scan/. Abre index.html, el informe, en un navegador. findings.md enumera cada hallazgo por archivo, para que tú o una herramienta de IA los resolváis, y findings.json contiene lo mismo para scripts.",
     "code": "npx @inregisterai/scan src"
   },
   "settings": {
     "title": "Dile qué es compartido.",
     "body": "Pon drift-scan.config.json junto a tu código. Indica tu biblioteca de componentes, tu capa de API y tus archivos de tokens. Así los consejos nombran tus propios componentes, hooks y tokens, y el informe usa los colores y las fuentes de tu marca.",
     "code": "{\n  \"include\": [\"src/**\"],\n  \"shared\": {\n    \"packageExports\": [\n      { \"entry\": \"../ui/src/index.ts\", \"importPath\": \"@acme/ui\" }\n    ]\n  },\n  \"contract\": { \"markers\": [\".injectEndpoints(\"] },\n  \"tokens\": { \"css\": [\"../tokens/*.css\"] }\n}"
+  },
+  "ratchet": {
+    "title": "Conserva la deriva de hoy. Bloquea la nueva.",
+    "body": "Escribe una línea base una vez y guárdala en el repositorio. En CI, el trinquete falla solo con hallazgos que la línea base no tiene, o con una carpeta cuyo recuento subió. Cada hallazgo tiene una clave que no cambia cuando el código se mueve. --format sarif muestra los hallazgos para el análisis de código, y el informe los cuenta por carpeta.",
+    "code": "npx @inregisterai/scan src --no-report --write-baseline drift-baseline.json\nnpx @inregisterai/scan src --no-report --baseline drift-baseline.json --ratchet"
   },
   "homes": {
     "title": "Dónde viviría cada hallazgo.",
