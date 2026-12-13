@@ -47,7 +47,7 @@ describe('blocks take a step, and write a class for it', () => {
 
   test('columns take a gap, and step 0 means none', () => {
     has('columns', 'ir-gap-0');
-    lacks('columns', /^gap-ir/);
+    lacks('columns', /^ir:gap-ir/);
     has('columnsDefault', 'ir:gap-ir-4');
   });
 
@@ -68,20 +68,20 @@ describe('blocks take a step, and write a class for it', () => {
 
   test('text takes a step of size, weight, face and tone, and the fixed settings', () => {
     has('text', 'ir-size-lede', 'ir-weight-bold', 'ir-face-display', 'ir-tone-action', 'ir:text-center', 'ir:ir-clamp-3', 'ir:tabular-nums', 'ir:leading-snug');
-    lacks('text', /^text-ir-/);
+    lacks('text', /^ir:text-ir-/);
   });
 
   test('text with nothing set keeps its own size and tone', () => {
     has('textDefault', 'ir:text-ir-size-body', 'ir:text-ir-ink');
-    lacks('textDefault', /^ir-(size|weight|face|tone|clamp)/);
+    lacks('textDefault', /^ir-(size|weight|face|tone)|^ir:ir-clamp/);
   });
 
   test('rich-text and list take a step of the size scale, and are body size when none is given (0030)', () => {
     has('richText', 'ir-size-lede');
-    lacks('richText', /^text-ir-size/);
+    lacks('richText', /^ir:text-ir-size/);
     has('richTextDefault', 'ir:text-ir-size-body');
     has('list', 'ir-size-small');
-    lacks('list', /^text-ir-size/);
+    lacks('list', /^ir:text-ir-size/);
     has('listDefault', 'ir:text-ir-size-body');
     has('listTyped', 'ir:text-ir-size-body');
     lacks('listTyped', /12px|^ir-size/);
@@ -99,8 +99,10 @@ describe('blocks take a step, and write a class for it', () => {
 
   test('a heading takes a step, and the old display switch still draws display', () => {
     has('heading', 'ir-size-figure', 'ir-tone-danger');
-    lacks('heading', /^text-ir-size-heading/);
+    lacks('heading', /^ir:text-ir-size-heading/);
     expect(seen['headingDisplayFlag']).toContain('ir:text-balance');
+    // At display size every rank draws at the brand's display size, not a share of it (#135).
+    for (const rank of ['1', '2', '3', '4']) expect(seen[`headingDisplay${rank}`]).toContain('ir:text-[length:var(--display-size)]');
     expect(seen['headingDefault']).toContain('ir:text-ir-size-heading');
   });
 
@@ -115,7 +117,7 @@ describe('blocks take a step, and write a class for it', () => {
 
   test('a field label takes steps and drops its own size and weight for them', () => {
     has('fieldLabel', 'ir-size-body', 'ir-weight-heavy');
-    lacks('fieldLabel', /^(font-medium|text-ir-size-small)/);
+    lacks('fieldLabel', /^ir:(font-medium|text-ir-size-small)/);
   });
 
   test('a badge takes a data fill and brings its own text colour with it', () => {
@@ -136,7 +138,7 @@ describe('blocks take a step, and write a class for it', () => {
 
   test('a rank 1 heading may be drawn at body size and keeps its real h1', () => {
     has('headingSmallTitle', 'ir:ir-type-heading-1', 'ir-size-body', 'ir-leading-normal', 'ir-case-title', 'ir-tracking-wide');
-    lacks('headingSmallTitle', /^(leading-tight|text-\[length)/);
+    lacks('headingSmallTitle', /^ir:(leading-tight|text-\[length)/);
   });
 
   test('each heading rank reads its own case and letter spacing', () => {
@@ -151,13 +153,13 @@ describe('blocks take a step, and write a class for it', () => {
 
   test('a text button has no edge and no side padding, and is only as wide as its words', () => {
     has('buttonText', 'ir-emphasis-text', 'ir-quiet', 'ir:min-h-ir-tap');
-    lacks('buttonText', /^(px-|w-full)/);
+    lacks('buttonText', /^ir:(px-|w-full)/);
     has('buttonTextBlock', 'ir:inline-block');
   });
 
   test('a field group puts its steps on the drawn set', () => {
     has('fieldGroup', 'ir-gap-2', 'ir-padding-5');
-    lacks('fieldGroup', /^p-ir/);
+    lacks('fieldGroup', /^ir:p-ir/);
     has('fieldGroupDefault', 'ir:gap-ir-3', 'ir:p-ir-4');
   });
 });
