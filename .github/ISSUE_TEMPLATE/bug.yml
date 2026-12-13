@@ -43,8 +43,8 @@ body:
     id: version
     attributes:
       label: Version
-      description: For the scanner, the npm version (for example 0.2.0) and your Node version. Otherwise the commit you are on.
-      placeholder: "@inregisterai/scan 0.2.0, Node 22"
+      description: For the scanner, the npm version (for example 0.3.0) and your Node version. Otherwise the commit you are on.
+      placeholder: "@inregisterai/scan 0.3.0, Node 22"
     validations:
       required: true
   - type: textarea
