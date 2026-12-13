@@ -162,12 +162,62 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
     if (Object.keys(drawn).length < 1000) failures.push(`${name}: expected the pages to draw many elements, saw ${Object.keys(drawn).length}`);
     lines.push(`${name}: ${Object.keys(hostAlone).length} host and ${Object.keys(drawn).length} block boxes, ${hostChanged.length} host and ${blocksChanged.length} block changes`);
   }
+  for (const [name, host] of Object.entries(hosts)) failures.push(...(await checkLeading(browser, script, [host, blocks, brand], name)));
+  lines.push(`leading: ${LEADING_RANKS.length} ranks and a lede, each with ${LEADING_STEPS.length - 1} steps and none, in ${LEADING_BRANDS.length} brands, on ${Object.keys(hosts).length} hosts`);
   const [hostAlone = {}] = await measure([hosts['none'] ?? '', brand], ['#host']);
   const [hostWithUnscoped = {}] = await measure([hosts['none'] ?? '', unscoped, brand], ['#host']);
   const controlChanged = differences(hostAlone, hostWithUnscoped);
   if (controlChanged.length === 0) failures.push('with the scope taken off, the host should change, and it did not: the check cannot see a clash');
   lines.push(`control: ${controlChanged.length} host changes with the scope taken off`);
   console.log(`Stylesheet on four hosts, ${ours.length} class names:\n  ${lines.join('\n  ')}`);
+  return failures;
+}
+
+const LEADING_RANKS = ['1', '2', '3', '4'];
+/** The steps of the leading scale, and none (''), which draws a heading at its own tight leading. */
+const LEADING_STEPS = ['', 'tight', 'snug', 'normal', 'loose'];
+const LEADING_BRANDS = ['a', 'b', 'c'];
+
+/**
+ * A leading step set on one use wins over the block's own line height, for every rank of heading and for a lede, in every
+ * brand, on the host it is given (#124). Each line height is held to the brand's own setting for the step, read in the page.
+ */
+async function checkLeading(browser: Browser, script: string, sheets: readonly string[], host: string): Promise<string[]> {
+  const step = (leading: string): string => (leading === '' ? '' : ` leading="${leading}"`);
+  const headings = LEADING_RANKS.flatMap(rank => LEADING_STEPS.map(leading => `<ir-heading data-want="${leading || 'tight'}" rank="${rank}"${step(leading)} text="Aa"></ir-heading>`));
+  // With no step a heading is drawn tight and a lede snug.
+  const ledes = LEADING_STEPS.map(leading => `<ir-text data-want="${leading || 'snug'}" size="lede"${step(leading)} text="Aa"></ir-text>`);
+  const failures: string[] = [];
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
+  try {
+    for (const brand of LEADING_BRANDS) {
+      await page.setContent(
+        [
+          '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Leading steps</title>',
+          ...sheets.map(sheet => `<style>${sheet}</style>`),
+          `</head><body data-brand="${brand}"><main style="width: 1200px">${[...headings, ...ledes].join('')}</main></body></html>`,
+        ].join('\n'),
+      );
+      await page.addScriptTag({ content: script, type: 'module' });
+      await page.waitForFunction(() => Reflect.get(window, 'drawn') === true, undefined, { timeout: 30_000 });
+      const seen = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('[data-want]')].map(block => {
+          const drawn = block.firstElementChild ?? block;
+          const style = getComputedStyle(drawn);
+          const want = Number.parseFloat(getComputedStyle(document.body).getPropertyValue(`--leading-${block.dataset['want'] ?? ''}`));
+          return { what: `${block.localName} rank ${block.getAttribute('rank') ?? '-'} leading ${block.getAttribute('leading') ?? 'none'}`, line: Number.parseFloat(style.lineHeight), size: Number.parseFloat(style.fontSize), want };
+        }),
+      );
+      if (seen.length !== headings.length + ledes.length) failures.push(`${host}: leading: expected ${headings.length + ledes.length} blocks, saw ${seen.length}`);
+      for (const one of seen) {
+        if (!Number.isFinite(one.want) || !(Math.abs(one.line - one.size * one.want) <= 0.5)) {
+          failures.push(`${host}, brand ${brand}: ${one.what} draws a line height of ${one.line}px on ${one.size}px words, the brand's step is ${one.want}`);
+        }
+      }
+    }
+  } finally {
+    await page.close();
+  }
   return failures;
 }
 

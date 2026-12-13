@@ -78,6 +78,23 @@
    */
 }
 
+/*
+ * The leading and tracking steps are brand settings with the same names as Tailwind's own (`--leading-tight`). Tailwind
+ * would declare its defaults under those names, and in the release's stylesheet those land on every block, so a block
+ * read Tailwind's 1.25 and never the brand's step (#124). `reference` declares nothing: `leading-tight` reads the
+ * brand's `--leading-tight` and Tailwind sets no value of its own. A release test proves no brand setting is declared.
+ */
+@theme inline reference {
+  --leading-tight: var(--leading-tight);
+  --leading-snug: var(--leading-snug);
+  --leading-normal: var(--leading-normal);
+  --leading-loose: var(--leading-loose);
+  --tracking-tight: var(--tracking-tight);
+  --tracking-normal: var(--tracking-normal);
+  --tracking-wide: var(--tracking-wide);
+  --tracking-wider: var(--tracking-wider);
+}
+
 /* Settings that have no Tailwind theme name get a utility each. Every value is still a setting. */
 
 /* A heading of each rank. Each rank may have its own case and letter spacing; unless a brand sets them they follow every heading's. */

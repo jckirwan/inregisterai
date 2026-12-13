@@ -524,6 +524,29 @@ if (mode === 'layout' || mode === 'all') {
     if (seen.linkTops[0] !== seen.linkTops[1]) fail('layout', `${where}: short links in a row stack one per line (${seen.linkTops})`);
     await ctx.close();
   }
+  // A leading step on one use wins over a heading rank's own line height, and over a lede's, in every brand (#124).
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    const wrong = await page.evaluate(() => {
+      const host = document.createElement('div');
+      const steps = ['', 'tight', 'snug', 'normal', 'loose'];
+      const step = (s) => (s === '' ? '' : ` leading="${s}"`);
+      host.innerHTML = ['1', '2', '3', '4'].flatMap((rank) => steps.map((s) => `<ir-heading data-want="${s || 'tight'}" rank="${rank}"${step(s)} text="Aa"></ir-heading>`)).join('')
+        + steps.map((s) => `<ir-text data-want="${s || 'snug'}" size="lede"${step(s)} text="Aa"></ir-text>`).join('');
+      document.body.prepend(host);
+      const out = [];
+      for (const block of host.querySelectorAll('[data-want]')) {
+        const style = getComputedStyle(block.firstElementChild);
+        const want = parseFloat(getComputedStyle(block).getPropertyValue(`--leading-${block.dataset.want}`));
+        const line = parseFloat(style.lineHeight), size = parseFloat(style.fontSize);
+        if (!(Math.abs(line - size * want) <= 0.5)) out.push(`${block.localName} rank ${block.getAttribute('rank') ?? '-'} leading ${block.getAttribute('leading') ?? 'none'}: ${line}px on ${size}px, step ${want}`);
+      }
+      host.remove();
+      return out;
+    });
+    for (const one of wrong) fail('layout', `leading in brand ${brand}: ${one}`);
+    await ctx.close();
+  }
   console.log('layout done');
 }
 } finally {
