@@ -15,7 +15,7 @@ export class IrSuggestions extends IrBlock {
   #list: HTMLDataListElement | undefined;
 
   protected override update(): void {
-    this.paint('hidden');
+    this.paint('ir:hidden');
     if (this.#list === undefined || this.#list.parentElement !== this) {
       const list = document.createElement('datalist');
       this.prepend(list);

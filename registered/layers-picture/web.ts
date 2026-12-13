@@ -13,18 +13,18 @@ function box(classes: string, text = ''): HTMLSpanElement {
  * Each class is written out in full, so the stylesheet build can find it. All four share one loop length.
  */
 const MOVES = {
-  'ir-flow-in': 'motion-safe:[animation:ir-flow-in_5.6s_linear_infinite]',
-  'ir-flow-out': 'motion-safe:[animation:ir-flow-out_5.6s_linear_infinite]',
-  'ir-flow-hub': 'motion-safe:[animation:ir-flow-hub_5.6s_linear_infinite]',
-  'ir-flow-arrive': 'motion-safe:[animation:ir-flow-arrive_5.6s_linear_infinite]',
+  'ir-flow-in': 'ir:motion-safe:[animation:ir-flow-in_5.6s_linear_infinite]',
+  'ir-flow-out': 'ir:motion-safe:[animation:ir-flow-out_5.6s_linear_infinite]',
+  'ir-flow-hub': 'ir:motion-safe:[animation:ir-flow-hub_5.6s_linear_infinite]',
+  'ir-flow-arrive': 'ir:motion-safe:[animation:ir-flow-arrive_5.6s_linear_infinite]',
 } as const;
 const move = (name: keyof typeof MOVES): string => MOVES[name];
 
-const LINE = 'bg-ir-ink/60';
-const DOT = 'absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ir-mark-surface opacity-0';
-const LATER = 'border-[length:var(--rule-width)] border-dashed border-ir-ink/60 text-ir-muted';
-const CHIP = 'inline-block px-ir-2 py-ir-1 font-ir-body text-ir-size-small';
-const LISTEN = `block bg-ir-mark-surface px-ir-3 py-ir-2 font-ir-body text-ir-size-small text-ir-mark-ink ${move('ir-flow-arrive')}`;
+const LINE = 'ir:bg-ir-ink/60';
+const DOT = 'ir:absolute ir:top-1/2 ir:size-2.5 ir:-translate-x-1/2 ir:-translate-y-1/2 ir:rounded-full ir:bg-ir-mark-surface ir:opacity-0';
+const LATER = 'ir:border-[length:var(--rule-width)] ir:border-dashed ir:border-ir-ink/60 ir:text-ir-muted';
+const CHIP = 'ir:inline-block ir:px-ir-2 ir:py-ir-1 ir:font-ir-body ir:text-ir-size-small';
+const LISTEN = `ir:block ir:bg-ir-mark-surface ir:px-ir-3 ir:py-ir-2 ir:font-ir-body ir:text-ir-size-small ir:text-ir-mark-ink ${move('ir-flow-arrive')}`;
 
 /**
  * Each layer: where its name, base, registries and what it listens for sit in the `words` list.
@@ -48,14 +48,14 @@ const SUBSCRIBERS: readonly (readonly [number, boolean])[] = [
 
 /** A short line with a dot that travels along it, left to right, at one point in the loop. */
 function wire(classes: string, travel: 'ir-flow-in' | 'ir-flow-out'): HTMLSpanElement {
-  const line = box(`relative block h-[calc(var(--rule-width)*2)] ${LINE} ${classes}`);
+  const line = box(`ir:relative ir:block ir:h-[calc(var(--rule-width)*2)] ${LINE} ${classes}`);
   line.append(box(`${DOT} ${move(travel)}`));
   return line;
 }
 
 /** A line that joins a column of rows at their middles: from the middle of the first row to the middle of the last. */
 function bus(side: 'end' | 'start', rows: number): HTMLSpanElement {
-  const made = box(`absolute hidden w-[calc(var(--rule-width)*2)] ${LINE} @4xl:block ${side === 'end' ? 'end-0' : 'start-0'}`);
+  const made = box(`ir:absolute ir:hidden ir:w-[calc(var(--rule-width)*2)] ${LINE} ir:@4xl:block ${side === 'end' ? 'ir:end-0' : 'ir:start-0'}`);
   const inset = `${50 / rows}%`;
   made.style.top = inset;
   made.style.bottom = inset;
@@ -63,7 +63,7 @@ function bus(side: 'end' | 'start', rows: number): HTMLSpanElement {
 }
 
 /** A short upright line, for the narrow layout, where the picture reads from top to bottom. */
-const down = (): HTMLSpanElement => box(`mx-auto block h-ir-4 w-[calc(var(--rule-width)*2)] ${LINE} @4xl:hidden`);
+const down = (): HTMLSpanElement => box(`ir:mx-auto ir:block ir:h-ir-4 ir:w-[calc(var(--rule-width)*2)] ${LINE} ir:@4xl:hidden`);
 
 /**
  * `ir-layers-picture`: how the system fits together. Three layers each register into one state registry, through the
@@ -84,59 +84,59 @@ export class IrLayersPicture extends IrBlock {
   declare words: string;
 
   protected override update(): void {
-    this.paint('block min-w-0 @container');
+    this.paint('ir:block ir:min-w-0 ir:@container');
     this.setAttribute('role', 'img');
     this.pass(this, 'aria-label', this.getAttribute('label'));
     const words = (this.getAttribute('words') ?? '').split('|').map(word => word.trim());
     const word = (at: number): string => words[at] ?? '';
 
-    const whole = box('grid gap-ir-3 @4xl:grid-cols-[minmax(0,1.25fr)_2.5rem_minmax(0,0.85fr)_2.5rem_minmax(0,1fr)] @4xl:gap-0 @4xl:items-center');
+    const whole = box('ir:grid ir:gap-ir-3 ir:@4xl:grid-cols-[minmax(0,1.25fr)_2.5rem_minmax(0,0.85fr)_2.5rem_minmax(0,1fr)] ir:@4xl:gap-0 ir:@4xl:items-center');
 
     // The layers. Each registers on the way in, and listens on the way out.
-    const left = box('relative grid gap-ir-3 @4xl:auto-rows-fr');
+    const left = box('ir:relative ir:grid ir:gap-ir-3 ir:@4xl:auto-rows-fr');
     for (const layer of LAYERS) {
-      const row = box('flex items-center');
-      const frame = box('grid min-w-0 flex-1 content-start gap-ir-2 bg-ir-surface p-ir-3 ir-frame-tier');
-      frame.append(box('block ir-type-heading text-ir-size-heading leading-none text-ir-ink', word(layer.name)));
-      frame.append(box('block font-ir-body text-ir-size-small text-ir-muted', word(layer.base)));
-      const registries = box('flex flex-wrap gap-ir-1');
+      const row = box('ir:flex ir:items-center');
+      const frame = box('ir:grid ir:min-w-0 ir:flex-1 ir:content-start ir:gap-ir-2 ir:bg-ir-surface ir:p-ir-3 ir:ir-frame-tier');
+      frame.append(box('ir:block ir-type-heading ir:text-ir-size-heading ir:leading-none ir:text-ir-ink', word(layer.name)));
+      frame.append(box('ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted', word(layer.base)));
+      const registries = box('ir:flex ir:flex-wrap ir:gap-ir-1');
       for (const [at, built] of layer.registries) {
-        registries.append(box(`${CHIP} ${built ? 'bg-ir-ink text-ir-surface' : LATER}`, word(at)));
+        registries.append(box(`${CHIP} ${built ? 'ir:bg-ir-ink ir:text-ir-surface' : LATER}`, word(at)));
       }
       frame.append(registries, box(LISTEN, word(layer.listens)));
-      row.append(frame, wire('hidden w-ir-5 flex-none @4xl:block', 'ir-flow-in'));
+      row.append(frame, wire('ir:hidden ir:w-ir-5 ir:flex-none ir:@4xl:block', 'ir-flow-in'));
       left.append(row);
     }
     left.append(bus('end', LAYERS.length));
 
     // The door and the registry behind it, then the web socket.
-    const middle = box('grid gap-0');
-    const door = box('block border-[length:calc(var(--rule-width)*2)] border-ir-mark-surface px-ir-3 py-ir-2 text-center');
-    door.append(box('block ir-type-heading text-ir-size-body text-ir-ink', word(17)), box('block font-ir-body text-ir-size-small text-ir-muted', word(18)));
-    const hub = box(`grid gap-ir-1 bg-ir-button-surface px-ir-3 py-ir-4 text-center text-ir-button-ink ${move('ir-flow-hub')}`);
-    hub.append(box('block ir-type-heading text-ir-size-heading leading-none', word(19)), box('block font-ir-body text-ir-size-small', word(20)));
-    const socket = box('grid gap-ir-1 bg-ir-surface px-ir-3 py-ir-3 text-center text-ir-ink ir-frame-tier');
-    socket.append(box('block ir-type-heading text-ir-size-heading leading-none', word(21)), box('block font-ir-body text-ir-size-small text-ir-muted', word(22)));
-    const join = box(`mx-auto block h-ir-3 w-[calc(var(--rule-width)*2)] ${LINE}`);
-    middle.append(door, box(`mx-auto block h-ir-3 w-[calc(var(--rule-width)*2)] ${LINE}`), hub, join, socket);
+    const middle = box('ir:grid ir:gap-0');
+    const door = box('ir:block ir:border-[length:calc(var(--rule-width)*2)] ir:border-ir-mark-surface ir:px-ir-3 ir:py-ir-2 ir:text-center');
+    door.append(box('ir:block ir-type-heading ir:text-ir-size-body ir:text-ir-ink', word(17)), box('ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted', word(18)));
+    const hub = box(`ir:grid ir:gap-ir-1 ir:bg-ir-button-surface ir:px-ir-3 ir:py-ir-4 ir:text-center ir:text-ir-button-ink ${move('ir-flow-hub')}`);
+    hub.append(box('ir:block ir-type-heading ir:text-ir-size-heading ir:leading-none', word(19)), box('ir:block ir:font-ir-body ir:text-ir-size-small', word(20)));
+    const socket = box('ir:grid ir:gap-ir-1 ir:bg-ir-surface ir:px-ir-3 ir:py-ir-3 ir:text-center ir:text-ir-ink ir:ir-frame-tier');
+    socket.append(box('ir:block ir-type-heading ir:text-ir-size-heading ir:leading-none', word(21)), box('ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted', word(22)));
+    const join = box(`ir:mx-auto ir:block ir:h-ir-3 ir:w-[calc(var(--rule-width)*2)] ${LINE}`);
+    middle.append(door, box(`ir:mx-auto ir:block ir:h-ir-3 ir:w-[calc(var(--rule-width)*2)] ${LINE}`), hub, join, socket);
 
     // Everyone who subscribed. The same change reaches all of them at once.
-    const right = box('relative grid gap-ir-2 @4xl:auto-rows-fr');
+    const right = box('ir:relative ir:grid ir:gap-ir-2 ir:@4xl:auto-rows-fr');
     for (const [at, built] of SUBSCRIBERS) {
-      const row = box('flex items-center');
-      const who = box(`block min-w-0 flex-1 px-ir-3 py-ir-2 font-ir-body text-ir-size-small ${built ? `bg-ir-surface text-ir-ink ir-frame-tier ${move('ir-flow-arrive')}` : LATER}`, word(at));
-      row.append(wire('hidden w-ir-5 flex-none @4xl:block', 'ir-flow-out'), who);
+      const row = box('ir:flex ir:items-center');
+      const who = box(`ir:block ir:min-w-0 ir:flex-1 ir:px-ir-3 ir:py-ir-2 ir:font-ir-body ir:text-ir-size-small ${built ? `ir:bg-ir-surface ir:text-ir-ink ir:ir-frame-tier ${move('ir-flow-arrive')}` : LATER}`, word(at));
+      row.append(wire('ir:hidden ir:w-ir-5 ir:flex-none ir:@4xl:block', 'ir-flow-out'), who);
       right.append(row);
     }
     right.append(bus('start', SUBSCRIBERS.length));
 
     whole.append(
       left,
-      wire('hidden @4xl:block', 'ir-flow-in'),
+      wire('ir:hidden ir:@4xl:block', 'ir-flow-in'),
       down(),
       middle,
       down(),
-      wire('hidden @4xl:block', 'ir-flow-out'),
+      wire('ir:hidden ir:@4xl:block', 'ir-flow-out'),
       right,
     );
     this.replaceChildren(whole);

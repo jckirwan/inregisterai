@@ -5,7 +5,7 @@ import { IrBlock, reflect } from './base.ts';
  * It is as round as the brand rounds its controls (a pill where the radius is more than zero, square where it is zero).
  * The surface, the words and the edge are brand settings. A badge is not a control, so it has no hover.
  */
-export const BADGE_LOOK = 'ir-frame-badge ir-type-badge rounded-[calc(var(--radius-control)*99)] bg-ir-badge-surface leading-none font-medium text-ir-badge-ink';
+export const BADGE_LOOK = 'ir:ir-frame-badge ir:ir-type-badge ir:rounded-[calc(var(--radius-control)*99)] ir:bg-ir-badge-surface ir:leading-none ir:font-medium ir:text-ir-badge-ink';
 
 /**
  * The face, size and room of a badge or a tag. Each is a step of a brand scale when the page gives one, and the
@@ -13,14 +13,14 @@ export const BADGE_LOOK = 'ir-frame-badge ir-type-badge rounded-[calc(var(--radi
  * A `paddingblock` step sets the room above and below, so the height then follows the words.
  * `step` reads a setting as a scale step, or gives an empty string.
  */
-export function badgeSteps(step: (name: string) => string, height: 'h-(--badge-height)' | 'min-h-(--badge-height)'): string {
+export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badge-height)' | 'ir:min-h-(--badge-height)'): string {
   const face = step('face');
   const size = step('size');
   const block = step('paddingblock');
   const inline = step('paddinginline');
   return [
-    face === '' ? 'font-ir-body' : `ir-face-${face}`,
-    size === '' ? 'text-(length:--text-badge)' : `ir-size-${size}`,
+    face === '' ? 'ir:font-ir-body' : `ir-face-${face}`,
+    size === '' ? 'ir:text-(length:--text-badge)' : `ir-size-${size}`,
     block === '' ? height : `ir-paddingblock-${block}`,
     inline === '' ? '' : `ir-paddinginline-${inline}`,
   ]
@@ -40,10 +40,10 @@ export class IrBadge extends IrBlock {
   declare paddingblock: string;
 
   protected override update(): void {
-    this.paint('inline-block align-middle');
+    this.paint('ir:inline-block ir:align-middle');
     const badge = this.inner('span');
-    const inline = this.scaleStep('paddinginline', '') === '' ? 'px-ir-2' : '';
-    badge.className = `${BADGE_LOOK} ${badgeSteps(name => this.scaleStep(name, ''), 'h-(--badge-height)')} inline-flex items-center whitespace-nowrap ${inline} ${this.looks(['fill'])}`.replace(/\s+/g, ' ').trim();
+    const inline = this.scaleStep('paddinginline', '') === '' ? 'ir:px-ir-2' : '';
+    badge.className = `${BADGE_LOOK} ${badgeSteps(name => this.scaleStep(name, ''), 'ir:h-(--badge-height)')} ir:inline-flex ir:items-center ir:whitespace-nowrap ${inline} ${this.looks(['fill'])}`.replace(/\s+/g, ' ').trim();
     badge.textContent = this.getAttribute('label') ?? '';
   }
 }

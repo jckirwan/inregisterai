@@ -19,9 +19,9 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
   }
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const area = this.control();
-    area.className = `${FIELD_BASE} block min-h-ir-area resize-y py-ir-3 [field-sizing:content] supports-[field-sizing:content]:resize-none`;
+    area.className = `${FIELD_BASE} ir:block ir:min-h-ir-area ir:resize-y ir:py-ir-3 ir:[field-sizing:content] ir:supports-[field-sizing:content]:resize-none`;
     this.applyValue(area);
   }
 }

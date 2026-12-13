@@ -1,6 +1,9 @@
 import { nextId } from './ids.ts';
 import { openRuns, whenSettled } from './runs.ts';
 
+/** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
+const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
+
 /**
  * The shared base for every coded block.
  *
@@ -140,7 +143,7 @@ export abstract class IrBlock extends HTMLElement {
       note ??= document.createElement('span');
       note.dataset['irReason'] = '';
       note.id = this.#reasonId;
-      note.className = 'block font-ir-body text-ir-size-small text-ir-muted';
+      note.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
       note.textContent = reason;
       this.append(note);
     } else note?.remove();
@@ -228,7 +231,7 @@ export abstract class IrBlock extends HTMLElement {
     const lines = this.flag('truncate') ? '1' : this.choice('clamp', ['1', '2', '3', '4', '5', '6'] as const, '1');
     const clamped = this.flag('truncate') || this.hasAttribute('clamp');
     const numbers = this.choice('numbers', ['tabular', 'proportional'] as const, defaults.numbers ?? 'proportional');
-    return [align === 'start' ? '' : align === 'center' ? 'text-center' : 'text-end', clamped ? `ir-clamp-${lines}` : '', numbers === 'tabular' ? 'tabular-nums' : defaults.numbers === undefined ? '' : 'proportional-nums'].filter(text => text !== '').join(' ');
+    return [align === 'start' ? '' : align === 'center' ? 'ir:text-center' : 'ir:text-end', clamped ? CLAMPS[lines] : '', numbers === 'tabular' ? 'ir:tabular-nums' : defaults.numbers === undefined ? '' : 'ir:proportional-nums'].filter(text => text !== '').join(' ');
   }
 
   /**

@@ -3,9 +3,9 @@ import { IrBlock, reflect } from './base.ts';
 const STATES = ['online', 'away', 'offline'] as const;
 
 const STATE_CLASSES: Readonly<Record<(typeof STATES)[number], string>> = {
-  online: 'ir-dot-online',
-  away: 'ir-dot-away',
-  offline: 'ir-dot-offline',
+  online: 'ir:ir-dot-online',
+  away: 'ir:ir-dot-away',
+  offline: 'ir:ir-dot-offline',
 };
 
 /**
@@ -29,11 +29,11 @@ export class IrStatusDot extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('inline-flex items-center align-middle');
+    this.paint('ir:inline-flex ir:items-center ir:align-middle');
     const dot = this.inner('span');
     dot.setAttribute('role', 'img');
     dot.setAttribute('aria-label', label);
-    dot.className = `box-border inline-block size-ir-dot shrink-0 rounded-full ${STATE_CLASSES[this.choice('state', STATES, 'offline')]} ${this.looks(['fill'])}`;
+    dot.className = `ir:box-border ir:inline-block ir:size-ir-dot ir:shrink-0 ir:rounded-full ${STATE_CLASSES[this.choice('state', STATES, 'offline')]} ${this.looks(['fill'])}`;
   }
 }
 

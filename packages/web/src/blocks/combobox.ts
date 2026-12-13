@@ -12,16 +12,16 @@ interface Choice {
 }
 
 /** The choices are rows. The active one is filled, and so is the one a pointer is over. */
-const CHOICES = 'text-start';
+const CHOICES = 'ir:text-start';
 
 /** One choice is a row of the shared look, with room at its end for the tick that marks the chosen one. */
-const CHOICE = `${ROW_LOOK} aria-selected:bg-ir-highlight`;
+const CHOICE = `${ROW_LOOK} ir:aria-selected:bg-ir-highlight`;
 
 /** The little arrow at the end of the field. A press goes through it to the field. */
-const CHEVRON = 'pointer-events-none absolute end-ir-3 -translate-y-1/2 text-ir-ink';
+const CHEVRON = 'ir:pointer-events-none ir:absolute ir:end-ir-3 ir:-translate-y-1/2 ir:text-ir-ink';
 
 /** Room at the end of the field, so that typed words never run under the arrow. */
-const ROOM = 'pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
+const ROOM = 'ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
 
 /**
  * `ir-combobox`: a field you type in, with a list of choices that narrows as you type.
@@ -84,12 +84,12 @@ export class IrCombobox extends IrBlock {
         item.setAttribute('aria-selected', 'false');
         // The words that were typed are drawn heavier. The text stays the same, so the name a screen reader says does not change.
         const words = document.createElement('span');
-        words.className = 'min-w-0 flex-1';
+        words.className = 'ir:min-w-0 ir:flex-1';
         words.append(...this.#marked(choice.label, typed));
         item.append(words);
         if (choice.label === (this.#input()?.value ?? '')) {
           const tick = drawIcon('check');
-          tick.classList.add('shrink-0');
+          tick.classList.add('ir:shrink-0');
           item.append(tick);
         }
         item.className = CHOICE;
@@ -108,7 +108,7 @@ export class IrCombobox extends IrBlock {
     const at = typed === '' ? -1 : label.toLowerCase().indexOf(typed);
     if (at < 0) return [document.createTextNode(label)];
     const hit = document.createElement('span');
-    hit.className = 'font-semibold';
+    hit.className = 'ir:font-semibold';
     hit.textContent = label.slice(at, at + typed.length);
     return [document.createTextNode(label.slice(0, at)), hit, document.createTextNode(label.slice(at + typed.length))].filter(node => node.textContent !== '');
   }
@@ -257,7 +257,7 @@ export class IrCombobox extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('relative block min-w-0');
+    this.paint('ir:relative ir:block ir:min-w-0');
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
       this.#overlay?.close(false);

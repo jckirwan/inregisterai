@@ -6,7 +6,11 @@
  * No colour, radius, font or border value is typed here or in a block. Each one is a setting,
  * and a brand is switched by `data-brand` alone.
  */
-@import "tailwindcss";
+/*
+ * Every utility the blocks write starts with `ir:` (`ir:flex`, `ir:md:grid-cols-2`), so a site's own Tailwind, or any tool
+ * that reads the blocks' code for class names, finds none it knows and makes no rule of its own for them (#135, record 0045).
+ */
+@import "tailwindcss" prefix(ir);
 @import "../../../generated/web/brands.css";
 
 /* The blocks write their utility classes in TypeScript. Tell Tailwind where to look. */
@@ -781,11 +785,11 @@
  * inside other columns never pick up the outer ones' width.
  */
 @utility ir-grid-columns {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--container-3xs)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, --theme(--container-3xs)), 1fr));
 }
 
 @utility ir-grid-columns-wide {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--container-xs)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, --theme(--container-xs)), 1fr));
 }
 
 @utility ir-grid-columns-full {
@@ -1025,7 +1029,7 @@ html {
  */
 @utility ir-group {
   position: relative;
-  &:has(.ir-cover) :is(a[href], button, input, select, textarea, summary, [tabindex]):not(.ir-cover) {
+  &:has(.ir-cover, .ir\:ir-cover) :is(a[href], button, input, select, textarea, summary, [tabindex]):not(.ir-cover, .ir\:ir-cover) {
     position: relative;
     z-index: 1;
   }
@@ -1083,10 +1087,10 @@ html {
 @utility ir-cardhover-nudge {
   @media (prefers-reduced-motion: no-preference) {
     transition: translate var(--motion-quick) var(--motion-ease);
-    :where(.ir-group:hover, .ir-group:has(:focus-visible)) & {
+    :where(:is(.ir-group, .ir\:ir-group):hover, :is(.ir-group, .ir\:ir-group):has(:focus-visible)) & {
       translate: var(--motion-nudge) 0;
     }
-    :where(.ir-group:hover, .ir-group:has(:focus-visible)) &:dir(rtl) {
+    :where(:is(.ir-group, .ir\:ir-group):hover, :is(.ir-group, .ir\:ir-group):has(:focus-visible)) &:dir(rtl) {
       translate: calc(var(--motion-nudge) * -1) 0;
     }
   }
@@ -1097,7 +1101,7 @@ html {
   @media (prefers-reduced-motion: no-preference) {
     transition: color var(--motion-quick) var(--motion-ease);
   }
-  :is(.ir-group:hover, .ir-group:has(:focus-visible)) & {
+  :is(:is(.ir-group, .ir\:ir-group):hover, :is(.ir-group, .ir\:ir-group):has(:focus-visible)) & {
     color: var(--color-action);
   }
 }

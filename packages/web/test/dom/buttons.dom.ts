@@ -69,7 +69,7 @@ const roomy = make('button', { label: 'Big', tap: 'roomy' });
 const tap: Record<string, unknown> = {
   plain: tapClasses(plain),
   roomy: tapClasses(roomy),
-  innerReadsTap: roomy.querySelector('button')?.classList.contains('min-h-ir-tap'),
+  innerReadsTap: roomy.querySelector('button')?.classList.contains('ir:min-h-ir-tap'),
   typed: tapClasses(make('button', { label: 'Typed', tap: '48px' })),
   field: tapClasses(make('text-field', { label: 'Who', name: 'who2', field: 'who2', tap: 'compact' })),
 };

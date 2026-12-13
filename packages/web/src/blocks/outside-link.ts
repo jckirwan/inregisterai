@@ -5,8 +5,8 @@ import { isSafeAddress } from '../address.ts';
 const LOOKS = ['link', 'button'] as const;
 
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
-  link: 'ir-focus inline-flex min-h-ir-tap items-center font-ir-body text-ir-size-body text-ir-ink underline decoration-(length:--rule-width) underline-offset-(--space-1)',
-  button: `${BUTTON_LOOK} w-full min-h-ir-tap px-ir-4 py-ir-2 no-underline`,
+  link: 'ir:ir-focus ir:inline-flex ir:min-h-ir-tap ir:items-center ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--space-1)',
+  button: `${BUTTON_LOOK} ir:w-full ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2 ir:no-underline`,
 };
 
 /**
@@ -27,7 +27,7 @@ export class IrOutsideLink extends IrBlock {
 
   protected override update(): void {
     const look = this.choice('look', LOOKS, 'link');
-    this.paint(look === 'button' ? 'block' : 'inline-block');
+    this.paint(look === 'button' ? 'ir:block' : 'ir:inline-block');
     const link = this.inner('a');
     const href = this.getAttribute('href') ?? '';
     if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());

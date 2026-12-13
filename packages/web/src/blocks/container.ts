@@ -7,12 +7,12 @@ const WIDENS = ['step', 'fill'] as const;
 
 /** Tailwind's own breakpoint widths. A container is never wider than the one named. */
 const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
-  sm: 'max-w-(--breakpoint-sm)',
-  md: 'max-w-(--breakpoint-md)',
-  lg: 'max-w-(--breakpoint-lg)',
-  xl: 'max-w-(--breakpoint-xl)',
-  '2xl': 'max-w-(--breakpoint-2xl)',
-  full: 'max-w-none',
+  sm: 'ir:max-w-(--ir-breakpoint-sm)',
+  md: 'ir:max-w-(--ir-breakpoint-md)',
+  lg: 'ir:max-w-(--ir-breakpoint-lg)',
+  xl: 'ir:max-w-(--ir-breakpoint-xl)',
+  '2xl': 'ir:max-w-(--ir-breakpoint-2xl)',
+  full: 'ir:max-w-none',
 };
 
 /**
@@ -31,7 +31,7 @@ export class IrContainer extends IrBlock {
   protected override update(): void {
     const max = this.choice('max', SIZES, 'xl');
     const steps = max !== 'full' && this.choice('widen', WIDENS, 'step') === 'step';
-    this.paint(`mx-auto block w-full min-w-0 ${steps ? 'container' : ''} ${SIZE_CLASSES[max]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+    this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ${steps ? 'ir:container' : ''} ${SIZE_CLASSES[max]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
   }
 }
 

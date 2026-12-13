@@ -102,13 +102,13 @@ export class IrBand extends IrBlock {
   protected override update(): void {
     const tone = this.choice('tone', TONES, 'plain');
     // Two bands in a row meet with no gap between them, whatever spacing the stack around them uses.
-    this.paint('block min-w-0 mx-[calc(var(--space-5)*-1)] [ir-band+&]:mt-[calc(var(--space-5)*-1)]');
+    this.paint('ir:block ir:min-w-0 ir:mx-[calc(var(--space-5)*-1)] ir:[ir-band+&]:mt-[calc(var(--space-5)*-1)]');
     for (const [name, value] of Object.entries(KEPT)) this.style.setProperty(name, value);
     this.pass(this, 'id', this.getAttribute('anchor'));
     // A link that jumps here stops with a little room above the band.
     this.style.scrollMarginBlockStart = 'var(--space-4)';
     const inside = this.wrap('div');
-    inside.className = 'bg-ir-surface text-ir-ink px-ir-5 py-[calc(var(--space-5)*2.5)]';
+    inside.className = 'ir:bg-ir-surface ir:text-ir-ink ir:px-ir-5 ir:py-[calc(var(--space-5)*2.5)]';
     for (const name of new Set(Object.values(SWAPS).flatMap(swap => Object.keys(swap)))) inside.style.removeProperty(name);
     for (const [name, value] of Object.entries(SWAPS[tone])) inside.style.setProperty(name, value);
   }

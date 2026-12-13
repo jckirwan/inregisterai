@@ -4,31 +4,31 @@ const SPREADS = ['start', 'apart'] as const;
 const GROWS = ['none', 'first', 'second', 'third', 'last'] as const;
 
 const SPREAD_CLASSES: Readonly<Record<(typeof SPREADS)[number], string>> = {
-  start: 'justify-start',
-  apart: 'justify-between',
+  start: 'ir:justify-start',
+  apart: 'ir:justify-between',
 };
 
 const GROW_CLASSES: Readonly<Record<(typeof GROWS)[number], string>> = {
-  none: 'items-center',
-  first: 'items-end @sm:*:first:grow',
+  none: 'ir:items-center',
+  first: 'ir:items-end ir:@sm:*:first:grow',
   // Any other item grows at every width and sits on the middle of the line, as a divider after a title does.
-  second: 'items-center *:nth-2:grow',
-  third: 'items-center *:nth-3:grow',
-  last: 'items-center *:last:grow',
+  second: 'ir:items-center ir:*:nth-2:grow',
+  third: 'ir:items-center ir:*:nth-3:grow',
+  last: 'ir:items-center ir:*:last:grow',
 };
 
 const NARROWS = ['stack', 'wrap'] as const;
 
 // What a narrow row does: give every item its own line, or let short items such as links share lines.
 const NARROW_CLASSES: Readonly<Record<(typeof NARROWS)[number], string>> = {
-  stack: '*:basis-full @sm:*:basis-auto',
-  wrap: '*:basis-auto',
+  stack: 'ir:*:basis-full ir:@sm:*:basis-auto',
+  wrap: 'ir:*:basis-auto',
 };
 
 // The row's own spacing, used unless a page names a gap step.
 const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
-  stack: 'gap-ir-3',
-  wrap: 'gap-x-ir-4 gap-y-ir-2',
+  stack: 'ir:gap-ir-3',
+  wrap: 'ir:gap-x-ir-4 ir:gap-y-ir-2',
 };
 
 /**
@@ -55,7 +55,7 @@ export class IrRow extends IrBlock {
     const narrow = this.choice('narrow', NARROWS, grow === 'first' ? 'stack' : 'wrap');
     const gap = this.space(['gap']);
     this.paint(
-      `@container flex w-full min-w-0 max-w-full flex-wrap *:min-w-0 ${NARROW_CLASSES[narrow]} ${gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${GROW_CLASSES[grow]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`,
+      `ir:@container ir:flex ir:w-full ir:min-w-0 ir:max-w-full ir:flex-wrap ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${GROW_CLASSES[grow]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`,
     );
   }
 }

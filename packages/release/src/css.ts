@@ -137,9 +137,10 @@ function scopedSelector(selector: string, outermost: string): string[] {
  * Makes the blocks' stylesheet self-contained: it touches nothing but the blocks, and nothing a page brings can undo it.
  *
  * - **Kept to the blocks.** Every rule is put inside one rule for the blocks' own elements (`ir-button`, `ir-card` and the rest)
- *   and the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. The utilities keep
- *   Tailwind's names (`.flex`), but a page's own `.flex` or `.hidden` is never matched. The scope is written with `:where()`, so each
- *   rule keeps the weight it had against the others.
+ *   and the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. A page's own `.flex`
+ *   or `.hidden` is never matched. The scope is written with `:where()`, so each rule keeps the weight it had against the others.
+ * - **Names a site's tools do not know.** Every utility is written with `ir:` in front (`.ir\:flex`), from Tailwind's `prefix(ir)`,
+ *   so a site whose Tailwind reads the blocks' code makes no rule of its own for a block's class (record 0045).
  * - **Its own reset.** Tailwind's reset is built in and kept to the blocks too, so a block looks the same on a page with no reset,
  *   with Tailwind 3's or 4's, or with modern-normalize. Its settings for the whole page (font, line height) go on the outermost block.
  * - **In its own layer, and important.** It all sits in the `inregister` cascade layer. A page's styles in no layer beat every
@@ -244,7 +245,7 @@ function withTailwindNamesRenamed(css: string): string {
 export async function blocksStylesheet(webSource: string, tags: readonly string[], extraSources: readonly string[] = []): Promise<string> {
   const source = readFileSync(join(webSource, 'styles.css'), 'utf8')
     // Tailwind's reset is built in and kept to the blocks (see `scopedToBlocks`), so the blocks do not lean on a page's reset.
-    .replace('@import "tailwindcss";', '@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/preflight.css" layer(base);\n@import "tailwindcss/utilities.css" layer(utilities);')
+    .replace('@import "tailwindcss" prefix(ir);', '@import "tailwindcss/theme.css" layer(theme) prefix(ir);\n@import "tailwindcss/preflight.css" layer(base);\n@import "tailwindcss/utilities.css" layer(utilities);')
     // The sample's brands and the folders of the sample company's own blocks are not part of a release.
     .replace(/^@import "[^"]*generated\/web\/(?:brands|sources)\.css";\n/gm, '');
   if (source.includes('generated/')) throw new Error('The blocks stylesheet still names a generated file. The release builder must be told about it.');
@@ -271,8 +272,10 @@ export function tailwindPreset(webSource: string): string {
   const source = readFileSync(join(webSource, 'styles.css'), 'utf8');
   const preset = source
     // What the product itself needs and a site brings its own: Tailwind, the brand stylesheets, and where to look for classes.
-    .replace(/^@import "[^"]*";\n/gm, '')
+    .replace(/^@import "[^"]*"[^;\n]*;\n/gm, '')
     .replace(/^@source "[^"]*";\n/gm, '')
+    // The product's own blocks write `ir:` before each utility (#135). A site's own blocks are built by the site's Tailwind, so they do not.
+    .replace(/^\/\*\n \* Every utility the blocks write starts with[\s\S]*?\*\/\n/m, '')
     .replace(/^\/\* The blocks write their utility classes[^\n]*\n/m, '')
     .replace(/^\/\* Blocks registered from outside[^\n]*\n/m, '')
     .replace(/^\/\*\n \* The one stylesheet for the web blocks\.[\s\S]*?\*\/\n/, '')

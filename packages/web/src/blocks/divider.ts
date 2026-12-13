@@ -4,8 +4,8 @@ const LINES = ['solid', 'gradient'] as const;
 
 /** The fill of the line: the brand's line colour, or the brand's rule gradient. */
 const LINE_CLASSES: Readonly<Record<(typeof LINES)[number], string>> = {
-  solid: 'ir-rule',
-  gradient: 'ir-rule-gradient',
+  solid: 'ir:ir-rule',
+  gradient: 'ir:ir-rule-gradient',
 };
 
 /**
@@ -22,7 +22,7 @@ export class IrDivider extends IrBlock {
 
   protected override update(): void {
     const length = this.space(['length']);
-    this.paint(`block min-w-0 ${length === '' ? '' : 'max-w-full'} ${length}`);
+    this.paint(`ir:block ir:min-w-0 ${length === '' ? '' : 'ir:max-w-full'} ${length}`);
     this.inner('hr').className = LINE_CLASSES[this.choice('line', LINES, 'solid')];
   }
 }

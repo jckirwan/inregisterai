@@ -30,14 +30,14 @@ export class IrVideo extends IrBlock {
     delete this.dataset.irMissing;
     // `cap: screen` keeps the player's shape and stops it growing taller than `--ratio-cap`.
     const capped = this.choice('cap', ['none', 'screen'] as const, 'none') === 'screen';
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const video = this.inner('video');
     video.controls = true;
     video.preload = 'metadata';
     video.playsInline = true;
-    const fit = this.choice('fit', ['cover', 'contain'] as const, 'contain') === 'cover' ? 'object-cover' : 'object-contain';
-    const shape = this.hasAttribute('ratio') ? this.looks(['ratio']) : 'aspect-video';
-    video.className = `ir-frame-screen block h-auto w-full ${fit} ${shape} ${this.looks(['round'])} ` + (capped ? 'mx-auto max-w-[calc(var(--ratio-cap)*var(--ir-ratio,1.7778))]' : 'max-w-full');
+    const fit = this.choice('fit', ['cover', 'contain'] as const, 'contain') === 'cover' ? 'ir:object-cover' : 'ir:object-contain';
+    const shape = this.hasAttribute('ratio') ? this.looks(['ratio']) : 'ir:aspect-video';
+    video.className = `ir:ir-frame-screen ir:block ir:h-auto ir:w-full ${fit} ${shape} ${this.looks(['round'])} ` + (capped ? 'ir:mx-auto ir:max-w-[calc(var(--ratio-cap)*var(--ir-ratio,1.7778))]' : 'ir:max-w-full');
     video.setAttribute('aria-label', label);
     this.pass(video, 'poster', this.getAttribute('poster'));
     this.pass(video, 'src', this.getAttribute('src'));

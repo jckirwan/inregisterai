@@ -12,7 +12,7 @@ export class IrScrollBox extends IrBlock {
   declare label: string;
 
   protected override update(): void {
-    this.paint('ir-focus ir-frame-rule block max-h-ir-scroll min-w-0 overflow-auto rounded-ir-card p-ir-3 [scrollbar-color:var(--color-muted)_transparent] [scrollbar-width:thin]');
+    this.paint('ir:ir-focus ir:ir-frame-rule ir:block ir:max-h-ir-scroll ir:min-w-0 ir:overflow-auto ir:rounded-ir-card ir:p-ir-3 ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]');
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
       this.dataset.irMissing = 'label';

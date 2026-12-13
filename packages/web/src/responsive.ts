@@ -10,12 +10,12 @@ export const MAX_COLUMNS = 6;
  * Every class is written out in full so Tailwind finds it when it reads this file.
  */
 const GRID_COLUMNS: Readonly<Record<'base' | Breakpoint, readonly string[]>> = {
-  base: ['grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4', 'grid-cols-5', 'grid-cols-6'],
-  sm: ['sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3', 'sm:grid-cols-4', 'sm:grid-cols-5', 'sm:grid-cols-6'],
-  md: ['md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3', 'md:grid-cols-4', 'md:grid-cols-5', 'md:grid-cols-6'],
-  lg: ['lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4', 'lg:grid-cols-5', 'lg:grid-cols-6'],
-  xl: ['xl:grid-cols-1', 'xl:grid-cols-2', 'xl:grid-cols-3', 'xl:grid-cols-4', 'xl:grid-cols-5', 'xl:grid-cols-6'],
-  '2xl': ['2xl:grid-cols-1', '2xl:grid-cols-2', '2xl:grid-cols-3', '2xl:grid-cols-4', '2xl:grid-cols-5', '2xl:grid-cols-6'],
+  base: ['ir:grid-cols-1', 'ir:grid-cols-2', 'ir:grid-cols-3', 'ir:grid-cols-4', 'ir:grid-cols-5', 'ir:grid-cols-6'],
+  sm: ['ir:sm:grid-cols-1', 'ir:sm:grid-cols-2', 'ir:sm:grid-cols-3', 'ir:sm:grid-cols-4', 'ir:sm:grid-cols-5', 'ir:sm:grid-cols-6'],
+  md: ['ir:md:grid-cols-1', 'ir:md:grid-cols-2', 'ir:md:grid-cols-3', 'ir:md:grid-cols-4', 'ir:md:grid-cols-5', 'ir:md:grid-cols-6'],
+  lg: ['ir:lg:grid-cols-1', 'ir:lg:grid-cols-2', 'ir:lg:grid-cols-3', 'ir:lg:grid-cols-4', 'ir:lg:grid-cols-5', 'ir:lg:grid-cols-6'],
+  xl: ['ir:xl:grid-cols-1', 'ir:xl:grid-cols-2', 'ir:xl:grid-cols-3', 'ir:xl:grid-cols-4', 'ir:xl:grid-cols-5', 'ir:xl:grid-cols-6'],
+  '2xl': ['ir:2xl:grid-cols-1', 'ir:2xl:grid-cols-2', 'ir:2xl:grid-cols-3', 'ir:2xl:grid-cols-4', 'ir:2xl:grid-cols-5', 'ir:2xl:grid-cols-6'],
 };
 
 /** Reads a column count, such as `"1 md:2 xl:3"` or `"1 @3xl/page:2"`. Gives `undefined` when it cannot be read. */

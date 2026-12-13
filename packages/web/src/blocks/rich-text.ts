@@ -86,10 +86,10 @@ function asRichText(value: unknown, warn: (message: string) => void): RichBlock[
 }
 
 /** The look of a link inside rich text: the same as the `link` atom's. */
-const LINK_LOOK = 'ir-focus text-ir-ink underline decoration-(length:--rule-width) underline-offset-(--space-1)';
+const LINK_LOOK = 'ir:ir-focus ir:text-ir-ink ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--space-1)';
 
 /** The look of a list inside rich text: the same as the `list` atom's. */
-const LIST_LOOK = 'flex min-w-0 flex-col gap-ir-1 ps-ir-5 marker:text-ir-muted';
+const LIST_LOOK = 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-1 ir:ps-ir-5 ir:marker:text-ir-muted';
 
 /** A heading inside rich text: the brand's heading face, sized by its level from the type scale. */
 const HEADING_SIZE: Readonly<Record<RichHeading, string>> = { 2: 'ir-size-heading', 3: 'ir-size-title', 4: 'ir-size-lede', 5: 'ir-size-body', 6: 'ir-size-body' };
@@ -136,7 +136,7 @@ export class IrRichText extends IrBlock {
 
   protected override update(): void {
     const size = this.scaleStep('size', '');
-    this.paint(`flex min-w-0 flex-col gap-ir-3 font-ir-body ${size === '' ? 'text-ir-size-body' : `ir-size-${size}`} text-ir-ink`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-3 ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:text-ir-ink`);
     const said = new Set<string>();
     const warn = (message: string): void => {
       if (said.has(message)) return;
@@ -164,25 +164,25 @@ export class IrRichText extends IrBlock {
       return undefined;
     }
     if (typeof block.image === 'string') {
-      const drawn = registeredPictures(block.image, this.language(), 'h-auto');
+      const drawn = registeredPictures(block.image, this.language(), 'ir:h-auto');
       if ('missing' in drawn) {
         const why = drawn.missing === 'name' ? 'is not a registered image' : 'has no alt text in this language';
         warn(`InRegisterAi: rich-text left out the picture ${JSON.stringify(block.image)}, which ${why}.`);
         return undefined;
       }
       const box = document.createElement('div');
-      box.className = 'min-w-0';
+      box.className = 'ir:min-w-0';
       box.append(...drawn.pictures);
       return box;
     }
     if (block.picture !== undefined) {
-      const drawn = contentPicture(block.picture, 'h-auto');
+      const drawn = contentPicture(block.picture, 'ir:h-auto');
       if ('missing' in drawn) {
         warn(`InRegisterAi: rich-text left out a picture ${drawn.why}.`);
         return undefined;
       }
       const box = document.createElement('div');
-      box.className = 'min-w-0';
+      box.className = 'ir:min-w-0';
       box.append(...drawn.pictures);
       return box;
     }
@@ -191,7 +191,7 @@ export class IrRichText extends IrBlock {
       if (level === undefined) warn(`InRegisterAi: rich-text was given a heading of level ${JSON.stringify(block.heading)}. Only 2 to 6 are drawn as headings, so it is drawn as a paragraph.`);
       else {
         const heading = document.createElement(`h${level}`);
-        heading.className = `ir-type-heading leading-tight text-ir-ink ${HEADING_SIZE[level]}`;
+        heading.className = `ir-type-heading ir:leading-tight ir:text-ir-ink ${HEADING_SIZE[level]}`;
         this.#parts(heading, block, warn);
         return heading;
       }
@@ -212,11 +212,11 @@ export class IrRichText extends IrBlock {
     let open = lists[lists.length - 1];
     if (open === undefined || open.depth < depth) {
       const element = document.createElement(kind === 'numbered' ? 'ol' : 'ul');
-      element.className = `${LIST_LOOK} ${kind === 'numbered' ? 'list-decimal' : 'list-disc'}`;
+      element.className = `${LIST_LOOK} ${kind === 'numbered' ? 'ir:list-decimal' : 'ir:list-disc'}`;
       const parent = open?.last;
       if (parent === undefined) drawn.push(element);
       else {
-        element.classList.add('pt-ir-1');
+        element.classList.add('ir:pt-ir-1');
         parent.append(element);
       }
       open = { element, kind, depth, last: undefined };
@@ -248,7 +248,7 @@ export class IrRichText extends IrBlock {
     }
     if (part.bold === true) {
       const bold = document.createElement('strong');
-      bold.className = 'font-bold';
+      bold.className = 'ir:font-bold';
       bold.append(node);
       node = bold;
     }

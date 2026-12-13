@@ -9,7 +9,7 @@ export class IrFieldHint extends IrNote {
   declare for: string;
 
   protected override readonly kind = 'hint';
-  protected override readonly look = 'font-ir-body text-ir-size-small text-ir-muted';
+  protected override readonly look = 'ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
 }
 
 reflect(IrFieldHint);

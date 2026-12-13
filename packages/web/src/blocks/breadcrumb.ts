@@ -7,7 +7,7 @@ import { blockTag } from './register.ts';
  * is darker and medium weight, and is not drawn as a link. A chevron between them is drawn by the block and a screen reader skips it.
  */
 const TRAIL =
-  'flex flex-row flex-wrap items-center gap-x-ir-2 gap-y-ir-1 [&_a]:min-h-(--row-height) [&_a]:rounded-ir-control [&_a]:text-ir-size-small [&_a]:text-ir-muted [&_a]:no-underline [&_a]:ir-motion-colour [&_a:hover]:text-ir-ink [&_a:hover]:underline [&_a[aria-current=page]]:font-medium [&_a[aria-current=page]]:text-ir-ink [&_a[aria-current=page]]:no-underline';
+  'ir:flex ir:flex-row ir:flex-wrap ir:items-center ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&_a]:min-h-(--row-height) ir:[&_a]:rounded-ir-control ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-muted ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:text-ir-ink ir:[&_a:hover]:underline ir:[&_a[aria-current=page]]:font-medium ir:[&_a[aria-current=page]]:text-ir-ink ir:[&_a[aria-current=page]]:no-underline';
 
 /**
  * `ir-breadcrumb`: the way back up from this page to the front of the site. Text slot: `label` (required). Slot: `items` (its children, `link` blocks). Children: `free`.
@@ -41,7 +41,7 @@ export class IrBreadcrumb extends IrBlock {
     for (const old of kept) old.remove();
     for (const link of wanted) {
       const icon = drawIcon('next');
-      icon.classList.add('text-ir-muted');
+      icon.classList.add('ir:text-ir-muted');
       icon.dataset.irSeparator = '';
       link.after(icon);
     }
@@ -50,12 +50,12 @@ export class IrBreadcrumb extends IrBlock {
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
-      this.paint('hidden');
+      this.paint('ir:hidden');
       this.dataset.irMissing = 'label';
       return;
     }
     delete this.dataset.irMissing;
-    this.paint(`min-w-0 ${TRAIL}`);
+    this.paint(`ir:min-w-0 ${TRAIL}`);
     this.setAttribute('role', 'navigation');
     this.setAttribute('aria-label', label);
     this.#mark();

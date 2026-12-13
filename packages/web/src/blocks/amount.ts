@@ -24,10 +24,10 @@ export class IrAmount extends IrBlock {
   declare numbers: string;
 
   protected override update(): void {
-    this.paint('inline');
+    this.paint('ir:inline');
     const data = this.inner('data');
     // Numbers line up by default. A page may ask for proportional ones.
-    data.className = `font-ir-body ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} ${this.behave({ numbers: 'tabular' })}`;
+    data.className = `ir:font-ir-body ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave({ numbers: 'tabular' })}`;
     const value = this.count('value');
     if (value === undefined) {
       data.removeAttribute('value');

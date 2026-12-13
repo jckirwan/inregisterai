@@ -15,9 +15,9 @@ export class IrAnnounce extends IrBlock {
   declare urgency: string;
 
   protected override update(): void {
-    this.paint('contents');
+    this.paint('ir:contents');
     const output = this.inner('output');
-    output.className = 'sr-only';
+    output.className = 'ir:sr-only';
     output.setAttribute('aria-live', this.choice('urgency', URGENCIES, 'polite') === 'now' ? 'assertive' : 'polite');
     const words = this.getAttribute('text') ?? '';
     if (output.textContent !== words) output.textContent = words;

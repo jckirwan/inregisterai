@@ -2,7 +2,7 @@ import { IrBlock, reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
 
 /** The shape (round, square) is the brand's `--radius-avatar`. */
-const FRAME = 'shrink-0';
+const FRAME = 'ir:shrink-0';
 
 /**
  * `ir-avatar`: a person's picture, or their initials. Props: `src`, `fill`, `round`, `width`. Text slots: `name` (required), `initials`.
@@ -22,14 +22,14 @@ export class IrAvatar extends IrBlock {
 
   /** The size and corner of the picture: the brand's avatar, unless a step of `width` or `round` is given. */
   #frame(): string {
-    return `${FRAME} ${this.hasAttribute('width') ? `aspect-square ${this.looks(['width'])}` : 'size-ir-avatar'} ${this.hasAttribute('round') ? this.looks(['round']) : 'rounded-ir-avatar'}`;
+    return `${FRAME} ${this.hasAttribute('width') ? `ir:aspect-square ${this.looks(['width'])}` : 'ir:size-ir-avatar'} ${this.hasAttribute('round') ? this.looks(['round']) : 'ir:rounded-ir-avatar'}`;
   }
 
   #standIn(name: string): void {
     const box = document.createElement('span');
     box.setAttribute('role', 'img');
     box.setAttribute('aria-label', name);
-    box.className = `${this.#frame()} inline-flex items-center justify-center select-none bg-ir-avatar-surface font-ir-body text-ir-size-small font-medium leading-none text-ir-avatar-ink ${this.looks(['fill'])}`;
+    box.className = `${this.#frame()} ir:inline-flex ir:items-center ir:justify-center ir:select-none ir:bg-ir-avatar-surface ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:leading-none ir:text-ir-avatar-ink ${this.looks(['fill'])}`;
     const initials = this.getAttribute('initials') ?? '';
     if (initials === '') box.append(drawIcon('person'));
     else box.textContent = initials;
@@ -44,7 +44,7 @@ export class IrAvatar extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('inline-block align-middle');
+    this.paint('ir:inline-block ir:align-middle');
     const src = this.getAttribute('src') ?? '';
     if (src === '') {
       this.#standIn(name);
@@ -52,7 +52,7 @@ export class IrAvatar extends IrBlock {
     }
     const picture = document.createElement('img');
     picture.alt = name;
-    picture.className = `${this.#frame()} block object-cover`;
+    picture.className = `${this.#frame()} ir:block ir:object-cover`;
     picture.addEventListener('error', () => this.#standIn(name));
     picture.src = src;
     this.replaceChildren(picture);

@@ -149,9 +149,9 @@ const drawerState = {
   heading: drawer.querySelector('ir-heading')?.getAttribute('text'),
   closeLabel: drawer.querySelector('ir-close-button')?.getAttribute('label'),
   body: dialog.textContent?.includes('Drawer words'),
-  end: dialog.className.includes('ms-auto'),
-  start: (startDrawer.querySelector('dialog')?.className ?? '').includes('me-auto'),
-  slides: dialog.className.includes('ir-motion-drawer') && dialog.className.includes('[--ir-from:100%]'),
+  end: dialog.className.includes('ir:ms-auto'),
+  start: (startDrawer.querySelector('dialog')?.className ?? '').includes('ir:me-auto'),
+  slides: dialog.className.includes('ir:ir-motion-drawer') && dialog.className.includes('ir:[--ir-from:100%]'),
   nothingDrawn: noClose.querySelector('dialog') === null,
   nothingMissing: noClose.dataset.irMissing,
 };
@@ -312,13 +312,13 @@ await wait();
 const barToggle = navbar.querySelector('ir-icon-button > button') as HTMLButtonElement;
 const barNav = navbar.querySelector('nav') as HTMLElement;
 const barPanel = barNav.parentElement as HTMLElement;
-const navbarClosed = { expanded: attr(barToggle, 'aria-expanded'), folded: barPanel.className.includes('@max-2xl:hidden') };
+const navbarClosed = { expanded: attr(barToggle, 'aria-expanded'), folded: barPanel.className.includes('ir:@max-2xl:hidden') };
 barToggle.click();
-const navbarOpen = { expanded: attr(barToggle, 'aria-expanded'), folded: barPanel.className.includes('@max-2xl:hidden') };
+const navbarOpen = { expanded: attr(barToggle, 'aria-expanded'), folded: barPanel.className.includes('ir:@max-2xl:hidden') };
 const barLinks = barPanel.querySelectorAll('a');
 const navbarEscape = (() => {
   press('Escape', barToggle);
-  return { expanded: attr(barToggle, 'aria-expanded'), folded: barPanel.className.includes('@max-2xl:hidden'), focusBack: document.activeElement === barToggle };
+  return { expanded: attr(barToggle, 'aria-expanded'), folded: barPanel.className.includes('ir:@max-2xl:hidden'), focusBack: document.activeElement === barToggle };
 })();
 const navbarShape = {
   header: navbar.querySelector('header') !== null,
@@ -326,13 +326,13 @@ const navbarShape = {
   controls: attr(barToggle, 'aria-controls') === barPanel.id,
   toggleLabel: attr(barToggle, 'aria-label'),
   toggleIcon: navbar.querySelector('ir-icon-button')?.getAttribute('icon'),
-  toggleHiddenWide: (navbar.querySelector('ir-icon-button')?.className ?? '').includes('@2xl:hidden'),
+  toggleHiddenWide: (navbar.querySelector('ir-icon-button')?.className ?? '').includes('ir:@2xl:hidden'),
   links: [...barLinks].map(link => link.textContent),
   linksInNav: barNav.querySelectorAll('ir-link').length,
   current: [...barLinks].map(link => link.getAttribute('aria-current')),
   brandInHeader: navbar.querySelector('header')?.textContent?.includes('Brand words'),
   action: navbar.querySelector('ir-button')?.getAttribute('label'),
-  container: navbar.className.includes('@container'),
+  container: navbar.className.includes('ir:@container'),
   tooNarrowDrawn: bareNavbar.querySelector('header') !== null,
   missing: bareNavbar.dataset.irMissing,
 };
@@ -362,7 +362,7 @@ const sidebarShape = {
   toggleLabel: attr(sideToggle, 'aria-label'),
 };
 sideToggle.click();
-const sidebarFolded = { expanded: attr(sideToggle, 'aria-expanded'), hidden: sideNavBlock.hidden, rail: (sidebar.firstElementChild?.className ?? '').includes('border-e') };
+const sidebarFolded = { expanded: attr(sideToggle, 'aria-expanded'), hidden: sideNavBlock.hidden, rail: (sidebar.firstElementChild?.className ?? '').includes('ir:border-e') };
 sideToggle.click();
 const sidebarOpened = { expanded: attr(sideToggle, 'aria-expanded'), hidden: sideNavBlock.hidden };
 const startsFolded = { hidden: (folded.querySelector('nav')?.parentElement as HTMLElement).hidden, expanded: attr(folded.querySelector('ir-icon-button > button'), 'aria-expanded') };
@@ -391,11 +391,11 @@ typeIn('Paris');
 const chosenOption = listbox.querySelector('[role=option]') as HTMLElement;
 const chosenTick = { text: chosenOption.textContent, ticks: chosenOption.querySelectorAll('[data-ir-icon]').length, aria: chosenOption.getAttribute('aria-selected') };
 const looks = {
-  menuKeepsItsClasses: menuPanel.classList.contains('text-start') && menuPanel.classList.contains('ir-frame-overlay'),
-  listKeepsItsClasses: listbox.classList.contains('text-start') && listbox.classList.contains('ir-frame-overlay'),
-  noCardBar: [popPanel, menuPanel, listbox].every(panel => !panel.classList.contains('ir-frame-card')),
-  menuItemIsARow: items.every(item => item.className.includes('hover:bg-ir-highlight') && !item.className.includes('ir-frame-button')),
-  triggerIsNatural: [popButton, menuButton].map(button => !button.className.includes('w-full')),
+  menuKeepsItsClasses: menuPanel.classList.contains('ir:text-start') && menuPanel.classList.contains('ir:ir-frame-overlay'),
+  listKeepsItsClasses: listbox.classList.contains('ir:text-start') && listbox.classList.contains('ir:ir-frame-overlay'),
+  noCardBar: [popPanel, menuPanel, listbox].every(panel => !panel.classList.contains('ir:ir-frame-card')),
+  menuItemIsARow: items.every(item => item.className.includes('ir:hover:bg-ir-highlight') && !item.className.includes('ir:ir-frame-button')),
+  triggerIsNatural: [popButton, menuButton].map(button => !button.className.includes('ir:w-full')),
   marked,
   chosenTick,
 };

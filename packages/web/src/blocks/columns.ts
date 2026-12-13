@@ -4,20 +4,20 @@ import { IrBlock, reflect } from './base.ts';
 const MINS = ['regular', 'wide', 'full'] as const;
 
 const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
-  regular: 'ir-grid-columns',
-  wide: 'ir-grid-columns-wide',
-  full: 'ir-grid-columns-full',
+  regular: 'ir:ir-grid-columns',
+  wide: 'ir:ir-grid-columns-wide',
+  full: 'ir:ir-grid-columns-full',
 };
 
 const PROPORTIONS = ['1:1', '1:2', '1:3', '2:1', '3:1'] as const;
 
 /** Two columns in a fixed proportion, side by side from Tailwind's md screen width, one column below it. */
 const PROPORTION_CLASSES: Readonly<Record<(typeof PROPORTIONS)[number], string>> = {
-  '1:1': 'grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-  '1:2': 'grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-  '1:3': 'grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-  '2:1': 'grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-  '3:1': 'grid-cols-1 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+  '1:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
+  '1:2': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
+  '1:3': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
+  '2:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+  '3:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
 };
 
 const STICKS = ['none', 'first', 'last'] as const;
@@ -29,8 +29,8 @@ const STICKS = ['none', 'first', 'last'] as const;
  */
 const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
   none: '',
-  first: 'md:*:first:sticky md:*:first:self-start md:*:first:top-(--ir-stick-top)',
-  last: 'md:*:last:sticky md:*:last:self-start md:*:last:top-(--ir-stick-top)',
+  first: 'ir:md:*:first:sticky ir:md:*:first:self-start ir:md:*:first:top-(--ir-stick-top)',
+  last: 'ir:md:*:last:sticky ir:md:*:last:self-start ir:md:*:last:top-(--ir-stick-top)',
 };
 
 /**
@@ -67,7 +67,7 @@ export class IrColumns extends IrBlock {
       this.#following = false;
       this.style.gridTemplateColumns = '';
       this.style.setProperty('--ir-stick-top', 'var(--ir-bar-top, 0px)');
-      this.paint(`grid min-w-0 ${this.space(['gap']) || 'gap-ir-4'} *:min-w-0 ${PROPORTION_CLASSES[proportions]} ${STICK_CLASSES[this.choice('stick', STICKS, 'none')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+      this.paint(`ir:grid ir:min-w-0 ${this.space(['gap']) || 'ir:gap-ir-4'} ir:*:min-w-0 ${PROPORTION_CLASSES[proportions]} ${STICK_CLASSES[this.choice('stick', STICKS, 'none')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
       return;
     }
     const text = this.getAttribute('columns');
@@ -84,7 +84,7 @@ export class IrColumns extends IrBlock {
       this.#follow();
     }
     const layout = screen ?? (this.#following ? '' : MIN_CLASSES[this.choice('min', MINS, 'regular')]);
-    this.paint(`grid min-w-0 ${this.space(['gap']) || 'gap-ir-4'} *:min-w-0 ${layout} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+    this.paint(`ir:grid ir:min-w-0 ${this.space(['gap']) || 'ir:gap-ir-4'} ir:*:min-w-0 ${layout} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
   }
 
   #follow(): void {

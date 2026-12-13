@@ -105,13 +105,15 @@ export class IrNote extends IrBlock {
   declare text: string;
 
   protected override update(): void {
-    this.paint('relative inline-block text-ir-size-small text-ir-muted');
+    this.paint('ir:relative ir:inline-block ir:text-ir-size-small ir:text-ir-muted');
     this.inner('span').textContent = this.getAttribute('text') ?? '';
   }
 }
 
 reflect(IrNote);
 ```
+
+Each utility has `ir:` in front, as in the product's own blocks: the registry builds a registered block's classes with the product's stylesheet ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)).
 
 Inside this repository, import from the file by path (the sample's `registered/tooltip/web.ts` does: `../../packages/web/src/blocks/base.ts`). A company outside it imports from the package.
 
@@ -199,7 +201,7 @@ The scenario that proves this is `apps/react-demo/test/scenario.ts`. `bun test` 
 
 ## The rules a block must follow
 
-1. **Every value is a brand setting.** No colour, size, radius, shadow, font or timing is typed into a block. Use the utility classes the stylesheet maps onto settings: `bg-ir-button-surface`, `rounded-ir-control`, `text-ir-size-small`, `p-ir-2`. A value the stylesheet does not map yet needs a setting. See [brands](brands.md#when-a-block-needs-a-setting-that-does-not-exist). The check holds code to this (IR709), and a test holds the product's blocks to it.
+1. **Every value is a brand setting.** No colour, size, radius, shadow, font or timing is typed into a block. Use the utility classes the stylesheet maps onto settings: `ir:bg-ir-button-surface`, `ir:rounded-ir-control`, `ir:text-ir-size-small`, `ir:p-ir-2`. Write `ir:` before every utility, Tailwind's own too (`ir:flex`, `ir:md:grid-cols-2`, `ir:hover:underline`), so a site's own Tailwind that reads the blocks' code finds no name it knows ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)). A class the brand stylesheet writes (`ir-gap-4`) has no `ir:`. `bun run frameworks` fails on any other class a block puts on an element. A value the stylesheet does not map yet needs a setting. See [brands](brands.md#when-a-block-needs-a-setting-that-does-not-exist). The check holds code to this (IR709), and a test holds the product's blocks to it.
 2. **No words.** A block draws only the words it is given by attribute. Words come from the words files or from content. A word a screen reader needs, such as the label of an icon button, is a required text slot, so a page cannot leave it out (IR203). Set text with `textContent`, so words can never be read as markup.
 3. **WCAG 2.2 Level AA, proved by the gate.** See [accessibility](accessibility.md). In short: use the browser's own element where there is one, give every control an accessible name, keep focus visible, keep targets at least `--tap-min`, never rely on hover alone, honour `prefers-reduced-motion`, and look right in all three sample brands.
 4. **Use an atom, not a hand-rolled one.** If the block needs a button, a link, a field or a heading, make the `ir-button`, `ir-link`, a field block or `ir-heading` (IR706).

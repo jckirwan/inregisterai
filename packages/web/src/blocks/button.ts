@@ -5,7 +5,7 @@ import { ROW_LOOK } from './overlay.ts';
 
 /** The look every kind of button shares. Each value is a brand setting. */
 export const BUTTON_LOOK =
-  'ir-focus ir-frame-button ir-type-button inline-flex cursor-pointer items-center justify-center gap-ir-2 rounded-ir-control bg-ir-button-surface text-center text-ir-size-button text-ir-button-ink';
+  'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-button-surface ir:text-center ir:text-ir-size-button ir:text-ir-button-ink';
 
 /**
  * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `tracking`, `case`, `icon`, `iconplace`, `submits`, `disabled`. Text slots: `label`, `reason`. Event: `press`.
@@ -52,7 +52,7 @@ export class IrButton extends IrBlock {
   protected override update(): void {
     // A button drawn as words alone is only as wide as its words, like a link in a line.
     const bare = this.scaleStep('emphasis', '') === 'text';
-    this.paint(this.hasAttribute('data-ir-opens') || bare ? 'inline-block' : 'block');
+    this.paint(this.hasAttribute('data-ir-opens') || bare ? 'ir:inline-block' : 'ir:block');
     if (this.#button === undefined || this.#button.parentElement !== this) {
       const button = this.inner('button');
       button.addEventListener('click', event => {
@@ -72,9 +72,9 @@ export class IrButton extends IrBlock {
     const row = this.closest('[role=menu],[role=tablist]') !== null;
     const opens = this.hasAttribute('data-ir-opens');
     // A text button keeps the tap height but has no padding to its sides, so its words line up with the words around it.
-    const room = bare ? (compact ? 'py-ir-2' : 'min-h-ir-tap py-ir-2') : compact ? 'px-ir-3 py-ir-2' : 'min-h-ir-tap px-ir-4 py-ir-2';
+    const room = bare ? (compact ? 'ir:py-ir-2' : 'ir:min-h-ir-tap ir:py-ir-2') : compact ? 'ir:px-ir-3 ir:py-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2';
     const look = `${this.looks(['tracking'])} ${this.letterCase()}`;
-    this.#button.className = row ? `${ROW_LOOK} relative ${look}` : `${BUTTON_LOOK} relative ${opens || bare ? '' : 'w-full'} ${room} ${this.emphasisClass()} ${look}`;
+    this.#button.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${BUTTON_LOOK} ir:relative ${opens || bare ? '' : 'ir:w-full'} ${room} ${this.emphasisClass()} ${look}`;
     // The words sit in a span of their own, so the spinner can take their place to the eye while they stay for a screen reader.
     const words = this.#words ?? document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
@@ -86,7 +86,7 @@ export class IrButton extends IrBlock {
     const label: Node[] = icon === undefined ? [words] : this.choice('iconplace', ['start', 'end'] as const, 'start') === 'end' ? [words, icon] : [icon, words];
     if (opens) {
       const arrow = drawIcon('down');
-      arrow.classList.add('ir-motion-turn');
+      arrow.classList.add('ir:ir-motion-turn');
       this.#button.replaceChildren(...label, arrow);
     } else this.#button.replaceChildren(...label);
     this.#hold.paint();

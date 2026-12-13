@@ -43,6 +43,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0037](0037-capture-reads-the-rendered-site.md) | `migrate capture` reads a running site, in its own module apart from draft and fix, and drafts a brand that passes the check, listing every value it cannot fit. Extends 0026 and 0033 | UI config and brand: the brand draft; the migration tool stays outside the boxes |
 | [0038](0038-a-tap-size-for-one-use.md) | One use of a pressed block may name a step of the `tap` scale (`compact`, `roomy`), each a brand setting held to the 24px floor. Extends 0029 and 0024 | Components: atoms, block registry; UI config and brand: base UI config |
 | [0044](0044-named-shapes-fixed-by-the-product.md) | Proposed: named shapes such as `rich-text` are fixed by the product and read as their tree spelled out, in maps, calls and every other shape | State: API (the contract layer) |
+| [0045](0045-block-utilities-carry-the-ir-prefix.md) | Proposed: every utility a block writes has `ir:` in front, and every other class starts with `ir-`, so a site's own Tailwind reading the blocks' code makes no rule for them. Adds to 0016 and #78 | Components: atoms, block registry |
 
 ## Adding one
 

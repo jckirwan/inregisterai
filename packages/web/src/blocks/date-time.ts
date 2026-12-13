@@ -26,9 +26,9 @@ export class IrDateTime extends IrBlock {
   declare numbers: string;
 
   protected override update(): void {
-    this.paint('inline');
+    this.paint('ir:inline');
     const time = this.inner('time');
-    time.className = `font-ir-body ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
+    time.className = `ir:font-ir-body ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
     const value = this.getAttribute('value') ?? '';
     const dateOnly = DATE_ONLY.test(value);
     const show = dateOnly ? 'date' : this.choice('show', SHOWS, 'date');

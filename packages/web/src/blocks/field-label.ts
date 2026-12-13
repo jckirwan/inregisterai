@@ -18,10 +18,10 @@ export class IrFieldLabel extends IrBlock {
   declare align: string;
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const label = this.inner('label');
     label.htmlFor = this.getAttribute('for') ?? '';
-    label.className = `font-ir-body ${this.scaleStep('size', '') === '' ? 'text-ir-size-small' : ''} ${this.scaleStep('weight', '') === '' ? 'font-medium' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
+    label.className = `ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-small' : ''} ${this.scaleStep('weight', '') === '' ? 'ir:font-medium' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
     label.textContent = this.getAttribute('text') ?? '';
   }
 }

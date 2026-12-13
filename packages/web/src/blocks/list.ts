@@ -27,9 +27,9 @@ export class IrList extends IrBlock {
   protected override update(): void {
     const kind = this.choice('kind', KINDS, 'bullets');
     const numbered = kind === 'numbered';
-    const marks = kind === 'bare' ? '[&>*]:list-none!' : `ps-ir-5 marker:text-ir-muted [&>*]:list-item! ${numbered ? 'list-decimal' : 'list-disc'}`;
+    const marks = kind === 'bare' ? 'ir:[&>*]:list-none!' : `ir:ps-ir-5 ir:marker:text-ir-muted ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
     const size = this.scaleStep('size', '');
-    this.paint(`flex min-w-0 flex-col gap-ir-1 font-ir-body ${size === '' ? 'text-ir-size-body' : `ir-size-${size}`} leading-[1.6] text-ir-ink ${marks}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-1 ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:leading-[1.6] ir:text-ir-ink ${marks}`);
     this.setAttribute('role', 'list');
     this.#mirror();
     this.watchChildren(() => this.#mirror());

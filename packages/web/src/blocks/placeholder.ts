@@ -3,9 +3,9 @@ import { IrBlock, reflect } from './base.ts';
 const SHAPES = ['line', 'block', 'circle'] as const;
 
 const SHAPE_CLASSES: Readonly<Record<(typeof SHAPES)[number], string>> = {
-  line: 'h-ir-3 w-full rounded-ir-control',
-  block: 'h-ir-area w-full rounded-ir-card',
-  circle: 'size-ir-avatar rounded-full',
+  line: 'ir:h-ir-3 ir:w-full ir:rounded-ir-control',
+  block: 'ir:h-ir-area ir:w-full ir:rounded-ir-card',
+  circle: 'ir:size-ir-avatar ir:rounded-full',
 };
 
 /**
@@ -19,10 +19,10 @@ export class IrPlaceholder extends IrBlock {
   declare shape: string;
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const shape = this.inner('div');
     shape.setAttribute('aria-hidden', 'true');
-    shape.className = `bg-ir-line motion-safe:animate-pulse ${SHAPE_CLASSES[this.choice('shape', SHAPES, 'line')]}`;
+    shape.className = `ir:bg-ir-line ir:motion-safe:animate-pulse ${SHAPE_CLASSES[this.choice('shape', SHAPES, 'line')]}`;
   }
 }
 

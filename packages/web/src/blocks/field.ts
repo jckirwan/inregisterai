@@ -2,10 +2,10 @@ import { IrBlock } from './base.ts';
 
 /** The look every typed field shares. Each value is a brand setting. */
 export const FIELD_BASE =
-  'ir-focus ir-frame-field min-h-ir-tap w-full min-w-0 rounded-ir-control bg-ir-field-surface px-ir-3 font-ir-body text-ir-size-body text-ir-ink';
+  'ir:ir-focus ir:ir-frame-field ir:min-h-ir-tap ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-3 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
 
 /** A one-line field: the shared look with room above and below the words. */
-export const FIELD_CLASSES = `${FIELD_BASE} py-ir-2`;
+export const FIELD_CLASSES = `${FIELD_BASE} ir:py-ir-2`;
 
 /** The two kinds of note that can be tied to a field. */
 export type NoteKind = 'hint' | 'error';
@@ -125,7 +125,7 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
   }
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const input = this.control();
     input.className = this.look;
     for (const name of this.passed) this.pass(input, name, this.getAttribute(name));
@@ -146,7 +146,7 @@ export abstract class IrNote extends IrBlock {
   protected decorate(_note: HTMLParagraphElement): void {}
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const note = this.inner('p');
     const field = this.getAttribute('for') ?? '';
     if (field === '') note.removeAttribute('id');

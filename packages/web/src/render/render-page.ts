@@ -45,13 +45,13 @@ export interface RenderPageOptions {
 }
 
 /** The page root's own look: the brand's text colour and body type. */
-const PAGE_CLASSES = ['block', 'font-ir-body', 'text-ir-size-body', 'text-ir-ink'] as const;
+const PAGE_CLASSES = ['ir:block', 'ir:font-ir-body', 'ir:text-ir-size-body', 'ir:text-ir-ink'] as const;
 
 /**
  * The frame of a page set to `full`, the default: the brand's surface and page padding, and at least the screen's height, so the
  * surface runs to the bottom however short the page is. A page set to `plain` draws none of them, for a site with its own layout.
  */
-const FRAME_CLASSES = ['min-h-dvh', 'bg-ir-surface', 'p-ir-5'] as const;
+const FRAME_CLASSES = ['ir:min-h-dvh', 'ir:bg-ir-surface', 'ir:p-ir-5'] as const;
 
 interface Drawing {
   /** The element the page is drawn into. */

@@ -25,16 +25,16 @@ export class IrDisclosure extends IrBlock {
   /** Builds the details once, and moves what the page put inside the block into its body. */
   #build(): HTMLDetailsElement {
     const details = document.createElement('details');
-    details.className = 'ir-motion-disclosure group block min-w-0 border-b-(length:--rule-width) border-solid border-ir-line';
+    details.className = 'ir:ir-motion-disclosure ir:group ir:block ir:min-w-0 ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line';
     const summary = document.createElement('summary');
     summary.className =
-      'ir-focus flex min-h-ir-tap cursor-pointer list-none items-center justify-between gap-ir-3 py-ir-2 font-ir-body text-ir-size-body text-ir-ink [&::-webkit-details-marker]:hidden';
+      'ir:ir-focus ir:flex ir:min-h-ir-tap ir:cursor-pointer ir:list-none ir:items-center ir:justify-between ir:gap-ir-3 ir:py-ir-2 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:[&::-webkit-details-marker]:hidden';
     const words = document.createElement('span');
     const arrow = drawIcon('down');
-    arrow.classList.add('group-open:rotate-180', 'ir-motion-turn');
+    arrow.classList.add('ir:group-open:rotate-180', 'ir:ir-motion-turn');
     summary.append(words, arrow);
     const body = document.createElement('div');
-    body.className = 'flex flex-col gap-ir-3 pb-ir-3 font-ir-body text-ir-size-body text-ir-ink';
+    body.className = 'ir:flex ir:flex-col ir:gap-ir-3 ir:pb-ir-3 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
     body.append(...this.childNodes);
     details.append(summary, body);
     // The person opening or closing it is the new setting, and the page hears of it.
@@ -53,7 +53,7 @@ export class IrDisclosure extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const details = this.#details ?? this.#build();
     const summary = this.getAttribute('summary') ?? '';
     if (summary === '') {

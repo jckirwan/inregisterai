@@ -31,7 +31,7 @@ describe('buttons take emphasis and density steps', () => {
     expect(seen.quiet).toContain('ir-quiet');
   });
   test('the old size small still draws as compact density', () => {
-    expect(seen.old.join(' ')).toContain('px-ir-3');
+    expect(seen.old.join(' ')).toContain('ir:px-ir-3');
   });
   test('a typed-in emphasis is ignored, not written as a class', () => {
     expect(seen.typed.filter(one => one.startsWith('ir-emphasis'))).toEqual([]);

@@ -26,9 +26,9 @@ export class IrMeter extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const meter = this.inner('meter');
-    meter.className = `ir-bar block w-full ${this.scaleStep('fill', '') === '' ? '' : `ir-bar-${this.scaleStep('fill', '')}`}`;
+    meter.className = `ir:ir-bar ir:block ir:w-full ${this.scaleStep('fill', '') === '' ? '' : `ir-bar-${this.scaleStep('fill', '')}`}`;
     meter.setAttribute('aria-label', label);
     // The range goes on before the reading, so the browser does not clip the reading to the old range.
     for (const name of ['min', 'max', 'low', 'high', 'optimum', 'value']) this.pass(meter, name, this.count(name));

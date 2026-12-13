@@ -3,10 +3,10 @@ import { IrBlock, reflect } from './base.ts';
 const EMPHASES = ['normal', 'picked', 'plain', 'dashed'] as const;
 
 const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
-  normal: 'ir-frame-card bg-ir-raised',
-  picked: 'ir-frame-pick bg-ir-pick-surface',
-  plain: 'ir-frame-tier bg-ir-surface',
-  dashed: 'ir-frame-dashed bg-ir-surface',
+  normal: 'ir:ir-frame-card ir:bg-ir-raised',
+  picked: 'ir:ir-frame-pick ir:bg-ir-pick-surface',
+  plain: 'ir:ir-frame-tier ir:bg-ir-surface',
+  dashed: 'ir:ir-frame-dashed ir:bg-ir-surface',
 };
 
 const REACTS = ['none', 'lift'] as const;
@@ -14,7 +14,7 @@ const REACTS = ['none', 'lift'] as const;
 /** How a card answers hover, focus and a press. Every look is a brand setting, in the `ir-card-lift` utility. */
 const REACT_CLASSES: Readonly<Record<(typeof REACTS)[number], string>> = {
   none: '',
-  lift: 'ir-card-lift',
+  lift: 'ir:ir-card-lift',
 };
 
 /**
@@ -42,7 +42,7 @@ export class IrCard extends IrBlock {
     const picked = this.getAttribute('picked') === 'true';
     const emphasis = picked ? 'picked' : this.choice('emphasis', EMPHASES, 'normal');
     const react = this.choice('react', REACTS, 'none');
-    this.paint(`ir-group flex flex-col ${this.space(['gap']) || 'gap-ir-3'} ${this.space(['padding', 'paddinginline', 'paddingblock'])} rounded-ir-card p-[min(var(--spacing-ir-5),8%)] text-ir-ink ${EMPHASIS_CLASSES[emphasis]} ${REACT_CLASSES[react]}`);
+    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || 'ir:gap-ir-3'} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ir:rounded-ir-card ir:p-[min(var(--space-5),8%)] ir:text-ir-ink ${EMPHASIS_CLASSES[emphasis]} ${REACT_CLASSES[react]}`);
   }
 }
 
