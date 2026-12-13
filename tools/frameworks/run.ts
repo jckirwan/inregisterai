@@ -7,6 +7,8 @@
  * 2. Vue owns the children of the sortable list (`vue-scenario.ts`), held to its own list of promises.
  * 3. The release's `blocks.css` on four host pages (`stylesheet.ts`): no CSS, Tailwind 3, Tailwind 4 with its own theme, and
  *    modern-normalize. The blocks look the same on all four, and the host's own elements are left alone.
+ * 4. Two separately built parts on one page, each with its own copy of the blocks' stylesheet (`parts.ts`, #153). Report only
+ *    until the fix in record 0051 lands: it prints which boxes change, and fails only with `IR_PARTS_STRICT=1`.
  *
  * CI runs it on every pull request (the `frameworks` job in `.github/workflows/checks.yml`). Exits 1 on any failure.
  */
@@ -16,6 +18,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { EXPECTED } from '../../apps/react-demo/test/expected.ts';
 import type { Report } from '../../apps/react-demo/test/scenario.ts';
+import { checkParts } from './parts.ts';
 import { checkStylesheet, stylesheetScript } from './stylesheet.ts';
 import { VUE_EXPECTED } from './vue-scenario.ts';
 
@@ -67,7 +70,11 @@ try {
   if (report.warnings.length !== 1) failures.push(`React: expected one warning from a stable block, saw ${report.warnings.length}`);
   failures.push(...compare('Vue', vueReport, VUE_EXPECTED));
   if (vueReport.warnings.length !== 0) failures.push(`Vue: expected no warnings, saw ${vueReport.warnings.join(' | ')}`);
-  failures.push(...(await checkStylesheet(browser, await stylesheetScript(out))).map(failure => `stylesheet: ${failure}`));
+  const script = await stylesheetScript(out);
+  failures.push(...(await checkStylesheet(browser, script)).map(failure => `stylesheet: ${failure}`));
+  const parts = await checkParts(browser, script);
+  console.log(`Two parts on one page, each with its own blocks stylesheet (#153, report only):\n  ${parts.lines.join('\n  ')}`);
+  failures.push(...parts.failures.map(failure => `parts: ${failure}`));
 } finally {
   await browser.close();
   await server.stop(true);
