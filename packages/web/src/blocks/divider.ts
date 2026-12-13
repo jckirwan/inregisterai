@@ -9,21 +9,27 @@ const LINE_CLASSES: Readonly<Record<(typeof LINES)[number], string>> = {
 };
 
 /**
- * `ir-divider`: a line between two sections. Props: `length`, `line`. It draws a real `<hr>`, which screen readers announce as a break.
+ * `ir-divider`: a line between two sections. Props: `length`, `line`, `tone`. It draws a real `<hr>`, which screen readers announce as a break.
  *
  * Without `length` it runs the full width of its place, so in a row set to grow it, it fills the rest of the row. With `length`
  * it is as long as that step of the space scale (`ir-length-6` reads `--space-6`), and never longer than its place.
+ *
+ * With `tone`, a solid line is drawn in that step of the brand's tones (`ir-tone-accent` reads `--color-accent`) in place of
+ * the line colour. A gradient line keeps the brand's rule gradient.
  */
 export class IrDivider extends IrBlock {
-  static readonly observedAttributes = ['length', 'line'] as const;
+  static readonly observedAttributes = ['length', 'line', 'tone'] as const;
 
   declare length: string;
   declare line: string;
+  declare tone: string;
 
   protected override update(): void {
     const length = this.space(['length']);
     this.paint(`block min-w-0 ${length === '' ? '' : 'max-w-full'} ${length}`);
-    this.inner('hr').className = LINE_CLASSES[this.choice('line', LINES, 'solid')];
+    const line = this.choice('line', LINES, 'solid');
+    const tone = line === 'solid' ? this.looks(['tone']) : '';
+    this.inner('hr').className = tone === '' ? LINE_CLASSES[line] : `ir-rule-tone ${tone}`;
   }
 }
 

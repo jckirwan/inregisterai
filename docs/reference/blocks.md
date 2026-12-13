@@ -29,7 +29,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [date-field](#date-field) | atom | A field for a date. It uses the browser's own date control. |
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it. |
 | [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. |
-| [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. |
+| [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. |
 | [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. |
 | [field-group](#field-group) | atom | A set of fields that belong together, with a title. |
 | [field-hint](#field-hint) | atom | A line of help under a field. It is read out with the field. |
@@ -71,7 +71,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. |
 | [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. |
-| [tag](#tag) | atom | A label, which may be removed. Without a remove action it is a plain filled chip. |
+| [tag](#tag) | atom | A label, which may be removed. Without a remove action it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. |
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
@@ -605,7 +605,7 @@ Words that open to show more. The browser's own details and summary, so it works
 
 ### divider
 
-A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title.
+A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title.
 
 - **Level:** atom
 - **Web element:** `<ir-divider>`, exported as `IrDivider`
@@ -618,7 +618,8 @@ A line between two sections. It runs the full width unless given a length. Insid
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `length` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
-| `line` | any | `solid`, `gradient` | no | How the line is filled. Solid is the brand's line colour. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way. The default is solid. |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `line` | any | `solid`, `gradient` | no | How the line is filled. Solid is the brand's line colour, or the tone when one is given. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way, and takes no tone. The default is solid. |
 
 ### field-error
 
@@ -1637,7 +1638,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 
 ### tag
 
-A label, which may be removed. Without a remove action it is a plain filled chip.
+A label, which may be removed. Without a remove action it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips.
 
 - **Level:** atom
 - **Web element:** `<ir-tag>`, exported as `IrTag`
@@ -1650,6 +1651,7 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |

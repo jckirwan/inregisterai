@@ -613,7 +613,11 @@
                                   "atom-example": {
                                     "name": "@content.atoms.divider.name",
                                     "what": "@content.atoms.divider.what",
-                                    "children": [{ "divider": {} }, { "divider": { "length": 7, "line": "gradient" } }]
+                                    "children": [
+                                      { "divider": {} },
+                                      { "divider": { "tone": "accent" } },
+                                      { "divider": { "length": 7, "line": "gradient" } }
+                                    ]
                                   }
                                 },
                                 {
@@ -1223,7 +1227,8 @@
                                                 "removelabel": "@content.samples.removeTag"
                                               }
                                             },
-                                            { "tag": { "fill": "data-2", "label": "@content.samples.tag" } }
+                                            { "tag": { "fill": "data-2", "label": "@content.samples.tag" } },
+                                            { "tag": { "tone": "accent", "label": "@content.samples.tag" } }
                                           ]
                                         }
                                       }

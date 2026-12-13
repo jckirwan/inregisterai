@@ -37,6 +37,24 @@ describe('tones and the data palette', () => {
     expect(problems[0]?.fix).toContain('fill: data-3');
   });
 
+  describe('a divider and a tag take a tone (#132)', () => {
+    const dividerIn = (tone: unknown): CompositionNode => ({ use: 'divider', props: { tone } }) as unknown as CompositionNode;
+    const tagIn = (tone: unknown): CompositionNode => ({ use: 'tag', props: { tone }, text: { label: word } }) as unknown as CompositionNode;
+
+    test('a tone step is accepted on both', () => {
+      for (const tone of ['accent', 'danger', 'action', 'data-1']) expect(codes(checkPage([dividerIn(tone), tagIn(tone)]))).toEqual([]);
+    });
+
+    test('IR513: a data colour that is only a fill is refused on both, since the tone is drawn as words or a line on the surface', () => {
+      expect(codes(checkPage([dividerIn('data-3'), tagIn('data-3')]))).toEqual(['IR513', 'IR513']);
+    });
+
+    test('IR125 and IR105: a typed-in colour or a step the scale does not have is refused', () => {
+      expect(codes(checkPage([dividerIn('#e11')]))).toContain('IR125');
+      expect(codes(checkPage([tagIn('cyan')]))).toContain('IR105');
+    });
+  });
+
   test('IR513: a tone chosen by tone-for can give any data colour, so all of them must read as words', () => {
     const bound = { use: 'text', props: { tone: { $bind: 'content.tone', via: 'tone-for' } }, text: { text: word } } as unknown as CompositionNode;
     const problems = checkPage([bound], { content: { key: 'home', shape: { type: 'object', properties: { tone: { type: 'string' } }, required: ['tone'] } } });
