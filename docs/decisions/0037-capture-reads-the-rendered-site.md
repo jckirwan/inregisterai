@@ -1,6 +1,6 @@
 # 0037. Capture reads the rendered site, apart from draft and fix
 
-**Status:** Accepted, 2026-12-13, by the maintainer. Asked for in issue #119.
+**Status:** Accepted, 2026-12-13, by the maintainer. Asked for in issue #119. Changed by [0050](0050-capture-names-steps-by-size-and-leads-with-a-summary.md) (proposed): a new step is named and placed by its size, the space steps keep their meaning, and `capture.md` is a short summary beside a section map.
 **Box:** UI config and brand: the brand draft (base UI config, UI config registry). The migration tool itself stays outside the three layers, as [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md) says.
 
 Extends [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md) and [0033](0033-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md). Both still stand for `draft`, `fix` and `verify`.

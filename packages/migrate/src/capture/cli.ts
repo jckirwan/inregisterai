@@ -86,7 +86,7 @@ export async function captureCommand(args: readonly string[], fail: (message: st
     console.log(`  Buttons: ${kinds.kinds.map(k => `${k.count} ${k.kind}`).join(', ')}, ${kinds.unclassified.length} not classified.`);
     const tap = result.brand.tap;
     if (tap !== undefined) console.log(`  Tap size ${result.brand.settings.find(x => x.name === '--tap-min')?.value ?? `${tap.value}px`}, with ${tap.exceptions.length} smaller controls listed as exceptions.`);
-    console.log(`  See ${result.out}/capture.md.`);
+    console.log(`  See ${result.out}/capture.md, then section-map.md.`);
     if (errors > 0) process.exitCode = 1;
   } catch (error) {
     if (error instanceof ProjectError) fail(error.message);

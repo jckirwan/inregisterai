@@ -1,7 +1,7 @@
 /**
- * capture.md. It leads with the steps added to the scales, then the gaps, because that is what a rebuild uses first:
- * a step name for every value, and the short list of values that fit no scale. Then the button kinds, the tap size,
- * the sections, where each brand setting came from, and hover and focus.
+ * details.md: everything capture.md sums up, to look things up in. It leads with the steps added to the scales, then
+ * the gaps, because that is what a rebuild looks up first. Then the button kinds, the tap size, the sections, where
+ * each brand setting came from, and hover and focus.
  */
 import type { BrandDraft } from './brand-draft.ts';
 import { CLEAR_MARGIN, CLEAR_SHARE } from './buttons.ts';
@@ -19,10 +19,10 @@ export function captureReport(input: { sections: SectionsFile; styles: StylesFil
   const errors = brand.problems.filter(p => p.severity === 'error');
   const warnings = brand.problems.filter(p => p.severity === 'warning');
   const lines: string[] = [];
-  lines.push(`# Capture of ${sections.url}`, '');
+  lines.push(`# Capture of ${sections.url}: details`, '');
   lines.push(`Routes: ${sections.routes.map(r => `\`${r.route}\``).join(', ')}. Widths: ${styles.widths.join(', ')}px.`, '');
   lines.push(
-    'The capture did the measuring. What is left is judgement: which blocks draw each section, and binding the data. `sections.json` lists each route\'s sections, `styles.json` every style value in use, `screens/` a full-page screenshot per route and width, and `brand/` a draft definition with one brand.',
+    'Everything `capture.md` sums up. Look a value up here; read `capture.md` and `section-map.md` first.',
     '',
   );
   lines.push(errors.length === 0 ? `The check passes the draft: 0 errors, ${warnings.length} warning${warnings.length === 1 ? '' : 's'}.` : `The check still refuses the draft: ${errors.length} errors, ${warnings.length} warnings. Each is listed under Brand draft.`, '');
@@ -36,10 +36,12 @@ export function captureReport(input: { sections: SectionsFile; styles: StylesFil
   lines.push(`Near values are one step: ${toleranceWords()}. The step takes the most used of them.`, '');
   if (brand.added.length === 0) lines.push('None. Every value that belongs to a scale is held by a step already.', '');
   else {
+    lines.push('Each step is named and placed by its size: `<step>-plus` sits just above that step, `<step>-minus` just under it, and a scale of numbers grows at its top with the next number.', '');
     lines.push('| Scale | Step | Setting | Value | Uses | Folded in | Example |', '|---|---|---|---|---|---|---|');
     for (const a of brand.added) {
       const folded = a.members.slice(1).map(m => `${code(m.value)} (${m.count})`).join(', ');
-      lines.push(`| ${a.scale} | ${code(String(a.step))}${a.how === 'filled' ? ' (was not set by the site)' : ''} | ${code(a.setting)} | ${code(a.value)} | ${a.count} | ${folded} | ${a.examples[0] === undefined ? '' : code(a.examples[0])} |`);
+      const where = a.how === 'filled' ? ' (was not set by the site)' : a.after === undefined ? '' : ` (after ${code(String(a.after))})`;
+      lines.push(`| ${a.scale} | ${code(String(a.step))}${where} | ${code(a.setting)} | ${code(a.value)} | ${a.count} | ${folded} | ${a.examples[0] === undefined ? '' : code(a.examples[0])} |`);
     }
     lines.push('');
   }

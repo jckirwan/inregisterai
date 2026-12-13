@@ -10,9 +10,13 @@ import { changes, routeSlug } from '../src/capture/browser.ts';
 import { captureArgs } from '../src/capture/cli.ts';
 import type { ButtonSeen, ControlSeen, StyleUse } from '../src/capture/page.ts';
 import { classifyButtons } from '../src/capture/buttons.ts';
+import { sectionMap } from '../src/capture/map.ts';
+import type { Section } from '../src/capture/page.ts';
 import { runCapture } from '../src/capture/run.ts';
 import type { CaptureResult } from '../src/capture/run.ts';
 import { clusterValues, planSteps } from '../src/capture/steps.ts';
+import { SUMMARY_LINES } from '../src/capture/summary.ts';
+import { sharedList } from '../../generate/src/web.ts';
 import { addUp, buildStyles, colourScale, hex, isNeutral, spaceUnit, typeScale } from '../src/capture/styles.ts';
 import type { Placed, StylesFile, Value } from '../src/capture/styles.ts';
 import { tapSize } from '../src/capture/tap.ts';
@@ -175,8 +179,9 @@ describe('a brand draft built from the scales', () => {
     expect(value('--text-small')).toBe('14px');
     expect(value('--heading-size')).toBe('32px');
     expect(value('--display-size')).toBe('48px');
-    expect(value('--space-1')).toBe('8px');
-    expect(value('--space-2')).toBe('16px');
+    // Space steps keep the block defaults: the site's lengths are steps of their own.
+    expect(draft.settings.filter(s => /^--space-\d+$/.test(s.name))).toEqual([]);
+    expect(loadDefinition(draft.out).brands.draft?.['--space-4']).toBe(loadDefinition(join(ROOT, 'definition')).optionalSettings['--space-4']?.default);
     expect(value('--radius-control')).toBe('4px');
     expect(draft.settings.find(s => s.name === '--color-text')?.how).toBe('measured');
     // A setting the base brand drew in its action colour now follows the site's.
@@ -192,9 +197,9 @@ describe('a brand draft built from the scales', () => {
     expect(css).not.toContain('#ff00aa');
     expect(draft.gaps).toContainEqual(expect.objectContaining({ category: 'colour', value: '#ff00aa', count: 1, examples: ['text.example'] }));
     expect(draft.gaps).toContainEqual(expect.objectContaining({ category: 'max width', value: '960px', count: 2 }));
-    // 13px is off the site's 8px unit and falls between two steps of a scale whose steps must grow, so it is a gap with the nearest step.
-    expect(draft.gaps).toContainEqual(expect.objectContaining({ category: 'space', value: '13px', near: '--space-2' }));
-    expect(draft.gaps.find(g => g.category === 'space' && g.value === '13px')?.why).toContain('between steps 1 and 2');
+    // 13px falls between space steps 2 and 3, so it is a step of its own placed between them, not a gap.
+    expect(draft.gaps.find(g => g.category === 'space')).toBeUndefined();
+    expect(draft.added).toContainEqual(expect.objectContaining({ scale: 'space', step: '2-plus', value: '13px', after: 2 }));
     expect(draft.gaps.find(g => g.value === '#111111')).toBeUndefined();
   });
 
@@ -282,7 +287,7 @@ describe('values become steps, not a list', () => {
     expect(clusterValues([value('0.05em', 3), value('0.052em', 1)], 'em').map(c => c.value)).toEqual(['0.05em']);
   });
 
-  test('each step takes the next free name, following the scale\'s naming, and a ramp only grows at its top', () => {
+  test('each step is named and placed by its size, following the scale\'s naming', () => {
     const scales = {
       space: { purpose: '', steps: [0, 1, 2], reads: '--space-{step}', ramp: true },
       radius: { purpose: '', steps: ['none', 'control', 'card'], reads: '--radius-{step}' },
@@ -323,15 +328,18 @@ describe('values become steps, not a list', () => {
     });
     const plan = planSteps({ styles, resolved, scales, slot: name => (name === '--leading-loose' ? 'free' : name.endsWith('-0') || name.endsWith('-none') ? 'fixed' : 'mine'), mode: 'propose' });
     const steps = plan.added.map(a => [a.scale, a.step, a.setting, a.value, a.how]);
-    // Space is named by number: 24px and 40px go above step 2, smallest first.
+    // Space is named by number above its top: 24px and 40px go above step 2, smallest first.
     expect(steps).toContainEqual(['space', 3, '--space-3', '24px', 'added']);
     expect(steps).toContainEqual(['space', 4, '--space-4', '40px', 'added']);
-    // A named scale takes the name of its nearest step and a number.
-    expect(steps).toContainEqual(['radius', 'card-2', '--radius-card-2', '12px', 'added']);
-    expect(steps).toContainEqual(['radius', 'card-3', '--radius-card-3', '13px', 'added']);
-    // Size grows only at its top: 28px is a new step, 18px falls between body and title and is a gap.
-    expect(steps).toContainEqual(['size', 'title-2', '--text-title-2', '28px', 'added']);
-    expect(plan.gaps).toContainEqual(expect.objectContaining({ category: 'font size', value: '18px', near: '--text-body' }));
+    // Above a named step, the step's name and plus, numbered up with the size.
+    expect(steps).toContainEqual(['radius', 'card-plus', '--radius-card-plus', '12px', 'added']);
+    expect(steps).toContainEqual(['radius', 'card-plus-2', '--radius-card-plus-2', '13px', 'added']);
+    // Size takes a step in the middle, placed after the step under it: 18px after body, 28px after title.
+    expect(plan.added.filter(a => a.scale === 'size').map(a => [a.step, a.value, a.after])).toEqual([
+      ['body-plus', '18px', 'body'],
+      ['title-plus', '28px', 'title'],
+    ]);
+    expect(plan.gaps.filter(g => g.category === 'font size')).toEqual([]);
     // A step the site gave no value takes one that fits between its neighbours.
     expect(steps).toContainEqual(['leading', 'loose', '--leading-loose', '1.6', 'filled']);
   });
@@ -356,9 +364,11 @@ describe('values become steps, not a list', () => {
       pages: [[use('font-size', '48px', 'h1', 9, 90), use('font-size', '44px', 'h1', 2, 20), use('radius', '3.35544e+07px', 'image', 4), use('radius', '999px', 'button', 1)]],
     });
     const plan = planSteps({ styles, resolved, scales, slot: name => (name === '--text-figure' ? 'free' : 'mine'), mode: 'propose' });
-    // 48px fills figure; 44px then falls between display and figure, so it is a gap, not a step the check would refuse.
-    expect(plan.added.map(a => [a.step, a.value])).toEqual([['figure', '48px']]);
-    expect(plan.gaps).toContainEqual(expect.objectContaining({ category: 'font size', value: '44px' }));
+    // 48px fills figure; 44px then falls between display and figure, so it is placed after display.
+    expect(plan.added.map(a => [a.step, a.value, a.after])).toEqual([
+      ['figure', '48px', undefined],
+      ['display-plus', '44px', 'display'],
+    ]);
     expect(plan.gaps.filter(g => g.category === 'corner radius')).toEqual([]);
   });
 
@@ -366,22 +376,84 @@ describe('values become steps, not a list', () => {
     const draft = writeBrandDraft({ out: join(temp(), 'brand'), styles: siteStyles(MORE_SPACE), fontsLoaded: new Set() });
     expect(draft.problems.filter(p => p.severity === 'error')).toEqual([]);
     expect(check(loadDefinition(draft.out)).filter(p => p.severity === 'error')).toEqual([]);
-    // Steps 1 to 8 are the eight smallest lengths on the unit; the rest go above them.
-    const space = draft.settings.filter(s => /^--space-\d+$/.test(s.name)).map(s => [s.name, s.value, s.how]);
-    expect(space).toContainEqual(['--space-1', '8px', 'measured']);
-    expect(space).toContainEqual(['--space-8', '64px', 'measured']);
-    expect(draft.added.map(a => [a.scale, a.step, a.value, a.members.map(m => m.value)])).toEqual([
-      ['space', 9, '72px', ['72px', '71px']],
-      ['space', 10, '96px', ['96px']],
+    // Steps 1 to 8 keep the block defaults (4, 8, 14, 20, 32, 48, 64, 96px). 8, 32, 48, 64 and 96px are held by them;
+    // every other length is a step of its own, placed after the step under it, so step 4 stays a block's default.
+    expect(draft.settings.filter(s => /^--space-\d+$/.test(s.name))).toEqual([]);
+    expect(draft.added.map(a => [a.step, a.value, a.after, a.members.map(m => m.value)])).toEqual([
+      ['2-plus', '13px', 2, ['13px']],
+      ['3-plus', '16px', 3, ['16px']],
+      ['4-plus', '24px', 4, ['24px']],
+      ['5-plus', '40px', 5, ['40px']],
+      ['6-plus', '56px', 6, ['56px']],
+      ['7-plus', '72px', 7, ['72px', '71px']],
     ]);
+    const order = [0, 1, 2, '2-plus', 3, '3-plus', 4, '4-plus', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8];
     const scales = JSON.parse(readFileSync(join(draft.out, 'brands', 'scales.json'), 'utf8'));
-    expect(scales.scales.space.steps).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(scales.scales.space.steps).toEqual(order);
+    expect(loadDefinition(draft.out).scales.space?.steps).toEqual(order);
     const css = readFileSync(join(draft.out, 'brands', 'draft.css'), 'utf8');
-    expect(css).toContain('--space-9: 72px;');
-    expect(css).toContain('--space-10: 96px;');
+    expect(css).toContain('--space-7-plus: 72px;');
+    expect(css).not.toMatch(/--space-\d+:/);
+    // Every step drafted is one the site uses; no step is drafted only to fill the scale.
+    expect(draft.added.every(a => a.count > 0)).toBe(true);
     // Folded and added values are not gaps.
-    expect(draft.gaps.filter(g => ['71px', '72px', '96px'].includes(g.value))).toEqual([]);
-    expect(draft.near).toContainEqual(expect.objectContaining({ category: 'space', setting: '--space-9', value: '72px' }));
+    expect(draft.gaps.filter(g => g.category === 'space')).toEqual([]);
+    expect(draft.near).toContainEqual(expect.objectContaining({ category: 'space', setting: '--space-7-plus', value: '72px' }));
+  });
+
+  test('built on a released library, its steps are placed with after, and the scale still reads in order of size', () => {
+    const folder = dirname(releaseFolder());
+    const draft = writeBrandDraft({ out: join(folder, 'brand'), styles: siteStyles(MORE_SPACE), fontsLoaded: new Set(), libraryRelease: join(folder, 'release') });
+    expect(draft.problems.filter(p => p.severity === 'error')).toEqual([]);
+    const own = JSON.parse(readFileSync(join(draft.out, 'brands', 'scales.json'), 'utf8')).scales.space;
+    expect(own.steps).toEqual(['2-plus', '3-plus', '4-plus', '5-plus', '6-plus', '7-plus']);
+    expect(own.after).toEqual({ '2-plus': 2, '3-plus': 3, '4-plus': 4, '5-plus': 5, '6-plus': 6, '7-plus': 7 });
+    expect(loadDefinition(draft.out).scales.space?.steps).toEqual([0, 1, 2, '2-plus', 3, '3-plus', 4, '4-plus', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8]);
+  });
+
+  test('radius steps are named in order of size, never after none, and a glow drawn as a hard line is not a step', () => {
+    const scales = {
+      radius: { purpose: '', steps: ['none', 'control', 'card', 'round'], reads: '--radius-{step}', settings: { round: '--radius-avatar' } },
+      glow: { purpose: '', steps: ['none', 'soft', 'strong'], reads: '--glow-{step}' },
+    };
+    const resolved = new Map([
+      ['--radius-none', '0px'],
+      ['--radius-control', '9999px'],
+      ['--radius-card', '16px'],
+      ['--radius-avatar', '9999px'],
+      ['--glow-none', '0 0 0 0 transparent'],
+      ['--glow-soft', '0 0 16px 2px rgb(0 0 0 / 0.3)'],
+      ['--glow-strong', '0 0 32px 8px rgb(0 0 0 / 0.45)'],
+    ]);
+    const styles = buildStyles({
+      url: 'http://localhost/',
+      routes: ['/'],
+      widths: [1024],
+      states: [],
+      pages: [
+        [
+          // Met in this order on the page: 6px, 12px, 8px, and a corner rounded on the left only.
+          use('radius', '6px', 'button', 5),
+          use('radius', '12px', 'card', 4),
+          use('radius', '8px', 'field', 3),
+          use('radius', '8px 0px 0px 8px', 'field', 2),
+          use('shadow', 'rgba(0, 0, 0, 0.1) 0px 0px 0px 1px', 'image', 4),
+          use('shadow', 'rgba(0, 0, 0, 0.2) 0px 4px 24px 0px', 'image', 2),
+        ],
+      ],
+    });
+    const plan = planSteps({ styles, resolved, scales, slot: () => 'mine', mode: 'propose' });
+    const radius = plan.added.filter(a => a.scale === 'radius').map(a => [a.step, a.value, a.after]);
+    expect(radius).toEqual([
+      ['card-minus', '6px', 'none'],
+      ['card-minus-2', '8px', 'none'],
+      ['card-minus-3', '12px', 'none'],
+    ]);
+    expect(radius.some(([step]) => String(step).startsWith('none'))).toBe(false);
+    expect(plan.gaps).toContainEqual(expect.objectContaining({ category: 'corner radius', value: '8px 0px 0px 8px', why: expect.stringContaining('some corners') }));
+    // The soft shadow reaches 24px, between soft (18) and strong (40); the hairline has no blur and is not a glow.
+    expect(plan.added.filter(a => a.scale === 'glow').map(a => [a.step, a.after])).toEqual([['soft-plus', 'soft']]);
+    expect(plan.gaps).toContainEqual(expect.objectContaining({ category: 'shadow', value: 'rgba(0, 0, 0, 0.1) 0px 0px 0px 1px', why: expect.stringContaining('no blur') }));
   });
 
   test('a step the check refuses is taken out of the scale, and its value is a gap', () => {
@@ -445,6 +517,21 @@ describe('button kinds, from evidence', () => {
     expect(evidence).toContain('"btn-danger"');
     expect(evidence).not.toContain('text-size-button');
   });
+  test('the words of every button are set from the primary buttons, not the most frequent button', () => {
+    // Six small uppercase text buttons, one in each card, and two primary buttons with plain words.
+    const text = Array.from({ length: 6 }, (_, i) => button({ selector: `a.more${i}`, tag: 'a', words: 'More', ink: 'rgb(0, 80, 200)', paddingX: 0, size: '12px', case: 'uppercase', tracking: '0.1em', weight: '700', textOnly: true, box: { x: 0, y: 0, width: 40, height: 16 } }));
+    const primary = [0, 1].map(i => button({ selector: `button.go${i}`, words: 'Start', fill: 'rgb(0, 80, 200)', ink: 'rgb(255, 255, 255)', size: '16px', case: 'none', tracking: '0em', weight: '600' }));
+    const extra = [use('text-transform', 'uppercase', 'button', 6), use('font-size', '12px', 'button', 6), use('letter-spacing', '0.1em', 'button', 6), use('font-weight', '700', 'button', 6)];
+    const styles: StylesFile = { ...siteStyles(extra), buttons: [...text, ...primary] };
+    const draft = writeBrandDraft({ out: join(temp(), 'brand'), styles, fontsLoaded: new Set() });
+    const value = (name: string): string | undefined => draft.settings.find(s => s.name === name)?.value;
+    expect(value('--button-size')).toBe('16px');
+    expect(value('--button-case')).toBe('none');
+    expect(value('--button-tracking')).toBe('0');
+    expect(value('--button-weight')).toBe('600');
+    expect(draft.settings.find(s => s.name === '--button-size')?.from).toContain('primary buttons');
+  });
+
   test('the same records give the same kinds, in the same order, every time', () => {
     const records = [button({ selector: 'a', fill: 'rgb(11, 95, 255)', ink: 'rgb(255, 255, 255)' }), button({ selector: 'b', edgeWidth: 1, edgeStyle: 'solid' }), button({ selector: 'c' })];
     expect(classifyButtons(records, '#0b5fff')).toEqual(classifyButtons([...records].reverse(), '#0b5fff'));
@@ -482,7 +569,7 @@ describe('button kinds, read from a page', () => {
 
   test('reports a button whose evidence disagrees, and does not guess', () => {
     expect(result.brand.buttons.unclassified.map(b => [b.words, b.best])).toEqual([['Preview', 'primary']]);
-    const report = readFileSync(join(out, 'capture.md'), 'utf8');
+    const report = readFileSync(join(out, 'details.md'), 'utf8');
     expect(report).toContain('### Not classified (1)');
   });
 
@@ -500,9 +587,9 @@ describe('button kinds, read from a page', () => {
   test('takes the tap size from the common control and lists the smaller one', () => {
     expect(result.brand.settings.find(s => s.name === '--tap-min')?.value).toBe('40px');
     expect(result.brand.tap?.exceptions.map(e => [e.selector, e.height])).toEqual([[expect.stringContaining('select.tiny'), 28]]);
-    const report = readFileSync(join(out, 'capture.md'), 'utf8');
+    const report = readFileSync(join(out, 'details.md'), 'utf8');
     expect(report).toContain('per-use tap step');
-    // capture.md leads with the steps, then the gaps.
+    // details.md leads with the steps, then the gaps.
     expect(report.indexOf('## Steps added to the scales')).toBeLessThan(report.indexOf('## Gaps: values that fit no scale'));
     expect(report.indexOf('## Gaps: values that fit no scale')).toBeLessThan(report.indexOf('## Button kinds'));
   });
@@ -529,7 +616,7 @@ describe('pills and buttons drawn as words, read from a page', () => {
     expect(tap?.value).toBe(40);
     expect(tap?.textOnly).toBe(8);
     expect(tap?.exceptions).toEqual([]);
-    expect(readFileSync(join(out, 'capture.md'), 'utf8')).toContain('8 buttons drawn as words alone were left out too');
+    expect(readFileSync(join(out, 'details.md'), 'utf8')).toContain('8 buttons drawn as words alone were left out too');
   });
 
   test('links drawn as pills are buttons, also when the pill is the one child of the link', () => {
@@ -550,6 +637,56 @@ describe('pills and buttons drawn as words, read from a page', () => {
 
   test('the draft passes the check', () => {
     expect(result.brand.problems.filter(p => p.severity === 'error')).toEqual([]);
+  });
+});
+
+describe('the section map', () => {
+  const section = (over: Partial<Section>): Section => ({
+    selector: 'main > section',
+    tag: 'section',
+    kind: 'band',
+    inside: 'main',
+    box: { x: 0, y: 0, width: 1000, height: 400 },
+    background: '#ffffff',
+    headings: [],
+    text: 'Some words',
+    links: [],
+    linkCount: 0,
+    controls: [],
+    images: [],
+    repeated: [],
+    ...over,
+  });
+  const list = sharedList(loadDefinition(join(ROOT, 'definition')));
+  const plan = (sections: Section[]) =>
+    sectionMap({ formatVersion: 1, url: 'http://localhost/', routes: [{ route: '/', title: '', widths: [{ width: 390, height: 1, screenshot: 'a.png', sections: [] }, { width: 1024, height: 1, screenshot: 'b.png', sections }] }] }, list)[0];
+
+  test('plans each route at its widest width, and suggests a composition only when a word of the heading names it', () => {
+    const route = plan([
+      section({ headings: [{ level: 2, text: 'Pricing' }], repeated: [{ selector: 'div.plan', shape: 'div(h3,p,button)', count: 3, box: { x: 0, y: 0, width: 960, height: 300 }, sample: 'Free' }] }),
+      section({ headings: [{ level: 1, text: 'A page about the home team' }] }),
+      section({ role: 'dialog', kind: 'landmark', headings: [{ level: 2, text: 'Settings' }] }),
+    ]);
+    expect(route?.width).toBe(1024);
+    expect(route?.screenshot).toBe('b.png');
+    expect(route?.sections[0]?.blocks.map(b => [b.block, b.kind])).toEqual([
+      ['pricing-table', 'composition'],
+      ['heading', 'coded'],
+      ['card', 'coded'],
+      ['columns', 'coded'],
+    ]);
+    // "page" and "home" name pages, which are not sections; "team" names a composition.
+    expect(route?.sections[1]?.blocks.map(b => b.block)).toEqual(['team-list', 'heading']);
+    expect(route?.sections[2]?.blocks.map(b => b.block)).toEqual(['dialog', 'heading']);
+  });
+
+  test('a block the list does not hold is never suggested', () => {
+    const small = { ...list, entries: list.entries.filter(e => e.name !== 'columns' && e.name !== 'card') };
+    const route = sectionMap(
+      { formatVersion: 1, url: 'http://localhost/', routes: [{ route: '/', title: '', widths: [{ width: 1024, height: 1, screenshot: 'b.png', sections: [section({ repeated: [{ selector: 'li', shape: 'li(h3,p)', count: 4, box: { x: 0, y: 0, width: 960, height: 200 }, sample: 'One' }] })] }] }] },
+      small,
+    )[0];
+    expect(route?.sections[0]?.blocks.map(b => b.block)).toEqual([]);
   });
 });
 
@@ -644,13 +781,40 @@ describe('a capture of a running site', () => {
     expect(result.brand.fonts).toEqual([{ name: 'fixture-sans', family: 'Fixture Sans', fallback: 'sans', loadedBySite: true }]);
     // The field edge is too pale to see on the field, so the check refused it.
     expect(result.brand.reverted.map(r => r.name)).toContain('--field-line');
-    const report = readFileSync(join(out, 'capture.md'), 'utf8');
+    const report = readFileSync(join(out, 'details.md'), 'utf8');
     for (const listed of ['`#ff00aa`', '`#9ca3af`', '`1100px`', '`18px`']) expect(report).toContain(listed);
     expect(report).toContain('The check passes it: 0 errors');
   });
 
+  test('capture.md is a short summary: what it fitted, what it could not, and how sure it is', () => {
+    const summary = readFileSync(join(out, 'capture.md'), 'utf8');
+    expect(summary.trimEnd().split('\n').length).toBeLessThanOrEqual(SUMMARY_LINES);
+    expect(summary.indexOf('## Fitted')).toBeLessThan(summary.indexOf('## Not fitted'));
+    expect(summary).toContain('| What | Result | How sure |');
+    expect(summary).toContain('The check passes the draft');
+    expect(summary).toContain('`section-map.md`');
+    // The values it could not fit are counted here and listed in details.md.
+    expect(summary).toMatch(/Gaps: values no step can hold \| colour \d+/);
+    expect(summary).toContain('"Preview"');
+  });
+
+  test('section-map.md suggests blocks for each section, found on the list, and is short', () => {
+    const blocksOf = (route: string, n: number): string[] => result.map.find(r => r.route === route)?.sections[n - 1]?.blocks.map(b => b.block) ?? [];
+    expect(blocksOf('/', 1)).toEqual(['navbar']);
+    expect(blocksOf('/', 3)).toEqual(['heading', 'card', 'columns']);
+    expect(blocksOf('/', 4)).toEqual(['heading', 'form', 'text-field', 'button']);
+    expect(blocksOf('/', 5)).toEqual(['region']);
+    expect(blocksOf('/about', 2)).toEqual(['heading']);
+    const map = readFileSync(join(out, 'section-map.md'), 'utf8');
+    expect(map).toContain('Suggestions only.');
+    expect(map).toContain('| 3 | region "Features" | h3 "First", 3 x `article(h3,p,a)`, 3 links |');
+    // One line a section, so the map is about as long as the site has sections.
+    const sections = result.map.reduce((n, r) => n + r.sections.length, 0);
+    expect(map.trimEnd().split('\n').length).toBeLessThanOrEqual(4 + sections + 5 * result.map.length);
+  });
+
   test('writes the files and a full-page screenshot per route and width', () => {
-    for (const file of ['sections.json', 'styles.json', 'capture.md', 'screens/home-1024.png', 'screens/about-1024.png', 'brand/inregister.json', 'brand/brands/draft.css']) expect(existsSync(join(out, file))).toBe(true);
+    for (const file of ['sections.json', 'styles.json', 'capture.md', 'details.md', 'section-map.md', 'screens/home-1024.png', 'screens/about-1024.png', 'brand/inregister.json', 'brand/brands/draft.css']) expect(existsSync(join(out, file))).toBe(true);
     const png = readFileSync(join(out, 'screens', 'home-1024.png'));
     expect(png.readUInt32BE(16)).toBe(1024);
     expect(png.readUInt32BE(20)).toBe(result.sections.routes[0]?.widths[0]?.height ?? 0);
