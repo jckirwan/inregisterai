@@ -65,7 +65,8 @@ export class IrHeading extends IrBlock {
     const tone = this.scaleStep('tone', '');
     // A leading step takes the place of the heading's own line height.
     const leading = this.scaleStep('leading', '') === '' ? (display ? 'ir:leading-[0.95]' : 'ir:leading-tight') : '';
-    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${display ? 'ir:text-balance' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()}`;
+    // A word at display size may be wider than a narrow screen. It breaks, so the page never scrolls sideways (WCAG 1.4.10).
+    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${display ? 'ir:text-balance ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()}`;
     heading.textContent = this.getAttribute('text') ?? '';
   }
 }
