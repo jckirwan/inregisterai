@@ -33,6 +33,7 @@ const layer = createContractLayer({
 
 const stage = need('#stage', HTMLElement);
 const page = need('ir-page', IrPage);
+const pageBox = need('#page-box', HTMLDivElement);
 const brandSwitch = need('#brand', HTMLSelectElement);
 const languageSwitch = need('#language', HTMLSelectElement);
 const widthSwitch = need('#width', HTMLInputElement);
@@ -69,7 +70,7 @@ function apply(): void {
 }
 
 function applyWidth(): void {
-  page.style.inlineSize = `${widthSwitch.value}px`;
+  pageBox.style.inlineSize = `${widthSwitch.value}px`;
   widthShown.textContent = `${widthSwitch.value}px`;
 }
 
