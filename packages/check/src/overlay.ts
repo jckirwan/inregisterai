@@ -161,8 +161,13 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
   const owners = overlayOwners(definition, overlay, file);
   // `pictureHosts` is a short way to lay a list over `inregister.json` (0031); `null` takes it out, as in `manifest`.
   const manifestChanges = overlay.pictureHosts === undefined ? overlay.manifest : { ...overlay.manifest, pictureHosts: overlay.pictureHosts };
+  // Calls and maps may be written in the shorthand, named shapes included. A shape that cannot be read is said, as the loader says it.
+  const shapeProblems: string[] = [];
+  const calls = contract.calls === undefined ? undefined : expandItems(contract.calls, file, shapeProblems);
+  const maps = contract.maps === undefined ? undefined : expandItems(contract.maps, file, shapeProblems);
   return {
     ...definition,
+    loadProblems: [...definition.loadProblems, ...shapeProblems],
     manifest: merged(definition.manifest as unknown as Readonly<Record<string, unknown>>, manifestChanges) as unknown as Definition['manifest'],
     entries: overlayEntries(definition, overlay, file),
     words: mergedDeep(definition.words, overlay.words),
@@ -182,11 +187,11 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     images: overlayImages(definition, overlay, file),
     assetFiles: { ...definition.assetFiles, ...Object.fromEntries(Object.entries(overlay.assetFiles ?? {}).map(([hash, stored]) => [hash, { ...stored, path: resolve(dirname(definition.root), stored.path) }])) },
     contract: {
-      calls: merged(definition.contract.calls, contract.calls),
+      calls: merged(definition.contract.calls, calls),
       ...mergeOwners(owners),
       backend: { paths: mergedDeep(definition.contract.backend.paths, contract.backend) },
       apis: merged(definition.contract.apis, contract.apis),
-      maps: merged(definition.contract.maps, contract.maps === undefined ? undefined : expandItems(contract.maps, file)),
+      maps: merged(definition.contract.maps, maps),
     },
   };
 }

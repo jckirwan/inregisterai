@@ -10,7 +10,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 
 | Code | What it says | What to do |
 |---|---|---|
-| IR100 | The definition could not be read cleanly: two entries with one name, a brand file with a selector in it, a folder named in `inregister.json` that is missing, a file in the shorthand that cannot be read | Fix this first. Other results change once it is fixed |
+| IR100 | The definition could not be read cleanly: two entries with one name, a brand file with a selector in it, a folder named in `inregister.json` that is missing, a file in the shorthand that cannot be read. A misspelled named shape says `"rich-txt" is not a shape. Use string, number, integer, boolean, object, array, a named shape (rich-text, picture), or a list of values such as "small \| large"` | Fix this first. Other results change once it is fixed. For a named shape, use one of the names the message lists ([named shapes](definition-format.md#named-shapes)) |
 | IR101 | A page or composition uses a block that is not in the shared list. If the name is another name for a block, the message says which | Use the block it names, or run `bun run find` for what you need |
 | IR102 | A placed block has neither `use` nor `outlet`, or both | Give exactly one |
 | IR103 | An entry uses another that is not at a lower level | Use a smaller block, or move the entry up a level |

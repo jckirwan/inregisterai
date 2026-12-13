@@ -102,8 +102,54 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `["string"]` | A list |
 | `{ "title": "string", "coverWidth?": "number" }` | An object. `?` marks a field that may be left out |
 | `{ "[key]": "number" }` | A map: any names, each with this shape. Fields named beside it are allowed too. In the long form it is `{ "type": "object", "values": { "type": "number" } }`. A bare `"object"` still means an object with no fields |
+| `"rich-text"`, `"picture"` | A named shape: a tree the product fixes, read exactly as if it were spelled out. See [named shapes](#named-shapes) |
 
 `generate` also writes `registry/card.schema.json`, a JSON Schema for a card in the shorthand, so an editor can check and complete a card as you type.
+
+### Named shapes
+
+Some shapes are long trees that many definitions need, such as what the `rich-text` block draws. The product gives each a name. Write the name wherever a shape goes: a map's `shape`, a call's `returns` or `takes`, a slice's `shape`, a card's settings or content, or one field inside any of them.
+
+| Name | The same as |
+|---|---|
+| `"rich-text"` | `[{ "parts?": [{ "text?": "string", "bold?": "boolean", "emphasis?": "boolean", "link?": "string", "break?": "boolean", "leftOut?": "string" }], "heading?": "2 \| 3 \| 4 \| 5 \| 6", "item?": "bullets \| numbered", "depth?": "1 \| 2 \| 3", "image?": "string", "picture?": "picture", "leftOut?": "string" }]`, what the `rich-text` block's `value` takes. See [rich text](#rich-text) |
+| `"picture"` | `{ "src": "string", "alt": "string", "width?": "number", "height?": "number" }`, a picture from content, as the `image` block's `picture` takes it ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)) |
+
+```json
+{ "article.body": { "purpose": "Turns an article into what rich-text draws.", "from": "cms.article", "shape": "rich-text" } }
+```
+
+```json
+{ "cms.article": { "purpose": "One article.", "backend": { "method": "GET", "path": "/article", "api": "cms" }, "returns": { "title": "string", "body": "rich-text", "cover?": "picture" } } }
+```
+
+- The list is fixed by the product, in `packages/definition/src/shapes.ts`. A definition cannot add a name or change what one means, so a name means the same in every definition, release and registry.
+- The loader turns a name into its tree before anything else reads it. The check, `generate` and the runtime meet exactly the tree spelled out, so a named shape passes and fails the same checks, with the same words (IR606 and the rest).
+- `bun run format definition` writes a tree that is exactly a named shape as its name. A tree that differs in any way, even by a `description`, stays as it is.
+- A name the product does not have is refused when the definition is read (IR100), and the message lists the names there are.
+- Inside the long form (an object with `type`, `enum`, `properties`, `items` or `required`), nothing is short, a name included. Write `{ "type": "array", "items": ... }` with the tree, or use the name on its own.
+
+### Where `each`, `when`, `on` and `$bind` go
+
+In the shorthand, a placed block is an object with **one key**, the block's name. Everything about that block goes **inside** it, side by side with its settings and words: `each`, `when`, `on <event>`, `container`, `enter` and `leave` too.
+
+```json
+[
+  { "plan-card": { "plan": "@plan", "chooseLabel": "#plans.choose", "each": "@data.plans as plan" } },
+  { "button": { "label": "#plans.choose", "when": "@state.session.chosenPlan", "on press": { "session.choosePlan": { "plan": "@state.session.chosenPlan" } } } }
+]
+```
+
+| Written | Why it is wrong | What the check says | Write instead |
+|---|---|---|---|
+| `{ "plan-card": { ... }, "each": "@data.plans as plan" }` | `each` (or `when`, or `on press`) sits beside the block's name, so the object has two names | IR100 (`a placed block has one name`), and IR102 | Move it inside: `{ "plan-card": { ..., "each": "@data.plans as plan" } }` |
+| `{ "button": { "on": { "press": "session.choosePlan" } } }` | `on` as an object is the long form. In the shorthand it reads as a setting called `on` | IR105 (`a setting called "on"`) | One key per event, with a space: `"on press": "session.choosePlan"` |
+| `{ "heading": { "props": { "rank": 2 } } }` | `props`, `text` and `slots` are the long form. In the shorthand they read as a setting with that name | IR105 | Settings and words sit side by side: `{ "heading": { "rank": 2, "text": "#bio.title" } }` |
+| `"text": { "$bind": "@content.title" }` | `@` is the short form of `$bind`. Inside `$bind` it becomes part of the path | IR301 | `"@content.title"`, or `{ "$bind": "content.title" }` |
+| `"each": "@data.plans"` with no `as` | Each item needs a name to bind to | IR111 | `"each": "@data.plans as plan"` |
+| `{ "use": "heading", "text": { "text": "#bio.title" }, "when": "@state.x" }` | With `use`, the node is the long form, and its values are read long too. `"#bio.title"` is then typed-in words, and `"@state.x"` plain text | IR201, IR112 | Write the whole node short, or every value long: `{ "$word": "bio.title" }`, `{ "$bind": "state.x" }` |
+
+`$bind` (or `@`) is always a value, never a key of a block. It goes where a value goes: a setting, a word, `each`, `when`, or the args of an action in `on`. What it may start with is in [where a `$bind` path can start](#where-a-bind-path-can-start).
 
 ## Cards
 
@@ -413,6 +459,8 @@ A map turns a call's answer (linked entries, a rich text document) into the shap
 { "posts.cards": { "purpose": "Turns posts into the cards a list draws.", "from": "cms.posts", "shape": [{ "title": "string" }] } }
 ```
 
+A map that gives what a block such as `rich-text` draws can name the shape: `"shape": "rich-text"`. See [named shapes](#named-shapes).
+
 ```json
 "data": { "posts": { "call": "cms.posts", "map": "posts.cards" } }
 ```
@@ -466,7 +514,7 @@ No target writes code for any one action. Each carries out `call` and `sets` as 
 
 ## Schemas
 
-Shapes use a small subset of JSON Schema: `type`, `enum`, `properties`, `required`, `items`. `packages/definition/src/schema.ts` has `validate`, `provides` (does this shape satisfy that one) and `schemaAt` (follow a path into a shape).
+Shapes use a small subset of JSON Schema: `type`, `enum`, `properties`, `required`, `items`. In the shorthand a shape may also be a [named shape](#named-shapes), such as `"rich-text"`. `packages/definition/src/schema.ts` has `validate`, `provides` (does this shape satisfy that one) and `schemaAt` (follow a path into a shape).
 
 ### Formats
 

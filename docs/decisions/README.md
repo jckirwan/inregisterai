@@ -40,6 +40,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0034](0034-owner-code-changes-need-the-maintainer.md) | Changing an owner's code through the door needs the maintainer (IR902) | State: state registry (its door), owners |
 | [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md) | Calls can go to other APIs, send headers from settings or secrets the site gives, fix values, and be turned by registered maps | State: API (the contract layer) |
 | [0036](0036-fonts-follow-the-site-and-files-go-through-register.md) | Font-synthesis is the brand's to set, font settings are prefixed in the stylesheet, a font the site loads is registered by family, and `register` may carry files. Replaces a line each of 0014 and 0021 | UI config and brand: assets registry |
+| [0044](0044-named-shapes-fixed-by-the-product.md) | Proposed: named shapes such as `rich-text` are fixed by the product and read as their tree spelled out, in maps, calls and every other shape | State: API (the contract layer) |
 
 ## Adding one
 

@@ -70,6 +70,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'call-to-unknown-api.json': ['IR633'],
   'call-sends-secret-in-address.json': ['IR634'],
   'map-for-unknown-call.json': ['IR635'],
+  'map-shape-name-misspelled.json': ['IR100'],
   'state-name-not-plain.json': ['IR612'],
   'page-warms-an-always-owner.json': ['IR618'],
   'page-uses-a-cold-owner.json': ['IR619'],

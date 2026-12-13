@@ -18,6 +18,7 @@
  *
  * Shapes
  *   "string", "number", "integer", "boolean", "object", "array", "string:route"
+ *   "rich-text", "picture"                                a named shape, fixed by the product (shapes.ts): the same as its tree spelled out
  *   "small | regular | large"                             one of these values
  *   ["string"]                                            a list
  *   { "title": "string", "coverWidth?": "number" }        an object. "?" marks a field that may be left out
@@ -30,6 +31,7 @@
  */
 import type { ActionRef, BlockCard, CompositionNode, MotionStep, Schema } from './types.ts';
 import { MOTION_STEPS, isBind, isWordRef } from './types.ts';
+import { NAMED_SHAPES, namedShape } from './shapes.ts';
 
 type Json = unknown;
 type JsonObject = Record<string, Json>;
@@ -151,6 +153,8 @@ function enumValue(token: string): string | number | boolean {
 export function expandSchema(shape: Json, problems: string[] = [], where = 'shape'): Schema {
   if (typeof shape === 'string') {
     if (isTypeName(shape)) return { type: shape };
+    const named = namedShape(shape);
+    if (named !== undefined) return named;
     const [type, format, ...more] = shape.split(':');
     if (type === 'scale' && format !== undefined) {
       const [name = '', ...extra] = format.split(' | ');
@@ -158,7 +162,7 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
     }
     if (type === 'string' && format !== undefined && format !== '' && more.length === 0 && !shape.includes(' ')) return { type: 'string', format } as Schema;
     if (shape.includes(' | ')) return { enum: shape.split(' | ').map(enumValue) };
-    problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, or a list of values such as "small | large"`);
+    problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, a named shape (${Object.keys(NAMED_SHAPES).join(', ')}), or a list of values such as "small | large"`);
     return {};
   }
   if (Array.isArray(shape)) {
@@ -196,6 +200,8 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
 
 function shortSchema(schema: Schema): Json {
   if (schema.scale !== undefined) return `scale:${[schema.scale, ...(schema.extra ?? []).map(String)].join(' | ')}`;
+  const named = Object.keys(NAMED_SHAPES).find(name => sameData(schema, NAMED_SHAPES[name]));
+  if (named !== undefined) return named;
   const keys = Object.keys(schema).sort().join(',');
   if (keys === 'type' && schema.type !== undefined) return schema.type;
   if (keys === 'format,type' && schema.type === 'string') return `string:${schema.format}`;
