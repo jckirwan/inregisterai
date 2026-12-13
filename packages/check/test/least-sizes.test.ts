@@ -1,6 +1,19 @@
 import { describe, expect, test } from 'bun:test';
-import { LEAST_SETTINGS, leastPixels } from '../src/scales.ts';
+import { LEAST_SETTINGS, leastPixels, rampPixels } from '../src/scales.ts';
 import { SAMPLE, checkWith, codes } from './helpers.ts';
+
+describe('the size the ramp reads', () => {
+  test('a length, or a calc() that multiplies one length by a number', () => {
+    expect(rampPixels('17px')).toBe(17);
+    expect(rampPixels('1.25rem')).toBe(20);
+    expect(rampPixels('calc(15px * 1.35)')).toBeCloseTo(20.25);
+    expect(rampPixels('calc(2 * 10px)')).toBe(20);
+  });
+
+  test('anything else cannot be read, so the ramp skips it', () => {
+    for (const value of ['clamp(1rem, 2vw, 2rem)', 'calc(15px + 2px)', 'calc(10vw * 2)', '50%']) expect(rampPixels(value)).toBeUndefined();
+  });
+});
 
 /** Sets one brand's settings and returns the check's codes. */
 function brandWith(id: string, settings: Readonly<Record<string, string>>): { codes: string[]; wheres: string[] } {

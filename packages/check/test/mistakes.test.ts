@@ -87,6 +87,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // An old step name only warns for one release. It still means step 5.
   'old-gap-name.json': ['IR131'],
   'ramp-out-of-order.json': ['IR510'],
+  // A site's own step placed in the middle of a growing scale is held to the steps on both sides of it.
+  'middle-step-out-of-order.json': ['IR510'],
   'look-setting-with-margin.json': ['IR126', 'IR127'],
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],

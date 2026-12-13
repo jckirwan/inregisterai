@@ -1,0 +1,11 @@
+{
+  "story": "A site measured a 17px font between body and lede and added it as a step placed after body, but brand A set it smaller than body, so the scale would shrink as it goes up.",
+  "scales": {
+    "size": { "purpose": "", "reads": "", "steps": ["body-plus"], "after": { "body-plus": "body" } }
+  },
+  "brands": {
+    "a": { "--text-body-plus": "14px" },
+    "b": { "--text-body-plus": "17px" },
+    "c": { "--text-body-plus": "17px" }
+  }
+}

@@ -12,9 +12,15 @@ export function stepSetting(scale: Scale, step: string | number): string {
   return scale.settings?.[String(step)] ?? scale.reads.replace('{step}', String(step));
 }
 
-/** Puts a customer's own scale file over the base one. A scale in both gets the customer's extra steps added at the end. */
-export function mergeScales(base: ScaleFile, own: ScaleFile): ScaleFile {
+/**
+ * Puts a customer's own scale file over the base one. A scale in both gets the customer's extra steps. A step goes on the
+ * end, unless the customer's `after` places it straight after a step the scale already has, so a measured value between
+ * two steps (a 17px font between body and lede) can be a step of its own while the scale still grows (IR510 holds it).
+ * A placement the scale cannot follow is said in `problems`, and the step goes on the end.
+ */
+export function mergeScales(base: ScaleFile, own: ScaleFile, problems: string[] = []): ScaleFile {
   const scales: Record<string, Scale> = { ...base.scales };
+  const same = (a: string | number | undefined, b: string | number | undefined): boolean => String(a) === String(b);
   for (const [name, mine] of Object.entries(own.scales ?? {})) {
     const earlier = scales[name];
     if (earlier === undefined) {
@@ -22,7 +28,30 @@ export function mergeScales(base: ScaleFile, own: ScaleFile): ScaleFile {
       continue;
     }
     const steps = [...earlier.steps];
-    for (const step of mine.steps ?? []) if (!steps.some(have => String(have) === String(step))) steps.push(step);
+    const added = (mine.steps ?? []).filter(step => !earlier.steps.some(have => same(have, step)));
+    const after = mine.after ?? {};
+    for (const [step, anchor] of Object.entries(after)) {
+      if (earlier.steps.some(have => same(have, step))) {
+        problems.push(`brands/scales.json: the scale "${name}" places "${step}" after "${String(anchor)}", but "${step}" is a step the product already has, and a product step keeps its place`);
+      } else if (!added.some(have => same(have, step))) {
+        problems.push(`brands/scales.json: the scale "${name}" places "${step}" after "${String(anchor)}", but "${step}" is not in its "steps"`);
+      }
+    }
+    for (const step of added) {
+      const anchor = Object.hasOwn(after, String(step)) ? after[String(step)] : undefined;
+      const at = anchor === undefined ? -1 : steps.findIndex(have => same(have, anchor));
+      if (anchor !== undefined && at === -1) {
+        problems.push(`brands/scales.json: the scale "${name}" places "${String(step)}" after "${String(anchor)}", which is not a step of the scale written before it, so it is put on the end`);
+      }
+      if (at === -1) {
+        steps.push(step);
+        continue;
+      }
+      // Straight after the anchor, and after any added step already placed there, so added steps keep the order they are written in.
+      let place = at + 1;
+      while (place < steps.length && added.some(have => same(have, steps[place]))) place += 1;
+      steps.splice(place, 0, step);
+    }
     scales[name] = { ...earlier, steps };
   }
   return { scales, renames: [...(base.renames ?? []), ...(own.renames ?? [])] };
