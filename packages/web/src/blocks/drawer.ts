@@ -35,6 +35,17 @@ const SIZE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
   top: 'ir:h-auto ir:max-h-(--sheet-max) ir:w-full',
 };
 
+/**
+ * With a `round` step, only the corners that face the page are rounded (`--ir-corner`, set by `ir-corner-<step>` from the brand), so
+ * the edge against the screen stays straight. They turn round in a language that reads the other way.
+ */
+const CORNER_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
+  end: 'ir:rounded-s-(--ir-corner)',
+  start: 'ir:rounded-e-(--ir-corner)',
+  bottom: 'ir:rounded-t-(--ir-corner)',
+  top: 'ir:rounded-b-(--ir-corner)',
+};
+
 /** At the full step a drawer from any side fills the whole screen. */
 const FULL_LOOK = 'ir:h-dvh ir:max-h-none ir:w-full';
 
@@ -54,9 +65,12 @@ function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[numbe
 /**
  * `ir-drawer`: a panel that slides in from one side and must be dealt with before going on.
  * Props: `open`, `side`, `width` (a step of the panel scale; `full` fills the screen from any side), `motion` (`slide`, `spring`,
- * `fade` or `none`), `surface` (a step of the surface scale, the overlay surface when left out; `inverse` draws a light panel on a
- * dark page, or a dark one on a light page), `backdropblur` (a step of the blur scale, for the page behind it) and the look of its title:
- * `titlesize`, `titleface`, `titlecase` and `titletracking`, handed to its heading. Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
+ * `fade` or `none`), `surface` (a step of the surface scale, the overlay surface when left out; `inverse` draws the brand's inverse
+ * panel, a light panel on a dark page or a dark one on a light page, with the brand's inverse accent, cards and edges inside it),
+ * `backdropblur` (a step of the blur scale, for the page behind it), the look of its title (`titlesize`, `titleface`, `titlecase`,
+ * `titletracking` and `titletone`, handed to its heading), `titleicon` (an icon beside the title, from the brand's set, drawn as
+ * decoration), `padding` (a step of the space scale, or one per screen) and `round` (a step of the radius scale, for the corners
+ * that face the page). Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
  *
  * It is the side version of the dialog, and works the same way. It is the browser's own `<dialog>`, opened with `showModal()`,
  * so the browser keeps focus inside it, makes the page behind it out of reach, and closes it on Escape. Its heading and its
@@ -65,7 +79,7 @@ function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[numbe
  * With no title or no close label nothing is drawn.
  */
 export class IrDrawer extends IrBlock {
-  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'surface', 'backdropblur', 'titlesize', 'titleface', 'titlecase', 'titletracking', 'title', 'closelabel'] as const;
+  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'surface', 'backdropblur', 'titlesize', 'titleface', 'titlecase', 'titletracking', 'titletone', 'titleicon', 'padding', 'round', 'title', 'closelabel'] as const;
 
   declare surface: string;
   declare backdropblur: string;
@@ -73,6 +87,10 @@ export class IrDrawer extends IrBlock {
   declare titleface: string;
   declare titlecase: string;
   declare titletracking: string;
+  declare titletone: string;
+  declare titleicon: string;
+  declare padding: string;
+  declare round: string;
 
   declare open: string;
   declare side: string;
@@ -83,6 +101,7 @@ export class IrDrawer extends IrBlock {
 
   #dialog: HTMLDialogElement | undefined;
   #heading: HTMLElement | undefined;
+  #icon: HTMLElement | undefined;
   #closer: HTMLElement | undefined;
 
   /** Builds the surface once, and moves what the page put inside the block into its body. */
@@ -93,12 +112,17 @@ export class IrDrawer extends IrBlock {
 
     const top = document.createElement('div');
     top.className = 'ir:flex ir:items-start ir:justify-between ir:gap-ir-3';
+    // The title, with an icon beside it when one is named. The icon is decoration: the title already says what the drawer is.
+    const title = document.createElement('div');
+    title.className = 'ir:flex ir:min-w-0 ir:items-center ir:gap-ir-2';
+    const icon = document.createElement(blockTag('icon'));
     const heading = document.createElement(blockTag('heading'));
     heading.id = nextId('ir-drawer-title');
     heading.className = 'ir:min-w-0';
+    title.append(heading);
     const closer = document.createElement(blockTag('close-button'));
     closer.className = 'ir:flex-none';
-    top.append(heading, closer);
+    top.append(title, closer);
 
     const body = document.createElement('div');
     body.className = 'ir:mt-ir-3 ir:flex ir:flex-col ir:gap-ir-3';
@@ -115,6 +139,7 @@ export class IrDrawer extends IrBlock {
     this.guardChildren(() => [dialog]);
     this.#dialog = dialog;
     this.#heading = heading;
+    this.#icon = icon;
     this.#closer = closer;
     return dialog;
   }
@@ -180,11 +205,24 @@ export class IrDrawer extends IrBlock {
     if (dialog.parentElement !== this) this.append(dialog);
     const side = this.choice('side', SIDES, 'end');
     const width = this.scaleStep('width', '');
-    const size = width === 'full' ? FULL_LOOK : `${SIZE_LOOK[side]} ${width === '' ? '' : `ir-panel-${width}`}`;
+    const round = width === 'full' ? '' : this.scaleStep('round', '');
+    const size = width === 'full' ? FULL_LOOK : `${SIZE_LOOK[side]} ${width === '' ? '' : `ir-panel-${width}`} ${round === '' ? '' : `ir-corner-${round} ${CORNER_LOOK[side]}`}`;
     const fill = paintSurface(this, dialog, this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
-    dialog.className = `ir:ir-frame-card ir:m-0 ${size} ir:max-w-none ir:overflow-auto ${fill} ir:p-ir-4 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:backdrop:bg-ir-backdrop ir:ir-motion-backdrop ${blurClasses(this.scaleStep('backdropblur', ''))} ${motionLook(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
+    dialog.className = `ir:ir-frame-card ir:m-0 ${size} ir:max-w-none ir:overflow-auto ${fill} ${this.space(['padding']) || 'ir:p-ir-4'} ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:backdrop:bg-ir-backdrop ir:ir-motion-backdrop ${blurClasses(this.scaleStep('backdropblur', ''))} ${motionLook(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
     this.#heading?.setAttribute('rank', '2');
     dressTitle(this, this.#heading);
+    const iconName = this.getAttribute('titleicon') ?? '';
+    const icon = this.#icon;
+    if (icon !== undefined && iconName === '') icon.remove();
+    else if (icon !== undefined) {
+      // The icon takes the title's tone, so the two read as one. Without a tone it takes the colour of the words.
+      const tone = this.scaleStep('titletone', '');
+      // Only the tone class is changed, so the icon's own classes stay.
+      icon.classList.remove(...[...icon.classList].filter(name => name.startsWith('ir-tone-')));
+      icon.classList.add('ir:flex-none', ...(tone === '' ? [] : [`ir-tone-${tone}`]));
+      this.pass(icon, 'name', iconName);
+      if (icon.parentElement !== this.#heading?.parentElement) this.#heading?.before(icon);
+    }
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);
 

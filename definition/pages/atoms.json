@@ -206,7 +206,8 @@
           "open": "string",
           "heading": "string",
           "message": "string",
-          "done": "string"
+          "done": "string",
+          "lead": "string"
         },
         "tooltip": { "code": "string", "body": "string", "note": "string", "trigger": "string" },
         "lightbox": { "code": "string", "body": "string", "open": "string" },
@@ -270,7 +271,8 @@
           "open": "string",
           "heading": "string",
           "message": "string",
-          "done": "string"
+          "done": "string",
+          "card": "string"
         },
         "sortable": {
           "code": "string",
@@ -1949,9 +1951,20 @@
                                               "backdropblur": "soft",
                                               "titlecase": "upper",
                                               "titletracking": "wide",
+                                              "titletone": "accent",
+                                              "padding": "4 md:5",
+                                              "round": "control",
+                                              "edge": "strong",
+                                              "scrolling": "body",
+                                              "resettabs": true,
                                               "title": "@content.molecules.dialog.heading",
                                               "closelabel": "#dialog.close",
                                               "on close": "atoms.closeDialog",
+                                              "head": [
+                                                {
+                                                  "text": { "tone": "muted", "text": "@content.molecules.dialog.lead" }
+                                                }
+                                              ],
                                               "body": [{ "text": { "text": "@content.molecules.dialog.message" } }],
                                               "footer": [
                                                 {
@@ -2245,11 +2258,17 @@
                                               "surface": "inverse",
                                               "backdropblur": "soft",
                                               "titleface": "code",
+                                              "titletone": "accent",
+                                              "titleicon": "download",
+                                              "padding": "4 md:6",
+                                              "round": "card",
                                               "title": "@content.molecules.drawer.heading",
                                               "closelabel": "#dialog.close",
                                               "on close": "atoms.closeDrawer",
                                               "children": [
                                                 { "text": { "text": "@content.molecules.drawer.message" } },
+                                                { "divider": { "tone": "accent" } },
+                                                { "card": [{ "text": { "text": "@content.molecules.drawer.card" } }] },
                                                 {
                                                   "button": {
                                                     "label": "@content.molecules.drawer.done",
@@ -2313,10 +2332,9 @@
                                       {
                                         "tabs": {
                                           "labels": "numbered",
+                                          "numbertone": "accent",
                                           "overflow": "scroll",
                                           "face": "code",
-                                          "case": "upper",
-                                          "tracking": "wide",
                                           "label": "@content.molecules.tabs.label",
                                           "children": [
                                             {
@@ -2340,6 +2358,43 @@
                                                       ]
                                                     }
                                                   }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "disclosure": {
+                                                "summary": "@content.molecules.tabs.third",
+                                                "children": [
+                                                  { "text": { "text": "@content.molecules.tabs.thirdBody" } }
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "tabs": {
+                                          "labels": "numbered",
+                                          "numbertone": "accent",
+                                          "numbergap": "1 sm:2",
+                                          "gap": "0 sm:1",
+                                          "tabpadding": "1 sm:3",
+                                          "size": "small",
+                                          "label": "@content.molecules.tabs.label",
+                                          "children": [
+                                            {
+                                              "disclosure": {
+                                                "summary": "@content.molecules.tabs.first",
+                                                "children": [
+                                                  { "text": { "text": "@content.molecules.tabs.firstBody" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "disclosure": {
+                                                "summary": "@content.molecules.tabs.second",
+                                                "children": [
+                                                  { "text": { "text": "@content.molecules.tabs.secondBody" } }
                                                 ]
                                               }
                                             },

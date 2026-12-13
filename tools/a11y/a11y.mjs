@@ -793,6 +793,20 @@ if (mode === 'panels' || mode === 'all') {
     const codeFace = row.code.split(',')[0]?.trim().replace(/^["']|["']$/g, '') ?? '';
     if (codeFace === '' || !row.face.includes(codeFace)) fail('panels', `${where}: tabs with the code face are drawn in ${row.face}, not ${codeFace}`);
 
+    // #143: the numbers take the accent tone, and every tab is at least 24px each way (WCAG 2.5.8).
+    const numbered = await page.evaluate(() => {
+      const list = [...document.querySelectorAll('[role=tablist]')].find((one) => one.className.includes('overflow-x-auto'));
+      const tabs = [...(list?.querySelectorAll('[role=tab]') ?? [])];
+      const span = document.createElement('span');
+      span.style.color = 'var(--color-accent)';
+      list?.append(span);
+      const accent = getComputedStyle(span).color;
+      span.remove();
+      return { numbers: tabs.map((tab) => getComputedStyle(tab, '::before').color), accent, small: tabs.filter((tab) => { const box = tab.getBoundingClientRect(); return box.width < 24 || box.height < 24; }).length };
+    });
+    if (numbered.numbers.some((colour) => colour !== numbered.accent)) fail('panels', `${where}: the tab numbers are ${numbered.numbers.join(', ')}, not the accent ${numbered.accent}`);
+    if (numbered.small > 0) fail('panels', `${where}: ${numbered.small} tabs are under 24px`);
+
     // The dialog: half the screen tall, the page behind blurred, the title in upper case, focus inside.
     const viewport = page.viewportSize();
     await page.locator('button:has-text("Open the dialog")').first().click();
@@ -811,6 +825,36 @@ if (mode === 'panels' || mode === 'all') {
       if (dialog.case !== 'uppercase') fail('panels', `${where}: the dialog's title case step is not drawn (${dialog.case})`);
       if (!dialog.focusInside) fail('panels', `${where}: focus is not inside the open dialog`);
     }
+    // #142: only the body scrolls, as a region named by the title that the Tab key reaches. Its fade is gone at its end, so it never
+    // covers words that cannot be scrolled to. The edge is the strong line colour and the title the accent.
+    const still = await page.evaluate(async () => {
+      const d = document.querySelector('dialog[open]');
+      const body = d?.querySelector(':scope > [role=region]');
+      if (!d || !body) return undefined;
+      const probe = (value) => { const span = document.createElement('span'); span.style.color = value; d.append(span); const seen = getComputedStyle(span).color; span.remove(); return seen; };
+      body.scrollTop = body.scrollHeight;
+      body.dispatchEvent(new Event('scroll'));
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const title = d.querySelector('h2');
+      return {
+        named: body.getAttribute('aria-labelledby') === d.getAttribute('aria-labelledby'),
+        tab: body.tabIndex,
+        still: getComputedStyle(d).overflowY,
+        fadeAtEnd: getComputedStyle(body, '::after').visibility,
+        edge: getComputedStyle(d).borderTopColor,
+        strong: probe('var(--color-line-strong)'),
+        title: title ? getComputedStyle(title).color : '',
+        accent: probe('var(--color-accent)'),
+      };
+    });
+    if (still === undefined) fail('panels', `${where}: the dialog set to scroll its body has no body region`);
+    else {
+      if (!still.named || still.tab !== 0) fail('panels', `${where}: the scrolling body is not a named region the Tab key reaches`);
+      if (still.still !== 'hidden') fail('panels', `${where}: with scrolling body the dialog itself scrolls (${still.still})`);
+      if (still.fadeAtEnd !== 'hidden') fail('panels', `${where}: the fade still covers the end of the body once it is scrolled to the end`);
+      if (still.edge !== still.strong) fail('panels', `${where}: the strong edge is ${still.edge}, not the strong line colour ${still.strong}`);
+      if (still.title !== still.accent) fail('panels', `${where}: the title tone is ${still.title}, not the accent ${still.accent}`);
+    }
     await page.keyboard.press('Escape');
     await settle(page);
 
@@ -827,6 +871,40 @@ if (mode === 'panels' || mode === 'all') {
       return d ? { surface: getComputedStyle(d).backgroundColor, text } : undefined;
     });
     if (drawer === undefined || drawer.surface !== drawer.text) fail('panels', `${where}: an inverse drawer is not drawn on the page's text colour (${drawer?.surface} against ${drawer?.text})`);
+    // #144: inside the inverse panel the accent, a card and the edge are the brand's inverse settings; the title has its icon in its
+    // tone; only the corners that face the page are round; the padding is the step for this screen.
+    const inside = await page.evaluate((wide) => {
+      const d = document.querySelector('dialog[open]');
+      if (!d) return undefined;
+      const resolve = (property, value) => { const span = document.createElement('span'); span.style.setProperty(property, value); document.querySelector('[data-ir-page]')?.append(span); const seen = getComputedStyle(span).getPropertyValue(property); span.remove(); return seen; };
+      const card = d.querySelector('ir-card');
+      const rule = d.querySelector('ir-divider hr');
+      const icon = d.querySelector('ir-icon');
+      const title = d.querySelector('h2');
+      const style = getComputedStyle(d);
+      const rtl = style.direction === 'rtl';
+      return {
+        card: card ? getComputedStyle(card).backgroundColor : '',
+        raised: resolve('background-color', 'var(--inverse-raised)'),
+        rule: rule ? getComputedStyle(rule).borderTopColor : '',
+        accent: resolve('color', 'var(--inverse-accent)'),
+        icon: icon ? getComputedStyle(icon).color : '',
+        title: title ? getComputedStyle(title).color : '',
+        pageCorner: rtl ? style.borderTopRightRadius : style.borderTopLeftRadius,
+        edgeCorner: rtl ? style.borderTopLeftRadius : style.borderTopRightRadius,
+        radius: resolve('border-top-left-radius', 'var(--radius-card)'),
+        padding: style.paddingTop,
+        step: resolve('padding-top', wide ? 'var(--space-6)' : 'var(--space-4)'),
+      };
+    }, width >= 768);
+    if (inside === undefined) fail('panels', `${where}: the drawer did not open`);
+    else {
+      if (inside.card !== inside.raised) fail('panels', `${where}: a card on the inverse drawer is ${inside.card}, not the brand's inverse card colour ${inside.raised}`);
+      if (inside.rule !== inside.accent) fail('panels', `${where}: an accent divider on the inverse drawer is ${inside.rule}, not the brand's inverse accent ${inside.accent}`);
+      if (inside.title !== inside.accent || inside.icon !== inside.title) fail('panels', `${where}: the drawer's title (${inside.title}) and its icon (${inside.icon}) are not the inverse accent ${inside.accent}`);
+      if (inside.pageCorner !== inside.radius || inside.edgeCorner !== '0px') fail('panels', `${where}: the drawer's corners are ${inside.pageCorner} facing the page (the card step is ${inside.radius}) and ${inside.edgeCorner} at the screen edge`);
+      if (inside.padding !== inside.step) fail('panels', `${where}: the drawer's padding is ${inside.padding}, not the step for this screen ${inside.step}`);
+    }
     await page.keyboard.press('Escape');
     await settle(page);
 
@@ -852,6 +930,17 @@ if (mode === 'panels' || mode === 'all') {
     await page.mouse.click(2, 2);
     await settle(page);
     if (await page.evaluate(() => document.querySelector('ir-lightbox dialog[open]') !== null)) fail('panels', `${where}: a press outside the lightbox's full view did not close it`);
+    await ctx.close();
+  }
+  // #143: on a 390px phone the three numbered tabs, with their room set by steps per screen, fit on one line with nothing to scroll.
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 390, brand);
+    const fit = await page.evaluate(() => {
+      const list = [...document.querySelectorAll('[role=tablist]')].find((one) => one.className.includes('ir-tabpadding-1'));
+      const tabs = [...(list?.querySelectorAll('[role=tab]') ?? [])];
+      return { count: tabs.length, tops: new Set(tabs.map((tab) => Math.round(tab.getBoundingClientRect().top))).size, over: list ? list.scrollWidth - list.clientWidth : -1 };
+    });
+    if (fit.count !== 3 || fit.tops !== 1 || fit.over > 1) fail('panels', `panels, brand ${brand}, 390px: ${fit.count} numbered tabs on ${fit.tops} lines, ${fit.over}px past the row`);
     await ctx.close();
   }
   console.log('panels done');

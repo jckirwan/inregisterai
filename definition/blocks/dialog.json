@@ -2,7 +2,7 @@
   "name": "dialog",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, face, case and letter spacing. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them.",
+  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, face, case and letter spacing. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges.",
   "aliases": ["modal", "modal-dialog", "popup"],
   "targets": { "web": "../../packages/web/src/blocks/dialog.ts" },
   "madeFrom": ["heading", "close-button"],
@@ -19,13 +19,33 @@
       "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader."
     },
-    "titletracking?": "scale:tracking"
+    "titletracking?": "scale:tracking",
+    "titletone?": "scale:tone",
+    "padding?": "scale:space per screen",
+    "round?": "scale:radius",
+    "edge?": {
+      "enum": ["card", "line", "strong", "none"],
+      "description": "The edge round the dialog. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card."
+    },
+    "scrolling?": {
+      "enum": ["dialog", "body"],
+      "description": "What scrolls when the dialog holds more than fits. With dialog the whole dialog scrolls, and the title and the footer stick to its top and bottom. With body only the body scrolls: the title, what is in the head, and the footer stay where they are, and the body is a region a person can reach and scroll with the keyboard. The default is dialog."
+    },
+    "resettabs?": {
+      "type": "boolean",
+      "description": "With true, every set of tabs inside goes back to its first tab each time the dialog opens. Without it the dialog opens on the tab that was chosen last."
+    }
   },
   "together": [
     {
       "if": { "width": "full" },
       "refuses": "height",
       "why": "A dialog at the full width already fills the whole screen, so a height step has nothing to set."
+    },
+    {
+      "if": { "width": "full" },
+      "refuses": "round",
+      "why": "A dialog at the full width fills the whole screen edge to edge, so rounded corners would only cut its corners off the screen."
     }
   ],
   "text": {
@@ -36,7 +56,7 @@
     },
     "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
   },
-  "slots": ["body", "footer"],
+  "slots": ["body", "footer", "head"],
   "children": "stable",
   "events": { "close": { "type": "object", "properties": {}, "required": [] } }
 }

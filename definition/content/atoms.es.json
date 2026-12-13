@@ -500,7 +500,8 @@
       "open": "Abrir el diálogo",
       "heading": "¿Cambiar de plan?",
       "message": "Este diálogo se abrió con una acción con nombre, y sigue abierto hasta que el estado compartido dice que está cerrado.",
-      "done": "Mantener mi plan"
+      "done": "Mantener mi plan",
+      "lead": "Solo esta parte se desplaza. El título y el pie se quedan en su sitio."
     },
     "tooltip": {
       "code": "tooltip",
@@ -579,7 +580,8 @@
       "open": "Abrir el cajón",
       "heading": "Filtros",
       "message": "Este cajón se abrió con una acción con nombre, y sigue abierto hasta que el estado compartido dice que está cerrado.",
-      "done": "Listo"
+      "done": "Listo",
+      "card": "Una tarjeta sobre el panel conserva el color de tarjeta inverso de la marca."
     },
     "sortable": {
       "code": "sortable-list",

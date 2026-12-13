@@ -354,22 +354,24 @@ export function checkDataText(definition: Definition): Problem[] {
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
       const used = visit.node.use === undefined ? undefined : definition.entries[visit.node.use];
-      const wanted = used?.props?.properties?.['tone'];
-      const value = visit.node.props?.['tone'];
-      if (wanted?.scale !== 'tone' || value === undefined) return;
-      const at = `${visit.where}.props.tone`;
-      if (isBind(value)) {
-        if (value.via !== 'tone-for') return;
-        const bad = dataSteps.filter(step => fails(step).length > 0);
-        if (bad.length > 0) {
-          out.push(error('IR513', `"${card.name}" colours words with a tone chosen by "tone-for", which can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use tone-for on a fill (a badge, an avatar, a dot) where every data colour is allowed, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
+      // Every setting that takes the tone scale colours words or a line: `tone`, and the tones of one part, such as `numbertone`.
+      for (const [name, wanted] of Object.entries(used?.props?.properties ?? {})) {
+        const value = visit.node.props?.[name];
+        if (wanted.scale !== 'tone' || value === undefined) continue;
+        const at = `${visit.where}.props.${name}`;
+        if (isBind(value)) {
+          if (value.via !== 'tone-for') continue;
+          const bad = dataSteps.filter(step => fails(step).length > 0);
+          if (bad.length > 0) {
+            out.push(error('IR513', `"${card.name}" colours words with a tone chosen by "tone-for", which can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use tone-for on a fill (a badge, an avatar, a dot) where every data colour is allowed, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
+          }
+          continue;
         }
-        return;
-      }
-      if (typeof value !== 'string' || !isData(value)) return;
-      const failing = fails(value);
-      if (failing.length > 0) {
-        out.push(error('IR513', `"${card.name}" colours words with the data colour "${value}", which is not readable as words (4.5) in ${failing.length === 1 ? 'brand' : 'brands'} ${quoteList(failing)}.`, at, `Use the data colour as a fill with "fill: ${value}" (it brings its own text colour), or use a tone such as "text", "muted" or "action" for words.`));
+        if (typeof value !== 'string' || !isData(value)) continue;
+        const failing = fails(value);
+        if (failing.length > 0) {
+          out.push(error('IR513', `"${card.name}" colours words with the data colour "${value}" in "${name}", which is not readable as words (4.5) in ${failing.length === 1 ? 'brand' : 'brands'} ${quoteList(failing)}.`, at, `Use the data colour as a fill with "fill: ${value}" (it brings its own text colour), or use a tone such as "text", "muted" or "action" for words.`));
+        }
       }
     });
   }

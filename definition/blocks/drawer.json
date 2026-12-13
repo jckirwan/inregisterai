@@ -2,10 +2,10 @@
   "name": "drawer",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. Its title may take its own size, face, case and letter spacing, and the page behind it may be blurred by a step of the blur scale.",
+  "purpose": "A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, face, case, letter spacing and tone, with an icon beside it, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale.",
   "aliases": ["side-sheet", "sheet", "slide-over", "offcanvas"],
   "targets": { "web": "../../packages/web/src/blocks/drawer.ts" },
-  "madeFrom": ["heading", "close-button"],
+  "madeFrom": ["heading", "close-button", "icon"],
   "builtOn": "dialog",
   "props": {
     "open?": "boolean",
@@ -26,8 +26,19 @@
       "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader."
     },
-    "titletracking?": "scale:tracking"
+    "titletracking?": "scale:tracking",
+    "titletone?": "scale:tone",
+    "titleicon?": "string:icon",
+    "padding?": "scale:space per screen",
+    "round?": "scale:radius"
   },
+  "together": [
+    {
+      "if": { "width": "full" },
+      "refuses": "round",
+      "why": "A drawer at the full width fills the whole screen edge to edge, so it has no corner that faces the page to round."
+    }
+  ],
   "text": {
     "title": {
       "shape": "plain",

@@ -500,7 +500,8 @@
       "open": "Open the dialog",
       "heading": "Change your plan?",
       "message": "This dialog was opened by a named action, and it stays open until the shared state says it is closed.",
-      "done": "Keep my plan"
+      "done": "Keep my plan",
+      "lead": "Only this part scrolls. The title and the footer stay where they are."
     },
     "tooltip": {
       "code": "tooltip",
@@ -579,7 +580,8 @@
       "open": "Open the drawer",
       "heading": "Filters",
       "message": "This drawer was opened by a named action, and it stays open until the shared state says it is closed.",
-      "done": "Done"
+      "done": "Done",
+      "card": "A card on the panel keeps the brand's own inverse card colour."
     },
     "sortable": {
       "code": "sortable-list",

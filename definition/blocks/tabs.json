@@ -2,7 +2,7 @@
   "name": "tabs",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A row of tabs that chooses one panel to show out of several. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together.",
+  "purpose": "A row of tabs that chooses one panel to show out of several. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together.",
   "aliases": ["tab-bar", "tab-list", "tabbed-panel"],
   "targets": { "web": "../../packages/web/src/blocks/tabs.ts" },
   "madeFrom": ["button", "disclosure"],
@@ -18,14 +18,19 @@
     },
     "labels?": {
       "enum": ["plain", "numbered"],
-      "description": "With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour. The number is part of the tab's name, so a screen reader says what is shown. The default is plain."
+      "description": "With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. The default is plain."
     },
+    "numbertone?": "scale:tone",
+    "numbergap?": "scale:space per screen",
     "face?": "scale:face",
     "case?": {
       "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters on the tabs are drawn. Without it the tabs take the brand's button case. The words stay as written for a screen reader."
     },
     "tracking?": "scale:tracking",
+    "size?": "scale:size",
+    "gap?": "scale:space per screen",
+    "tabpadding?": "scale:space per screen",
     "overflow?": {
       "enum": ["wrap", "scroll"],
       "description": "What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap."
@@ -37,6 +42,16 @@
       "if": "density",
       "refuses": "tap",
       "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
+    },
+    {
+      "if": "numbertone",
+      "needs": { "labels": "numbered" },
+      "why": "The number tone colours the numbers before the tabs' words, and only numbered tabs show numbers."
+    },
+    {
+      "if": "numbergap",
+      "needs": { "labels": "numbered" },
+      "why": "The number gap is the room after each tab's number, and only numbered tabs show numbers."
     }
   ],
   "text": {

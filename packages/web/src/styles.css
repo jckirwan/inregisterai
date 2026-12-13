@@ -405,6 +405,12 @@
   border: var(--rule-width) solid var(--color-line);
 }
 
+/* A strong edge: the card's edge width, at least 1px, in the brand's strong line colour, with the card's shadow. */
+@utility ir-frame-strong {
+  border: max(1px, var(--card-border-width)) solid var(--color-line-strong);
+  box-shadow: var(--card-shadow);
+}
+
 /*
  * A switch is a real checkbox drawn as a track with a knob. Off, the track is the box colour and the knob is the
  * brand's line colour. On, the track fills with the action colour and the knob goes to the other end, so on is
@@ -1202,7 +1208,8 @@ html {
 
 /*
  * Tabs that number themselves 01, 02, 03. The number is drawn by the stylesheet in the muted colour, so the block holds no
- * words, and it is part of the tab's name, so what a person sees is what a screen reader says.
+ * words, and it is part of the tab's name, so what a person sees is what a screen reader says. A `numbertone` step colours
+ * the number (`--ir-number-tone`) and a `numbergap` step sets the room after it (`--ir-number-gap`), both read from the brand.
  */
 @utility ir-tabs-numbered {
   counter-reset: ir-tab;
@@ -1211,8 +1218,8 @@ html {
   }
   & [role="tab"]::before {
     content: counter(ir-tab, decimal-leading-zero);
-    margin-inline-end: var(--space-2);
-    color: var(--color-muted);
+    margin-inline-end: var(--ir-number-gap, var(--space-2));
+    color: var(--ir-number-tone, var(--color-muted));
     font-variant-numeric: tabular-nums;
   }
 }

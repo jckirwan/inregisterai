@@ -52,7 +52,7 @@ describe('a dialog: height, blur and the look of its title (#130)', () => {
     const plain = dialogs()['plain'];
     expect(plain?.classes).toEqual([
       'ir:ir-frame-card', 'ir:ir-motion-backdrop', 'ir:ir-motion-dialog', 'ir:overflow-auto', 'ir:bg-ir-overlay', 'ir:p-0', 'ir:font-ir-body', 'ir:text-ir-ink', 'ir:backdrop:bg-ir-backdrop',
-      'ir:m-auto', 'ir:rounded-ir-card', 'ir:max-h-[calc(100dvh-var(--space-5)*2)]', 'ir:w-[calc(100%-var(--space-5)*2)]', 'ir:max-w-[var(--ir-panel,var(--panel-regular))]', 'ir:text-ir-size-body',
+      'ir:m-auto', 'ir:max-h-[calc(100dvh-var(--space-5)*2)]', 'ir:w-[calc(100%-var(--space-5)*2)]', 'ir:max-w-[var(--ir-panel,var(--panel-regular))]', 'ir:rounded-ir-card', 'ir:text-ir-size-body',
     ]);
     expect(plain?.heading).toEqual([null, null, null, null]);
   });
@@ -87,13 +87,13 @@ describe('a drawer on a surface of its own (#130)', () => {
     expect(drawers()['plain']?.['swaps']).toBe('');
   });
 
-  test('inverse draws the page text colour as the surface and the page surface as the words, for everything inside', () => {
+  test('inverse draws the brand inverse panel as the surface and the page surface as the words, for everything inside', () => {
     const inverse = drawers()['inverse'];
     has(inverse?.['classes'], 'ir:bg-ir-surface', 'ir-backdropblur-strong');
     lacks(inverse?.['classes'], /^ir:bg-ir-overlay$/);
-    expect(inverse?.['surface']).toBe('var(--inverse-text)');
-    expect(inverse?.['text']).toBe('var(--inverse-surface)');
-    expect(inverse?.['kept']).toBe('var(--color-text)');
+    expect(inverse?.['surface']).toBe('var(--inverse-panel)');
+    expect(inverse?.['text']).toBe('var(--ir-page-surface)');
+    expect(inverse?.['kept']).toBe('var(--color-surface)');
     expect(inverse?.['titleCase']).toBe('upper');
   });
 
