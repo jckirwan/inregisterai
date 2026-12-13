@@ -4,7 +4,8 @@
  * A site uses the release without the product's source, its Tailwind setup, or bun:
  *
  *   web/index.js     the web runtime and every product block, as one ES module, with no definition of its own
- *   web/blocks.css   the blocks' stylesheet as plain CSS, with no brand in it
+ *   web/blocks.css   the blocks' stylesheet as plain CSS, with no brand in it, held to its gate (record 0051)
+ *   web/manifest.json the script and the stylesheet as a matched pair, each with its hash and a copy named by it
  *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
  *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `useName`), with React left to the site
  *   cli.mjs          check, generate and find, for plain Node
@@ -17,7 +18,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
-import { blocksStylesheet, tailwindPreset } from './css.ts';
+import { createHash } from 'node:crypto';
+import { STYLESHEET_BUDGET, blocksStylesheet, stylesheetGate, tailwindPreset } from './css.ts';
 import { RELEASE, libraryFiles, productBlocks } from './library.ts';
 import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
@@ -90,7 +92,11 @@ for (const card of blocks) {
   );
 }
 writeFileSync(join(entryDir, 'index.ts'), [NOTE, "export * from './core.ts';", ...blocks.map(card => `import './blocks/${card.name}.ts';`), ''].join('\n'));
+// The site's bundler decides development or production for the runtime (record 0051: a second blocks stylesheet is refused in
+// development and warned in production). Bun would write in its own guess, so the expression is kept for the site's bundler.
+const KEEP_MODE = { 'process.env.NODE_ENV': 'process.env.NODE_ENV' };
 const web = await Bun.build({
+  define: KEEP_MODE,
   entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`))],
   root: entryDir,
   outdir: join(out, 'web'),
@@ -133,7 +139,7 @@ for (const [format, naming] of [['esm', 'react.js'], ['cjs', 'react.cjs']] as co
 // 2b2. The same runtime as CommonJS, for tools that cannot load an ES module (Jest by default). Each file is one piece with
 //      no splitting, so a block's code is in it once. The ES module build above stays the one a bundler should use.
 for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], ['server.ts', 'node']] as const) {
-  const built = await Bun.build({ entrypoints: [join(entryDir, entry)], outdir: join(out, 'web'), naming: entry.replace(/\.ts$/, '.cjs'), target, format: 'cjs', minify: true });
+  const built = await Bun.build({ entrypoints: [join(entryDir, entry)], outdir: join(out, 'web'), naming: entry.replace(/\.ts$/, '.cjs'), target, format: 'cjs', minify: true, define: KEEP_MODE });
   if (!built.success) throw new AggregateError(built.logs, `The CommonJS build of ${entry} did not build.`);
 }
 
@@ -223,8 +229,41 @@ for (const file of new Bun.Glob('**/*.{js,cjs}').scanSync(join(out, 'web'))) {
   if (renamed !== code) writeFileSync(path, renamed);
 }
 
-// 3. The blocks' stylesheet, as plain CSS.
-write('web/blocks.css', `/* ${RELEASE.name} ${RELEASE.version}: the blocks' stylesheet. Brand settings arrive separately. */\n${await blocksStylesheet(WEB_SOURCE, [...productBlocks(definition).map(card => `ir-${card.name}`), 'ir-page'])}`);
+// 3. The blocks' stylesheet, as plain CSS. It is held to its gate first (record 0051): no @import, every document anchor
+//    from the closed list with its :host twin, its release written in, and under its size budget.
+const blocksCss = `/* ${RELEASE.name} ${RELEASE.version}: the blocks' stylesheet. Brand settings arrive separately. */\n${await blocksStylesheet(WEB_SOURCE, [...productBlocks(definition).map(card => `ir-${card.name}`), 'ir-page'])}`;
+const gate = stylesheetGate(blocksCss, RELEASE.version);
+if (gate.length > 0) {
+  console.error(gate.join('\n'));
+  console.error('\nNo release was made: the blocks stylesheet did not pass its gate.');
+  process.exit(1);
+}
+write('web/blocks.css', blocksCss);
+
+// 3a. The script and the sheet as a matched pair, each also written under a name with its hash, and one manifest naming both,
+//     so a site serving them with a long cache never pairs a cached old sheet with a new runtime (record 0051).
+const sha256 = (content: string): string => createHash('sha256').update(content).digest('hex');
+const hashed = (path: string, content: string): { file: string; hashed: string; sha256: string; bytes: number } => {
+  const hash = sha256(content);
+  const named = path.replace(/\.(\w+)$/, `.${hash.slice(0, 10)}.$1`);
+  write(named, content);
+  return { file: path, hashed: named, sha256: hash, bytes: new TextEncoder().encode(content).length };
+};
+write(
+  'web/manifest.json',
+  `${JSON.stringify(
+    {
+      name: RELEASE.name,
+      release: RELEASE.version,
+      note: 'The script and the blocks stylesheet of one release. Serve them together; the runtime refuses a sheet of another release.',
+      script: hashed('web/index.js', readFileSync(join(out, 'web', 'index.js'), 'utf8')),
+      core: hashed('web/core.js', readFileSync(join(out, 'web', 'core.js'), 'utf8')),
+      stylesheet: { ...hashed('web/blocks.css', blocksCss), budget: STYLESHEET_BUDGET },
+    },
+    null,
+    2,
+  )}\n`,
+);
 
 // 3b. The same look as a Tailwind v4 preset, so a site's own coded blocks can use the `ir-` classes and keep brand settings
 //     as the only source of looks.
@@ -268,6 +307,7 @@ write(
         // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
         ['./blocks/*', './web/blocks/*.js'],
         ['./blocks.css', './web/blocks.css'],
+        ['./manifest.json', './web/manifest.json'],
         ['./tailwind.css', './web/tailwind.css'],
         ['./package.json', './package.json'],
       ]),

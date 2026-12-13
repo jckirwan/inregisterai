@@ -1,5 +1,6 @@
 import { nextId } from './ids.ts';
 import { openRuns, whenSettled } from './runs.ts';
+import { checkStylesheets } from '../stylesheet.ts';
 
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
@@ -36,6 +37,8 @@ export abstract class IrBlock extends HTMLElement {
       });
       this.#watch.observe(this, { attributes: true });
     }
+    // One blocks stylesheet per page (0051): a second copy, or one of another release, is said when a block first meets it.
+    checkStylesheets();
   }
 
   /** Puts back any of the block's own classes that the page's framework took off the block. */

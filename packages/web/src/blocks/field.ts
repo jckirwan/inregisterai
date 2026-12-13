@@ -1,4 +1,5 @@
 import { IrBlock } from './base.ts';
+import { rootOf } from './root.ts';
 
 /** The look every typed field shares. Each value is a brand setting. */
 export const FIELD_BASE =
@@ -30,7 +31,8 @@ export function wireControl(control: HTMLElement, field: string): void {
     return;
   }
   control.id = field;
-  const page = control.ownerDocument;
+  // The tree the field is drawn in: a part in a shadow root keeps its notes there (0051).
+  const page = rootOf(control);
   const notes = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
   if (notes.length > 0) control.setAttribute('aria-describedby', notes.join(' '));
   else control.removeAttribute('aria-describedby');
@@ -41,7 +43,7 @@ export function wireControl(control: HTMLElement, field: string): void {
 /** Called by a hint or an error when it arrives, changes or leaves, so its field is tied again. */
 export function rewire(note: HTMLElement, field: string): void {
   if (field === '') return;
-  const control = note.ownerDocument.getElementById(field);
+  const control = rootOf(note).getElementById(field);
   if (control !== null) wireControl(control, field);
 }
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -301,7 +302,8 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase) })];
   for (const id of manifest.brands) {
     const gates = [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`];
-    if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])');
+    // The default brand applies to a page that sets none, and to a shadow-root part whose host sets none (0051).
+    if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])', ':host(:not([data-brand]))');
     // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
     parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...synthesis(definition, id) })}`);
   }
@@ -318,7 +320,11 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   parts.push(canvasRules(definition));
   // Print last, so paper's values follow each brand's own (0032).
   parts.push(printStylesheet(definition));
-  return parts.join('\n');
+  const sheet = parts.join('\n');
+  // Its mark, so the runtime can tell a second brand stylesheet on the page, such as one a part built from an older
+  // definition (record 0051). The fingerprint is of the rest of the sheet, so two definitions that differ get two marks.
+  const mark = `${manifest.name} ${createHash('sha256').update(sheet).digest('hex').slice(0, 12)}`;
+  return `${sheet}\n/* Its mark (0051). */\n:where(:root, :host) {\n  --ir-brands: ${JSON.stringify(mark)};\n}\n`;
 }
 
 /** The mark the page drawer sets on a framed page, or one with its backdrop (issue 146). */

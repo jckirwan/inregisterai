@@ -9,6 +9,7 @@ import { compile } from '@tailwindcss/node';
 import postcss from 'postcss';
 import { assertParses, blocksStylesheet, scopedToBlocks, splitPseudoElement, tailwindPreset, withoutLayers } from '../src/css.ts';
 import { libraryFiles, productBlocks, requiredSettings } from '../src/library.ts';
+import { RELEASE_VERSION } from '../../web/src/release.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const SAMPLE = loadDefinition(join(ROOT, 'definition'));
@@ -151,12 +152,15 @@ describe('the release stylesheet', () => {
     const outside = top.filter(node => !(node.type === 'atrule' && ['property', 'keyframes'].includes(node.name)));
     expect(outside.map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type))).toEqual(['@layer inregister']);
     const layer = outside[0] as postcss.AtRule;
-    // Inside it: the first layer (what was important already), the rule for a page with a sticky bar, and the scope.
+    // Inside it: the release mark on the scope (0051), the first layer (what was important already), the rule for a page with
+    // a sticky bar, and the scope.
     expect((layer.nodes ?? []).map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type === 'rule' ? node.selector : node.type))).toEqual([
+      ':where(ir-button, ir-page, [data-ir-page])',
       '@layer first',
       'html:has(ir-bar)',
       ':where(ir-button, ir-page, [data-ir-page])',
     ]);
+    expect((layer.nodes?.[0] as postcss.Rule).toString()).toContain(`--ir-release: "${RELEASE_VERSION}"`);
     expect(css).not.toContain('--tw-');
     expect(css).not.toMatch(/@keyframes (spin|pulse)\b/);
     // The reset is built in, and kept to the blocks: no bare element selector is left.

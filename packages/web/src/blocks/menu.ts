@@ -2,6 +2,7 @@ import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
 import { LIST_PANEL, Overlay } from './overlay.ts';
 import { blockTag } from './register.ts';
+import { focusedIn } from './root.ts';
 
 /** The list holds rows, one under another. It sets no layout of its own, so the browser can still hide it when it is closed. */
 const ITEMS = 'ir:text-start';
@@ -54,7 +55,7 @@ export class IrMenu extends IrBlock {
   }
 
   #current(): number {
-    return this.#items().findIndex(item => item === this.ownerDocument.activeElement);
+    return this.#items().findIndex(item => item === focusedIn(this));
   }
 
   /** Goes to the next item that starts with what has been typed. */

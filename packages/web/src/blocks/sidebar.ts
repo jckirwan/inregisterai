@@ -1,6 +1,7 @@
 import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
 import { blockTag } from './register.ts';
+import { focusedIn } from './root.ts';
 
 const COLLAPSES = ['hide', 'rail'] as const;
 
@@ -76,7 +77,7 @@ export class IrSidebar extends IrBlock {
     toggle.addEventListener('press', () => this.#fold(this.#folded !== true));
     box.append(toggle, nav);
     box.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && this.#folded !== true && nav.contains(this.ownerDocument.activeElement)) {
+      if (event.key === 'Escape' && this.#folded !== true && nav.contains(focusedIn(this))) {
         this.#fold(true);
         toggle.querySelector('button')?.focus();
       }
