@@ -6,14 +6,15 @@ const KINDS = ['bullets', 'numbered', 'bare', 'inline', 'plain'] as const;
 /**
  * An inline list: the items run on in one line that wraps, each item's own blocks kept on one line, with the separator after
  * every item but the last. The separator is drawn by CSS from `--ir-separator`, with empty alternative text, so a screen
- * reader does not say it: the list already says how many items it has.
+ * reader does not say it: the list already says how many items it has. It is in the muted colour, or the step of the brand's tones
+ * named by `separatortone` (`--ir-separator-tone`, set by `ir-separatortone-<step>`).
  */
 const INLINE =
-  'ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&>*]:inline-flex! ir:[&>*]:items-baseline ir:[&>*]:gap-x-ir-2 ir:[&>*:not(:last-child)]:after:text-ir-muted ir:[&>*:not(:last-child)]:after:content-(--ir-separator)';
+  'ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&>*]:inline-flex! ir:[&>*]:items-baseline ir:[&>*]:gap-x-ir-2 ir:[&>*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&>*:not(:last-child)]:after:content-(--ir-separator)';
 
 /**
- * `ir-list`: a list of items: bulleted, numbered, bare or inline. Props: `kind`, and `size` (a step of the brand's size scale,
- * body when left out). Text slot: `separator`, shown between the items of an inline list. Slot: `items` (its children).
+ * `ir-list`: a list of items: bulleted, numbered, bare or inline. Props: `kind`, `size` (a step of the brand's size scale,
+ * body when left out) and `separatortone` (a step of the brand's tones, for the separator of an inline list). Text slot: `separator`, shown between the items of an inline list. Slot: `items` (its children).
  * Children: `free`.
  *
  * The block is the list. It carries `role="list"` and gives each block it was given `role="listitem"` where it already stands,
@@ -23,11 +24,12 @@ const INLINE =
  * separator on a list that is not inline (IR136).
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separator'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator'] as const;
 
   declare kind: string;
   declare size: string;
   declare separator: string;
+  declare separatortone: string;
 
   /** Gives every child its role. */
   #mirror(): void {
@@ -41,7 +43,8 @@ export class IrList extends IrBlock {
     const numbered = kind === 'numbered';
     const marks = kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ir:marker:text-ir-muted ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
     const size = this.scaleStep('size', '');
-    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' ? '' : 'ir:gap-ir-1'} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:leading-[1.6] ir:text-ir-ink ${marks}`);
+    const separatorTone = kind === 'inline' ? this.space(['separatortone']) : '';
+    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' ? '' : 'ir:gap-ir-1'} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:leading-[1.6] ir:text-ir-ink ${marks} ${separatorTone}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');

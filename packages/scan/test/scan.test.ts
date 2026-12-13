@@ -121,6 +121,21 @@ describe('typed-in colours', () => {
     expect(far?.instead).toBe('Use a colour setting from the brand files. Do not type colours in.');
   });
 
+  test('on a tie, a setting the brand files set wins over a default, and a setting at rest over one for a state', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'inregister-scan-'));
+    made.push(folder);
+    writeFileSync(join(folder, 'a.css'), '.a { background: #ffe082; } .b { background: #2548f8; }');
+    const result = scan(folder, SHARED, {
+      // Listed first, and so equally near: a default the brand did not set, and a setting under the pointer.
+      settings: { '--selection-surface': '#FFE082', '--mark-surface': '#FFE082', '--button-hover-surface': '#2447F9', '--button-surface': '#2447F9' },
+      defaults: ['--selection-surface'],
+    });
+    expect(ofKind(result, 'typed-in-colour').map(finding => finding.instead)).toEqual([
+      'Use the setting --mark-surface. It is the closest one in the brand files.',
+      'Use the setting --button-surface. It is the closest one in the brand files.',
+    ]);
+  });
+
   test('reads colours and measures distance', () => {
     expect(parseColour('#fff')).toEqual({ r: 255, g: 255, b: 255, a: 1 });
     expect(parseColour('rgba(0, 0, 0, 0.5)')).toEqual({ r: 0, g: 0, b: 0, a: 0.5 });

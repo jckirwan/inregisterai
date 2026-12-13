@@ -25,9 +25,15 @@
       "enum": ["start", "end"],
       "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
     },
+    "iconsize?": "scale:icon",
+    "icontone?": "scale:tone",
     "cardhover?": {
       "enum": ["none", "nudge"],
       "description": "What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none."
+    },
+    "reach?": {
+      "enum": ["tap", "words"],
+      "description": "How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default."
     },
     "disabled?": {
       "type": "boolean",
@@ -42,7 +48,17 @@
       "if": "density",
       "refuses": "tap",
       "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
-    }
+    },
+    { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
+    { "if": "icontone", "needs": "icon", "why": "It colours an icon, so it needs one." },
+    {
+      "if": "icontone",
+      "needs": { "emphasis": ["secondary", "quiet", "text"] },
+      "why": "A tone is held on the page's surfaces, not on a fill."
+    },
+    { "if": { "reach": "words" }, "needs": { "emphasis": "text" }, "why": "Only a text button may be that short." },
+    { "if": { "reach": "words" }, "refuses": "density", "why": "Both set how tall the button is." },
+    { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." }
   ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the button says." },
@@ -52,5 +68,6 @@
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
-  "events": { "press": { "type": "object", "properties": {}, "required": [] } }
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } },
+  "print": "hidden"
 }

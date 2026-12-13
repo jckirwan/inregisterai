@@ -14,5 +14,6 @@
     }
   },
   "slots": ["items"],
-  "children": "free"
+  "children": "free",
+  "print": "hidden"
 }

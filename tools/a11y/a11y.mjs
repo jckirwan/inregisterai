@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -35,7 +35,8 @@ async function open(route, width, brand = 'a', lang = 'en') {
   if (brand !== 'a') await page.selectOption('select[name=brand]', brand);
   if (lang !== 'en') await page.selectOption('select[name=language]', lang);
   // The page has been drawn again in this brand and language: the document says the language, and the page sits in the brand.
-  await page.waitForFunction(([brand, lang]) => document.documentElement.lang === lang && (document.querySelector(`[data-brand="${brand}"] [data-ir-page]`)?.childElementCount ?? 0) > 0, [brand, lang]);
+  // The page draws before its calls answer (0046), so it is measured once none is still on its way.
+  await page.waitForFunction(([brand, lang]) => { const drawn = document.querySelector(`[data-brand="${brand}"] [data-ir-page]`); return document.documentElement.lang === lang && (drawn?.childElementCount ?? 0) > 0 && !drawn.hasAttribute('data-ir-waiting'); }, [brand, lang]);
   await scrollAll(page);
   return { ctx, page };
 }
@@ -275,6 +276,21 @@ function targetSize() {
   return bad;
 }
 
+/**
+ * Every link that opens a new window (target=_blank), run in the page: its name must carry the words that say so, read by a
+ * screen reader (not hidden, no aria-label over them), and its rel must keep the new page from reaching back.
+ */
+function newWindowLinks() {
+  const bad = [];
+  for (const link of document.querySelectorAll('a[target=_blank]')) {
+    const words = [...link.querySelectorAll('[data-ir-newwindow]')].filter((one) => one.closest('[aria-hidden=true]') === null && one.textContent.trim() !== '');
+    const rel = (link.getAttribute('rel') ?? '').split(/\s+/);
+    if (words.length === 0 || link.hasAttribute('aria-label') || link.hasAttribute('aria-labelledby')) bad.push({ sel: __sel(link), what: 'opens a new window, and its name does not say so' });
+    if (!rel.includes('noopener')) bad.push({ sel: __sel(link), what: 'opens a new window without rel noopener' });
+  }
+  return bad;
+}
+
 if (mode === 'checks' || mode === 'all') {
   const out = [];
   const add = (r) => out.push(r);
@@ -297,6 +313,9 @@ if (mode === 'checks' || mode === 'all') {
 
       // Non-text contrast 1.4.11
       for (const r of await page.evaluate(nonText)) add({ sc: '1.4.11', ...where, ...r });
+
+      // A link that opens a new window says so in its name, and keeps the new page from reaching back (0048, G201).
+      for (const r of await page.evaluate(newWindowLinks)) add({ sc: '3.2.5', ...where, ...r });
 
       // custom checkbox/radio/switch: pixel-sample the unchecked outline (covers appearance:auto too)
       for (const r of await page.evaluate(() => [...document.querySelectorAll('input[type=checkbox],input[type=radio]')].filter(__vis).map((e) => { const s = getComputedStyle(e); return { sel: __sel(e), appearance: s.appearance, border: s.borderTopWidth + ' ' + s.borderTopStyle + ' ' + s.borderTopColor, bg: s.backgroundColor, parentBg: __bg(e.parentElement).join(','), outline: s.outlineStyle }; }))) {
@@ -793,6 +812,20 @@ if (mode === 'panels' || mode === 'all') {
     const codeFace = row.code.split(',')[0]?.trim().replace(/^["']|["']$/g, '') ?? '';
     if (codeFace === '' || !row.face.includes(codeFace)) fail('panels', `${where}: tabs with the code face are drawn in ${row.face}, not ${codeFace}`);
 
+    // #143: the numbers take the accent tone, and every tab is at least 24px each way (WCAG 2.5.8).
+    const numbered = await page.evaluate(() => {
+      const list = [...document.querySelectorAll('[role=tablist]')].find((one) => one.className.includes('overflow-x-auto'));
+      const tabs = [...(list?.querySelectorAll('[role=tab]') ?? [])];
+      const span = document.createElement('span');
+      span.style.color = 'var(--color-accent)';
+      list?.append(span);
+      const accent = getComputedStyle(span).color;
+      span.remove();
+      return { numbers: tabs.map((tab) => getComputedStyle(tab, '::before').color), accent, small: tabs.filter((tab) => { const box = tab.getBoundingClientRect(); return box.width < 24 || box.height < 24; }).length };
+    });
+    if (numbered.numbers.some((colour) => colour !== numbered.accent)) fail('panels', `${where}: the tab numbers are ${numbered.numbers.join(', ')}, not the accent ${numbered.accent}`);
+    if (numbered.small > 0) fail('panels', `${where}: ${numbered.small} tabs are under 24px`);
+
     // The dialog: half the screen tall, the page behind blurred, the title in upper case, focus inside.
     const viewport = page.viewportSize();
     await page.locator('button:has-text("Open the dialog")').first().click();
@@ -811,6 +844,36 @@ if (mode === 'panels' || mode === 'all') {
       if (dialog.case !== 'uppercase') fail('panels', `${where}: the dialog's title case step is not drawn (${dialog.case})`);
       if (!dialog.focusInside) fail('panels', `${where}: focus is not inside the open dialog`);
     }
+    // #142: only the body scrolls, as a region named by the title that the Tab key reaches. Its fade is gone at its end, so it never
+    // covers words that cannot be scrolled to. The edge is the strong line colour and the title the accent.
+    const still = await page.evaluate(async () => {
+      const d = document.querySelector('dialog[open]');
+      const body = d?.querySelector(':scope > [role=region]');
+      if (!d || !body) return undefined;
+      const probe = (value) => { const span = document.createElement('span'); span.style.color = value; d.append(span); const seen = getComputedStyle(span).color; span.remove(); return seen; };
+      body.scrollTop = body.scrollHeight;
+      body.dispatchEvent(new Event('scroll'));
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const title = d.querySelector('h2');
+      return {
+        named: body.getAttribute('aria-labelledby') === d.getAttribute('aria-labelledby'),
+        tab: body.tabIndex,
+        still: getComputedStyle(d).overflowY,
+        fadeAtEnd: getComputedStyle(body, '::after').visibility,
+        edge: getComputedStyle(d).borderTopColor,
+        strong: probe('var(--color-line-strong)'),
+        title: title ? getComputedStyle(title).color : '',
+        accent: probe('var(--color-accent)'),
+      };
+    });
+    if (still === undefined) fail('panels', `${where}: the dialog set to scroll its body has no body region`);
+    else {
+      if (!still.named || still.tab !== 0) fail('panels', `${where}: the scrolling body is not a named region the Tab key reaches`);
+      if (still.still !== 'hidden') fail('panels', `${where}: with scrolling body the dialog itself scrolls (${still.still})`);
+      if (still.fadeAtEnd !== 'hidden') fail('panels', `${where}: the fade still covers the end of the body once it is scrolled to the end`);
+      if (still.edge !== still.strong) fail('panels', `${where}: the strong edge is ${still.edge}, not the strong line colour ${still.strong}`);
+      if (still.title !== still.accent) fail('panels', `${where}: the title tone is ${still.title}, not the accent ${still.accent}`);
+    }
     await page.keyboard.press('Escape');
     await settle(page);
 
@@ -827,6 +890,40 @@ if (mode === 'panels' || mode === 'all') {
       return d ? { surface: getComputedStyle(d).backgroundColor, text } : undefined;
     });
     if (drawer === undefined || drawer.surface !== drawer.text) fail('panels', `${where}: an inverse drawer is not drawn on the page's text colour (${drawer?.surface} against ${drawer?.text})`);
+    // #144: inside the inverse panel the accent, a card and the edge are the brand's inverse settings; the title has its icon in its
+    // tone; only the corners that face the page are round; the padding is the step for this screen.
+    const inside = await page.evaluate((wide) => {
+      const d = document.querySelector('dialog[open]');
+      if (!d) return undefined;
+      const resolve = (property, value) => { const span = document.createElement('span'); span.style.setProperty(property, value); document.querySelector('[data-ir-page]')?.append(span); const seen = getComputedStyle(span).getPropertyValue(property); span.remove(); return seen; };
+      const card = d.querySelector('ir-card');
+      const rule = d.querySelector('ir-divider hr');
+      const icon = d.querySelector('ir-icon');
+      const title = d.querySelector('h2');
+      const style = getComputedStyle(d);
+      const rtl = style.direction === 'rtl';
+      return {
+        card: card ? getComputedStyle(card).backgroundColor : '',
+        raised: resolve('background-color', 'var(--inverse-raised)'),
+        rule: rule ? getComputedStyle(rule).borderTopColor : '',
+        accent: resolve('color', 'var(--inverse-accent)'),
+        icon: icon ? getComputedStyle(icon).color : '',
+        title: title ? getComputedStyle(title).color : '',
+        pageCorner: rtl ? style.borderTopRightRadius : style.borderTopLeftRadius,
+        edgeCorner: rtl ? style.borderTopLeftRadius : style.borderTopRightRadius,
+        radius: resolve('border-top-left-radius', 'var(--radius-card)'),
+        padding: style.paddingTop,
+        step: resolve('padding-top', wide ? 'var(--space-6)' : 'var(--space-4)'),
+      };
+    }, width >= 768);
+    if (inside === undefined) fail('panels', `${where}: the drawer did not open`);
+    else {
+      if (inside.card !== inside.raised) fail('panels', `${where}: a card on the inverse drawer is ${inside.card}, not the brand's inverse card colour ${inside.raised}`);
+      if (inside.rule !== inside.accent) fail('panels', `${where}: an accent divider on the inverse drawer is ${inside.rule}, not the brand's inverse accent ${inside.accent}`);
+      if (inside.title !== inside.accent || inside.icon !== inside.title) fail('panels', `${where}: the drawer's title (${inside.title}) and its icon (${inside.icon}) are not the inverse accent ${inside.accent}`);
+      if (inside.pageCorner !== inside.radius || inside.edgeCorner !== '0px') fail('panels', `${where}: the drawer's corners are ${inside.pageCorner} facing the page (the card step is ${inside.radius}) and ${inside.edgeCorner} at the screen edge`);
+      if (inside.padding !== inside.step) fail('panels', `${where}: the drawer's padding is ${inside.padding}, not the step for this screen ${inside.step}`);
+    }
     await page.keyboard.press('Escape');
     await settle(page);
 
@@ -852,6 +949,17 @@ if (mode === 'panels' || mode === 'all') {
     await page.mouse.click(2, 2);
     await settle(page);
     if (await page.evaluate(() => document.querySelector('ir-lightbox dialog[open]') !== null)) fail('panels', `${where}: a press outside the lightbox's full view did not close it`);
+    await ctx.close();
+  }
+  // #143: on a 390px phone the three numbered tabs, with their room set by steps per screen, fit on one line with nothing to scroll.
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 390, brand);
+    const fit = await page.evaluate(() => {
+      const list = [...document.querySelectorAll('[role=tablist]')].find((one) => one.className.includes('ir-tabpadding-1'));
+      const tabs = [...(list?.querySelectorAll('[role=tab]') ?? [])];
+      return { count: tabs.length, tops: new Set(tabs.map((tab) => Math.round(tab.getBoundingClientRect().top))).size, over: list ? list.scrollWidth - list.clientWidth : -1 };
+    });
+    if (fit.count !== 3 || fit.tops !== 1 || fit.over > 1) fail('panels', `panels, brand ${brand}, 390px: ${fit.count} numbered tabs on ${fit.tops} lines, ${fit.over}px past the row`);
     await ctx.close();
   }
   console.log('panels done');
@@ -936,6 +1044,163 @@ if (mode === 'brand' || mode === 'all') {
     await ctx.close();
   }
   console.log('brand done');
+}
+
+// ---------- 10. print (record 0032): what is on paper, and that it reads on white ----------
+// In every brand, the atoms page is printed (emulateMedia print). Every block whose card says it is hidden in print is gone
+// unless its use says show or only, and no control is left to press. The drawer marked print: show prints its words where it
+// sits, without its close button, though it is closed. The line marked print: only shows on paper and never on screen. Every
+// link that leads somewhere prints its address. The paper is white, and every word on it reads (4.5), under axe too.
+if (mode === 'print' || mode === 'all') {
+  const list = JSON.parse(fs.readFileSync(new URL('../../generated/registry/shared-list.json', import.meta.url), 'utf8'));
+  const hidden = list.entries.filter((e) => e.print === 'hidden' && e.level !== 'page').map((e) => `ir-${e.name}`);
+  if (!hidden.includes('ir-button') || !hidden.includes('ir-drawer')) fail('print', `the shared list does not say button and drawer are hidden in print (${hidden.length} hidden)`);
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    await page.evaluate(inPage.helpers);
+    const screen = await page.evaluate(() => {
+      const only = [...document.querySelectorAll('[data-ir-page] [data-ir-print="only"]')];
+      return { only: only.length, shown: only.filter((e) => e.checkVisibility()).length, drawer: !!document.querySelector('[data-ir-print="show"] > dialog') };
+    });
+    if (screen.only === 0) fail('print', `brand ${brand}: /atoms has no part marked print: only`);
+    if (screen.shown > 0) fail('print', `brand ${brand}: ${screen.shown} part(s) marked print: only show on screen`);
+    if (!screen.drawer) fail('print', `brand ${brand}: /atoms has no drawer marked print: show`);
+    await page.emulateMedia({ media: 'print' });
+    await settle(page);
+    const paper = await page.evaluate((hidden) => {
+      const root = document.querySelector('[data-ir-page]');
+      const kept = (e) => e.closest('[data-ir-print="show"], [data-ir-print="only"]') !== null && hidden.some((tag) => e.closest(tag)?.matches('[data-ir-print="show"], [data-ir-print="only"]'));
+      const out = { blocks: [], controls: [], only: [], drawer: undefined, closer: false, links: [], addressed: 0, words: 0, unread: [], paper: '' };
+      for (const e of root.querySelectorAll(hidden.join(','))) {
+        if (e.checkVisibility() && !e.matches('[data-ir-print="show"], [data-ir-print="only"]')) out.blocks.push(e.localName);
+      }
+      for (const e of root.querySelectorAll('button, input, select, textarea, summary[role="tab"]')) {
+        if (!e.checkVisibility() || kept(e)) continue;
+        let block = e.parentElement;
+        while (block && !block.localName.startsWith('ir-')) block = block.parentElement;
+        out.controls.push(`${e.localName} "${(e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 24)}" in ${block?.localName ?? 'the page'}`);
+      }
+      out.only = [...root.querySelectorAll('[data-ir-print="only"]')].map((e) => e.checkVisibility() && e.textContent.trim().length > 0);
+      const dialog = root.querySelector('[data-ir-print="show"] > dialog');
+      if (dialog) {
+        out.drawer = { shown: dialog.checkVisibility(), open: dialog.open, words: dialog.innerText.trim().length, position: getComputedStyle(dialog).position };
+        out.closer = [...dialog.querySelectorAll('button')].some((b) => b.checkVisibility());
+      }
+      for (const a of root.querySelectorAll('a[href]')) {
+        if (!a.checkVisibility()) continue;
+        const href = a.getAttribute('href');
+        const after = getComputedStyle(a, '::after').content;
+        const wanted = !href.startsWith('#');
+        if (wanted !== after.includes(href)) out.links.push(`${href} prints ${after.slice(0, 60)}`);
+        else if (wanted) out.addressed += 1;
+      }
+      out.paper = getComputedStyle(root.closest('[data-brand]')).getPropertyValue('--color-surface').trim();
+      // Every piece of words on paper, against what is behind it.
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const e = t.parentElement;
+        if (!e || t.textContent.trim() === '' || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+        if (e.closest('svg, [aria-hidden="true"]')) continue;
+        const behind = __bg(e);
+        const ratio = __cr(__over(__rgba(getComputedStyle(e).color), behind), behind);
+        out.words += 1;
+        if (ratio < 4.5) out.unread.push(`"${t.textContent.trim().slice(0, 30)}" ${ratio.toFixed(2)} in ${e.localName}`);
+      }
+      return out;
+    }, hidden);
+    const where = `brand ${brand}, printed`;
+    if (paper.blocks.length > 0) fail('print', `${where}: ${paper.blocks.length} block(s) hidden in print are on paper (${[...new Set(paper.blocks)].slice(0, 6).join(', ')})`);
+    if (paper.controls.length > 0) fail('print', `${where}: ${paper.controls.length} control(s) left on paper (${[...new Set(paper.controls)].slice(0, 6).join('; ')})`);
+    if (paper.only.length === 0 || paper.only.some((shown) => !shown)) fail('print', `${where}: a part marked print: only is not on paper`);
+    if (paper.drawer === undefined || !paper.drawer.shown || paper.drawer.words === 0) fail('print', `${where}: the closed drawer marked print: show does not print its words (${JSON.stringify(paper.drawer)})`);
+    else if (paper.drawer.open || paper.drawer.position !== 'static') fail('print', `${where}: the drawer does not print as page content (${JSON.stringify(paper.drawer)})`);
+    if (paper.closer) fail('print', `${where}: the drawer's close button is on paper`);
+    if (paper.addressed === 0 || paper.words === 0) fail('print', `${where}: nothing was measured (${paper.addressed} link addresses, ${paper.words} pieces of words)`);
+    if (paper.links.length > 0) fail('print', `${where}: ${paper.links.length} link(s) do not print their address as they should (${paper.links.slice(0, 3).join('; ')})`);
+    if (!/^#fff(fff)?$|^white$|^rgb\(255,? 255,? 255\)$/i.test(paper.paper)) fail('print', `${where}: the paper is ${paper.paper}, not white`);
+    if (paper.unread.length > 0) fail('print', `${where}: ${paper.unread.length} piece(s) of words under 4.5 on paper (${paper.unread.slice(0, 4).join('; ')})`);
+    const checked = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    for (const v of checked.violations) fail('print', `${where}: axe ${v.id} on ${v.nodes.length} node(s), such as ${v.nodes[0]?.target.join(' ')}`);
+    await ctx.close();
+  }
+  console.log('print done');
+}
+
+// ---------- 11. type per screen (#145), and the canvas, grain, selection and backdrop apart from the frame (#146) ----------
+// A size and a leading given per screen change at the screen size they name, each to the brand's own step. The document
+// canvas is the page's surface in the brand the page is drawn in. Selected words are readable on the selection (4.5). Where a
+// brand has a grain, every word on the page is readable where the grain is strongest, and the grain is gone in print and in
+// forced colours. A plain element given the backdrop has glows and no padding.
+if (mode === 'brand' || mode === 'all') {
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    await page.evaluate(inPage.helpers);
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.id = 'type-fixture';
+      host.innerHTML = '<ir-text id="tf-text" text="Card title" size="small lg:lede" leading="normal lg:snug"></ir-text><ir-heading id="tf-heading" rank="3" text="Section" size="title md:heading"></ir-heading><div id="tf-glows" class="ir:bg-ir-surface ir:ir-backdrop">Glows</div>';
+      document.querySelector('[data-ir-page]').prepend(host);
+    });
+    const measure = () => page.evaluate(() => {
+      const probe = (value) => { const s = document.createElement('span'); s.style.fontSize = value; document.querySelector('#type-fixture').append(s); const px = parseFloat(getComputedStyle(s).fontSize); s.remove(); return px; };
+      const p = document.querySelector('#tf-text p');
+      const h = document.querySelector('#tf-heading h3');
+      const text = parseFloat(getComputedStyle(p).fontSize);
+      return {
+        text, heading: parseFloat(getComputedStyle(h).fontSize), lineRatio: parseFloat(getComputedStyle(p).lineHeight) / text,
+        small: probe('var(--text-small)'), lede: probe('var(--text-lede)'), title: probe('var(--text-title)'), headingStep: probe('var(--heading-size)'),
+        normal: parseFloat(getComputedStyle(p).getPropertyValue('--leading-normal')), snug: parseFloat(getComputedStyle(p).getPropertyValue('--leading-snug')),
+      };
+    });
+    const near = (a, b) => Math.abs(a - b) < 0.05;
+    const wide = await measure();
+    if (!near(wide.text, wide.lede) || !near(wide.heading, wide.headingStep)) fail('brand', `brand ${brand}: at 1440 a step per screen draws ${wide.text}px / ${wide.heading}px, not lede ${wide.lede}px / heading ${wide.headingStep}px`);
+    if (!near(wide.lineRatio, wide.snug)) fail('brand', `brand ${brand}: at 1440 the leading per screen is ${wide.lineRatio.toFixed(2)}, not snug ${wide.snug}`);
+    await page.setViewportSize({ width: 320, height: 700 });
+    const narrow = await measure();
+    if (!near(narrow.text, narrow.small) || !near(narrow.heading, narrow.title)) fail('brand', `brand ${brand}: at 320 a step per screen draws ${narrow.text}px / ${narrow.heading}px, not small ${narrow.small}px / title ${narrow.title}px`);
+    if (!near(narrow.lineRatio, narrow.normal)) fail('brand', `brand ${brand}: at 320 the leading per screen is ${narrow.lineRatio.toFixed(2)}, not normal ${narrow.normal}`);
+    // The small step is held to the floor (12px) at every screen size it is drawn at.
+    if (narrow.small < 12) fail('brand', `brand ${brand}: the small step is ${narrow.small}px at 320, under 12`);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    const seen = await page.evaluate(() => {
+      const frame = document.querySelector('[data-ir-page]');
+      const fs = getComputedStyle(frame);
+      const grain = getComputedStyle(frame, '::before');
+      const words = document.querySelector('#tf-text p');
+      const selected = getComputedStyle(words, '::selection');
+      const glows = document.querySelector('#tf-glows');
+      const page = __rgba(fs.backgroundColor);
+      const strength = parseFloat(grain.opacity);
+      const grainColour = __rgba(grain.backgroundColor);
+      const grained = __over([...grainColour.slice(0, 3), grainColour[3] * strength], page);
+      const ink = __rgba(getComputedStyle(words).color);
+      const selFill = __rgba(selected.backgroundColor);
+      return {
+        canvas: getComputedStyle(document.documentElement).backgroundColor, surface: fs.backgroundColor, marked: frame.hasAttribute('data-ir-canvas'),
+        strength, mask: grain.maskImage || grain.webkitMaskImage || '', grainContent: grain.content,
+        grainWords: __cr(__over(ink, grained), grained),
+        selection: __cr(__over(__rgba(selected.color), __over(selFill, page)), __over(selFill, page)),
+        glowsImage: getComputedStyle(glows).backgroundImage, glowsPadding: getComputedStyle(glows).paddingTop,
+      };
+    });
+    if (!seen.marked || seen.canvas !== seen.surface) fail('brand', `brand ${brand}: the document canvas is ${seen.canvas}, not the page's surface ${seen.surface}`);
+    if (seen.selection < 4.5) fail('brand', `brand ${brand}: selected words ${seen.selection.toFixed(2)} on the selection, under 4.5`);
+    if (!seen.glowsImage.includes('radial-gradient') || seen.glowsPadding !== '0px') fail('brand', `brand ${brand}: a plain element given the backdrop draws ${seen.glowsImage.slice(0, 40)} with padding ${seen.glowsPadding}`);
+    if (seen.strength > 0) {
+      if (!seen.mask.includes('data:image/svg+xml')) fail('brand', `brand ${brand}: the grain draws no noise (${seen.mask.slice(0, 40)})`);
+      if (seen.grainWords < 4.5) fail('brand', `brand ${brand}: words ${seen.grainWords.toFixed(2)} where the grain is strongest, under 4.5`);
+      for (const media of [{ media: 'print' }, { media: 'screen', forcedColors: 'active' }]) {
+        await page.emulateMedia(media);
+        const content = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-page]'), '::before').content);
+        if (content !== 'none') fail('brand', `brand ${brand}: the grain is drawn in ${media.media === 'print' ? 'print' : 'forced colours'}`);
+      }
+      await page.emulateMedia({ media: 'screen', forcedColors: 'none' });
+    } else if (brand === 'c') fail('brand', 'brand c: its grain is not drawn');
+    await ctx.close();
+  }
+  console.log('type and frame done');
 }
 } finally {
   await browser.close();

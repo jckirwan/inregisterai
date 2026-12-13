@@ -33,7 +33,7 @@ export interface Visit {
 }
 
 function validStarts(scope: Scope): string[] {
-  const starts = isPage(scope.card) ? ['content', 'data', 'state'] : ['props', 'text'];
+  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state'] : ['props', 'text'];
   if (scope.event !== undefined) starts.push('event');
   return [...starts, ...Object.keys(scope.loops)];
 }
@@ -83,6 +83,22 @@ function resolveData(scope: Scope, page: PageCard, rest: readonly string[], path
   const call = scope.definition.contract.calls[item.call];
   if (call === undefined) return { ok: true, schema: undefined };
   return follow(call.returns, rest.slice(1), path, `what the call "${item.call}" returns`);
+}
+
+/** Where each call is, by the page's data names: one of these three words. */
+export const CALL_STATUS: Schema = { enum: ['pending', 'ready', 'error'] };
+
+/** `status.<name>`: where the call behind `data.<name>` is, so a page can draw a busy part and a failure (#147). */
+function resolveStatus(page: PageCard, rest: readonly string[], path: string): Resolved {
+  const name = rest[0];
+  if (name !== undefined && rest.length === 1 && page.data?.[name] !== undefined) return { ok: true, schema: CALL_STATUS };
+  const listed = Object.keys(page.data ?? {});
+  return {
+    ok: false,
+    code: 'IR302',
+    message: `"${path}" asks where a call is, but "${page.name}" lists no data called "${name ?? ''}"${rest.length > 1 ? ', and a status is one word with nothing inside it' : ''}.`,
+    fix: listed.length > 0 ? `Use one of ${quoteList(listed.map(item => `status.${item}`))}. It is "pending", "ready" or "error".` : `Add the call to the page's data first.`,
+  };
 }
 
 function resolveText(card: Card, rest: readonly string[], path: string): Resolved {
@@ -137,6 +153,7 @@ export function resolveBind(scope: Scope, path: string): Resolved {
   if (isPage(card)) {
     if (head === 'content') return follow(card.content?.shape, rest, path, `the content of "${card.name}"`);
     if (head === 'data') return resolveData(scope, card, rest, path);
+    if (head === 'status') return resolveStatus(card, rest, path);
   } else {
     if (head === 'props') return follow(card.props, rest, path, `the settings of "${card.name}"`);
     if (head === 'text') return resolveText(card, rest, path);

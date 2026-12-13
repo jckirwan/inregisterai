@@ -173,7 +173,7 @@ The button does not know what happens when it is pressed. The contract layer doe
 
 Three small pieces of data do this, and no code was written for it.
 
-1. The action says what it changes. In `definition/state/session.json`, `session.choosePlan` has `"sets": { "session.chosenPlan": { "$bind": "args.plan" } }`.
+1. The action says what it changes. In `definition/state/session.json`, `session.choosePlan` has `"sets": { "session.chosenPlan": "@args.plan" }`.
 2. The page reads shared state and passes it down. `pricing-page` gives `pricing-table` the prop `"chosenPlan": { "$bind": "state.session.chosenPlan" }`. Only a page may read shared state. A composite that tries is refused by the check.
 3. A named helper compares. Each plan card gets `"picked": { "$bind": "plan.id", "via": "equals", "args": { "to": { "$bind": "props.chosenPlan" } } }`. There are no formulas in a description, so a comparison is a helper with a name. `definition/helpers.json` lists each helper with test cases that any platform's version must pass.
 

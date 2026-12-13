@@ -5,19 +5,20 @@ import { blockTag } from './register.ts';
 
 /**
  * The tab buttons sit in one row on a thin rule. They are quiet rows, muted until hovered. The chosen one is darker and
- * semibold and has a bar in the action colour over the rule, so it never rests on colour alone.
+ * semibold and has a bar in the action colour over the rule, so it never rests on colour alone. The room to each side of a tab's
+ * words is the brand's third space, or the step named by `tabpadding` (`--ir-tab-padding`, set by `ir-tabpadding-<step>`).
  */
-const TAB = 'ir:[&_button]:w-auto ir:[&_button]:justify-center ir:[&_button]:px-ir-3 ir:[&_button]:font-medium ir:[&_button]:text-ir-muted ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink';
+const TAB = 'ir:[&_button]:w-auto ir:[&_button]:justify-center ir:[&_button]:px-[var(--ir-tab-padding,var(--space-3))] ir:[&_button]:font-medium ir:[&_button]:text-ir-muted ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink';
 const CHOSEN =
   "ir:[&_button[aria-selected=true]]:font-semibold ir:[&_button[aria-selected=true]]:text-ir-ink ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-[calc(var(--rule-width)*-1)] ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
-const UNDERLINE = `ir:flex ir:gap-ir-1 ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ${TAB} ${CHOSEN}`;
+const UNDERLINE = `ir:flex ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ${TAB} ${CHOSEN}`;
 
 /**
  * The pill look: no rule under the row. Each tab is a rounded shape in the brand's control radius, and the chosen one is filled
  * with the brand's highlight surface and is semibold, so it never rests on colour alone.
  */
 const PILL_CHOSEN = 'ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:font-semibold ir:[&_button[aria-selected=true]]:text-ir-ink ir:[&_button[aria-selected=true]]:bg-ir-highlight';
-const PILL = `ir:flex ir:gap-ir-1 ${TAB} ${PILL_CHOSEN}`;
+const PILL = `ir:flex ${TAB} ${PILL_CHOSEN}`;
 
 const LOOKS = ['underline', 'pill'] as const;
 
@@ -63,7 +64,10 @@ interface Tab {
 /**
  * `ir-tabs`: one panel of several shown at a time, chosen by a row of tabs. Props: `selected`, `density`, `look` (`underline` or `pill`),
  * `labels` (`plain` or `numbered`, which shows 01, 02, 03 before each tab's words), `face` (a step of the face scale), `case`,
- * `tracking` (a step of the tracking scale) and `overflow` (`wrap` or `scroll`, for a row that does not fit on one line). Text slot: `label` (required).
+ * `tracking` (a step of the tracking scale), `size` (a step of the size scale, for the tabs' words), `overflow` (`wrap` or `scroll`,
+ * for a row that does not fit on one line), and the room in the row, each a step of the space scale or one per screen: `gap` (between
+ * the tabs), `tabpadding` (to each side of a tab's words) and `numbergap` (after a tab's number). `numbertone` (a step of the tone
+ * scale) colours the numbers. Text slot: `label` (required).
  * Slot: `items` (its children, `disclosure` blocks). Event: `change` with `{ selected }`. Children: `keyed`.
  *
  * It follows the tabs pattern. Each `disclosure` you give is one tab: its summary is what the tab says, and what is inside it
@@ -77,13 +81,18 @@ interface Tab {
  * the Tab key's path, and Tab goes on into its panel. The label names the row of tabs. With no label, or no disclosure, nothing is drawn.
  */
 export class IrTabs extends IrBlock {
-  static readonly observedAttributes = ['label', 'selected', 'density', 'look', 'labels', 'face', 'case', 'tracking', 'overflow', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'selected', 'density', 'look', 'labels', 'face', 'case', 'tracking', 'size', 'overflow', 'gap', 'tabpadding', 'numbergap', 'numbertone', 'tap'] as const;
 
   declare density: string;
   declare face: string;
   declare case: string;
   declare tracking: string;
   declare overflow: string;
+  declare size: string;
+  declare gap: string;
+  declare tabpadding: string;
+  declare numbergap: string;
+  declare numbertone: string;
   declare look: string;
   declare labels: string;
 
@@ -104,6 +113,14 @@ export class IrTabs extends IrBlock {
     const list = document.createElement('div');
     list.setAttribute('role', 'tablist');
     list.addEventListener('keydown', event => this.#onKey(event));
+    // A dialog set to reset its tabs asks for the first tab each time it opens. The setting follows, as it does a person's choice.
+    list.addEventListener('ir-first', () => {
+      const first = this.#tabs[0]?.source;
+      if (first === undefined) return;
+      this.#applied = '1';
+      this.setAttribute('selected', '1');
+      this.#choose(first, false);
+    });
     this.#list = list;
     if (typeof MutationObserver === 'function') {
       this.#watch = new MutationObserver(() => this.#words());
@@ -155,10 +172,10 @@ export class IrTabs extends IrBlock {
     }
   }
 
-  /** Hands the tab settings a button has of its own (`density`, `case` and `tracking`) to one tab's button. */
+  /** Hands the tab settings a button has of its own (`density`, `case`, `tracking` and `size`) to one tab's button. */
   #hand(button: HTMLElement): void {
     // Only what changed is set, so a button is not drawn again on every draw of the tabs.
-    for (const name of ['density', 'case', 'tracking']) if (button.getAttribute(name) !== this.getAttribute(name)) this.pass(button, name, this.getAttribute(name));
+    for (const name of ['density', 'case', 'tracking', 'size']) if (button.getAttribute(name) !== this.getAttribute(name)) this.pass(button, name, this.getAttribute(name));
   }
 
   /** Reads each tab's words again from the disclosure it was made from. */
@@ -265,7 +282,10 @@ export class IrTabs extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    list.className = `${LOOK_CLASSES[this.choice('look', LOOKS, 'underline')]} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${LABEL_CLASSES[this.choice('labels', LABELS, 'plain')]}`;
+    // The room between the tabs is the brand's first space, or the step named. The other steps set what the tabs and their numbers read.
+    const numbered = this.choice('labels', LABELS, 'plain') === 'numbered';
+    const room = `${this.space(['gap']) || 'ir:gap-ir-1'} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`;
+    list.className = `${LOOK_CLASSES[this.choice('look', LOOKS, 'underline')]} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${LABEL_CLASSES[this.choice('labels', LABELS, 'plain')]} ${room}`.trim();
     for (const tab of this.#tabs) this.#hand(tab.button);
     list.setAttribute('aria-label', label);
     this.#place(list);

@@ -19,7 +19,15 @@ export const GENERATED_NOTE = 'Written out by InRegisterAi from the definition. 
 /** What a build may set: `fontBase`, the registry origin font files are served from, so the site asks for the same addresses its registry sends. */
 export interface GenerateOptions {
   readonly fontBase?: string;
+  /**
+   * A folder the site serves as it stands, such as a Next.js site's `public/`. Each font and picture file is also written
+   * there, under `assets/files/`, so the site serves it at the same address with no copy step of its own.
+   */
+  readonly files?: string;
 }
+
+/** Where a font or picture file lands in the generated web target. */
+const SERVED_FILES = 'web/assets/files/';
 
 /** The target a generated file belongs to, or undefined for a file every target shares (tokens, the shared list, the contract). */
 function targetOf(path: string): string | undefined {
@@ -59,6 +67,12 @@ export function writeGenerated(definition: Definition, outDir: string, options: 
     const target = join(outDir, file.path);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, file.content);
+    // A file the site serves goes to its served folder too, at the address the stylesheet and the pages ask for.
+    if (options.files !== undefined && file.path.startsWith(SERVED_FILES)) {
+      const served = join(options.files, 'assets', 'files', file.path.slice(SERVED_FILES.length));
+      mkdirSync(dirname(served), { recursive: true });
+      writeFileSync(served, file.content);
+    }
   }
   for (const file of all) {
     if (wanted(definition, file.path)) continue;

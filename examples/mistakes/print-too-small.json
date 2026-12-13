@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool wanted a long page to fit on fewer sheets, so it set brand a's print text to 8pt and its margins to 2mm, under the floor for body text and past where a printer can reach.",
+  "brands": {
+    "a": { "--print-text-size": "8pt", "--print-margin": "2mm" }
+  }
+}

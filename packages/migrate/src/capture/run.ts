@@ -6,9 +6,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { writeBrandDraft } from './brand-draft.ts';
 import type { BrandDraft } from './brand-draft.ts';
+import { loadDefinition } from '../../../definition/src/index.ts';
+import { sharedList } from '../../../generate/src/web.ts';
+import { librarySharedList } from '../cards.ts';
 import { captureInBrowser } from './browser.ts';
+import { sectionMap, sectionMapReport } from './map.ts';
+import type { RoutePlan } from './map.ts';
 import type { Section } from './page.ts';
 import { captureReport } from './report.ts';
+import { captureSummary } from './summary.ts';
 import { buildStyles } from './styles.ts';
 import type { StylesFile } from './styles.ts';
 
@@ -38,6 +44,8 @@ export interface CaptureResult {
   readonly sections: SectionsFile;
   readonly styles: StylesFile;
   readonly brand: BrandDraft;
+  /** The suggested blocks for each section, as section-map.md says them. */
+  readonly map: readonly RoutePlan[];
 }
 
 export const DEFAULT_WIDTHS: readonly number[] = [390, 1440];
@@ -85,6 +93,12 @@ export async function runCapture(options: CaptureRunOptions): Promise<CaptureRes
     ...(options.libraryRelease === undefined ? {} : { libraryRelease: options.libraryRelease }),
     ...(options.name === undefined ? {} : { name: options.name }),
   });
-  writeFileSync(join(out, 'capture.md'), captureReport({ sections, styles, brand, folder: p => p }));
-  return { out, sections, styles, brand };
+  // The blocks a section may be drawn with come from the released list when one is named, else the base definition's.
+  const released = brand.library === undefined ? undefined : librarySharedList(brand.library);
+  const list = released ?? sharedList(loadDefinition(brand.base));
+  const map = sectionMap(sections, list);
+  writeFileSync(join(out, 'section-map.md'), sectionMapReport(map, released === undefined ? 'the base definition\'s shared list' : 'the released list'));
+  writeFileSync(join(out, 'details.md'), captureReport({ sections, styles, brand, folder: p => p }));
+  writeFileSync(join(out, 'capture.md'), captureSummary({ sections, styles, brand, map }));
+  return { out, sections, styles, brand, map };
 }

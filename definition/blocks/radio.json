@@ -29,5 +29,6 @@
   },
   "slots": ["content"],
   "children": "stable",
-  "events": { "change": { "value": "string" } }
+  "events": { "change": { "value": "string" } },
+  "print": "hidden"
 }

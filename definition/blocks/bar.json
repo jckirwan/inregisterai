@@ -12,5 +12,6 @@
     "paddingblock?": "scale:space"
   },
   "children": "free",
-  "slots": ["body"]
+  "slots": ["body"],
+  "print": "hidden"
 }

@@ -41,6 +41,8 @@ export interface ButtonVerdict {
   readonly evidence: readonly string[];
   readonly look: Look;
   readonly height: number;
+  /** How its words are drawn: case, letter spacing, weight and size. Case and spacing are absent when not read. */
+  readonly lettering: { readonly case?: string; readonly tracking?: string; readonly weight: string; readonly size: string };
 }
 
 export interface KindSummary {
@@ -226,6 +228,7 @@ export function classifyButtons(buttons: readonly Placed<ButtonSeen>[], action: 
       evidence,
       look: lookOf(first),
       height: Math.round(first.box.height),
+      lettering: { ...(first.case === undefined ? {} : { case: first.case }), ...(first.tracking === undefined ? {} : { tracking: first.tracking }), weight: first.weight, size: first.size },
     });
   }
   verdicts.sort((a, b) => a.route.localeCompare(b.route) || a.selector.localeCompare(b.selector) || a.words.localeCompare(b.words));

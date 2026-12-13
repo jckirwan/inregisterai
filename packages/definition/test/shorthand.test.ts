@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import {
   expandCardComposition,
   expandCardShapes,
+  expandItems,
   expandNode,
   expandSchema,
   expandValue,
@@ -14,8 +15,10 @@ import {
   namedShape,
   print,
   provides,
+  sameData,
   schemaAt,
   shortenCard,
+  shortenItems,
   shortenNode,
   shortenSchema,
   shortenValue,
@@ -358,5 +361,28 @@ describe('named shapes (#133)', () => {
     ];
     expect(validate(value, expandSchema('rich-text'))).toEqual([]);
     expect(validate([{ picture: { src: 'https://images.example/a.jpg' } }], expandSchema('rich-text'))).toEqual(['value[0].picture is missing "alt"']);
+  });
+});
+
+describe('an action written in the shorthand (#137)', () => {
+  const written = {
+    'view.open': {
+      purpose: 'Opens one item.',
+      takes: { id: 'string' },
+      sets: { 'view.item': '@args.id', 'view.label': '\\@home', 'view.open': true },
+      runs: [{ action: 'log.note', with: { what: '@args.id' } }],
+    },
+  };
+
+  test('reads "@args.id" in sets and in runs the way a page reads it: as a bind', () => {
+    const [action] = Object.values(expandItems(written, 'state/view.json')) as unknown as { sets: Record<string, unknown>; runs: { with: Record<string, unknown> }[] }[];
+    expect(action?.sets).toEqual({ 'view.item': { $bind: 'args.id' }, 'view.label': '@home', 'view.open': true });
+    expect(action?.runs[0]?.with).toEqual({ what: { $bind: 'args.id' } });
+  });
+
+  test('writes the same short form back, so pages and state files read alike', () => {
+    const long = expandItems(written, 'state/view.json');
+    expect(shortenItems(long)).toEqual(written);
+    expect(sameData(expandItems(shortenItems(long), 'x'), long)).toBe(true);
   });
 });

@@ -136,7 +136,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 | `stagger` | `short`, `regular`, `long` | `--stagger-short` to `--stagger-long`, shared defaults (40ms, 80ms, 140ms) | `stagger` on a node with `each` and `enter`: how long each item waits after the one before it to arrive. It is motion, so it stops for a person who asked for less |
 | `fill` | `data-1` to `data-8` | `--data-1` to `--data-8`, with `--data-1-text` to `--data-8-text` on each | `fill` on badge, tag, avatar, status-dot, meter and progress. A fill always brings its own text colour. A status dot's shape still says its state |
 
-A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
+A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. Type takes one too: `"size": "small lg:body"` and `"leading": "normal lg:snug"` on text and headings. Each class reads the step's one brand setting, so a step's floor holds at every screen size. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
 - **Brands choose values.** `--space-1` to `--space-8` are optional settings with defaults, so a brand may set its own. The steps must not shrink as they go up (IR510). `--space-0` is always none.
 - **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class. A step goes at the end of its scale unless the site places it with `after` (below), so on a scale whose steps must grow it must be at least as large as the step before it (IR510). `migrate capture` adds steps this way for every value a site uses that no step holds ([migrating](migrating.md#start-from-the-rendered-site)).
@@ -200,6 +200,41 @@ A page may sit on soft radial glows behind everything, such as a faint blue ligh
 - **Every floor still holds.** Words and edges on the page may sit over any glow, so the check lays every glow at full strength over the page colour, the way they meet at their brightest, and measures every floor that sits on the page against that again (IR505). A brand that wants stronger glows picks colours nearer its page colour.
 - **Only a look.** The glows are not drawn in print, where the page stays plain, or in forced colours, where the person's own colours rule. They carry no meaning. A page set to `plain` draws no frame, so no glows.
 - The sample's brand A has two faint glows. Brands B and C have none.
+- **Apart from the frame.** A page set to `full` has its backdrop unless it says `"backdrop": false`, and a page set to `plain` may ask for it with `"backdrop": true`, with no padding ([0049](decisions/0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md), proposed).
+
+### Page padding, grain, canvas and selected words
+
+| Setting | Default | What it decides |
+|---|---|---|
+| `--page-padding` | `var(--space-5)` | The room round a page set to `full`. Its own setting, so the page's edge can be matched without moving a space step other blocks share. It may follow the screen, such as `clamp(2rem, 4vw, 3rem)` |
+| `--page-grain` | `0` (off) | How strong a fine grain over the backdrop is, from 0 to 1 |
+| `--page-grain-color` | `var(--color-text)` | The grain's colour: one colour the check can read |
+| `--page-grain-size` | `180px` | How large one tile of the grain is. Smaller is finer |
+| `--selection-surface` | `var(--mark-surface)` | The fill behind words a person selects on a drawn page |
+| `--selection-text` | `var(--mark-text)` | Selected words, held to 4.5 on `--selection-surface` |
+
+- **The grain is the product's.** The frame draws a noise, written once in the product's stylesheet as a picture with no script and nothing fetched, in the brand's grain colour at the brand's strength. It lies over the glows and under every word. A strength that is not a number from 0 to 1, a colour that is not one colour, or a tile that is not one length is refused (IR518).
+- **Every floor holds where the grain is strongest.** A grain can make a place lighter or darker, so the check lays it at full strength over the bare page, and over the glows, and measures every floor that sits on the page against each (IR505).
+- **Only a look.** The grain is not drawn in print, in forced colours, or for a person who asked for less data.
+- **The canvas.** A page that draws its frame or its backdrop paints the document behind it in its surface, in the brand the page is drawn in, so nothing of another colour shows past its edge. A site's own rule for its document still wins. Where brands are nested inside one another on one document, the canvas takes the last brand in the list that the page sits inside.
+- **Selected words** take the brand's selection colours on every drawn page, framed or plain. In forced colours the browser uses the person's own.
+- The sample's brand C has a faint grain in its text colour. Brands A and B have none.
+
+## Print
+
+A brand holds one set of print values, sized for the page; phones take none ([0032](decisions/0032-print-looks-are-brand-settings.md)). Each is optional, with a default.
+
+| Setting | Default | What it decides |
+|---|---|---|
+| `--print-ink` | `#000000` | The colour of words on paper. The paper is always white, so a dark brand prints dark on white |
+| `--print-muted` | `#4D4D4D` | Quieter words on paper: captions, hints |
+| `--print-action` | `var(--print-ink)` | Links on paper. Every link also prints its address after its words |
+| `--print-line` | `#767676` | Edges and lines on paper |
+| `--print-text-size` | `11pt` | Body text on paper. Not under 10.5pt (IR523) |
+| `--print-margin` | `18mm` | The page's margins, one to four lengths. None under 5mm (IR523). The default brand's value is used for the whole page |
+| `--print-data-<n>`, `--print-data-<n>-text` | the screen colours | A data colour, and the words on it, on paper. A dark brand with light chart colours gives darker ones here |
+
+On paper, every setting the floors measure points at the white paper (a surface) or at one of the inks (words, edges), and every floor is measured again there (IR522). What is on paper is said by each block's card and each use's `print` (`show`, `hide` or `only`), never by a brand. The a11y gate prints the atoms page in every brand and checks it.
 
 ## Motion
 

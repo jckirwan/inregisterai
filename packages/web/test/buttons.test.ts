@@ -39,9 +39,10 @@ describe('buttons take emphasis and density steps', () => {
     expect(seen.loud).toContain('ir-emphasis-danger');
     expect(seen.loud).toContain('ir-density-compact');
   });
-  test('a quiet button also loses its edge and shadow', () => {
+  test('a quiet button loses its shadow, and keeps only the brand\'s quiet edge (#141)', () => {
     expect(seen.quiet).toContain('ir-emphasis-quiet');
-    expect(seen.quiet).toContain('ir-quiet');
+    expect(seen.quiet).toContain('ir-quiet-edge');
+    expect(seen.quiet).not.toContain('ir-quiet');
   });
   test('size is now the size of the words, so size small is small words and not the compact density (#126)', () => {
     expect(seen.old).toContain('ir-size-small');

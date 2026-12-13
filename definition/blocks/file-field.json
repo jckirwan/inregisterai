@@ -15,5 +15,6 @@
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "tap?": "scale:tap"
   },
-  "events": { "change": { "value": "string" } }
+  "events": { "change": { "value": "string" } },
+  "print": "hidden"
 }

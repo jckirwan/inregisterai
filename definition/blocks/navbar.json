@@ -19,5 +19,6 @@
     }
   },
   "slots": ["brand", "links", "actions"],
-  "children": "stable"
+  "children": "stable",
+  "print": "hidden"
 }

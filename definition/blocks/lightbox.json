@@ -11,7 +11,7 @@
     "name?": "string:image",
     "picture?": {
       "type": "object",
-      "description": "A picture from content, bound with $bind and never typed in (0031), as the image block takes it. Give either name or picture, not both.",
+      "description": "A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048), as the image block takes it. Give either name or picture, not both.",
       "properties": {
         "src": { "type": "string" },
         "alt": { "type": "string" },

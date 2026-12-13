@@ -14,6 +14,8 @@ export interface Scope {
   readonly content: unknown;
   /** The page's data, by name. Only set at page level. */
   readonly data: Readonly<Record<string, unknown>>;
+  /** Where each of the page's calls is, by the same names as `data`: `pending`, `ready` or `error`. Only set at page level. */
+  readonly status?: Readonly<Record<string, string>>;
   /** Shared state, by the names in `contract/state.json`. Only set at page level, so a composite cannot read it. */
   readonly state: Readonly<Record<string, unknown>> | undefined;
   /** Loop variables from `each` / `as`. */
@@ -55,6 +57,10 @@ export function resolveBind(path: string, scope: Scope): unknown {
       break;
     case 'data':
       value = scope.data;
+      break;
+    case 'status':
+      // A loop variable called `status` is the writer's own, and wins, as the check reads it.
+      value = Object.hasOwn(scope.vars, 'status') ? scope.vars['status'] : scope.status;
       break;
     case 'state':
       value = scope.state;

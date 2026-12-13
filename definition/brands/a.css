@@ -153,6 +153,11 @@
 --color-accent: #0E7C66;
 --color-line-strong: var(--color-text);
 
+/* An inverse panel keeps a colour of its own for its accent, its cards and its edges (0047). */
+--inverse-accent: #5EEAD4;
+--inverse-raised: #1F2B4F;
+--inverse-line: #3B4A75;
+
 /* Added for button states: each kind of button under a pointer. Pressed follows hover unless set. */
 --button-hover-surface: var(--color-action-hover);
 --button-hover-text: var(--palette-white);

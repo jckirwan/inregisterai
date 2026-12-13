@@ -17,5 +17,6 @@
     "step?": "number",
     "tap?": "scale:tap"
   },
-  "events": { "change": { "value": "number" } }
+  "events": { "change": { "value": "number" } },
+  "print": "hidden"
 }

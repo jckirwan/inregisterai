@@ -10,7 +10,7 @@
  *   left-out.md        what is left out on purpose, and what to use instead
  */
 import { dirname, relative, resolve } from 'node:path';
-import { contrast, drawableTargets, elementExport, usedNames } from '@inregister/definition';
+import { contrast, drawableTargets, elementExport, printDefault, usedNames } from '@inregister/definition';
 import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 import { resolvedTokens } from './web.ts';
@@ -92,6 +92,7 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
     if (card.level !== 'atom') facts.push(`- **Made from:** ${nameList(definition, card.madeFrom ?? [], from)}`);
     if (card.drag !== undefined) facts.push(`- **Can be dragged to:** ${card.drag.does}. Without dragging: ${code(card.drag.instead)}`);
     if (card.builtOn !== undefined) facts.push(`- **Built on the browser's:** ${code(`<${card.builtOn}>`)}`);
+    if (printDefault(definition, card.name) === 'hidden') facts.push(`- **On paper:** hidden in print, unless a use says ${code('print: show')} or ${code('only')}`);
   } else {
     facts.push(`- **Made from:** ${nameList(definition, usedNames(card.composition), from)}`);
   }

@@ -1,0 +1,12 @@
+{
+  "story": "An AI tool copied a site's film grain into the brands: in brand C a strength written as a percentage the frame cannot draw, and in brand A a dark grain so strong that accent and warning words, and the edges of some shapes, are no longer readable where it lies.",
+  "brands": {
+    "c": {
+      "--page-grain": "8%"
+    },
+    "a": {
+      "--page-grain": "0.1",
+      "--page-grain-color": "#000000"
+    }
+  }
+}

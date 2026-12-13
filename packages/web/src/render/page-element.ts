@@ -6,6 +6,25 @@ import type { ContractState } from '../contract/store.ts';
 import { drawPage } from './render-page.ts';
 import { pageFingerprint } from './uses.ts';
 import type { ActionRequest, DrawnPage } from './render-page.ts';
+import type { CallStatus } from './bindings.ts';
+
+/** What `ir-page` has of a page's data so far: each answer that came, and where each call is. */
+interface Loaded {
+  readonly page: string;
+  data: Readonly<Record<string, unknown>>;
+  status: Readonly<Record<string, CallStatus>>;
+}
+
+/** What `ir-data` carries, once for each call on the page's card as it answers or fails. */
+export interface DataDetail {
+  /** The name the page gave the data, as in `data.<name>` and `status.<name>`. */
+  readonly name: string;
+  /** The call it came from. */
+  readonly call: string;
+  readonly status: 'ready' | 'error';
+  /** Why it failed, when it did. */
+  readonly reason?: string;
+}
 
 /**
  * `ir-page`: draws a page from the definition.
@@ -16,6 +35,11 @@ import type { ActionRequest, DrawnPage } from './render-page.ts';
  * `content` (the page's content, when the app fetched it from a content system) and `definition`.
  * When shared state the page reads changes, only the places that read it are brought up to date. The page is not drawn again.
  * It also raises `ir-action` for every action a block asks for, so a host app can listen instead.
+ *
+ * The page is drawn at once, before its calls answer. A part that reads `data.<name>` fills in when that call answers, and
+ * the page can read where each call is as `status.<name>`: `pending`, `ready` or `error`, to draw a busy part while it waits
+ * and a message from its words when it fails. A failed call ends its wait: it never leaves a part busy. Each call that
+ * answers or fails raises `ir-data` (see `DataDetail`), and a failure is also said on the console, naming the call.
  */
 export class IrPage extends HTMLElement {
   static readonly observedAttributes = ['page', 'route', 'lang'] as const;
@@ -26,9 +50,13 @@ export class IrPage extends HTMLElement {
   #definition: WebDefinition | undefined;
   #queued = false;
   #drawing = false;
-  #turn = 0;
-  /** The data the contract layer last gave for a page, kept so a redraw for new shared state asks for nothing. */
-  #loaded: { readonly page: string; readonly data: Readonly<Record<string, unknown>> } | undefined;
+  /** The data the contract layer has given so far for a page, kept so a redraw for new content asks for nothing. */
+  #loaded: Loaded | undefined;
+  /**
+   * What was loaded before the data was asked for again. The same page starts from it, so a new definition from the
+   * registry does not show a busy part where an answer was already shown. Each call is still asked again.
+   */
+  #before: Loaded | undefined;
   /** The shared state the last drawing used. */
   #shown: ContractState | undefined;
   #unfollow: (() => void) | undefined;
@@ -127,32 +155,71 @@ export class IrPage extends HTMLElement {
 
   /** Several changes in one tick lead to one drawing. `reload` asks for the page's data again too. */
   #queue(reload = true): void {
-    if (reload) this.#loaded = undefined;
+    if (reload) {
+      this.#before = this.#loaded ?? this.#before;
+      this.#loaded = undefined;
+    }
     if (this.#queued || !this.isConnected) return;
     this.#queued = true;
     queueMicrotask(() => {
       this.#queued = false;
-      void this.#refresh();
+      this.#refresh();
     });
   }
 
-  async #load(page: WebPageCard): Promise<Readonly<Record<string, unknown>>> {
-    if (this.#data !== undefined) return this.#data;
-    if (this.#loaded?.page === page.name) return this.#loaded.data;
-    const data = (await this.#contract?.load(page)) ?? {};
-    this.#loaded = { page: page.name, data };
-    return data;
+  /**
+   * The page's data as it is now, and where each call is. Asking starts every call at once; each answer reaches the drawn
+   * page on its own, so the page is never held back by its slowest call.
+   */
+  #load(page: WebPageCard): Pick<Loaded, 'data' | 'status'> {
+    const names = Object.keys(page.data ?? {});
+    if (this.#data !== undefined) return { data: this.#data, status: Object.fromEntries(names.map(name => [name, 'ready'])) };
+    if (this.#loaded?.page === page.name) return this.#loaded;
+    const contract = this.#contract;
+    if (contract === undefined) {
+      // With no contract layer and no data handed in, nothing will answer. Said once, and no part is left busy.
+      if (names.length > 0) console.error(`InRegisterAi: "${page.name}" lists data, but ir-page was given no contract layer and no data. Set "contract" or "data".`);
+      return { data: {}, status: Object.fromEntries(names.map(name => [name, 'error'])) };
+    }
+    // The same page asked for again starts from the answers it already shows. A call that failed is waited for again.
+    const before = this.#before?.page === page.name ? this.#before : undefined;
+    this.#before = undefined;
+    const data = Object.fromEntries(names.filter(name => before?.status[name] === 'ready').map(name => [name, before?.data[name]]));
+    const loaded: Loaded = { page: page.name, data, status: Object.fromEntries(names.map(name => [name, Object.hasOwn(data, name) ? 'ready' : 'pending'])) };
+    this.#loaded = loaded;
+    for (const [name, answer] of Object.entries(contract.loading(page))) {
+      const call = page.data?.[name]?.call ?? '';
+      answer.then(
+        value => this.#settle(loaded, name, { name, call, status: 'ready' }, value),
+        (error: unknown) => {
+          const reason = error instanceof Error ? error.message : String(error);
+          console.error(`InRegisterAi: the call "${call}" for "${name}" on "${page.name}" failed: ${reason}`);
+          this.#settle(loaded, name, { name, call, status: 'error', reason }, undefined);
+        },
+      );
+    }
+    return loaded;
   }
 
-  async #refresh(): Promise<void> {
+  /** One call answered or failed. Only the parts of the page that read it are brought up to date. */
+  #settle(loaded: Loaded, name: string, detail: DataDetail, value: unknown): void {
+    // The page moved on, or its data was asked for again: this answer is for a page no longer shown.
+    if (this.#loaded !== loaded) return;
+    // A failed call has no data: what an older answer said is not shown as if it were this one.
+    const { [name]: _old, ...rest } = loaded.data;
+    loaded.data = detail.status === 'ready' ? { ...loaded.data, [name]: value } : rest;
+    loaded.status = { ...loaded.status, [name]: detail.status };
+    if (this.#drawn?.page.name === loaded.page) this.#drawn.loaded(loaded.data, loaded.status);
+    this.dispatchEvent(new CustomEvent<DataDetail>('ir-data', { bubbles: true, composed: true, detail }));
+  }
+
+  #refresh(): void {
     if (!this.isConnected) return;
     const page = this.#page();
     if (page === undefined) return;
 
-    const turn = ++this.#turn;
-    const data = await this.#load(page);
-    // A newer request started while the data was on its way. Let that one draw.
-    if (turn !== this.#turn) return;
+    // The page is drawn now, with what has come so far. The rest fills in as each call answers.
+    const { data, status } = this.#load(page);
 
     const language = this.getAttribute('lang');
     // Entering a page is an effect, not drawing: the owners the page lists activate now, so an owner with no code of its
@@ -167,6 +234,7 @@ export class IrPage extends HTMLElement {
           page: page.name,
           definition: this.definition,
           data,
+          status,
           ...(this.#content === undefined ? {} : { content: this.#content }),
           ...(state === undefined ? {} : { state }),
           ...(language === null ? {} : { language }),

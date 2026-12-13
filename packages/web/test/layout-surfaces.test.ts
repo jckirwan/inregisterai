@@ -89,14 +89,14 @@ describe('dialog width, type size and sticky parts (#68)', () => {
     expect(seen.dialog.full).toEqual(expect.arrayContaining(['ir:h-dvh', 'ir:w-full', 'ir:max-w-none', 'ir:m-0']));
   });
 
-  test('the top and the footer stick while the body scrolls, and an empty footer is left out', () => {
+  test('the top and the footer stick while the body scrolls, and an empty footer stays only to hold the fade (#142)', () => {
     const [top, body, footer] = seen.dialog.parts;
     expect(top?.classes).toEqual(expect.arrayContaining(['ir:sticky', 'ir:top-0']));
     expect(body?.text).toBe('Words');
     expect(footer?.classes).toEqual(expect.arrayContaining(['ir:sticky', 'ir:bottom-0']));
     expect(footer?.hidden).toBe(false);
     expect(footer?.text).toContain('Done');
-    expect(seen.dialog.bareFooterHidden).toBe(true);
+    expect(seen.dialog.bareFooterHidden).toBe(false);
   });
 });
 
@@ -162,9 +162,9 @@ describe('columns proportions, sticky column and a container that fills (#75)', 
 
 describe('the page frame (#77)', () => {
   test('full by default, and plain draws no padding, height or fill', () => {
-    expect(seen.page.framed).toEqual(expect.arrayContaining(['ir:min-h-dvh', 'ir:bg-ir-surface', 'ir:ir-backdrop', 'ir:p-ir-5', 'ir:text-ir-ink']));
+    expect(seen.page.framed).toEqual(expect.arrayContaining(['ir:min-h-dvh', 'ir:bg-ir-surface', 'ir:ir-backdrop', 'ir:ir-page-padding', 'ir:text-ir-ink']));
     expect(seen.page.bare).toContain('ir:text-ir-ink');
-    for (const name of ['ir:min-h-dvh', 'ir:bg-ir-surface', 'ir:ir-backdrop', 'ir:p-ir-5']) expect(seen.page.bare).not.toContain(name);
+    for (const name of ['ir:min-h-dvh', 'ir:bg-ir-surface', 'ir:ir-backdrop', 'ir:ir-page-padding']) expect(seen.page.bare).not.toContain(name);
   });
 
   test('a frame outside the fixed list is refused when the definition is read', () => {

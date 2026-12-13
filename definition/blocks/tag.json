@@ -20,7 +20,20 @@
     "tone?": "scale:tone",
     "size?": "scale:size",
     "face?": "scale:face",
+    "weight?": "scale:weight",
+    "round?": "scale:radius",
+    "edge?": {
+      "enum": ["line", "none"],
+      "description": "Whether a filled tag has an edge. None takes it off, and is allowed only with a fill: a data fill is held at 3:1 against the page, so the fill still marks the tag. Line is the default."
+    },
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
-  }
+  },
+  "together": [
+    {
+      "if": { "edge": "none" },
+      "needs": "fill",
+      "why": "With no edge only the fill marks the tag, and only a data fill is held at 3:1 against the page."
+    }
+  ]
 }

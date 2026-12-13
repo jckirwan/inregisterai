@@ -2,13 +2,18 @@ import { routeOf } from '../routing.ts';
 import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { withIcon } from './icons.ts';
+import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
 /**
- * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `case`, `icon`, `iconplace`, `cover` and `cardhover`. Text slot: `label`.
+ * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `case`, `icon`, `iconplace`, `cover`, `cardhover` and `opens`. Text slots: `label`, `newwindowlabel`.
  *
  * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. The link
  * keeps its own words and focus ring, and the card lifts every other control above the layer. With `cardhover` it reacts
  * when its card is hovered or has focus inside it.
+ *
+ * With `opens: new` the page opens in a new window (see `opens.ts`): `rel="noopener noreferrer"`, the words of
+ * `newwindowlabel` after the label for a screen reader, and the brand's new window symbol after the words when the use names
+ * no icon of its own. A client router never takes such a link. With no `newwindowlabel` it opens here (IR136).
  *
  * It draws a real `<a href>`, so a normal load always works. An app may catch the click and change
  * page without a full reload.
@@ -19,7 +24,7 @@ import { withIcon } from './icons.ts';
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap'] as const;
 
   declare label: string;
   declare to: string;
@@ -29,6 +34,8 @@ export class IrLink extends IrBlock {
   declare iconplace: string;
   declare cover: string;
   declare cardhover: string;
+  declare opens: string;
+  declare newwindowlabel: string;
 
   #watched: HTMLAnchorElement | undefined;
 
@@ -43,13 +50,19 @@ export class IrLink extends IrBlock {
     // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1).
     link.className = `ir:ir-focus ir:inline-flex ir:min-h-ir-tap ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking'])} ${this.letterCase()} ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--space-1) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
     // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
-    link.replaceChildren(...withIcon(this.getAttribute('label') ?? '', this.getAttribute('icon') ?? '', this.choice('iconplace', ['start', 'end'] as const, 'start')));
+    const icon = this.getAttribute('icon') ?? '';
+    const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
+    const fresh = opensNew(this);
+    markOpens(link, fresh);
+    // A new window is told in words for a screen reader, and shown by the brand's symbol where the use has no icon of its own.
+    if (fresh) words.push(...(icon === '' ? [newWindowIcon()] : []), newWindowWords(this));
+    link.replaceChildren(...words);
     if (this.#watched !== link) {
       this.#watched = link;
       // A client router listens for `navigate` and takes the link. A plain click is the only one offered: new tab, middle click and the like stay the browser's.
       link.addEventListener('click', event => {
         const route = this.getAttribute('to') ?? '';
-        if (route === '' || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (route === '' || opensNew(this) || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const asked = new CustomEvent('navigate', { bubbles: true, composed: true, cancelable: true, detail: { to: route } });
         if (!this.dispatchEvent(asked)) event.preventDefault();
       });

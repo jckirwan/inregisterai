@@ -87,6 +87,9 @@ export interface ButtonSeen {
   readonly edgeColour: string;
   readonly weight: string;
   readonly size: string;
+  /** Its case (text-transform) and letter spacing in em, so a kind's words are set from buttons of that kind. */
+  readonly case?: string;
+  readonly tracking?: string;
   readonly paddingX: number;
   readonly radius: string;
   readonly shadow: string;
@@ -662,6 +665,8 @@ export function collectPage(options: { targetsPerKind: number }): PageCapture {
       edgeColour: cs.borderTopColor,
       weight: cs.fontWeight,
       size: cs.fontSize,
+      case: cs.textTransform,
+      tracking: cs.letterSpacing === 'normal' ? '0em' : `${Math.round((px(cs.letterSpacing) / px(cs.fontSize)) * 1000) / 1000}em`,
       paddingX: px(cs.paddingLeft),
       radius: cs.borderTopLeftRadius,
       shadow: cs.boxShadow,

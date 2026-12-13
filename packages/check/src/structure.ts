@@ -1,4 +1,4 @@
-import { LEVELS, MANIFEST_KEYS, MANIFEST_STATE_KEYS, aliasOwner, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
+import { LEVELS, MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
 import type { ActionRef, Bind, Definition, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
@@ -37,6 +37,9 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR136 a use of a block breaks a rule of its card's `together`: a setting without the one it needs, or two that fight, such as
  *       `density` and `tap` (0038). A node's own `otherwise`, `enterOn` and `stagger` are held the same way. The one
  *       mechanism for settings on one use; it lives in together.ts (0039)
+ * IR139 a card takes `opens` (where a link opens, 0048) but is no link: its web code draws no `<a>`, or a composite hands the
+ *       setting to nothing; or `opens` is not `here | new`, or the card has no `newwindowlabel` word to say a new window opens
+ * IR140 a node's `print` is not show, hide or only, or a card's `print` is not prints or hidden (0032)
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -52,9 +55,36 @@ export function checkStructure(definition: Definition): Problem[] {
     checkChildren(card, out);
     checkCardFormats(card, out);
     checkTogetherRules(card, out);
+    checkCardPrint(card, out);
+    checkOpens(definition, card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
+}
+
+/**
+ * IR139: `opens` is one shared setting, on blocks that draw a link and on no others (0048). A coded block's web code must draw
+ * an `<a>`; a composite must hand the setting on to a block inside it. It takes `here | new`, and the card has the words
+ * that tell a person a new window opens.
+ */
+function checkOpens(definition: Definition, card: Card, out: Problem[]): void {
+  const shape = card.props?.properties?.['opens'];
+  if (shape === undefined) return;
+  const at = `${card.file}: props.opens`;
+  const values = Array.isArray(shape.enum) ? [...shape.enum].map(String).sort() : [];
+  if (values.join('|') !== 'here|new') {
+    out.push(error('IR139', `"${card.name}" takes "opens" with values other than "here" and "new".`, at, 'Write "opens?": { "enum": ["here", "new"] }, the same on every block that draws a link.'));
+  }
+  if (card.text?.['newwindowlabel'] === undefined) {
+    out.push(error('IR139', `"${card.name}" takes "opens" but has no "newwindowlabel" word, so a new window could not be told.`, `${card.file}: text`, 'Add the word "newwindowlabel", not required, and a "together" rule: { "if": { "opens": "new" }, "needs": "newwindowlabel" }.'));
+  }
+  const source = card.kind === 'coded' ? definition.sources[card.name]?.['web'] : undefined;
+  // A released library's code is locked and not read again (empty here), so only code that is read is held.
+  const drawsLink = source === undefined || source === '' ? true : /(?:inner|createElement)\(\s*['"]a['"]\s*\)/.test(source);
+  const handsOn = card.kind === 'coded' || JSON.stringify(card.composition ?? []).includes('props.opens');
+  if (!drawsLink || !handsOn) {
+    out.push(error('IR139', `"${card.name}" takes "opens", but it draws no link, so there is nothing to open in a new window.`, at, `Take "opens" off "${card.name}". Only a block that draws a link (link, outside-link, an image with fullsize) takes it${card.kind === 'coded' ? '' : ', and a composite that takes it hands it on with { "$bind": "props.opens" }'}.`));
+  }
 }
 
 /** IR135: every key in `inregister.json`, and in its `state`, is one the product reads. */
@@ -166,6 +196,37 @@ function checkNode(visit: Visit, out: Problem[]): void {
   checkEach(visit, out);
   checkWhen(visit, out);
   checkContainer(visit, out);
+  checkPrint(visit, out);
+}
+
+/** IR140: a card says its block `prints` or is `hidden` in print, or says nothing (0032). */
+function checkCardPrint(card: Card, out: Problem[]): void {
+  // The file is plain JSON, so the value can be anything, whatever the type says.
+  const given: unknown = card.print;
+  if (given === undefined || (PRINT_DEFAULTS as readonly unknown[]).includes(given)) return;
+  out.push(
+    error(
+      'IR140',
+      `"${card.name}" says ${JSON.stringify(given)} about print, which is not one of ${quoteList([...PRINT_DEFAULTS])}.`,
+      `${card.file}: print`,
+      'Write "print": "hidden" for a control, navigation or an overlay that means nothing on paper, "prints" for content, or leave it out to print (or to follow the blocks it is made from).',
+    ),
+  );
+}
+
+/** IR140: a use says `show`, `hide` or `only` about print, or says nothing (0032). */
+function checkPrint(visit: Visit, out: Problem[]): void {
+  const { card, node, where } = visit;
+  const given: unknown = node.print;
+  if (given === undefined || (PRINT_USES as readonly unknown[]).includes(given)) return;
+  out.push(
+    error(
+      'IR140',
+      `A use of "${node.use ?? ''}" in "${card.name}" says ${JSON.stringify(given)} about print, which is not one of ${quoteList([...PRINT_USES])}.`,
+      `${where}.print`,
+      'Write "print": "hide" to keep it off paper, "only" to show it on paper and never on screen (such as a phone number for the printed page), "show" to print a block its card hides in print (such as a closed drawer), or leave it out so the card decides.',
+    ),
+  );
 }
 
 /** IR105: `stagger` on a node is a step of the brand's stagger scale (0040). */

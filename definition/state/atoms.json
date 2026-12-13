@@ -9,14 +9,26 @@
   },
   "actions": {
     "atoms.send": { "purpose": "Marks the sample form on the atoms page as sent.", "sets": { "atoms.sent": true } },
-    "atoms.openDialog": { "purpose": "Opens the sample dialog on the atoms page.", "sets": { "atoms.dialogOpen": true } },
-    "atoms.closeDialog": { "purpose": "Closes the sample dialog on the atoms page.", "sets": { "atoms.dialogOpen": false } },
-    "atoms.openDrawer": { "purpose": "Opens the sample drawer on the atoms page.", "sets": { "atoms.drawerOpen": true } },
-    "atoms.closeDrawer": { "purpose": "Closes the sample drawer on the atoms page.", "sets": { "atoms.drawerOpen": false } },
+    "atoms.openDialog": {
+      "purpose": "Opens the sample dialog on the atoms page.",
+      "sets": { "atoms.dialogOpen": true }
+    },
+    "atoms.closeDialog": {
+      "purpose": "Closes the sample dialog on the atoms page.",
+      "sets": { "atoms.dialogOpen": false }
+    },
+    "atoms.openDrawer": {
+      "purpose": "Opens the sample drawer on the atoms page.",
+      "sets": { "atoms.drawerOpen": true }
+    },
+    "atoms.closeDrawer": {
+      "purpose": "Closes the sample drawer on the atoms page.",
+      "sets": { "atoms.drawerOpen": false }
+    },
     "atoms.pickItem": {
       "purpose": "Remembers which item of the sample menu on the atoms page was pressed.",
       "takes": { "item": "string" },
-      "sets": { "atoms.menuPicked": { "$bind": "args.item" } }
+      "sets": { "atoms.menuPicked": "@args.item" }
     }
   }
 }

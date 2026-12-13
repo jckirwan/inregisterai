@@ -1,4 +1,5 @@
-import { FONT_SYNTHESIS, composite, contrastOfColours, measureContrast, parseColour, referencesIn, resolveToken } from '@inregister/definition';
+import { FONT_SYNTHESIS, PAPER, composite, contrastOfColours, measureContrast, parseColour, referencesIn, resolveToken } from '@inregister/definition';
+import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
@@ -19,8 +20,12 @@ import type { Problem } from './problem.ts';
  * IR514 a setting's name or value holds CSS punctuation or a function that would change the stylesheet around it
  * IR515 a step of a scale has a name that is not plain (letters, digits and hyphens); it is raised in scales.ts
  * IR517 `--font-synthesis` is not auto, none, or a list of weight, style, small-caps and position
- * IR518 a page backdrop layer is not what the page frame can draw: its colour is not one colour the check can read, or its place or size is not a position or a size
- * IR505 (here too) a floor that sits on the page fails where the page backdrop's glows are strongest
+ * IR518 a page backdrop layer is not what the page frame can draw: its colour is not one colour the check can read, or its place or size is not a position or a size;
+ *       or the grain's strength is not a number from 0 to 1, its colour not one colour, or its tile not one length
+ * IR505 (here too) a floor that sits on the page fails where the page backdrop's glows, or its grain, are strongest
+ * IR522 a floor fails on paper: with the brand's print inks on white, words or an edge are not readable enough (0032)
+ * IR523 a print size or margin is under the product's least, or cannot be read: body text under 10.5pt (14px), a margin
+ *       under 5mm, or a margin that is not one to four lengths (0032)
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -35,6 +40,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkPointers(id, tokens, definition.sharedTokens, out);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     checkBackdrop(id, tokens, definition, out);
+    checkPaper(id, tokens, definition, out);
   }
   return out;
 }
@@ -87,28 +93,70 @@ function checkBackdrop(id: string, tokens: Tokens, definition: Definition, out: 
       out.push(error('IR518', `In brand "${id}", "${setting}-size" (${size}) is not the size of a glow.`, `${file}: ${setting}-size`, `Write "${setting}-size" as one length for a circle, such as "40rem", or two lengths or percentages for an ellipse, across then down, such as "60% 50%".`));
     }
   }
-  if (glows.length === 0) return;
+  const grain = checkGrain(id, tokens, shared, file, out);
+  if (glows.length === 0 && grain === undefined) return;
   const pageValue = resolveToken('--color-surface', tokens, shared);
   const page = pageValue === undefined ? undefined : parseColour(pageValue);
   // A see-through page colour is warned about by the page's own floors (IR509), so there is nothing solid to lay the glows on.
   if (page === undefined || page.alpha < 1) return;
-  const under = glows.reduce((below, glow) => composite(glow.colour, below), page);
-  const shown = `rgb(${under.rgb.join(' ')})`;
+  const glowing = glows.reduce((below, glow) => composite(glow.colour, below), page);
+  // The worst places on the page: where the glows are strongest, and where a grain at its strongest lies on the bare page or
+  // on the glows. The grain may make a place lighter or darker, so each is measured, and the first that fails is said.
+  const places: { under: Colour; layers: string[] }[] = [];
+  if (glows.length > 0) places.push({ under: glowing, layers: glows.map(glow => glow.setting) });
+  if (grain !== undefined) {
+    places.push({ under: composite(grain, page), layers: ['--page-grain'] });
+    if (glows.length > 0) places.push({ under: composite(grain, glowing), layers: [...glows.map(glow => glow.setting), '--page-grain'] });
+  }
   for (const floor of definition.floors.filter(one => one.on === '--color-surface')) {
     const textValue = resolveToken(floor.text, tokens, shared);
     const text = textValue === undefined ? undefined : parseColour(textValue);
     if (text === undefined) continue;
-    const ratio = contrastOfColours(text.alpha < 1 ? composite(text, under) : text, under);
-    if (ratio >= floor.min) continue;
-    out.push(
-      error(
-        'IR505',
-        `In brand "${id}", "${floor.text}" (${textValue}) on the page where its backdrop glows are strongest (${shown}, ${quoteList(glows.map(glow => glow.setting))} over "--color-surface") has a contrast of ${ratio.toFixed(2)}. The least allowed is ${floor.min}. ${floor.why}`,
-        `${file}: ${floor.text} on ${glows.map(glow => glow.setting).join(' + ')}`,
-        `Make the backdrop glows fainter (a smaller share in color-mix) or pick colours nearer the page colour, until the contrast is at least ${floor.min}.`,
-      ),
-    );
+    for (const { under, layers } of places) {
+      const ratio = contrastOfColours(text.alpha < 1 ? composite(text, under) : text, under);
+      if (ratio >= floor.min) continue;
+      const grained = layers.includes('--page-grain');
+      out.push(
+        error(
+          'IR505',
+          `In brand "${id}", "${floor.text}" (${textValue}) on the page where its backdrop ${grained ? (layers.length > 1 ? 'glows and grain are' : 'grain is') : 'glows are'} strongest (rgb(${under.rgb.join(' ')}), ${quoteList(layers)} over "--color-surface") has a contrast of ${ratio.toFixed(2)}. The least allowed is ${floor.min}. ${floor.why}`,
+          `${file}: ${floor.text} on ${layers.join(' + ')}`,
+          grained
+            ? `Make the grain fainter (a smaller --page-grain) or its colour nearer the page colour, or the glows fainter, until the contrast is at least ${floor.min}.`
+            : `Make the backdrop glows fainter (a smaller share in color-mix) or pick colours nearer the page colour, until the contrast is at least ${floor.min}.`,
+        ),
+      );
+      break;
+    }
   }
+}
+
+const STRENGTH = /^(0|1|0?\.\d+|1\.0+)$/;
+
+/**
+ * IR518: the grain over the page backdrop (issue 146). Its strength is a number from 0 to 1, its colour one colour the check can
+ * read, and its tile one length, so the grain the frame draws is always the product's. Gives the grain's colour at its
+ * strongest, for the floors, or nothing when the grain is off or cannot be read.
+ */
+function checkGrain(id: string, tokens: Tokens, shared: Tokens, file: string, out: Problem[]): Colour | undefined {
+  const strength = resolveToken('--page-grain', tokens, shared);
+  const colourValue = resolveToken('--page-grain-color', tokens, shared);
+  const size = resolveToken('--page-grain-size', tokens, shared);
+  if (strength !== undefined && !STRENGTH.test(strength.trim())) {
+    out.push(error('IR518', `In brand "${id}", "--page-grain" (${strength}) is not a number from 0 to 1, so the grain over the page backdrop cannot be drawn or measured.`, `${file}: --page-grain`, 'Write "--page-grain" as a number from 0 to 1, such as 0.05. 0 turns the grain off.'));
+    return undefined;
+  }
+  if (size !== undefined && !(LENGTH.test(size.trim()) && !size.trim().startsWith('-') && size.trim() !== '0')) {
+    out.push(error('IR518', `In brand "${id}", "--page-grain-size" (${size}) is not the size of one tile of grain.`, `${file}: --page-grain-size`, 'Write "--page-grain-size" as one length greater than 0, such as 180px.'));
+  }
+  const colour = colourValue === undefined ? undefined : parseColour(colourValue);
+  if (colourValue !== undefined && colour === undefined) {
+    out.push(error('IR518', `In brand "${id}", "--page-grain-color" (${colourValue}) is not one colour the check can read, so the grain could not be measured against the floors.`, `${file}: --page-grain-color`, 'Write "--page-grain-color" as one colour, such as var(--color-text) or #ffffff.'));
+    return undefined;
+  }
+  const amount = Number(strength ?? '0');
+  if (colour === undefined || amount === 0 || colour.alpha === 0) return undefined;
+  return { rgb: colour.rgb, alpha: colour.alpha * amount };
 }
 
 /** A brand value may not hold what would end its declaration, open a rule, a comment or a fetch, or carry a hidden character. */
@@ -257,4 +305,73 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, floor: Floor, ou
       `Pick a darker or lighter colour for one of the two, until the contrast is at least ${floor.min}.`,
     ),
   );
+}
+
+/** The least body text may be on paper, in px: the same 14px (10.5pt) floor as on screen (record 0030). */
+export const LEAST_PRINT_TEXT = 14;
+/** The least a page margin may be, in mm: nearer the edge, most printers cannot reach. */
+export const LEAST_PRINT_MARGIN = 5;
+
+const PRINT_LENGTH = /^(\d*\.?\d+)(px|pt|rem|em|mm|cm|in)$/;
+const PER_UNIT_PX: Readonly<Record<string, number>> = { px: 1, pt: 96 / 72, rem: 16, em: 16, mm: 96 / 25.4, cm: 96 / 2.54, in: 96 };
+
+/** A length in px, or undefined when it is not one plain length (0 counts). */
+function printPixels(value: string): number | undefined {
+  const text = value.trim();
+  if (text === '0') return 0;
+  const match = PRINT_LENGTH.exec(text);
+  return match === null ? undefined : Number(match[1]) * (PER_UNIT_PX[match[2] ?? ''] ?? Number.NaN);
+}
+
+/**
+ * IR522 and IR523: paper (0032). Every floor is measured again with the brand's settings as they stand on paper, on white,
+ * so a dark brand's print inks must read on white. The body text size on paper and the page margins have floors of their own.
+ */
+function checkPaper(id: string, tokens: Tokens, definition: Definition, out: Problem[]): void {
+  const file = `brands/${id}.css`;
+  const shared = definition.sharedTokens;
+  const paper = printTokens(definition, tokens);
+  // One print ink lands on many floors, so the failures are told once for each pair of colours and least contrast.
+  const failed = new Map<string, { text: string; surface: string; ratio: number; min: number; floors: Floor[]; printed: boolean }>();
+  for (const floor of definition.floors) {
+    const textValue = resolveToken(floor.text, paper, shared);
+    const surfaceValue = resolveToken(floor.on, paper, shared);
+    if (textValue === undefined || surfaceValue === undefined) continue;
+    const result = measureContrast(textValue, surfaceValue, PAPER);
+    // A value the check cannot read is already warned about on screen (IR506, IR509).
+    if (result.kind !== 'ratio' || result.ratio >= floor.min) continue;
+    const key = `${textValue} on ${surfaceValue} at ${floor.min}`;
+    const printed = [floor.text, floor.on].some(name => tokens[name] !== paper[name]);
+    const seen = failed.get(key);
+    if (seen === undefined) failed.set(key, { text: textValue, surface: surfaceValue, ratio: result.ratio, min: floor.min, floors: [floor], printed });
+    else seen.floors.push(floor);
+  }
+  for (const one of failed.values()) {
+    const first = one.floors[0];
+    if (first === undefined) continue;
+    const pairs = one.floors.map(floor => `"${floor.text}" on "${floor.on}"`);
+    const named = pairs.length <= 3 ? pairs.join(', ') : `${pairs.slice(0, 3).join(', ')} and ${pairs.length - 3} more`;
+    out.push(
+      error(
+        'IR522',
+        `In brand "${id}", on paper ${one.text} on ${one.surface} has a contrast of ${one.ratio.toFixed(2)}, for ${named}. The least allowed is ${one.min}. ${first.why}`,
+        `${file}: ${first.text} on ${first.on}, in print`,
+        one.printed ? `Pick a darker --print-ink, --print-muted, --print-action, --print-line or --print-data value in ${file}, until the contrast on white is at least ${one.min}.` : `Pick colours for "${first.text}" and "${first.on}" that read on white paper, at least ${one.min}.`,
+      ),
+    );
+  }
+  const size = resolveToken('--print-text-size', tokens, shared);
+  if (size !== undefined) {
+    const px = printPixels(size);
+    if (px === undefined) out.push(error('IR523', `In brand "${id}", --print-text-size (${size}) is not one plain length, so the check cannot prove it is at least 10.5pt.`, `${file}: --print-text-size`, 'Write --print-text-size as one length in pt, px or rem, such as 11pt.'));
+    else if (px < LEAST_PRINT_TEXT) out.push(error('IR523', `In brand "${id}", --print-text-size (${size}) is under 10.5pt (14px), the smallest body text may be (record 0030).`, `${file}: --print-text-size`, 'Make --print-text-size at least 10.5pt, such as 11pt.'));
+  }
+  const margin = resolveToken('--print-margin', tokens, shared);
+  if (margin !== undefined) {
+    const parts = margin.trim().split(/\s+/);
+    const sizes = parts.map(printPixels);
+    const least = (LEAST_PRINT_MARGIN * 96) / 25.4;
+    if (parts.length > 4 || sizes.some(one => one === undefined)) out.push(error('IR523', `In brand "${id}", --print-margin (${margin}) is not one to four lengths, so it cannot be the margins of a page.`, `${file}: --print-margin`, 'Write --print-margin as one to four lengths in mm, cm, in, pt or px, such as 18mm or 20mm 15mm.'));
+    else if (sizes.some(one => (one ?? 0) < least - 0.01)) out.push(error('IR523', `In brand "${id}", --print-margin (${margin}) has a margin under 5mm, where most printers cannot reach.`, `${file}: --print-margin`, 'Make every margin at least 5mm, such as 18mm.'));
+  }
 }

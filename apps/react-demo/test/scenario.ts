@@ -235,6 +235,27 @@ export async function run(): Promise<Report> {
     await s.end();
   }
 
+  // ---- a dialog with resettabs opens on the first tab each time, not the one chosen last (#142) ----
+  {
+    const s = stage();
+    const dialog = (open: boolean): ReactElement =>
+      h(
+        'ir-dialog',
+        { title: 'Plan', closelabel: 'Close', open: open ? 'true' : 'false', resettabs: 'true' },
+        h('ir-tabs', { label: 'Parts' }, ...['a', 'b', 'c'].map(key => h('ir-disclosure', { key, summary: `Part ${key}` }, h('div', null, text(`d${key}`, `Part ${key} in full`))))),
+      );
+    await s.draw(dialog(true));
+    const chosen = (): string => [...s.host.querySelectorAll('[role=tablist] button')].map(button => button.getAttribute('aria-selected')).join(',');
+    (s.host.querySelectorAll('[role=tablist] button')[2] as HTMLElement | undefined)?.click();
+    await settle();
+    const picked = chosen();
+    await s.draw(dialog(false));
+    await s.draw(dialog(true));
+    checks['dialogTabsFirst'] = `${picked}|${chosen()}`;
+    await s.draw(dialog(false));
+    await s.end();
+  }
+
   // ---- stable: one wrapper child, whose own children the page changes freely ----
   const stable: readonly [string, Record<string, string>][] = [
     ['ir-disclosure', { summary: 'More' }],
@@ -323,6 +344,24 @@ export async function run(): Promise<Report> {
     await s.draw(button(undefined, 'second'));
     seen.push(tapOf());
     checks['tapFollowsReact'] = seen.join('|');
+    await s.end();
+  }
+  // ---- controls and pictures (0048): React sets a new tab and takes it away, and a bare close symbol keeps its tone ----
+  {
+    const s = stage();
+    const link = (opens: string | undefined): ReactElement => h('ir-outside-link', { label: 'Profile', href: 'https://example.com', icon: 'next', opens, newwindowlabel: 'opens in a new window' });
+    await s.draw(link('new'));
+    const anchor = (): string => {
+      const found = s.host.querySelector('a');
+      return `${found?.getAttribute('target') ?? '-'},${found?.getAttribute('rel') ?? '-'},${found?.textContent ?? ''}`;
+    };
+    const seen = [anchor()];
+    await s.draw(link(undefined));
+    seen.push(anchor());
+    checks['newTabFollowsReact'] = seen.join('|');
+    await s.draw(h('ir-close-button', { label: 'Close', emphasis: 'text', icontone: 'accent' }));
+    const close = s.host.querySelector('ir-close-button button');
+    checks['bareCloseInReact'] = `${close?.getAttribute('aria-label') ?? ''},${close?.querySelector('[data-ir-icon]')?.classList.contains('ir-icontone-accent') === true}`;
     await s.end();
   }
 

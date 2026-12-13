@@ -305,6 +305,7 @@ A node places one entry inside a composite or a page.
 | `enter`, `leave` | How what the node draws arrives and goes when `when` turns on and off: `none`, `fade`, `rise` or `slide`. Time and pace are the brand's motion settings, and nothing moves for a person who asked for less motion. A block that is going is out of reach (`inert`) until it is gone |
 | `enterOn` | When `enter` plays. `draw`, the default, plays it each time the node is drawn: on the page's first paint, and each time `when` turns it on. `view` waits, unseen, until the node first comes into view. Nothing waits for a person who asked for less motion, on a page drawn on a server, or in print. Only with `enter` (IR136) |
 | `stagger` | With `each` and `enter`: each item starts its `enter` one step of the brand's `stagger` scale (`short`, `regular`, `long`) after the one before, so cards arrive one after another. It counts no further than the eighth item. A step the scale does not have is IR105; without `each` or `enter` it is IR136 |
+| `print` | Whether what the node draws is on paper, on any block: `hide` keeps it off paper, `only` shows it on paper and never on screen (a phone number for the printed page), `show` prints a block its card hides in print, such as a closed drawer, which then prints its panel as page content. Left out, the card decides: controls, navigation and overlays are hidden, content prints (IR140, [0032](decisions/0032-print-looks-are-brand-settings.md)) |
 
 ### Looks on one use
 
@@ -332,7 +333,8 @@ No block holds any words, and no structure may hold a literal string as text. A 
 | `props.` | Inside a composite | The composite's own props |
 | `text.` | Inside a composite | The composite's own text slots |
 | `content.` | Inside a page | The page's content |
-| `data.<name>.` | Inside a page | The result of a call the page lists under `data` |
+| `data.<name>.` | Inside a page | The result of a call the page lists under `data`. A node that reads it is drawn once the call answers |
+| `status.<name>` | Inside a page | Where that call is: `pending`, `ready` or `error` ([0046](decisions/0046-a-page-draws-before-its-calls-answer.md)) |
 | `state.<name>.` | Inside a page **only** | Shared state from an owner's file in `state/`, such as `state.session.chosenPlan` |
 | `<as>.` | Inside a repeated node and its children | The current item |
 | `event.` | Inside `on` args | What the event carried |
@@ -340,6 +342,18 @@ No block holds any words, and no structure may hold a literal string as text. A 
 | `result.` | Inside an action's `sets`, when the action has a `call` | What the call gave back |
 
 `length` on a list gives its size.
+
+### A page draws before its calls answer
+
+A page is drawn at once. Each call it lists under `data` answers on its own, and only the parts that read it fill in. A node that reads `data.<name>` in its `each`, `when`, settings or words is not drawn until that call is `ready`, so nothing is drawn half filled. Show a busy part while it waits, and a message from words if it fails, with `when` on `status.<name>`:
+
+```json
+{ "busy": { "label": "#team.loading", "when": { "@status.people": "equals", "to": "pending" } } },
+{ "alert": { "tone": "danger", "headline": "#team.failed", "toneword": "#team.failed.tone", "when": { "@status.people": "equals", "to": "error" } } },
+{ "team-list": { "people": "@data.people", "title": "@content.title" } }
+```
+
+A failed call never leaves a part busy: its status becomes `error`, and the parts that read its data stay empty. A call gives up after its `wait`.
 
 ### Shared state is read by pages only
 
@@ -433,6 +447,7 @@ Layout sizes are Tailwind's defaults, used by their Tailwind names, so they mean
 - `container` holds a page to a width, centred, stepping up at each breakpoint like Tailwind's `container`, up to its `max`. With `frame`, a step of the brand's frame scale, it takes the whole width it is given up to that step instead, so a page column can be the width a design measures. A `together` rule on the card says `frame` fights `max` and `widen: step` (IR136).
 - `columns` with `proportions` puts two columns side by side from the screen size `split` names (`md` when it is left out), and one below it. Its `together` rules say `split` and `stick` need `proportions`, and `proportions` fights `min` and `columns` (IR136). `frame` caps the columns at a step of the frame scale, centred.
 - A space setting written `scale:space per screen` on a card (the gap and padding of `columns` and the padding of `container`) takes a step, or a step for the smallest screen and then a step at each screen size where it changes: `"paddinginline": "5 lg:6"` is step 5, and step 6 from `lg` up. Every part is a step of the scale (IR105), never a length (IR125). On the web each part is a class from the brand stylesheet, such as `ir:lg:ir-paddinginline-6` (record 0045).
+- `size` and `leading` on `text` and `heading`, and `titlesize` and `titleleading` on `dialog` and `drawer`, take a step per screen the same way: `"size": "small lg:body"` is the small step on a phone and the body step from `lg` up ([0049](decisions/0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md), proposed). Each part reads the same brand setting at every screen size, so the readability floors on that setting (IR512) hold at every screen size too. A typed-in size per screen, such as `"18px lg:20px"`, is refused (IR125).
 - `row` takes `spread` (`start`, `center`, `end`, `apart`, `around`, `evenly`) for where its items sit along it, and `align` (`start`, `center`, `end`, `baseline`, `stretch`) for how they line up across it. A `together` rule says `spread` fights a growing item (`grow` set to anything but `none`), which takes the room spread would share out (IR136).
 - `columns` with no `columns` setting fits as many as there is room for, each at least the container size `3xs` (or `xs` with `min: "wide"`). `row` puts its items side by side once its own box is 24rem wide (`sm`). A dialog is at most 32rem wide (`lg`).
 - `masonry` packs blocks of different heights into columns. The blocks stay in the page's order for keyboard and screen reader users.
@@ -495,7 +510,7 @@ Each piece of the app is an owner, and has one file, `state/<owner>.json`. The f
 {
   "purpose": "What this visitor has chosen so far.",
   "slices": { "session": { "purpose": "...", "shape": { "chosenPlan": "string" }, "initial": { "chosenPlan": "" }, "keep": "tab" } },
-  "actions": { "session.choosePlan": { "purpose": "...", "takes": { "plan": "string" }, "sets": { "session.chosenPlan": { "$bind": "args.plan" } } } },
+  "actions": { "session.choosePlan": { "purpose": "...", "takes": { "plan": "string" }, "sets": { "session.chosenPlan": "@args.plan" } } },
   "code": { "web": "session.ts" },
   "wait": 5000
 }
@@ -506,7 +521,8 @@ Each piece of the app is an owner, and has one file, `state/<owner>.json`. The f
 - `wait` (optional, 100 to 15000 milliseconds, default 5000) is the most a caller waits for the owner to activate (IR623). `code` (optional) is a module beside the file. It stands alone, so it imports nothing relative (IR631).
 - **An owner never sets its own tier** (IR616). `state/tiers.json` lists the `always` owners, such as `{ "always": ["session"] }`; a page adds the page tier with `activates` on its card; everything else loads when asked for by name. Through the door only the maintainer's sign-in may change the tiers file (IR901).
 - A page may list `"activates": [...]` and `"warms": [...]`. Each item is a name (a slice, a field of one, or an action), never an owner. A name nobody declares is refused (IR615). `activates` makes the owners active when the page is reached. `warms` only downloads their code at idle and runs nothing.
-- A page may set `"frame": "plain"`. The drawn page then has no page padding, no least height and no surface fill, for a site that draws one page inside its own layout. The default, `"full"`, keeps all three. Any other value is refused when the definition is read.
+- A page may set `"frame": "plain"`. The drawn page then has no page padding, no least height and no surface fill, for a site that draws one page inside its own layout. The default, `"full"`, keeps all three. Any other value is refused when the definition is read. The padding is the brand's `--page-padding`, space step 5 unless a brand sets its own.
+- A page may set `"backdrop": true` or `false`: whether it draws the brand's page backdrop, its glows and grain over the surface. Left out, a `full` page draws it and a `plain` page does not. So a `plain` page, such as a page for a missing address, can have its glows with no padding and no least height. A page that draws its frame or its backdrop also paints the document canvas behind it in its surface. Anything but `true` or `false` is refused when the definition is read.
 - A page may also set `"budget": { "activates": 3 }`, the most owners that may be active right after entering it: the always owners plus those of its `activates`. Left out, it is `state.budget` in `inregister.json`, or 6. A page over its budget is refused (IR624). The check warns when a page shows or runs a name whose owner it does not activate (IR619), or warms what is already active or has no code (IR618).
 
 ### What an action sets
@@ -516,13 +532,13 @@ An action says which shared state it changes with `sets`, a map from a state pat
 ```json
 "session.choosePlan": {
   "purpose": "Remembers which plan was chosen.",
-  "takes": { "type": "object", "properties": { "plan": { "type": "string" } }, "required": ["plan"] },
-  "sets": { "session.chosenPlan": { "$bind": "args.plan" } }
+  "takes": { "plan": "string" },
+  "sets": { "session.chosenPlan": "@args.plan" }
 }
 ```
 
 - The path starts with the name of a piece of shared state and must exist in its shape.
-- A value is a literal, `{ "$bind": "args.<name>" }` (something in the action's `takes`), or `{ "$bind": "result.<path>" }` (something in what the action's `call` returns, so the action needs a `call`).
+- A value is a literal, `"@args.<name>"` (something in the action's `takes`), or `"@result.<path>"` (something in what the action's `call` returns, so the action needs a `call`). The `@` shorthand reads here as it does on a page, and so does the long form, `{ "$bind": "args.<name>" }`. `bun run format definition` writes the short one. Text that starts with `@` is written `"\\@"`, as on a page. `with` in `runs` reads its values the same way.
 - The value's shape must fit the state it is put in.
 - With a `call`, the state is set only after the call has worked.
 - A bind inside `sets` cannot use `via`.

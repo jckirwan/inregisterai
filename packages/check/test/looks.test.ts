@@ -8,7 +8,7 @@ const textWith = (props: Record<string, unknown>): CompositionNode => ({ use: 't
 
 describe('looks: size, weight, face and tone', () => {
   test('the sample has the four scales, and every brand sets what their steps read', () => {
-    expect(Object.keys(SAMPLE.scales).sort()).toEqual(['blur', 'density', 'emphasis', 'face', 'fill', 'frame', 'glow', 'icon', 'leading', 'measure', 'media', 'panel', 'panelheight', 'radius', 'ratio', 'ring', 'size', 'space', 'stagger', 'surface', 'tap', 'tone', 'tracking', 'weight']);
+    expect(Object.keys(SAMPLE.scales).sort()).toEqual(['blur', 'density', 'emphasis', 'face', 'fill', 'frame', 'glow', 'icon', 'leading', 'measure', 'media', 'mediaheight', 'panel', 'panelheight', 'radius', 'ratio', 'ring', 'size', 'space', 'stagger', 'surface', 'tap', 'tone', 'tracking', 'weight']);
     expect(SAMPLE.scales['size']?.steps).toEqual(['small', 'body', 'lede', 'title', 'heading', 'display', 'figure']);
   });
 

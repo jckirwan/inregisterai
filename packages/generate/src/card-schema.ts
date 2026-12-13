@@ -1,3 +1,4 @@
+import { PRINT_USES } from '@inregister/definition';
 import type { BlockCard, Definition, PageCard, Schema } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 
@@ -39,6 +40,7 @@ function body(card: BlockCard | PageCard): JsonSchema {
       enterOn: { enum: ['draw', 'view'] },
       stagger: { type: 'string' },
       leave: { enum: ['none', 'fade', 'rise', 'slide'] },
+      print: { enum: [...PRINT_USES] },
     },
     required: [...(card.props?.required ?? []), ...words.filter(([, slot]) => slot.required).map(([name]) => name)],
   };

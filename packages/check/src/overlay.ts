@@ -150,9 +150,11 @@ function overlayOwners(definition: Definition, overlay: Overlay, file: string): 
       owners[target.name] = { ...target, [kind]: { ...target[kind], [item]: value } } as Owner;
     }
   };
-  lay('slices', overlay.contract?.state);
-  lay('actions', overlay.contract?.actions);
-  void file;
+  // Written in the shorthand as a state file is, so "@args.id" is a bind here too (#137). `null` still takes an item out.
+  const expanded = (items: Readonly<Record<string, unknown>> | undefined, at: string): Record<string, unknown> | undefined =>
+    items === undefined ? undefined : { ...items, ...expandItems(Object.fromEntries(Object.entries(items).filter(([, item]) => item !== null)), at) };
+  lay('slices', expanded(overlay.contract?.state, file));
+  lay('actions', expanded(overlay.contract?.actions, file));
   return owners;
 }
 

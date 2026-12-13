@@ -19,7 +19,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'app-word-renamed.json': ['IR214', 'IR217'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(37).fill('IR506'), 'IR514'],
+  'brand-value-with-css.json': [...Array(39).fill('IR506'), 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
   // has a page backdrop, so the two pale edges fail again where its glows meet.
@@ -27,8 +27,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Each floor that sits on the page is measured again where the glows meet: here the edge of a disabled control and accent words.
   'backdrop-too-strong.json': ['IR505', 'IR505'],
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
+  // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
+  'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(37).fill('IR509'),
+  'see-through-page-colour.json': Array(38).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
@@ -60,6 +62,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'owner-makes-itself-eager.json': ['IR616'],
   'tiers-names-no-owner.json': ['IR617'],
   'action-sets-other-owners-state.json': ['IR620'],
+  // "@args.planId" in sets is read as a bind, as on a page, so the argument it names must be one the action takes (#137).
+  'action-sets-from-a-misspelled-arg.json': ['IR609'],
   'owner-wait-too-short.json': ['IR623'],
   'state-still-in-central-files.json': ['IR625'],
   'name-without-owner-prefix.json': ['IR626'],
@@ -111,6 +115,12 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-without-underline.json': ['IR132'],
   'icon-only-link-without-icon.json': ['IR136'],
   'outside-link-loud-and-coloured.json': ['IR136'],
+  // A new window with no words to say so, and a link with no line and no heavier weight (0048).
+  'new-window-without-words.json': ['IR136', 'IR136'],
+  'opens-on-a-block-that-is-no-link.json': ['IR139'],
+  // A tag with no edge and no fill, and an icon tone on a filled button (0048).
+  'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],
+  'picture-from-data-no-hosts.json': ['IR832'],
   'disabled-without-reason.json': ['IR215'],
   'tag-remove-without-words.json': ['IR216'],
   'compact-too-small.json': ['IR512'],
@@ -126,6 +136,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'body-text-too-small.json': ['IR512'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],
+  // Print (0032): a light print ink fails on white paper, once for words and once for edges; a print size and margin under
+  // their floors; and a use and a card that say what the product does not know about print.
+  'print-ink-unreadable.json': ['IR522', 'IR522', 'IR522'],
+  'print-too-small.json': ['IR523', 'IR523'],
+  'print-not-a-choice.json': ['IR140', 'IR140'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

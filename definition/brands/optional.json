@@ -31,6 +31,22 @@
     "purpose": "The least width and height of a pressed block whose use names the roomy step of the tap scale, for a target that must be easy to hit. It may not be under 24px, and it may not be smaller than the compact step.",
     "default": "56px"
   },
+  "--media-height-short": {
+    "purpose": "The most a picture given the short step of the mediaheight scale may be tall before it is cut. It may not be taller than the regular step.",
+    "default": "12rem"
+  },
+  "--media-height-regular": {
+    "purpose": "The most a picture given the regular step of the mediaheight scale may be tall before it is cut, such as a screenshot in a card.",
+    "default": "25rem"
+  },
+  "--media-height-tall": {
+    "purpose": "The most a picture given the tall step of the mediaheight scale may be tall before it is cut. It may not be shorter than the regular step.",
+    "default": "40rem"
+  },
+  "--button-quiet-border-width": {
+    "purpose": "How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge.",
+    "default": "0px"
+  },
   "--text-small": {
     "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030), and it may not be larger than body text.",
     "default": "13px"
@@ -313,7 +329,7 @@
   },
   "--button-hover-surface": {
     "purpose": "The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
-    "default": "var(--button-surface)"
+    "default": "var(--mark-surface)"
   },
   "--button-press-surface": {
     "purpose": "The fill of a primary button while it is pressed. The default is its fill under a pointer.",
@@ -321,7 +337,7 @@
   },
   "--button-hover-text": {
     "purpose": "The words of a primary button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes.",
-    "default": "var(--button-text)"
+    "default": "var(--mark-text)"
   },
   "--button-press-text": {
     "purpose": "The words of a primary button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer.",
@@ -466,5 +482,137 @@
   "--page-backdrop-3-size": {
     "purpose": "How far glow 3 reaches before it fades out: one length for a circle, such as 40rem, or two lengths or percentages of the page for an ellipse, across then down, such as 60% 50% (IR518).",
     "default": "60% 50%"
+  },
+  "--print-ink": {
+    "purpose": "The colour of words on paper (record 0032). The paper is always white, so a dark brand prints dark on white. Every word the brand draws in its text colour, and every word on a surface, prints in it. It must be readable on white: at least 4.5 (IR522).",
+    "default": "#000000"
+  },
+  "--print-muted": {
+    "purpose": "The colour of quieter words on paper, such as a caption, a hint or a disabled control. It must be readable on white: at least 4.5 (IR522).",
+    "default": "#4D4D4D"
+  },
+  "--print-action": {
+    "purpose": "The colour of links on paper. Each link prints its address after its words, so it need not stand out by colour. It must be readable on white: at least 4.5 (IR522).",
+    "default": "var(--print-ink)"
+  },
+  "--print-line": {
+    "purpose": "The colour of edges and lines on paper: a card's border, a divider, a field's edge. It must be seen on white: at least 3 (IR522).",
+    "default": "#767676"
+  },
+  "--print-text-size": {
+    "purpose": "The size of body text on paper, in pt, px or rem, such as 11pt. One size for every screen and phone, sized for the page. It may not be under 10.5pt (14px), the floor for body text (record 0030, IR523).",
+    "default": "11pt"
+  },
+  "--print-margin": {
+    "purpose": "The margins of the printed page: one to four lengths in mm, cm, in, pt or px, as the CSS margin property takes them, such as 18mm or 20mm 15mm. The page's default brand sets them for the whole page. None may be under 5mm, where a printer cannot reach (IR523).",
+    "default": "18mm"
+  },
+  "--print-data-1": {
+    "purpose": "Data colour 1 on paper (record 0032). The paper is white, so a dark brand whose data colours are light gives darker ones here. It must be seen on white (3) and hold the words on it (4.5) (IR522). The default is the screen colour.",
+    "default": "var(--data-1)"
+  },
+  "--print-data-1-text": {
+    "purpose": "The words on data colour 1 on paper. They must be readable on --print-data-1: at least 4.5 (IR522). The default is the screen colour.",
+    "default": "var(--data-1-text)"
+  },
+  "--print-data-2": {
+    "purpose": "Data colour 2 on paper (record 0032). The paper is white, so a dark brand whose data colours are light gives darker ones here. It must be seen on white (3) and hold the words on it (4.5) (IR522). The default is the screen colour.",
+    "default": "var(--data-2)"
+  },
+  "--print-data-2-text": {
+    "purpose": "The words on data colour 2 on paper. They must be readable on --print-data-2: at least 4.5 (IR522). The default is the screen colour.",
+    "default": "var(--data-2-text)"
+  },
+  "--print-data-3": {
+    "purpose": "Data colour 3 on paper (record 0032). The paper is white, so a dark brand whose data colours are light gives darker ones here. It must be seen on white (3) and hold the words on it (4.5) (IR522). The default is the screen colour.",
+    "default": "var(--data-3)"
+  },
+  "--print-data-3-text": {
+    "purpose": "The words on data colour 3 on paper. They must be readable on --print-data-3: at least 4.5 (IR522). The default is the screen colour.",
+    "default": "var(--data-3-text)"
+  },
+  "--print-data-4": {
+    "purpose": "Data colour 4 on paper (record 0032). The paper is white, so a dark brand whose data colours are light gives darker ones here. It must be seen on white (3) and hold the words on it (4.5) (IR522). The default is the screen colour.",
+    "default": "var(--data-4)"
+  },
+  "--print-data-4-text": {
+    "purpose": "The words on data colour 4 on paper. They must be readable on --print-data-4: at least 4.5 (IR522). The default is the screen colour.",
+    "default": "var(--data-4-text)"
+  },
+  "--print-data-5": {
+    "purpose": "Data colour 5 on paper (record 0032). The paper is white, so a dark brand whose data colours are light gives darker ones here. It must be seen on white (3) and hold the words on it (4.5) (IR522). The default is the screen colour.",
+    "default": "var(--data-5)"
+  },
+  "--print-data-5-text": {
+    "purpose": "The words on data colour 5 on paper. They must be readable on --print-data-5: at least 4.5 (IR522). The default is the screen colour.",
+    "default": "var(--data-5-text)"
+  },
+  "--print-data-6": {
+    "purpose": "Data colour 6 on paper (record 0032). The paper is white, so a dark brand whose data colours are light gives darker ones here. It must be seen on white (3) and hold the words on it (4.5) (IR522). The default is the screen colour.",
+    "default": "var(--data-6)"
+  },
+  "--print-data-6-text": {
+    "purpose": "The words on data colour 6 on paper. They must be readable on --print-data-6: at least 4.5 (IR522). The default is the screen colour.",
+    "default": "var(--data-6-text)"
+  },
+  "--print-data-7": {
+    "purpose": "Data colour 7 on paper (record 0032). The paper is white, so a dark brand whose data colours are light gives darker ones here. It must be seen on white (3) and hold the words on it (4.5) (IR522). The default is the screen colour.",
+    "default": "var(--data-7)"
+  },
+  "--print-data-7-text": {
+    "purpose": "The words on data colour 7 on paper. They must be readable on --print-data-7: at least 4.5 (IR522). The default is the screen colour.",
+    "default": "var(--data-7-text)"
+  },
+  "--print-data-8": {
+    "purpose": "Data colour 8 on paper (record 0032). The paper is white, so a dark brand whose data colours are light gives darker ones here. It must be seen on white (3) and hold the words on it (4.5) (IR522). The default is the screen colour.",
+    "default": "var(--data-8)"
+  },
+  "--print-data-8-text": {
+    "purpose": "The words on data colour 8 on paper. They must be readable on --print-data-8: at least 4.5 (IR522). The default is the screen colour.",
+    "default": "var(--data-8-text)"
+  },
+  "--page-padding": {
+    "purpose": "The room round a page set to full, between the screen's edge and the page's blocks. A setting of its own, apart from the space steps, so a page's edge can be matched without moving a step other blocks share. It may follow the width of the screen, such as clamp(2rem, 4vw, 3rem). The default is space step 5.",
+    "default": "var(--space-5)"
+  },
+  "--page-grain": {
+    "purpose": "How strong the grain over the page backdrop is: a number from 0 to 1, where 0 is none (IR518). The grain is a fine noise the product draws in --page-grain-color, over the glows and under every word. Every floor on the page must still hold where the grain is at its strongest (IR505). It is not drawn in print, in forced colours, or for a person who asked for less data. The default is 0.",
+    "default": "0"
+  },
+  "--page-grain-color": {
+    "purpose": "The colour of the grain over the page backdrop: one colour the check can read (IR518), usually the text colour or white. The default is the text colour.",
+    "default": "var(--color-text)"
+  },
+  "--page-grain-size": {
+    "purpose": "How large one tile of the grain is, as one length such as 180px (IR518). Smaller is finer.",
+    "default": "180px"
+  },
+  "--selection-surface": {
+    "purpose": "The fill behind words a person selects on a drawn page. Its words, --selection-text, must be readable on it (4.5). The default is the highlight's fill, --mark-surface.",
+    "default": "var(--mark-surface)"
+  },
+  "--selection-text": {
+    "purpose": "The colour of words a person selects on a drawn page, on --selection-surface (4.5). The default is the highlight's words, --mark-text.",
+    "default": "var(--mark-text)"
+  },
+  "--dialog-fade": {
+    "purpose": "How tall the fade at the end of a dialog's scrolling part is, from the dialog's surface colour to clear, to show there is more to scroll. It goes once the part is scrolled to its end, so it never covers words that cannot be scrolled to, and it is not drawn in forced colours. 0px turns it off. The default is the fourth space step.",
+    "default": "var(--space-4)"
+  },
+  "--inverse-panel": {
+    "purpose": "The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are the page's surface colour, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round.",
+    "default": "var(--color-text)"
+  },
+  "--inverse-accent": {
+    "purpose": "The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is the page's surface colour, the panel's own words.",
+    "default": "var(--color-surface)"
+  },
+  "--inverse-raised": {
+    "purpose": "The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are the page's surface colour, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour.",
+    "default": "var(--inverse-panel)"
+  },
+  "--inverse-line": {
+    "purpose": "The colour of edges and rules between parts inside an inverse panel, such as a card's edge. The default is the page's muted colour.",
+    "default": "var(--color-muted)"
   }
 }

@@ -41,6 +41,7 @@ export const EXPECTED: Readonly<Record<string, unknown>> = {
   tabsClicked: 'false,false,true',
   tabsSelectedAttr: '3',
   tabsSourcesKept: 3,
+  dialogTabsFirst: 'false,false,true|true,false,false',
   'stable:ir-disclosure': same,
   'stable:ir-dialog': same,
   'stable:ir-drawer': same,
@@ -57,4 +58,6 @@ export const EXPECTED: Readonly<Record<string, unknown>> = {
   disclosureReflects: 'true',
   fieldValueFollows: 'Grace',
   tapFollowsReact: 'ir-tap-roomy|ir-tap-roomy|ir-tap-compact|-',
+  newTabFollowsReact: '_blank,noopener noreferrer,Profile opens in a new window|-,-,Profile',
+  bareCloseInReact: 'Close,true',
 };

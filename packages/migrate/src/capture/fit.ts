@@ -6,7 +6,6 @@
 import { LEAST_SETTINGS } from '../../../check/src/scales.ts';
 import { classifyButtons } from './buttons.ts';
 import type { ButtonKinds, Kind, Look } from './buttons.ts';
-import { clusterValues } from './steps.ts';
 import { contrast, firstFamilyOf, hex, hsl, isNeutral, pxOf, readIn, usedIn } from './styles.ts';
 import type { StylesFile, Value } from './styles.ts';
 import { tapSize } from './tap.ts';
@@ -182,14 +181,25 @@ export function fitBrand(styles: StylesFile, base: BaseBrand, fontsLoaded: Reado
     else if (buttonFill !== undefined) settings.set('--button-border-color', { name: '--button-border-color', value: 'var(--button-surface)', how: 'follows', from: 'buttons draw no edge, so the edge is the fill' });
     const shadow = most(styles.shadows, ['button']);
     measure('--button-shadow', shadow?.value ?? 'none', shadow === undefined ? 'buttons draw no shadow' : `the shadow of buttons (${uses(shadow, ['button'])})`);
-    const caseOf = most(t.transforms, ['button']);
-    if (caseOf !== undefined) measure('--button-case', caseOf.value, `the case of button words (${uses(caseOf, ['button'])})`);
-    const track = most(t.letterSpacing, ['button']);
-    if (track !== undefined) measure('--button-tracking', track.value === '0em' ? '0' : track.value, `the letter spacing of button words (${uses(track, ['button'])})`);
-    const weight = most(t.weights, ['button']);
-    if (weight !== undefined) measure('--button-weight', weight.value, `the weight of button words (${uses(weight, ['button'])})`);
-    const size = most(t.sizes, ['button']);
-    if (size !== undefined) measure('--button-size', size.value, `the size of button words (${uses(size, ['button'])})`);
+    // The words of every button (case, spacing, weight, size) are set from the primary buttons, or else from buttons
+    // drawn as controls: never from the most frequent one, which is often a small text button in every card.
+    const primary = kinds.buttons.filter(b => b.kind === 'primary');
+    const controls = kinds.buttons.filter(b => b.kind !== undefined && !b.look.bare);
+    const source = primary.length > 0 ? { of: primary, said: 'primary buttons' } : controls.length > 0 ? { of: controls, said: 'buttons drawn as controls' } : undefined;
+    const lettering = (key: 'case' | 'tracking' | 'weight' | 'size', values: readonly Value[], setting: string, what: string, write: (value: string) => string = v => v): void => {
+      const seen = source?.of.flatMap(b => (b.lettering[key] === undefined ? [] : [b.lettering[key] as string])) ?? [];
+      const top = mode(seen);
+      if (source !== undefined && top !== undefined) {
+        measure(setting, write(top), `the ${what} of the ${source.said}' words (${seen.filter(v => v === top).length} of ${source.of.length})`);
+        return;
+      }
+      const v = most(values, ['button']);
+      if (v !== undefined) measure(setting, write(v.value), `the ${what} of button words (${uses(v, ['button'])})`);
+    };
+    lettering('case', t.transforms, '--button-case', 'case');
+    lettering('tracking', t.letterSpacing, '--button-tracking', 'letter spacing', v => (v === '0em' ? '0' : v));
+    lettering('weight', t.weights, '--button-weight', 'weight');
+    lettering('size', t.sizes, '--button-size', 'size');
   }
   for (const kind of ['primary', 'secondary', 'quiet', 'danger'] as const) {
     const seen = kindLook(kind);
@@ -318,20 +328,8 @@ export function fitBrand(styles: StylesFile, base: BaseBrand, fontsLoaded: Reado
   const widest = wider.at(-1);
   if (widest !== undefined && widest !== wider[0]) measure('--tracking-wider', widest.value, `the widest letter spacing (${widest.count} uses)`);
 
-  // Space: every length on the site's unit, near lengths folded together, smallest first. The eight smallest are steps
-  // 1 to 8; steps.ts adds the rest above them as steps 9 and up, so every length on the unit is a step. A length off
-  // the unit is held by a step near it, added above the top, or listed.
-  const unitWords = styles.space.scale.unit === null ? '' : ` on the ${styles.space.scale.unit}px unit`;
-  const picked = clusterValues(
-    styles.space.scale.steps.filter(s => s.px > 0).map(s => ({ value: pxText(s.px), count: s.count, in: {}, examples: [] })),
-    'length',
-  )
-    .sort((a, b) => (a.n ?? 0) - (b.n ?? 0))
-    .slice(0, 8);
-  picked.forEach((s, i) => measure(`--space-${i + 1}`, s.value, `the ${ordinal(i + 1)} smallest space length the site uses${unitWords} (${s.count} uses${s.members.length > 1 ? `, with ${s.members.slice(1).map(m => m.value).join(', ')} folded in` : ''})`));
-  for (let i = picked.length + 1; picked.length > 0 && i <= 8; i++) {
-    settings.set(`--space-${i}`, { name: `--space-${i}`, value: `var(--space-${i - 1})`, how: 'follows', from: `the site uses fewer than eight space lengths, so step ${i} is step ${i - 1}` });
-  }
+  // Space: the steps keep their values, because blocks take their own room from them (step 4 is a block's default
+  // padding). A length the steps do not hold becomes a step of the site's own, placed among them by size (steps.ts).
 
   // Colour scheme.
   const lightness = hsl(surface)?.lightness;
@@ -377,10 +375,6 @@ export function fitBrand(styles: StylesFile, base: BaseBrand, fontsLoaded: Reado
     });
   }
   return { settings, fonts, notes, buttons: kinds, ...(tap === undefined ? {} : { tap }) };
-}
-
-function ordinal(n: number): string {
-  return ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][n - 1] ?? `${n}th`;
 }
 
 function mode(values: readonly string[]): string | undefined {

@@ -145,7 +145,21 @@ export interface CompositionNode {
    * scale such as `regular` (0040). It stops, with all motion, for a person who asked for less.
    */
   readonly stagger?: string;
+  /**
+   * Whether what this node draws is on paper (0032): `show` prints it even when its card says it is hidden in print, such as a
+   * closed drawer whose words print as the page; `hide` keeps it off paper; `only` shows it on paper and never on screen, such
+   * as a phone number written only on the printed page. Left out, the card's own `print` decides. Fixed by the product.
+   */
+  readonly print?: PrintUse;
 }
+
+/** What one use of any block may say about paper (0032). Fixed by the product. */
+export const PRINT_USES = ['show', 'hide', 'only'] as const;
+export type PrintUse = (typeof PRINT_USES)[number];
+
+/** What a card says about paper when a use says nothing (0032): its block `prints`, or is `hidden` in print. Fixed by the product. */
+export const PRINT_DEFAULTS = ['prints', 'hidden'] as const;
+export type PrintDefault = (typeof PRINT_DEFAULTS)[number];
 
 /** The steps of motion a node may arrive or leave with. Fixed by the product. */
 export const MOTION_STEPS = ['none', 'fade', 'rise', 'slide'] as const;
@@ -199,6 +213,12 @@ export interface BlockCard {
    * way a card says it; the check has no other list.
    */
   readonly together?: readonly Together[];
+  /**
+   * Whether the block is on paper when a use says nothing (0032). Controls such as buttons, fields, navigation and close
+   * buttons say `hidden`; content prints. Left out, a coded block made only from blocks hidden in print is hidden too, and
+   * any other block prints. A use may still say `print: show`, `hide` or `only`.
+   */
+  readonly print?: PrintDefault;
   /** Where this card was read from. Filled in by the loader. */
   readonly file: string;
 }
@@ -246,6 +266,11 @@ export interface PageCard extends BlockCard {
    * surface fill. `plain` draws none of them, for a site that draws one page inside its own layout.
    */
   readonly frame?: PageFrame;
+  /**
+   * Whether the page draws the brand's backdrop: its glows and grain over the surface (issue 146). Left out, a `full` page draws it
+   * and a `plain` page does not. A `plain` page with `true` has glows with no page padding and no least height.
+   */
+  readonly backdrop?: boolean;
 }
 
 /** The ways a drawn page may be framed. Fixed by the product. */

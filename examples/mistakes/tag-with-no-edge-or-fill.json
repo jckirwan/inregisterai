@@ -1,0 +1,43 @@
+{
+  "story": "An AI tool took the edge off a tag that has no fill, so nothing marks where the tag is, and gave a button's icon a tone on the main button's own fill.",
+  "entries": [
+    {
+      "name": "skills-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/skills",
+      "purpose": "Lists what someone can do.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": { "title": { "type": "string" }, "intro": { "type": "string" } },
+          "required": ["title", "intro"]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "stack",
+                "slots": {
+                  "items": [
+                    { "use": "heading", "props": { "rank": 1 }, "text": { "text": { "$bind": "content.title" } } },
+                    { "use": "tag", "props": { "edge": "none" }, "text": { "label": { "$bind": "content.intro" } } },
+                    {
+                      "use": "button",
+                      "props": { "emphasis": "primary", "icon": "next", "icontone": "accent" },
+                      "text": { "label": { "$bind": "content.intro" } }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

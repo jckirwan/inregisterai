@@ -6,6 +6,9 @@
   "plans.choose": "Choisir",
   "team.invite.field": "Ajouter par e-mail",
   "team.invite.button": "Inviter",
+  "team.loading": "Chargement de l’équipe",
+  "team.failed": "Impossible de charger l’équipe. Réessayez dans un instant.",
+  "team.failed.tone": "Problème",
   "team.count": {
     "one": "{count} personne",
     "many": "{count} personnes",
