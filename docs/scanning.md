@@ -280,9 +280,9 @@ Then each app's settings file names it: `{ "preset": "../../scan-preset.json" }`
 The scanner is published to npm as `@inregisterai/scan`: one bundled file for Node 22 or later, with no dependencies.
 
 ```sh
-SCAN_VERSION=0.1.0 bun packages/scan/build.ts
+SCAN_VERSION=0.2.0 bun packages/scan/build.ts
 cd packages/scan/dist
 npm publish --access public
 ```
 
-The build writes `packages/scan/dist` (not committed): `dist/cli.js`, `package.json`, the README from `packages/scan/README.md`, and the licence. `packages/scan/test/npm.test.ts` builds it and runs it under Node.
+The build writes `packages/scan/dist` (not committed): `dist/cli.js`, `package.json`, the README from `packages/scan/README.md`, the `CHANGELOG.md`, and the licence. `packages/scan/test/npm.test.ts` builds it and runs it under Node.
