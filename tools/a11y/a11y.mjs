@@ -1018,6 +1018,83 @@ if (mode === 'print' || mode === 'all') {
   }
   console.log('print done');
 }
+
+// ---------- 11. type per screen (#145), and the canvas, grain, selection and backdrop apart from the frame (#146) ----------
+// A size and a leading given per screen change at the screen size they name, each to the brand's own step. The document
+// canvas is the page's surface in the brand the page is drawn in. Selected words are readable on the selection (4.5). Where a
+// brand has a grain, every word on the page is readable where the grain is strongest, and the grain is gone in print and in
+// forced colours. A plain element given the backdrop has glows and no padding.
+if (mode === 'brand' || mode === 'all') {
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    await page.evaluate(inPage.helpers);
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.id = 'type-fixture';
+      host.innerHTML = '<ir-text id="tf-text" text="Card title" size="small lg:lede" leading="normal lg:snug"></ir-text><ir-heading id="tf-heading" rank="3" text="Section" size="title md:heading"></ir-heading><div id="tf-glows" class="ir:bg-ir-surface ir:ir-backdrop">Glows</div>';
+      document.querySelector('[data-ir-page]').prepend(host);
+    });
+    const measure = () => page.evaluate(() => {
+      const probe = (value) => { const s = document.createElement('span'); s.style.fontSize = value; document.querySelector('#type-fixture').append(s); const px = parseFloat(getComputedStyle(s).fontSize); s.remove(); return px; };
+      const p = document.querySelector('#tf-text p');
+      const h = document.querySelector('#tf-heading h3');
+      const text = parseFloat(getComputedStyle(p).fontSize);
+      return {
+        text, heading: parseFloat(getComputedStyle(h).fontSize), lineRatio: parseFloat(getComputedStyle(p).lineHeight) / text,
+        small: probe('var(--text-small)'), lede: probe('var(--text-lede)'), title: probe('var(--text-title)'), headingStep: probe('var(--heading-size)'),
+        normal: parseFloat(getComputedStyle(p).getPropertyValue('--leading-normal')), snug: parseFloat(getComputedStyle(p).getPropertyValue('--leading-snug')),
+      };
+    });
+    const near = (a, b) => Math.abs(a - b) < 0.05;
+    const wide = await measure();
+    if (!near(wide.text, wide.lede) || !near(wide.heading, wide.headingStep)) fail('brand', `brand ${brand}: at 1440 a step per screen draws ${wide.text}px / ${wide.heading}px, not lede ${wide.lede}px / heading ${wide.headingStep}px`);
+    if (!near(wide.lineRatio, wide.snug)) fail('brand', `brand ${brand}: at 1440 the leading per screen is ${wide.lineRatio.toFixed(2)}, not snug ${wide.snug}`);
+    await page.setViewportSize({ width: 320, height: 700 });
+    const narrow = await measure();
+    if (!near(narrow.text, narrow.small) || !near(narrow.heading, narrow.title)) fail('brand', `brand ${brand}: at 320 a step per screen draws ${narrow.text}px / ${narrow.heading}px, not small ${narrow.small}px / title ${narrow.title}px`);
+    if (!near(narrow.lineRatio, narrow.normal)) fail('brand', `brand ${brand}: at 320 the leading per screen is ${narrow.lineRatio.toFixed(2)}, not normal ${narrow.normal}`);
+    // The small step is held to the floor (12px) at every screen size it is drawn at.
+    if (narrow.small < 12) fail('brand', `brand ${brand}: the small step is ${narrow.small}px at 320, under 12`);
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    const seen = await page.evaluate(() => {
+      const frame = document.querySelector('[data-ir-page]');
+      const fs = getComputedStyle(frame);
+      const grain = getComputedStyle(frame, '::before');
+      const words = document.querySelector('#tf-text p');
+      const selected = getComputedStyle(words, '::selection');
+      const glows = document.querySelector('#tf-glows');
+      const page = __rgba(fs.backgroundColor);
+      const strength = parseFloat(grain.opacity);
+      const grainColour = __rgba(grain.backgroundColor);
+      const grained = __over([...grainColour.slice(0, 3), grainColour[3] * strength], page);
+      const ink = __rgba(getComputedStyle(words).color);
+      const selFill = __rgba(selected.backgroundColor);
+      return {
+        canvas: getComputedStyle(document.documentElement).backgroundColor, surface: fs.backgroundColor, marked: frame.hasAttribute('data-ir-canvas'),
+        strength, mask: grain.maskImage || grain.webkitMaskImage || '', grainContent: grain.content,
+        grainWords: __cr(__over(ink, grained), grained),
+        selection: __cr(__over(__rgba(selected.color), __over(selFill, page)), __over(selFill, page)),
+        glowsImage: getComputedStyle(glows).backgroundImage, glowsPadding: getComputedStyle(glows).paddingTop,
+      };
+    });
+    if (!seen.marked || seen.canvas !== seen.surface) fail('brand', `brand ${brand}: the document canvas is ${seen.canvas}, not the page's surface ${seen.surface}`);
+    if (seen.selection < 4.5) fail('brand', `brand ${brand}: selected words ${seen.selection.toFixed(2)} on the selection, under 4.5`);
+    if (!seen.glowsImage.includes('radial-gradient') || seen.glowsPadding !== '0px') fail('brand', `brand ${brand}: a plain element given the backdrop draws ${seen.glowsImage.slice(0, 40)} with padding ${seen.glowsPadding}`);
+    if (seen.strength > 0) {
+      if (!seen.mask.includes('data:image/svg+xml')) fail('brand', `brand ${brand}: the grain draws no noise (${seen.mask.slice(0, 40)})`);
+      if (seen.grainWords < 4.5) fail('brand', `brand ${brand}: words ${seen.grainWords.toFixed(2)} where the grain is strongest, under 4.5`);
+      for (const media of [{ media: 'print' }, { media: 'screen', forcedColors: 'active' }]) {
+        await page.emulateMedia(media);
+        const content = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-page]'), '::before').content);
+        if (content !== 'none') fail('brand', `brand ${brand}: the grain is drawn in ${media.media === 'print' ? 'print' : 'forced colours'}`);
+      }
+      await page.emulateMedia({ media: 'screen', forcedColors: 'none' });
+    } else if (brand === 'c') fail('brand', 'brand c: its grain is not drawn');
+    await ctx.close();
+  }
+  console.log('type and frame done');
+}
 } finally {
   await browser.close();
 }

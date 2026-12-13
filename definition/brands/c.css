@@ -172,3 +172,8 @@
 --print-data-7-text: #FFFFFF;
 --print-data-8: #B02929;
 --print-data-8-text: #FFFFFF;
+
+
+/* Added for the page grain: a faint film grain in the text colour over the page. Off in print, forced colours and for less data. */
+--page-grain: 0.04;
+--page-grain-size: 160px;

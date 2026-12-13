@@ -49,15 +49,35 @@ export interface RenderPageOptions {
   readonly definition?: WebDefinition;
 }
 
-/** The page root's own look: the brand's text colour and body type. */
-const PAGE_CLASSES = ['ir:block', 'ir:font-ir-body', 'ir:text-ir-size-body', 'ir:text-ir-ink'] as const;
+/** The page root's own look: the brand's text colour and body type, and the brand's colours for selected words. */
+const PAGE_CLASSES = ['ir:block', 'ir:font-ir-body', 'ir:text-ir-size-body', 'ir:text-ir-ink', 'ir:ir-selection'] as const;
 
 /**
- * The frame of a page set to `full`, the default: the brand's surface, its page backdrop and page padding, and at least the
- * screen's height, so the surface runs to the bottom however short the page is. A page set to `plain` draws none of them, for a
- * site with its own layout.
+ * The frame of a page set to `full`, the default: the brand's surface, the brand's page padding (`--page-padding`), and at
+ * least the screen's height, so the surface runs to the bottom however short the page is. A page set to `plain` draws none of
+ * them, for a site with its own layout.
  */
-const FRAME_CLASSES = ['ir:min-h-dvh', 'ir:bg-ir-surface', 'ir:ir-backdrop', 'ir:p-ir-5'] as const;
+const FRAME_CLASSES = ['ir:min-h-dvh', 'ir:bg-ir-surface', 'ir:ir-page-padding'] as const;
+
+/**
+ * The backdrop (issue 146): the brand's glows and grain over the surface. A `full` page has it unless it says `"backdrop": false`,
+ * and a `plain` page may ask for it with `"backdrop": true`, with no padding and no least height. Apart from the frame, so a
+ * page can have glows without the frame's padding.
+ */
+const BACKDROP_CLASSES = ['ir:bg-ir-surface', 'ir:ir-backdrop'] as const;
+
+/** Frames the page: the frame and the backdrop it asks for, taken off again when the page drawn next does not. */
+function frame(target: HTMLElement, page: { readonly frame?: string; readonly backdrop?: boolean }): void {
+  const full = page.frame !== 'plain';
+  const backdrop = page.backdrop ?? full;
+  target.classList.remove(...FRAME_CLASSES, ...BACKDROP_CLASSES);
+  if (full) target.classList.add(...FRAME_CLASSES);
+  if (backdrop) target.classList.add(...BACKDROP_CLASSES);
+  // A framed page, or one with its backdrop, paints the document behind it in its surface too, so nothing of another colour
+  // shows past its edge or when the page is pulled past its end. The brand stylesheet reads this mark.
+  if (full || backdrop) target.dataset.irCanvas = '';
+  else delete target.dataset.irCanvas;
+}
 
 interface Drawing {
   /** The element the page is drawn into. */
@@ -621,8 +641,7 @@ function renderWith(source: WebDefinition, target: HTMLElement, options: RenderP
   target.dataset.irPage = page.name;
   target.classList.add(...PAGE_CLASSES);
   // Drawn again as another page, the frame follows the page now shown.
-  if (page.frame === 'plain') target.classList.remove(...FRAME_CLASSES);
-  else target.classList.add(...FRAME_CLASSES);
+  frame(target, page);
   target.replaceChildren(...drawNodes(page.composition ?? [], scope, { root: target, source, language, onAction: options.onAction, live: follow({ state, data, status }) }));
   if (typed !== undefined) {
     restoreTyped(target, typed);

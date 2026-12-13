@@ -427,10 +427,16 @@ export function stepProblem(definition: Definition, block: string, name: string,
       'IR125',
       `"${card}" gives "${block}" the typed-in value "${String(value)}" for "${name}". A look is a named step, never a value.`,
       at,
-      `Use one of the steps of the scale "${wanted.scale}": ${steps.join(', ')}.${wanted.responsive === true ? ' To change it at a screen size, write steps, such as "5 lg:6".' : ''}`,
+      `Use one of the steps of the scale "${wanted.scale}": ${steps.join(', ')}.${wanted.responsive === true ? ` To change it at a screen size, write steps, such as ${screenExample(steps)}.` : ''}`,
     );
   }
   return undefined;
+}
+
+/** An example of a step per screen in a scale's own steps: "5 lg:6" for space, "small lg:body" for size. */
+function screenExample(steps: readonly string[]): string {
+  if (steps.includes('5') && steps.includes('6')) return '"5 lg:6"';
+  return `"${steps[0] ?? '5'} lg:${steps[1] ?? steps[0] ?? '6'}"`;
 }
 
 /** IR515: a step name goes into a setting name and a class name, so it is letters, digits and hyphens only. */

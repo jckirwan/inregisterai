@@ -4,7 +4,7 @@
  */
 
 /** The settings a dialog or a drawer hands to its heading, each under the heading's own name without `title`. */
-export const TITLE_SETTINGS = ['titlesize', 'titleface', 'titlecase', 'titletracking'] as const;
+export const TITLE_SETTINGS = ['titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking'] as const;
 
 /** Hands the title settings of `block` to its heading. A setting left out is taken off, so the heading keeps the brand's look. */
 export function dressTitle(block: Element, heading: Element | undefined): void {

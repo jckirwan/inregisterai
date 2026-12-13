@@ -90,8 +90,8 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [breadcrumb](#breadcrumb) | molecule | The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown. |
 | [change-story](#change-story) | molecule | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [combobox](#combobox) | molecule | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. |
-| [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, face, case and letter spacing. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them. |
-| [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. Its title may take its own size, face, case and letter spacing, and the page behind it may be blurred by a step of the blur scale. |
+| [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them. |
+| [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. |
 | [drift-picture](#drift-picture) | molecule | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [layers-picture](#layers-picture) | molecule | A picture of how the system fits together: three layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
 | [lightbox](#lightbox) | molecule | A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is a dialog: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to the button. The page behind it is dimmed, and may be blurred by a step of the blur scale. |
@@ -850,11 +850,11 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `rank` | any | `1`, `2`, `3`, `4` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the heading takes its rank's case from the brand. The words stay as written for a screen reader. |
 | `align` | any | `start`, `center`, `end` | no |  |
@@ -1816,11 +1816,11 @@ A line or paragraph of text.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn: as written, in capitals, in small letters, or with a capital to start each word. The words stay as written for a screen reader. |
 | `align` | any | `start`, `center`, `end` | no |  |
@@ -2178,7 +2178,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 
 ### dialog
 
-A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, face, case and letter spacing. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them.
+A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them.
 
 - **Level:** molecule
 - **Web element:** `<ir-dialog>`, exported as `IrDialog`
@@ -2198,7 +2198,8 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `height` | any | `fit`, `half`, `tall`, `full` | no |  |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
-| `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `titleleading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
 | `titlecase` | any | `none`, `upper`, `lower`, `title` | no | How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader. |
 | `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
@@ -2226,7 +2227,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 
 ### drawer
 
-A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. Its title may take its own size, face, case and letter spacing, and the page behind it may be blurred by a step of the blur scale.
+A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale.
 
 - **Level:** molecule
 - **Web element:** `<ir-drawer>`, exported as `IrDrawer`
@@ -2248,7 +2249,8 @@ A panel that slides in from one edge of the screen and must be dealt with before
 | `motion` | any | `slide`, `spring`, `fade`, `none` | no | How it comes and goes. Slide moves it in from its edge. Spring does the same at the brand's spring pace, going a little past and settling back. Fade lets it appear where it stands. None shows and hides it at once. The times and paces are the brand's motion settings, and nothing moves for a person who asked for less motion. The default is slide. |
 | `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
-| `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `titleleading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
 | `titlecase` | any | `none`, `upper`, `lower`, `title` | no | How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader. |
 | `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |

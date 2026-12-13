@@ -235,9 +235,9 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--overlay-width-max` | `24rem` | The widest a popover or a list of choices may grow, such as 24rem. It always keeps a margin from the screen edges. | `24rem` | `24rem` | `24rem` |
 | `--list-height-max` | `18rem` | The tallest a list of choices may grow before it scrolls, such as 18rem. | `18rem` | `18rem` | `18rem` |
 | `--sidebar-width` | `16rem` | The widest a sidebar of links is when it is open, such as 16rem. | `16rem` | `16rem` | `16rem` |
-| `--button-hover-surface` | `var(--button-surface)` | The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes. | `#1A35C4` | `#C00066` | `#C9A45C` |
+| `--button-hover-surface` | `var(--mark-surface)` | The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes. | `#1A35C4` | `#C00066` | `#C9A45C` |
 | `--button-press-surface` | `var(--button-hover-surface)` | The fill of a primary button while it is pressed. The default is its fill under a pointer. | `#1A35C4` | `#C00066` | `#C9A45C` |
-| `--button-hover-text` | `var(--button-text)` | The words of a primary button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes. | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--button-hover-text` | `var(--mark-text)` | The words of a primary button under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes. | `#FFFFFF` | `#FFFFFF` | `#10261E` |
 | `--button-press-text` | `var(--button-hover-text)` | The words of a primary button while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer. | `#FFFFFF` | `#FFFFFF` | `#10261E` |
 | `--button-hover-border-color` | `var(--button-border-color)` | The edge of a primary button under a pointer, such as a coloured edge on a pill. It must be seen on the page (3). The default is its edge at rest, so nothing changes. | `#1A35C4` | `#000000` | `#C9A45C` |
 | `--button-press-border-color` | `var(--button-hover-border-color)` | The edge of a primary button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer. | `#1A35C4` | `#000000` | `#C9A45C` |
@@ -296,6 +296,12 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--print-data-7-text` | `var(--data-7-text)` | The words on data colour 7 on paper. They must be readable on --print-data-7: at least 4.5 (IR522). The default is the screen colour. | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
 | `--print-data-8` | `var(--data-8)` | Data colour 8 on paper (record 0032). The paper is white, so a dark brand whose data colours are light gives darker ones here. It must be seen on white (3) and hold the words on it (4.5) (IR522). The default is the screen colour. | `#B02929` | `#982424` | `#B02929` |
 | `--print-data-8-text` | `var(--data-8-text)` | The words on data colour 8 on paper. They must be readable on --print-data-8: at least 4.5 (IR522). The default is the screen colour. | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| `--page-padding` | `var(--space-5)` | The room round a page set to full, between the screen's edge and the page's blocks. A setting of its own, apart from the space steps, so a page's edge can be matched without moving a step other blocks share. It may follow the width of the screen, such as clamp(2rem, 4vw, 3rem). The default is space step 5. | `32px` | `32px` | `32px` |
+| `--page-grain` | `0` | How strong the grain over the page backdrop is: a number from 0 to 1, where 0 is none (IR518). The grain is a fine noise the product draws in --page-grain-color, over the glows and under every word. Every floor on the page must still hold where the grain is at its strongest (IR505). It is not drawn in print, in forced colours, or for a person who asked for less data. The default is 0. | `0` | `0` | `0.04` |
+| `--page-grain-color` | `var(--color-text)` | The colour of the grain over the page backdrop: one colour the check can read (IR518), usually the text colour or white. The default is the text colour. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--page-grain-size` | `180px` | How large one tile of the grain is, as one length such as 180px (IR518). Smaller is finer. | `180px` | `180px` | `160px` |
+| `--selection-surface` | `var(--mark-surface)` | The fill behind words a person selects on a drawn page. Its words, --selection-text, must be readable on it (4.5). The default is the highlight's fill, --mark-surface. | `#FFE9A8` | `#000000` | `#C9A45C` |
+| `--selection-text` | `var(--mark-text)` | The colour of words a person selects on a drawn page, on --selection-surface (4.5). The default is the highlight's words, --mark-text. | `#111A33` | `#FFE600` | `#10261E` |
 
 ## Palette
 
@@ -483,3 +489,4 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-secondary-press-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page while pressed. | 6.28 | 16.57 | 6.79 |
 | `--button-danger-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page under a pointer. | 9.12 | 16.57 | 13.46 |
 | `--button-danger-press-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page while pressed. | 9.12 | 16.57 | 13.46 |
+| `--selection-text` | `--selection-surface` | 4.5 | text | Words a person selects must stay readable on the selection's fill. | 14.33 | 16.57 | 6.79 |

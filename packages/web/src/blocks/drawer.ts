@@ -56,7 +56,7 @@ function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[numbe
  * Props: `open`, `side`, `width` (a step of the panel scale; `full` fills the screen from any side), `motion` (`slide`, `spring`,
  * `fade` or `none`), `surface` (a step of the surface scale, the overlay surface when left out; `inverse` draws a light panel on a
  * dark page, or a dark one on a light page), `backdropblur` (a step of the blur scale, for the page behind it) and the look of its title:
- * `titlesize`, `titleface`, `titlecase` and `titletracking`, handed to its heading. Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
+ * `titlesize`, `titleleading`, `titleface`, `titlecase` and `titletracking`, handed to its heading. Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
  *
  * It is the side version of the dialog, and works the same way. It is the browser's own `<dialog>`, opened with `showModal()`,
  * so the browser keeps focus inside it, makes the page behind it out of reach, and closes it on Escape. Its heading and its
@@ -65,11 +65,12 @@ function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[numbe
  * With no title or no close label nothing is drawn.
  */
 export class IrDrawer extends IrBlock {
-  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'surface', 'backdropblur', 'titlesize', 'titleface', 'titlecase', 'titletracking', 'title', 'closelabel'] as const;
+  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'surface', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'title', 'closelabel'] as const;
 
   declare surface: string;
   declare backdropblur: string;
   declare titlesize: string;
+  declare titleleading: string;
   declare titleface: string;
   declare titlecase: string;
   declare titletracking: string;

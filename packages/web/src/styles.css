@@ -367,11 +367,59 @@
     radial-gradient(var(--page-backdrop-2-size) at var(--page-backdrop-2-at), var(--page-backdrop-2), transparent),
     radial-gradient(var(--page-backdrop-3-size) at var(--page-backdrop-3-at), var(--page-backdrop-3), transparent);
   background-repeat: no-repeat;
+  /*
+   * The grain (issue 146): a fine noise in the brand's grain colour, as strong as --page-grain (0 is none), laid over the glows and
+   * under every word. The product draws the noise, as a mask from a picture written here, with no script and nothing fetched;
+   * the brand says only its colour, strength and tile size. The check holds every floor on the page where the grain is at its
+   * strongest (IR505, IR518). It is not drawn in print, in forced colours, or for a person who asked for less data.
+   */
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--page-grain-color);
+    opacity: var(--page-grain);
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mask-size: var(--page-grain-size);
+    mask-repeat: repeat;
+  }
   @media print {
     background-image: none;
+    &::before {
+      content: none;
+    }
   }
   @media (forced-colors: active) {
     background-image: none;
+    &::before {
+      content: none;
+    }
+  }
+  @media (prefers-reduced-data: reduce) {
+    &::before {
+      content: none;
+    }
+  }
+}
+
+/* The page's own padding, a brand setting apart from the space steps, so a page frame's edge can be matched without moving a step other blocks share (issue 146). */
+@utility ir-page-padding {
+  padding: var(--page-padding);
+}
+
+/*
+ * Words a person selects on a drawn page, in the brand's selection colours, held readable at 4.5 (issue 146). In forced colours the
+ * browser draws a selection in the person's own colours.
+ */
+@utility ir-selection {
+  & ::selection,
+  &::selection {
+    background-color: var(--selection-surface);
+    color: var(--selection-text);
   }
 }
 

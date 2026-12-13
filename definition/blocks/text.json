@@ -6,11 +6,11 @@
   "aliases": ["paragraph", "body-text"],
   "targets": { "web": "../../packages/web/src/blocks/text.ts" },
   "props": {
-    "size?": "scale:size",
+    "size?": "scale:size per screen",
     "weight?": "scale:weight",
     "face?": "scale:face",
     "tone?": "scale:tone",
-    "leading?": "scale:leading",
+    "leading?": "scale:leading per screen",
     "tracking?": "scale:tracking",
     "case?": {
       "enum": ["none", "upper", "lower", "title"],

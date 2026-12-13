@@ -266,6 +266,11 @@ export interface PageCard extends BlockCard {
    * surface fill. `plain` draws none of them, for a site that draws one page inside its own layout.
    */
   readonly frame?: PageFrame;
+  /**
+   * Whether the page draws the brand's backdrop: its glows and grain over the surface (issue 146). Left out, a `full` page draws it
+   * and a `plain` page does not. A `plain` page with `true` has glows with no page padding and no least height.
+   */
+  readonly backdrop?: boolean;
 }
 
 /** The ways a drawn page may be framed. Fixed by the product. */

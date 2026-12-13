@@ -37,7 +37,7 @@ const FOOTER =
 /**
  * `ir-dialog`: a window over the page that must be dealt with before going on.
  * Props: `open`, `width` (a step of the panel scale), `height` (a step of the panel height scale), `size` (a step of the size scale,
- * for its words), `backdropblur` (a step of the blur scale, for the page behind it) and the look of its title: `titlesize`, `titleface`,
+ * for its words), `backdropblur` (a step of the blur scale, for the page behind it) and the look of its title: `titlesize`, `titleleading`, `titleface`,
  * `titlecase` and `titletracking`, handed to its heading. Text slots: `title` and `closelabel` (both required). Slots: `body` and
  * `footer`. Event: `close`. Left out, each look setting draws the dialog as it always was.
  *
@@ -52,7 +52,7 @@ const FOOTER =
  * With no title or no close label nothing is drawn.
  */
 export class IrDialog extends IrBlock {
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'backdropblur', 'titlesize', 'titleface', 'titlecase', 'titletracking', 'title', 'closelabel'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'title', 'closelabel'] as const;
 
   declare open: string;
   declare width: string;
@@ -60,6 +60,7 @@ export class IrDialog extends IrBlock {
   declare size: string;
   declare backdropblur: string;
   declare titlesize: string;
+  declare titleleading: string;
   declare titleface: string;
   declare titlecase: string;
   declare titletracking: string;

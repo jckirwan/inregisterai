@@ -126,6 +126,8 @@ export function loadDefinition(root: string): Definition {
       // A page's frame is a fixed list, refused here before the check runs, as a motion step is.
       const frame = (card as { frame?: unknown }).frame;
       if (card.level === 'page' && frame !== undefined && !(PAGE_FRAMES as readonly unknown[]).includes(frame)) loadProblems.push(`${card.file}: "frame" is one of ${PAGE_FRAMES.join(', ')}`);
+      const backdrop = (card as { backdrop?: unknown }).backdrop;
+      if (card.level === 'page' && backdrop !== undefined && typeof backdrop !== 'boolean') loadProblems.push(`${card.file}: "backdrop" is true or false`);
       if (folder === libraryBlocks) {
         // A library's blocks are locked. Their code was read when the release was made, so only the fact that it exists is kept.
         locked.push(card.name);
