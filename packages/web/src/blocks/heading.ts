@@ -14,7 +14,7 @@ const RANK_CLASSES: Readonly<Record<(typeof RANKS)[number], string>> = {
 
 /**
  * At display size every rank draws at the brand's one display size, as every other step of `size` sets the size outright
- * whatever the rank (#135). Rank 1, the page's own title, also takes the brand's title fill.
+ * whatever the rank (issue 135). Rank 1, the page's own title, also takes the brand's title fill.
  */
 const DISPLAY_CLASSES: Readonly<Record<(typeof RANKS)[number], string>> = {
   '1': 'ir:ir-title-fill ir:text-[length:var(--display-size)]',
