@@ -79,7 +79,13 @@ describe('tones and the data palette', () => {
 
   test('IR505: a disabled colour under 3:1 is refused, and 3:1 is enough', () => {
     expect(codes(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--color-disabled'] = '#CCCCCC')))).toContain('IR505');
-    expect(codes(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--color-disabled'] = '#949494')))).toEqual([]);
+    // Just at 3:1 on the plain page: with brand A's glows off, since the glows take the page a little darker.
+    const plain = (d: Parameters<Parameters<typeof checkWith>[0]>[0]): void => {
+      for (const layer of [1, 2]) (d.brands['a'] as Record<string, string>)[`--page-backdrop-${layer}`] = 'transparent';
+    };
+    expect(codes(checkWith(d => { plain(d); (d.brands['a'] as Record<string, string>)['--color-disabled'] = '#949494'; }))).toEqual([]);
+    // With the glows on, the same colour fails where they meet.
+    expect(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--color-disabled'] = '#949494')).map(p => p.where)).toContain('brands/a.css: --color-disabled on --page-backdrop-1 + --page-backdrop-2');
   });
 
   test('IR505: text on a data colour must reach 4.5', () => {
@@ -108,7 +114,8 @@ describe('tones and the data palette', () => {
     const edge = checkWith(d => {
       (d.brands['a'] as Record<string, string>)['--color-line-strong'] = '#EEEEEE';
     });
-    expect(edge.filter(p => p.code === 'IR505').map(p => p.where)).toEqual(['brands/a.css: --color-line-strong on --color-surface', 'brands/a.css: --color-line-strong on --field-surface']);
+    // Brand A has a page backdrop, so an edge that fails on the page fails where its glows meet too.
+    expect(edge.filter(p => p.code === 'IR505').map(p => p.where)).toEqual(['brands/a.css: --color-line-strong on --color-surface', 'brands/a.css: --color-line-strong on --field-surface', 'brands/a.css: --color-line-strong on --page-backdrop-1 + --page-backdrop-2']);
   });
 
   test('a data colour as words is held to the raised and overlay surfaces too (#81)', () => {
