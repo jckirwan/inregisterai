@@ -67,6 +67,9 @@ const following =
       }
       // The registry's first message is usually the very definition the site was built with. Drawing it again would
       // tear the page down and build it back the same, which shows as a flash. Only a real change is drawn.
+      // Only the definition key holds a definition. A key the site no longer follows, such as a `changed:` key the cache
+      // let go of when the registry's salt changed, can still deliver one last value; it must never be drawn as a page.
+      if (key !== 'definition') return;
       if (value === currentText) return;
       current = JSON.parse(value) as WebDefinition;
       currentText = value;
