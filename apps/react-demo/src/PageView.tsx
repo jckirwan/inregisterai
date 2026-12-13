@@ -1,5 +1,5 @@
 import { clickedRoute, documentTitle, drawPage, findPage, isRightToLeft, pageFingerprint, pageHeading } from '@inregister/web';
-import type { DrawnPage } from '@inregister/web';
+import type { CallStatus, DrawnPage, QuerySnapshot } from '@inregister/web';
 import { ContractProvider, useQueries } from '@inregister/web/react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent } from 'react';
@@ -50,25 +50,26 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
   const wanted = Object.entries(findPage(definition, { route })?.data ?? {});
   const answers = useQueries(wanted.map(([, item]) => ({ call: item.call, ...(item.input === undefined ? {} : { input: item.input }) })));
 
-  // The page is drawn again when an answer arrives, not each time a fetch starts or stops.
-  const arrived = answers.map(answer => answer.at ?? 0).join(',');
+  // What the page has of its data now, and where each call is. It changes when an answer arrives or a call fails, not each
+  // time a fetch starts or stops.
+  const loaded = loadedFrom(wanted.map(([name]) => name), answers);
+  const arrived = wanted.map(([name], index) => `${name}:${loaded.status[name] ?? ''}:${answers[index]?.at ?? 0}`).join(',');
+  const latestLoaded = useRef(loaded);
+  latestLoaded.current = loaded;
 
   // The page as drawn. New shared state goes to it, and only the places that read what changed are touched.
   const drawn = useRef<DrawnPage | undefined>(undefined);
 
-  // A new page, language or data draws the page from the top. What a person has typed is kept.
+  // A new page or language draws the page from the top, at once: it does not wait for its calls. What a person has typed is kept.
   useEffect(() => {
     const element = target.current;
     if (element === null) return;
     const definition = latestDefinition.current;
-    const needs = Object.keys(findPage(definition, { route })?.data ?? {});
-    const data = Object.fromEntries(needs.map((name, index) => [name, answers[index]?.value]));
-    // Wait until every answer the page asks for has arrived.
-    if (Object.values(data).some(value => value === undefined)) return;
+    const { data, status } = latestLoaded.current;
     // Entering the page is an effect, so the owners it lists activate here. Drawing only reads.
     const page = findPage(definition, { route });
     if (page !== undefined) layer.enter(page.name);
-    drawn.current = layer.whileDrawing(() => drawPage(element, { definition, route, language, data, state: layer.state.get(), onAction: request => runAction(dispatch, request) }));
+    drawn.current = layer.whileDrawing(() => drawPage(element, { definition, route, language, data, status, state: layer.state.get(), onAction: request => runAction(dispatch, request) }));
     // This app owns the document, so the document says what the page says: its language and direction (WCAG 3.1.1)
     // and a title of its own (WCAG 2.4.2). The renderer only sets lang on the page's own box, because a page may be
     // drawn into part of someone else's document.
@@ -80,8 +81,13 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
     retitle();
     // A block draws its heading a moment after it arrives, so the title is read again once they have drawn.
     queueMicrotask(retitle);
-    // `fingerprint` stands for the parts of the definition that matter here, and `arrived` for the answers.
-  }, [fingerprint, route, language, arrived, dispatch]);
+    // `fingerprint` stands for the parts of the definition that matter here.
+  }, [fingerprint, route, language, dispatch]);
+
+  // An answer that arrives, or a call that fails, reaches only the parts of the page that read it (#147).
+  useEffect(() => {
+    drawn.current?.loaded(latestLoaded.current.data, latestLoaded.current.status);
+  }, [arrived]);
 
   // New shared state does not draw the page again. It is handed to the drawn page, which updates in place.
   useEffect(() => {
@@ -101,3 +107,18 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
 };
 
 PageView.displayName = 'PageView';
+
+/**
+ * The page's data by its names, and where each call is: `ready` once an answer is there (an older answer is still shown
+ * while a newer fetch is on its way), `error` when the call failed with nothing to show, and `pending` until then.
+ */
+function loadedFrom(names: readonly string[], answers: readonly QuerySnapshot[]): { data: Record<string, unknown>; status: Record<string, CallStatus> } {
+  const data: Record<string, unknown> = {};
+  const status: Record<string, CallStatus> = {};
+  names.forEach((name, index) => {
+    const answer = answers[index];
+    if (answer?.value !== undefined) data[name] = answer.value;
+    status[name] = answer?.value !== undefined ? 'ready' : answer?.status === 'failed' ? 'error' : 'pending';
+  });
+  return { data, status };
+}

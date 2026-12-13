@@ -365,7 +365,7 @@ The demo app's team screen: the people in the team, with how many of the plan's 
 - **Route:** `/demo/team`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [demo-shell](#demo-shell), [columns](blocks.md#columns), [team-list](#team-list), [stack](blocks.md#stack), [card](blocks.md#card), [heading](blocks.md#heading), [text](blocks.md#text), [meter](blocks.md#meter), [link](blocks.md#link)
+- **Made from:** [demo-shell](#demo-shell), [columns](blocks.md#columns), [stack](blocks.md#stack), [busy](blocks.md#busy), [alert](blocks.md#alert), [team-list](#team-list), [card](blocks.md#card), [heading](blocks.md#heading), [text](blocks.md#text), [meter](blocks.md#meter), [link](blocks.md#link)
 - **Defined in:** `definition/pages/team.json`
 
 - **Content key:** `team`

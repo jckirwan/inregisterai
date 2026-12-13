@@ -49,6 +49,23 @@ export function formatDefinition(root: string, options: FormatOptions = {}): For
     const long = expandItems(JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>, name, problems);
     texts.set(file, print(options.long === true ? long : shortenItems(long)));
   }
+  // Each owner's file in state/, in the same form as a page, so "@args.id" is written the same way in both (#137).
+  // Only its slices and actions are rewritten. Any other field stays exactly as it was written, for the check to name.
+  for (const folder of [root, ...(definition.manifest.registerFrom ?? []).map(folder => resolve(root, folder))].map(folder => join(folder, 'state'))) {
+    if (!existsSync(folder)) continue;
+    for (const name of readdirSync(folder).filter(file => file.endsWith('.json') && file !== 'tiers.json').sort()) {
+      const file = join(folder, name);
+      const written = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+      const result: Record<string, unknown> = { ...written };
+      for (const kind of ['slices', 'actions'] as const) {
+        const items = written[kind];
+        if (typeof items !== 'object' || items === null || Array.isArray(items)) continue;
+        const long = expandItems(items as Record<string, unknown>, relative(root, file), problems);
+        result[kind] = options.long === true ? long : shortenItems(long);
+      }
+      texts.set(file, print(result));
+    }
+  }
 
   const changed = [...texts].filter(([file, text]) => readFileSync(file, 'utf8') !== text).map(([file]) => file);
   if (problems.length === 0 && options.dryRun !== true) for (const file of changed) writeFileSync(file, texts.get(file) ?? '');

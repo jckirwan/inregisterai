@@ -15,13 +15,27 @@
             "columns": "1 lg:2",
             "children": [
               {
-                "team-list": {
-                  "people": "@data.people",
-                  "rank": 1,
-                  "title": "@content.title",
-                  "inviteLabel": "#team.invite.field",
-                  "inviteButton": "#team.invite.button"
-                }
+                "stack": [
+                  { "busy": { "label": "#team.loading", "when": { "@status.people": "equals", "to": "pending" } } },
+                  {
+                    "alert": {
+                      "tone": "danger",
+                      "announce": "polite",
+                      "headline": "#team.failed",
+                      "toneword": "#team.failed.tone",
+                      "when": { "@status.people": "equals", "to": "error" }
+                    }
+                  },
+                  {
+                    "team-list": {
+                      "people": "@data.people",
+                      "rank": 1,
+                      "title": "@content.title",
+                      "inviteLabel": "#team.invite.field",
+                      "inviteButton": "#team.invite.button"
+                    }
+                  }
+                ]
               },
               {
                 "stack": [

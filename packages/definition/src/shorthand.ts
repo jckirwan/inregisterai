@@ -443,24 +443,37 @@ export function shortenCard(card: WrittenCard, cards: CardIndex): WrittenCard {
 /** The fields of a contract or helper item that hold a shape. */
 const SHAPE_FIELDS = ['takes', 'returns', 'shape'] as const;
 
-/** Turns the shapes of every item in a contract file (calls, actions, state) or the helpers file into the long form. */
+/**
+ * The values of an action: what its `sets` puts in each state path, and what each of its `runs` hands on in `with`.
+ * They are read the way a page reads a value, so `"@args.id"` is a bind there too (#137), and `"\@"` is plain text.
+ */
+function mapActionValues(item: JsonObject, turn: (value: Json) => Json): JsonObject {
+  const result: JsonObject = { ...item };
+  if (isObject(item['sets'])) result['sets'] = Object.fromEntries(Object.entries(item['sets']).map(([path, value]) => [path, turn(value)]));
+  if (Array.isArray(item['runs'])) {
+    result['runs'] = item['runs'].map(run => (isObject(run) && isObject(run['with']) ? { ...run, with: Object.fromEntries(Object.entries(run['with']).map(([name, value]) => [name, turn(value)])) } : run));
+  }
+  return result;
+}
+
+/** Turns every item in a contract file (calls, actions, state) or the helpers file into the long form: its shapes, and an action's values. */
 export function expandItems<T>(items: Readonly<Record<string, T>>, file: string, problems: string[] = []): Record<string, T> {
   return Object.fromEntries(
     Object.entries(items).map(([name, item]) => {
       if (!isObject(item)) return [name, item];
-      const result: JsonObject = { ...item };
+      const result: JsonObject = mapActionValues(item, expandValue);
       for (const field of SHAPE_FIELDS) if (field in item) result[field] = expandSchema(item[field], problems, `${file}: ${name}.${field}`);
       return [name, result as T];
     }),
   );
 }
 
-/** Turns the shapes of every item in a contract file or the helpers file into the short form. */
+/** Turns every item in a contract file or the helpers file into the short form: its shapes, and an action's values. */
 export function shortenItems(items: Readonly<Record<string, Json>>): Record<string, Json> {
   return Object.fromEntries(
     Object.entries(items).map(([name, item]) => {
       if (!isObject(item)) return [name, item];
-      const result: JsonObject = { ...item };
+      const result: JsonObject = mapActionValues(item, shortenValue);
       for (const field of SHAPE_FIELDS) if (isObject(item[field])) result[field] = shortenSchema(item[field] as Schema);
       return [name, result];
     }),

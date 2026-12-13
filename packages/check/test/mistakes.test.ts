@@ -60,6 +60,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'owner-makes-itself-eager.json': ['IR616'],
   'tiers-names-no-owner.json': ['IR617'],
   'action-sets-other-owners-state.json': ['IR620'],
+  // "@args.planId" in sets is read as a bind, as on a page, so the argument it names must be one the action takes (#137).
+  'action-sets-from-a-misspelled-arg.json': ['IR609'],
   'owner-wait-too-short.json': ['IR623'],
   'state-still-in-central-files.json': ['IR625'],
   'name-without-owner-prefix.json': ['IR626'],

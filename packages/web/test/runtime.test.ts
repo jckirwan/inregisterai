@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { ownerFromFile } from '@inregister/definition';
 import type { StateSlice } from '@inregister/definition';
 import { createContractLayer } from '../src/contract/layer.ts';
 import { keepAndShare } from '../src/contract/keep.ts';
@@ -47,6 +48,24 @@ describe('two quick calls of one action', () => {
     expect(layer.state.get()['session']).toEqual({ plan: 'new' });
     layer.close();
   });
+});
+
+describe('an action that sets state from its arguments (#137)', () => {
+  // Both spellings a writer meets: the shorthand a page uses, and the long form.
+  for (const [spelling, value] of [['"@args.id"', '@args.id'], ['{ "$bind": "args.id" }', { $bind: 'args.id' }]] as const) {
+    test(`${spelling} stores the argument's value, not the text`, async () => {
+      const owner = ownerFromFile('view', 'state/view.json', {
+        purpose: 'x',
+        slices: { view: { purpose: 'x', shape: { item: 'string' }, initial: { item: '' } } },
+        actions: { 'view.open': { purpose: 'x', takes: { id: 'string' }, sets: { 'view.item': value } } },
+      });
+      const layer = createContractLayer({ state: owner.slices, actions: owner.actions });
+      const outcome = await layer.run({ action: 'view.open', args: { id: 'x' } });
+      expect(outcome.status).toBe('done');
+      expect(layer.state.get()['view']).toEqual({ item: 'x' });
+      layer.close();
+    });
+  }
 });
 
 function document_stub(): Element {

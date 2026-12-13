@@ -6,6 +6,9 @@
   "plans.choose": "Choose",
   "team.invite.field": "Add by email",
   "team.invite.button": "Invite",
+  "team.loading": "Loading the team",
+  "team.failed": "The team could not be loaded. Try again in a moment.",
+  "team.failed.tone": "Problem",
   "team.count": {
     "one": "{count} person",
     "other": "{count} people"

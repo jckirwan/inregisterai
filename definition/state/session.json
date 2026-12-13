@@ -12,7 +12,7 @@
     "session.choosePlan": {
       "purpose": "Remembers which plan was chosen.",
       "takes": { "plan": "string" },
-      "sets": { "session.chosenPlan": { "$bind": "args.plan" } }
+      "sets": { "session.chosenPlan": "@args.plan" }
     }
   }
 }

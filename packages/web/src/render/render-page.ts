@@ -8,8 +8,8 @@ import { findPage, isRightToLeft } from '../lookup.ts';
 import { initialState } from '../contract/store.ts';
 import type { ContractState } from '../contract/store.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
-import { bind, collect, dispatch, statePaths } from './bindings.ts';
-import type { Binding } from './bindings.ts';
+import { bind, collect, dispatch, livePaths } from './bindings.ts';
+import type { Binding, CallStatus, Live } from './bindings.ts';
 import { isBind, resolveText, resolveValue } from './resolve.ts';
 import type { Language, Scope, SlotFill } from './resolve.ts';
 
@@ -36,6 +36,11 @@ export interface RenderPageOptions {
   readonly content?: unknown;
   /** The page's data, by the names on its card. It comes from the contract layer. */
   readonly data?: Readonly<Record<string, unknown>>;
+  /**
+   * Where each of the page's calls is, by the names on its card: `pending`, `ready` or `error`. The page reads it as
+   * `status.<name>`. Left out, a name with data is `ready` and one without is `pending`. `ir-page` sets it as each call answers.
+   */
+  readonly status?: Readonly<Record<string, CallStatus>>;
   /** Shared state, by the names in `contract/state.json`. Defaults to the starting state the contract describes. */
   readonly state?: Readonly<Record<string, unknown>>;
   /** Called when a block raises an event that the page ties to a named action. */
@@ -60,8 +65,8 @@ interface Drawing {
   readonly source: WebDefinition;
   readonly language: Language;
   readonly onAction: ((request: ActionRequest) => void | Promise<unknown>) | undefined;
-  /** Shared state as it is now. It changes after the page is drawn. */
-  readonly state: () => ContractState;
+  /** Shared state, data and the status of each call, as they are now. They change after the page is drawn. */
+  readonly live: () => Live;
 }
 
 function listen(nodes: readonly Node[], on: Readonly<Record<string, ActionRef>>, scope: Scope, drawing: Drawing, own: boolean): void {
@@ -73,7 +78,7 @@ function listen(nodes: readonly Node[], on: Readonly<Record<string, ActionRef>>,
         if (own && event.target !== node) return;
         const carried = event instanceof CustomEvent ? (event.detail as unknown) : undefined;
         // The page is not drawn again when state changes, so the state is read as it is now, not as it was when drawn.
-        const withEvent: Scope = { ...scope, state: drawing.state(), event: carried };
+        const withEvent: Scope = { ...withLive(scope, drawing.live()), event: carried };
         const args: Record<string, unknown> = {};
         for (const [name, value] of Object.entries(ref.args ?? {})) args[name] = resolveValue(value, withEvent);
         const origin = event.target instanceof Element ? event.target : node;
@@ -169,23 +174,60 @@ function restoreOpen(nodes: readonly Node[], kept: ReadonlyMap<string, Opened>):
   }
 }
 
+/**
+ * The scope with what the page follows as it is now. Shared state is set as before. Data and the status of calls are only
+ * set where the page's own scope has them, so a composite still sees nothing of the page around it.
+ */
+function withLive(scope: Scope, live: Live): Scope {
+  return { ...scope, state: live.state, ...(scope.status === undefined ? {} : { data: live.data, status: live.status }) };
+}
+
 function drawNodes(nodes: readonly CompositionNode[], scope: Scope, drawing: Drawing): Node[] {
   return nodes.flatMap(node => drawNode(node, scope, drawing));
 }
 
 /**
- * Draws one node. A node whose `each` or `when` reads shared state, or a composite given shared state, is a region:
- * it is drawn between two markers, and when that state changes it is drawn again on its own. The rest of the page stays.
+ * Draws one node. A node whose `each` or `when` reads shared state, data or a call's status, or a composite given any of
+ * them, is a region: it is drawn between two markers, and when what it reads changes it is drawn again on its own. The rest
+ * of the page stays. So a part that waits for a call fills in when the call answers, and nothing else is drawn again.
  */
 function drawNode(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] {
-  const eachPaths = statePaths(node.each);
+  // A node that reads a call's data waits for that call: it is drawn, on its own, once the call has answered (#147).
+  const waiting = waitsFor(node, scope);
+  if (waiting.length > 0) {
+    return drawRegion(
+      waiting.map(name => `status.${name}`),
+      scope,
+      drawing,
+      at => (waitsFor(node, at).length > 0 ? [] : drawNode(node, at, drawing)),
+      node.leave,
+    );
+  }
+  const eachPaths = livePaths(node.each);
   if (eachPaths.length > 0) return drawRegion(eachPaths, scope, drawing, at => drawEach(node, at, drawing), node.leave);
   if (node.each !== undefined) return drawEach(node, scope, drawing);
 
   const card = node.use === undefined ? undefined : drawing.source.entries[node.use];
-  const regionPaths = [...statePaths(node.when), ...(card?.kind === 'composition' ? statePaths([node.props, node.text]) : [])];
+  const regionPaths = [...livePaths(node.when), ...(card?.kind === 'composition' ? livePaths([node.props, node.text]) : [])];
   if (regionPaths.length > 0) return drawRegion(regionPaths, scope, drawing, at => drawOne(node, at, drawing), node.leave);
   return drawOne(node, scope, drawing);
+}
+
+/**
+ * The page's calls a node reads in its own values (`each`, `when`, its settings and words) that have not answered yet.
+ * Until they have, the node is not drawn, so a part is never drawn half filled, such as a count with no number in it.
+ * Its slots and `otherwise` wait with it; a node inside a slot waits only for what it reads itself. A failed call keeps its part empty: the page reads
+ * `status.<name>` to draw a message in its place, and a busy part while it waits.
+ */
+function waitsFor(node: CompositionNode, scope: Scope): string[] {
+  const status = scope.status;
+  if (status === undefined) return [];
+  const names = new Set<string>();
+  for (const path of livePaths([node.each, node.when, node.props, node.text])) {
+    const [start, name = ''] = path.split('.');
+    if (start === 'data' && Object.hasOwn(status, name) && status[name] !== 'ready') names.add(name);
+  }
+  return [...names];
 }
 
 function drawEach(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] {
@@ -226,7 +268,7 @@ function drawRegion(paths: readonly string[], scope: Scope, drawing: Drawing, dr
   bind({
     paths,
     inside: () => inside,
-    update: state => {
+    update: live => {
       const parent = end.parentNode;
       if (parent === null) return;
       const old: ChildNode[] = [];
@@ -240,7 +282,7 @@ function drawRegion(paths: readonly string[], scope: Scope, drawing: Drawing, dr
         if (leave !== undefined && leave !== 'none' && node instanceof Element && !lessMotion()) goOut(node, leave);
         else node.remove();
       }
-      const fresh = drawInside({ ...scope, state });
+      const fresh = drawInside(withLive(scope, live));
       end.before(...fresh);
       restoreOpen(fresh, opened);
     },
@@ -328,16 +370,16 @@ function setProp(element: Element, name: string, value: unknown): void {
   else Reflect.set(element, name, value);
 }
 
-/** Each setting and text slot of a coded block that reads shared state is kept up to date in place. The block stays. */
+/** Each setting and text slot of a coded block that reads shared state, data or a call's status is kept up to date in place. The block stays. */
 function bindBlock(node: CompositionNode, element: Node | undefined, scope: Scope, drawing: Drawing): void {
   if (!(element instanceof Element)) return;
   for (const [name, value] of Object.entries(node.props ?? {})) {
-    const paths = statePaths(value);
-    if (paths.length > 0) bind({ paths, update: state => setProp(element, name, resolveValue(value, { ...scope, state })) });
+    const paths = livePaths(value);
+    if (paths.length > 0) bind({ paths, update: live => setProp(element, name, resolveValue(value, withLive(scope, live))) });
   }
   for (const [name, value] of Object.entries(node.text ?? {})) {
-    const paths = statePaths(value);
-    if (paths.length > 0) bind({ paths, update: state => element.setAttribute(name, resolveText(value, { ...scope, state }, drawing.language)) });
+    const paths = livePaths(value);
+    if (paths.length > 0) bind({ paths, update: live => element.setAttribute(name, resolveText(value, withLive(scope, live), drawing.language)) });
   }
 }
 
@@ -462,7 +504,7 @@ function restoreTyped(target: HTMLElement, typed: Typed): void {
   }
 }
 
-/** A page that has been drawn, and keeps itself up to date with shared state. */
+/** A page that has been drawn, and keeps itself up to date with shared state and with its calls as they answer. */
 export interface DrawnPage {
   readonly page: WebPageCard;
   /**
@@ -470,30 +512,59 @@ export interface DrawnPage {
    * nothing is drawn again from the top, so nothing flickers, focus stays and what a person typed stays.
    */
   update(state: ContractState): void;
+  /**
+   * Brings the page up to date with its data and the status of its calls, as each call answers or fails. Only the parts
+   * that read a call that changed are drawn again: a busy part ends, and the part that waited fills in or shows its failure.
+   */
+  loaded(data: Readonly<Record<string, unknown>>, status: Readonly<Record<string, CallStatus>>): void;
 }
 
 /**
  * Draws a page from the definition into `target`, replacing what was there, and gives a handle to keep it up to date.
- * Use `update` for new shared state. Draw again only for a new page, language, content or data.
+ * Use `update` for new shared state and `loaded` as calls answer. Draw again only for a new page, language or content.
  */
 export function drawPage(target: HTMLElement, options: RenderPageOptions): DrawnPage {
   const bindings: Binding[] = [];
-  let state: ContractState = {};
+  let live: Live = { state: {}, data: {}, status: {} };
   const page = collect(bindings, () =>
     renderInto(target, options, initial => {
-      state = initial;
-      return () => state;
+      live = initial;
+      return () => live;
     }),
   );
+  const move = (next: Live): void => {
+    const before = live;
+    live = next;
+    dispatch(bindings, before, next);
+    markWaiting(target, next.status);
+  };
+  markWaiting(target, live.status);
   return {
     page,
     update(next) {
-      const before = state;
-      if (Object.is(before, next)) return;
-      state = next;
-      dispatch(bindings, before, next);
+      if (Object.is(live.state, next)) return;
+      move({ ...live, state: next });
+    },
+    loaded(data, status) {
+      if (Object.is(live.data, data) && Object.is(live.status, status)) return;
+      move({ ...live, data, status });
     },
   };
+}
+
+/**
+ * The page's root says which of its calls are still on their way, as `data-ir-waiting="people notes"`, and drops it when
+ * none is. Nothing is drawn from it: it is there so a test, a tool or a site's own code can wait for a page to fill in.
+ */
+function markWaiting(target: HTMLElement, status: Readonly<Record<string, CallStatus>>): void {
+  const waiting = Object.keys(status).filter(name => status[name] === 'pending');
+  if (waiting.length > 0) target.dataset.irWaiting = waiting.join(' ');
+  else delete target.dataset.irWaiting;
+}
+
+/** Where each call on a page's card is, when no one said: `ready` once its data is there, `pending` until then. */
+function statusOf(page: WebPageCard, data: Readonly<Record<string, unknown>>): Record<string, CallStatus> {
+  return Object.fromEntries(Object.keys(page.data ?? {}).map(name => [name, Object.hasOwn(data, name) ? 'ready' : 'pending']));
 }
 
 /**
@@ -507,13 +578,13 @@ export function renderPage(target: HTMLElement, options: RenderPageOptions): Web
   return drawPage(target, options).page;
 }
 
-function renderInto(target: HTMLElement, options: RenderPageOptions, follow: (initial: ContractState) => () => ContractState): WebPageCard {
+function renderInto(target: HTMLElement, options: RenderPageOptions, follow: (initial: Live) => () => Live): WebPageCard {
   const source = options.definition ?? defaultDefinition();
   // Blocks drawn here (icons, for one) read this definition, so a page is drawn with its own icons.
   return drawingWith(source, () => renderWith(source, target, options, follow));
 }
 
-function renderWith(source: WebDefinition, target: HTMLElement, options: RenderPageOptions, follow: (initial: ContractState) => () => ContractState): WebPageCard {
+function renderWith(source: WebDefinition, target: HTMLElement, options: RenderPageOptions, follow: (initial: Live) => () => Live): WebPageCard {
   const page = findPage(source, options);
   if (page === undefined) throw new Error(`No page matches ${JSON.stringify({ page: options.page, route: options.route })}.`);
 
@@ -524,7 +595,9 @@ function renderWith(source: WebDefinition, target: HTMLElement, options: RenderP
   const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : source.content[page.content.key]?.[id];
   for (const problem of contentProblems(page, options.content)) console.error(problem);
   const state = options.state ?? initialState(source.contract.state);
-  const scope: Scope = { props: {}, text: {}, content, data: options.data ?? {}, state, vars: {}, slots: {} };
+  const data = options.data ?? {};
+  const status = options.status ?? statusOf(page, data);
+  const scope: Scope = { props: {}, text: {}, content, data, state, status, vars: {}, slots: {} };
 
   // Drawing the same page again (new language, new shared state) must not lose what a person typed.
   const typed = target.dataset.irPage === page.name ? keepTyped(target) : undefined;
@@ -536,7 +609,7 @@ function renderWith(source: WebDefinition, target: HTMLElement, options: RenderP
   // Drawn again as another page, the frame follows the page now shown.
   if (page.frame === 'plain') target.classList.remove(...FRAME_CLASSES);
   else target.classList.add(...FRAME_CLASSES);
-  target.replaceChildren(...drawNodes(page.composition ?? [], scope, { root: target, source, language, onAction: options.onAction, state: follow(state) }));
+  target.replaceChildren(...drawNodes(page.composition ?? [], scope, { root: target, source, language, onAction: options.onAction, live: follow({ state, data, status }) }));
   if (typed !== undefined) {
     restoreTyped(target, typed);
     restoreFocus(target);

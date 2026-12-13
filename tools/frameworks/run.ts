@@ -5,7 +5,9 @@
  *    (`apps/react-demo/test/scenario.ts`), loads it in a headless browser, and holds the page to the same list of promises
  *    (`expected.ts`). Row and stack sizing, which also needs a real browser, is checked by the layout section of `bun run a11y`.
  * 2. Vue owns the children of the sortable list (`vue-scenario.ts`), held to its own list of promises.
- * 3. The release's `blocks.css` on four host pages (`stylesheet.ts`): no CSS, Tailwind 3, Tailwind 4 with its own theme, and
+ * 3. A plain page drawn by `ir-page` (`page-scenario.ts`): drawn at once while a slow call waits, a failed call ends its busy
+ *    part (#147), and a button in a list opens a dialog through an action that sets "@args.id" (#137).
+ * 4. The release's `blocks.css` on four host pages (`stylesheet.ts`): no CSS, Tailwind 3, Tailwind 4 with its own theme, and
  *    modern-normalize. The blocks look the same on all four, and the host's own elements are left alone.
  *
  * CI runs it on every pull request (the `frameworks` job in `.github/workflows/checks.yml`). Exits 1 on any failure.
@@ -18,6 +20,7 @@ import { EXPECTED } from '../../apps/react-demo/test/expected.ts';
 import type { Report } from '../../apps/react-demo/test/scenario.ts';
 import { checkStylesheet, stylesheetScript } from './stylesheet.ts';
 import { VUE_EXPECTED } from './vue-scenario.ts';
+import { PAGE_EXPECTED } from './page-expected.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'ir-frameworks-'));
 
@@ -60,13 +63,16 @@ try {
   page.on('console', message => message.type() === 'error' && console.error(message.text()));
   page.on('pageerror', error => failures.push(`page error: ${error.message}`));
   await page.goto(`http://localhost:${server.port}/`);
-  await page.waitForFunction(() => Reflect.has(window, 'vueReport'), undefined, { timeout: 30_000 });
+  await page.waitForFunction(() => Reflect.has(window, 'pageReport'), undefined, { timeout: 30_000 });
   const report = (await page.evaluate(() => Reflect.get(window, 'report'))) as Report;
   const vueReport = (await page.evaluate(() => Reflect.get(window, 'vueReport'))) as Report;
+  const pageReport = (await page.evaluate(() => Reflect.get(window, 'pageReport'))) as Report;
   failures.push(...compare('React', report, EXPECTED));
   if (report.warnings.length !== 1) failures.push(`React: expected one warning from a stable block, saw ${report.warnings.length}`);
   failures.push(...compare('Vue', vueReport, VUE_EXPECTED));
   if (vueReport.warnings.length !== 0) failures.push(`Vue: expected no warnings, saw ${vueReport.warnings.join(' | ')}`);
+  failures.push(...compare('Page', pageReport, PAGE_EXPECTED));
+  if (pageReport.warnings.length !== 0) failures.push(`Page: expected no warnings, saw ${pageReport.warnings.join(' | ')}`);
   failures.push(...(await checkStylesheet(browser, await stylesheetScript(out))).map(failure => `stylesheet: ${failure}`));
 } finally {
   await browser.close();
