@@ -329,7 +329,8 @@ describe('the messy app', () => {
     expect(detail.colours.nearIdenticalGroups).toBeGreaterThanOrEqual(3);
     expect(detail.counts['typed-in-words']).toBeGreaterThan(30);
     expect(detail.counts['accessibility-gap']).toBeGreaterThanOrEqual(8);
-    expect(detail.filesRead).toBe(16);
+    expect(detail.filesRead).toBe(17);
+    expect(detail.counts['overrides']).toBe(1);
   });
 
   test('counts add up and every finding points at a real line', () => {

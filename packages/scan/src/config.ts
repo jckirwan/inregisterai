@@ -86,6 +86,34 @@ export interface ResolvedConfig {
     /** Absolute folders left out of likely copies, such as a definition's registered blocks. A preset sets them. */
     readonly skip: readonly string[];
   };
+  readonly overrides: OverridesConfig;
+}
+
+/** One host rule kept on purpose. It names a selector, a file, or both, and always says why. */
+export interface AllowRule {
+  /** A selector as written in the host's code, or a setting name. Whitespace does not matter. */
+  readonly selector?: string;
+  /** A file pattern from the scanned folder, with `*`, `**` and `?`. */
+  readonly file?: string;
+  readonly reason: string;
+}
+
+/** What counts as host code restyling the shared pieces from outside. A preset fills the names in. */
+export interface OverridesConfig {
+  /** A custom element prefix, such as `ir-`. A host rule that targets an element with it is an override. */
+  readonly elementPrefix: string | null;
+  /** Class prefixes, such as `ir-` and `ir:`. A host rule that targets a class with one is an override. */
+  readonly classPrefixes: readonly string[];
+  /** Brand settings by name, such as `--tap-min`. A host rule that sets one is an override. */
+  readonly settings: readonly string[];
+  /** Files left out of the check, such as the shared system's own written-out files. Patterns from the scanned folder. */
+  readonly skip: readonly string[];
+  /** Host rules kept on purpose, each with a reason. They are counted as allowed, not as drift. */
+  readonly allow: readonly AllowRule[];
+  /** For each shared piece, the settings of its use that can be changed, each with the steps it takes. A preset sets it. */
+  readonly pieces: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /** A CSS property or a brand setting, and the setting of a use that does the same job. A preset sets it. */
+  readonly useSettings: Readonly<Record<string, string>>;
 }
 
 /** A settings file as written. Every key may be left out. */
@@ -112,6 +140,13 @@ export interface RawConfig {
   readonly tokens?: { readonly css?: readonly string[]; readonly maxDistance?: number };
   readonly words?: { readonly attributes?: readonly string[]; readonly translatedCalls?: readonly string[] };
   readonly copies?: { readonly threshold?: number; readonly minWords?: number; readonly maxShingleUnits?: number; readonly sameFolderOnly?: boolean };
+  readonly overrides?: {
+    readonly elementPrefix?: string | null;
+    readonly classPrefixes?: readonly string[];
+    readonly settings?: readonly string[];
+    readonly skip?: readonly string[];
+    readonly allow?: readonly AllowRule[];
+  };
 }
 
 /** A settings problem. The message names the key and says what was expected. */
@@ -134,6 +169,7 @@ export const EMPTY_CONFIG: ResolvedConfig = {
   tokens: { settings: {}, css: [], maxDistance: 25, skip: [], defaults: [] },
   words: { attributes: DEFAULT_WORD_ATTRIBUTES, translatedCalls: [] },
   copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40, sameFolderOnly: false, skip: [] },
+  overrides: { elementPrefix: null, classPrefixes: [], settings: [], skip: [], allow: [], pieces: {}, useSettings: {} },
 };
 
 // ---- checking a settings file -------------------------------------------------------------------------------
@@ -178,6 +214,15 @@ const SCHEMA: Readonly<Record<string, Shape>> = {
   tokens: { object: { css: 'strings', maxDistance: 'number' } },
   words: { object: { attributes: 'strings', translatedCalls: 'strings' } },
   copies: { object: { threshold: 'number', minWords: 'number', maxShingleUnits: 'number', sameFolderOnly: 'boolean' } },
+  overrides: {
+    object: {
+      elementPrefix: 'nullableString',
+      classPrefixes: 'strings',
+      settings: 'strings',
+      skip: 'strings',
+      allow: { list: { selector: 'string', file: 'string', reason: 'string' }, optional: ['selector', 'file'] },
+    },
+  },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -244,6 +289,14 @@ export function parseConfigFile(file: string): RawConfig {
     const shape = SCHEMA[key];
     if (shape === undefined) throw new ConfigError(`${file}: ${key} is not a setting. The settings are: ${Object.keys(SCHEMA).join(', ')}.`);
     checkShape(value, shape, key, file);
+  }
+  const allow = isRecord(parsed['overrides']) ? parsed['overrides']['allow'] : undefined;
+  if (Array.isArray(allow)) {
+    (allow as readonly Record<string, unknown>[]).forEach((entry, index) => {
+      const where = `overrides.allow[${index}]`;
+      if (typeof entry['reason'] !== 'string' || entry['reason'].trim() === '') throw new ConfigError(`${file}: ${where} needs a reason, in a sentence, so the next writer knows why it is kept.`);
+      if (entry['selector'] === undefined && entry['file'] === undefined) throw new ConfigError(`${file}: ${where} needs a selector, a file, or both, to say what is kept.`);
+    });
   }
   return parsed as RawConfig;
 }
@@ -329,6 +382,15 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
       translatedCalls: raw.words?.translatedCalls ?? base.words.translatedCalls,
     },
     copies: { ...base.copies, ...raw.copies },
+    overrides: {
+      elementPrefix: raw.overrides?.elementPrefix === undefined ? base.overrides.elementPrefix : raw.overrides.elementPrefix,
+      classPrefixes: raw.overrides?.classPrefixes ?? base.overrides.classPrefixes,
+      settings: raw.overrides?.settings ?? base.overrides.settings,
+      skip: raw.overrides?.skip ?? base.overrides.skip,
+      allow: raw.overrides?.allow ?? base.overrides.allow,
+      pieces: base.overrides.pieces,
+      useSettings: base.overrides.useSettings,
+    },
   };
 }
 

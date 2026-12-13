@@ -36,8 +36,12 @@
 
     <!-- Brand is one setting on this wrapper. -->
     <div id="stage" data-brand="a" class="ir:flex ir:flex-wrap ir:items-start ir:gap-6 ir:p-6">
-      <!-- The page, drawn from the definition. The server put the route here: there is one HTML file for each page. -->
-      <ir-page route="<%= route %>" lang="en" class="ir:max-w-full" style="inline-size: 760px"></ir-page>
+      <!-- The page, drawn from the definition. The server put the route here: there is one HTML file for each page.
+           The demo's width switch sizes this box, the demo's own, as a narrow or wide screen would. The page fills the
+           room it is given and is never restyled from outside. -->
+      <div id="page-box" class="ir:max-w-full" style="inline-size: 760px">
+        <ir-page route="<%= route %>" lang="en"></ir-page>
+      </div>
 
       <section aria-labelledby="sent-title" class="ir:max-w-full">
         <h2 id="sent-title" class="ir:mb-2 ir:font-sans ir:text-sm ir:text-neutral-700">

@@ -8,7 +8,8 @@ export type FindingKind =
   | 'typed-in-words'
   | 'hand-written-call'
   | 'likely-copy'
-  | 'accessibility-gap';
+  | 'accessibility-gap'
+  | 'overrides';
 
 export interface FindingRow {
   readonly kind: FindingKind;
@@ -35,6 +36,7 @@ const KINDS: readonly string[] = [
   'hand-written-call',
   'likely-copy',
   'accessibility-gap',
+  'overrides',
 ];
 
 /** Reads the text of a findings.json. Refuses, in plain words, anything it cannot trust. */

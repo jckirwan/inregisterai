@@ -24,7 +24,9 @@ function copy(): string {
 }
 function scan(folder: string) {
   const run = Bun.spawnSync(['bun', SCAN, folder, '--json', '--no-report']);
-  return parseFindings(run.stdout.toString());
+  // The fixture's token file sets brand settings on purpose, so host overrides are left out: this suite is about codemods.
+  const all = parseFindings(run.stdout.toString());
+  return { ...all, findings: all.findings.filter(finding => finding.kind !== 'overrides') };
 }
 const read = (folder: string, file: string): string => readFileSync(join(folder, file), 'utf8');
 

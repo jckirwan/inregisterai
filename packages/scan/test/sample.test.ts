@@ -11,7 +11,7 @@ const KINDS = ['hand-rolled-control', 'typed-in-colour', 'typed-in-words', 'hand
 
 describe('the sample report', () => {
   test('every kind of finding is in the scan of messy-app, with advice drawn from the sample settings', () => {
-    const config = join(ROOT, 'apps', 'react-demo', 'scan-sample', 'drift-scan.config.json');
+    const config = join(ROOT, 'packages', 'scan', 'test', 'fixtures', 'sample-settings', 'drift-scan.config.json');
     const done = Bun.spawnSync(['bun', join('packages', 'scan', 'src', 'cli.ts'), 'apps/messy-app', '--config', config, '--json'], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
     expect(done.exitCode).toBe(0);
     const json = JSON.parse(done.stdout.toString()) as { findings: { kind: string; instead: string }[] };

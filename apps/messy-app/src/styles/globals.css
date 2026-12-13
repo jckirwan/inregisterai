@@ -1,0 +1,4 @@
+/* Added so the dialog's close button is at least 44 by 44. It sets a brand setting from outside the brand. */
+ir-dialog ir-close-button {
+  --tap-min: 44px;
+}

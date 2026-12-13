@@ -10,6 +10,7 @@ Scan a React codebase for design-system drift. It reads your code as text and te
 - backend calls written by hand, with the RTK Query hook to use instead
 - likely copies of the same component
 - accessibility gaps, such as an unlabelled field
+- host overrides: your own CSS restyling a shared component, or setting a design token, from outside the one place that holds it (when you name the components and tokens)
 
 Nothing is uploaded. It needs no install and no account.
 
@@ -77,6 +78,29 @@ With no settings, every component counts as the app's own, and the scan says so.
 
 A typo in a key, or a value of the wrong type, stops the scan with exit code 2 and names the key.
 
+## Host overrides
+
+A design system holds a component's look in one place. Your own stylesheet can still restyle a component, or change a token, from outside it, and a check of the design system never sees that CSS. The `overrides` kind reports it. Tell the scan what to look for:
+
+```json
+{
+  "overrides": {
+    "elementPrefix": "acme-",
+    "classPrefixes": ["acme-"],
+    "settings": ["--acme-brand", "--acme-tap-min"],
+    "allow": [{ "selector": "acme-dialog acme-close", "reason": "The legal dialog needs a larger target until the system has a step for it." }]
+  }
+}
+```
+
+A rule is reported when it targets an element or a class with those prefixes, or sets one of the named tokens, outside your token files. The scan reads stylesheets (`.css`, `.scss`), `<style>` elements, CSS in template strings (`styled.div`...``, `css`...``), style attributes and props, and Tailwind classes such as `[--acme-brand:red]` and `[&_acme-close]:p-2`. Each finding names the place and says to set it in your token files or your component library.
+
+- `overrides.allow`: rules you keep on purpose. Each has a `selector` (as written, or a token name), a `file` pattern, or both, and always a `reason`. They are counted as allowed, not as drift, and listed under `allowedOverrides` in the JSON.
+- `overrides.skip`: files left out, such as written-out files of the design system.
+- With no prefixes and no token names, nothing is reported for this kind.
+
+`--fail-on overrides` blocks them in CI.
+
 ## Use it as a ratchet in CI
 
 A ratchet lets a team keep today's drift and block new drift. Write a baseline once, commit it, and fail the build only for findings the baseline does not hold. When drift is paid down, write the baseline again to lock the gain in.
@@ -141,7 +165,7 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
   "findings": [
     { "kind": "typed-in-colour", "file": "Screen.tsx", "line": 3, "what": "A colour typed in: #ff0000.", "instead": "Use the token --color-danger. It is the closest one in your token files.", "key": "0a1b2c3d4e5f6071", "folder": "." }
   ],
-  "counts": { "hand-rolled-control": 4, "typed-in-colour": 12, "typed-in-words": 30, "hand-written-call": 2, "likely-copy": 1, "accessibility-gap": 3 },
+  "counts": { "hand-rolled-control": 4, "typed-in-colour": 12, "typed-in-words": 30, "hand-written-call": 2, "likely-copy": 1, "accessibility-gap": 3, "overrides": 0 },
   "fromSharedList": 0.62,
   "colours": { "distinct": 9, "nearIdenticalGroups": 2 }
 }
@@ -156,8 +180,9 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
 | `counts` | The number of findings of each kind. Every kind is present, at 0 when there are none |
 | `fromSharedList` | Of the controls and sections on screen, the share that come from your shared components, from 0 to 1 |
 | `colours` | Distinct colours typed in, and how many groups of near-identical ones there are |
+| `allowedOverrides[]` | Host rules your settings keep on purpose: `file`, `line`, `selector` and `reason`. Left out when there are none |
 
-The kinds are `hand-rolled-control`, `typed-in-colour`, `typed-in-words`, `hand-written-call`, `likely-copy` and `accessibility-gap`.
+The kinds are `hand-rolled-control`, `typed-in-colour`, `typed-in-words`, `hand-written-call`, `likely-copy`, `accessibility-gap` and `overrides`.
 
 ## Licence
 

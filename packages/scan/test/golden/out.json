@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "folder": "apps/messy-app",
-  "filesRead": 16,
+  "filesRead": 17,
   "findings": [
     {
       "kind": "typed-in-colour",
@@ -2200,6 +2200,15 @@
       "folder": "src"
     },
     {
+      "kind": "overrides",
+      "file": "src/styles/globals.css",
+      "line": 2,
+      "what": "Host CSS restyles the close-button block from outside the definition: ir-dialog ir-close-button sets --tap-min.",
+      "instead": "To change --tap-min for close-button, set tap on its use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.",
+      "key": "adf98a74e68e26ac",
+      "folder": "src"
+    },
+    {
       "kind": "typed-in-colour",
       "file": "src/styles/pricing.css",
       "line": 10,
@@ -2467,7 +2476,8 @@
     "typed-in-words": 74,
     "hand-written-call": 10,
     "likely-copy": 3,
-    "accessibility-gap": 21
+    "accessibility-gap": 21,
+    "overrides": 1
   },
   "fromSharedList": 0,
   "colours": {

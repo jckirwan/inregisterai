@@ -1,5 +1,5 @@
 InRegisterAi scan of apps/messy-app
-Files read: 16
+Files read: 17
 From the shared list: 0% of 50 controls and sections on screen
 
     50  Controls built by hand
@@ -8,6 +8,7 @@ From the shared list: 0% of 50 controls and sections on screen
     10  Backend calls written by hand
      3  Likely copies
     21  Accessibility gaps
+     1  Host overrides
 
 The definition's own check: 0 errors, 0 warnings
 
@@ -48,4 +49,6 @@ Top findings
       Use the button block. It works with a keyboard.
   src/components/Header.tsx:27  A click handler on a <div>. It cannot be reached or pressed with a keyboard.
       Use the button block. It works with a keyboard.
+  src/styles/globals.css:2  Host CSS restyles the close-button block from outside the definition: ir-dialog ir-close-button sets --tap-min.
+      To change --tap-min for close-button, set tap on its use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.
   and 255 more. Use --json for all of them, or --report for the health report.

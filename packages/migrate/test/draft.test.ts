@@ -44,6 +44,7 @@ describe('parseFindings', () => {
   test('refuses text that is not JSON', () => expect(() => parseFindings('nope')).toThrow(FindingsError));
   test('refuses a format version it does not know', () => expect(() => parseFindings(make([], 2))).toThrow(/version 2/));
   test('refuses a finding with a missing field', () => expect(() => parseFindings(make([{ kind: 'typed-in-words' }]))).toThrow(FindingsError));
+  test('reads a scan that has host overrides in it', () => expect(parseFindings(make([row('overrides', 'src/globals.css', 'Host CSS restyles the close-button block.')])).findings).toHaveLength(1));
 });
 
 describe('draftWords', () => {
