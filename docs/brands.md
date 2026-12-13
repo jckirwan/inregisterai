@@ -201,6 +201,22 @@ A page may sit on soft radial glows behind everything, such as a faint blue ligh
 - **Only a look.** The glows are not drawn in print, where the page stays plain, or in forced colours, where the person's own colours rule. They carry no meaning. A page set to `plain` draws no frame, so no glows.
 - The sample's brand A has two faint glows. Brands B and C have none.
 
+## Print
+
+A brand holds one set of print values, sized for the page; phones take none ([0032](decisions/0032-print-looks-are-brand-settings.md)). Each is optional, with a default.
+
+| Setting | Default | What it decides |
+|---|---|---|
+| `--print-ink` | `#000000` | The colour of words on paper. The paper is always white, so a dark brand prints dark on white |
+| `--print-muted` | `#4D4D4D` | Quieter words on paper: captions, hints |
+| `--print-action` | `var(--print-ink)` | Links on paper. Every link also prints its address after its words |
+| `--print-line` | `#767676` | Edges and lines on paper |
+| `--print-text-size` | `11pt` | Body text on paper. Not under 10.5pt (IR523) |
+| `--print-margin` | `18mm` | The page's margins, one to four lengths. None under 5mm (IR523). The default brand's value is used for the whole page |
+| `--print-data-<n>`, `--print-data-<n>-text` | the screen colours | A data colour, and the words on it, on paper. A dark brand with light chart colours gives darker ones here |
+
+On paper, every setting the floors measure points at the white paper (a surface) or at one of the inks (words, edges), and every floor is measured again there (IR522). What is on paper is said by each block's card and each use's `print` (`show`, `hide` or `only`), never by a brand. The a11y gate prints the atoms page in every brand and checks it.
+
 ## Motion
 
 Motion is a brand setting, so a brand can make everything snappier or calmer.

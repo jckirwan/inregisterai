@@ -1,4 +1,4 @@
-import { LEVELS, MANIFEST_KEYS, MANIFEST_STATE_KEYS, aliasOwner, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
+import { LEVELS, MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
 import type { ActionRef, Bind, Definition, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
@@ -34,6 +34,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR123 `container` on a node is not true and not a container name
  * IR134 a coded block with a slot does not say what a framework may do to its children, or says something that is not `stable`, `keyed` or `free`
  * IR135 `inregister.json` has a key the product does not read (a misspelling would otherwise be ignored in silence)
+ * IR140 a node's `print` is not show, hide or only, or a card's `print` is not prints or hidden (0032)
  * IR136 a use of a block breaks a rule of its card's `together`: a setting without the one it needs, or two that fight, such as
  *       `density` and `tap` (0038). A node's own `otherwise`, `enterOn` and `stagger` are held the same way. The one
  *       mechanism for settings on one use; it lives in together.ts (0039)
@@ -52,6 +53,7 @@ export function checkStructure(definition: Definition): Problem[] {
     checkChildren(card, out);
     checkCardFormats(card, out);
     checkTogetherRules(card, out);
+    checkCardPrint(card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
@@ -166,6 +168,37 @@ function checkNode(visit: Visit, out: Problem[]): void {
   checkEach(visit, out);
   checkWhen(visit, out);
   checkContainer(visit, out);
+  checkPrint(visit, out);
+}
+
+/** IR140: a card says its block `prints` or is `hidden` in print, or says nothing (0032). */
+function checkCardPrint(card: Card, out: Problem[]): void {
+  // The file is plain JSON, so the value can be anything, whatever the type says.
+  const given: unknown = card.print;
+  if (given === undefined || (PRINT_DEFAULTS as readonly unknown[]).includes(given)) return;
+  out.push(
+    error(
+      'IR140',
+      `"${card.name}" says ${JSON.stringify(given)} about print, which is not one of ${quoteList([...PRINT_DEFAULTS])}.`,
+      `${card.file}: print`,
+      'Write "print": "hidden" for a control, navigation or an overlay that means nothing on paper, "prints" for content, or leave it out to print (or to follow the blocks it is made from).',
+    ),
+  );
+}
+
+/** IR140: a use says `show`, `hide` or `only` about print, or says nothing (0032). */
+function checkPrint(visit: Visit, out: Problem[]): void {
+  const { card, node, where } = visit;
+  const given: unknown = node.print;
+  if (given === undefined || (PRINT_USES as readonly unknown[]).includes(given)) return;
+  out.push(
+    error(
+      'IR140',
+      `A use of "${node.use ?? ''}" in "${card.name}" says ${JSON.stringify(given)} about print, which is not one of ${quoteList([...PRINT_USES])}.`,
+      `${where}.print`,
+      'Write "print": "hide" to keep it off paper, "only" to show it on paper and never on screen (such as a phone number for the printed page), "show" to print a block its card hides in print (such as a closed drawer), or leave it out so the card decides.',
+    ),
+  );
 }
 
 /** IR105: `stagger` on a node is a step of the brand's stagger scale (0040). */

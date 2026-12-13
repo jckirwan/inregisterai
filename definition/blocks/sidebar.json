@@ -29,5 +29,6 @@
     }
   },
   "slots": ["groups"],
-  "children": "stable"
+  "children": "stable",
+  "print": "hidden"
 }

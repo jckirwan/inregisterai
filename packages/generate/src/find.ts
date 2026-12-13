@@ -10,6 +10,8 @@ export interface SharedListEntry {
   readonly targets: readonly string[];
   readonly madeFrom?: readonly string[];
   readonly builtOn?: string;
+  /** Whether it is on paper when a use says nothing: `prints` or `hidden` (0032). Every use may say `print: show`, `hide` or `only`. */
+  readonly print?: 'prints' | 'hidden';
   readonly text: readonly string[];
   readonly props: readonly string[];
   readonly slots: readonly string[];
@@ -47,6 +49,8 @@ export interface Found {
   readonly text: readonly string[];
   readonly slots: readonly string[];
   readonly events: readonly string[];
+  /** Whether it is on paper when a use says nothing (0032). */
+  readonly print: 'prints' | 'hidden';
   /** Why it was found: `name`, `alias` or `purpose`. */
   readonly matched: 'name' | 'alias' | 'purpose';
   /** True for a coded block registered on this registry that the release does not carry, so a site built on the release cannot draw it. */
@@ -98,7 +102,7 @@ export function find(list: SharedList, query: string): FindResult {
     .filter(candidate => candidate.score > 0)
     .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
     .slice(0, MAX_FOUND)
-    .map(({ entry, matched }) => ({ name: entry.name, level: entry.level, purpose: entry.purpose, kind: entry.kind, targets: entry.targets, aliases: entry.aliases, props: entry.props, text: entry.text, slots: entry.slots, events: entry.events, matched }));
+    .map(({ entry, matched }) => ({ name: entry.name, level: entry.level, purpose: entry.purpose, kind: entry.kind, targets: entry.targets, aliases: entry.aliases, props: entry.props, text: entry.text, slots: entry.slots, events: entry.events, print: entry.print ?? 'prints', matched }));
   const leftOut = list.leftOut.filter(item => [item.name, ...item.aliases].some(name => name === joined || wanted.includes(name)));
   return { query, found, leftOut };
 }
@@ -127,6 +131,7 @@ export function formatFound(result: FindResult): string {
     if (item.text.length > 0) lines.push(`  words:       ${item.text.join(', ')}`);
     if (item.slots.length > 0) lines.push(`  slots:       ${item.slots.join(', ')}`);
     if (item.events.length > 0) lines.push(`  events:      ${item.events.join(', ')}`);
+    lines.push(`  on paper:    ${item.print === 'hidden' ? 'hidden in print' : 'prints'} (a use may say print: show, hide or only)`);
   }
   return lines.join('\n');
 }

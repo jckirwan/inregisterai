@@ -52,5 +52,6 @@
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
-  "events": { "press": { "type": "object", "properties": {}, "required": [] } }
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } },
+  "print": "hidden"
 }

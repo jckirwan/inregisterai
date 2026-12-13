@@ -579,7 +579,8 @@
       "open": "Abrir el cajón",
       "heading": "Filtros",
       "message": "Este cajón se abrió con una acción con nombre, y sigue abierto hasta que el estado compartido dice que está cerrado.",
-      "done": "Listo"
+      "done": "Listo",
+      "printed": "En papel, el cajón de arriba imprime aquí sus palabras, como parte de la página, y esta línea solo aparece en papel."
     },
     "sortable": {
       "code": "sortable-list",

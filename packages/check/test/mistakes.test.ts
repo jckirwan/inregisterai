@@ -126,6 +126,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'body-text-too-small.json': ['IR512'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],
+  // Print (0032): a light print ink fails on white paper, once for words and once for edges; a print size and margin under
+  // their floors; and a use and a card that say what the product does not know about print.
+  'print-ink-unreadable.json': ['IR522', 'IR522'],
+  'print-too-small.json': ['IR523', 'IR523'],
+  'print-not-a-choice.json': ['IR140', 'IR140'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

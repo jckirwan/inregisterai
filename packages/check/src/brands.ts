@@ -1,4 +1,5 @@
-import { FONT_SYNTHESIS, composite, contrastOfColours, measureContrast, parseColour, referencesIn, resolveToken } from '@inregister/definition';
+import { FONT_SYNTHESIS, PAPER, composite, contrastOfColours, measureContrast, parseColour, referencesIn, resolveToken } from '@inregister/definition';
+import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, Tokens } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
@@ -21,6 +22,9 @@ import type { Problem } from './problem.ts';
  * IR517 `--font-synthesis` is not auto, none, or a list of weight, style, small-caps and position
  * IR518 a page backdrop layer is not what the page frame can draw: its colour is not one colour the check can read, or its place or size is not a position or a size
  * IR505 (here too) a floor that sits on the page fails where the page backdrop's glows are strongest
+ * IR522 a floor fails on paper: with the brand's print inks on white, words or an edge are not readable enough (0032)
+ * IR523 a print size or margin is under the product's least, or cannot be read: body text under 10.5pt (14px), a margin
+ *       under 5mm, or a margin that is not one to four lengths (0032)
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -35,6 +39,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkPointers(id, tokens, definition.sharedTokens, out);
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     checkBackdrop(id, tokens, definition, out);
+    checkPaper(id, tokens, definition, out);
   }
   return out;
 }
@@ -257,4 +262,73 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, floor: Floor, ou
       `Pick a darker or lighter colour for one of the two, until the contrast is at least ${floor.min}.`,
     ),
   );
+}
+
+/** The least body text may be on paper, in px: the same 14px (10.5pt) floor as on screen (record 0030). */
+export const LEAST_PRINT_TEXT = 14;
+/** The least a page margin may be, in mm: nearer the edge, most printers cannot reach. */
+export const LEAST_PRINT_MARGIN = 5;
+
+const PRINT_LENGTH = /^(\d*\.?\d+)(px|pt|rem|em|mm|cm|in)$/;
+const PER_UNIT_PX: Readonly<Record<string, number>> = { px: 1, pt: 96 / 72, rem: 16, em: 16, mm: 96 / 25.4, cm: 96 / 2.54, in: 96 };
+
+/** A length in px, or undefined when it is not one plain length (0 counts). */
+function printPixels(value: string): number | undefined {
+  const text = value.trim();
+  if (text === '0') return 0;
+  const match = PRINT_LENGTH.exec(text);
+  return match === null ? undefined : Number(match[1]) * (PER_UNIT_PX[match[2] ?? ''] ?? Number.NaN);
+}
+
+/**
+ * IR522 and IR523: paper (0032). Every floor is measured again with the brand's settings as they stand on paper, on white,
+ * so a dark brand's print inks must read on white. The body text size on paper and the page margins have floors of their own.
+ */
+function checkPaper(id: string, tokens: Tokens, definition: Definition, out: Problem[]): void {
+  const file = `brands/${id}.css`;
+  const shared = definition.sharedTokens;
+  const paper = printTokens(definition, tokens);
+  // One print ink lands on many floors, so the failures are told once for each pair of colours and least contrast.
+  const failed = new Map<string, { text: string; surface: string; ratio: number; min: number; floors: Floor[]; printed: boolean }>();
+  for (const floor of definition.floors) {
+    const textValue = resolveToken(floor.text, paper, shared);
+    const surfaceValue = resolveToken(floor.on, paper, shared);
+    if (textValue === undefined || surfaceValue === undefined) continue;
+    const result = measureContrast(textValue, surfaceValue, PAPER);
+    // A value the check cannot read is already warned about on screen (IR506, IR509).
+    if (result.kind !== 'ratio' || result.ratio >= floor.min) continue;
+    const key = `${textValue} on ${surfaceValue} at ${floor.min}`;
+    const printed = [floor.text, floor.on].some(name => tokens[name] !== paper[name]);
+    const seen = failed.get(key);
+    if (seen === undefined) failed.set(key, { text: textValue, surface: surfaceValue, ratio: result.ratio, min: floor.min, floors: [floor], printed });
+    else seen.floors.push(floor);
+  }
+  for (const one of failed.values()) {
+    const first = one.floors[0];
+    if (first === undefined) continue;
+    const pairs = one.floors.map(floor => `"${floor.text}" on "${floor.on}"`);
+    const named = pairs.length <= 3 ? pairs.join(', ') : `${pairs.slice(0, 3).join(', ')} and ${pairs.length - 3} more`;
+    out.push(
+      error(
+        'IR522',
+        `In brand "${id}", on paper ${one.text} on ${one.surface} has a contrast of ${one.ratio.toFixed(2)}, for ${named}. The least allowed is ${one.min}. ${first.why}`,
+        `${file}: ${first.text} on ${first.on}, in print`,
+        one.printed ? `Pick a darker --print-ink, --print-muted, --print-action, --print-line or --print-data value in ${file}, until the contrast on white is at least ${one.min}.` : `Pick colours for "${first.text}" and "${first.on}" that read on white paper, at least ${one.min}.`,
+      ),
+    );
+  }
+  const size = resolveToken('--print-text-size', tokens, shared);
+  if (size !== undefined) {
+    const px = printPixels(size);
+    if (px === undefined) out.push(error('IR523', `In brand "${id}", --print-text-size (${size}) is not one plain length, so the check cannot prove it is at least 10.5pt.`, `${file}: --print-text-size`, 'Write --print-text-size as one length in pt, px or rem, such as 11pt.'));
+    else if (px < LEAST_PRINT_TEXT) out.push(error('IR523', `In brand "${id}", --print-text-size (${size}) is under 10.5pt (14px), the smallest body text may be (record 0030).`, `${file}: --print-text-size`, 'Make --print-text-size at least 10.5pt, such as 11pt.'));
+  }
+  const margin = resolveToken('--print-margin', tokens, shared);
+  if (margin !== undefined) {
+    const parts = margin.trim().split(/\s+/);
+    const sizes = parts.map(printPixels);
+    const least = (LEAST_PRINT_MARGIN * 96) / 25.4;
+    if (parts.length > 4 || sizes.some(one => one === undefined)) out.push(error('IR523', `In brand "${id}", --print-margin (${margin}) is not one to four lengths, so it cannot be the margins of a page.`, `${file}: --print-margin`, 'Write --print-margin as one to four lengths in mm, cm, in, pt or px, such as 18mm or 20mm 15mm.'));
+    else if (sizes.some(one => (one ?? 0) < least - 0.01)) out.push(error('IR523', `In brand "${id}", --print-margin (${margin}) has a margin under 5mm, where most printers cannot reach.`, `${file}: --print-margin`, 'Make every margin at least 5mm, such as 18mm.'));
+  }
 }

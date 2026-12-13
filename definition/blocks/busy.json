@@ -12,5 +12,6 @@
       "required": true,
       "purpose": "What a screen reader says. Required, because nothing else names it."
     }
-  }
+  },
+  "print": "hidden"
 }

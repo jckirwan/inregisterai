@@ -13,5 +13,6 @@
       "purpose": "What a screen reader says. Required, because nothing else names it."
     }
   },
-  "events": { "press": { "type": "object", "properties": {}, "required": [] } }
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } },
+  "print": "hidden"
 }

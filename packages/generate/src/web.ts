@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -10,6 +10,7 @@ import { inBlocksLayer } from './layer.ts';
 import type { WebImages } from './images.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { jsxTypes } from './jsx.ts';
+import { printStylesheet } from './print.ts';
 
 /**
  * The name a brand setting is written under in the generated stylesheet. A `--font-*` setting is written as `--ir-font-*`,
@@ -314,6 +315,8 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
   if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules()}${steps}`));
+  // Print last, so paper's values follow each brand's own (0032).
+  parts.push(printStylesheet(definition));
   return parts.join('\n');
 }
 
@@ -709,6 +712,7 @@ export function sharedList(definition: Definition): SharedList {
       targets: able[card.name] ?? [],
       ...(card.madeFrom === undefined ? {} : { madeFrom: [...card.madeFrom] }),
       ...(card.builtOn === undefined ? {} : { builtOn: card.builtOn }),
+      print: printDefault(definition, card.name),
       text: Object.keys(card.text ?? {}),
       props: card.props?.properties === undefined ? [] : Object.keys(card.props.properties),
       slots: [...(card.slots ?? [])],

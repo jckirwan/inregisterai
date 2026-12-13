@@ -30,5 +30,6 @@
   },
   "slots": ["content"],
   "children": "stable",
-  "events": { "change": { "value": "boolean" } }
+  "events": { "change": { "value": "boolean" } },
+  "print": "hidden"
 }

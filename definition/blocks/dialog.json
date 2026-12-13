@@ -38,5 +38,6 @@
   },
   "slots": ["body", "footer"],
   "children": "stable",
-  "events": { "close": { "type": "object", "properties": {}, "required": [] } }
+  "events": { "close": { "type": "object", "properties": {}, "required": [] } },
+  "print": "hidden"
 }

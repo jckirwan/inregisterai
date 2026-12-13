@@ -44,10 +44,11 @@ export class IrTag extends IrBlock {
     words.textContent = this.getAttribute('label') ?? '';
     tag.replaceChildren(words);
     if (spoken === '') return;
+    // The remove button is a control, so it is not on paper (0032); the tag's words are.
     const button = document.createElement('button');
     button.type = 'button';
     button.className =
-      `ir:ir-focus ir:ir-motion-colour ir:inline-flex ir:size-6 ir:shrink-0 ir:cursor-pointer ir:items-center ir:justify-center ir:rounded-ir-control ${tone === '' ? 'ir:text-ir-badge-ink' : 'ir:text-current'} ir:hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] ir:[&_[data-ir-icon]]:size-(--badge-icon-size)`;
+      `ir:ir-focus ir:ir-motion-colour ir:inline-flex ir:print:hidden ir:size-6 ir:shrink-0 ir:cursor-pointer ir:items-center ir:justify-center ir:rounded-ir-control ${tone === '' ? 'ir:text-ir-badge-ink' : 'ir:text-current'} ir:hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] ir:[&_[data-ir-icon]]:size-(--badge-icon-size)`;
     button.setAttribute('aria-label', spoken);
     button.append(drawIcon('close'));
     button.addEventListener('click', () => this.raise('remove', {}));

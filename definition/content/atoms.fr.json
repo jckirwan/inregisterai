@@ -579,7 +579,8 @@
       "open": "Ouvrir le tiroir",
       "heading": "Filtres",
       "message": "Ce tiroir a été ouvert par une action nommée, et il reste ouvert jusqu'à ce que l'état partagé dise qu'il est fermé.",
-      "done": "Terminé"
+      "done": "Terminé",
+      "printed": "Sur papier, le tiroir ci-dessus imprime ici ses mots, comme une partie de la page, et cette ligne n'apparaît que sur papier."
     },
     "sortable": {
       "code": "sortable-list",
