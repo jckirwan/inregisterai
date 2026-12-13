@@ -602,7 +602,11 @@ describe('pills and buttons drawn as words, read from a page', () => {
   beforeAll(async () => {
     await captureFixture();
     out = join(temp(), 'pills');
-    result = await runCapture({ url: siteAddress(), routes: ['/pills'], widths: [1024], out });
+    // In a process of its own: a second browser launched in this one stalls now and then.
+    const run = Bun.spawn(['bun', join(import.meta.dir, 'capture-in-own-process.ts'), siteAddress(), out, '/pills'], { stdout: 'pipe', stderr: 'pipe' });
+    const [text, failed, code] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text(), run.exited]);
+    if (code !== 0) throw new Error(`The capture of /pills failed: ${failed}`);
+    result = JSON.parse(text) as CaptureResult;
   }, 120000);
 
   test('buttons drawn as words alone are quiet, and do not set the tap size', () => {
