@@ -2,7 +2,7 @@
   "name": "rich-text",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Paragraphs, headings, lists and registered pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup.",
+  "purpose": "Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. Its pictures may share one look: a backing, room round them, a corner and an edge.",
   "aliases": ["rich-text-field", "formatted-text", "prose"],
   "distinctFrom": [
     {
@@ -42,6 +42,13 @@
         },
         "required": []
       }
+    },
+    "picturebacking?": "scale:surface",
+    "picturepadding?": "scale:space",
+    "pictureround?": "scale:radius",
+    "pictureedge?": {
+      "type": "boolean",
+      "description": "Draws the brand's thin rule round each picture, so a picture reads as a panel of its own. Off when left out."
     }
   }
 }

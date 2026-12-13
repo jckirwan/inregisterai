@@ -95,6 +95,9 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `contract.actions` | `{ "<name>": { ... } }`. Adds or replaces actions |
 | `contract.state` | `{ "<name>": { ... } }`. Adds or replaces shared state |
 | `contract.backend` | `{ "<path>": { "<method>": { "takes": ..., "returns": ... } } }`. Replaces what the backend says about one method of one path |
+| `dialog-width-and-height.json` | A dialog is given the full width and a height step on one use, two settings that fight | IR136 |
+| `drawer-surface-colour.json` | A drawer's surface is a typed-in colour, not a step naming one of the brand's surfaces | IR125 |
+| `lightbox-picture-typed-in.json` | A lightbox's picture is typed into a page, not bound to content | IR826 |
 
 Example:
 

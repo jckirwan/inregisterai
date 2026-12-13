@@ -23,6 +23,7 @@ import type { Card } from './walk.ts';
  * IR132 a link that takes a tone but is not underlined
  * IR513 a data colour used as words where it is not readable
  * IR511 a step of a scale has no floor in floors.json that the scale asks for
+ * IR136 one use gives two settings its block's card says would fight, or a card's `fights` names a setting it does not have
  */
 
 /** Setting names that would let a typed-in look back in. */
@@ -54,6 +55,57 @@ export function checkScales(definition: Definition): Problem[] {
   out.push(...checkLooks(definition));
   out.push(...checkDataText(definition));
   out.push(...checkBars(definition));
+  out.push(...checkFights(definition));
+  return out;
+}
+
+/** One side of a fight: a setting, and the value that makes it fight, or any value when there is none. */
+function fightSide(text: string): { readonly name: string; readonly value?: string } {
+  const at = text.indexOf(':');
+  return at === -1 ? { name: text } : { name: text.slice(0, at), value: text.slice(at + 1) };
+}
+
+/** Whether a use gives a setting, at the value a fight names. A bound value could be anything, so only a written one is judged. */
+function gives(props: Readonly<Record<string, unknown>>, side: { readonly name: string; readonly value?: string }): boolean {
+  if (!(side.name in props) || props[side.name] === undefined) return false;
+  if (side.value === undefined) return true;
+  const given = props[side.name];
+  return !isBind(given) && (typeof given === 'string' || typeof given === 'number' || typeof given === 'boolean') && String(given) === side.value;
+}
+
+/**
+ * IR136: two settings that would fight on one use. A card names them in `fights`, such as a dialog's full width with a height step:
+ * the full width already fills the screen. A use that gives both is refused, so the page says one thing, not two.
+ */
+export function checkFights(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  for (const card of allCards(definition)) {
+    const props = card.props?.properties ?? {};
+    for (const [index, fight] of (card.fights ?? []).entries()) {
+      for (const side of fight.these.map(fightSide)) {
+        if (side.name in props) continue;
+        out.push(error('IR136', `"${card.name}" says the setting "${side.name}" fights another, but it has no setting called "${side.name}".`, `${card.file}: fights[${index}]`, `Name settings "${card.name}" has: ${quoteList(Object.keys(props))}.`));
+      }
+    }
+  }
+  for (const card of allCards(definition)) {
+    walkCard(definition, card, visit => {
+      const used = visit.node.use === undefined ? undefined : definition.entries[visit.node.use];
+      const props = visit.node.props ?? {};
+      for (const fight of used?.fights ?? []) {
+        const [one, two] = fight.these.map(fightSide);
+        if (one === undefined || two === undefined || !gives(props, one) || !gives(props, two)) continue;
+        out.push(
+          error(
+            'IR136',
+            `"${card.name}" gives "${used?.name}" both ${fight.these.map(text => `"${text}"`).join(' and ')}, which fight. ${fight.why}`,
+            `${visit.where}.props`,
+            `Keep one of the two. Take out "${two.name}", or ${one.value === undefined ? `take out "${one.name}"` : `give "${one.name}" another step`}.`,
+          ),
+        );
+      }
+    });
+  }
   return out;
 }
 

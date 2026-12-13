@@ -40,6 +40,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0034](0034-owner-code-changes-need-the-maintainer.md) | Changing an owner's code through the door needs the maintainer (IR902) | State: state registry (its door), owners |
 | [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md) | Calls can go to other APIs, send headers from settings or secrets the site gives, fix values, and be turned by registered maps | State: API (the contract layer) |
 | [0036](0036-fonts-follow-the-site-and-files-go-through-register.md) | Font-synthesis is the brand's to set, font settings are prefixed in the stylesheet, a font the site loads is registered by family, and `register` may carry files. Replaces a line each of 0014 and 0021 | UI config and brand: assets registry |
+| [0041](0041-a-surface-for-one-use-and-settings-that-fight.md) | Proposed: a surface for one use is a step naming a brand surface (`inverse` swaps the page's own pair), blur and dialog height are steps, a picture out of sight holds its address, and two settings a card says fight are refused (IR136). Extends 0024 | UI config and brand: base UI config; Components: atoms, block registry |
 
 ## Adding one
 

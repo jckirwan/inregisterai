@@ -137,6 +137,21 @@
 }
 
 /*
+ * The page behind a dialog or a drawer, blurred by the step its block names (`--ir-blur`, set by `ir-blur-<step>` from the brand).
+ * Nothing is blurred for a person who asked for fewer see-through effects: the page is only dimmed, as it always is.
+ */
+@utility ir-backdrop-blur {
+  &::backdrop {
+    backdrop-filter: blur(var(--ir-blur, var(--blur-none)));
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    &::backdrop {
+      backdrop-filter: none;
+    }
+  }
+}
+
+/*
  * The page's own title may be filled with a gradient, when the brand gives one. `none` and `currentColor`
  * keep the plain text colour. The fill is drawn inside the letters, so the words stay real text.
  */

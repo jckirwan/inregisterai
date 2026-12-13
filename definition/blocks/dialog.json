@@ -2,12 +2,25 @@
   "name": "dialog",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale and its words a step of the size scale. The title and the footer stay in view while the body scrolls between them.",
+  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, face, case and letter spacing. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them.",
   "aliases": ["modal", "modal-dialog", "popup"],
   "targets": { "web": "../../packages/web/src/blocks/dialog.ts" },
   "madeFrom": ["heading", "close-button"],
   "builtOn": "dialog",
-  "props": { "open?": "boolean", "width?": "scale:panel", "size?": "scale:size" },
+  "props": {
+    "open?": "boolean",
+    "width?": "scale:panel",
+    "size?": "scale:size",
+    "height?": "scale:panelheight",
+    "backdropblur?": "scale:blur",
+    "titlesize?": "scale:size",
+    "titleface?": "scale:face",
+    "titlecase?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader."
+    },
+    "titletracking?": "scale:tracking"
+  },
   "text": {
     "title": {
       "shape": "plain",
@@ -18,5 +31,11 @@
   },
   "slots": ["body", "footer"],
   "children": "stable",
-  "events": { "close": { "type": "object", "properties": {}, "required": [] } }
+  "events": { "close": { "type": "object", "properties": {}, "required": [] } },
+  "fights": [
+    {
+      "these": ["width:full", "height"],
+      "why": "A dialog at the full width already fills the whole screen, so a height step has nothing to set."
+    }
+  ]
 }

@@ -169,8 +169,21 @@ export interface BlockCard {
    * dragging (WCAG 2.5.7). The check refuses a card whose code drags and says nothing here (IR130).
    */
   readonly drag?: { readonly does: string; readonly instead: string };
+  /**
+   * Settings that would fight if one use gave both: each pair is two settings, written `name` (given at all) or `name:value`
+   * (given that value), and why they fight. The check refuses a use that gives both (IR136).
+   */
+  readonly fights?: readonly Fight[];
   /** Where this card was read from. Filled in by the loader. */
   readonly file: string;
+}
+
+/** Two settings of one block that would fight on one use, and why. */
+export interface Fight {
+  /** The two settings, each `name` or `name:value`, such as `["width:full", "height"]`. */
+  readonly these: readonly [string, string];
+  /** One plain sentence: what goes wrong when both are given. */
+  readonly why: string;
 }
 
 /** A page is an entry in the shared list too. It is always described as data. */

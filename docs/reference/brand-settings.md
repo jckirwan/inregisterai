@@ -300,6 +300,13 @@ The same in every brand. They live in `brands/shared.css`.
 | `--icon-size-huge` | `40px` |
 | `--ring-none` | `0 0 0 0 transparent` |
 | `--glow-none` | `0 0 0 0 transparent` |
+| `--blur-none` | `0px` |
+| `--blur-soft` | `4px` |
+| `--blur-strong` | `12px` |
+| `--panel-height-fit` | `auto` |
+| `--panel-height-half` | `50dvh` |
+| `--panel-height-tall` | `85dvh` |
+| `--panel-height-full` | `100dvh` |
 
 ## Readability floors
 

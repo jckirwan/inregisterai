@@ -6,7 +6,7 @@ import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
 
 /**
- * Pictures from content (0031). The `image` block draws a registered image by `name`, or a `picture` whose address and
+ * Pictures from content (0031). The `image` block, and the `lightbox` built on it, draw a registered image by `name`, or a `picture` whose address and
  * alt text come from content. The address must be `https:` on a host listed in `pictureHosts` in inregister.json.
  *
  * IR825 an image is given both `name` and `picture`, or neither
@@ -16,8 +16,8 @@ import type { Card } from './walk.ts';
  * IR829 `pictureHosts` in inregister.json holds something that is not a plain host name
  */
 
-/** The block that draws pictures, and its two ways of naming one. */
-const IMAGE = 'image';
+/** The blocks that draw a picture by `name` or `picture`: the image, and the lightbox, which draws an image that opens full size. */
+const PICTURE_BLOCKS: readonly string[] = ['image', 'lightbox'];
 
 /** A plain host name in lower case: letters, digits and hyphens, in two or more parts joined by dots. */
 const HOST = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
@@ -71,7 +71,7 @@ function imageUses(card: Card): Use[] {
         const list = contentPath(node.each.$bind, loops).path;
         inner = { ...loops, [node.as]: list === undefined ? undefined : [...list, '[]'] };
       }
-      if (node.use === IMAGE) found.push({ card, node, where: here, loops: inner });
+      if (node.use !== undefined && PICTURE_BLOCKS.includes(node.use)) found.push({ card, node, where: here, loops: inner });
       for (const [slot, children] of Object.entries(node.slots ?? {})) {
         if (Array.isArray(children)) visit(children as readonly CompositionNode[], `${here}.slots.${slot}`, inner);
       }
@@ -118,18 +118,19 @@ function checkUse(definition: Definition, use: Use, hosts: readonly string[], ou
   const name = props['name'];
   const picture = props['picture'];
   const at = `${use.where}.props`;
+  const block = use.node.use ?? 'image';
   if ((name === undefined) === (picture === undefined)) {
-    out.push(error('IR825', name === undefined ? `"${use.card.name}" uses "image" with neither "name" nor "picture", so there is nothing to draw.` : `"${use.card.name}" gives "image" both "name" and "picture". It draws one or the other.`, at, 'Give "name" for a registered image, or bind "picture" to a picture in content, such as { "$bind": "content.photo" }.'));
+    out.push(error('IR825', name === undefined ? `"${use.card.name}" uses "${block}" with neither "name" nor "picture", so there is nothing to draw.` : `"${use.card.name}" gives "${block}" both "name" and "picture". It draws one or the other.`, at, 'Give "name" for a registered image, or bind "picture" to a picture in content, such as { "$bind": "content.photo" }.'));
   }
   if (picture === undefined) return;
   if (!isBind(picture)) {
-    out.push(error('IR826', `"${use.card.name}" types a picture straight into "image". A picture's address comes from content, never from a page.`, `${at}.picture`, 'Put the picture (its src and alt) in the page\'s content and write "picture": { "$bind": "content.<field>" }. Or register the image and give its "name".'));
+    out.push(error('IR826', `"${use.card.name}" types a picture straight into "${block}". A picture's address comes from content, never from a page.`, `${at}.picture`, 'Put the picture (its src and alt) in the page\'s content and write "picture": { "$bind": "content.<field>" }. Or register the image and give its "name".'));
     return;
   }
   const from = contentPath(picture.$bind, use.loops);
   if (picture.via !== undefined || (from.head !== 'content' && from.head !== 'props')) {
     const how = picture.via !== undefined ? `through the helper "${String(picture.via)}"` : `from "${picture.$bind}"`;
-    out.push(error('IR826', `"${use.card.name}" gives "image" a picture ${how}. A picture's address may come only from content (0031).`, `${at}.picture`, 'Bind "picture" straight to content, such as { "$bind": "content.photo" }, with no helper. In a composite, take it in a setting and let the page bind that setting to content.'));
+    out.push(error('IR826', `"${use.card.name}" gives "${block}" a picture ${how}. A picture's address may come only from content (0031).`, `${at}.picture`, 'Bind "picture" straight to content, such as { "$bind": "content.photo" }, with no helper. In a composite, take it in a setting and let the page bind that setting to content.'));
     return;
   }
   if (from.path === undefined || !isPage(use.card) || use.card.content === undefined || use.card.content.handedIn === true) return;

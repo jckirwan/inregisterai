@@ -2,7 +2,7 @@
   "name": "drawer",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side.",
+  "purpose": "A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. Its title may take its own size, face, case and letter spacing, and the page behind it may be blurred by a step of the blur scale.",
   "aliases": ["side-sheet", "sheet", "slide-over", "offcanvas"],
   "targets": { "web": "../../packages/web/src/blocks/drawer.ts" },
   "madeFrom": ["heading", "close-button"],
@@ -17,7 +17,16 @@
     "motion?": {
       "enum": ["slide", "spring", "fade", "none"],
       "description": "How it comes and goes. Slide moves it in from its edge. Spring does the same at the brand's spring pace, going a little past and settling back. Fade lets it appear where it stands. None shows and hides it at once. The times and paces are the brand's motion settings, and nothing moves for a person who asked for less motion. The default is slide."
-    }
+    },
+    "surface?": "scale:surface",
+    "backdropblur?": "scale:blur",
+    "titlesize?": "scale:size",
+    "titleface?": "scale:face",
+    "titlecase?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader."
+    },
+    "titletracking?": "scale:tracking"
   },
   "text": {
     "title": {

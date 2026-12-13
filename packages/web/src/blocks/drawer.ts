@@ -1,5 +1,6 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
+import { blurClasses, dressTitle, paintSurface } from './panel.ts';
 import { blockTag } from './register.ts';
 
 const SIDES = ['end', 'start', 'bottom', 'top'] as const;
@@ -52,8 +53,10 @@ function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[numbe
 
 /**
  * `ir-drawer`: a panel that slides in from one side and must be dealt with before going on.
- * Props: `open`, `side`, `width` (a step of the panel scale; `full` fills the screen from any side) and `motion` (`slide`, `spring`,
- * `fade` or `none`). Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
+ * Props: `open`, `side`, `width` (a step of the panel scale; `full` fills the screen from any side), `motion` (`slide`, `spring`,
+ * `fade` or `none`), `surface` (a step of the surface scale, the overlay surface when left out; `inverse` draws a light panel on a
+ * dark page, or a dark one on a light page), `backdropblur` (a step of the blur scale, for the page behind it) and the look of its title:
+ * `titlesize`, `titleface`, `titlecase` and `titletracking`, handed to its heading. Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
  *
  * It is the side version of the dialog, and works the same way. It is the browser's own `<dialog>`, opened with `showModal()`,
  * so the browser keeps focus inside it, makes the page behind it out of reach, and closes it on Escape. Its heading and its
@@ -62,7 +65,14 @@ function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[numbe
  * With no title or no close label nothing is drawn.
  */
 export class IrDrawer extends IrBlock {
-  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'title', 'closelabel'] as const;
+  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'surface', 'backdropblur', 'titlesize', 'titleface', 'titlecase', 'titletracking', 'title', 'closelabel'] as const;
+
+  declare surface: string;
+  declare backdropblur: string;
+  declare titlesize: string;
+  declare titleface: string;
+  declare titlecase: string;
+  declare titletracking: string;
 
   declare open: string;
   declare side: string;
@@ -171,8 +181,10 @@ export class IrDrawer extends IrBlock {
     const side = this.choice('side', SIDES, 'end');
     const width = this.scaleStep('width', '');
     const size = width === 'full' ? FULL_LOOK : `${SIZE_LOOK[side]} ${width === '' ? '' : `ir-panel-${width}`}`;
-    dialog.className = `ir-frame-card m-0 ${size} max-w-none overflow-auto bg-ir-overlay p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ${motionLook(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
+    const fill = paintSurface(this, dialog, this.scaleStep('surface', ''), 'bg-ir-overlay');
+    dialog.className = `ir-frame-card m-0 ${size} max-w-none overflow-auto ${fill} p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ${blurClasses(this.scaleStep('backdropblur', ''))} ${motionLook(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
     this.#heading?.setAttribute('rank', '2');
+    dressTitle(this, this.#heading);
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);
 

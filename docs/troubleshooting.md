@@ -45,6 +45,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR133 | A block you registered has the name, or another name, of a released block's other name (a warning) | Nothing, if you meant it: yours wins. To reach the released block, use its own name |
 | IR134 | A coded block with a slot does not say `children`, or gives a value that is not `stable`, `keyed` or `free` | Add `"children"` to the card. `free`: the block never moves its children. `keyed`: the page may add, remove and reorder them. `stable`: the block takes a fixed set once |
 | IR135 | `inregister.json has the key "defaultLangauge", which the product does not read.` A misspelled key would otherwise be ignored in silence | Use the key the fix names (`Did you mean "defaultLanguage"?`), or take the key out. The fix lists every key `inregister.json` may have, and every key `state` may have. `$schema` is allowed |
+| IR136 | `"photo-page" gives "dialog" both "width:full" and "height", which fight. A dialog at the full width already fills the whole screen, so a height step has nothing to set.` One use gives two settings its block's card names in `fights`. Or a card's `fights` names a setting the card does not have | Keep one of the two: take one out, or give the first another step, as the fix says. On a card, name only settings the card has, each `name` or `name:value` |
 
 ### Words and text (IR2xx)
 

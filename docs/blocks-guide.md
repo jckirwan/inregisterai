@@ -90,6 +90,7 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
 | `text` | Words. Each has `shape` (`plain` or `with-blanks`), `required`, `purpose` |
 | `slots` | Places other blocks can be put |
 | `events` | Events it raises, each with the shape of what it carries |
+| `fights` | Settings that would fight if one use gave both, and why: `[{ "these": ["width:full", "height"], "why": "..." }]`. Each side is `name` (given at all) or `name:value`. The check refuses a use that gives both (IR136) |
 
 On a coded block, each setting and word is an attribute of its element, so each name is one lower-case word, such as `removelabel`.
 
@@ -208,6 +209,8 @@ The scenario that proves this is `apps/react-demo/test/scenario.ts`. `bun test` 
 7. **Work with every brand and language.** Right to left included: use logical properties (`start`, `end`, `ms`, `me`).
 8. **Left out on purpose?** If the name is on [the left-out list](reference/left-out.md), registering a block with that name is allowed, and is your decision. Read the reason first.
 9. **Icons are drawn by name.** Call `drawIcon` with a name, from the brand's set; never a path or a list in the block.
+10. **A setting name is not one the element already has.** A setting is also a property of the element, so `blur`, `focus`, `click`, `remove` or `hidden` would hide what the browser gives every element. Name it for what it does, such as `backdropblur`.
+11. **Say which settings fight.** When two settings cannot both mean something on one use, name them in `fights` (IR136), so a page says one thing, not two. The block still draws something sensible if both arrive at run time.
 
 ## Test a block
 
