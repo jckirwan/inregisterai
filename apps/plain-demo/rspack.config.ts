@@ -15,13 +15,21 @@ export default defineConfig({
   module: {
     rules: [
       { test: /\.ts$/, exclude: /node_modules/, use: { loader: 'builtin:swc-loader', options: { detectSyntax: 'auto' } } },
-      { test: /\.css$/i, type: 'css', use: ['@tailwindcss/webpack'] },
+      // The brand stylesheet names its font and picture files by address (`/assets/files/<hash>.woff2`). They are copied into
+      // the build below, so the bundler leaves those addresses alone instead of looking for them as modules.
+      { test: /\.css$/i, type: 'css', parser: { url: false }, use: ['@tailwindcss/webpack'] },
     ],
   },
   plugins: [
     ...PAGES.map(page => new rspack.HtmlRspackPlugin({ template: './page.html', filename: page.filename, templateParameters: { route: page.route } })),
-    // Each owner's code at its stable address, so a page can warm it and load it from the site.
-    new rspack.CopyRspackPlugin({ patterns: [{ from: here('../../generated/web/owners'), to: 'owners', noErrorOnMissing: true }] }),
+    new rspack.CopyRspackPlugin({
+      patterns: [
+        // The font and picture files the brand stylesheet asks for, as the generator wrote them, byte for byte.
+        { from: here('../../generated/web/assets'), to: 'assets' },
+        // Each owner's code at its stable address, so a page can warm it and load it from the site.
+        { from: here('../../generated/web/owners'), to: 'owners', noErrorOnMissing: true },
+      ],
+    }),
   ],
   devServer: {
     port: 4302,

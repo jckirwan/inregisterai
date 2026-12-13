@@ -405,7 +405,25 @@ There are two ways to make that address work on your site.
   ```
 
   Put the font rewrite before the catch-all. A static file in the build wins over a rewrite, so a font registered after your build still loads from the registry. Any host can do the same: a reverse proxy rule, a CDN origin or a redirect for that one folder.
-- **Carry the files in the build.** `bun run generate` writes the fonts the brands use to `generated/web/assets/files/`. Copy that folder to `assets/` in your build output.
+- **Carry the files in the build.** `bun run generate` writes the fonts the brands use to `generated/web/assets/files/`. Copy that folder to `assets/` in your build output, or name your served folder with `--files` (see [where font and picture files land](#where-font-and-picture-files-land)).
+
+### When a bundler reads the stylesheet
+
+If your bundler reads `brands.css` (you import it from your own CSS or code), tell it to leave `/assets/files/` addresses alone. Rspack's own CSS and webpack's `css-loader` treat an address that starts with `/` as a file to bundle, and the build stops with one error per font:
+
+```text
+Module not found: Can't resolve '/assets/files/<hash>.woff2'
+```
+
+The address is meant for the browser, and the proxy or the copied folder above answers it. Turn off address handling for CSS:
+
+```ts
+// rspack.config.ts
+module: { rules: [{ test: /\.css$/i, type: 'css', parser: { url: false } }] },
+plugins: [new rspack.CopyRspackPlugin({ patterns: [{ from: 'src/inregister/web/assets', to: 'assets' }] })],
+```
+
+With webpack and `css-loader`, pass `{ loader: 'css-loader', options: { url: false } }`, or `url: { filter: url => !url.startsWith('/assets/files/') }` to keep handling your own addresses. Vite and Next.js leave an address that starts with `/` as it is, so they need no setting. Both demo apps in this repository build this way (`apps/plain-demo/rspack.config.ts`, `apps/react-demo/rspack.config.ts`), and CI builds them.
 
 The bundle's `fonts` says which files to preload. For each brand it lists at most two: the body face and the heading face, Latin, upright. Those are the ones the first screen needs. Preloading more would hold back the rest of the page for faces that may never show. The other faces load when the text needs them.
 

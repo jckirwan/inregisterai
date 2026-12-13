@@ -57,6 +57,12 @@ jobs:
       - name: Run the tests
         run: bun test
 
+      # A site's build reads the brand stylesheet, which names font files by address (#160). Each build runs generate first.
+      - name: Build the demo apps
+        run: |
+          bun run --cwd apps/plain-demo build
+          bun run --cwd apps/react-demo build
+
   # The blocks in a real browser: React and Vue own their children, and the release stylesheet works on four host pages
   # (no CSS, Tailwind 3, Tailwind 4, modern-normalize; tools/frameworks/run.ts). Runs on every pull request.
   frameworks:
