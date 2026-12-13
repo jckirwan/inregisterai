@@ -1,6 +1,6 @@
 # 0029. Tap targets: the AA floor for the product, the size a brand choice
 
-**Status:** Accepted, 2026-12-13. Extended by [0038](0038-a-tap-size-for-one-use.md) (Proposed): one use of a pressed block may name a step of a `tap` scale, each step a brand setting held to the same 24px floor
+**Status:** Accepted, 2026-12-13. Extended by [0038](0038-a-tap-size-for-one-use.md): one use of a pressed block may name a step of a `tap` scale, each step a brand setting held to the same 24px floor
 **Box:** UI config and brand: base UI config (the tap size setting); Components: atoms (the WCAG 2.2 AA gate)
 
 ## Context

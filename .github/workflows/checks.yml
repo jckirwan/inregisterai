@@ -50,6 +50,10 @@ jobs:
       - name: Type check
         run: bun run typecheck
 
+      # migrate capture's tests read a small local site in Chromium (packages/migrate/test/capture.test.ts).
+      - name: Install the browser
+        run: bunx playwright install --with-deps chromium
+
       - name: Run the tests
         run: bun test
 

@@ -1,6 +1,6 @@
 # 0038. A tap size for one use is a step, held to the same floor
 
-**Status:** Proposed, 2026-12-13. Extends [0029](0029-tap-targets-the-aa-floor-and-a-brand-choice.md) and [0024](0024-per-use-looks-are-named-steps.md)
+**Status:** Accepted, 2026-12-13, by the maintainer. Extends [0029](0029-tap-targets-the-aa-floor-and-a-brand-choice.md) and [0024](0024-per-use-looks-are-named-steps.md)
 **Box:** Components: atoms, block registry (the `tap` setting on pressed blocks); UI config and brand: base UI config (the `tap` scale and its settings)
 
 ## Context

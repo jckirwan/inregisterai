@@ -40,7 +40,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0034](0034-owner-code-changes-need-the-maintainer.md) | Changing an owner's code through the door needs the maintainer (IR902) | State: state registry (its door), owners |
 | [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md) | Calls can go to other APIs, send headers from settings or secrets the site gives, fix values, and be turned by registered maps | State: API (the contract layer) |
 | [0036](0036-fonts-follow-the-site-and-files-go-through-register.md) | Font-synthesis is the brand's to set, font settings are prefixed in the stylesheet, a font the site loads is registered by family, and `register` may carry files. Replaces a line each of 0014 and 0021 | UI config and brand: assets registry |
-| [0038](0038-a-tap-size-for-one-use.md) | Proposed: one use of a pressed block may name a step of the `tap` scale (`compact`, `roomy`), each a brand setting held to the 24px floor. Extends 0029 and 0024 | Components: atoms, block registry; UI config and brand: base UI config |
+| [0037](0037-capture-reads-the-rendered-site.md) | `migrate capture` reads a running site, in its own module apart from draft and fix, and drafts a brand that passes the check, listing every value it cannot fit. Extends 0026 and 0033 | UI config and brand: the brand draft; the migration tool stays outside the boxes |
+| [0038](0038-a-tap-size-for-one-use.md) | One use of a pressed block may name a step of the `tap` scale (`compact`, `roomy`), each a brand setting held to the 24px floor. Extends 0029 and 0024 | Components: atoms, block registry; UI config and brand: base UI config |
 
 ## Adding one
 

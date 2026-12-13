@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fixture pills</title>
+<link rel="stylesheet" href="/site.css">
+<style>
+  body { background: #141317; color: #ece9e3; }
+  .row { display: flex; gap: 12px; align-items: center; padding: 24px; }
+  /* A pill: a faint edge, padding and fully round corners, 40px tall. */
+  .pill { display: inline-flex; align-items: center; font: inherit; font-size: 14px; line-height: 20px; padding: 9px 16px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9999px; background: transparent; color: #d6d2ca; text-decoration: none; cursor: pointer; }
+  .pill.strong { background: #e8b04a; color: #141317; font-weight: 600; border-color: #e8b04a; }
+  .router { color: inherit; text-decoration: none; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 24px; }
+  .tile { border: 1px solid #3a3840; border-radius: 8px; padding: 16px; background: #1c1b20; }
+  .tile h2 { font-size: 18px; margin: 0 0 8px; }
+  .tile p { margin: 0 0 8px; }
+  /* A button drawn as words alone: no fill, no edge, no padding, as tall as its line. */
+  .more { font: inherit; font-size: 12px; line-height: 16px; padding: 0; border: 0; background: none; color: #a8a49c; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pills and words</h1>
+  <nav class="row" aria-label="Elsewhere">
+    <a class="pill" href="/one">One</a>
+    <a class="pill" href="/two">Two</a>
+    <a class="pill" href="/three">Three</a>
+    <a class="router" href="/talk"><span class="pill">Talk to us</span></a>
+    <ui-action variant="primary"><button class="pill strong" type="button">Book a slot</button></ui-action>
+  </nav>
+  <section class="grid" aria-label="Tiles">
+    <article class="tile"><h2>First</h2><p>A short line of words.</p><button class="more" type="button">More</button></article>
+    <article class="tile"><h2>Second</h2><p>A short line of words.</p><button class="more" type="button">More</button></article>
+    <article class="tile"><h2>Third</h2><p>A short line of words.</p><button class="more" type="button">More</button></article>
+    <article class="tile"><h2>Fourth</h2><p>A short line of words.</p><button class="more" type="button">More</button></article>
+    <article class="tile"><h2>Fifth</h2><p>A short line of words.</p><button class="more" type="button">More</button></article>
+    <article class="tile"><h2>Sixth</h2><p>A short line of words.</p><button class="more" type="button">More</button></article>
+    <article class="tile"><h2>Seventh</h2><p>A short line of words.</p><button class="more" type="button">More</button></article>
+    <article class="tile"><h2>Eighth</h2><p>A short line of words.</p><button class="more" type="button">More</button></article>
+  </section>
+</main>
+</body>
+</html>
