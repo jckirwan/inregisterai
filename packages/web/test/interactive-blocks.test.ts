@@ -69,8 +69,8 @@ describe('the cards of the interactive blocks', () => {
     expect(card('sidebar')?.slots).toEqual(['groups']);
   });
 
-  test('the combobox is a field: it takes a name, a field name and a value, and raises change', () => {
-    expect(Object.keys(card('combobox')?.props?.properties ?? {}).sort()).toEqual(['field', 'name', 'required', 'value']);
+  test('the combobox is a field: it takes a name, a field name, a value and a tap step, and raises change', () => {
+    expect(Object.keys(card('combobox')?.props?.properties ?? {}).sort()).toEqual(['field', 'name', 'required', 'tap', 'value']);
     expect(Object.keys(card('combobox')?.events ?? {})).toEqual(['change']);
   });
 

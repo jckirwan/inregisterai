@@ -21,7 +21,8 @@
     "download?": {
       "type": "boolean",
       "description": "Asks the browser to save the file rather than show it. Browsers only do this for files on the same site."
-    }
+    },
+    "tap?": "scale:tap"
   },
   "text": {
     "label": {

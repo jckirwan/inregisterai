@@ -12,7 +12,7 @@ import { blockTag } from './register.ts';
 export class IrSegmented extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'density'] as const;
+  static readonly observedAttributes = ['label', 'density', 'tap'] as const;
 
   declare label: string;
   declare density: string;

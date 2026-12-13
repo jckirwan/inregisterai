@@ -254,7 +254,7 @@ function checkLiteralProp(visit: Visit, used: Card, name: string, value: unknown
       'IR105',
       `"${visit.card.name}" gives "${used.name}" a value that does not fit: ${issues.join('; ')}.`,
       `${visit.where}.props.${name}`,
-      `Give "${name}" a value that "${used.name}" accepts.`,
+      wanted.scale === undefined ? `Give "${name}" a value that "${used.name}" accepts.` : `Use one of the steps of the scale "${wanted.scale}": ${(wanted.enum ?? []).map(String).join(', ')}. A step that is missing is added to the scale in brands/scales.json, and every brand then sets it.`,
     ),
   );
 }

@@ -41,7 +41,7 @@ const ROOM = 'pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
  * enough to need filtering that every person's browser does the same way, or when the choices need a look of their own.
  */
 export class IrCombobox extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'field', 'value', 'required'] as const;
+  static readonly observedAttributes = ['label', 'name', 'field', 'value', 'required', 'tap'] as const;
 
   declare label: string;
   declare name: string;

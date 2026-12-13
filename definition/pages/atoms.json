@@ -701,6 +701,13 @@
                                       { "button": { "label": "@content.samples.button" } },
                                       {
                                         "button": {
+                                          "tap": "roomy",
+                                          "emphasis": "secondary",
+                                          "label": "@content.samples.button"
+                                        }
+                                      },
+                                      {
+                                        "button": {
                                           "emphasis": "text",
                                           "icon": "next",
                                           "iconplace": "end",
@@ -717,7 +724,14 @@
                                     "name": "@content.atoms.icon-button.name",
                                     "what": "@content.atoms.icon-button.what",
                                     "children": [
-                                      { "icon-button": { "icon": "search", "label": "@content.samples.search" } }
+                                      { "icon-button": { "icon": "search", "label": "@content.samples.search" } },
+                                      {
+                                        "icon-button": {
+                                          "icon": "search",
+                                          "tap": "compact",
+                                          "label": "@content.samples.search"
+                                        }
+                                      }
                                     ]
                                   }
                                 },

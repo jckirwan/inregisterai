@@ -62,7 +62,7 @@ interface Tab {
  * the Tab key's path, and Tab goes on into its panel. The label names the row of tabs. With no label, or no disclosure, nothing is drawn.
  */
 export class IrTabs extends IrBlock {
-  static readonly observedAttributes = ['label', 'selected', 'density', 'look', 'labels'] as const;
+  static readonly observedAttributes = ['label', 'selected', 'density', 'look', 'labels', 'tap'] as const;
 
   declare density: string;
   declare look: string;

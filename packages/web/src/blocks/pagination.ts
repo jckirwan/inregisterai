@@ -26,7 +26,7 @@ const NUMBER = /^\d+$/;
  * With no label nothing is drawn.
  */
 export class IrPagination extends IrBlock {
-  static readonly observedAttributes = ['label', 'current'] as const;
+  static readonly observedAttributes = ['label', 'current', 'tap'] as const;
 
   declare label: string;
   declare current: string;

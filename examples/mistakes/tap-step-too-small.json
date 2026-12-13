@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool made brand b's compact tap step 20px so a row of small buttons would fit, which is under the 24px WCAG 2.2 AA allows for a target.",
+  "brands": {
+    "b": { "--tap-compact": "20px" }
+  }
+}

@@ -97,6 +97,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'line-height-in-pixels.json': ['IR516'],
   // The tap size, and the regular control height that reads it, are both under 24px.
   'tap-size-too-small.json': ['IR512', 'IR512', 'IR512'],
+  // Per-use tap steps (0029): a step under 24px, a step a brand leaves out (said once as a brand setting, once as a step), a step not on the scale.
+  'tap-step-too-small.json': ['IR512'],
+  'tap-step-not-set.json': ['IR501', 'IR501'],
+  'tap-step-not-on-scale.json': ['IR105'],
   'body-text-too-small.json': ['IR512'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],
