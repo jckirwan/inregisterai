@@ -1,9 +1,11 @@
 # 0051. Several parts on one page: one blocks stylesheet per page, and a shadow root per part when isolation is wanted
 
-**Status:** Proposed, 2026-12-14
+**Status:** Accepted, 2026-12-14, by the maintainer.
 **Box:** Components: atoms, block registry (the blocks' stylesheet, `web/blocks.css`), the page drawer. Also UI config and brand (a brand per root, 0007) and the registry (the stylesheet it serves).
 
 Adds to [0016](0016-html-first-and-agnostic.md), [0045](0045-block-utilities-carry-the-ir-prefix.md) and the one-runtime rule of issue [#125](https://github.com/jckirwan/inregisterai/issues/125). Weighs [0022](0022-blocks-and-frameworks-that-own-the-dom.md) again without replacing it. Issue [#153](https://github.com/jckirwan/inregisterai/issues/153).
+
+The maintainer accepted both layers: (1) one shared blocks stylesheet per page, installed by the runtime, with a second copy or another release refused in development and in CI and warned in production; and (2) an opt-in shadow-root part that adopts the same shared sheet. The build is a later change. Until it lands, the reproduction in `tools/frameworks/parts.ts` stays report only.
 
 ## Context
 
@@ -50,7 +52,7 @@ Like the one runtime of #125, a page has one blocks stylesheet, of one release.
 
 - **It comes from one place**: the release's `web/blocks.css` or the stylesheet the registry serves. A part never compiles the blocks' CSS into its own bundle. A part's own coded blocks keep using the preset (`web/tailwind.css`), which writes no `ir:` classes, so it cannot meet the blocks' copy (0045).
 - **The runtime installs it, once.** A small call in the web target (`installBlocksStylesheet(root)`, working name) parses the sheet once per page into one `CSSStyleSheet` held on the global object under `Symbol.for('inregister.stylesheet')`, beside `inregister.runtime.copies`. Every caller gets the same object. For the page it is adopted on `document`; for a shadow part, on that root. It returns a disposer. Where `adoptedStyleSheets` is missing it falls back to one `<style>` element.
-- **A second copy is told, once.** The sheet carries its release in a custom property on its scope (`--ir-release: "<version>"`, working name). The runtime reads it, and says once in the console, with a fix, when it finds a second `inregister` copy or a copy of another release. In development it refuses: it does not install a second copy at all.
+- **A second copy is refused, except in production.** The sheet carries its release in a custom property on its scope (`--ir-release: "<version>"`, working name). The runtime reads it when it finds a second `inregister` copy or a copy of another release. In development and in CI it refuses: it does not install the second copy, and it stops with a message and a fix, so the build or the test run fails. In production it warns once in the console, with the same fix, and keeps the page drawing.
 - **The script and the sheet come from one release.** The release names both in one manifest, each with a content hash, so a cached old sheet cannot meet a new runtime. The release build checks the sheet: its `:host` twins are present, it has no `@import`, and it stays under a size budget.
 - **Brands follow the same rule.** One brand stylesheet per page, from the same place. Two parts that need two brands choose them with `data-brand` on their own root (0007), never by each loading its own copy of a brand under the same name.
 
@@ -115,7 +117,7 @@ Each part builds its own sheet with its own prefix or layer name, so copies neve
 
 ## Recommendation
 
-**Take A now, and B as an opt-in on top of it.** A is the rule: one blocks stylesheet per page, from the release or the registry, installed once by the runtime, with a second copy or another release told in the console and refused in development. B is for a part that must be isolated: a shadow root on the part's root, the same shared sheet adopted, the brand by `data-brand` on the host, `:host` twins from a closed list, `@property` registered on the document, and a boundary the check holds to a whole part. Server-drawn parts use declarative shadow DOM where the stack passes it through, and the light DOM otherwise. 0022 is unchanged.
+**Take A now, and B as an opt-in on top of it.** A is the rule: one blocks stylesheet per page, from the release or the registry, installed once by the runtime, with a second copy or another release refused in development and CI and warned in production. B is for a part that must be isolated: a shadow root on the part's root, the same shared sheet adopted, the brand by `data-brand` on the host, `:host` twins from a closed list, `@property` registered on the document, and a boundary the check holds to a whole part. Server-drawn parts use declarative shadow DOM where the stack passes it through, and the light DOM otherwise. 0022 is unchanged.
 
 ## How it is proved
 
@@ -129,7 +131,8 @@ Each part builds its own sheet with its own prefix or layer name, so copies neve
 ## Consequences
 
 - A site made of parts installs the blocks' stylesheet one way, and every part on a page moves to a new release together.
-- A part that compiled the blocks' CSS into its own bundle sees a console message, and in development nothing is installed twice.
+- A part that compiled the blocks' CSS into its own bundle is refused in development and CI, and warned once in production; nothing is installed twice.
+- The build is a later change. Until then `bun run frameworks` reports the cases in the table and does not fail on them; it becomes strict when the build lands.
 - The brand stylesheet gains `:host` twins for its default and shared rules, and the blocks' stylesheet gains them for its `html` and `body` rules.
 - The check gains one rule in the structure area, and `docs/troubleshooting.md` its message.
 - `docs/using-in-a-site.md` gains a section for pages made of parts.
