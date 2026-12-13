@@ -3,7 +3,7 @@ import { BADGE_LOOK, badgeSteps } from './badge.ts';
 import { drawIcon } from './icons.ts';
 
 /** A tag in a step of the brand's tones: the badge's shape and type, with its words and edge in the tone and no fill. */
-const TONE_LOOK = 'ir-frame-badge-tone ir-type-badge rounded-[calc(var(--radius-control)*99)] leading-none font-medium';
+const TONE_LOOK = 'ir:ir-frame-badge-tone ir:ir-type-badge ir:rounded-[calc(var(--radius-control)*99)] ir:leading-none ir:font-medium';
 
 /**
  * `ir-tag`: a label, which may be removed. Settings: `fill`, `tone`, `size`, `face`, `paddinginline`, `paddingblock`.
@@ -31,15 +31,15 @@ export class IrTag extends IrBlock {
   declare paddingblock: string;
 
   protected override update(): void {
-    this.paint('inline-block align-middle');
+    this.paint('ir:inline-block ir:align-middle');
     const tag = this.inner('span');
     const spoken = this.getAttribute('removelabel') ?? '';
     // Room at the ends: a step when the page gives one, else step 2 at the start, and at the end too when there is no button.
-    const inline = this.scaleStep('paddinginline', '') !== '' ? '' : spoken === '' ? 'px-ir-2' : 'ps-ir-2';
+    const inline = this.scaleStep('paddinginline', '') !== '' ? '' : spoken === '' ? 'ir:px-ir-2' : 'ir:ps-ir-2';
     // A fill brings its own words colour, so a tone counts only with no fill.
     const tone = this.scaleStep('fill', '') === '' ? this.looks(['tone']) : '';
     const look = tone === '' ? `${BADGE_LOOK} ${this.looks(['fill'])}` : `${TONE_LOOK} ${tone}`;
-    tag.className = `${look} ${badgeSteps(name => this.scaleStep(name, ''), 'min-h-(--badge-height)')} inline-flex items-center gap-ir-1 whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
+    tag.className = `${look} ${badgeSteps(name => this.scaleStep(name, ''), 'ir:min-h-(--badge-height)')} ir:inline-flex ir:items-center ir:gap-ir-1 ir:whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     tag.replaceChildren(words);
@@ -47,7 +47,7 @@ export class IrTag extends IrBlock {
     const button = document.createElement('button');
     button.type = 'button';
     button.className =
-      `ir-focus ir-motion-colour inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-ir-control ${tone === '' ? 'text-ir-badge-ink' : 'text-current'} hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] [&_[data-ir-icon]]:size-(--badge-icon-size)`;
+      `ir:ir-focus ir:ir-motion-colour ir:inline-flex ir:size-6 ir:shrink-0 ir:cursor-pointer ir:items-center ir:justify-center ir:rounded-ir-control ${tone === '' ? 'ir:text-ir-badge-ink' : 'ir:text-current'} ir:hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] ir:[&_[data-ir-icon]]:size-(--badge-icon-size)`;
     button.setAttribute('aria-label', spoken);
     button.append(drawIcon('close'));
     button.addEventListener('click', () => this.raise('remove', {}));

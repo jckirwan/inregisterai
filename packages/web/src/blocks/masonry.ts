@@ -45,7 +45,7 @@ export class IrMasonry extends IrBlock {
     const named = this.scaleStep('gap', '4');
     const gap = OLD_GAPS[named] ?? named;
     // Rows stay their natural height until the blocks are measured, so a page drawn on a server, or before this runs, still reads well.
-    this.paint(`grid min-w-0 items-start ir-gap-x-${gap} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+    this.paint(`ir:grid ir:min-w-0 ir:items-start ir-gap-x-${gap} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
     // Placing the blocks changes the sizes this watches, so a size change is answered on the next frame. Answered inside
     // the observer's own turn, it would make the observer fire again in the same frame ("ResizeObserver loop").
     this.#watch ??= new ResizeObserver(() => this.#queueFrame());

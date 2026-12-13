@@ -2,16 +2,16 @@ import { IrBlock, reflect } from './base.ts';
 
 /** Where each slot puts its blocks. Start and end follow the reading direction. The classes are written out whole so the stylesheet builder can see them. */
 const PLACES: Readonly<Record<string, string>> = {
-  fill: 'self-stretch justify-self-stretch',
-  'top-start': 'self-start justify-self-start',
-  top: 'self-start justify-self-center',
-  'top-end': 'self-start justify-self-end',
-  start: 'self-center justify-self-start',
-  center: 'self-center justify-self-center',
-  end: 'self-center justify-self-end',
-  'bottom-start': 'self-end justify-self-start',
-  bottom: 'self-end justify-self-center',
-  'bottom-end': 'self-end justify-self-end',
+  fill: 'ir:self-stretch ir:justify-self-stretch',
+  'top-start': 'ir:self-start ir:justify-self-start',
+  top: 'ir:self-start ir:justify-self-center',
+  'top-end': 'ir:self-start ir:justify-self-end',
+  start: 'ir:self-center ir:justify-self-start',
+  center: 'ir:self-center ir:justify-self-center',
+  end: 'ir:self-center ir:justify-self-end',
+  'bottom-start': 'ir:self-end ir:justify-self-start',
+  bottom: 'ir:self-end ir:justify-self-center',
+  'bottom-end': 'ir:self-end ir:justify-self-end',
 };
 
 /**
@@ -25,7 +25,7 @@ export class IrLayer extends IrBlock {
   #watch: MutationObserver | undefined;
 
   protected override update(): void {
-    this.paint('relative grid min-w-0 *:col-start-1 *:row-start-1');
+    this.paint('ir:relative ir:grid ir:min-w-0 ir:*:col-start-1 ir:*:row-start-1');
     this.#place();
     if (this.#watch === undefined && typeof MutationObserver === 'function') {
       this.#watch = new MutationObserver(() => this.#place());

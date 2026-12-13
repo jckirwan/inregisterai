@@ -665,7 +665,7 @@ if (mode === 'layout' || mode === 'all') {
         <ir-container id="sf-frame" frame="narrow" paddinginline="2 md:4">${words(long)}</ir-container>
         <div id="sf-probe-space" style="padding-inline: var(--space-2) var(--space-4)"></div>
         <ir-text id="sf-text" text="${long}"></ir-text>
-        <p id="sf-probe-ch" class="font-ir-body text-ir-size-body" style="max-width: 70ch">${long}</p>
+        <p id="sf-probe-ch" class="ir:font-ir-body ir:text-ir-size-body" style="max-width: 70ch">${long}</p>
         <ir-list id="sf-inline" kind="inline" separator="·">${words('Plan')}${words('Seats')}${words('Price')}</ir-list>`;
       document.body.prepend(host);
       const box = (element) => element.getBoundingClientRect();
@@ -919,12 +919,12 @@ if (mode === 'brand' || mode === 'all') {
     // A toned divider's line is seen where it sits, and a toned tag's words read on it.
     const toned = await page.evaluate(() => {
       const out = [];
-      for (const hr of document.querySelectorAll('hr.ir-rule-tone')) {
+      for (const hr of document.querySelectorAll('hr:is(.ir-rule-tone, .ir\\:ir-rule-tone)')) {
         if (!__vis(hr)) continue;
         const behind = __bg(hr.parentElement);
         out.push({ what: 'toned divider line', ratio: __cr(__over(__rgba(getComputedStyle(hr).borderTopColor), behind), behind), min: 3 });
       }
-      for (const tag of document.querySelectorAll('.ir-frame-badge-tone')) {
+      for (const tag of document.querySelectorAll(':is(.ir-frame-badge-tone, .ir\\:ir-frame-badge-tone)')) {
         if (!__vis(tag)) continue;
         const behind = __bg(tag.parentElement);
         out.push({ what: 'toned tag words', ratio: __cr(__over(__rgba(getComputedStyle(tag).color), behind), behind), min: 4.5 });

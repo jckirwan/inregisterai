@@ -9,7 +9,7 @@ const KINDS = ['bullets', 'numbered', 'bare', 'inline', 'plain'] as const;
  * reader does not say it: the list already says how many items it has.
  */
 const INLINE =
-  'flex-row flex-wrap items-baseline gap-x-ir-2 gap-y-ir-1 [&>*]:list-none! [&>*]:inline-flex! [&>*]:items-baseline [&>*]:gap-x-ir-2 [&>*:not(:last-child)]:after:text-ir-muted [&>*:not(:last-child)]:after:content-(--ir-separator)';
+  'ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&>*]:inline-flex! ir:[&>*]:items-baseline ir:[&>*]:gap-x-ir-2 ir:[&>*:not(:last-child)]:after:text-ir-muted ir:[&>*:not(:last-child)]:after:content-(--ir-separator)';
 
 /**
  * `ir-list`: a list of items: bulleted, numbered, bare or inline. Props: `kind`, and `size` (a step of the brand's size scale,
@@ -39,9 +39,9 @@ export class IrList extends IrBlock {
   protected override update(): void {
     const kind = this.choice('kind', KINDS, 'bullets');
     const numbered = kind === 'numbered';
-    const marks = kind === 'inline' ? INLINE : kind === 'bare' ? 'flex-col [&>*]:list-none!' : `flex-col ps-ir-5 marker:text-ir-muted [&>*]:list-item! ${numbered ? 'list-decimal' : 'list-disc'}`;
+    const marks = kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ir:marker:text-ir-muted ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
     const size = this.scaleStep('size', '');
-    this.paint(`flex min-w-0 ${kind === 'inline' ? '' : 'gap-ir-1'} font-ir-body ${size === '' ? 'text-ir-size-body' : `ir-size-${size}`} leading-[1.6] text-ir-ink ${marks}`);
+    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' ? '' : 'ir:gap-ir-1'} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:leading-[1.6] ir:text-ir-ink ${marks}`);
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');

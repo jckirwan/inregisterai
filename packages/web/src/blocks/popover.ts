@@ -39,9 +39,9 @@ export class IrPopover extends IrBlock {
       control: () => trigger.querySelector('button'),
       toggles: true,
       mode: 'auto',
-      size: 'w-72',
+      size: 'ir:w-72',
       // Room between the things inside. A margin, not flex: a display of its own would show a closed popover.
-      look: 'p-ir-4 [&>*+*]:mt-ir-3',
+      look: 'ir:p-ir-4 ir:[&>*+*]:mt-ir-3',
       changed: () => {},
     });
   }
@@ -52,7 +52,7 @@ export class IrPopover extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('relative inline-block');
+    this.paint('ir:relative ir:inline-block');
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
       this.#overlay?.close(false);

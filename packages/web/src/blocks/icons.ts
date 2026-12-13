@@ -8,10 +8,10 @@ const SVG = 'http://www.w3.org/2000/svg';
  * The classes are written out whole, so Tailwind's scan finds them. A line set is stroked and a fill set is filled.
  * `rtl:-scale-x-100` turns a symbol round in a language read right to left.
  */
-const LINE = 'fill-none stroke-current stroke-(length:--icon-line) size-full';
-const FILL = 'fill-current size-full';
-const LINE_FLIPPED = 'fill-none stroke-current stroke-(length:--icon-line) size-full rtl:-scale-x-100';
-const FILL_FLIPPED = 'fill-current size-full rtl:-scale-x-100';
+const LINE = 'ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full';
+const FILL = 'ir:fill-current ir:size-full';
+const LINE_FLIPPED = 'ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full ir:rtl:-scale-x-100';
+const FILL_FLIPPED = 'ir:fill-current ir:size-full ir:rtl:-scale-x-100';
 
 function drawSet(which: string, data: WebIconSet, nodes: readonly IconNode[], flipped: boolean): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg');
@@ -49,7 +49,7 @@ function own<T>(record: Readonly<Record<string, T>> | undefined, key: string): T
 export function drawIcon(name: string): HTMLElement {
   const box = document.createElement('span');
   box.setAttribute('data-ir-icon', name);
-  box.setAttribute('class', 'inline-flex size-ir-icon shrink-0');
+  box.setAttribute('class', 'ir:inline-flex ir:size-ir-icon ir:shrink-0');
   box.setAttribute('aria-hidden', 'true');
   const icons = currentDefinition()?.icons;
   if (icons === undefined) return box;

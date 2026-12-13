@@ -61,7 +61,7 @@ await wait();
 const headingOf = (block: HTMLElement): Element | null => block.querySelector('ir-heading');
 const dialogs = {
   plain: { classes: classes(dialogOf(plainDialog)), heading: ['face', 'case', 'tracking', 'size'].map(name => headingOf(plainDialog)?.getAttribute(name) ?? null) },
-  dressed: { classes: classes(dialogOf(dressedDialog)), heading: ['face', 'case', 'tracking', 'size'].map(name => headingOf(dressedDialog)?.getAttribute(name) ?? null), bodyGrows: classes(dialogOf(dressedDialog).children[1]).includes('grow') },
+  dressed: { classes: classes(dialogOf(dressedDialog)), heading: ['face', 'case', 'tracking', 'size'].map(name => headingOf(dressedDialog)?.getAttribute(name) ?? null), bodyGrows: classes(dialogOf(dressedDialog).children[1]).includes('ir:grow') },
   full: classes(dialogOf(fullDialog)),
 };
 dressedDialog.removeAttribute('titleface');

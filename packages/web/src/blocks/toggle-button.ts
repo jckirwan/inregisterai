@@ -30,7 +30,7 @@ export class IrToggleButton extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('inline-block');
+    this.paint('ir:inline-block');
     this.#extras ??= this.#given();
     if (this.#button === undefined || this.#button.parentElement !== this) {
       const button = this.inner('button');
@@ -46,7 +46,7 @@ export class IrToggleButton extends IrBlock {
     const pressed = this.flag('pressed');
     this.#button.setAttribute('aria-pressed', String(pressed));
     this.#button.className =
-      'ir-focus ir-frame-tier ir-type-button inline-flex min-h-ir-tap cursor-pointer items-center justify-center gap-ir-2 rounded-ir-control bg-ir-surface px-ir-4 py-ir-2 text-center text-ir-size-button text-ir-ink aria-pressed:ir-frame-pick aria-pressed:bg-ir-pick-surface';
+      'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-surface ir:px-ir-4 ir:py-ir-2 ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-pick-surface';
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     this.#button.replaceChildren(...(pressed ? [drawIcon('check')] : []), words, ...this.#extras);

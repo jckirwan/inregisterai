@@ -124,9 +124,9 @@ describe('state keys brands and definition', () => {
     expect(state).toMatchObject({ key: 'brands', version: 1 });
     expect(state.value).toContain('[data-brand="a"]');
     expect(state.value).toContain('[data-brand="b"]');
-    expect(state.value).not.toContain('.bg-ir-surface');
+    expect(state.value).not.toContain('.ir\\:bg-ir-surface');
     const sheet = JSON.parse((await get(live, '/state/stylesheet')).body) as StateValue;
-    expect(sheet.value).toContain('.bg-ir-surface');
+    expect(sheet.value).toContain('.ir\\:bg-ir-surface');
     expect(sheet.value).toContain(state.value);
     expect(state.value.length).toBeLessThan(sheet.value.length);
   });

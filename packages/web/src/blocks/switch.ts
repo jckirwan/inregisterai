@@ -16,7 +16,7 @@ export class IrSwitch extends IrTick {
   declare field: string;
 
   protected override readonly type = 'checkbox';
-  protected override readonly look = 'ir-focus ir-switch';
+  protected override readonly look = 'ir:ir-focus ir:ir-switch';
 
   protected override read(input: HTMLInputElement): unknown {
     return input.checked;

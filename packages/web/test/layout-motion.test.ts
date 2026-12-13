@@ -28,47 +28,47 @@ const sorted = (list: readonly string[] | undefined): string[] => [...(list ?? [
 
 describe('a row centres and spreads its items, and lines them up (#127)', () => {
   test('left alone it draws exactly what it drew before', () => {
-    expect(sorted(seen.layout['rowDefault'])).toEqual(sorted(['@container', 'flex', 'w-full', 'min-w-0', 'max-w-full', 'flex-wrap', '*:min-w-0', '*:basis-auto', 'gap-x-ir-4', 'gap-y-ir-2', 'justify-start', 'items-center']));
-    expect(seen.layout['rowGrowFirst']).toContain('items-end');
-    expect(seen.layout['rowGrowFirst']).toContain('@sm:*:first:grow');
+    expect(sorted(seen.layout['rowDefault'])).toEqual(sorted(['ir:@container', 'ir:flex', 'ir:w-full', 'ir:min-w-0', 'ir:max-w-full', 'ir:flex-wrap', 'ir:*:min-w-0', 'ir:*:basis-auto', 'ir:gap-x-ir-4', 'ir:gap-y-ir-2', 'ir:justify-start', 'ir:items-center']));
+    expect(seen.layout['rowGrowFirst']).toContain('ir:items-end');
+    expect(seen.layout['rowGrowFirst']).toContain('ir:@sm:*:first:grow');
   });
 
   test('spread and align each give one class, and align takes the place of the one grow suits', () => {
-    expect(seen.layout['rowCentred']).toContain('justify-center');
-    expect(seen.layout['rowCentred']).toContain('items-baseline');
-    expect(seen.layout['rowCentred']).not.toContain('items-center');
-    expect(seen.layout['rowEvenly']).toContain('justify-evenly');
-    expect(seen.layout['rowEvenly']).toContain('items-stretch');
+    expect(seen.layout['rowCentred']).toContain('ir:justify-center');
+    expect(seen.layout['rowCentred']).toContain('ir:items-baseline');
+    expect(seen.layout['rowCentred']).not.toContain('ir:items-center');
+    expect(seen.layout['rowEvenly']).toContain('ir:justify-evenly');
+    expect(seen.layout['rowEvenly']).toContain('ir:items-stretch');
   });
 });
 
 describe('columns split at the screen size they name, and take a frame and space per screen (#127)', () => {
   test('left alone, proportions still split at md', () => {
-    expect(seen.layout['columnsDefaultSplit']).toContain('md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]');
+    expect(seen.layout['columnsDefaultSplit']).toContain('ir:md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]');
   });
 
   test('split lg moves the split and the sticky column to lg', () => {
-    expect(seen.layout['columnsLg']).toContain('lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]');
-    expect(seen.layout['columnsLg']).toContain('lg:*:first:sticky');
+    expect(seen.layout['columnsLg']).toContain('ir:lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]');
+    expect(seen.layout['columnsLg']).toContain('ir:lg:*:first:sticky');
     expect((seen.layout['columnsLg'] ?? []).filter(one => one.startsWith('md:'))).toEqual([]);
   });
 
   test('a frame step caps and centres the columns, and steps per screen give a class for each screen size', () => {
-    for (const one of ['mx-auto', 'ir-frame-wide', 'ir-gap-2', 'lg:ir-gap-4', 'ir-paddinginline-3', 'md:ir-paddinginline-5']) expect(seen.layout['columnsFrame']).toContain(one);
-    expect(seen.layout['columnsFrame']).not.toContain('gap-ir-4');
+    for (const one of ['ir:mx-auto', 'ir-frame-wide', 'ir-gap-2', 'ir:lg:ir-gap-4', 'ir-paddinginline-3', 'ir:md:ir-paddinginline-5']) expect(seen.layout['columnsFrame']).toContain(one);
+    expect(seen.layout['columnsFrame']).not.toContain('ir:gap-ir-4');
   });
 });
 
 describe('a container takes a frame step and padding per screen (#127)', () => {
   test('left alone it draws exactly what it drew before', () => {
-    expect(sorted(seen.layout['containerDefault'])).toEqual(sorted(['mx-auto', 'block', 'w-full', 'min-w-0', 'container', 'max-w-(--breakpoint-xl)']));
+    expect(sorted(seen.layout['containerDefault'])).toEqual(sorted(['ir:mx-auto', 'ir:block', 'ir:w-full', 'ir:min-w-0', 'ir:container', 'ir:max-w-(--ir-breakpoint-xl)']));
   });
 
   test('a frame step takes the place of Tailwind’s container widths', () => {
     expect(seen.layout['containerFrame']).toContain('ir-frame-narrow');
-    expect(seen.layout['containerFrame']).not.toContain('container');
+    expect(seen.layout['containerFrame']).not.toContain('ir:container');
     expect((seen.layout['containerFrame'] ?? []).filter(one => one.startsWith('max-w-'))).toEqual([]);
-    for (const one of ['ir-paddinginline-2', 'md:ir-paddinginline-4', '2xl:ir-paddinginline-6']) expect(seen.layout['containerFrame']).toContain(one);
+    for (const one of ['ir-paddinginline-2', 'ir:md:ir-paddinginline-4', 'ir:2xl:ir-paddinginline-6']) expect(seen.layout['containerFrame']).toContain(one);
   });
 
   test('a value that is not steps per screen adds nothing', () => {
@@ -86,8 +86,8 @@ describe('text takes a measure step (#127)', () => {
 
 describe('an inline list runs its items on with a separator between them (#128)', () => {
   test('the items sit in one line, each still a list item, and the separator is shown after all but the last', () => {
-    expect(seen.list.inline).toContain('flex-row');
-    expect(seen.list.inline).toContain('[&>*:not(:last-child)]:after:content-(--ir-separator)');
+    expect(seen.list.inline).toContain('ir:flex-row');
+    expect(seen.list.inline).toContain('ir:[&>*:not(:last-child)]:after:content-(--ir-separator)');
     expect(seen.list.roles).toEqual(['listitem', 'listitem', 'listitem']);
   });
 
@@ -98,8 +98,8 @@ describe('an inline list runs its items on with a separator between them (#128)'
 
   test('a list that is not inline shows no separator and draws as before', () => {
     expect(seen.list.bulletsSeparator).toBe('');
-    expect(seen.list.bullets).toContain('list-disc');
-    expect(seen.list.bullets).toContain('gap-ir-1');
+    expect(seen.list.bullets).toContain('ir:list-disc');
+    expect(seen.list.bullets).toContain('ir:gap-ir-1');
   });
 });
 

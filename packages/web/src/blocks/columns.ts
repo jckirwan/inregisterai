@@ -4,9 +4,9 @@ import { IrBlock, reflect } from './base.ts';
 const MINS = ['regular', 'wide', 'full'] as const;
 
 const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
-  regular: 'ir-grid-columns',
-  wide: 'ir-grid-columns-wide',
-  full: 'ir-grid-columns-full',
+  regular: 'ir:ir-grid-columns',
+  wide: 'ir:ir-grid-columns-wide',
+  full: 'ir:ir-grid-columns-full',
 };
 
 const PROPORTIONS = ['1:1', '1:2', '1:3', '2:1', '3:1'] as const;
@@ -22,39 +22,39 @@ type Split = (typeof SPLITS)[number];
  */
 const PROPORTION_CLASSES: Readonly<Record<Split, Readonly<Record<Proportion, string>>>> = {
   sm: {
-    '1:1': 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-    '1:2': 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-    '1:3': 'grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-    '2:1': 'grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-    '3:1': 'grid-cols-1 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+    '1:1': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
+    '1:2': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
+    '1:3': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
+    '2:1': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+    '3:1': 'ir:grid-cols-1 ir:sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
   },
   md: {
-    '1:1': 'grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-    '1:2': 'grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-    '1:3': 'grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-    '2:1': 'grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-    '3:1': 'grid-cols-1 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+    '1:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
+    '1:2': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
+    '1:3': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
+    '2:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+    '3:1': 'ir:grid-cols-1 ir:md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
   },
   lg: {
-    '1:1': 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-    '1:2': 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-    '1:3': 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-    '2:1': 'grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-    '3:1': 'grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+    '1:1': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
+    '1:2': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
+    '1:3': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
+    '2:1': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+    '3:1': 'ir:grid-cols-1 ir:lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
   },
   xl: {
-    '1:1': 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-    '1:2': 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-    '1:3': 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-    '2:1': 'grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-    '3:1': 'grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+    '1:1': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
+    '1:2': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
+    '1:3': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
+    '2:1': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+    '3:1': 'ir:grid-cols-1 ir:xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
   },
   '2xl': {
-    '1:1': 'grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
-    '1:2': 'grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
-    '1:3': 'grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
-    '2:1': 'grid-cols-1 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
-    '3:1': 'grid-cols-1 2xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
+    '1:1': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]',
+    '1:2': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]',
+    '1:3': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]',
+    '2:1': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
+    '3:1': 'ir:grid-cols-1 ir:2xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]',
   },
 };
 
@@ -68,28 +68,28 @@ const STICKS = ['none', 'first', 'last'] as const;
 const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[number], string>>>> = {
   sm: {
     none: '',
-    first: 'sm:*:first:sticky sm:*:first:self-start sm:*:first:top-(--ir-stick-top)',
-    last: 'sm:*:last:sticky sm:*:last:self-start sm:*:last:top-(--ir-stick-top)',
+    first: 'ir:sm:*:first:sticky ir:sm:*:first:self-start ir:sm:*:first:top-(--ir-stick-top)',
+    last: 'ir:sm:*:last:sticky ir:sm:*:last:self-start ir:sm:*:last:top-(--ir-stick-top)',
   },
   md: {
     none: '',
-    first: 'md:*:first:sticky md:*:first:self-start md:*:first:top-(--ir-stick-top)',
-    last: 'md:*:last:sticky md:*:last:self-start md:*:last:top-(--ir-stick-top)',
+    first: 'ir:md:*:first:sticky ir:md:*:first:self-start ir:md:*:first:top-(--ir-stick-top)',
+    last: 'ir:md:*:last:sticky ir:md:*:last:self-start ir:md:*:last:top-(--ir-stick-top)',
   },
   lg: {
     none: '',
-    first: 'lg:*:first:sticky lg:*:first:self-start lg:*:first:top-(--ir-stick-top)',
-    last: 'lg:*:last:sticky lg:*:last:self-start lg:*:last:top-(--ir-stick-top)',
+    first: 'ir:lg:*:first:sticky ir:lg:*:first:self-start ir:lg:*:first:top-(--ir-stick-top)',
+    last: 'ir:lg:*:last:sticky ir:lg:*:last:self-start ir:lg:*:last:top-(--ir-stick-top)',
   },
   xl: {
     none: '',
-    first: 'xl:*:first:sticky xl:*:first:self-start xl:*:first:top-(--ir-stick-top)',
-    last: 'xl:*:last:sticky xl:*:last:self-start xl:*:last:top-(--ir-stick-top)',
+    first: 'ir:xl:*:first:sticky ir:xl:*:first:self-start ir:xl:*:first:top-(--ir-stick-top)',
+    last: 'ir:xl:*:last:sticky ir:xl:*:last:self-start ir:xl:*:last:top-(--ir-stick-top)',
   },
   '2xl': {
     none: '',
-    first: '2xl:*:first:sticky 2xl:*:first:self-start 2xl:*:first:top-(--ir-stick-top)',
-    last: '2xl:*:last:sticky 2xl:*:last:self-start 2xl:*:last:top-(--ir-stick-top)',
+    first: 'ir:2xl:*:first:sticky ir:2xl:*:first:self-start ir:2xl:*:first:top-(--ir-stick-top)',
+    last: 'ir:2xl:*:last:sticky ir:2xl:*:last:self-start ir:2xl:*:last:top-(--ir-stick-top)',
   },
 };
 
@@ -130,12 +130,12 @@ export class IrColumns extends IrBlock {
   /** The frame step's classes: no wider than the step, centred in the room it is given. Nothing when no step is named. */
   #frame(): string {
     const step = this.scaleStep('frame', '');
-    return step === '' ? '' : `mx-auto w-full ir-frame-${step}`;
+    return step === '' ? '' : `ir:mx-auto ir:w-full ir-frame-${step}`;
   }
 
   protected override update(): void {
     const proportions = PROPORTIONS.find(one => one === this.getAttribute('proportions'));
-    const own = `${this.space(['gap']) || 'gap-ir-4'} *:min-w-0`;
+    const own = `${this.space(['gap']) || 'ir:gap-ir-4'} ir:*:min-w-0`;
     const around = `${this.#frame()} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`;
     if (proportions !== undefined) {
       this.#size.stop();
@@ -143,7 +143,7 @@ export class IrColumns extends IrBlock {
       this.style.gridTemplateColumns = '';
       this.style.setProperty('--ir-stick-top', 'var(--ir-bar-top, 0px)');
       const split = this.choice('split', SPLITS, 'md');
-      this.paint(`grid min-w-0 ${own} ${PROPORTION_CLASSES[split][proportions]} ${STICK_CLASSES[split][this.choice('stick', STICKS, 'none')]} ${around}`);
+      this.paint(`ir:grid ir:min-w-0 ${own} ${PROPORTION_CLASSES[split][proportions]} ${STICK_CLASSES[split][this.choice('stick', STICKS, 'none')]} ${around}`);
       return;
     }
     const text = this.getAttribute('columns');
@@ -160,7 +160,7 @@ export class IrColumns extends IrBlock {
       this.#follow();
     }
     const layout = screen ?? (this.#following ? '' : MIN_CLASSES[this.choice('min', MINS, 'regular')]);
-    this.paint(`grid min-w-0 ${own} ${layout} ${around}`);
+    this.paint(`ir:grid ir:min-w-0 ${own} ${layout} ${around}`);
   }
 
   #follow(): void {

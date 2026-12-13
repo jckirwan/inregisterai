@@ -51,20 +51,20 @@ describe('a dialog: height, blur and the look of its title (#130)', () => {
   test('left out, the dialog is drawn exactly as before: no height, no blur, and the brand title', () => {
     const plain = dialogs()['plain'];
     expect(plain?.classes).toEqual([
-      'ir-frame-card', 'ir-motion-backdrop', 'ir-motion-dialog', 'overflow-auto', 'bg-ir-overlay', 'p-0', 'font-ir-body', 'text-ir-ink', 'backdrop:bg-ir-backdrop',
-      'm-auto', 'rounded-ir-card', 'max-h-[calc(100dvh-var(--space-5)*2)]', 'w-[calc(100%-var(--space-5)*2)]', 'max-w-[var(--ir-panel,var(--panel-regular))]', 'text-ir-size-body',
+      'ir:ir-frame-card', 'ir:ir-motion-backdrop', 'ir:ir-motion-dialog', 'ir:overflow-auto', 'ir:bg-ir-overlay', 'ir:p-0', 'ir:font-ir-body', 'ir:text-ir-ink', 'ir:backdrop:bg-ir-backdrop',
+      'ir:m-auto', 'ir:rounded-ir-card', 'ir:max-h-[calc(100dvh-var(--space-5)*2)]', 'ir:w-[calc(100%-var(--space-5)*2)]', 'ir:max-w-[var(--ir-panel,var(--panel-regular))]', 'ir:text-ir-size-body',
     ]);
     expect(plain?.heading).toEqual([null, null, null, null]);
   });
 
   test('a height step makes it that tall, never taller than the screen, with the footer kept at the bottom', () => {
     const dressed = dialogs()['dressed'];
-    has(dressed?.classes, 'ir-height-tall', 'h-[min(var(--ir-panel-height),calc(100dvh-var(--space-5)*2))]', 'open:flex', 'open:flex-col');
+    has(dressed?.classes, 'ir-height-tall', 'ir:h-[min(var(--ir-panel-height),calc(100dvh-var(--space-5)*2))]', 'ir:open:flex', 'ir:open:flex-col');
     expect(dressed?.bodyGrows).toBe(true);
   });
 
   test('a blur step blurs the page behind it, read from the brand', () => {
-    has(dialogs()['dressed']?.classes, 'ir-backdropblur-soft', 'ir-backdrop-blur');
+    has(dialogs()['dressed']?.classes, 'ir-backdropblur-soft', 'ir:ir-backdrop-blur');
   });
 
   test('the title takes its own size, face, case and letter spacing, and goes back to the brand when one is taken off', () => {
@@ -74,7 +74,7 @@ describe('a dialog: height, blur and the look of its title (#130)', () => {
 
   test('at the full width a height step is not drawn (the check refuses the two together)', () => {
     const full = seen['dialogs']?.['full'];
-    has(full, 'h-dvh', 'w-full');
+    has(full, 'ir:h-dvh', 'ir:w-full');
     lacks(full, /^ir-height-|open:flex/);
   });
 });
@@ -83,14 +83,14 @@ describe('a drawer on a surface of its own (#130)', () => {
   const drawers = (): Record<string, Record<string, unknown>> => seen['drawers'] as never;
 
   test('left out, the drawer keeps the overlay surface and swaps nothing', () => {
-    has(drawers()['plain']?.['classes'], 'bg-ir-overlay');
+    has(drawers()['plain']?.['classes'], 'ir:bg-ir-overlay');
     expect(drawers()['plain']?.['swaps']).toBe('');
   });
 
   test('inverse draws the page text colour as the surface and the page surface as the words, for everything inside', () => {
     const inverse = drawers()['inverse'];
-    has(inverse?.['classes'], 'bg-ir-surface', 'ir-backdropblur-strong');
-    lacks(inverse?.['classes'], /^bg-ir-overlay$/);
+    has(inverse?.['classes'], 'ir:bg-ir-surface', 'ir-backdropblur-strong');
+    lacks(inverse?.['classes'], /^ir:bg-ir-overlay$/);
     expect(inverse?.['surface']).toBe('var(--inverse-text)');
     expect(inverse?.['text']).toBe('var(--inverse-surface)');
     expect(inverse?.['kept']).toBe('var(--color-text)');
@@ -109,7 +109,7 @@ describe('tabs: face, case, letter spacing and a row that scrolls (#130)', () =>
   const tabs = (): Record<string, unknown> => seen['tabLooks'] as never;
 
   test('left out, the row wraps as before and the tabs keep the button face', () => {
-    has(tabs()['plainList'], 'flex-wrap');
+    has(tabs()['plainList'], 'ir:flex-wrap');
     lacks(tabs()['plainList'], /overflow-x-auto/);
     expect(tabs()['plainFaces']).toEqual([]);
   });
@@ -120,16 +120,16 @@ describe('tabs: face, case, letter spacing and a row that scrolls (#130)', () =>
   });
 
   test('scroll keeps the tabs on one line that scrolls sideways, each as wide as its words', () => {
-    has(tabs()['list'], 'flex-nowrap', 'overflow-x-auto', '[&>*]:shrink-0', '[&_button]:whitespace-nowrap');
-    lacks(tabs()['list'], /^flex-wrap$/);
+    has(tabs()['list'], 'ir:flex-nowrap', 'ir:overflow-x-auto', 'ir:[&>*]:shrink-0', 'ir:[&_button]:whitespace-nowrap');
+    lacks(tabs()['list'], /^ir:flex-wrap$/);
   });
 });
 
 describe('a scroll box that fades above its end (#130)', () => {
   test('the fade is in the colour of the surface named, and left out nothing is added', () => {
     const boxes = seen['scrollBoxes'] as unknown as { fade: Classes; plain: Classes; plainEnd: boolean };
-    has(boxes.fade, 'ir-fade-raised', 'after:sticky', 'after:from-(--ir-fade)', 'data-ir-end:after:invisible');
-    expect(boxes.plain).toEqual(['ir-focus', 'ir-frame-rule', 'block', 'max-h-ir-scroll', 'min-w-0', 'overflow-auto', 'rounded-ir-card', 'p-ir-3', '[scrollbar-color:var(--color-muted)_transparent]', '[scrollbar-width:thin]']);
+    has(boxes.fade, 'ir-fade-raised', 'ir:after:sticky', 'ir:after:from-(--ir-fade)', 'ir:data-ir-end:after:invisible');
+    expect(boxes.plain).toEqual(['ir:ir-focus', 'ir:ir-frame-rule', 'ir:block', 'ir:max-h-ir-scroll', 'ir:min-w-0', 'ir:overflow-auto', 'ir:rounded-ir-card', 'ir:p-ir-3', 'ir:[scrollbar-color:var(--color-muted)_transparent]', 'ir:[scrollbar-width:thin]']);
     expect(boxes.plainEnd).toBe(false);
   });
 });
@@ -137,14 +137,14 @@ describe('a scroll box that fades above its end (#130)', () => {
 describe('pictures on a backing (#131)', () => {
   test('an image takes a backing, one of the brand surfaces, and room round it from the space scale', () => {
     const images = seen['images'] as unknown as { backed: Classes; bare: Classes };
-    has(images.backed, 'ir-backing-inverse', 'ir-padding-3', 'box-border');
-    expect(images.bare).toEqual(['block', 'h-auto', 'max-w-full']);
+    has(images.backed, 'ir-backing-inverse', 'ir-padding-3', 'ir:box-border');
+    expect(images.bare).toEqual(['ir:block', 'ir:h-auto', 'ir:max-w-full']);
   });
 
   test('rich text gives every picture in it one look: backing, room, corner and edge', () => {
     const rich = seen['richPictures'] as unknown as { dressed: Classes; plain: Classes };
-    has(rich.dressed, 'ir-backing-raised', 'ir-padding-4', 'ir-round-card', 'ir-frame-rule');
-    expect(rich.plain).toEqual(['block', 'h-auto', 'max-w-full']);
+    has(rich.dressed, 'ir-backing-raised', 'ir-padding-4', 'ir-round-card', 'ir:ir-frame-rule');
+    expect(rich.plain).toEqual(['ir:block', 'ir:h-auto', 'ir:max-w-full']);
   });
 });
 
@@ -153,9 +153,9 @@ describe('a lightbox: a picture that opens full size (#131)', () => {
 
   test('the picture is drawn like the image block, with its shape and width, and a named button on its corner', () => {
     const { before } = lightbox();
-    has(before['host'], 'relative', 'ir-width-card');
+    has(before['host'], 'ir:relative', 'ir-width-card');
     expect(before['thumb']?.['src']).toMatch(/^\/assets\/files\//);
-    has(before['thumb']?.['classes'], 'ir-ratio-wide', 'ir-backing-raised', 'w-full');
+    has(before['thumb']?.['classes'], 'ir-ratio-wide', 'ir-backing-raised', 'ir:w-full');
     expect(before['opener']).toEqual({ label: 'Show the picture full size', icon: 'zoom-in' });
   });
 
@@ -170,7 +170,7 @@ describe('a lightbox: a picture that opens full size (#131)', () => {
     expect(view?.['open']).toBe(false);
     expect(view?.['labelledBy']).toBe(true);
     expect(view?.['name']).toBe('A hill under a pale sun.');
-    has(view?.['classes'], 'ir-backdropblur-soft', 'bg-ir-overlay');
+    has(view?.['classes'], 'ir-backdropblur-soft', 'ir:bg-ir-overlay');
     expect(lightbox().before['closeLabel']).toBe('Close' as never);
   });
 

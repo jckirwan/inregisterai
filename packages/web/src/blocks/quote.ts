@@ -19,13 +19,13 @@ export class IrQuote extends IrBlock {
   declare truncate: string;
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const figure = this.inner('figure');
-    figure.className = 'ir-frame-quote flex flex-col gap-ir-2 py-ir-1 ps-ir-4';
+    figure.className = 'ir:ir-frame-quote ir:flex ir:flex-col ir:gap-ir-2 ir:py-ir-1 ir:ps-ir-4';
     const quote = document.createElement('blockquote');
     const words = document.createElement('p');
     // A quotation is set at the lede size and in the text tone, unless a page names a step.
-    words.className = `ir-type-quote max-w-[60ch] font-ir-body leading-snug text-pretty ${this.scaleStep('size', '') === '' ? 'ir-size-lede' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
+    words.className = `ir:ir-type-quote ir:max-w-[60ch] ir:font-ir-body ir:leading-snug ir:text-pretty ${this.scaleStep('size', '') === '' ? 'ir-size-lede' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
     words.textContent = this.getAttribute('text') ?? '';
     quote.append(words);
     figure.replaceChildren(quote);
@@ -33,7 +33,7 @@ export class IrQuote extends IrBlock {
     if (source === '') return;
     const caption = document.createElement('figcaption');
     const cite = document.createElement('cite');
-    cite.className = "font-ir-body text-ir-size-small font-normal not-italic text-ir-muted before:content-['–_']";
+    cite.className = "ir:font-ir-body ir:text-ir-size-small ir:font-normal ir:not-italic ir:text-ir-muted ir:before:content-['–_']";
     cite.textContent = source;
     caption.append(cite);
     figure.append(caption);

@@ -19,12 +19,12 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { compile } from '@tailwindcss/node';
+import { Scanner } from '@tailwindcss/oxide';
 import postcss from 'postcss';
 import tailwind3 from 'tailwindcss-3';
 import type { Browser } from 'playwright';
 import { loadDefinition } from '../../packages/definition/src/index.ts';
-import { blocksStylesheet } from '../../packages/release/src/css.ts';
-import { productBlocks } from '../../packages/release/src/library.ts';
+import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
 
 const root = resolve(import.meta.dir, '..', '..');
 const WEB_SOURCE = join(root, 'packages', 'web', 'src');
@@ -44,13 +44,26 @@ function classNames(css: string): string[] {
   return [...names];
 }
 
-async function tailwind3Host(content: readonly string[]): Promise<string> {
-  const plugin = tailwind3({ content: [{ raw: content.join(' '), extension: 'html' }] });
+/**
+ * What a host's Tailwind reads, the way a site's content globs would: its own markup, and the blocks' code it serves
+ * (the bundled blocks, the same text as a release's `web/blocks/*.js` and a site's generated `web/blocks.js` reach).
+ */
+interface HostSources {
+  readonly markup: readonly string[];
+  readonly code: string;
+}
+
+async function tailwind3Host(sources: HostSources): Promise<string> {
+  // A theme of the site's own, as many sites have: other breakpoints, so a site's `md:` is not the blocks' `md:`.
+  const plugin = tailwind3({
+    content: [{ raw: sources.markup.join(' '), extension: 'html' }, { raw: sources.code, extension: 'js' }],
+    theme: { extend: { screens: { md: '90rem', lg: '100rem', xl: '110rem' } } },
+  });
   return (await postcss([plugin]).process('@tailwind base;\n@tailwind components;\n@tailwind utilities;', { from: undefined })).css;
 }
 
 /** Tailwind 4 with a theme of the host's own: other spacing, other fonts, other colours. */
-async function tailwind4Host(content: readonly string[]): Promise<string> {
+async function tailwind4Host(sources: HostSources): Promise<string> {
   const input = [
     '@import "tailwindcss";',
     '@theme {',
@@ -59,11 +72,19 @@ async function tailwind4Host(content: readonly string[]): Promise<string> {
     '  --default-font-family: var(--font-sans);',
     '  --color-gray-900: #301010;',
     '  --radius-lg: 1.5rem;',
+    '  --breakpoint-md: 90rem;',
+    '  --breakpoint-lg: 100rem;',
+    '  --breakpoint-xl: 110rem;',
     '}',
     'body { color: var(--color-gray-900); }',
   ].join('\n');
   const compiler = await compile(input, { base: root, onDependency: () => undefined });
-  return compiler.build([...content]);
+  const scanner = new Scanner({ sources: [] });
+  const found = scanner.scanFiles([
+    { content: sources.markup.join(' '), extension: 'html' },
+    { content: sources.code, extension: 'js' },
+  ]);
+  return compiler.build([...sources.markup, ...found]);
 }
 
 function documentFor(sheets: readonly string[], hostMarkup: string): string {
@@ -97,6 +118,46 @@ const MEASURE = (selector: string): Record<string, string> => {
   return out;
 };
 
+/**
+ * Every heading with `size: display`, in each brand: the size it drew at, against the brand's display size worked out by
+ * the browser itself on a plain element. A step of `size` is how a heading is drawn, whatever its rank, so every rank is held
+ * to the display size itself (#135). Gives one line for each heading that is more than half a pixel out.
+ */
+const DISPLAY_SIZES = (): { seen: number; wrong: string[] } => {
+  const wrong: string[] = [];
+  let seen = 0;
+  for (const brand of ['a', 'b', 'c']) {
+    document.body.dataset['brand'] = brand;
+    for (const block of document.querySelectorAll<HTMLElement>('[data-ir-page] ir-heading[size="display"]')) {
+      const heading = block.querySelector('h1, h2, h3, h4');
+      if (heading === null) continue;
+      const rank = block.getAttribute('rank') ?? '2';
+      const probe = document.createElement('span');
+      probe.style.fontSize = 'var(--display-size)';
+      block.after(probe);
+      const want = Number.parseFloat(getComputedStyle(probe).fontSize);
+      probe.remove();
+      const got = Number.parseFloat(getComputedStyle(heading).fontSize);
+      seen += 1;
+      if (!(Math.abs(got - want) <= 0.5)) wrong.push(`brand ${brand}, rank ${rank} "${(heading.textContent ?? '').slice(0, 30)}": drew at ${got}px, the brand's display size is ${want}px`);
+    }
+  }
+  document.body.dataset['brand'] = 'a';
+  return { seen, wrong };
+};
+
+/**
+ * Every class a block put on an element that is not the blocks' own: not a utility written with `ir:` in front, and not a
+ * brand or block class starting with `ir-`. A site's Tailwind could make a rule for such a name (#135).
+ */
+const FOREIGN_CLASSES = (): string[] => {
+  const names = new Set<string>();
+  for (const element of document.querySelectorAll('[data-ir-page], [data-ir-page] *')) {
+    for (const name of element.classList) if (!name.startsWith('ir:') && !name.startsWith('ir-')) names.add(name);
+  }
+  return [...names].sort();
+};
+
 /** Tailwind 3's `.sr-only` adds the old `clip`. The block's own `.sr-only` hides the element the same way, with `clip-path`. */
 const leftByTailwind3 = (property: string, box: string): boolean => property === 'clip' && box.includes('.sr-only');
 
@@ -106,6 +167,8 @@ function differences(a: Record<string, string>, b: Record<string, string>, ignor
     const left = (a[key] ?? '').split(';');
     const right = new Set((b[key] ?? '').split(';'));
     const changed = left.filter(one => !right.has(one)).map(one => one.split(':')[0] ?? '').filter(property => !ignore(property, key));
+    // The columns of a grid first: a host rule that beats a block's columns stacks them (#135), and that is the change to see.
+    changed.sort((x, y) => Number(y === 'grid-template-columns') - Number(x === 'grid-template-columns'));
     if (changed.length > 0 || a[key] === undefined || b[key] === undefined) found.push(`${key}: ${changed.slice(0, 4).join(', ') || 'missing'}`);
   }
   return found;
@@ -114,15 +177,16 @@ function differences(a: Record<string, string>, b: Record<string, string>, ignor
 /** Runs the check in the browser it is given. Returns the failures, and prints what it measured. */
 export async function checkStylesheet(browser: Browser, script: string): Promise<string[]> {
   const definition = loadDefinition(join(root, 'definition'));
-  const tags = [...productBlocks(definition).map(card => `ir-${card.name}`), 'ir-page'];
-  const blocks = await blocksStylesheet(WEB_SOURCE, tags);
+  // As the registry serves it: the product's blocks and the sample company's own (`registerFrom`), so a block of the company's
+  // is styled on a page with no CSS too, and a host that makes its classes is seen.
+  const blocks = await blocksStylesheet(WEB_SOURCE, blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
   const brand = readFileSync(join(root, 'generated', 'web', 'brands.css'), 'utf8');
   const ours = classNames(blocks).sort();
-  const content = [...ours, 'flex', 'hidden'];
+  const sources: HostSources = { markup: [...ours, 'flex', 'hidden'], code: script };
   const hosts: Readonly<Record<string, string>> = {
     none: '',
-    'tailwind-3': await tailwind3Host(content),
-    'tailwind-4': await tailwind4Host(content),
+    'tailwind-3': await tailwind3Host(sources),
+    'tailwind-4': await tailwind4Host(sources),
     normalize: readFileSync(join(root, 'node_modules', 'modern-normalize', 'modern-normalize.css'), 'utf8'),
   };
   // The host's own elements: a box and a button with each class name the blocks' stylesheet has.
@@ -133,6 +197,8 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
   if (unscoped === blocks) failures.push('could not find the scope rule of the blocks stylesheet');
   if (!/^@layer inregister \{$/m.test(blocks)) failures.push('the blocks stylesheet is not in the inregister layer');
 
+  let display: { seen: number; wrong: string[] } = { seen: 0, wrong: [] };
+  let foreign: string[] = [];
   const measure = async (sheets: readonly string[], selectors: readonly string[]): Promise<Record<string, string>[]> => {
     // Reduced motion, so nothing is caught half way through an animation.
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
@@ -143,6 +209,8 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
       await page.waitForFunction(() => Reflect.get(window, 'drawn') === true, undefined, { timeout: 30_000 });
       const out: Record<string, string>[] = [];
       for (const selector of selectors) out.push(await page.evaluate(MEASURE, selector));
+      display = await page.evaluate(DISPLAY_SIZES);
+      foreign = await page.evaluate(FOREIGN_CLASSES);
       return out;
     } finally {
       await page.close();
@@ -155,12 +223,17 @@ export async function checkStylesheet(browser: Browser, script: string): Promise
     const [hostAlone = {}] = await measure([host, brand], ['#host']);
     const [hostWithBlocks = {}, drawn = {}] = await measure([host, blocks, brand], ['#host', '[data-ir-page]']);
     reference ??= drawn;
+    if (foreign.length > 0) failures.push(`${name}: the blocks put class names a site's own CSS tools could also make: ${foreign.slice(0, 20).join(' ')}`);
+    for (const one of display.wrong.slice(0, 10)) failures.push(`${name}: a size: display heading is not at the brand's display size: ${one}`);
+    if (display.seen === 0) failures.push(`${name}: expected headings with size: display on the pages, saw none`);
     const hostChanged = differences(hostAlone, hostWithBlocks);
     const blocksChanged = differences(reference, drawn, name === 'tailwind-3' ? leftByTailwind3 : undefined);
     for (const one of hostChanged.slice(0, 10)) failures.push(`${name}: the blocks' stylesheet changed a host element: ${one}`);
     for (const one of blocksChanged.slice(0, 10)) failures.push(`${name}: a block looks different than on a page with no CSS: ${one}`);
     if (Object.keys(drawn).length < 1000) failures.push(`${name}: expected the pages to draw many elements, saw ${Object.keys(drawn).length}`);
-    lines.push(`${name}: ${Object.keys(hostAlone).length} host and ${Object.keys(drawn).length} block boxes, ${hostChanged.length} host and ${blocksChanged.length} block changes`);
+    const columns = blocksChanged.filter(one => one.includes(': grid-template-columns')).length;
+    for (const one of blocksChanged.filter(line => line.includes(': grid-template-columns')).slice(0, 5)) failures.push(`${name}: a block's grid has other columns than on a page with no CSS: ${one}`);
+    lines.push(`${name}: ${Object.keys(hostAlone).length} host and ${Object.keys(drawn).length} block boxes, ${hostChanged.length} host and ${blocksChanged.length} block changes (${columns} with other grid columns), ${display.seen - display.wrong.length} of ${display.seen} display headings at the brand's display size`);
   }
   for (const [name, host] of Object.entries(hosts)) failures.push(...(await checkLeading(browser, script, [host, blocks, brand], name)));
   lines.push(`leading: ${LEADING_RANKS.length} ranks and a lede, each with ${LEADING_STEPS.length - 1} steps and none, in ${LEADING_BRANDS.length} brands, on ${Object.keys(hosts).length} hosts`);

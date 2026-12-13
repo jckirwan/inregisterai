@@ -78,7 +78,7 @@ export class IrTextField extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('flex min-w-0 flex-col gap-ir-2');
+    this.paint('ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2');
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
@@ -92,7 +92,7 @@ export class IrTextField extends IrBlock {
     if (this.#label === undefined || this.#input === undefined || this.#input.parentElement !== this) {
       this.#own = nextId('ir-text-field');
       const label = document.createElement('label');
-      label.className = 'font-ir-body text-ir-size-small font-medium text-ir-ink';
+      label.className = 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink';
       const input = document.createElement('input');
       input.className = FIELD_CLASSES;
       input.addEventListener('change', event => {

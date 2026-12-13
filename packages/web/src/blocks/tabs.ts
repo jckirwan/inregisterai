@@ -7,17 +7,17 @@ import { blockTag } from './register.ts';
  * The tab buttons sit in one row on a thin rule. They are quiet rows, muted until hovered. The chosen one is darker and
  * semibold and has a bar in the action colour over the rule, so it never rests on colour alone.
  */
-const TAB = '[&_button]:w-auto [&_button]:justify-center [&_button]:px-ir-3 [&_button]:font-medium [&_button]:text-ir-muted [&_button]:ir-motion-colour [&_button:hover]:text-ir-ink [&_button:focus-visible]:text-ir-ink';
+const TAB = 'ir:[&_button]:w-auto ir:[&_button]:justify-center ir:[&_button]:px-ir-3 ir:[&_button]:font-medium ir:[&_button]:text-ir-muted ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink';
 const CHOSEN =
-  "[&_button[aria-selected=true]]:font-semibold [&_button[aria-selected=true]]:text-ir-ink [&_button[aria-selected=true]]:after:pointer-events-none [&_button[aria-selected=true]]:after:absolute [&_button[aria-selected=true]]:after:inset-x-0 [&_button[aria-selected=true]]:after:bottom-[calc(var(--rule-width)*-1)] [&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] [&_button[aria-selected=true]]:after:bg-ir-action [&_button[aria-selected=true]]:after:content-['']";
-const UNDERLINE = `flex gap-ir-1 border-b-(length:--rule-width) border-solid border-ir-line ${TAB} ${CHOSEN}`;
+  "ir:[&_button[aria-selected=true]]:font-semibold ir:[&_button[aria-selected=true]]:text-ir-ink ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-[calc(var(--rule-width)*-1)] ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
+const UNDERLINE = `ir:flex ir:gap-ir-1 ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ${TAB} ${CHOSEN}`;
 
 /**
  * The pill look: no rule under the row. Each tab is a rounded shape in the brand's control radius, and the chosen one is filled
  * with the brand's highlight surface and is semibold, so it never rests on colour alone.
  */
-const PILL_CHOSEN = '[&_button]:rounded-ir-control [&_button[aria-selected=true]]:font-semibold [&_button[aria-selected=true]]:text-ir-ink [&_button[aria-selected=true]]:bg-ir-highlight';
-const PILL = `flex gap-ir-1 ${TAB} ${PILL_CHOSEN}`;
+const PILL_CHOSEN = 'ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:font-semibold ir:[&_button[aria-selected=true]]:text-ir-ink ir:[&_button[aria-selected=true]]:bg-ir-highlight';
+const PILL = `ir:flex ir:gap-ir-1 ${TAB} ${PILL_CHOSEN}`;
 
 const LOOKS = ['underline', 'pill'] as const;
 
@@ -34,9 +34,9 @@ const OVERFLOWS = ['wrap', 'scroll'] as const;
  * the row, on top of the rule, instead of over it.
  */
 const OVERFLOW_CLASSES: Readonly<Record<(typeof OVERFLOWS)[number], string>> = {
-  wrap: 'flex-wrap',
+  wrap: 'ir:flex-wrap',
   scroll:
-    'flex-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:thin] [scrollbar-color:var(--color-muted)_transparent] [&>*]:shrink-0 [&_button]:whitespace-nowrap [&_button[aria-selected=true]]:after:bottom-0',
+    'ir:flex-nowrap ir:overflow-x-auto ir:overscroll-x-contain ir:[scrollbar-width:thin] ir:[scrollbar-color:var(--color-muted)_transparent] ir:[&>*]:shrink-0 ir:[&_button]:whitespace-nowrap ir:[&_button[aria-selected=true]]:after:bottom-0',
 };
 
 const LABELS = ['plain', 'numbered'] as const;
@@ -44,14 +44,14 @@ const LABELS = ['plain', 'numbered'] as const;
 /** Numbered tabs show 01, 02, 03 before their words, drawn by the stylesheet, so the block holds no words of its own. */
 const LABEL_CLASSES: Readonly<Record<(typeof LABELS)[number], string>> = {
   plain: '',
-  numbered: 'ir-tabs-numbered',
+  numbered: 'ir:ir-tabs-numbered',
 };
 
 /** A panel fades in briefly when it is shown. */
-const FADE = 'ir-motion-panel';
+const FADE = 'ir:ir-motion-panel';
 
 /** The panel sits a little way under the row of tabs. */
-const PANEL = 'pt-ir-4';
+const PANEL = 'ir:pt-ir-4';
 
 /** One tab: its button, its panel, and the block it was made from. The block stays where the page put it. */
 interface Tab {
@@ -253,7 +253,7 @@ export class IrTabs extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('flex min-w-0 flex-col');
+    this.paint('ir:flex ir:min-w-0 ir:flex-col');
     const label = this.getAttribute('label') ?? '';
     const list = this.#list ?? this.#build();
     this.#sync();

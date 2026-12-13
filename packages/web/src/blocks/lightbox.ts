@@ -8,17 +8,17 @@ import { blockTag } from './register.ts';
 const SHAPE = ['name', 'fit', 'ratio', 'round', 'backing', 'padding'] as const;
 
 /** The button that opens the full view sits on the picture's top corner, at the end of the reading direction. */
-const OPENER = 'absolute top-ir-2 end-ir-2';
+const OPENER = 'ir:absolute ir:top-ir-2 ir:end-ir-2';
 
 /**
  * The full view: centred, never wider or taller than the screen less the brand's fifth space on each side. It is the overlay
  * surface with the card's frame, so the close button and its focus ring read on it in every brand.
  */
 const VIEW =
-  'ir-frame-card ir-motion-backdrop ir-motion-dialog m-auto max-h-[calc(100dvh-var(--space-5)*2)] max-w-[calc(100vw-var(--space-5)*2)] overflow-auto rounded-ir-card bg-ir-overlay p-ir-3 font-ir-body text-ir-ink backdrop:bg-ir-backdrop';
+  'ir:ir-frame-card ir:ir-motion-backdrop ir:ir-motion-dialog ir:m-auto ir:max-h-[calc(100dvh-var(--space-5)*2)] ir:max-w-[calc(100vw-var(--space-5)*2)] ir:overflow-auto ir:rounded-ir-card ir:bg-ir-overlay ir:p-ir-3 ir:font-ir-body ir:text-ir-ink ir:backdrop:bg-ir-backdrop';
 
 /** The picture in the full view is as big as it is, but never bigger than the view, and never cropped. */
-const FULL = 'block min-w-0 [&_img]:mx-auto [&_img]:max-h-[calc(100dvh-var(--space-5)*2-var(--space-3)*3-var(--spacing-ir-tap))] [&_img]:w-auto [&_img]:max-w-full';
+const FULL = 'ir:block ir:min-w-0 ir:[&_img]:mx-auto ir:[&_img]:max-h-[calc(100dvh-var(--space-5)*2-var(--space-3)*3-var(--spacing-ir-tap))] ir:[&_img]:w-auto ir:[&_img]:max-w-full';
 
 /**
  * `ir-lightbox`: a picture that opens full size over the page when pressed.
@@ -76,7 +76,7 @@ export class IrLightbox extends IrBlock {
   /** Builds the picture, its button and the full view once. */
   #build(): void {
     const image = document.createElement(blockTag('image'));
-    image.className = 'cursor-zoom-in';
+    image.className = 'ir:cursor-zoom-in';
     // Pressing the picture opens the full view. The button on it does the same for the keyboard and a screen reader.
     image.addEventListener('click', () => this.#open());
     const opener = document.createElement(blockTag('icon-button'));
@@ -89,7 +89,7 @@ export class IrLightbox extends IrBlock {
 
     const dialog = document.createElement('dialog');
     const top = document.createElement('div');
-    top.className = 'flex justify-end pb-ir-3';
+    top.className = 'ir:flex ir:justify-end ir:pb-ir-3';
     const closer = document.createElement(blockTag('close-button'));
     top.append(closer);
     const full = document.createElement(blockTag('image'));
@@ -130,7 +130,7 @@ export class IrLightbox extends IrBlock {
     delete this.dataset.irMissing;
     if (this.#image === undefined || this.#image.parentElement !== this) this.#build();
     const width = this.scaleStep('width', '');
-    this.paint(`relative block min-w-0 max-w-full ${width === '' ? 'w-fit' : `ir-width-${width}`}`);
+    this.paint(`ir:relative ir:block ir:min-w-0 ir:max-w-full ${width === '' ? 'ir:w-fit' : `ir-width-${width}`}`);
     const image = this.#image;
     const full = this.#full;
     const dialog = this.#dialog;

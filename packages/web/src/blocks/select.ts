@@ -35,13 +35,13 @@ export class IrSelect extends IrField<HTMLSelectElement> {
   }
 
   protected override update(): void {
-    this.paint('relative block min-w-0');
+    this.paint('ir:relative ir:block ir:min-w-0');
     const select = this.control();
-    select.className = `${FIELD_CLASSES} appearance-none cursor-pointer pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
+    select.className = `${FIELD_CLASSES} ir:appearance-none ir:cursor-pointer ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
     if (this.#chevron === undefined || this.#chevron.parentElement !== this) {
       this.#chevron = drawIcon('down');
-      this.#chevron.classList.add('pointer-events-none', 'absolute', 'end-ir-3', 'top-1/2', '-translate-y-1/2', 'text-ir-ink');
+      this.#chevron.classList.add('ir:pointer-events-none', 'ir:absolute', 'ir:end-ir-3', 'ir:top-1/2', 'ir:-translate-y-1/2', 'ir:text-ir-ink');
       this.append(this.#chevron);
     }
     // Drawing the choices again must not lose the one a person picked.

@@ -65,12 +65,12 @@ export class IrImage extends IrBlock {
   protected override update(): void {
     // With a shape or a width the picture fills what it is given and is cropped or fitted by `fit`.
     const shaped = this.hasAttribute('ratio') || this.hasAttribute('width');
-    const fit = this.choice('fit', ['cover', 'contain'] as const, 'cover') === 'contain' ? 'object-contain' : 'object-cover';
+    const fit = this.choice('fit', ['cover', 'contain'] as const, 'cover') === 'contain' ? 'ir:object-contain' : 'ir:object-cover';
     // A ring and a glow are drawn together, each read from the brand, so a round photo can have both.
-    const halo = this.hasAttribute('ring') || this.hasAttribute('glow') ? 'ir-halo' : '';
+    const halo = this.hasAttribute('ring') || this.hasAttribute('glow') ? 'ir:ir-halo' : '';
     // A backing is one of the brand's surfaces behind the picture, with room round it from the space scale, inside the picture's width.
-    const backed = this.hasAttribute('backing') || this.hasAttribute('padding') ? 'box-border' : '';
-    const shape = `${shaped ? `w-full ${fit}` : 'h-auto'} ${this.looks(['ratio', 'round', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed}`.replace(/\s+/g, ' ').trim();
+    const backed = this.hasAttribute('backing') || this.hasAttribute('padding') ? 'ir:box-border' : '';
+    const shape = `${shaped ? `ir:w-full ${fit}` : 'ir:h-auto'} ${this.looks(['ratio', 'round', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed}`.replace(/\s+/g, ' ').trim();
     const raise = (event: 'load' | 'error'): void => this.raise(event, {});
     const fromContent = this.picture !== undefined && !this.hasAttribute('name');
     const drawn = fromContent ? contentPicture(this.picture, shape, raise) : registeredPictures(this.getAttribute('name') ?? '', this.language(), shape, raise);
@@ -81,7 +81,7 @@ export class IrImage extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint(`block min-w-0 ${this.looks(['width'])}`);
+    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])}`);
     this.replaceChildren(...drawn.pictures);
   }
 }

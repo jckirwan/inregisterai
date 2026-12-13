@@ -16,7 +16,7 @@ export class IrTimeField extends IrInputField {
   declare required: string;
 
   protected override readonly type = 'time';
-  protected override readonly look = `${FIELD_CLASSES} ir-picker-icon`;
+  protected override readonly look = `${FIELD_CLASSES} ir:ir-picker-icon`;
   protected override readonly passed = ['min', 'max'] as const;
 }
 

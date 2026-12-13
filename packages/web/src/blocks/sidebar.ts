@@ -5,7 +5,7 @@ import { blockTag } from './register.ts';
 const COLLAPSES = ['hide', 'rail'] as const;
 
 /** The navigation fades in and slides down a little when a person opens it. */
-const REVEAL = 'ir-motion-reveal';
+const REVEAL = 'ir:ir-motion-reveal';
 
 /**
  * How the navigation draws what is inside it. The group headings are small and quiet, and the links are full rows.
@@ -13,22 +13,22 @@ const REVEAL = 'ir-motion-reveal';
  * Every value is a brand setting.
  */
 const NAVIGATION = [
-  '[&>*]:flex [&>*]:flex-col [&>*]:gap-ir-4',
-  '[&_:is(h1,h2,h3,h4,h5,h6)]:flex [&_:is(h1,h2,h3,h4,h5,h6)]:min-h-(--group-label-height) [&_:is(h1,h2,h3,h4,h5,h6)]:items-center [&_:is(h1,h2,h3,h4,h5,h6)]:px-ir-2',
-  '[&_:is(h1,h2,h3,h4,h5,h6)]:font-ir-body [&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-size-small [&_:is(h1,h2,h3,h4,h5,h6)]:font-medium',
-  '[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-muted [&_:is(h1,h2,h3,h4,h5,h6)]:normal-case [&_:is(h1,h2,h3,h4,h5,h6)]:tracking-normal',
-  '[&_:is(h1,h2,h3,h4,h5,h6)]:not-italic [&_:is(h1,h2,h3,h4,h5,h6)]:[font-stretch:normal] [&_:is(h1,h2,h3,h4,h5,h6)]:leading-normal',
-  '[&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0 [&_ul]:[paddinginline-start:0] [&_li]:list-none',
-  '[&_ir-link]:block',
-  '[&_a]:relative [&_a]:flex [&_a]:min-h-(--row-height) [&_a]:w-full [&_a]:items-center [&_a]:rounded-ir-control [&_a]:px-ir-2',
-  '[&_a]:text-ir-size-small [&_a]:text-ir-ink [&_a]:no-underline [&_a:hover]:bg-ir-highlight [&_a:focus-visible]:bg-ir-highlight',
-  '[&_a[aria-current=page]]:bg-ir-highlight [&_a[aria-current=page]]:font-semibold [&_a[aria-current=page]]:text-ir-ink',
-  '[&_a[aria-current=page]]:shadow-[inset_3px_0_0_var(--color-action)] rtl:[&_a[aria-current=page]]:shadow-[inset_-3px_0_0_var(--color-action)]',
+  'ir:[&>*]:flex ir:[&>*]:flex-col ir:[&>*]:gap-ir-4',
+  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:flex ir:[&_:is(h1,h2,h3,h4,h5,h6)]:min-h-(--group-label-height) ir:[&_:is(h1,h2,h3,h4,h5,h6)]:items-center ir:[&_:is(h1,h2,h3,h4,h5,h6)]:px-ir-2',
+  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:font-ir-body ir:[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-size-small ir:[&_:is(h1,h2,h3,h4,h5,h6)]:font-medium',
+  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-muted ir:[&_:is(h1,h2,h3,h4,h5,h6)]:normal-case ir:[&_:is(h1,h2,h3,h4,h5,h6)]:tracking-normal',
+  'ir:[&_:is(h1,h2,h3,h4,h5,h6)]:not-italic ir:[&_:is(h1,h2,h3,h4,h5,h6)]:[font-stretch:normal] ir:[&_:is(h1,h2,h3,h4,h5,h6)]:leading-normal',
+  'ir:[&_ul]:m-0 ir:[&_ul]:list-none ir:[&_ul]:p-0 ir:[&_ul]:[paddinginline-start:0] ir:[&_li]:list-none',
+  'ir:[&_ir-link]:block',
+  'ir:[&_a]:relative ir:[&_a]:flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:w-full ir:[&_a]:items-center ir:[&_a]:rounded-ir-control ir:[&_a]:px-ir-2',
+  'ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight',
+  'ir:[&_a[aria-current=page]]:bg-ir-highlight ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:text-ir-ink',
+  'ir:[&_a[aria-current=page]]:shadow-[inset_3px_0_0_var(--color-action)] ir:rtl:[&_a[aria-current=page]]:shadow-[inset_-3px_0_0_var(--color-action)]',
 ].join(' ');
 
 /** The fold button is quiet: no fill, no edge, and a soft fill under it when a pointer is over it. */
 const TOGGLE =
-  '[&_button]:border-0 [&_button]:bg-transparent [&_button]:text-ir-ink [&_button]:shadow-none [&_button:hover]:bg-ir-highlight [&_button:focus-visible]:bg-ir-highlight';
+  'ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:text-ir-ink ir:[&_button]:shadow-none ir:[&_button:hover]:bg-ir-highlight ir:[&_button:focus-visible]:bg-ir-highlight';
 
 /** How wide the screen must be for the sidebar to start open. */
 const WIDE = '(min-width: 48rem)';
@@ -95,7 +95,7 @@ export class IrSidebar extends IrBlock {
       if (!(child instanceof HTMLElement) || child === this.#box) continue;
       if (child.localName === blockTag('heading')) {
         const group = document.createElement('div');
-        group.className = 'flex flex-col';
+        group.className = 'ir:flex ir:flex-col';
         child.id = nextId('ir-sidebar-heading');
         group.append(child);
         nav.append(group);
@@ -104,7 +104,7 @@ export class IrSidebar extends IrBlock {
         let group = this.#last;
         if (group === undefined || group.parentElement !== nav) {
           group = document.createElement('div');
-          group.className = 'flex flex-col';
+          group.className = 'ir:flex ir:flex-col';
           nav.append(group);
           this.#last = group;
         }
@@ -134,15 +134,15 @@ export class IrSidebar extends IrBlock {
     const rail = this.choice('collapse', COLLAPSES, 'hide') === 'rail';
     if (this.#nav !== undefined) this.#nav.hidden = folded;
     // Open, the box is the width of a navigation and has a line down its end. Folded to a rail it keeps the line and is only the button.
-    const line = 'border-e-(length:--rule-width) border-solid border-ir-line';
-    this.#box?.setAttribute('class', `flex h-full flex-col gap-ir-1 p-ir-2 ${folded ? (rail ? `w-fit ${line}` : 'w-fit') : `w-full max-w-(--sidebar-width) ${line}`}`);
+    const line = 'ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line';
+    this.#box?.setAttribute('class', `ir:flex ir:h-full ir:flex-col ir:gap-ir-1 ir:p-ir-2 ${folded ? (rail ? `ir:w-fit ${line}` : 'ir:w-fit') : `ir:w-full ir:max-w-(--sidebar-width) ${line}`}`);
     const control = this.#toggle?.querySelector('button');
     control?.setAttribute('aria-expanded', String(!folded));
     control?.setAttribute('aria-controls', this.#nav?.id ?? '');
   }
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const box = this.#box ?? this.#build();
     this.#group();
     const label = this.getAttribute('label') ?? '';

@@ -11,7 +11,7 @@ export class IrBrandSection extends IrBlock {
   declare brand: string;
 
   protected override update(): void {
-    this.paint(`block min-w-0 ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+    this.paint(`ir:block ir:min-w-0 ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
     const brand = this.getAttribute('brand');
     if (brand === null || brand === '') delete this.dataset.brand;
     else this.dataset.brand = brand;

@@ -7,9 +7,9 @@ export class IrKey extends IrBlock {
   declare label: string;
 
   protected override update(): void {
-    this.paint('inline-block');
+    this.paint('ir:inline-block');
     const key = this.inner('kbd');
-    key.className = 'ir-frame-key inline-block rounded-ir-control bg-ir-surface px-ir-2 font-ir-code text-ir-size-small text-ir-ink';
+    key.className = 'ir:ir-frame-key ir:inline-block ir:rounded-ir-control ir:bg-ir-surface ir:px-ir-2 ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink';
     key.textContent = this.getAttribute('label') ?? '';
   }
 }

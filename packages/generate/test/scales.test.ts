@@ -34,8 +34,8 @@ describe('scales in the output', () => {
   test('a setting a card takes per screen gets a class for each step at each screen size, smallest first (0040)', () => {
     const css = scaleRules(SAMPLE);
     expect(css).toContain('@media (width >= 48rem){');
-    expect(css).toContain('.md\\:ir-paddinginline-4{padding-inline:var(--space-4)}');
-    expect(css).toContain('.\\32 xl\\:ir-gap-6{gap:var(--space-6)}');
+    expect(css).toContain('.ir\\:md\\:ir-paddinginline-4{padding-inline:var(--space-4)}');
+    expect(css).toContain('.ir\\:2xl\\:ir-gap-6{gap:var(--space-6)}');
     expect(css.indexOf('@media (width >= 40rem)')).toBeLessThan(css.indexOf('@media (width >= 96rem)'));
     // Only settings some card takes per screen: a stack's gap is not one, and a fill step never is.
     expect(css).not.toContain('\\:ir-fill-');
@@ -70,11 +70,11 @@ describe('scales in the output', () => {
 
   test('the stylesheet draws a button under a pointer and pressed, never while disabled, and hover only where a pointer can hover', () => {
     const css = String(generate(SAMPLE).find(file => file.path === 'web/brands.css')?.content);
-    expect(css).toContain('.ir-frame-button{--ir-button-hover-surface:var(--button-hover-surface)');
-    expect(css).toContain('@media (hover:hover){.ir-frame-button:hover:not([aria-disabled="true"]){background-color:var(--ir-button-hover-surface)!important');
-    expect(css).toContain('.ir-frame-button:active:not([aria-disabled="true"]){background-color:var(--ir-button-press-surface)!important');
+    expect(css).toContain(':is(.ir-frame-button,.ir\\:ir-frame-button){--ir-button-hover-surface:var(--button-hover-surface)');
+    expect(css).toContain('@media (hover:hover){:is(.ir-frame-button,.ir\\:ir-frame-button):hover:not([aria-disabled="true"]){background-color:var(--ir-button-hover-surface)!important');
+    expect(css).toContain(':is(.ir-frame-button,.ir\\:ir-frame-button):active:not([aria-disabled="true"]){background-color:var(--ir-button-press-surface)!important');
     // The defaults come before the emphasis classes, so a class's own states win.
-    expect(css.indexOf('.ir-frame-button{')).toBeLessThan(css.indexOf('.ir-emphasis-quiet{'));
+    expect(css.indexOf(':is(.ir-frame-button,.ir\\:ir-frame-button){')).toBeLessThan(css.indexOf('.ir-emphasis-quiet{'));
   });
 
   test('the stylesheet carries the scale classes', () => {

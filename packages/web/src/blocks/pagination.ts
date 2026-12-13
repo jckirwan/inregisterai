@@ -7,7 +7,7 @@ import { blockTag } from './register.ts';
  * in the text colour and is semibold. Every link has a clear edge of the same width, so nothing moves when the page changes.
  */
 const PAGES =
-  "flex flex-row flex-wrap items-center gap-ir-1 [&_a]:inline-flex [&_a]:min-h-(--row-height) [&_a]:min-w-(--row-height) [&_a]:items-center [&_a]:justify-center [&_a]:gap-ir-1 [&_a]:rounded-ir-control [&_a]:border-(length:--rule-width) [&_a]:border-solid [&_a]:border-transparent [&_a]:px-ir-2 [&_a]:text-ir-size-small [&_a]:font-medium [&_a]:text-ir-ink [&_a]:no-underline [&_a]:ir-motion-colour [&_a:hover]:bg-ir-highlight [&_a:focus-visible]:bg-ir-highlight [&_a[aria-current=page]]:border-ir-ink [&_a[aria-current=page]]:font-semibold [&_a[aria-current=page]]:text-ir-ink";
+  "ir:flex ir:flex-row ir:flex-wrap ir:items-center ir:gap-ir-1 ir:[&_a]:inline-flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:min-w-(--row-height) ir:[&_a]:items-center ir:[&_a]:justify-center ir:[&_a]:gap-ir-1 ir:[&_a]:rounded-ir-control ir:[&_a]:border-(length:--rule-width) ir:[&_a]:border-solid ir:[&_a]:border-transparent ir:[&_a]:px-ir-2 ir:[&_a]:text-ir-size-small ir:[&_a]:font-medium ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight ir:[&_a[aria-current=page]]:border-ir-ink ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:text-ir-ink";
 
 /** A link that is not a plain number is previous or next, and carries a chevron beside its words. */
 const NUMBER = /^\d+$/;
@@ -64,12 +64,12 @@ export class IrPagination extends IrBlock {
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
-      this.paint('hidden');
+      this.paint('ir:hidden');
       this.dataset.irMissing = 'label';
       return;
     }
     delete this.dataset.irMissing;
-    this.paint(`min-w-0 ${PAGES}`);
+    this.paint(`ir:min-w-0 ${PAGES}`);
     this.setAttribute('role', 'navigation');
     this.setAttribute('aria-label', label);
     this.#markCurrent();

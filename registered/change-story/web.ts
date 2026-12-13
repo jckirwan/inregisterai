@@ -50,36 +50,36 @@ export class IrChangeStory extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     this.setAttribute('role', 'group');
     this.pass(this, 'aria-label', this.getAttribute('label'));
 
     // The path: six stops on one line, and the dot that travels it.
-    const track = box('div', 'relative mb-ir-4 pb-ir-4');
+    const track = box('div', 'ir:relative ir:mb-ir-4 ir:pb-ir-4');
     track.setAttribute('aria-hidden', 'true');
-    const stops = box('div', 'grid grid-cols-6 gap-ir-1');
+    const stops = box('div', 'ir:grid ir:grid-cols-6 ir:gap-ir-1');
     const names = (this.getAttribute('path') ?? '').split('|').map(name => name.trim());
     const marks: HTMLElement[] = [];
     for (let index = 0; index < STOPS; index += 1) {
-      const stop = box('span', 'block border-t-[length:calc(var(--rule-width)*3)] border-ir-line pt-ir-2 font-ir-code text-ir-size-small text-ir-muted transition-colors duration-300');
+      const stop = box('span', 'ir:block ir:border-t-[length:calc(var(--rule-width)*3)] ir:border-ir-line ir:pt-ir-2 ir:font-ir-code ir:text-ir-size-small ir:text-ir-muted ir:transition-colors ir:duration-300');
       stop.textContent = names[index] ?? '';
       marks.push(stop);
       stops.append(stop);
     }
-    const dot = box('span', 'absolute top-0 block size-ir-dot -translate-x-1/2 -translate-y-1/2 rounded-full bg-ir-mark-surface outline-[length:calc(var(--rule-width)*2)] outline-ir-ink motion-safe:transition-[left] motion-safe:duration-700 motion-safe:ease-(--ir-spring)');
+    const dot = box('span', 'ir:absolute ir:top-0 ir:block ir:size-ir-dot ir:-translate-x-1/2 ir:-translate-y-1/2 ir:rounded-full ir:bg-ir-mark-surface ir:outline-[length:calc(var(--rule-width)*2)] ir:outline-ir-ink ir:motion-safe:transition-[left] ir:motion-safe:duration-700 ir:motion-safe:ease-(--ir-spring)');
     track.append(stops, dot);
 
     // The lines. All six are in the page from the start.
-    const lines = box('div', 'grid gap-ir-2');
+    const lines = box('div', 'ir:grid ir:gap-ir-2');
     const rows = LINES.map((line, index) => {
-      const row = box('div', `grid grid-cols-[5.5em_1fr] gap-ir-3 border-s-[length:calc(var(--rule-width)*4)] px-ir-3 py-ir-2 font-ir-code text-ir-size-small text-ir-ink motion-safe:transition-[translate] motion-safe:duration-500 ${line.end === 'refused' ? 'border-ir-danger' : line.end === 'accepted' ? 'border-ir-action' : 'border-ir-line'}`);
-      const who = box('span', 'text-ir-muted');
+      const row = box('div', `ir:grid ir:grid-cols-[5.5em_1fr] ir:gap-ir-3 ir:border-s-[length:calc(var(--rule-width)*4)] ir:px-ir-3 ir:py-ir-2 ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink ir:motion-safe:transition-[translate] ir:motion-safe:duration-500 ${line.end === 'refused' ? 'ir:border-ir-danger' : line.end === 'accepted' ? 'ir:border-ir-action' : 'ir:border-ir-line'}`);
+      const who = box('span', 'ir:text-ir-muted');
       who.textContent = this.getAttribute(line.who) ?? '';
-      const says = box('span', 'min-w-0 [overflow-wrap:anywhere]');
+      const says = box('span', 'ir:min-w-0 ir:[overflow-wrap:anywhere]');
       const [first = '', ...rest] = (this.getAttribute(LINE_NAMES[index] ?? '') ?? '').split('|');
       if (rest.length === 0) says.textContent = first;
       else {
-        const verdict = box('span', 'font-bold');
+        const verdict = box('span', 'ir:font-bold');
         verdict.textContent = first.trim();
         const told = box('span', '');
         told.textContent = ` ${rest.join('|').trim()}`;
@@ -93,11 +93,11 @@ export class IrChangeStory extends IrBlock {
 
     const place = (at: number): void => {
       dot.style.left = `${((at + 0.5) / STOPS) * 100}%`;
-      marks.forEach((mark, index) => mark.classList.toggle('text-ir-ink', index <= at));
+      marks.forEach((mark, index) => mark.classList.toggle('ir:text-ir-ink', index <= at));
     };
     const show = (row: HTMLElement, shown: boolean): void => {
       // A line not reached yet keeps full contrast (WCAG 1.4.3). It is told apart by a dashed edge, which turns solid when it is said.
-      row.classList.toggle('border-dashed', !shown);
+      row.classList.toggle('ir:border-dashed', !shown);
       row.style.translate = shown ? '0 0' : '0 0.4em';
     };
 

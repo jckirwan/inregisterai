@@ -23,7 +23,7 @@ export function dressTitle(block: Element, heading: Element | undefined): void {
  * None, or nothing, adds nothing.
  */
 export function blurClasses(step: string): string {
-  return step === '' || step === 'none' ? '' : `ir-backdropblur-${step} ir-backdrop-blur`;
+  return step === '' || step === 'none' ? '' : `ir-backdropblur-${step} ir:ir-backdrop-blur`;
 }
 
 /**
@@ -83,5 +83,5 @@ export function paintSurface(holder: HTMLElement, panel: HTMLElement, step: stri
   if (step !== 'inverse') return `ir-surface-${step}`;
   for (const [name, value] of Object.entries(INVERSE_KEPT)) holder.style.setProperty(name, value);
   for (const [name, value] of Object.entries(INVERSE_SWAPS)) panel.style.setProperty(name, value);
-  return 'bg-ir-surface';
+  return 'ir:bg-ir-surface';
 }

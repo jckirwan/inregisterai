@@ -38,7 +38,7 @@ export function registeredPictures(name: string, language: string, shape: string
     pictures: keys.map(key => {
       const variant = image.variants[key];
       const picture = document.createElement('img');
-      picture.className = keys.length > 1 ? `ir-img-${name}-${key} ${shape} max-w-full` : `block ${shape} max-w-full`;
+      picture.className = keys.length > 1 ? `ir-img-${name}-${key} ${shape} ir:max-w-full` : `ir:block ${shape} ir:max-w-full`;
       picture.alt = alt;
       picture.loading = 'lazy';
       picture.decoding = 'async';
@@ -80,7 +80,7 @@ export function contentPicture(given: unknown, shape: string, raise?: (event: 'l
   if (problem !== undefined) return { missing: 'picture', why: `whose address ${problem}. Only https: addresses on the hosts in pictureHosts are drawn` };
   if (alt === '') return { missing: 'alt', why: 'with no alt text. A picture from content always needs alt text' };
   const element = document.createElement('img');
-  element.className = `block ${shape} max-w-full`;
+  element.className = `ir:block ${shape} ir:max-w-full`;
   element.alt = alt;
   element.loading = 'lazy';
   element.decoding = 'async';

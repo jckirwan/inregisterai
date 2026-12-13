@@ -13,7 +13,7 @@ export class IrColourField extends IrInputField {
   declare value: string;
 
   protected override readonly type = 'color';
-  protected override readonly look = 'ir-focus ir-frame-field ir-swatch h-ir-tap w-[calc(var(--tap-min)*1.5)] min-w-ir-tap cursor-pointer rounded-ir-control bg-ir-field-surface p-ir-1';
+  protected override readonly look = 'ir:ir-focus ir:ir-frame-field ir:ir-swatch ir:h-ir-tap ir:w-[calc(var(--tap-min)*1.5)] ir:min-w-ir-tap ir:cursor-pointer ir:rounded-ir-control ir:bg-ir-field-surface ir:p-ir-1';
 }
 
 reflect(IrColourField);

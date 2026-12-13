@@ -11,10 +11,10 @@ const ANNOUNCES = ['polite', 'now'] as const;
  * The symbol and the bar down the start edge take the tone's colour. The colours are the brand's own settings.
  */
 const TONE_LOOK: Readonly<Record<(typeof TONES)[number], { readonly icon: string; readonly frame: string; readonly mark: string }>> = {
-  info: { icon: 'info', frame: 'border-s-ir-muted', mark: 'text-ir-muted' },
-  success: { icon: 'check', frame: 'border-s-ir-action', mark: 'text-ir-action' },
-  warning: { icon: 'warning', frame: 'border-s-ir-ink', mark: 'text-ir-ink' },
-  danger: { icon: 'close', frame: 'border-s-ir-danger', mark: 'text-ir-danger' },
+  info: { icon: 'info', frame: 'ir:border-s-ir-muted', mark: 'ir:text-ir-muted' },
+  success: { icon: 'check', frame: 'ir:border-s-ir-action', mark: 'ir:text-ir-action' },
+  warning: { icon: 'warning', frame: 'ir:border-s-ir-ink', mark: 'ir:text-ir-ink' },
+  danger: { icon: 'close', frame: 'ir:border-s-ir-danger', mark: 'ir:text-ir-danger' },
 };
 
 /** How long the spoken copy waits before it is filled in. A live region only speaks a change to something that is already on the page. */
@@ -54,18 +54,18 @@ export class IrAlert extends IrBlock {
   #build(): HTMLElement {
     const box = document.createElement('div');
     const mark = document.createElement(blockTag('icon'));
-    mark.classList.add('flex-none', 'mt-px');
+    mark.classList.add('ir:flex-none', 'ir:mt-px');
     const middle = document.createElement('div');
-    middle.className = 'flex min-w-0 flex-col gap-ir-2';
+    middle.className = 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2';
     const top = document.createElement('div');
-    top.className = '[&_p]:font-semibold [&_p]:leading-snug';
+    top.className = 'ir:[&_p]:font-semibold ir:[&_p]:leading-snug';
     const word = document.createElement(blockTag('hidden-text'));
     const head = document.createElement(blockTag('text'));
     top.append(word, head);
     const body = document.createElement('div');
-    body.className = 'flex flex-col gap-ir-2 [&_p]:leading-normal [&_p]:text-ir-muted';
+    body.className = 'ir:flex ir:flex-col ir:gap-ir-2 ir:[&_p]:leading-normal ir:[&_p]:text-ir-muted';
     const actions = document.createElement('div');
-    actions.className = 'flex flex-wrap items-center gap-ir-3';
+    actions.className = 'ir:flex ir:flex-wrap ir:items-center ir:gap-ir-3';
     middle.append(top, body, actions);
     box.append(mark, middle);
     this.#box = box;
@@ -112,7 +112,7 @@ export class IrAlert extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const box = this.#box ?? this.#build();
     this.#take();
     const headline = this.getAttribute('headline') ?? '';
@@ -133,9 +133,9 @@ export class IrAlert extends IrBlock {
       this.#head.id = this.#head.id || nextId('ir-alert');
       box.setAttribute('aria-labelledby', this.#head.id);
     }
-    box.className = `flex items-start gap-ir-3 rounded-ir-card border-(length:--rule-width) border-solid border-ir-line border-s-[length:max(4px,var(--rule-width))] bg-ir-surface p-ir-4 font-ir-body text-ir-size-body text-ir-ink ${look.frame}`;
+    box.className = `ir:flex ir:items-start ir:gap-ir-3 ir:rounded-ir-card ir:border-(length:--rule-width) ir:border-solid ir:border-ir-line ir:border-s-[length:max(4px,var(--rule-width))] ir:bg-ir-surface ir:p-ir-4 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${look.frame}`;
     this.#mark?.setAttribute('name', look.icon);
-    this.#mark?.classList.remove('text-ir-ink', 'text-ir-muted', 'text-ir-action', 'text-ir-danger');
+    this.#mark?.classList.remove('ir:text-ir-ink', 'ir:text-ir-muted', 'ir:text-ir-action', 'ir:text-ir-danger');
     this.#mark?.classList.add(look.mark);
     this.#word?.setAttribute('text', word);
     this.#head?.setAttribute('text', headline);

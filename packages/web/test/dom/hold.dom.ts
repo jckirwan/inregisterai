@@ -48,7 +48,7 @@ function state(block: Element): { busy: string | null; disabled: string | null; 
     disabled: button.getAttribute('aria-disabled'),
     ring: button.querySelector('[data-ir-ring]') !== null,
     words: button.textContent ?? '',
-    hidden: words?.classList.contains('opacity-0') ?? false,
+    hidden: words?.classList.contains('ir:opacity-0') ?? false,
   };
 }
 

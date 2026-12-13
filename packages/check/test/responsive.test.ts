@@ -46,8 +46,8 @@ describe('values that change with width', () => {
   });
 
   test('become Tailwind grid classes on the web when they follow the screen, and are measured when they follow a container', () => {
-    expect(gridColumnClasses(read('1 md:2 xl:3'))).toBe('grid-cols-1 md:grid-cols-2 xl:grid-cols-3');
-    expect(gridColumnClasses(read('2 2xl:6'))).toBe('grid-cols-2 2xl:grid-cols-6');
+    expect(gridColumnClasses(read('1 md:2 xl:3'))).toBe('ir:grid-cols-1 ir:md:grid-cols-2 ir:xl:grid-cols-3');
+    expect(gridColumnClasses(read('2 2xl:6'))).toBe('ir:grid-cols-2 ir:2xl:grid-cols-6');
     expect(gridColumnClasses(read('1 @3xl/page:2'))).toBeUndefined();
     expect(readColumns('md:2')).toBeUndefined();
   });

@@ -6,8 +6,8 @@ import { drawIcon } from './icons.ts';
 const SIZES = ['regular', 'small'] as const;
 
 const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
-  regular: 'min-h-ir-tap min-w-ir-tap p-ir-2',
-  small: 'p-ir-2',
+  regular: 'ir:min-h-ir-tap ir:min-w-ir-tap ir:p-ir-2',
+  small: 'ir:p-ir-2',
 };
 
 /**
@@ -44,7 +44,7 @@ export class IrIconButton extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('inline-block');
+    this.paint('ir:inline-block');
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
       this.replaceChildren();
@@ -67,7 +67,7 @@ export class IrIconButton extends IrBlock {
       });
       this.#button = button;
     }
-    this.#button.className = `${BUTTON_LOOK} relative ${this.scaleStep('density', this.getAttribute('size') === 'small' ? 'compact' : '') === 'compact' ? 'px-ir-3 py-ir-2' : 'min-h-ir-tap px-ir-4 py-ir-2'} ${this.emphasisClass()}`;
+    this.#button.className = `${BUTTON_LOOK} ir:relative ${this.scaleStep('density', this.getAttribute('size') === 'small' ? 'compact' : '') === 'compact' ? 'ir:px-ir-3 ir:py-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2'} ${this.emphasisClass()}`;
     this.#button.setAttribute('aria-label', label);
     const icon = drawIcon(this.getAttribute('icon') || 'plus');
     this.#icon = icon;

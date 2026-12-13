@@ -331,9 +331,9 @@ export function buttonStateRules(): string {
   const defaults = ['hover', 'press'].flatMap(state => Object.keys(BUTTON_STATE_PARTS).map(part => `--ir-button-${state}-${part}:var(${webSettingName(`--button-${state}-${part}`)})`));
   return [
     '/* Buttons under a pointer and while pressed: each emphasis step sets what these read. */',
-    `.ir-frame-button{${defaults.join(';')}}`,
-    `@media (hover:hover){.ir-frame-button:hover:not([aria-disabled="true"]){${read('hover')}}}`,
-    `.ir-frame-button:active:not([aria-disabled="true"]){${read('press')}}`,
+    `:is(.ir-frame-button,.ir\\:ir-frame-button){${defaults.join(';')}}`,
+    `@media (hover:hover){:is(.ir-frame-button,.ir\\:ir-frame-button):hover:not([aria-disabled="true"]){${read('hover')}}}`,
+    `:is(.ir-frame-button,.ir\\:ir-frame-button):active:not([aria-disabled="true"]){${read('press')}}`,
     '',
   ].join('\n');
 }
@@ -353,8 +353,8 @@ export function scaleRules(definition: Definition): string {
         // A string is one or more properties that read the step's setting. An object says what each property reads.
         const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:var(${webSettingName(read.replaceAll('{setting}', own))})`);
         rules.push(`.ir-${setting}-${step}{${declarations.join(';')}}`);
-        // A setting some card takes per screen (0040) gets a class for each screen size too: `md:ir-padding-6`, from md up.
-        if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.${size.replace(/^(\d)/, '\\3$1 ')}\\:ir-${setting}-${step}{${declarations.join(';')}}`);
+        // A setting some card takes per screen (0040) gets a class for each screen size too: `ir:md:ir-padding-6`, from md up.
+        if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}{${declarations.join(';')}}`);
       }
     }
   }

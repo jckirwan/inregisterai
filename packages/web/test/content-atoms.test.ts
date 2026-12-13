@@ -51,54 +51,54 @@ describe('rich text draws what a CMS sends, and loses nothing in silence', () =>
 
 describe('the busy ring takes a step of the icon scale', () => {
   test('the shared icon size by default, a step when given, and a typed-in size is ignored', () => {
-    expect(words(seen.busy.plain)).toContain('size-ir-icon');
+    expect(words(seen.busy.plain)).toContain('ir:size-ir-icon');
     expect(words(seen.busy.huge)).toContain('ir-iconsize-huge');
-    expect(words(seen.busy.huge)).not.toContain('size-ir-icon');
-    expect(words(seen.busy.typed)).toContain('size-ir-icon');
+    expect(words(seen.busy.huge)).not.toContain('ir:size-ir-icon');
+    expect(words(seen.busy.typed)).toContain('ir:size-ir-icon');
   });
 });
 
 describe('badges and tags take size, face and padding steps', () => {
   test('a badge keeps its compact look with no steps', () => {
-    expect(words(seen.badgePlain)).toEqual(expect.arrayContaining(['font-ir-body', 'text-(length:--text-badge)', 'h-(--badge-height)', 'px-ir-2']));
+    expect(words(seen.badgePlain)).toEqual(expect.arrayContaining(['ir:font-ir-body', 'ir:text-(length:--text-badge)', 'ir:h-(--badge-height)', 'ir:px-ir-2']));
   });
 
   test('a badge given steps reads them from the brand, and its height follows its words', () => {
     expect(words(seen.badgeSteps)).toEqual(expect.arrayContaining(['ir-face-code', 'ir-size-body', 'ir-paddingblock-2', 'ir-paddinginline-3']));
-    for (const fixed of ['font-ir-body', 'text-(length:--text-badge)', 'h-(--badge-height)', 'px-ir-2']) expect(words(seen.badgeSteps)).not.toContain(fixed);
+    for (const fixed of ['ir:font-ir-body', 'ir:text-(length:--text-badge)', 'ir:h-(--badge-height)', 'ir:px-ir-2']) expect(words(seen.badgeSteps)).not.toContain(fixed);
   });
 
   test('a tag with remove words has its button, room at the start, and the button at the end', () => {
     expect(seen.tag.withButton.button).toBe('Remove red');
-    expect(words(seen.tag.withButton.classes)).toContain('ps-ir-2');
+    expect(words(seen.tag.withButton.classes)).toContain('ir:ps-ir-2');
     expect(seen.tag.withButton.missing).toBeNull();
   });
 
   test('a tag with no remove words is a plain filled chip with even room, and nothing is said to be missing', () => {
     expect(seen.tag.plain.button).toBe(false);
-    expect(words(seen.tag.plain.classes)).toEqual(expect.arrayContaining(['px-ir-2', 'ir-fill-data-2']));
+    expect(words(seen.tag.plain.classes)).toEqual(expect.arrayContaining(['ir:px-ir-2', 'ir-fill-data-2']));
     expect(seen.tag.plain.missing).toBeNull();
   });
 });
 
 describe('an image may have a ring and a glow from the brand', () => {
   test('no ring and no glow unless asked for', () => {
-    expect(seen.image.plain).toBe('block h-auto max-w-full');
+    expect(seen.image.plain).toBe('ir:block ir:h-auto ir:max-w-full');
   });
 
   test('a round photo with a ring and a glow reads each from a brand step', () => {
-    expect(words(seen.image.halo)).toEqual(expect.arrayContaining(['ir-round-round', 'ir-ring-thin', 'ir-glow-soft', 'ir-halo']));
+    expect(words(seen.image.halo)).toEqual(expect.arrayContaining(['ir-round-round', 'ir-ring-thin', 'ir-glow-soft', 'ir:ir-halo']));
   });
 
   test('a glow alone draws no ring', () => {
-    expect(words(seen.image.glowOnly)).toEqual(expect.arrayContaining(['ir-glow-strong', 'ir-halo']));
+    expect(words(seen.image.glowOnly)).toEqual(expect.arrayContaining(['ir-glow-strong', 'ir:ir-halo']));
     expect(seen.image.glowOnly).not.toContain('ir-ring-');
   });
 });
 
 describe('a picture from content and a registered one are drawn the same way (0031)', () => {
   test('a content picture takes the ring, the glow and the round shape', () => {
-    expect(words(seen.both.image.classes)).toEqual(expect.arrayContaining(['ir-round-round', 'ir-ring-thin', 'ir-glow-soft', 'ir-halo']));
+    expect(words(seen.both.image.classes)).toEqual(expect.arrayContaining(['ir-round-round', 'ir-ring-thin', 'ir-glow-soft', 'ir:ir-halo']));
     expect(seen.both.image).toMatchObject({ alt: 'The team', src: 'https://pictures.example.com/team.jpg' });
   });
 

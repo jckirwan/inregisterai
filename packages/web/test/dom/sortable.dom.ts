@@ -47,7 +47,7 @@ const labels = [...list.querySelectorAll('[data-ir-move]')].map(one => one.getAt
 const buttons = [...list.querySelectorAll('[data-ir-move]')].map(one => ({
   name: one.querySelector('button')?.getAttribute('aria-label'),
   icon: one.querySelector('[data-ir-icon]')?.getAttribute('data-ir-icon'),
-  turned: one.classList.contains('[&_svg]:rotate-180'),
+  turned: one.classList.contains('ir:[&_svg]:rotate-180'),
   hiddenIcon: one.querySelector('[data-ir-icon]')?.getAttribute('aria-hidden'),
 }));
 const edges = [...list.querySelectorAll('[data-ir-move]')].map(one => one.hasAttribute('inert'));

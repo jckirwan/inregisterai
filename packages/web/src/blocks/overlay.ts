@@ -13,32 +13,32 @@
  * Each block adds the padding that suits what is inside.
  */
 export const PANEL_LOOK =
-  'ir-frame-overlay ir-motion-overlay m-0 overflow-auto rounded-ir-card bg-ir-overlay font-ir-body text-ir-size-body text-ir-ink';
+  'ir:ir-frame-overlay ir:ir-motion-overlay ir:m-0 ir:overflow-auto ir:rounded-ir-card ir:bg-ir-overlay ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
 
 /** A box that holds a list of rows: a little padding all round, and it scrolls inside when the list is long. */
-export const LIST_PANEL = 'max-h-(--list-height-max) p-ir-1';
+export const LIST_PANEL = 'ir:max-h-(--list-height-max) ir:p-ir-1';
 
 /**
  * One row of a list: a menu item or a choice. Full width, with a soft fill under it when it is hovered or active.
  * The fill is a brand setting, and the keyboard ring is drawn inside the row so a scrolling list never clips it.
  */
 export const ROW_LOOK =
-  'ir-focus-inset flex min-h-(--row-height) w-full cursor-pointer items-center gap-ir-2 rounded-ir-control border-0 bg-transparent px-ir-2 py-ir-1 text-start font-ir-body text-ir-size-small font-normal normal-case tracking-normal text-ir-ink no-underline shadow-none hover:bg-ir-highlight focus-visible:bg-ir-highlight';
+  'ir:ir-focus-inset ir:flex ir:min-h-(--row-height) ir:w-full ir:cursor-pointer ir:items-center ir:gap-ir-2 ir:rounded-ir-control ir:border-0 ir:bg-transparent ir:px-ir-2 ir:py-ir-1 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:font-normal ir:normal-case ir:tracking-normal ir:text-ir-ink ir:no-underline ir:shadow-none ir:hover:bg-ir-highlight ir:focus-visible:bg-ir-highlight';
 
 /** Placed by the browser, under what it hangs from, and above when there is no room below. */
-const ANCHORED = 'my-ir-1 [position-area:block-end_span-inline-end] [position-try-fallbacks:flip-block]';
+const ANCHORED = 'ir:my-ir-1 ir:[position-area:block-end_span-inline-end] ir:[position-try-fallbacks:flip-block]';
 
 /** Placed by the script below, for a browser that cannot tie one box to another yet. */
-const MEASURED = 'inset-auto';
+const MEASURED = 'ir:inset-auto';
 
 /** For a browser with no top layer for small boxes: the box sits just under the block, inside the page. */
-const IN_PAGE = 'absolute top-full start-0 z-10 mt-ir-1';
+const IN_PAGE = 'ir:absolute ir:top-full ir:start-0 ir:z-10 ir:mt-ir-1';
 
 /** The box is as wide as what it hangs from, when the browser places it. */
-const SAME_WIDTH = 'w-[anchor-size(width)]';
+const SAME_WIDTH = 'ir:w-[anchor-size(width)]';
 
 /** How wide a box is when it is not the width of what it hangs from: as wide as its words, but never wider than the screen. */
-const FITTED = 'max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]';
+const FITTED = 'ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]';
 
 /** What an overlay needs to know about the block that holds it. */
 export interface OverlayOptions {
@@ -87,7 +87,7 @@ export class Overlay {
   constructor(options: OverlayOptions) {
     this.#options = options;
     const { panel } = options;
-    const size = options.size ?? 'w-max';
+    const size = options.size ?? 'ir:w-max';
     const look = options.look ?? '';
     this.#native = typeof Reflect.get(panel, 'showPopover') === 'function';
     this.#anchored = this.#native && typeof CSS !== 'undefined' && CSS.supports('anchor-name', '--ir-box');
@@ -103,7 +103,7 @@ export class Overlay {
       // A light dismiss, Escape and the control all end here. The block hears one change.
       panel.addEventListener('toggle', event => this.#sync((event as Event & { newState?: string }).newState === 'open'));
     } else {
-      panel.classList.add(...`${PANEL_LOOK} ${look} ${IN_PAGE} ${options.sameWidth === true ? 'w-full' : `${FITTED} ${size}`}`.split(' ').filter(name => name !== ''));
+      panel.classList.add(...`${PANEL_LOOK} ${look} ${IN_PAGE} ${options.sameWidth === true ? 'ir:w-full' : `${FITTED} ${size}`}`.split(' ').filter(name => name !== ''));
       panel.hidden = true;
     }
   }

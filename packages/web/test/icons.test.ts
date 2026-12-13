@@ -25,7 +25,7 @@ describe('drawing an icon from the brand sets', () => {
     expect(seen.close.tag).toBe('span');
     expect(seen.close.icon).toBe('close');
     expect(seen.close.hidden).toBe('true');
-    expect(seen.close.classes).toBe('inline-flex size-ir-icon shrink-0');
+    expect(seen.close.classes).toBe('ir:inline-flex ir:size-ir-icon ir:shrink-0');
     expect(seen.close.svgs.map(svg => svg.classes.split(' ')[0])).toEqual(['ir-set-lucide', 'ir-set-material']);
     expect(seen.close.svgs.map(svg => svg.viewBox)).toEqual(['0 0 24 24', '0 -960 960 960']);
     expect(seen.close.svgs.every(svg => svg.focusable === 'false')).toBe(true);
@@ -38,29 +38,29 @@ describe('drawing an icon from the brand sets', () => {
 
   test('a line set is stroked and a fill set is filled', () => {
     const [line, fill] = seen.close.svgs;
-    expect(line?.classes).toContain('stroke-current');
-    expect(line?.classes).toContain('fill-none');
+    expect(line?.classes).toContain('ir:stroke-current');
+    expect(line?.classes).toContain('ir:fill-none');
     expect(line?.caps).toBe('round');
-    expect(fill?.classes).toContain('fill-current');
-    expect(fill?.classes).not.toContain('stroke-current');
+    expect(fill?.classes).toContain('ir:fill-current');
+    expect(fill?.classes).not.toContain('ir:stroke-current');
   });
 
   test('right to left turns round only the icons that point along the reading direction', () => {
     expect(seen.next.svgs).toHaveLength(2);
-    expect(seen.next.svgs.every(svg => svg.classes.includes('rtl:-scale-x-100'))).toBe(true);
-    expect(seen.star.svgs.some(svg => svg.classes.includes('rtl:-scale-x-100'))).toBe(false);
+    expect(seen.next.svgs.every(svg => svg.classes.includes('ir:rtl:-scale-x-100'))).toBe(true);
+    expect(seen.star.svgs.some(svg => svg.classes.includes('ir:rtl:-scale-x-100'))).toBe(false);
   });
 
   test('a pin draws one svg from its own set', () => {
     expect(seen.pin.svgs).toHaveLength(1);
     expect(seen.pin.svgs[0]?.classes).toContain('ir-set-pinned');
-    expect(seen.pin.svgs[0]?.classes).toContain('fill-current');
+    expect(seen.pin.svgs[0]?.classes).toContain('ir:fill-current');
   });
 
   test('a pinned icon turns round when its set lists the full key, and only then', () => {
     expect(seen.pinFlip.svgs).toHaveLength(1);
-    expect(seen.pinFlip.svgs[0]?.classes).toContain('rtl:-scale-x-100');
-    expect(seen.pinStill.svgs[0]?.classes).not.toContain('rtl:-scale-x-100');
+    expect(seen.pinFlip.svgs[0]?.classes).toContain('ir:rtl:-scale-x-100');
+    expect(seen.pinStill.svgs[0]?.classes).not.toContain('ir:rtl:-scale-x-100');
   });
 
   test('a built-in property name such as constructor is not an icon', () => {
@@ -72,7 +72,7 @@ describe('drawing an icon from the brand sets', () => {
     for (const empty of [seen.nope, seen.behind]) {
       expect(empty.tag).toBe('span');
       expect(empty.children).toBe(0);
-      expect(empty.classes).toBe('inline-flex size-ir-icon shrink-0');
+      expect(empty.classes).toBe('ir:inline-flex ir:size-ir-icon ir:shrink-0');
     }
   });
 

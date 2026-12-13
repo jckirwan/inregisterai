@@ -13,13 +13,13 @@ export class IrSkipLink extends IrBlock {
   declare to: string;
 
   protected override update(): void {
-    this.paint('block');
+    this.paint('ir:block');
     const link = this.inner('a');
     const to = this.getAttribute('to') ?? '';
     if (to === '') link.removeAttribute('href');
     else link.setAttribute('href', `#${to}`);
     link.className =
-      'ir-focus sr-only font-ir-body text-ir-size-body text-ir-ink underline focus:not-sr-only focus:inline-flex focus:min-h-ir-tap focus:items-center focus:bg-ir-surface focus:px-ir-3';
+      'ir:ir-focus ir:sr-only ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:underline ir:focus:not-sr-only ir:focus:inline-flex ir:focus:min-h-ir-tap ir:focus:items-center ir:focus:bg-ir-surface ir:focus:px-ir-3';
     link.textContent = this.getAttribute('label') ?? '';
   }
 }

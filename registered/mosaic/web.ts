@@ -3,11 +3,11 @@ import { IrBlock, reflect } from '../../packages/web/src/blocks/base.ts';
 
 /** How each tile is filled. Every one is a brand setting. */
 const FILLS = {
-  light: 'bg-ir-ink',
-  soft: 'bg-ir-ink/20',
-  dark: 'bg-ir-mark-ink',
-  accent: 'bg-ir-mark-surface',
-  outline: 'border-[length:calc(var(--rule-width)*3)] border-ir-ink/70',
+  light: 'ir:bg-ir-ink',
+  soft: 'ir:bg-ir-ink/20',
+  dark: 'ir:bg-ir-mark-ink',
+  accent: 'ir:bg-ir-mark-surface',
+  outline: 'ir:border-[length:calc(var(--rule-width)*3)] ir:border-ir-ink/70',
 } as const;
 
 /**
@@ -45,14 +45,14 @@ export class IrMosaic extends IrBlock {
   declare label: string;
 
   protected override update(): void {
-    this.paint('grid aspect-[10/9] w-full grid-cols-[repeat(10,minmax(0,1fr))] grid-rows-[repeat(9,minmax(0,1fr))] gap-[2.2%]');
+    this.paint('ir:grid ir:aspect-[10/9] ir:w-full ir:grid-cols-[repeat(10,minmax(0,1fr))] ir:grid-rows-[repeat(9,minmax(0,1fr))] ir:gap-[2.2%]');
     this.setAttribute('role', 'img');
     this.pass(this, 'aria-label', this.getAttribute('label'));
     if (this.childElementCount === TILES.length) return;
     this.replaceChildren(
       ...TILES.map(([column, row, wide, tall, fill, across, down, turn], index) => {
         const tile = document.createElement('span');
-        tile.className = `${FILLS[fill]} motion-safe:[animation:ir-settle_.75s_var(--ir-spring)_both]`;
+        tile.className = `${FILLS[fill]} ir:motion-safe:[animation:ir-settle_.75s_var(--ir-spring)_both]`;
         tile.style.gridColumn = `${column} / span ${wide}`;
         tile.style.gridRow = `${row} / span ${tall}`;
         tile.style.setProperty('--ir-dx', `${across * 22}%`);

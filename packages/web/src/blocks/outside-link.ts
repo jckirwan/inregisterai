@@ -7,8 +7,8 @@ import { isSafeAddress } from '../address.ts';
 const LOOKS = ['link', 'button'] as const;
 
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
-  link: 'ir-focus inline-flex min-h-ir-tap items-center gap-ir-2 font-ir-body text-ir-size-body text-ir-ink underline decoration-(length:--rule-width) underline-offset-(--space-1)',
-  button: `${BUTTON_LOOK} min-h-ir-tap py-ir-2 no-underline`,
+  link: 'ir:ir-focus ir:inline-flex ir:min-h-ir-tap ir:items-center ir:gap-ir-2 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--space-1)',
+  button: `${BUTTON_LOOK} ir:min-h-ir-tap ir:py-ir-2 ir:no-underline`,
 };
 
 /**
@@ -43,7 +43,7 @@ export class IrOutsideLink extends IrBlock {
     const look = this.choice('look', LOOKS, 'link');
     // A button drawn as words alone is only as wide as its words, as `button` is.
     const bare = look === 'button' && this.scaleStep('emphasis', '') === 'text';
-    this.paint(look === 'button' && !bare ? 'block' : 'inline-block');
+    this.paint(look === 'button' && !bare ? 'ir:block' : 'ir:inline-block');
     const link = this.inner('a');
     const href = this.getAttribute('href') ?? '';
     if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());
@@ -57,11 +57,11 @@ export class IrOutsideLink extends IrBlock {
     const iconOnly = icon !== '' && this.choice('show', ['words', 'icon-only'] as const, 'words') === 'icon-only';
     // The action colour would paint over a button's own colours, so it is only for the link look (IR136).
     const hover = this.choice('cardhover', CARD_HOVERS, 'none');
-    const room = iconOnly ? 'min-w-ir-tap justify-center px-ir-2' : bare ? '' : look === 'button' ? 'w-full px-ir-4' : '';
-    link.className = `${LOOK_CLASSES[look]} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]}`;
+    const room = iconOnly ? 'ir:min-w-ir-tap ir:justify-center ir:px-ir-2' : bare ? '' : look === 'button' ? 'ir:w-full ir:px-ir-4' : '';
+    link.className = `${LOOK_CLASSES[look]} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]}`;
     const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
     // Icon only: the words sit in a span that only a screen reader finds, so the link is named by them.
-    if (iconOnly) for (const part of words) if (part instanceof HTMLElement && !part.hasAttribute('data-ir-icon')) part.className = 'sr-only';
+    if (iconOnly) for (const part of words) if (part instanceof HTMLElement && !part.hasAttribute('data-ir-icon')) part.className = 'ir:sr-only';
     link.replaceChildren(...words);
   }
 }

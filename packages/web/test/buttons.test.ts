@@ -45,11 +45,11 @@ describe('buttons take emphasis and density steps', () => {
   });
   test('size is now the size of the words, so size small is small words and not the compact density (#126)', () => {
     expect(seen.old).toContain('ir-size-small');
-    expect(seen.old).not.toContain('text-ir-size-button');
-    expect(seen.old).not.toContain('px-ir-3');
+    expect(seen.old).not.toContain('ir:text-ir-size-button');
+    expect(seen.old).not.toContain('ir:px-ir-3');
   });
   test('the old size regular, which is no size step, still draws as before', () => {
-    expect(seen.oldRegular).toContain('text-ir-size-button');
+    expect(seen.oldRegular).toContain('ir:text-ir-size-button');
     expect(seen.oldRegular.filter(one => one.startsWith('ir-size-'))).toEqual([]);
   });
   test('a typed-in emphasis is ignored, not written as a class', () => {
@@ -83,19 +83,19 @@ describe('buttons take a size, a face, a short text height and an icon that reac
   test('size and face are steps of the brand scales, in place of the button size', () => {
     expect(seen.details).toContain('ir-size-small');
     expect(seen.details).toContain('ir-face-code');
-    expect(seen.details).not.toContain('text-ir-size-button');
+    expect(seen.details).not.toContain('ir:text-ir-size-button');
   });
   test('a text button at the compact density has no padding and no tap height, so it is the compact height', () => {
     expect(seen.textCompact).toContain('ir-density-compact');
     expect(seen.textCompact.filter(one => /^(py|px|min-h)-/.test(one))).toEqual([]);
   });
   test('a text button with no density keeps the tap height, as before', () => {
-    expect(seen.textRegular).toContain('min-h-ir-tap');
-    expect(seen.textRegular).toContain('py-ir-2');
+    expect(seen.textRegular).toContain('ir:min-h-ir-tap');
+    expect(seen.textRegular).toContain('ir:py-ir-2');
   });
   test('with cardhover nudge only the icon moves', () => {
-    expect(seen.nudgedIcon).toContain('ir-cardhover-nudge');
-    expect(seen.nudgedButton).not.toContain('ir-cardhover-nudge');
+    expect(seen.nudgedIcon).toContain('ir:ir-cardhover-nudge');
+    expect(seen.nudgedButton).not.toContain('ir:ir-cardhover-nudge');
     expect(seen.unnudged).toBe('Next');
   });
 });
@@ -103,30 +103,30 @@ describe('buttons take a size, a face, a short text height and an icon that reac
 describe('outside-link takes an icon, emphasis, cover and icon only (#126)', () => {
   test('drawn as a button it takes an emphasis step and an icon', () => {
     expect(seen.pill.classes).toContain('ir-emphasis-secondary');
-    expect(seen.pill.classes).toContain('w-full');
+    expect(seen.pill.classes).toContain('ir:w-full');
     expect(seen.pill.icon).toBe(true);
-    expect(seen.pill.display).toContain('block');
+    expect(seen.pill.display).toContain('ir:block');
   });
   test('drawn as a link it draws no emphasis, which the check refuses there', () => {
     expect(seen.plainLink.filter(one => one.startsWith('ir-emphasis'))).toEqual([]);
-    expect(seen.plainLink).toContain('underline');
+    expect(seen.plainLink).toContain('ir:underline');
   });
   test('icon only hides the words from the eye, keeps them as its name, and stays tap sized', () => {
-    expect(seen.iconOnly.words).toBe('sr-only');
+    expect(seen.iconOnly.words).toBe('ir:sr-only');
     expect(seen.iconOnly.name).toBe('Source code');
     expect(seen.iconOnly.icon).toBe('true');
-    expect(seen.iconOnly.classes).toContain('min-w-ir-tap');
-    expect(seen.iconOnly.classes).toContain('min-h-ir-tap');
+    expect(seen.iconOnly.classes).toContain('ir:min-w-ir-tap');
+    expect(seen.iconOnly.classes).toContain('ir:min-h-ir-tap');
   });
   test('icon only with no icon shows its words, so the link is never empty', () => {
     expect(seen.iconOnlyNoIcon).toEqual({ text: 'Source code', hidden: false });
   });
   test('it can cover its card and react to it', () => {
-    expect(seen.covering).toContain('ir-cover');
-    expect(seen.covering).toContain('ir-cardhover-nudge');
+    expect(seen.covering).toContain('ir:ir-cover');
+    expect(seen.covering).toContain('ir:ir-cardhover-nudge');
   });
   test('the action colour is not painted over a button look', () => {
-    expect(seen.loudAction).not.toContain('ir-cardhover-action');
+    expect(seen.loudAction).not.toContain('ir:ir-cardhover-action');
   });
 });
 

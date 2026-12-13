@@ -1,7 +1,7 @@
 import { IrBlock, reflect } from './base.ts';
 
 /** The look of the box. Every value is a brand setting. */
-const BOX = 'ir-focus ir-frame-rule block max-h-ir-scroll min-w-0 overflow-auto rounded-ir-card p-ir-3 [scrollbar-color:var(--color-muted)_transparent] [scrollbar-width:thin]';
+const BOX = 'ir:ir-focus ir:ir-frame-rule ir:block ir:max-h-ir-scroll ir:min-w-0 ir:overflow-auto ir:rounded-ir-card ir:p-ir-3 ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]';
 
 /**
  * The fade above the end: a strip that stays at the bottom of the box as it scrolls, from the colour of the surface the box sits on
@@ -9,7 +9,7 @@ const BOX = 'ir-focus ir-frame-rule block max-h-ir-scroll min-w-0 overflow-auto 
  * in view. It is gone once the box is scrolled to its end, so the last words are never covered.
  */
 const FADE =
-  "after:pointer-events-none after:sticky after:bottom-0 after:-mx-ir-3 after:-mt-ir-5 after:block after:h-ir-5 after:bg-linear-to-t after:from-(--ir-fade) after:to-transparent after:content-[''] data-ir-end:after:invisible";
+  "ir:after:pointer-events-none ir:after:sticky ir:after:bottom-0 ir:after:-mx-ir-3 ir:after:-mt-ir-5 ir:after:block ir:after:h-ir-5 ir:after:bg-linear-to-t ir:after:from-(--ir-fade) ir:after:to-transparent ir:after:content-[''] ir:data-ir-end:after:invisible";
 
 /**
  * `ir-scroll-box`: an area that scrolls inside itself. Prop: `fade` (a step of the surface scale: the surface the box sits on, for a

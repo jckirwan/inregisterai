@@ -7,9 +7,9 @@ export class IrHiddenText extends IrBlock {
   declare text: string;
 
   protected override update(): void {
-    this.paint('contents');
+    this.paint('ir:contents');
     const span = this.inner('span');
-    span.className = 'sr-only';
+    span.className = 'ir:sr-only';
     span.textContent = this.getAttribute('text') ?? '';
   }
 }

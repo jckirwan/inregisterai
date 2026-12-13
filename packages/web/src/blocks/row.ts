@@ -5,44 +5,44 @@ const GROWS = ['none', 'first', 'second', 'third', 'last'] as const;
 const ALIGNS = ['start', 'center', 'end', 'baseline', 'stretch'] as const;
 
 const SPREAD_CLASSES: Readonly<Record<(typeof SPREADS)[number], string>> = {
-  start: 'justify-start',
-  center: 'justify-center',
-  end: 'justify-end',
-  apart: 'justify-between',
-  around: 'justify-around',
-  evenly: 'justify-evenly',
+  start: 'ir:justify-start',
+  center: 'ir:justify-center',
+  end: 'ir:justify-end',
+  apart: 'ir:justify-between',
+  around: 'ir:justify-around',
+  evenly: 'ir:justify-evenly',
 };
 
 /** Which item grows. A row that names no `align` lines its items up the way its `grow` suits. */
 const GROW_CLASSES: Readonly<Record<(typeof GROWS)[number], { readonly grow: string; readonly align: string }>> = {
-  none: { grow: '', align: 'items-center' },
-  first: { grow: '@sm:*:first:grow', align: 'items-end' },
+  none: { grow: '', align: 'ir:items-center' },
+  first: { grow: 'ir:@sm:*:first:grow', align: 'ir:items-end' },
   // Any other item grows at every width and sits on the middle of the line, as a divider after a title does.
-  second: { grow: '*:nth-2:grow', align: 'items-center' },
-  third: { grow: '*:nth-3:grow', align: 'items-center' },
-  last: { grow: '*:last:grow', align: 'items-center' },
+  second: { grow: 'ir:*:nth-2:grow', align: 'ir:items-center' },
+  third: { grow: 'ir:*:nth-3:grow', align: 'ir:items-center' },
+  last: { grow: 'ir:*:last:grow', align: 'ir:items-center' },
 };
 
 const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
-  start: 'items-start',
-  center: 'items-center',
-  end: 'items-end',
-  baseline: 'items-baseline',
-  stretch: 'items-stretch',
+  start: 'ir:items-start',
+  center: 'ir:items-center',
+  end: 'ir:items-end',
+  baseline: 'ir:items-baseline',
+  stretch: 'ir:items-stretch',
 };
 
 const NARROWS = ['stack', 'wrap'] as const;
 
 // What a narrow row does: give every item its own line, or let short items such as links share lines.
 const NARROW_CLASSES: Readonly<Record<(typeof NARROWS)[number], string>> = {
-  stack: '*:basis-full @sm:*:basis-auto',
-  wrap: '*:basis-auto',
+  stack: 'ir:*:basis-full ir:@sm:*:basis-auto',
+  wrap: 'ir:*:basis-auto',
 };
 
 // The row's own spacing, used unless a page names a gap step.
 const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
-  stack: 'gap-ir-3',
-  wrap: 'gap-x-ir-4 gap-y-ir-2',
+  stack: 'ir:gap-ir-3',
+  wrap: 'ir:gap-x-ir-4 ir:gap-y-ir-2',
 };
 
 /**
@@ -76,7 +76,7 @@ export class IrRow extends IrBlock {
     const gap = this.space(['gap']);
     const growing = GROW_CLASSES[grow];
     this.paint(
-      `@container flex w-full min-w-0 max-w-full flex-wrap *:min-w-0 ${NARROW_CLASSES[narrow]} ${gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`,
+      `ir:@container ir:flex ir:w-full ir:min-w-0 ir:max-w-full ir:flex-wrap ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`,
     );
   }
 }

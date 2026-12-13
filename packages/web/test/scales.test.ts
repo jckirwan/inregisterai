@@ -21,29 +21,29 @@ const lacks = (name: string, pattern: RegExp): void => {
 
 describe('a divider and a tag take a tone', () => {
   test('a divider in a tone draws its solid line in that tone', () => {
-    has('dividerTone', 'ir-rule-tone', 'ir-tone-accent');
-    lacks('dividerTone', /^ir-rule$/);
-    has('dividerDefault', 'ir-rule');
+    has('dividerTone', 'ir:ir-rule-tone', 'ir-tone-accent');
+    lacks('dividerTone', /^ir:ir-rule$/);
+    has('dividerDefault', 'ir:ir-rule');
     lacks('dividerDefault', /^ir-tone-/);
   });
 
   test('a gradient line keeps the rule gradient, and a typed-in colour draws nothing', () => {
-    has('dividerGradientTone', 'ir-rule-gradient');
+    has('dividerGradientTone', 'ir:ir-rule-gradient');
     lacks('dividerGradientTone', /^ir-tone-/);
-    has('dividerTyped', 'ir-rule');
+    has('dividerTyped', 'ir:ir-rule');
     lacks('dividerTyped', /^ir-tone-|#/);
   });
 
   test('a tag in a tone draws its words and edge in the tone, with no fill', () => {
-    has('tagTone', 'ir-frame-badge-tone', 'ir-tone-accent');
-    lacks('tagTone', /^(bg-ir-badge-surface|text-ir-badge-ink|ir-frame-badge)$/);
-    has('tagToneRemove', 'text-current');
-    has('tagDefault', 'bg-ir-badge-surface', 'text-ir-badge-ink');
+    has('tagTone', 'ir:ir-frame-badge-tone', 'ir-tone-accent');
+    lacks('tagTone', /^ir:(bg-ir-badge-surface|text-ir-badge-ink|ir-frame-badge)$/);
+    has('tagToneRemove', 'ir:text-current');
+    has('tagDefault', 'ir:bg-ir-badge-surface', 'ir:text-ir-badge-ink');
   });
 
   test('a fill brings its own words colour, so a tone with a fill counts for nothing', () => {
-    has('tagFillAndTone', 'ir-fill-data-2', 'bg-ir-badge-surface');
-    lacks('tagFillAndTone', /^ir-tone-|^ir-frame-badge-tone$/);
+    has('tagFillAndTone', 'ir-fill-data-2', 'ir:bg-ir-badge-surface');
+    lacks('tagFillAndTone', /^ir-tone-|^ir:ir-frame-badge-tone$/);
   });
 });
 
@@ -76,19 +76,19 @@ describe('blocks take a step, and write a class for it', () => {
 
   test('a row takes its own gap, and keeps its own when none is given', () => {
     has('row', 'ir-gap-5', 'ir-paddingblock-1');
-    lacks('row', /^gap-/);
-    expect(seen['rowDefault']?.some(one => one.startsWith('gap-'))).toBe(true);
+    lacks('row', /^ir:gap-/);
+    expect(seen['rowDefault']?.some(one => one.startsWith('ir:gap-'))).toBe(true);
   });
 
   test('columns take a gap, and step 0 means none', () => {
     has('columns', 'ir-gap-0');
-    lacks('columns', /^gap-ir/);
-    has('columnsDefault', 'gap-ir-4');
+    lacks('columns', /^ir:gap-ir/);
+    has('columnsDefault', 'ir:gap-ir-4');
   });
 
   test('a card takes a gap and padding', () => {
     has('card', 'ir-gap-1', 'ir-padding-6');
-    has('cardDefault', 'gap-ir-3');
+    has('cardDefault', 'ir:gap-ir-3');
   });
 
   test('a container takes inline padding', () => {
@@ -96,61 +96,63 @@ describe('blocks take a step, and write a class for it', () => {
   });
 
   test('a spacer fills, takes a step, or reads an old name', () => {
-    has('spacerFill', 'grow');
+    has('spacerFill', 'ir:grow');
     has('spacerStep', 'ir-box-7');
     has('spacerOld', 'ir-box-2');
   });
 
   test('text takes a step of size, weight, face and tone, and the fixed settings', () => {
-    has('text', 'ir-size-lede', 'ir-weight-bold', 'ir-face-display', 'ir-tone-action', 'text-center', 'ir-clamp-3', 'tabular-nums', 'leading-snug');
-    lacks('text', /^text-ir-/);
+    has('text', 'ir-size-lede', 'ir-weight-bold', 'ir-face-display', 'ir-tone-action', 'ir:text-center', 'ir:ir-clamp-3', 'ir:tabular-nums', 'ir:leading-snug');
+    lacks('text', /^ir:text-ir-/);
   });
 
   test('text with nothing set keeps its own size and tone', () => {
-    has('textDefault', 'text-ir-size-body', 'text-ir-ink');
-    lacks('textDefault', /^ir-(size|weight|face|tone|clamp)/);
+    has('textDefault', 'ir:text-ir-size-body', 'ir:text-ir-ink');
+    lacks('textDefault', /^ir-(size|weight|face|tone)|^ir:ir-clamp/);
   });
 
   test('rich-text and list take a step of the size scale, and are body size when none is given (0030)', () => {
     has('richText', 'ir-size-lede');
-    lacks('richText', /^text-ir-size/);
-    has('richTextDefault', 'text-ir-size-body');
+    lacks('richText', /^ir:text-ir-size/);
+    has('richTextDefault', 'ir:text-ir-size-body');
     has('list', 'ir-size-small');
-    lacks('list', /^text-ir-size/);
-    has('listDefault', 'text-ir-size-body');
-    has('listTyped', 'text-ir-size-body');
+    lacks('list', /^ir:text-ir-size/);
+    has('listDefault', 'ir:text-ir-size-body');
+    has('listTyped', 'ir:text-ir-size-body');
     lacks('listTyped', /12px|^ir-size/);
   });
 
   test('the old tone name body draws as text, and truncate is one line', () => {
     has('textOldTone', 'ir-tone-text');
-    has('textTruncate', 'ir-clamp-1');
+    has('textTruncate', 'ir:ir-clamp-1');
   });
 
   test('a typed-in size or tone draws nothing', () => {
     lacks('textTyped', /18px|url|^ir-(size|tone)/);
-    has('textTyped', 'text-ir-size-body', 'text-ir-ink');
+    has('textTyped', 'ir:text-ir-size-body', 'ir:text-ir-ink');
   });
 
   test('a heading takes a step, and the old display switch still draws display', () => {
     has('heading', 'ir-size-figure', 'ir-tone-danger');
-    lacks('heading', /^text-ir-size-heading/);
-    expect(seen['headingDisplayFlag']).toContain('text-balance');
-    expect(seen['headingDefault']).toContain('text-ir-size-heading');
+    lacks('heading', /^ir:text-ir-size-heading/);
+    expect(seen['headingDisplayFlag']).toContain('ir:text-balance');
+    // At display size every rank draws at the brand's display size, not a share of it (#135).
+    for (const rank of ['1', '2', '3', '4']) expect(seen[`headingDisplay${rank}`]).toContain('ir:text-[length:var(--display-size)]');
+    expect(seen['headingDefault']).toContain('ir:text-ir-size-heading');
   });
 
   test('an amount lines its numbers up unless asked not to', () => {
-    has('amount', 'tabular-nums', 'ir-size-figure');
+    has('amount', 'ir:tabular-nums', 'ir-size-figure');
     lacks('amountProportional', /tabular/);
   });
 
   test('a link keeps its underline whatever its tone', () => {
-    has('link', 'underline', 'ir-tone-action', 'ir-weight-bold');
+    has('link', 'ir:underline', 'ir-tone-action', 'ir-weight-bold');
   });
 
   test('a field label takes steps and drops its own size and weight for them', () => {
     has('fieldLabel', 'ir-size-body', 'ir-weight-heavy');
-    lacks('fieldLabel', /^(font-medium|text-ir-size-small)/);
+    lacks('fieldLabel', /^ir:(font-medium|text-ir-size-small)/);
   });
 
   test('a badge takes a data fill and brings its own text colour with it', () => {
@@ -170,29 +172,29 @@ describe('blocks take a step, and write a class for it', () => {
   });
 
   test('a rank 1 heading may be drawn at body size and keeps its real h1', () => {
-    has('headingSmallTitle', 'ir-type-heading-1', 'ir-size-body', 'ir-leading-normal', 'ir-case-title', 'ir-tracking-wide');
-    lacks('headingSmallTitle', /^(leading-tight|text-\[length)/);
+    has('headingSmallTitle', 'ir:ir-type-heading-1', 'ir-size-body', 'ir-leading-normal', 'ir-case-title', 'ir-tracking-wide');
+    lacks('headingSmallTitle', /^ir:(leading-tight|text-\[length)/);
   });
 
   test('each heading rank reads its own case and letter spacing', () => {
-    has('headingRank4', 'ir-type-heading-4', 'leading-tight');
+    has('headingRank4', 'ir:ir-type-heading-4', 'ir:leading-tight');
     lacks('headingRank4', /^ir-case-/);
   });
 
   test('a link and a button take case and tracking', () => {
-    has('linkType', 'ir-case-upper', 'ir-tracking-wide', 'underline');
+    has('linkType', 'ir-case-upper', 'ir-tracking-wide', 'ir:underline');
     has('buttonType', 'ir-case-lower', 'ir-tracking-tight');
   });
 
   test('a text button has no edge and no side padding, and is only as wide as its words', () => {
-    has('buttonText', 'ir-emphasis-text', 'ir-quiet', 'min-h-ir-tap');
-    lacks('buttonText', /^(px-|w-full)/);
-    has('buttonTextBlock', 'inline-block');
+    has('buttonText', 'ir-emphasis-text', 'ir-quiet', 'ir:min-h-ir-tap');
+    lacks('buttonText', /^ir:(px-|w-full)/);
+    has('buttonTextBlock', 'ir:inline-block');
   });
 
   test('a field group puts its steps on the drawn set', () => {
     has('fieldGroup', 'ir-gap-2', 'ir-padding-5');
-    lacks('fieldGroup', /^p-ir/);
-    has('fieldGroupDefault', 'gap-ir-3', 'p-ir-4');
+    lacks('fieldGroup', /^ir:p-ir/);
+    has('fieldGroupDefault', 'ir:gap-ir-3', 'ir:p-ir-4');
   });
 });

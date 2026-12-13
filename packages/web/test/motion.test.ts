@@ -9,14 +9,15 @@ const STYLES = read(join(import.meta.dir, '..', 'src', 'styles.css'));
 
 /** The text of one `@utility` in the stylesheet, from its name to the next `@utility`. */
 function utility(name: string): string {
-  const start = STYLES.indexOf(`@utility ${name} {`);
+  // A block writes a utility with `ir:` in front (#135). The stylesheet names it without.
+  const start = STYLES.indexOf(`@utility ${name.replace(/^ir:/, '')} {`);
   expect(start).toBeGreaterThan(-1);
   const next = STYLES.indexOf('\n@utility ', start + 1);
   return STYLES.slice(start, next === -1 ? undefined : next);
 }
 
 describe('motion is a brand setting', () => {
-  const motion = ['ir-motion-overlay', 'ir-motion-backdrop', 'ir-motion-dialog', 'ir-motion-drawer', 'ir-motion-disclosure', 'ir-motion-turn', 'ir-motion-panel', 'ir-motion-reveal'];
+  const motion = ['ir:ir-motion-overlay', 'ir:ir-motion-backdrop', 'ir:ir-motion-dialog', 'ir:ir-motion-drawer', 'ir:ir-motion-disclosure', 'ir:ir-motion-turn', 'ir:ir-motion-panel', 'ir:ir-motion-reveal'];
 
   test('each shared motion utility runs only for a person who has not asked for less motion', () => {
     for (const name of motion) expect(utility(name)).toContain('@media (prefers-reduced-motion: no-preference)');
@@ -31,7 +32,7 @@ describe('motion is a brand setting', () => {
   });
 
   test('the boxes that open leave as well as arrive: starting style and discrete transitions', () => {
-    for (const name of ['ir-motion-overlay', 'ir-motion-backdrop', 'ir-motion-dialog', 'ir-motion-drawer']) {
+    for (const name of ['ir:ir-motion-overlay', 'ir:ir-motion-backdrop', 'ir:ir-motion-dialog', 'ir:ir-motion-drawer']) {
       expect(utility(name)).toContain('@starting-style');
       expect(utility(name)).toContain('transition-behavior: allow-discrete');
     }
@@ -41,14 +42,14 @@ describe('motion is a brand setting', () => {
 
   test('the blocks carry the motion they were planned with', () => {
     const wanted: Readonly<Record<string, readonly string[]>> = {
-      [join(BLOCKS, 'overlay.ts')]: ['ir-motion-overlay'],
-      [join(ROOT, 'registered', 'tooltip', 'web.ts')]: ['ir-motion-overlay'],
-      [join(BLOCKS, 'dialog.ts')]: ['ir-motion-backdrop', 'ir-motion-dialog'],
-      [join(BLOCKS, 'drawer.ts')]: ['ir-motion-backdrop', 'ir-motion-drawer'],
-      [join(BLOCKS, 'disclosure.ts')]: ['ir-motion-disclosure', 'ir-motion-turn'],
-      [join(BLOCKS, 'tabs.ts')]: ['ir-motion-panel'],
-      [join(BLOCKS, 'navbar.ts')]: ['ir-motion-reveal'],
-      [join(BLOCKS, 'sidebar.ts')]: ['ir-motion-reveal'],
+      [join(BLOCKS, 'overlay.ts')]: ['ir:ir-motion-overlay'],
+      [join(ROOT, 'registered', 'tooltip', 'web.ts')]: ['ir:ir-motion-overlay'],
+      [join(BLOCKS, 'dialog.ts')]: ['ir:ir-motion-backdrop', 'ir:ir-motion-dialog'],
+      [join(BLOCKS, 'drawer.ts')]: ['ir:ir-motion-backdrop', 'ir:ir-motion-drawer'],
+      [join(BLOCKS, 'disclosure.ts')]: ['ir:ir-motion-disclosure', 'ir:ir-motion-turn'],
+      [join(BLOCKS, 'tabs.ts')]: ['ir:ir-motion-panel'],
+      [join(BLOCKS, 'navbar.ts')]: ['ir:ir-motion-reveal'],
+      [join(BLOCKS, 'sidebar.ts')]: ['ir:ir-motion-reveal'],
     };
     for (const [file, names] of Object.entries(wanted)) for (const name of names) expect(read(file)).toContain(name);
   });
@@ -131,8 +132,8 @@ describe('a button shows that its action is working', () => {
   });
 
   test('the spinner draws in the shared ring, still for a person who asked for less motion', () => {
-    expect(read(join(BLOCKS, 'hold.ts'))).toContain('motion-safe:animate-spin');
-    expect(read(join(BLOCKS, 'hold.ts'))).toContain('ir-ring-current');
+    expect(read(join(BLOCKS, 'hold.ts'))).toContain('ir:motion-safe:animate-spin');
+    expect(read(join(BLOCKS, 'hold.ts'))).toContain('ir:ir-ring-current');
     expect(utility('ir-ring-current')).toContain('border-radius: 50%');
   });
 });

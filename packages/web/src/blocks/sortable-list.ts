@@ -58,7 +58,7 @@ export class IrSortableList extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center ir-gap-2 [&>[data-ir-kid]]:col-start-1 [&>[data-ir-kid]]:min-w-0 [&>[data-ir-controls]]:col-start-2 [&>[data-ir-controls]]:flex [&>[data-ir-held]]:opacity-70');
+    this.paint('ir:relative ir:grid ir:min-w-0 ir:grid-cols-[minmax(0,1fr)_auto] ir:items-center ir-gap-2 ir:[&>[data-ir-kid]]:col-start-1 ir:[&>[data-ir-kid]]:min-w-0 ir:[&>[data-ir-controls]]:col-start-2 ir:[&>[data-ir-controls]]:flex ir:[&>[data-ir-held]]:opacity-70');
     this.removeAttribute('role');
     this.#list ??= this.#makeList();
     this.#list.setAttribute('aria-label', this.getAttribute('label') ?? '');
@@ -139,7 +139,7 @@ export class IrSortableList extends IrBlock {
         if (!(button instanceof HTMLElement)) continue;
         button.setAttribute('label', `${this.getAttribute(key) ?? ''} ${words}`.trim());
         const edge = way === 'up' ? place === 0 : place === shown.length - 1;
-        button.classList.toggle('invisible', edge);
+        button.classList.toggle('ir:invisible', edge);
         button.toggleAttribute('inert', edge);
       }
     }
@@ -163,7 +163,7 @@ export class IrSortableList extends IrBlock {
     const list = document.createElement('div');
     list.setAttribute('data-ir-own', '');
     list.setAttribute('role', 'list');
-    list.className = 'absolute size-0 overflow-hidden';
+    list.className = 'ir:absolute ir:size-0 ir:overflow-hidden';
     this.prepend(list);
     return list;
   }
@@ -177,7 +177,7 @@ export class IrSortableList extends IrBlock {
     const up = document.createElement(blockTag('icon-button'));
     // The page's icon set has one arrow, pointing down. The up button turns it over.
     up.setAttribute('icon', 'down');
-    up.classList.add('[&_svg]:rotate-180');
+    up.classList.add('ir:[&_svg]:rotate-180');
     up.setAttribute('density', 'compact');
     up.setAttribute('data-ir-move', 'up');
     up.addEventListener('press', () => this.#step(kid, -1));

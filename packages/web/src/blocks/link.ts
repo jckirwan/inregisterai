@@ -33,7 +33,7 @@ export class IrLink extends IrBlock {
   #watched: HTMLAnchorElement | undefined;
 
   protected override update(): void {
-    this.paint('inline-block');
+    this.paint('ir:inline-block');
     const link = this.inner('a');
     const to = this.getAttribute('to');
     if (to === null || to === '') link.removeAttribute('href');
@@ -41,7 +41,7 @@ export class IrLink extends IrBlock {
     if (to !== null && to !== '' && routeOf(to) === routeOf(this.ownerDocument.location.pathname)) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
     // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1).
-    link.className = `ir-focus inline-flex min-h-ir-tap items-center gap-ir-2 font-ir-body ${this.scaleStep('size', '') === '' ? 'text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking'])} ${this.letterCase()} underline decoration-(length:--rule-width) underline-offset-(--space-1) aria-[current=page]:text-ir-muted aria-[current=page]:no-underline ${this.flag('cover') ? 'ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
+    link.className = `ir:ir-focus ir:inline-flex ir:min-h-ir-tap ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking'])} ${this.letterCase()} ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--space-1) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
     // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
     link.replaceChildren(...withIcon(this.getAttribute('label') ?? '', this.getAttribute('icon') ?? '', this.choice('iconplace', ['start', 'end'] as const, 'start')));
     if (this.#watched !== link) {

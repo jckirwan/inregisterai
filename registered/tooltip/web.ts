@@ -9,16 +9,16 @@ const LEAVE_DELAY = 300;
 const FOCUSABLE = 'button, a[href], input, select, textarea, summary, [tabindex]';
 
 /** How the note looks. Every value is a brand setting. */
-const TIP_LOOK = 'ir-motion-overlay m-0 w-max max-w-[min(20rem,calc(100vw-var(--space-4)*2))] rounded-ir-control border-0 bg-(--tip-surface) px-ir-2 py-ir-1 font-ir-body text-ir-size-small text-(--tip-text)';
+const TIP_LOOK = 'ir:ir-motion-overlay ir:m-0 ir:w-max ir:max-w-[min(20rem,calc(100vw-var(--space-4)*2))] ir:rounded-ir-control ir:border-0 ir:bg-(--tip-surface) ir:px-ir-2 ir:py-ir-1 ir:font-ir-body ir:text-ir-size-small ir:text-(--tip-text)';
 
 /** Placed by the browser, above what it describes, and below when there is no room above. */
-const ANCHORED = 'my-ir-1 [position-area:block-start] [position-try-fallbacks:flip-block]';
+const ANCHORED = 'ir:my-ir-1 ir:[position-area:block-start] ir:[position-try-fallbacks:flip-block]';
 
 /** Placed by the script below, for a browser that cannot tie one box to another yet. */
-const MEASURED = 'inset-auto';
+const MEASURED = 'ir:inset-auto';
 
 /** For a browser with no top layer for small notes: the note sits just above the block, inside the page. */
-const IN_PAGE = 'absolute bottom-full start-0 z-10';
+const IN_PAGE = 'ir:absolute ir:bottom-full ir:start-0 ir:z-10';
 
 /**
  * `ir-tooltip`: a short note that shows while its trigger is pointed at or has keyboard focus.
@@ -50,7 +50,7 @@ export class IrTooltip extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('relative inline-block');
+    this.paint('ir:relative ir:inline-block');
     const text = this.getAttribute('text') ?? '';
     if (text === '') {
       this.#hide();

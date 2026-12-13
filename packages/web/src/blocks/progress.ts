@@ -22,9 +22,9 @@ export class IrProgress extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const bar = this.inner('progress');
-    bar.className = `ir-bar block w-full ${this.scaleStep('fill', '') === '' ? '' : `ir-bar-${this.scaleStep('fill', '')}`}`;
+    bar.className = `ir:ir-bar ir:block ir:w-full ${this.scaleStep('fill', '') === '' ? '' : `ir-bar-${this.scaleStep('fill', '')}`}`;
     bar.setAttribute('aria-label', label);
     this.pass(bar, 'max', this.count('max'));
     this.pass(bar, 'value', this.count('value'));

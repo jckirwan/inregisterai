@@ -13,7 +13,7 @@ export class IrFieldError extends IrNote {
   declare for: string;
 
   protected override readonly kind = 'error';
-  protected override readonly look = 'flex items-center gap-ir-1 font-ir-body text-ir-size-small text-ir-danger';
+  protected override readonly look = 'ir:flex ir:items-center ir:gap-ir-1 ir:font-ir-body ir:text-ir-size-small ir:text-ir-danger';
 
   protected override decorate(note: HTMLParagraphElement): void {
     // A live role, so an error that appears after the page has loaded is spoken.
