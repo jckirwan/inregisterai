@@ -265,6 +265,8 @@ write(
             require: { types: `./web/${name}.d.cts`, default: `./web/${name}.cjs` },
           },
         ]),
+        // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
+        ['./blocks/*', './web/blocks/*.js'],
         ['./blocks.css', './web/blocks.css'],
         ['./tailwind.css', './web/tailwind.css'],
         ['./package.json', './package.json'],

@@ -81,6 +81,35 @@ All 1 files are already in the shorthand.
 
 `generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
 
+### Point library at a release in your own folder
+
+A page must have one copy of the runtime. Each block file registers its block with the runtime in its own copy of the release, and the page draws with the copy the app imports the core from. If the blocks come from one copy and the core from another, every block registers with a runtime the page never uses, and nothing draws.
+
+This is easy to do by accident: `library` points at a release in the site's folder (`vendor/inregister`), and the app imports `@inregister/release/core` from a copy installed in `node_modules`. So `generate` looks for the package from the folder it writes to, the way a bundler does, and picks the copy for you:
+
+| What `generate` finds | What `web/blocks.js` imports |
+|---|---|
+| The package is installed, and it is the same folder as the library (installed with `"@inregister/release": "file:./vendor/inregister"`, which links to it) | Each block by the package's name, `@inregister/release/blocks/<name>`. One copy |
+| The package is installed as a separate copy of the same version | Each block by the package's name, so it reaches the copy the app's `@inregister/release/core` reaches. One copy |
+| The package is installed at another version | Nothing. `generate` refuses and writes no file, because the cards in the library are not the ones that copy's blocks were made with |
+| The package is not installed | Each block from the library's own folder. Import the core from that folder too (`vendor/inregister/web/core.js`); the first lines of `blocks.js` say which path |
+
+The refusal names both copies and both fixes:
+
+```text
+The library in inregister.json is release 0.6.0 at vendor/inregister, but the app imports @inregister/release 0.7.0 from node_modules/@inregister/release.
+These are two copies of the runtime. The blocks would register with one and the page would draw with the other, so no block would draw.
+Fix it in one of two ways:
+  - point "library" at the installed copy: "library": "../node_modules/@inregister/release/library"
+  - or install the folder the library is in as the package, so there is one copy: "@inregister/release": "file:./vendor/inregister" in package.json, then install again.
+See "Point library at a release in your own folder" in docs/using-in-a-site.md.
+Nothing was written.
+```
+
+The simplest setup is one folder used both ways: keep the release in `vendor/inregister`, add `"@inregister/release": "file:./vendor/inregister"` to the site's `package.json`, set `"library": "../vendor/inregister/library"`, and import the core as `@inregister/release/core`.
+
+If two copies still end up on a page (a hand-written import, a bundler alias), the first block that registers with the second copy says so once in the browser console: `InRegisterAi: the block "heading" registered with a second copy of the InRegisterAi runtime.`, followed by the same fix.
+
 ## The blocks in plain HTML
 
 A block is a custom element named `ir-<name>`. It reads its settings and words from attributes:

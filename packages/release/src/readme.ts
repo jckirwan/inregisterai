@@ -25,7 +25,7 @@ A release of InRegisterAi: the web runtime, ${blockCount} blocks, and the check.
 ## Use it
 
 1. Add it as a dependency, for example \`"${RELEASE.package}": "file:./vendor/inregister"\`.
-2. Write a definition folder whose \`inregister.json\` names the library: \`"library": "../vendor/inregister/library"\`.
+2. Write a definition folder whose \`inregister.json\` names the library: \`"library": "../vendor/inregister/library"\`. The library and the package are then one folder, so the blocks and the core share one runtime. \`generate\` refuses a library that is another version than the installed package.
 3. Check it and write out what the web needs:
 
 \`\`\`sh
@@ -39,8 +39,8 @@ inregister format definition
 
 \`\`\`js
 const [ir] = await Promise.all([
-  import('vendor/inregister/web/core.js'),
-  import('src/inregister/web/blocks.js'),  // the blocks your pages use, written by generate
+  import('${RELEASE.package}/core'),
+  import('src/inregister/web/blocks.js'),  // the blocks your pages use, written by generate. Same copy as the core
 ]);
 ir.useDefinition(definition);          // the generated web/definition.json
 ir.definePage();
