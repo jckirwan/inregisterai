@@ -33,7 +33,7 @@ describe('the npm package', () => {
     expect(pkg['license']).toBe('Apache-2.0');
     expect(pkg['repository']).toEqual({ type: 'git', url: 'git+https://github.com/jckirwan/inregisterai.git', directory: 'packages/scan' });
     expect(pkg['bugs']).toEqual({ url: 'https://github.com/jckirwan/inregisterai/issues' });
-    for (const file of ['README.md', 'LICENSE', 'NOTICE']) expect(existsSync(join(OUT, file))).toBe(true);
+    for (const file of ['README.md', 'LICENSE', 'NOTICE', 'CHANGELOG.md']) expect(existsSync(join(OUT, file))).toBe(true);
   });
 
   test('the command starts with a node shebang and never calls Bun', () => {
@@ -74,7 +74,7 @@ describe('the npm package', () => {
     expect(node(app, '.', '--no-report', '--baseline', 'base.json', '--ratchet').code).toBe(1);
     const sarif = JSON.parse(node(app, '.', '--format', 'sarif').out) as { version: string; runs: { tool: { driver: { version: string } } }[] };
     expect(sarif.version).toBe('2.1.0');
-    expect(sarif.runs[0]?.tool.driver.version).toBe('0.1.0');
+    expect(sarif.runs[0]?.tool.driver.version).toBe('0.2.0');
   });
 
   test('--help prints the npx usage and exits 0', () => {

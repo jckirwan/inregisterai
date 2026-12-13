@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 const here = import.meta.dir;
 const root = resolve(here, '..', '..');
 const out = resolve(process.argv[2] ?? join(here, 'dist'));
-const version = process.env['SCAN_VERSION'] ?? '0.1.0';
+const version = process.env['SCAN_VERSION'] ?? '0.2.0';
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'dist'), { recursive: true });
@@ -36,7 +36,7 @@ const pkg = {
   license: 'Apache-2.0',
   type: 'module',
   bin: { 'inregisterai-scan': 'dist/cli.js' },
-  files: ['dist', 'README.md', 'LICENSE', 'NOTICE'],
+  files: ['dist', 'README.md', 'LICENSE', 'NOTICE', 'CHANGELOG.md'],
   engines: { node: '>=22' },
   keywords: ['design-system', 'drift', 'react', 'lint', 'accessibility', 'scanner'],
   homepage: 'https://www.inregisterai.dev',
@@ -45,6 +45,7 @@ const pkg = {
 };
 writeFileSync(join(out, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
 copyFileSync(join(here, 'README.md'), join(out, 'README.md'));
+copyFileSync(join(here, 'CHANGELOG.md'), join(out, 'CHANGELOG.md'));
 copyFileSync(join(root, 'LICENSE'), join(out, 'LICENSE'));
 copyFileSync(join(root, 'NOTICE'), join(out, 'NOTICE'));
 console.log(`Built ${pkg.name}@${version} in ${out}`);
