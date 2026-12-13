@@ -508,6 +508,11 @@
       "note": "Every atom, each with a live example",
       "trigger": "More information"
     },
+    "lightbox": {
+      "code": "lightbox",
+      "body": "A picture that opens full size when pressed. The full view is the browser's own dialog: focus goes into it, Escape or the close button closes it, and focus goes back to the button on the picture.",
+      "open": "Show the picture full size"
+    },
     "accordion": {
       "code": "accordion",
       "body": "Disclosures that share a group, so only one is open at a time. The browser does the closing. Add many to let any number stay open. It is made from the disclosure atom.",

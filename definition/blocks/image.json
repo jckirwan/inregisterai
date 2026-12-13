@@ -2,7 +2,7 @@
   "name": "image",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own.",
+  "purpose": "A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card.",
   "aliases": ["img", "picture", "photo"],
   "targets": { "web": "../../packages/web/src/blocks/image.ts" },
   "props": {
@@ -23,7 +23,9 @@
     "round?": "scale:radius",
     "width?": "scale:media",
     "ring?": "scale:ring",
-    "glow?": "scale:glow"
+    "glow?": "scale:glow",
+    "backing?": "scale:surface",
+    "padding?": "scale:space"
   },
   "events": {
     "load": { "type": "object", "properties": {}, "required": [] },

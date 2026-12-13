@@ -313,6 +313,13 @@ The same in every brand. They live in `brands/shared.css`.
 | `--stagger-short` | `40ms` |
 | `--stagger-regular` | `80ms` |
 | `--stagger-long` | `140ms` |
+| `--blur-none` | `0px` |
+| `--blur-soft` | `4px` |
+| `--blur-strong` | `12px` |
+| `--panel-height-fit` | `auto` |
+| `--panel-height-half` | `50dvh` |
+| `--panel-height-tall` | `85dvh` |
+| `--panel-height-full` | `100dvh` |
 
 ## Readability floors
 

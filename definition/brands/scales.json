@@ -539,6 +539,88 @@
           "--ir-stagger": "{setting}"
         }
       }
+    },
+    "surface": {
+      "purpose": "Which of the brand's surfaces one panel, or the backing of one picture, is drawn on: the page, a raised or an overlay surface, or inverse, which is the page's text colour with the page's surface colour as its words. Each is a pair the floors already hold, so words on it stay readable in every brand. A block that takes it draws its usual surface when it is left out.",
+      "steps": [
+        "page",
+        "raised",
+        "overlay",
+        "inverse"
+      ],
+      "reads": "--color-{step}",
+      "settings": {
+        "page": "--color-surface",
+        "inverse": "--color-text"
+      },
+      "owns": [
+        "surface",
+        "backing"
+      ],
+      "floors": [
+        {
+          "text": "--color-text",
+          "on": "{setting}",
+          "min": 4.5,
+          "steps": [
+            "page",
+            "raised",
+            "overlay"
+          ]
+        },
+        {
+          "text": "{setting}",
+          "on": "--color-surface",
+          "min": 4.5,
+          "steps": [
+            "inverse"
+          ]
+        }
+      ],
+      "css": {
+        "surface": {
+          "background-color": "{setting}"
+        },
+        "backing": {
+          "background-color": "{setting}"
+        },
+        "fade": {
+          "--ir-fade": "{setting}"
+        }
+      }
+    },
+    "blur": {
+      "purpose": "How much the page behind a dialog or a drawer is blurred, as well as dimmed. Each step reads its own brand setting. None is no blur. Nothing is blurred for a person who asks for fewer see-through effects. The steps must not shrink as they go up.",
+      "steps": [
+        "none",
+        "soft",
+        "strong"
+      ],
+      "reads": "--blur-{step}",
+      "ramp": true,
+      "owns": [
+        "backdropblur"
+      ],
+      "css": {
+        "backdropblur": {
+          "--ir-blur": "{setting}"
+        }
+      }
+    },
+    "panelheight": {
+      "purpose": "How tall a dialog is: as tall as what is in it, half the screen, most of the screen, or all of it less the room around it. Each step reads its own brand setting. A dialog is never taller than the screen, and what does not fit scrolls between its title and its footer.",
+      "steps": [
+        "fit",
+        "half",
+        "tall",
+        "full"
+      ],
+      "reads": "--panel-height-{step}",
+      "css": {
+        "height": {
+          "--ir-panel-height": "{setting}"
+        }
+      }
     }
   },
   "renames": [

@@ -508,6 +508,11 @@
       "note": "Todos los átomos, cada uno con un ejemplo real",
       "trigger": "Más información"
     },
+    "lightbox": {
+      "code": "lightbox",
+      "body": "Una imagen que se abre a tamaño completo al pulsarla. La vista completa es el diálogo del propio navegador: el foco entra en ella, Escape o el botón de cerrar la cierran, y el foco vuelve al botón de la imagen.",
+      "open": "Ver la imagen a tamaño completo"
+    },
     "accordion": {
       "code": "accordion",
       "body": "Desplegables que comparten un grupo, así que solo uno está abierto a la vez. El navegador cierra el otro. Añade many para dejar abiertos todos los que quieras. Se hace con el átomo disclosure.",

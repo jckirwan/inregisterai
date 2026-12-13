@@ -209,6 +209,7 @@
           "done": "string"
         },
         "tooltip": { "code": "string", "body": "string", "note": "string", "trigger": "string" },
+        "lightbox": { "code": "string", "body": "string", "open": "string" },
         "accordion": {
           "code": "string",
           "body": "string",
@@ -1471,6 +1472,14 @@
                                                 "ring": "thin",
                                                 "glow": "soft"
                                               }
+                                            },
+                                            {
+                                              "image": {
+                                                "name": "logo",
+                                                "backing": "inverse",
+                                                "padding": 2,
+                                                "round": "control"
+                                              }
                                             }
                                           ]
                                         }
@@ -1838,6 +1847,7 @@
                                     "children": [
                                       {
                                         "scroll-box": {
+                                          "fade": "page",
                                           "label": "@content.samples.scrollLabel",
                                           "children": [
                                             {
@@ -1930,6 +1940,10 @@
                                           {
                                             "dialog": {
                                               "open": "@state.atoms.dialogOpen",
+                                              "height": "half",
+                                              "backdropblur": "soft",
+                                              "titlecase": "upper",
+                                              "titletracking": "wide",
                                               "title": "@content.molecules.dialog.heading",
                                               "closelabel": "#dialog.close",
                                               "on close": "atoms.closeDialog",
@@ -2223,6 +2237,9 @@
                                               "open": "@state.atoms.drawerOpen",
                                               "side": "end",
                                               "motion": "spring",
+                                              "surface": "inverse",
+                                              "backdropblur": "soft",
+                                              "titleface": "code",
                                               "title": "@content.molecules.drawer.heading",
                                               "closelabel": "#dialog.close",
                                               "on close": "atoms.closeDrawer",
@@ -2238,6 +2255,25 @@
                                             }
                                           }
                                         ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.lightbox.code",
+                                    "what": "@content.molecules.lightbox.body",
+                                    "children": [
+                                      {
+                                        "lightbox": {
+                                          "name": "landscape",
+                                          "ratio": "wide",
+                                          "width": "card",
+                                          "round": "card",
+                                          "backdropblur": "soft",
+                                          "openlabel": "@content.molecules.lightbox.open",
+                                          "closelabel": "#dialog.close"
+                                        }
                                       }
                                     ]
                                   }
@@ -2272,6 +2308,10 @@
                                       {
                                         "tabs": {
                                           "labels": "numbered",
+                                          "overflow": "scroll",
+                                          "face": "code",
+                                          "case": "upper",
+                                          "tracking": "wide",
                                           "label": "@content.molecules.tabs.label",
                                           "children": [
                                             {
@@ -2286,7 +2326,15 @@
                                               "disclosure": {
                                                 "summary": "@content.molecules.tabs.second",
                                                 "children": [
-                                                  { "text": { "text": "@content.molecules.tabs.secondBody" } }
+                                                  {
+                                                    "stack": {
+                                                      "gap": 3,
+                                                      "children": [
+                                                        { "text": { "text": "@content.molecules.tabs.secondBody" } },
+                                                        { "image": { "name": "landscape" } }
+                                                      ]
+                                                    }
+                                                  }
                                                 ]
                                               }
                                             },

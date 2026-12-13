@@ -94,3 +94,33 @@ export function contentPicture(given: unknown, shape: string, raise?: (event: 'l
   pass(element, 'src', src.trim());
   return { pictures: [element] };
 }
+
+/** Where a held picture keeps its address while it is out of sight. */
+export const HELD_SRC = 'data-ir-src';
+
+/**
+ * Holds or gives back the address of every picture under `root`. A block that hides part of itself (a tab panel, a closed full
+ * view) calls it each time that part is hidden or shown.
+ *
+ * A lazy picture that is out of sight never comes into view, so it never loads, and anything that waits for every picture on the
+ * page (a test, a print, a screenshot) would wait for ever. So while it is hidden it keeps its address in `data-ir-src`, not `src`:
+ * with no address a picture is complete at once. When `root` is shown, each picture gets its address back and loads. A picture
+ * that has been shown once is kept in `shown` and never held again, because it has loaded, or is loading.
+ */
+export function holdPictures(root: ParentNode, hidden: boolean, shown: WeakSet<Element>): void {
+  for (const picture of root.querySelectorAll('img')) {
+    const held = picture.getAttribute(HELD_SRC);
+    if (!hidden) {
+      if (held !== null) {
+        picture.setAttribute('src', held);
+        picture.removeAttribute(HELD_SRC);
+      }
+      shown.add(picture);
+      continue;
+    }
+    const src = picture.getAttribute('src');
+    if (src === null || shown.has(picture)) continue;
+    picture.setAttribute(HELD_SRC, src);
+    picture.removeAttribute('src');
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "story": "An AI tool typed a picture's address and alt text straight into a lightbox on a page, where a picture from content must be bound to content.",
+  "entries": [
+    {
+      "name": "gallery-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/gallery",
+      "purpose": "Shows one photo that opens full size.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "lightbox",
+                "props": {
+                  "picture": {
+                    "src": "https://pictures.example.com/hill.jpg",
+                    "alt": "A hill"
+                  }
+                },
+                "text": {
+                  "openlabel": {
+                    "$bind": "content.title"
+                  },
+                  "closelabel": {
+                    "$word": "dialog.close"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

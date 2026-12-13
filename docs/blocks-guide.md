@@ -209,7 +209,8 @@ The scenario that proves this is `apps/react-demo/test/scenario.ts`. `bun test` 
 7. **Work with every brand and language.** Right to left included: use logical properties (`start`, `end`, `ms`, `me`).
 8. **Left out on purpose?** If the name is on [the left-out list](reference/left-out.md), registering a block with that name is allowed, and is your decision. Read the reason first.
 9. **Icons are drawn by name.** Call `drawIcon` with a name, from the brand's set; never a path or a list in the block.
-10. **Two settings that fight are said on the card.** When one setting undoes another, or does nothing without it, write a rule in the card's `together`, with a `why`, so the check refuses the use (IR136) instead of the block quietly picking one. It is the only place such a rule goes.
+10. **Two settings that fight are said on the card.** When one setting undoes another, or does nothing without it, write a rule in the card's `together`, with a `why`, so the check refuses the use (IR136) instead of the block quietly picking one. It is the only place such a rule goes. The block still draws something sensible if both arrive at run time.
+11. **A setting name is not one the element already has.** A setting is also a property of the element, so `blur`, `focus`, `click`, `remove` or `hidden` would hide what the browser gives every element. Name it for what it does, such as `backdropblur`.
 
 ## Test a block
 

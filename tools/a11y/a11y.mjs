@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -120,8 +120,9 @@ if (mode === 'states' || mode === 'all') {
   const triggers = [
     ['popover', 'button[aria-expanded=false]:not([aria-haspopup])'],
     ['menu', 'button[aria-haspopup=menu]'],
-    ['dialog', 'button:text-matches("Open the dialog")'],
-    ['drawer', 'button:text-matches("Open the drawer")'],
+    ['dialog', 'button:has-text("Open the dialog")'],
+    ['drawer', 'button:has-text("Open the drawer")'],
+    ['lightbox', 'ir-lightbox > ir-icon-button button'],
   ];
   for (const width of WIDTHS) for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', width, brand);
@@ -756,6 +757,104 @@ if (mode === 'motion' || mode === 'all') {
     await ctx.close();
   }
   console.log('motion done');
+}
+
+// ---------- 8. panels and pictures: what a real browser does with dialogs, drawers, tabs and pictures (#130, #131) ----------
+if (mode === 'panels' || mode === 'all') {
+  for (const brand of BRANDS) for (const width of WIDTHS) {
+    const { ctx, page } = await open('/atoms', width, brand);
+    const where = `panels, brand ${brand}, ${width}px`;
+    // Every picture out of sight in a hidden tab panel or a shut full view is complete: a lazy picture there never comes into view,
+    // so it would never load, and a page that waits for every picture would wait for ever. This waits on the pictures themselves.
+    const OUT_OF_SIGHT = '[role=tabpanel][hidden] img, dialog:not([open]) img';
+    const settled = await page
+      .waitForFunction((sel) => [...document.querySelectorAll(sel)].every((img) => img.complete), OUT_OF_SIGHT, { timeout: 15_000 })
+      .then(() => true, () => false);
+    if (!settled) fail('panels', `${where}: a picture out of sight never completes: ${await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((img) => !img.complete).map((img) => img.src).join(', '), OUT_OF_SIGHT)}`);
+    const outOfSight = await page.evaluate((sel) => document.querySelectorAll(sel).length, OUT_OF_SIGHT);
+    if (outOfSight === 0) fail('panels', `${where}: the atoms page has no picture in a hidden tab panel or a shut full view, so nothing here is proved`);
+
+    // A picture in a tab panel loads when its panel opens.
+    const tab = page.locator('[role=tablist]:has([role=tab]) [role=tab]').nth(1);
+    await tab.scrollIntoViewIfNeeded();
+    await tab.click();
+    const loaded = await page
+      .waitForFunction(() => { const img = document.querySelector('[role=tabpanel]:not([hidden]) img'); return img !== null && img.complete && img.naturalWidth > 0; }, null, { timeout: 15_000 })
+      .then(() => true, () => false);
+    if (!loaded) fail('panels', `${where}: the picture in a tab panel did not load when its panel opened`);
+
+    // Tabs that scroll stay on one line at any width, and their face is the code face.
+    const row = await page.evaluate(() => {
+      const list = [...document.querySelectorAll('[role=tablist]')].find((one) => one.className.includes('overflow-x-auto'));
+      const tabs = [...(list?.querySelectorAll('[role=tab]') ?? [])];
+      return { tops: new Set(tabs.map((one) => Math.round(one.getBoundingClientRect().top))).size, face: tabs[0] ? getComputedStyle(tabs[0]).fontFamily : '', code: getComputedStyle(document.documentElement).getPropertyValue('--ir-font-code') };
+    });
+    if (row.tops !== 1) fail('panels', `${where}: tabs set to scroll sit on ${row.tops} lines`);
+    const codeFace = row.code.split(',')[0]?.trim().replace(/^["']|["']$/g, '') ?? '';
+    if (codeFace === '' || !row.face.includes(codeFace)) fail('panels', `${where}: tabs with the code face are drawn in ${row.face}, not ${codeFace}`);
+
+    // The dialog: half the screen tall, the page behind blurred, the title in upper case, focus inside.
+    const viewport = page.viewportSize();
+    await page.locator('button:has-text("Open the dialog")').first().click();
+    await settle(page);
+    const dialog = await page.evaluate(() => {
+      const d = document.querySelector('dialog[open]');
+      if (!d) return undefined;
+      const title = d.querySelector('h2');
+      return { height: d.getBoundingClientRect().height, blur: getComputedStyle(d, '::backdrop').backdropFilter, case: title ? getComputedStyle(title).textTransform : '', focusInside: d.contains(document.activeElement) };
+    });
+    if (dialog === undefined) fail('panels', `${where}: the dialog did not open`);
+    else {
+      const half = (viewport?.height ?? 0) / 2;
+      if (Math.abs(dialog.height - half) > 2) fail('panels', `${where}: a dialog at the half height step is ${dialog.height}px tall, not ${half}px`);
+      if (!/blur\(/.test(dialog.blur)) fail('panels', `${where}: the page behind a dialog with a blur step is not blurred (${dialog.blur})`);
+      if (dialog.case !== 'uppercase') fail('panels', `${where}: the dialog's title case step is not drawn (${dialog.case})`);
+      if (!dialog.focusInside) fail('panels', `${where}: focus is not inside the open dialog`);
+    }
+    await page.keyboard.press('Escape');
+    await settle(page);
+
+    // The drawer on the inverse surface: its surface is the page's text colour.
+    await page.locator('button:has-text("Open the drawer")').first().click();
+    await settle(page);
+    const drawer = await page.evaluate(() => {
+      const d = document.querySelector('dialog[open]');
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--color-text)';
+      document.querySelector('[data-ir-page]')?.append(probe);
+      const text = getComputedStyle(probe).color;
+      probe.remove();
+      return d ? { surface: getComputedStyle(d).backgroundColor, text } : undefined;
+    });
+    if (drawer === undefined || drawer.surface !== drawer.text) fail('panels', `${where}: an inverse drawer is not drawn on the page's text colour (${drawer?.surface} against ${drawer?.text})`);
+    await page.keyboard.press('Escape');
+    await settle(page);
+
+    // The lightbox: the button opens the full view, focus goes in, the picture loads, Escape closes, and focus comes back.
+    const opener = page.locator('ir-lightbox > ir-icon-button button').first();
+    await opener.scrollIntoViewIfNeeded();
+    await opener.click();
+    const view = await page
+      .waitForFunction(() => { const d = document.querySelector('ir-lightbox dialog[open]'); const img = d?.querySelector('img'); return d && img && img.complete && img.naturalWidth > 0 ? { focusInside: d.contains(document.activeElement), named: (d.getAttribute('aria-labelledby') ?? '') !== '' } : false; }, null, { timeout: 15_000 })
+      .then((handle) => handle.jsonValue(), () => undefined);
+    if (view === undefined) fail('panels', `${where}: the lightbox's full view did not open with its picture loaded`);
+    else {
+      if (!view.focusInside) fail('panels', `${where}: focus is not inside the lightbox's full view`);
+      if (!view.named) fail('panels', `${where}: the lightbox's full view has no name`);
+    }
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const back = await page.evaluate(() => document.activeElement?.closest('ir-lightbox > ir-icon-button') !== null && document.querySelector('ir-lightbox dialog[open]') === null);
+    if (!back) fail('panels', `${where}: closing the lightbox did not put focus back on its button`);
+    // A press on the dimmed page around the full view closes it.
+    await opener.click();
+    await settle(page);
+    await page.mouse.click(2, 2);
+    await settle(page);
+    if (await page.evaluate(() => document.querySelector('ir-lightbox dialog[open]') !== null)) fail('panels', `${where}: a press outside the lightbox's full view did not close it`);
+    await ctx.close();
+  }
+  console.log('panels done');
 }
 } finally {
   await browser.close();

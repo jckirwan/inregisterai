@@ -2,9 +2,10 @@
   "name": "scroll-box",
   "level": "atom",
   "kind": "coded",
-  "purpose": "An area that scrolls inside itself.",
+  "purpose": "An area that scrolls inside itself. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end.",
   "aliases": ["scroll-area"],
   "targets": { "web": "../../packages/web/src/blocks/scroll-box.ts" },
+  "props": { "fade?": "scale:surface" },
   "text": {
     "label": {
       "shape": "plain",

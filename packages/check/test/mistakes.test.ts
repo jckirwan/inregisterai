@@ -85,6 +85,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'typed-in-picture-width.json': ['IR125'],
   'two-sticky-bars.json': ['IR128'],
   'drag-only.json': ['IR130'],
+  'dialog-width-and-height.json': ['IR136'],
+  'drawer-surface-colour.json': ['IR125'],
+  'lightbox-picture-typed-in.json': ['IR826'],
   // An old step name only warns for one release. It still means step 5.
   'old-gap-name.json': ['IR131'],
   // A row with a growing field and spread, and a container with a frame step and the old max.

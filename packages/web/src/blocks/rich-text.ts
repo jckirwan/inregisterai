@@ -104,7 +104,9 @@ interface OpenList {
 
 /**
  * `ir-rich-text`: paragraphs, headings, bulleted and numbered lists and pictures, with bold, emphasis, links and line
- * breaks. Props: `value`, and `size` (a step of the brand's size scale, body when left out).
+ * breaks. Props: `value`, `size` (a step of the brand's size scale, body when left out), and one look for all its pictures:
+ * `picturebacking` (a step of the surface scale), `picturepadding` (a step of the space scale), `pictureround` (a step of the radius
+ * scale) and `pictureedge` (the brand's thin rule round each picture).
  *
  * `value` is structured data (see `RichText`), handed in as a property, or as JSON in the attribute.
  * Every word is drawn as plain text, so nothing in the content can become markup. A link to an address
@@ -113,7 +115,7 @@ interface OpenList {
  * `leftOut` in the value, and is said once on the console.
  */
 export class IrRichText extends IrBlock {
-  static readonly observedAttributes = ['value', 'size'] as const;
+  static readonly observedAttributes = ['value', 'size', 'picturebacking', 'picturepadding', 'pictureround', 'pictureedge'] as const;
 
   #value: unknown;
 
@@ -157,6 +159,19 @@ export class IrRichText extends IrBlock {
     this.replaceChildren(...drawn);
   }
 
+  /**
+   * The look every picture in the text shares: a backing (a step of the surface scale), room round it (a step of the space scale),
+   * a corner (a step of the radius scale) and the brand's thin rule round it. Left out, a picture is drawn as it always was.
+   */
+  #pictureLook(): string {
+    const step = (name: string, prefix: string): string => {
+      const value = this.scaleStep(name, '');
+      return value === '' ? '' : `${prefix}-${value}`;
+    };
+    const backed = this.hasAttribute('picturebacking') || this.hasAttribute('picturepadding') ? 'box-border' : '';
+    return ['h-auto', step('picturebacking', 'ir-backing'), step('picturepadding', 'ir-padding'), step('pictureround', 'ir-round'), this.flag('pictureedge') ? 'ir-frame-rule' : '', backed].filter(name => name !== '').join(' ');
+  }
+
   /** A block that is not a list item: a heading, a picture, a paragraph, or nothing for a block left out. */
   #block(block: RichBlock, warn: (message: string) => void): Node | undefined {
     if (typeof block.leftOut === 'string') {
@@ -164,7 +179,7 @@ export class IrRichText extends IrBlock {
       return undefined;
     }
     if (typeof block.image === 'string') {
-      const drawn = registeredPictures(block.image, this.language(), 'h-auto');
+      const drawn = registeredPictures(block.image, this.language(), this.#pictureLook());
       if ('missing' in drawn) {
         const why = drawn.missing === 'name' ? 'is not a registered image' : 'has no alt text in this language';
         warn(`InRegisterAi: rich-text left out the picture ${JSON.stringify(block.image)}, which ${why}.`);
@@ -176,7 +191,7 @@ export class IrRichText extends IrBlock {
       return box;
     }
     if (block.picture !== undefined) {
-      const drawn = contentPicture(block.picture, 'h-auto');
+      const drawn = contentPicture(block.picture, this.#pictureLook());
       if ('missing' in drawn) {
         warn(`InRegisterAi: rich-text left out a picture ${drawn.why}.`);
         return undefined;

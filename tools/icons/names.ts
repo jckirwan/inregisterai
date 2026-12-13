@@ -37,6 +37,7 @@ export const MATERIAL: Readonly<Record<string, string>> = {
   info: 'info',
   'triangle-exclamation-point': 'warning',
   star: 'star',
+  'zoom-in': 'zoom_in',
   heart: 'favorite',
   house: 'home',
   settings: 'settings',

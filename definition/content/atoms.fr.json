@@ -508,6 +508,11 @@
       "note": "Tous les atomes, chacun avec un exemple réel",
       "trigger": "Plus d'informations"
     },
+    "lightbox": {
+      "code": "lightbox",
+      "body": "Une image qui s'ouvre en grand quand on appuie dessus. La vue complète est le dialogue du navigateur lui-même : le focus y entre, Échap ou le bouton de fermeture la ferme, et le focus revient au bouton sur l'image.",
+      "open": "Voir l'image en grand"
+    },
     "accordion": {
       "code": "accordion",
       "body": "Des volets qui partagent un groupe, donc un seul est ouvert à la fois. Le navigateur ferme l’autre. Ajoutez many pour en laisser plusieurs ouverts. Il est fait avec l’atome disclosure.",

@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 90 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 91 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -42,7 +42,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
 | [icon-button](#icon-button) | atom | A button that shows only an icon. Its spoken label is required. |
-| [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. |
+| [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
 | [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. |
@@ -59,9 +59,9 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
 | [region](#region) | atom | A named part of a page: header, navigation, main, side, footer or search. |
-| [rich-text](#rich-text) | atom | Paragraphs, headings, lists and registered pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. |
+| [rich-text](#rich-text) | atom | Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. Its pictures may share one look: a backing, room round them, a corner and an edge. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. |
-| [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. |
+| [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end. |
 | [select](#select) | atom | Pick one from a list. |
 | [skip-link](#skip-link) | atom | Lets a keyboard user jump past the navigation. |
 | [slider](#slider) | atom | A value picked along a line. |
@@ -90,10 +90,11 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [breadcrumb](#breadcrumb) | molecule | The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown. |
 | [change-story](#change-story) | molecule | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [combobox](#combobox) | molecule | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. |
-| [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale and its words a step of the size scale. The title and the footer stay in view while the body scrolls between them. |
-| [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. |
+| [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, face, case and letter spacing. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them. |
+| [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. Its title may take its own size, face, case and letter spacing, and the page behind it may be blurred by a step of the blur scale. |
 | [drift-picture](#drift-picture) | molecule | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [layers-picture](#layers-picture) | molecule | A picture of how the system fits together: three layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
+| [lightbox](#lightbox) | molecule | A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is a dialog: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to the button. The page behind it is dimmed, and may be blurred by a step of the blur scale. |
 | [menu](#menu) | molecule | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The arrow keys, Home, End and typing a letter move between items, Escape closes it, and Tab carries on. |
 | [mosaic](#mosaic) | molecule | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
 | [pagination](#pagination) | molecule | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. |
@@ -946,7 +947,7 @@ A button that shows only an icon. Its spoken label is required.
 
 ### image
 
-A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own.
+A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card.
 
 - **Level:** atom
 - **Web element:** `<ir-image>`, exported as `IrImage`
@@ -966,6 +967,8 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 | `ring` | any | `none`, `thin`, `thick` | no |  |
 | `glow` | any | `none`, `soft`, `strong` | no |  |
+| `backing` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Events**
 
@@ -1413,7 +1416,7 @@ A named part of a page: header, navigation, main, side, footer or search.
 
 ### rich-text
 
-Paragraphs, headings, lists and registered pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup.
+Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. Its pictures may share one look: a backing, room round them, a corner and an edge.
 
 - **Level:** atom
 - **Web element:** `<ir-rich-text>`, exported as `IrRichText`
@@ -1427,6 +1430,10 @@ Paragraphs, headings, lists and registered pictures, with bold, emphasis, links 
 |---|---|---|---|---|
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, leftOut?: string } |  | yes | The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. |
+| `picturebacking` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
+| `picturepadding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `pictureround` | any | `none`, `control`, `card`, `round` | no |  |
+| `pictureedge` | boolean |  | no | Draws the brand's thin rule round each picture, so a picture reads as a panel of its own. Off when left out. |
 
 **Not a copy of**
 
@@ -1465,13 +1472,19 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 ### scroll-box
 
-An area that scrolls inside itself.
+An area that scrolls inside itself. It may fade its words out above its end, in the colour of the surface it sits on, until it is scrolled to the end.
 
 - **Level:** atom
 - **Web element:** `<ir-scroll-box>`, exported as `IrScrollBox`
 - **Other names:** `scroll-area`
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/scroll-box.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `fade` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
 
 **Words**
 
@@ -2136,7 +2149,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 
 ### dialog
 
-A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale and its words a step of the size scale. The title and the footer stay in view while the body scrolls between them.
+A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, face, case and letter spacing. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them.
 
 - **Level:** molecule
 - **Web element:** `<ir-dialog>`, exported as `IrDialog`
@@ -2153,6 +2166,16 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `open` | boolean |  | no |  |
 | `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `height` | any | `fit`, `half`, `tall`, `full` | no |  |
+| `backdropblur` | any | `none`, `soft`, `strong` | no |  |
+| `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
+| `titlecase` | any | `none`, `upper`, `lower`, `title` | no | How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader. |
+| `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `width: full` cannot go with `height`. A dialog at the full width already fills the whole screen, so a height step has nothing to set.
 
 **Words**
 
@@ -2173,7 +2196,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 
 ### drawer
 
-A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side.
+A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. Its title may take its own size, face, case and letter spacing, and the page behind it may be blurred by a step of the blur scale.
 
 - **Level:** molecule
 - **Web element:** `<ir-drawer>`, exported as `IrDrawer`
@@ -2192,6 +2215,12 @@ A panel that slides in from one edge of the screen and must be dealt with before
 | `side` | any | `end`, `start`, `bottom`, `top` | no | Which edge it slides in from. End and start follow the reading direction: end is the right in English and the left in Arabic. Bottom is a sheet that rises from the bottom, and top comes down from the top. They may grow as tall as the brand's --sheet-max. The default is end. |
 | `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
 | `motion` | any | `slide`, `spring`, `fade`, `none` | no | How it comes and goes. Slide moves it in from its edge. Spring does the same at the brand's spring pace, going a little past and settling back. Fade lets it appear where it stands. None shows and hides it at once. The times and paces are the brand's motion settings, and nothing moves for a person who asked for less motion. The default is slide. |
+| `surface` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
+| `backdropblur` | any | `none`, `soft`, `strong` | no |  |
+| `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
+| `titlecase` | any | `none`, `upper`, `lower`, `title` | no | How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader. |
+| `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
 
@@ -2253,6 +2282,39 @@ A picture of how the system fits together: three layers each register into one s
 |---|---|---|---|
 | `label` | plain | yes | What the picture shows, for a screen reader. |
 | `words` | plain | yes | The twenty-nine names in the picture, separated by upright bars, in this order. Components layer: its name, its base, block registry, page registry, words, what it listens for. Brand layer: its name, its base, brand registry, assets, what it listens for. State layer: its name, its base, UI only, API, web socket, what it listens for. Then the check and its note, the state registry and its note, the web socket and its note, and the six subscribers: a React app, any other framework, a plain page, an AI agent, the site's build, a micro-frontend in a shadow root. |
+
+### lightbox
+
+A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is a dialog: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to the button. The page behind it is dimmed, and may be blurred by a step of the blur scale.
+
+- **Level:** molecule
+- **Web element:** `<ir-lightbox>`, exported as `IrLightbox`
+- **Other names:** `zoomable-image`, `image-viewer`, `picture-viewer`, `enlarge-image`
+- **Drawn by:** web
+- **Made from:** [image](#image), [icon-button](#icon-button), [close-button](#close-button)
+- **Built on the browser's:** `<dialog>`
+- **Defined in:** `definition/blocks/lightbox.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `name` | string (image) |  | no |  |
+| `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content, bound with $bind and never typed in (0031), as the image block takes it. Give either name or picture, not both. |
+| `fit` | any | `cover`, `contain` | no |  |
+| `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `backing` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `backdropblur` | any | `none`, `soft`, `strong` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `openlabel` | plain | yes | What a screen reader says for the button that opens the full view, such as "Show the picture full size". |
+| `closelabel` | plain | yes | What a screen reader says for the button that closes the full view. |
 
 ### menu
 
@@ -2430,6 +2492,10 @@ A row of tabs that chooses one panel to show out of several. Give it disclosure 
 | `density` | any | `compact`, `regular` | no |  |
 | `look` | any | `underline`, `pill` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
 | `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the tabs are drawn. Without it the tabs take the brand's button case. The words stay as written for a screen reader. |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `overflow` | any | `wrap`, `scroll` | no | What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)

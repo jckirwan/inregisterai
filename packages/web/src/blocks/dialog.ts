@@ -1,5 +1,6 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
+import { blurClasses, dressTitle } from './panel.ts';
 import { blockTag } from './register.ts';
 
 /** The surface every dialog shares. Every value is a brand setting. The dialog itself scrolls, so its top and footer can stick. */
@@ -10,6 +11,12 @@ const SURFACE = 'ir-frame-card ir-motion-backdrop ir-motion-dialog overflow-auto
  * step when none is named), and never wider or taller than the screen less the brand's fifth space on each side.
  */
 const PANEL = 'm-auto rounded-ir-card max-h-[calc(100dvh-var(--space-5)*2)] w-[calc(100%-var(--space-5)*2)] max-w-[var(--ir-panel,var(--panel-regular))]';
+
+/**
+ * A dialog on a step of the panel height scale is that tall (`--ir-panel-height`, set by `ir-height-<step>`), never taller than the
+ * screen less the room round it. Its parts stand in a column, so the footer stays at the bottom when the body is short.
+ */
+const TALL = 'h-[min(var(--ir-panel-height),calc(100dvh-var(--space-5)*2))] open:flex open:flex-col';
 
 /** A dialog at the full step fills the whole screen. */
 const FULL = 'm-0 h-dvh max-h-none w-full max-w-none';
@@ -29,8 +36,10 @@ const FOOTER =
 
 /**
  * `ir-dialog`: a window over the page that must be dealt with before going on.
- * Props: `open`, `width` (a step of the panel scale) and `size` (a step of the size scale, for its words). Text slots: `title` and
- * `closelabel` (both required). Slots: `body` and `footer`. Event: `close`.
+ * Props: `open`, `width` (a step of the panel scale), `height` (a step of the panel height scale), `size` (a step of the size scale,
+ * for its words), `backdropblur` (a step of the blur scale, for the page behind it) and the look of its title: `titlesize`, `titleface`,
+ * `titlecase` and `titletracking`, handed to its heading. Text slots: `title` and `closelabel` (both required). Slots: `body` and
+ * `footer`. Event: `close`. Left out, each look setting draws the dialog as it always was.
  *
  * The dialog scrolls as one. Its top, with the heading and the close button, and its footer, with its actions, stay in view while
  * the body scrolls between them, and a fade above the footer shows there is more. The footer is left out when it is empty.
@@ -43,16 +52,23 @@ const FOOTER =
  * With no title or no close label nothing is drawn.
  */
 export class IrDialog extends IrBlock {
-  static readonly observedAttributes = ['open', 'width', 'size', 'title', 'closelabel'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'backdropblur', 'titlesize', 'titleface', 'titlecase', 'titletracking', 'title', 'closelabel'] as const;
 
   declare open: string;
   declare width: string;
+  declare height: string;
   declare size: string;
+  declare backdropblur: string;
+  declare titlesize: string;
+  declare titleface: string;
+  declare titlecase: string;
+  declare titletracking: string;
   declare closelabel: string;
 
   #dialog: HTMLDialogElement | undefined;
   #heading: HTMLElement | undefined;
   #closer: HTMLElement | undefined;
+  #body: HTMLElement | undefined;
 
   /** Builds the surface once, and moves what the page put inside the block into its body and its footer. */
   #build(): HTMLDialogElement {
@@ -89,6 +105,7 @@ export class IrDialog extends IrBlock {
     this.guardChildren(() => [this.#dialog]);
     this.#heading = heading;
     this.#closer = closer;
+    this.#body = body;
     return dialog;
   }
 
@@ -106,8 +123,15 @@ export class IrDialog extends IrBlock {
     const dialog = this.#dialog ?? this.#build();
     if (dialog.parentElement !== this) this.append(dialog);
     const width = this.scaleStep('width', '');
-    dialog.className = `${SURFACE} ${width === 'full' ? FULL : `${PANEL} ${width === '' ? '' : `ir-panel-${width}`}`} ${this.space(['size']) || 'text-ir-size-body'}`;
+    // A full width already fills the screen, so a height step is not drawn with it (the check refuses the two together).
+    const height = width === 'full' ? '' : this.scaleStep('height', '');
+    const tall = height === '' || height === 'fit' ? '' : `ir-height-${height} ${TALL}`;
+    dialog.className = `${SURFACE} ${width === 'full' ? FULL : `${PANEL} ${width === '' ? '' : `ir-panel-${width}`} ${tall}`} ${this.space(['size']) || 'text-ir-size-body'} ${blurClasses(this.scaleStep('backdropblur', ''))}`
+      .replace(/\s+/g, ' ')
+      .trim();
+    this.#body?.classList.toggle('grow', tall !== '');
     this.#heading?.setAttribute('rank', '2');
+    dressTitle(this, this.#heading);
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);
 

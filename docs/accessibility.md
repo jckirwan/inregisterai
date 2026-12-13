@@ -29,10 +29,11 @@ The sections:
 | Section | What it does |
 |---|---|
 | `axe` | Runs axe-core on every route, in every brand, language and width: routes `/`, `/how-it-works`, `/demo/signup`, `/demo/pricing`, `/demo/team`, `/atoms` and `/starting-from-a-scan`; brands `a`, `b` and `c`; languages `en`, `es` and `fr`; widths 1440 and 320. The rules are the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` |
-| `states` | Opens every block that opens (dialogs, drawers, menus, popovers, comboboxes, disclosures, the navbar's folded panel at 320) and runs axe again with it open |
+| `states` | Opens every block that opens (dialogs, drawers, a lightbox's full view, menus, popovers, comboboxes, disclosures, the navbar's folded panel at 320) and runs axe again with it open |
 | `checks` | Scripted checks axe cannot do: focus is visible, has enough contrast and is not covered (2.4.7, 2.4.11); targets are at least 24 by 24 CSS pixels or spaced (2.5.8); non-text contrast of field edges, ticks, sliders and icons (1.4.11); reflow at 320 wide (1.4.10); text spacing (1.4.12); content on hover or focus such as a tooltip stays visible and hoverable (1.4.13) |
 | `controls` | Samples the pixels of ticks, switches, sliders and field edges, so a control drawn in a way the page's styles do not show still has to be visible |
 | `bands` | Puts every block inside the strong and inverse tones of a band, in every brand, and checks contrast and axe again |
+| `panels` | In every brand, at 1440 and 320: every picture on the page completes, so a lazy picture in a hidden tab panel or a shut full view never keeps the page waiting; a tab panel's picture loads when the panel opens; tabs set to scroll stay on one line in the face named; a dialog at a height step is that tall, blurs the page behind it, draws its title's case and takes focus; an inverse drawer sits on the page's text colour; a lightbox opens with focus inside and its picture loaded, is named, and closes on Escape and on a press outside, with focus back on its button |
 | `all` | All of the above. The default |
 
 A section name alone runs just that section: `bun run a11y bands`. Running one section is faster while you work. Run `all` before you finish.

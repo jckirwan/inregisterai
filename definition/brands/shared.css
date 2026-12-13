@@ -57,3 +57,14 @@
 --stagger-short: 40ms;
 --stagger-regular: 80ms;
 --stagger-long: 140ms;
+
+/* How much the page behind a dialog or a drawer is blurred. None is no blur. */
+--blur-none: 0px;
+--blur-soft: 4px;
+--blur-strong: 12px;
+
+/* How tall a dialog is, from as tall as what is in it to the whole screen. A dialog is never taller than the screen. */
+--panel-height-fit: auto;
+--panel-height-half: 50dvh;
+--panel-height-tall: 85dvh;
+--panel-height-full: 100dvh;

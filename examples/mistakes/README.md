@@ -26,6 +26,9 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `motion-without-its-list.json` | Stagger on a node that does not repeat, enterOn with no enter step, otherwise with no when | IR136 |
 | `icon-only-link-without-icon.json` | An outside link shown icon only, with no icon | IR136 |
 | `outside-link-loud-and-coloured.json` | An outside link drawn as a button that also takes the action colour on card hover | IR136 |
+| `dialog-width-and-height.json` | A dialog is given the full width and a height step on one use, two settings that fight | IR136 |
+| `drawer-surface-colour.json` | A drawer's surface is a typed-in colour, not a step naming one of the brand's surfaces | IR125 |
+| `lightbox-picture-typed-in.json` | A lightbox's picture is typed into a page, not bound to content | IR826 |
 | `space-per-screen-typed-in.json` | A container's padding per screen typed in as pixels, not steps | IR125 |
 | `children-not-said.json` | A block with a slot that does not say what a framework may do to its children | IR134 |
 | `misspelled-manifest-key.json` | `inregister.json` has a misspelled key, which would otherwise be ignored in silence | IR135 |

@@ -1,0 +1,77 @@
+{
+  "story": "An AI tool gave a dialog the full width and a height step on the same use. A full width already fills the screen, so the height has nothing to set and the page says two things.",
+  "entries": [
+    {
+      "name": "photo-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/photo",
+      "purpose": "Shows a photo in a dialog.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "dialog",
+                "props": {
+                  "width": "full",
+                  "height": "tall"
+                },
+                "text": {
+                  "title": {
+                    "$bind": "content.title"
+                  },
+                  "closelabel": {
+                    "$word": "dialog.close"
+                  }
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "use": "text",
+                      "text": {
+                        "text": {
+                          "$bind": "content.intro"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
