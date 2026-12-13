@@ -564,6 +564,90 @@ if (mode === 'layout' || mode === 'all') {
     if (seen.brand.roomy === seen.brand.tap) fail('layout', `${where}: the roomy step is the same as the tap size, so this proves nothing`);
     await ctx.close();
   }
+  // A leading step on one use wins over a heading rank's own line height, and over a lede's, in every brand (#124).
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    const wrong = await page.evaluate(() => {
+      const host = document.createElement('div');
+      const steps = ['', 'tight', 'snug', 'normal', 'loose'];
+      const step = (s) => (s === '' ? '' : ` leading="${s}"`);
+      host.innerHTML = ['1', '2', '3', '4'].flatMap((rank) => steps.map((s) => `<ir-heading data-want="${s || 'tight'}" rank="${rank}"${step(s)} text="Aa"></ir-heading>`)).join('')
+        + steps.map((s) => `<ir-text data-want="${s || 'snug'}" size="lede"${step(s)} text="Aa"></ir-text>`).join('');
+      document.body.prepend(host);
+      const out = [];
+      for (const block of host.querySelectorAll('[data-want]')) {
+        const style = getComputedStyle(block.firstElementChild);
+        const want = parseFloat(getComputedStyle(block).getPropertyValue(`--leading-${block.dataset.want}`));
+        const line = parseFloat(style.lineHeight), size = parseFloat(style.fontSize);
+        if (!(Math.abs(line - size * want) <= 0.5)) out.push(`${block.localName} rank ${block.getAttribute('rank') ?? '-'} leading ${block.getAttribute('leading') ?? 'none'}: ${line}px on ${size}px, step ${want}`);
+      }
+      host.remove();
+      return out;
+    });
+    for (const one of wrong) fail('layout', `leading in brand ${brand}: ${one}`);
+    await ctx.close();
+  }
+  // Links and buttons (#126): sizes, faces, the short text button, an icon-only link and an icon that reacts to its card.
+  for (const brand of BRANDS) for (const reduce of [false, true]) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    if (reduce) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.id = 'lb-fixture';
+      host.innerHTML = `
+        <ir-button id="lb-details" emphasis="text" density="compact" size="small" face="code" label="View details"></ir-button>
+        <ir-outside-link id="lb-only" href="https://example.com" icon="next" show="icon-only" label="Source code"></ir-outside-link>
+        <ir-outside-link id="lb-pill" href="https://example.com" look="button" emphasis="secondary" icon="next" label="Source"></ir-outside-link>
+        <ir-card id="lb-card"><ir-button id="lb-nudge" emphasis="text" icon="next" iconplace="end" cardhover="nudge" label="More"></ir-button></ir-card>`;
+      document.body.prepend(host);
+    });
+    await settle(page);
+    const where = `links and buttons in brand ${brand}${reduce ? ', less motion' : ''}`;
+    const seen = await page.evaluate(() => {
+      const root = getComputedStyle(document.body);
+      const px = (name) => parseFloat(root.getPropertyValue(name));
+      const details = document.querySelector('#lb-details button');
+      const ds = getComputedStyle(details);
+      const only = document.querySelector('#lb-only a');
+      const pill = document.querySelector('#lb-pill a');
+      return {
+        detailsHeight: details.getBoundingClientRect().height,
+        detailsWords: parseFloat(ds.lineHeight) || parseFloat(ds.fontSize) * 1.5,
+        compact: px('--control-height-compact'),
+        detailsSize: parseFloat(ds.fontSize),
+        small: px('--text-small'),
+        detailsFace: ds.fontFamily,
+        codeFace: (() => { const probe = document.createElement('div'); probe.style.fontFamily = 'var(--ir-font-code)'; document.body.append(probe); const f = getComputedStyle(probe).fontFamily; probe.remove(); return f; })(),
+        onlyBox: [only.getBoundingClientRect().width, only.getBoundingClientRect().height],
+        tap: px('--tap-min'),
+        onlyWordsShown: [...only.querySelectorAll('span:not([data-ir-icon])')].some((e) => e.getBoundingClientRect().width > 1),
+        pillIcon: pill.querySelector('[data-ir-icon] svg') !== null || pill.querySelector('[data-ir-icon]') !== null,
+        pillBackground: getComputedStyle(pill).backgroundColor,
+        secondary: (() => { const probe = document.createElement('div'); probe.style.background = 'var(--button-secondary-surface)'; document.body.append(probe); const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c; })(),
+      };
+    });
+    if (Math.abs(seen.detailsHeight - Math.max(seen.compact, seen.detailsWords)) > 1) fail('layout', `${where}: a compact text button is ${seen.detailsHeight}px, the brand's compact height is ${seen.compact}px`);
+    if (Math.abs(seen.detailsSize - seen.small) > 0.5) fail('layout', `${where}: a button at size small draws ${seen.detailsSize}px words, the brand's small is ${seen.small}px`);
+    if (seen.detailsFace !== seen.codeFace) fail('layout', `${where}: a button at face code draws ${seen.detailsFace}`);
+    if (seen.onlyBox.some((side) => side < seen.tap - 0.5)) fail('layout', `${where}: an icon-only link is ${seen.onlyBox.join(' by ')}px, under the tap size ${seen.tap}px`);
+    if (seen.onlyWordsShown) fail('layout', `${where}: an icon-only link shows its words`);
+    if (!seen.pillIcon) fail('layout', `${where}: an outside link drawn as a button has no icon`);
+    if (seen.pillBackground !== seen.secondary) fail('layout', `${where}: an outside link at emphasis secondary is ${seen.pillBackground}, the brand's secondary button is ${seen.secondary}`);
+    const icon = page.locator('#lb-nudge [data-ir-icon]');
+    const words = page.locator('#lb-nudge button > span:not([data-ir-icon])');
+    const before = [(await icon.boundingBox()).x, (await words.boundingBox()).x];
+    await page.locator('#lb-card').hover();
+    // Ends on the icon reaching its place, not after a set time. With less motion there is no move to wait for, so two frames do.
+    if (reduce) await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    else await page.waitForFunction(() => { const e = document.querySelector('#lb-nudge [data-ir-icon]'); return getComputedStyle(e).translate !== 'none' && e.getAnimations().length === 0; }, undefined, { timeout: STUCK });
+    const after = [(await icon.boundingBox()).x, (await words.boundingBox()).x];
+    const nudge = await page.evaluate(() => parseFloat(getComputedStyle(document.body).getPropertyValue('--motion-nudge')));
+    const moved = after[0] - before[0];
+    if (reduce && Math.abs(moved) > 0.5) fail('layout', `${where}: the icon moved ${moved}px on card hover for a person who asked for less motion`);
+    if (!reduce && Math.abs(moved - nudge) > 0.5) fail('layout', `${where}: the icon moved ${moved}px on card hover, the brand's nudge is ${nudge}px`);
+    if (Math.abs(after[1] - before[1]) > 0.5) fail('layout', `${where}: the words moved on card hover; only the icon should`);
+    await ctx.close();
+  }
   console.log('layout done');
 }
 } finally {

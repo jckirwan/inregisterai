@@ -171,6 +171,7 @@ Every block, composite and page has a card. All the cards together are the share
 | `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "tooltip/web.ts" }`. The path is read from the folder the card is in |
 | `madeFrom` | For a coded entry above atom level: the names of the entries its code uses. Use `[]` when it uses none |
 | `builtOn` | For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `"dialog"` |
+| `together` | Optional. Settings that only make sense together, or that fight, on one use. A list of `{ "if", "needs", "refuses", "why" }`: when `if` is given, `needs` must be given too and `refuses` must not be. Each names a setting (`"icon"`, given any value) or one setting and its value (`{ "look": "button" }`). A setting left out has no value, and a yes or no setting given `false` counts as left out. A bound value the rule must know is passed over. The check refuses a use that breaks a rule, and a rule that names a setting or value the card does not have (IR136) |
 
 A page also has `route`, `content` (`{ key, shape }`) and `data` (each item names a call).
 

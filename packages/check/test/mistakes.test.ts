@@ -92,6 +92,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
   'link-without-underline.json': ['IR132'],
+  'icon-only-link-without-icon.json': ['IR136'],
+  'outside-link-loud-and-coloured.json': ['IR136'],
   'disabled-without-reason.json': ['IR215'],
   'tag-remove-without-words.json': ['IR216'],
   'compact-too-small.json': ['IR512'],

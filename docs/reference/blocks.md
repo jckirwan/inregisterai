@@ -318,12 +318,21 @@ Starts an action when pressed.
 | `submits` | boolean |  | no | Makes this the button that sends the form it sits in. |
 | `density` | any | `compact`, `regular` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
+| `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `iconplace` needs `icon`. It places an icon, so it needs one.
+- `cardhover: nudge` needs `icon`. Only the icon moves, so with no icon nothing would.
+- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 
 **Words**
 
@@ -903,6 +912,10 @@ A button that shows only an icon. Its spoken label is required.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
@@ -1018,6 +1031,10 @@ Goes to another page.
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
 | `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `iconplace` needs `icon`. It places an icon, so it needs one.
 
 **Words**
 
@@ -1183,14 +1200,27 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 |---|---|---|---|---|
 | `href` | string |  | yes | The address. It must start with https:, http:, mailto:, tel:, / or #. |
 | `look` | any | `link`, `button` | no | Drawn as words with a line under them, or like a button. |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `download` | boolean |  | no | Asks the browser to save the file rather than show it. Browsers only do this for files on the same site. |
+| `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
+| `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
+| `show` | any | `words`, `icon-only` | no | With icon-only only the icon is seen. The words are still required, and a screen reader still reads them, so the link keeps its name. The link stays the brand's tap size. Words is the default. |
+| `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
+| `cardhover` | any | `none`, `nudge`, `action` | no | What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none. |
 | `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `emphasis` needs `look: button`. Emphasis is how loud a button is, so it is drawn only on the button look.
+- `iconplace` needs `icon`. It places an icon, so it needs one.
+- `show: icon-only` needs `icon`. With the words hidden and no icon, nothing would be seen.
+- `cardhover: action` cannot go with `look: button`. The action colour would paint over the button's own colours.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `label` | plain | yes | What the link says. It should say where it goes or what it gets. |
+| `label` | plain | yes | What the link says. It should say where it goes or what it gets. With show set to icon-only it is not seen, but it is still read out, so it names the link. |
 
 **Not a copy of**
 
@@ -1444,6 +1474,10 @@ Pick one from a list.
 | `density` | any | `compact`, `regular` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 
 **Words**
 
@@ -1790,6 +1824,10 @@ One line of typed input. Its label is read aloud by screen readers.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
@@ -1856,6 +1894,10 @@ A button that stays pressed or not pressed.
 | `density` | any | `compact`, `regular` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 
 **Words**
 
@@ -2292,6 +2334,10 @@ One choice out of a few, drawn as joined segments, such as month or year. Give i
 | `density` | any | `compact`, `regular` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
@@ -2354,6 +2400,10 @@ A row of tabs that chooses one panel to show out of several. Give it disclosure 
 | `look` | any | `underline`, `pill` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
 | `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
 | `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 
 **Words**
 

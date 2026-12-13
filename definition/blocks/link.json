@@ -35,6 +35,7 @@
     },
     "tap?": "scale:tap"
   },
+  "together": [{ "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." }],
   "events": { "navigate": { "to": "string" } },
   "text": { "label": { "shape": "plain", "required": true, "purpose": "What the link says." } }
 }

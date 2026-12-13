@@ -169,8 +169,27 @@ export interface BlockCard {
    * dragging (WCAG 2.5.7). The check refuses a card whose code drags and says nothing here (IR130).
    */
   readonly drag?: { readonly does: string; readonly instead: string };
+  /**
+   * Settings that only make sense together, or that fight, on one use of the block. Each rule says: when `if` is given,
+   * `needs` must be given too, and `refuses` must not be. The check refuses a use that breaks one (IR136).
+   */
+  readonly together?: readonly Together[];
   /** Where this card was read from. Filled in by the loader. */
   readonly file: string;
+}
+
+/**
+ * A setting on one use of a block: a name alone (`"icon"`), which is met when the setting is given any value, or one name
+ * and a value (`{ "look": "button" }`), which is met only when the setting is given that value. A setting left out has no value.
+ */
+export type SettingGiven = string | Readonly<Record<string, string | number | boolean>>;
+
+/** One rule of a card's `together`: when `if` is met, `needs` must be met and `refuses` must not be. `why` says it in plain words. */
+export interface Together {
+  readonly if: SettingGiven;
+  readonly needs?: SettingGiven;
+  readonly refuses?: SettingGiven;
+  readonly why: string;
 }
 
 /** A page is an entry in the shared list too. It is always described as data. */

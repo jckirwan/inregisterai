@@ -42,6 +42,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0036](0036-fonts-follow-the-site-and-files-go-through-register.md) | Font-synthesis is the brand's to set, font settings are prefixed in the stylesheet, a font the site loads is registered by family, and `register` may carry files. Replaces a line each of 0014 and 0021 | UI config and brand: assets registry |
 | [0037](0037-capture-reads-the-rendered-site.md) | `migrate capture` reads a running site, in its own module apart from draft and fix, and drafts a brand that passes the check, listing every value it cannot fit. Extends 0026 and 0033 | UI config and brand: the brand draft; the migration tool stays outside the boxes |
 | [0038](0038-a-tap-size-for-one-use.md) | One use of a pressed block may name a step of the `tap` scale (`compact`, `roomy`), each a brand setting held to the 24px floor. Extends 0029 and 0024 | Components: atoms, block registry; UI config and brand: base UI config |
+| [0039](0039-settings-that-go-together-and-a-button-size-of-words.md) | Proposed: a card says which settings go together or fight on one use (`together`, IR136), and a button's `size` is the size of its words. Retires the button's old `size: small` early | Components: atoms (link, outside-link, button), block registry |
 | [0044](0044-named-shapes-fixed-by-the-product.md) | Proposed: named shapes such as `rich-text` are fixed by the product and read as their tree spelled out, in maps, calls and every other shape | State: API (the contract layer) |
 
 ## Adding one

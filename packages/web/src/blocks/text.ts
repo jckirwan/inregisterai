@@ -28,7 +28,8 @@ export class IrText extends IrBlock {
     const size = this.scaleStep('size', '');
     const tone = this.scaleStep('tone', '');
     const named = OLD_TONES[tone] ?? tone;
-    const own = `${size === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? 'leading-snug text-pretty' : ''}`;
+    // A leading step takes the place of the lede's own line height, so the two never meet on one paragraph.
+    const own = `${size === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? `${this.scaleStep('leading', '') === '' ? 'leading-snug' : ''} text-pretty` : ''}`;
     const looks = [size === '' ? '' : `ir-size-${size}`, this.looks(['weight', 'face', 'leading', 'tracking']), this.letterCase(), named === '' ? '' : `ir-tone-${named}`].join(' ');
     paragraph.className = `font-ir-body max-w-[70ch] ${own} ${looks} ${this.behave()}`;
     paragraph.textContent = this.getAttribute('text') ?? '';

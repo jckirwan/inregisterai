@@ -5,6 +5,7 @@ import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { closestNames } from './suggest.ts';
+import { checkTogetherRules, togetherProblems } from './together.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
 
@@ -33,7 +34,8 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR123 `container` on a node is not true and not a container name
  * IR134 a coded block with a slot does not say what a framework may do to its children, or says something that is not `stable`, `keyed` or `free`
  * IR135 `inregister.json` has a key the product does not read (a misspelling would otherwise be ignored in silence)
- * IR136 one use sets two settings that clash, such as `density` and `tap`, which both set the least height of one control (0038)
+ * IR136 a use of a block breaks a rule of its card's `together`: a setting without the one it needs, or two that fight, such as
+ *       `density` and `tap` (0038). The one mechanism for settings on one use; it lives in together.ts (0039)
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -48,6 +50,7 @@ export function checkStructure(definition: Definition): Problem[] {
     checkAtom(card, out);
     checkChildren(card, out);
     checkCardFormats(card, out);
+    checkTogetherRules(card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
@@ -155,7 +158,6 @@ function checkNode(visit: Visit, out: Problem[]): void {
   }
   checkLevel(visit, used, out);
   checkProps(visit, used, out);
-  checkClashingProps(visit, used, out);
   checkSlots(visit, used, out);
   checkEvents(visit, used, out);
   checkEach(visit, out);
@@ -234,34 +236,10 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   if ('disabled' in given && given['disabled'] !== false && used.text?.['reason'] !== undefined && node.text?.['reason'] === undefined) {
     out.push(error('IR215', `"${card.name}" uses "${used.name}" as disabled but gives no reason. A person who cannot press it must be told why.`, `${where}.props.disabled`, `Give "${used.name}" a "reason" text, such as the step that has to come first.`));
   }
+  out.push(...togetherProblems(used, node, where, card.name));
   for (const name of used.props?.required ?? []) {
     if (name in given) continue;
     out.push(error('IR106', `"${card.name}" uses "${used.name}" without "${name}", which it needs.`, where, `Give "${used.name}" a value for "${name}".`));
-  }
-}
-
-/**
- * Settings that must not both be set on one use. `density` and `tap` both set a least height on the same control, so with
- * both set the order of the CSS would decide which one shows, and that is not something a writer can see or rely on (0038).
- */
-const CLASHING_PROPS: readonly (readonly [string, string, string])[] = [
-  ['density', 'tap', 'both set the least height of the same control, so the order of the CSS would decide which one shows'],
-];
-
-/** IR136: one use sets two settings that clash. */
-function checkClashingProps(visit: Visit, used: Card, out: Problem[]): void {
-  const given = visit.node.props ?? {};
-  const known = used.props?.properties ?? {};
-  for (const [first, second, why] of CLASHING_PROPS) {
-    if (!(first in given) || !(second in given) || known[first] === undefined || known[second] === undefined) continue;
-    out.push(
-      error(
-        'IR136',
-        `"${visit.card.name}" gives one "${used.name}" both "${first}" and "${second}". They ${why}.`,
-        `${visit.where}.props`,
-        `Pick one. Use "${second}" for the least size a person can press, or "${first}" for how tall the control is drawn, and remove the other.`,
-      ),
-    );
   }
 }
 

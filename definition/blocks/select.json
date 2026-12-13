@@ -20,6 +20,13 @@
     },
     "tap?": "scale:tap"
   },
+  "together": [
+    {
+      "if": "density",
+      "refuses": "tap",
+      "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
+    }
+  ],
   "slots": ["options"],
   "children": "free",
   "events": { "change": { "value": "string" } },
