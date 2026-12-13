@@ -104,6 +104,11 @@ export function captureReport(input: { sections: SectionsFile; styles: StylesFil
     lines.push('| Height | Buttons and fields |', '|---|---|');
     for (const h of tap.heights.slice(0, 8)) lines.push(`| ${h.height}px | ${h.count} |`);
     lines.push('', `Tick boxes, dots, sliders and text areas are left out: each is drawn by its own block.`, '');
+    if (tap.textOnly > 0)
+      lines.push(
+        `${tap.textOnly} button${tap.textOnly === 1 ? ' drawn as words alone was' : 's drawn as words alone were'} left out too: no fill, no edge, and no taller than ${tap.textOnly === 1 ? 'its' : 'their'} line. Each counts as a quiet button, but is as tall as its words, not as a control, so it does not set the tap size.`,
+        '',
+      );
     if (tap.exceptions.length === 0) lines.push('No control is clearly smaller than the tap size.', '');
     else {
       lines.push(
@@ -154,6 +159,18 @@ export function captureReport(input: { sections: SectionsFile; styles: StylesFil
   table('follows', 'Following another setting', 'Each points at another setting, so it moves when that one does.');
   table('base', 'Not seen on the site', 'The capture found nothing these settings draw, so they hold the base brand\'s value. Set each one by eye, or leave it if the site never draws that part.');
 
+  if (brand.ordered.length > 0) {
+    lines.push(
+      '### Moved to keep a scale in order',
+      '',
+      'A measured value came out under a step before it on a scale whose steps must not shrink. A step the site did not set moved to fit; where the site set both, the later value gave way.',
+      '',
+      '| Setting | Scale | Was | Now | How | Why |',
+      '|---|---|---|---|---|---|',
+    );
+    for (const o of brand.ordered) lines.push(`| \`${o.name}\` | ${o.scale} | \`${cell(o.was)}\` | \`${cell(o.now)}\` | ${o.how} | ${cell(o.why)} |`);
+    lines.push('');
+  }
   if (brand.reverted.length > 0) {
     lines.push('### Measured, then refused by the check', '', 'The site\'s value broke a rule the check holds, so the draft does not use it. Decide what the brand should do instead.', '', '| Setting | Site value | Now | Why |', '|---|---|---|---|');
     for (const r of brand.reverted) lines.push(`| \`${r.name}\` | \`${cell(r.value)}\` | \`${cell(r.now)}\` | ${cell(r.problem)} |`);

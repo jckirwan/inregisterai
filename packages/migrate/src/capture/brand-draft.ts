@@ -6,7 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname, join, relative, resolve } from 'node:path';
 import { check } from '../../../check/src/index.ts';
 import type { Problem } from '../../../check/src/index.ts';
-import { loadDefinition, parseTokens, resolveToken } from '../../../definition/src/index.ts';
+import { loadDefinition, parseTokens, resolveToken, stepSetting } from '../../../definition/src/index.ts';
 import type { Definition, Scale, ScaleFile } from '../../../definition/src/index.ts';
 import { libraryFolder } from '../project.ts';
 import type { ButtonKinds } from './buttons.ts';
@@ -14,7 +14,7 @@ import { firstFamilyOf, fitBrand } from './fit.ts';
 import type { FontDraft, How, Setting } from './fit.ts';
 import { planSteps } from './steps.ts';
 import type { AddedStep, Gap, Held } from './steps.ts';
-import { hsl } from './styles.ts';
+import { hsl, pxOf } from './styles.ts';
 import type { StylesFile } from './styles.ts';
 import type { TapFit } from './tap.ts';
 
@@ -30,6 +30,18 @@ export interface Reverted {
   readonly problem: string;
 }
 
+/** A step moved so a scale whose steps must grow still grows, because a measured value landed under a step before it. */
+export interface Ordered {
+  readonly name: string;
+  readonly scale: string;
+  /** What it was before the move. */
+  readonly was: string;
+  readonly now: string;
+  /** `moved` when a step the site did not set was moved to fit; `taken back` when a measured value gave way. */
+  readonly how: 'moved' | 'taken back';
+  readonly why: string;
+}
+
 export interface BrandDraft {
   readonly out: string;
   readonly baseBrand: string;
@@ -37,6 +49,8 @@ export interface BrandDraft {
   readonly library?: string;
   readonly settings: readonly Setting[];
   readonly reverted: readonly Reverted[];
+  /** Steps moved, or measured values taken back, so every scale whose steps must grow still grows. */
+  readonly ordered: readonly Ordered[];
   readonly fonts: readonly FontDraft[];
   readonly problems: readonly Problem[];
   /** Steps written into the draft's scales and set in its brand, so a rebuild names a step, never a value. */
@@ -234,10 +248,61 @@ export function writeBrandDraft(options: BrandDraftOptions): BrandDraft {
   }
   writeScales();
 
+  // A measured value can land under a step before it on a scale whose steps must grow: a 24px tap size under the base
+  // brand's 32px compact control, say. The step the site did not set moves to fit; when the site set both, the later
+  // value gives way. Each move is kept, with the reason, for capture.md.
+  const ordered: Ordered[] = [];
+  const movedHere = new Set<string>();
+  const ours = (name: string): boolean => {
+    const how = settings.get(name)?.how;
+    return (how === 'measured' || how === 'added' || how === 'follows') && !movedHere.has(name);
+  };
+  const keepInOrder = (): boolean => {
+    writeBrand();
+    const { resolved, scales } = resolveAll(out);
+    for (const [scaleName, scale] of Object.entries(scales)) {
+      if (scale.ramp !== true) continue;
+      let before: { step: string | number; setting: string; size: number; value: string } | undefined;
+      for (const step of scale.steps) {
+        const setting = stepSetting(scale, step);
+        const value = resolved.get(setting);
+        const size = value === undefined ? undefined : pxOf(value);
+        if (value === undefined || size === undefined) {
+          before = undefined;
+          continue;
+        }
+        if (before === undefined || size >= before.size) {
+          before = { step, setting, size, value };
+          continue;
+        }
+        const here = { step, setting, size, value };
+        const said = `step ${here.step} of the ${scaleName} scale (${here.size}px) came out under step ${before.step} before it (${before.size}px), and the steps of this scale must not shrink`;
+        const move = (it: typeof here, to: typeof here, how: Ordered['how'], why: string): void => {
+          const was = settings.get(it.setting)?.value ?? it.value;
+          settings.set(it.setting, { name: it.setting, value: `var(${to.setting})`, how: 'follows', from: why });
+          movedHere.add(it.setting);
+          ordered.push({ name: it.setting, scale: scaleName, was, now: `var(${to.setting})`, how, why });
+        };
+        if (ours(here.setting) && !ours(before.setting) && slot(before.setting) !== 'fixed') {
+          move(before, here, 'moved', `${said}. The site sets step ${here.step} and not step ${before.step}, so step ${before.step} now follows step ${here.step}.`);
+        } else if (ours(before.setting) && !ours(here.setting) && slot(here.setting) !== 'fixed') {
+          move(here, before, 'moved', `${said}. The site sets step ${before.step} and not step ${here.step}, so step ${here.step} now follows step ${before.step}.`);
+        } else if (slot(here.setting) !== 'fixed') {
+          move(here, before, 'taken back', `${said}. The site sets both, so the later one gives way and follows step ${before.step}. Check both by eye.`);
+        } else if (slot(before.setting) !== 'fixed') {
+          move(before, here, 'taken back', `${said}. Step ${here.step} is set by the product, so step ${before.step} follows it. Check it by eye.`);
+        } else continue;
+        return true;
+      }
+    }
+    return false;
+  };
+
   const reverted: Reverted[] = [];
   let fonts = writeFonts();
   let problems: Problem[] = [];
   for (let round = 0; round < 160; round++) {
+    for (let move = 0; move < 40 && keepInOrder(); move++);
     writeBrand();
     fonts = writeFonts();
     problems = check(loadDefinition(out));
@@ -282,6 +347,7 @@ export function writeBrandDraft(options: BrandDraftOptions): BrandDraft {
     ...(library === undefined ? {} : { library }),
     settings: [...settings.values()].sort((a, b) => a.name.localeCompare(b.name)),
     reverted,
+    ordered,
     fonts,
     problems,
     added,
