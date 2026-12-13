@@ -86,6 +86,12 @@ The database tables are made when the service starts if they are not there, and 
 
 A site built on an older release keeps working against a newer registry for what it already has. A change that needs a block the site was not built with needs a new build of the site.
 
+## Watch a deployed site
+
+`bun run live-site --url <address>` opens every page of a deployed site in a headless browser for about 30 seconds (`--seconds` to change it), walks between them, and fails on a page error, a console error, a response of 400 or more, or a page that goes blank after it was drawn. The deploy workflow runs it after each deploy.
+
+A host's bot protection may challenge a headless browser from a cloud runner in place of serving the page. If the host gives a secret for automation, such as Vercel's "Protection Bypass for Automation", set it as `VERCEL_AUTOMATION_BYPASS_SECRET` and the watch sends it to the site's own address only. Some challenges cannot be skipped that way: on Vercel, platform mitigation asks for `/.well-known/vercel/security/request-challenge` and answers 403 with the header `x-vercel-mitigated: challenge`. Such a page is not failed. The watch prints `warning: ... the host challenged the watcher, not checked` and skips the page, together with the 403 and the console's "Failed to load resource" error that follow from it. Everything else on that page still fails. When every page was challenged, it says nothing about the site was checked, and exits 0.
+
 ## List it in the official MCP registry
 
 `server.json` at the top of the repository is the listing for the [official MCP registry](https://registry.modelcontextprotocol.io). It describes the hosted registry as one remote server over streamable HTTP, at `https://inregisterai.onrender.com/mcp`. A test (`packages/service/test/server-json.test.ts`) checks it against the registry's own schema, a copy of which is kept in `packages/service/test/server.schema.json` so the test needs no network. Reading is open, so a listed client can connect and use `find` and `get` at once. `register` needs a sign-in or a write key.
