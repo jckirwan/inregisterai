@@ -27,13 +27,14 @@ const SAMPLE_LOGO = SAMPLE.images['logo'] as ImageAsset;
 
 /** The sample plus an image of the test's own, changed by the test. `extra` runs first and may store files. */
 function withImage(change: (image: Mutable<ImageAsset>, hash: string) => void, bytes: Uint8Array | string = PNG, extension = 'png', extra?: (d: Mutable<Definition>) => void) {
+  // The asset is added for the rule under test and nothing uses it, so the unused warnings (IR830, IR831) are left out.
   return checkWith(d => {
     extra?.(d);
     const hash = store(d, bytes, extension);
     const image = { name: 'photo', kind: 'image', alt: 'nav.brand', licence: 'Own work', variants: { default: { file: hash, width: 4, height: 4 } }, file: 'assets/photo.json' } as Mutable<ImageAsset>;
     change(image, hash);
     d.images['photo'] = image;
-  });
+  }).filter(problem => problem.code !== 'IR830' && problem.code !== 'IR831');
 }
 
 const set = (target: object, key: string, value: unknown): void => {
@@ -54,21 +55,22 @@ describe('images', () => {
     ).toEqual([]);
   });
 
-  test('IR817 refuses each wrong part of the shape', () => {
-    const wrong: ((image: Mutable<ImageAsset>) => void)[] = [
-      image => set(image, 'kind', 'font'),
-      image => set(image, 'licence', ''),
-      image => set(image, 'name', 'Photo Of Me'),
-      image => set(image, 'variants', {}),
-      image => set(image, 'variants', { b: image.variants['default'] }),
-      image => set(image.variants['default'] as object, 'file', 'nothex'),
-      image => set(image.variants['default'] as object, 'width', 0),
-      image => set(image.variants['default'] as object, 'height', 1.5),
-      image => set(image.variants['default'] as object, 'width', '4'),
-      image => set(image, 'decorative', 'yes'),
-      image => set(image, 'alt', ''),
-    ];
-    for (const change of wrong) expect(codes(withImage(change))).toContain('IR817');
+  // One test for each case, so each has the whole time limit to itself: a whole check runs for every case.
+  const wrongShapes: ((image: Mutable<ImageAsset>) => void)[] = [
+    image => set(image, 'kind', 'font'),
+    image => set(image, 'licence', ''),
+    image => set(image, 'name', 'Photo Of Me'),
+    image => set(image, 'variants', {}),
+    image => set(image, 'variants', { b: image.variants['default'] }),
+    image => set(image.variants['default'] as object, 'file', 'nothex'),
+    image => set(image.variants['default'] as object, 'width', 0),
+    image => set(image.variants['default'] as object, 'height', 1.5),
+    image => set(image.variants['default'] as object, 'width', '4'),
+    image => set(image, 'decorative', 'yes'),
+    image => set(image, 'alt', ''),
+  ];
+  test.each(wrongShapes.map(change => [String(change).replace(/^\w+ => /, ''), change] as const))('IR817 refuses each wrong part of the shape: %s', (_, change) => {
+    expect(codes(withImage(change))).toContain('IR817');
   });
 
   test('IR818 refuses a variant whose file is not stored', () => {

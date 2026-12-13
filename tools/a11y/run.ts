@@ -40,16 +40,29 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-async function waitFor(address: string): Promise<void> {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    try {
-      if ((await fetch(address)).ok) return;
-    } catch {
-      // The server is not up yet.
+/**
+ * Waits for the server to say it is listening, on its first line of output. That is the signal: once Bun.serve has
+ * returned, the port is taken and answers. If the server stops first, it never will. The minute is only there to end a
+ * run that has stuck; it is not how long the server is expected to take.
+ */
+async function listening(server: Bun.Subprocess<'ignore', 'pipe', 'inherit'>, address: string): Promise<void> {
+  const reader = server.stdout.getReader();
+  const said = (async (): Promise<boolean> => {
+    const text = new TextDecoder();
+    let heard = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return false;
+      heard += text.decode(value, { stream: true });
+      if (heard.includes(address)) return true;
     }
-    await Bun.sleep(100);
-  }
-  throw new Error(`The preview server did not answer at ${address}.`);
+  })();
+  const stuck = Bun.sleep(60_000).then(() => false);
+  const up = await Promise.race([said, server.exited.then(() => false), stuck]);
+  if (!up) throw new Error(`The preview server did not start at ${address}.`);
+  reader.releaseLock();
+  // Nobody reads the rest, so let it go rather than fill the pipe.
+  void server.stdout.pipeTo(new WritableStream());
 }
 
 async function main(): Promise<number> {
@@ -62,10 +75,10 @@ async function main(): Promise<number> {
     }
   }
   const port = await freePort();
-  const server = Bun.spawn(['bun', 'packages/web/mock/serve.ts', 'apps/react-demo/dist', String(port)], { cwd: root, stdout: 'ignore', stderr: 'inherit' });
+  const server = Bun.spawn(['bun', 'packages/web/mock/serve.ts', 'apps/react-demo/dist', String(port)], { cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'inherit' });
   started.push(server);
   const base = `http://localhost:${port}`;
-  await waitFor(base);
+  await listening(server, base);
   console.log(`Auditing ${base} (${section})`);
   const audit = Bun.spawn(['node', 'tools/a11y/a11y.mjs', section], {
     cwd: root,

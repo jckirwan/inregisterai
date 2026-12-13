@@ -1,4 +1,4 @@
-import { LEVELS, aliasOwner, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
+import { LEVELS, MANIFEST_KEYS, MANIFEST_STATE_KEYS, aliasOwner, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
 import type { ActionRef, Bind, Definition, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
@@ -32,6 +32,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR120 a node asks for something that is left out of the shared list on purpose
  * IR123 `container` on a node is not true and not a container name
  * IR134 a coded block with a slot does not say what a framework may do to its children, or says something that is not `stable`, `keyed` or `free`
+ * IR135 `inregister.json` has a key the product does not read (a misspelling would otherwise be ignored in silence)
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -41,6 +42,7 @@ export function checkStructure(definition: Definition): Problem[] {
   const out: Problem[] = definition.loadProblems.map(problem =>
     error('IR100', `The definition could not be read cleanly: ${problem}.`, 'definition', 'Fix this first. Other results may change once it is fixed.'),
   );
+  checkManifestKeys(definition, out);
   for (const card of allCards(definition)) {
     checkAtom(card, out);
     checkChildren(card, out);
@@ -48,6 +50,28 @@ export function checkStructure(definition: Definition): Problem[] {
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
+}
+
+/** IR135: every key in `inregister.json`, and in its `state`, is one the product reads. */
+function checkManifestKeys(definition: Definition, out: Problem[]): void {
+  const unknown = (where: string, value: unknown, known: readonly string[]): void => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return;
+    for (const key of Object.keys(value)) {
+      if (known.includes(key)) continue;
+      const close = closestNames(key, known);
+      const path = where === '' ? key : `${where}.${key}`;
+      out.push(
+        error(
+          'IR135',
+          `inregister.json has the key "${path}", which the product does not read.`,
+          `inregister.json: ${path}`,
+          `${close[0] === undefined ? '' : `Did you mean "${close[0]}"? `}The keys it may have${where === '' ? '' : ` in "${where}"`} are ${quoteList(known)}.`,
+        ),
+      );
+    }
+  };
+  unknown('', definition.manifest, MANIFEST_KEYS);
+  unknown('state', definition.manifest.state, MANIFEST_STATE_KEYS);
 }
 
 function checkAtom(card: Card, out: Problem[]): void {
@@ -254,7 +278,19 @@ function checkBoundProp(visit: Visit, used: Card, name: string, bind: Bind, want
     );
     return;
   }
-  const callName = isPage(card) && path.startsWith('data.') ? card.data?.[path.split('.')[1] ?? '']?.call : undefined;
+  const dataItem = isPage(card) && path.startsWith('data.') ? card.data?.[path.split('.')[1] ?? ''] : undefined;
+  const callName = dataItem?.call;
+  if (dataItem?.map !== undefined) {
+    out.push(
+      error(
+        'IR606',
+        `"${card.name}" hands "${used.name}" what the map "${dataItem.map}" gives, but it does not fit what "${used.name}" expects: ${plainIssues(issues)}.`,
+        at,
+        `Make the map "${dataItem.map}" in contract/maps.json give what "${used.name}" needs, or change what "${used.name}" expects.`,
+      ),
+    );
+    return;
+  }
   if (callName !== undefined) {
     out.push(
       error(

@@ -10,6 +10,7 @@ The definition is the design system written down once, as plain files. Everythin
 definition/
   inregister.json          brands, languages, defaults, targets, and folders of registrations kept elsewhere
   left-out.json            things kept off the shared list on purpose (optional)
+  app-words.json           word keys the app's own code reads, so the check counts them as used (optional)
   brands/shared.css        settings every brand shares, such as spacing and the font for code
   brands/<id>.css          one brand's settings
   brands/floors.json       limits no brand may break
@@ -24,6 +25,8 @@ definition/
   state/<owner>.json       one piece of the app: its shared state and its actions (see Owners of state)
   state/tiers.json         the owners that are always active (only the maintainer changes it through the door)
   contract/backend.json    the backend's own description (outside the product)
+  contract/apis.json       APIs other than the app's own backend, such as a content service (optional)
+  contract/maps.json       maps that turn a call's answer into the shape a block draws (optional)
   contract/mock/*.json     canned answers, standing in for a backend
   helpers.json             named helpers a bind can pass a value through (optional)
 ```
@@ -113,7 +116,7 @@ Every block, composite and page has a card. All the cards together are the share
 | `purpose` | One sentence. People and AI tools search this |
 | `kind` | `coded` (built in a target's own code) or `composition` (described as data) |
 | `props` | The plain-data settings it accepts, as a schema |
-| `text` | Its text slots. Each has `shape` (`plain` or `with-blanks`) and `required` |
+| `text` | Its text slots. Each has `shape` (`plain` or `with-blanks`) and `required`. `requiredFor` names an event: the words are needed when a page ties that event to an action, because the control that raises it is drawn only with them (IR216) |
 | `slots` | Names of the places other blocks can be put |
 | `events` | Events it can raise, each with the shape of what it carries |
 | `composition` | For `kind: "composition"`: the list of nodes that make it up |
@@ -129,13 +132,24 @@ With `"handedIn": true` in `content`, the page's content comes from a real conte
 
 ### Rich text
 
-`rich-text` draws paragraphs from structured data, never from markup:
+`rich-text` draws paragraphs, headings, lists and pictures from structured data, never from markup:
 
 ```json
-[{ "parts": [{ "text": "We are " }, { "text": "loud", "bold": true }, { "break": true }, { "text": "here", "link": "https://example.com" }] }]
+[
+  { "heading": 2, "parts": [{ "text": "Our story" }] },
+  { "parts": [{ "text": "We are " }, { "text": "loud", "bold": true }, { "break": true }, { "text": "here", "link": "https://example.com" }] },
+  { "item": "bullets", "parts": [{ "text": "Bread" }] },
+  { "item": "bullets", "depth": 2, "parts": [{ "text": "Rye" }] },
+  { "item": "numbered", "parts": [{ "text": "Order" }] },
+  { "image": "landscape" }
+]
 ```
 
-A part has words (`text`), which may be `bold`, have `emphasis` or a `link`, or is a line break (`break`). A link must start with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#`. Any other link is drawn as plain words, with a warning. `fromContentfulRichText` turns a Contentful rich text document into this shape. It keeps paragraphs, bold, italic, links and line breaks, and drops everything else with a warning.
+A block with only `parts` is a paragraph. `heading` (2 to 6) makes it a heading; level 1 is the page's own title. `item` (`bullets` or `numbered`) makes it a list item, and items side by side of the same kind and depth are one list. `depth` (1 to 3) puts an item in a list inside the item before it. `image` names a registered image, drawn as the `image` atom draws it ([0014](decisions/0014-assets-registry.md)). `picture` is a picture from content, `{ "src", "alt", "width", "height" }`, drawn as the `image` atom's `picture`: only an `https:` address on a host in `pictureHosts`, with alt text ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)).
+
+A part has words (`text`), which may be `bold`, have `emphasis` or a `link`, or is a line break (`break`). A link must start with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#`. Any other link is drawn as plain words, with a warning.
+
+`fromContentfulRichText` turns a Contentful rich text document into this shape. It keeps paragraphs, headings, bulleted and numbered lists, bold, italic, links, line breaks and embedded pictures. For a picture it first asks the `image` option, which names the registered image for an asset. When there is none and the app has resolved the asset, it becomes a content picture if its address is on a host in `pictureHosts` (the definition's list, or the `pictureHosts` option) and it has a description or title for alt text. Any other picture is a `leftOut` note. Nothing is dropped in silence: anything else (a quote, a table, a rule, an embedded entry, an underline) stays in the result as a `leftOut` note, in plain words, where it was. `rich-text` draws nothing for it and says so on the console, and `contentProblems` reports each one by where it is.
 
 The `route` is the page's address on the site. In the sample, `/` is the landing page, `/how-it-works` explains the system, `/atoms` shows every block, `/starting-from-a-scan` gives directions for a scan of your own app, and the three demo pages are at `/demo/signup`, `/demo/pricing` and `/demo/team`. Pages link to each other with the `link` block. The `page-shell` template puts the site's bar above every page of the site, and the `demo-shell` template frames the three demo screens as one made-up product.
 
@@ -156,6 +170,8 @@ Everything above an atom gets onto the shared list by being registered. A regist
 ```
 
 Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/tooltip.json` is the card and `registered/tooltip/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton`.
+
+`pictureHosts` in `inregister.json` lists the hosts a picture's address may come from when content supplies it, such as `["pictures.example.com"]`: exact host names, with no scheme, port, path or wildcard (IR829). Left out, no content picture is drawn. See [pictures from content](brands.md#pictures-from-content) and [0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md).
 
 `postGenerate` in `inregister.json` is a command to run after each accepted `register`, from the definition folder, once the generated files are written. Use it for your own steps, such as types or a bundle: `"postGenerate": "bun run build:types"`. It runs on its own, so the answer to the change does not wait for it, and it gets a short list of environment variables (`PATH`, `HOME` and the like, with `INREGISTER_VERSION` and, with `--out`, `INREGISTER_OUT_DIR`), not the service's own. How it ended is said in the log, and the change stays in whatever it does. It runs only when you start the registry on your own machine with `--run-post-generate`. That flag is refused with `--public` and when `INREGISTER_HOSTS` is set, because the command is a shell command.
 
@@ -317,6 +333,18 @@ Words may be split by area so that changing one word means reading one small fil
 
 Every language must have every key. A word with number forms must give every form its language needs. English needs `one` and `other`. Spanish and French need `one`, `many` and `other`.
 
+### Words the app's own code reads
+
+The check warns about a word nothing uses (IR214). It knows the words pages, composites and images ask for. It cannot see the words an app's own code reads, such as the label of a menu the app draws itself. List those in `app-words.json`, at the top of the definition:
+
+```json
+{ "keys": ["header.menu", "footer.*"] }
+```
+
+Each item is a key, or a family written `area.*`, which counts every key that starts with `area.`. A listed key or family that matches no word is a warning (IR217), so the list does not go stale when a word is renamed or removed.
+
+Write the list by hand, or have a script write it from the app's code: any tool that can find the keys the app passes to its word lookup can write this file. The scanner (`@inregisterai/scan`) does not write it yet.
+
 In Spanish and French, `many` is the form for very large round numbers, such as a million ("1.000.000 de personas"). The sample gives `many` the same text as `other` for `team.count`. That is fine for a prototype with a team of three, and a real product would write the proper form.
 
 ## Screen sizes and layout widths
@@ -359,6 +387,38 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 - `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it.
 - A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest.
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
+- `headers` names the headers a call sends. Each is filled from what the site gives when it makes the client, never typed into the definition: `{ "$secret": "cms.token", "prefix": "Bearer " }` for a token, `{ "$setting": "cms.locale" }` for anything anyone may see. A header typed in is refused (IR632).
+- `fixed` names values a call always sends, such as a content type or an order: `"fixed": { "content_type": "post", "order": "-sys.createdAt" }`. A fixed value is plain, or a setting (`{ "$setting": "cms.space" }`). It may fill a `{blank}` in the path. A secret is never a fixed value, because it would go in the address or the body, and a field is either fixed or taken, not both (IR634).
+
+### Other APIs
+
+A call may go to an API that is not the app's own backend and has no backend description, such as a content service. Declare the API once in `contract/apis.json`, and name it in the call's `backend.api`:
+
+```json
+{ "cms": { "purpose": "The content service.", "base": { "$setting": "cms.url" }, "headers": { "Authorization": { "$secret": "cms.token", "prefix": "Bearer " } } } }
+```
+
+```json
+{ "cms.posts": { "purpose": "The latest posts.", "backend": { "method": "GET", "path": "/spaces/{space}/entries", "api": "cms" }, "fixed": { "space": { "$setting": "cms.space" }, "content_type": "post" }, "returns": { "items": [{ "fields": { "title": "string" } }] } } }
+```
+
+- `base` is a setting: where the API is. The API's `headers` go with every call to it, and a call's own `headers` add to them.
+- A call to another API is not compared with `contract/backend.json` (no IR601, IR602, IR603 or IR607). What it takes and gives is still checked against every page and action that uses it, and each answer is checked against `returns` when it arrives. A call to an API that is not declared, or an API whose `base` is not a setting, is refused (IR633).
+
+### Maps
+
+A map turns a call's answer (linked entries, a rich text document) into the shape a block draws. Declare it in `contract/maps.json`, with the call it is for and the shape it gives, and name it in a page's `data`:
+
+```json
+{ "posts.cards": { "purpose": "Turns posts into the cards a list draws.", "from": "cms.posts", "shape": [{ "title": "string" }] } }
+```
+
+```json
+"data": { "posts": { "call": "cms.posts", "map": "posts.cards" } }
+```
+
+- The check reads the page's binds against the map's `shape`, not the call's `returns` (IR606 names the map). A map that is not declared, is for another call, or names a call that does not exist is refused (IR635).
+- The map's code is the site's own. It is registered with the contract layer by name (`mappers` or `registerMap`), and what it gives is checked against `shape` before a block sees it.
 - An owner's file lists the named actions and the shared state of one piece of the app (below). An action may be carried out by a call, may set shared state, or both. Each slice has a shape and a starting value.
 - A definition that has not moved may still keep `contract/state.json` and `contract/actions.json`. They are read as one owner called `app`, and the check warns (IR625) until each slice and action is moved.
 
@@ -381,6 +441,7 @@ Each piece of the app is an owner, and has one file, `state/<owner>.json`. The f
 - `wait` (optional, 100 to 15000 milliseconds, default 5000) is the most a caller waits for the owner to activate (IR623). `code` (optional) is a module beside the file. It stands alone, so it imports nothing relative (IR631).
 - **An owner never sets its own tier** (IR616). `state/tiers.json` lists the `always` owners, such as `{ "always": ["session"] }`; a page adds the page tier with `activates` on its card; everything else loads when asked for by name. Through the door only the maintainer's sign-in may change the tiers file (IR901).
 - A page may list `"activates": [...]` and `"warms": [...]`. Each item is a name (a slice, a field of one, or an action), never an owner. A name nobody declares is refused (IR615). `activates` makes the owners active when the page is reached. `warms` only downloads their code at idle and runs nothing.
+- A page may set `"frame": "plain"`. The drawn page then has no page padding, no least height and no surface fill, for a site that draws one page inside its own layout. The default, `"full"`, keeps all three. Any other value is refused when the definition is read.
 - A page may also set `"budget": { "activates": 3 }`, the most owners that may be active right after entering it: the always owners plus those of its `activates`. Left out, it is `state.budget` in `inregister.json`, or 6. A page over its budget is refused (IR624). The check warns when a page shows or runs a name whose owner it does not activate (IR619), or warms what is already active or has no code (IR618).
 
 ### What an action sets
@@ -468,6 +529,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/brands.css` | One stylesheet holding every brand, switched by `data-brand` |
 | `web/definition.json` | Everything the web target needs to draw pages, with the helpers' shapes and cases |
 | `web/words.<language>.json` | Words for the web |
+| `web/words.ts` | A typed `word(key, values)`, `setLanguage()`, and the `WordKey` and `Language` types, for an app that draws its own screens while it moves over. Blocks never use it |
 | `tokens/tokens.json` | Every setting's final value, per brand |
 | `registry/shared-list.json` | The shared list on its own, for looking things up. See below |
 | `web/registered.ts` | The web target's list of registrations: `registerOwnBlocks()`, with one `register` call for each coded card |

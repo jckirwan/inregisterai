@@ -1,0 +1,8 @@
+{
+  "story": "A brand asks the browser to invent only bold letters, but writes a word font-synthesis does not know.",
+  "brands": {
+    "a": {
+      "--font-synthesis": "bold"
+    }
+  }
+}

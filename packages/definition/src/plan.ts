@@ -10,6 +10,12 @@ export interface Plan {
   readonly always: readonly string[];
   /** For each page, the owners its `activates` and `warms` names belong to. A name nobody provides is left out. */
   readonly pages: Readonly<Record<string, { activates: string[]; warms: string[] }>>;
+  /**
+   * The registry's own salt for entry hashes, given by `/live` with the plan. Each registry has its own, so a hash seen on
+   * one registry says nothing on another, and a list of hashes worked out ahead of time is no use. Not in a plan worked
+   * out from the definition alone.
+   */
+  readonly salt?: string;
 }
 
 /** Which owner a name belongs to: the longest of `cart.items.count`, `cart.items`, `cart` that something provides. */
@@ -36,16 +42,16 @@ export function sliceOfPath(slices: Readonly<Record<string, unknown>>, path: str
 export const MAX_BY_VALUE = 128;
 
 /**
- * The hash that names one entry of a call on `/live`: SHA-256 of the call name and the `by` fields, sorted by name, as
- * `name=value` lines. The registry and a site work out the same text, so a signal reaches only a site that holds the entry.
- * A field the input does not have is left out. The fields themselves never leave the registry.
+ * The hash that names one entry of a call on `/live`: SHA-256 of the registry's salt, the call name and the `by` fields,
+ * sorted by name, as `name=value` lines. The registry and a site work out the same text, so a signal reaches only a site
+ * that holds the entry. A field the input does not have is left out. The fields themselves never leave the registry.
  */
-export async function entryHash(call: string, by: readonly string[], input: Readonly<Record<string, unknown>> | undefined): Promise<string> {
+export async function entryHash(call: string, by: readonly string[], input: Readonly<Record<string, unknown>> | undefined, salt?: string): Promise<string> {
   const lines = [...by]
     .sort()
     .filter(name => input !== undefined && Object.hasOwn(input, name) && (typeof input[name] === 'string' || typeof input[name] === 'number'))
     .map(name => `${name}=${String(input?.[name])}`);
-  const bytes = new TextEncoder().encode([call, ...lines].join('\n'));
+  const bytes = new TextEncoder().encode([...(salt === undefined ? [] : [`salt=${salt}`]), call, ...lines].join('\n'));
   const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }

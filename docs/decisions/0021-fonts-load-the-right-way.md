@@ -1,6 +1,6 @@
 # 0021. Fonts are named by family and load the right way
 
-**Status:** Accepted, 2026-12-12
+**Status:** Accepted, 2026-12-12. Changed by [0036](0036-fonts-follow-the-site-and-files-go-through-register.md): a brand may opt in to setting `font-synthesis`. That is off by default: the stylesheet writes none, so the site's own choice stands
 **Box:** UI config and brand: assets registry
 
 Replaces the line of [0014](0014-assets-registry.md) that says a brand names a font as `font-body: figtree`. The rest of 0014 stands.

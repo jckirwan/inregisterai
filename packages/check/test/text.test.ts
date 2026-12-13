@@ -22,6 +22,19 @@ describe('text and words', () => {
     expect(codes(checkPage([{ use: 'button' }]))).toEqual(['IR203']);
   });
 
+  test('IR216 a tag tied to a remove action without the words for its remove button', () => {
+    const label = { $word: 'plans.choose' };
+    const problems = checkPage([{ use: 'tag', text: { label }, on: { remove: { action: 'signup.start' } } }], { activates: ['signup.start'] });
+    expect(codes(problems)).toEqual(['IR216']);
+    expect(problems[0]?.message).toContain('"removelabel"');
+  });
+
+  test('IR216 does not fire for a plain tag, or a tag with its remove words', () => {
+    const label = { $word: 'plans.choose' };
+    expect(codes(checkPage([{ use: 'tag', text: { label } }]))).toEqual([]);
+    expect(codes(checkPage([{ use: 'tag', text: { label, removelabel: label }, on: { remove: { action: 'signup.start' } } }], { activates: ['signup.start'] }))).toEqual([]);
+  });
+
   test('IR204 a word that does not exist in the default language', () => {
     const problems = checkPage([{ use: 'heading', text: { text: { $word: 'plans.chose' } } }]);
     expect(codes(problems)).toEqual(['IR204']);
@@ -127,5 +140,31 @@ describe('text and words', () => {
       if (pricing !== undefined) pricing['fr'] = { title: 'Les offres' };
     });
     expect(codes(problems)).toEqual(['IR221']);
+  });
+});
+
+describe('words the app reads (app-words.json, #105)', () => {
+  const withAppWord = (listed: readonly string[] | undefined) =>
+    checkWith(definition => {
+      for (const language of definition.manifest.languages) {
+        const words = definition.words[language];
+        if (words !== undefined) Object.assign(words, { 'app.greeting': 'Hi', 'footer.legal': 'Legal', 'footer.contact': 'Contact' });
+      }
+      if (listed !== undefined) definition.appWords = [...listed];
+    });
+
+  test('IR214 warns for words only the app reads, when no list says so', () => {
+    expect(codes(withAppWord(undefined))).toEqual(['IR214', 'IR214', 'IR214']);
+  });
+
+  test('a listed key, or a listed family, counts as used', () => {
+    expect(codes(withAppWord(['app.greeting', 'footer.*']))).toEqual([]);
+  });
+
+  test('IR217 a listed key or family that names no word', () => {
+    const problems = withAppWord(['app.greeting', 'footer.*', 'app.gone', 'nowhere.*']);
+    expect(codes(problems)).toEqual(['IR217', 'IR217']);
+    expect(problems[0]?.where).toBe('app-words.json: app.gone');
+    expect(problems[1]?.message).toContain('starts with that family');
   });
 });

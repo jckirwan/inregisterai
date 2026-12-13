@@ -24,7 +24,9 @@ export function productBlocks(definition: Definition): (BlockCard | PageCard)[] 
  * Raw palette values, shared settings and optional settings are not on the list: a brand must set every other one.
  */
 export function requiredSettings(definition: Definition, styles: string): string[] {
-  const code = [styles, ...productBlocks(definition).map(card => definition.sources[card.name]?.['web'] ?? '')].join('\n');
+  // An optional setting's default may read another setting (a rank's heading case follows `--heading-case`), so a brand must set that one too.
+  const defaults = Object.values(definition.optionalSettings).map(setting => setting.default);
+  const code = [styles, ...productBlocks(definition).map(card => definition.sources[card.name]?.['web'] ?? ''), ...defaults].join('\n');
   // The stylesheet writes a class for each step of each scale, and each step reads a setting (and the text that goes on it), so a brand must set those too.
   const steps = Object.values(definition.scales).flatMap(scale =>
     scale.steps.flatMap(step => {

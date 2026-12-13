@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool wrote an owner's code to load a file by an absolute path, and another by a name worked out when it runs, so the check cannot tell what either loads.",
+  "ownerSources": {
+    "signup": {
+      "web": "import { helper } from '/srv/app/helper.js';\nexport async function activate(part) {\n  helper();\n  await import(`./parts/${part}.js`);\n}\n"
+    }
+  }
+}

@@ -19,6 +19,9 @@ const KEPT: Readonly<Record<string, string>> = {
  * Inverse swaps the page's surface and its text, and muted words take the surface colour too, because a brand's own
  * line or muted colour is not held readable on its text colour (Brand B's are black on black).
  *
+ * The raised and overlay surfaces follow the band's surface, and the secondary, accent, hover and strong edge colours
+ * follow its text, so a card or a menu inside the band reads the same pair.
+ *
  * Every colour a block draws on the band, or draws its own box in, is pointed at one of those two held pairs (WCAG 1.4.3
  * and 1.4.11): fields, ticks, badges and error words included. A field, tick box or badge takes the band's own colour
  * and is drawn by its edge. Error words lose their red inside a band, so they read; they still say they are an error.
@@ -33,6 +36,12 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--color-line': 'var(--band-button-text)',
     '--color-action': 'var(--band-button-text)',
     '--color-danger': 'var(--band-button-text)',
+    '--color-raised': 'var(--band-button)',
+    '--color-overlay': 'var(--band-button)',
+    '--color-secondary': 'var(--band-button-text)',
+    '--color-accent': 'var(--band-button-text)',
+    '--color-action-hover': 'var(--band-button-text)',
+    '--color-line-strong': 'var(--band-button-text)',
     '--highlight-surface': 'var(--band-button)',
     '--card-top-color': 'var(--band-button-text)',
     '--button-surface': 'var(--band-surface)',
@@ -53,6 +62,12 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--color-line': 'var(--band-muted)',
     '--color-action': 'var(--band-surface)',
     '--color-danger': 'var(--band-surface)',
+    '--color-raised': 'var(--band-text)',
+    '--color-overlay': 'var(--band-text)',
+    '--color-secondary': 'var(--band-surface)',
+    '--color-accent': 'var(--band-surface)',
+    '--color-action-hover': 'var(--band-surface)',
+    '--color-line-strong': 'var(--band-surface)',
     '--highlight-surface': 'var(--band-text)',
     '--card-top-color': 'var(--band-surface)',
     '--button-surface': 'var(--band-surface)',

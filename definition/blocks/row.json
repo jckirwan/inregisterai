@@ -7,7 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
   "props": {
     "spread?": "start | apart",
-    "grow?": "none | first",
+    "grow?": {
+      "enum": ["none", "first", "second", "third", "last"],
+      "description": "Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none."
+    },
     "narrow?": {
       "enum": ["stack", "wrap"],
       "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. Left out, a row with grow set to first stacks and any other row wraps."

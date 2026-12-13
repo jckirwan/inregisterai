@@ -2,17 +2,24 @@
   "name": "tag",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A label that can be removed.",
+  "purpose": "A label, which may be removed. Without a remove action it is a plain filled chip.",
   "aliases": ["chip"],
   "targets": { "web": "../../packages/web/src/blocks/tag.ts" },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the tag says." },
     "removelabel": {
       "shape": "plain",
-      "required": true,
-      "purpose": "What a screen reader says for the remove button. Required, because the button shows only a symbol."
+      "required": false,
+      "requiredFor": "remove",
+      "purpose": "What a screen reader says for the remove button. The button is drawn only with it, so it is needed when a page ties remove to an action."
     }
   },
   "events": { "remove": { "type": "object", "properties": {}, "required": [] } },
-  "props": { "fill?": "scale:fill" }
+  "props": {
+    "fill?": "scale:fill",
+    "size?": "scale:size",
+    "face?": "scale:face",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space"
+  }
 }

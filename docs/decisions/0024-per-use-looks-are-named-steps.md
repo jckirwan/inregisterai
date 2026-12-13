@@ -1,6 +1,6 @@
 # 0024. A look set on one use is a named step from the brand
 
-**Status:** Accepted, 2026-12-13
+**Status:** Accepted, 2026-12-13. Extended by [0029](0029-tap-targets-the-aa-floor-and-a-brand-choice.md) (IR512 also holds the tap size) and [0030](0030-brands-set-their-own-type-sizes.md) (each brand may set its own type sizes, as it may its space)
 **Box:** UI config and brand: base UI config, UI config registry; Components: atoms, block registry
 
 ## Context

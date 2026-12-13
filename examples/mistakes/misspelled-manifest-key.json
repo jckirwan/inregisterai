@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool set the default language in inregister.json, but spelled the key wrong, so the old one stayed.",
+  "manifest": {
+    "defaultLangauge": "es"
+  }
+}

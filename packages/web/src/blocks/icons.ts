@@ -69,3 +69,16 @@ export function drawIcon(name: string): HTMLElement {
   }
   return box;
 }
+
+/**
+ * The words of a label with an icon beside them (0020), for a block whose label may carry one. With no icon it is the words
+ * alone, as a text node. With one, the words sit in a span and the icon goes before them (`start`) or after them (`end`).
+ * The icon is hidden from a screen reader, is drawn at the brand's icon size in the colour of the words, and the label is named by its words alone.
+ */
+export function withIcon(words: string, icon: string, place: 'start' | 'end'): Node[] {
+  if (icon === '') return [document.createTextNode(words)];
+  const text = document.createElement('span');
+  text.textContent = words;
+  const drawn = drawIcon(icon);
+  return place === 'end' ? [text, drawn] : [drawn, text];
+}

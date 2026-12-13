@@ -8,8 +8,8 @@ import { ProjectError } from './project.ts';
 
 const USAGE = [
   'Usage:',
-  '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--against <definition>] [--name <text>]',
-  '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--words <words.json> --word-call <name>] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
+  '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]',
+  '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate verify <before.json> <after.json> --keys <file>',
 ].join('\n');
 
@@ -52,12 +52,18 @@ function runDraft(): void {
     ...spread('tokens', values.get('--tokens')),
     ...spread('library', values.get('--library')),
     ...spread('against', one('--against')),
+    ...spread('libraryRelease', one('--library-release')),
     ...spread('name', one('--name')),
   });
   const count = (m: string): number => result.cards.filter(c => c.match === m).length;
   console.log(`Wrote a draft definition to ${result.out}.`);
-  console.log(`  ${result.settings} brand settings, ${result.words} words (${result.wordsLeftOut} left out because the scan cut them short), ${result.calls.length} calls.`);
-  console.log(`  ${result.cards.length} library components: ${count('matched')} matched, ${count('probable')} probable, ${count('new')} new.`);
+  if (result.library !== undefined) console.log(`  Built on the released library at ${result.library}.`);
+  else if (result.releasesFound.length > 1) console.log(`  Found ${result.releasesFound.length} released libraries, so none is named. Say which with --library-release: ${result.releasesFound.join(', ')}.`);
+  else console.log('  Names no released library, so find has only the draft to look in. Give one with --library-release.');
+  console.log(
+    `  ${result.settings} brand settings, ${result.words} words (${result.wordsRestored} read back in full from the source, ${result.wordsLeftOut} left out because they could not be), ${result.calls.length} calls.`,
+  );
+  console.log(`  ${result.cards.length} library components: ${count('matched')} use a shared block; ${count('probable')} look like one and ${count('new')} have none, so they are on the to-do list.`);
   console.log(`  ${result.todo.length} things for the check to be happy about. They are in ${result.out}/TODO.md, most findings first.`);
 }
 
@@ -76,6 +82,8 @@ function runFix(): void {
     ...spread('tokens', values.get('--tokens')),
     ...spread('words', one('--words')),
     ...spread('wordCall', one('--word-call')),
+    ...spread('wordFrom', one('--word-from')),
+    ...spread('brandCss', one('--brand-css')),
     ...spread('button', control(one('--button'), one('--button-from'))),
     ...spread('textField', control(one('--text-field'), one('--text-field-from'))),
   };
@@ -85,7 +93,7 @@ function runFix(): void {
   console.log(result.changes.length === 0 ? 'Nothing is certain enough to change.' : formatDiff(result));
   if (write) writeFixes(project, result);
   const edits = result.changes.reduce((n, c) => n + c.findings.length, 0);
-  console.log(`${write ? 'Changed' : 'Would change'} ${edits} findings in ${result.changes.length} files.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
+  console.log(`${write ? 'Changed' : 'Would change'} ${result.changes.length} files, clearing ${edits} findings.${write ? '' : ' This was a dry run. Add --write to change the files.'}`);
   console.log(`Left alone on purpose: ${result.left.length}. Not looked at: ${result.untouched}. They stay in the report for the AI loop or a person.`);
   for (const l of result.left.slice(0, 20)) console.log(`  ${l.finding.file}:${l.finding.line} ${l.reason}`);
   const keysOut = one('--keys-out');

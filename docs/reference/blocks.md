@@ -19,17 +19,17 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show more than one brand. |
 | [busy](#busy) | atom | Shows that something is loading. |
 | [button](#button) | atom | Starts an action when pressed. |
-| [card](#card) | atom | A framed surface that holds other blocks. |
+| [card](#card) | atom | A framed surface that holds other blocks. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
 | [checkbox](#checkbox) | atom | One yes or no. |
 | [close-button](#close-button) | atom | Closes the dialog or panel it sits in. Its spoken label is required. |
 | [code-sample](#code-sample) | atom | Shows a piece of code or a file's contents exactly as written. |
 | [colour-field](#colour-field) | atom | Pick a colour. It uses the browser's own colour control. |
-| [columns](#columns) | atom | Lays blocks out in equal columns: a set number at each of Tailwind's breakpoints, or as many as the space allows. |
+| [columns](#columns) | atom | Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion, one of which may stay in view while the other scrolls. |
 | [container](#container) | atom | Holds what is inside to a set width, centred, stepping up at Tailwind's breakpoints like Tailwind's container. |
 | [date-field](#date-field) | atom | A field for a date. It uses the browser's own date control. |
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it. |
 | [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. |
-| [divider](#divider) | atom | A line between two sections. |
+| [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. |
 | [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. |
 | [field-group](#field-group) | atom | A set of fields that belong together, with a title. |
 | [field-hint](#field-hint) | atom | A line of help under a field. It is read out with the field. |
@@ -37,12 +37,12 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [figure](#figure) | atom | A picture or chart with its caption. |
 | [file-field](#file-field) | atom | Choose a file to send. It uses the browser's own file control. |
 | [form](#form) | atom | Gathers fields and sends them. Pressing Enter in a field sends it. |
-| [heading](#heading) | atom | A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. |
+| [heading](#heading) | atom | A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. |
 | [hidden-text](#hidden-text) | atom | Words read aloud by a screen reader and not shown. |
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
 | [icon-button](#icon-button) | atom | A button that shows only an icon. Its spoken label is required. |
-| [image](#image) | atom | A registered picture or logo, drawn by its name. The registry holds the file, its size, its alt text and a picture for each brand that has its own. |
+| [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
 | [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. |
@@ -59,7 +59,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [radio](#radio) | atom | One choice out of a few. Radios with the same name work as a set. |
 | [ratio-box](#ratio-box) | atom | Keeps a fixed shape, such as 16 by 9. |
 | [region](#region) | atom | A named part of a page: header, navigation, main, side, footer or search. |
-| [rich-text](#rich-text) | atom | Paragraphs of words with bold, emphasis, links and line breaks, drawn from structured content, never from markup. |
+| [rich-text](#rich-text) | atom | Paragraphs, headings, lists and registered pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. |
 | [row](#row) | atom | Places blocks side by side when there is room, and stacks them when there is not. |
 | [scroll-box](#scroll-box) | atom | An area that scrolls inside itself. |
 | [select](#select) | atom | Pick one from a list. |
@@ -71,7 +71,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
 | [switch](#switch) | atom | Something that is on or off, and takes effect at once. |
 | [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. |
-| [tag](#tag) | atom | A label that can be removed. |
+| [tag](#tag) | atom | A label, which may be removed. Without a remove action it is a plain filled chip. |
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
 | [text](#text) | atom | A line or paragraph of text. |
 | [text-area](#text-area) | atom | Several lines of typed input. It grows with what is typed. |
@@ -90,8 +90,8 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [breadcrumb](#breadcrumb) | molecule | The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown. |
 | [change-story](#change-story) | molecule | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [combobox](#combobox) | molecule | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. |
-| [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button and a body. |
-| [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. |
+| [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale and its words a step of the size scale. The title and the footer stay in view while the body scrolls between them. |
+| [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. |
 | [drift-picture](#drift-picture) | molecule | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [layers-picture](#layers-picture) | molecule | A picture of how the system fits together: three layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
 | [menu](#menu) | molecule | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The arrow keys, Home, End and typing a letter move between items, Escape closes it, and Tab carries on. |
@@ -133,7 +133,7 @@ A number or a sum of money, written the way the page's language writes it.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `numbers` | any | `tabular`, `proportional` | no |  |
 
@@ -222,6 +222,10 @@ A short label that marks a status or a role.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Words**
 
@@ -285,6 +289,12 @@ Shows that something is loading.
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/busy.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `size` | any | `small`, `regular`, `large`, `huge` | no |  |
+
 **Words**
 
 | Name | Shape | Needed | What it is for |
@@ -307,7 +317,11 @@ Starts an action when pressed.
 |---|---|---|---|---|
 | `submits` | boolean |  | no | Makes this the button that sends the form it sits in. |
 | `density` | any | `compact`, `regular` | no |  |
-| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger` | no |  |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
+| `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
+| `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
@@ -325,7 +339,7 @@ Starts an action when pressed.
 
 ### card
 
-A framed surface that holds other blocks.
+A framed surface that holds other blocks. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus.
 
 - **Level:** atom
 - **Web element:** `<ir-card>`, exported as `IrCard`
@@ -339,6 +353,7 @@ A framed surface that holds other blocks.
 |---|---|---|---|---|
 | `emphasis` | any | `normal`, `picked`, `plain`, `dashed` | no |  |
 | `picked` | boolean |  | no | Marks the card as the one the person chose. |
+| `react` | any | `none`, `lift` | no | How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none. |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -447,7 +462,7 @@ Pick a colour. It uses the browser's own colour control.
 
 ### columns
 
-Lays blocks out in equal columns: a set number at each of Tailwind's breakpoints, or as many as the space allows.
+Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion, one of which may stay in view while the other scrolls.
 
 - **Level:** atom
 - **Web element:** `<ir-columns>`, exported as `IrColumns`
@@ -461,6 +476,8 @@ Lays blocks out in equal columns: a set number at each of Tailwind's breakpoints
 |---|---|---|---|---|
 | `min` | any | `regular`, `wide`, `full` | no | How wide a column must be before another fits beside it. With full, every block takes the whole width. |
 | `columns` | string (columns) |  | no | How many columns, written the Tailwind way. Follows the screen ("1 md:2 xl:3"), the nearest container ("1 @md:2"), or a container named in the page or a composite ("1 @3xl/page:2"). Without it, as many as fit. |
+| `proportions` | any | `1:1`, `1:2`, `1:3`, `2:1`, `3:1` | no | Two columns side by side in this proportion, from Tailwind's md screen width up, and one column below it. 1:3 is a quarter beside three quarters. With proportions, min and columns are not used. |
+| `stick` | any | `none`, `first`, `last` | no | With proportions, the column that stays in view while the other scrolls past it, below any sticky bar at the top. Only while the columns sit side by side. The default is none. |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -485,6 +502,7 @@ Holds what is inside to a set width, centred, stepping up at Tailwind's breakpoi
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `max` | any | `sm`, `md`, `lg`, `xl`, `2xl`, `full` | no | The widest it grows: the width of one of Tailwind's breakpoints, or the full width. |
+| `widen` | any | `step`, `fill` | no | How it grows toward max. With step it jumps to the width of each of Tailwind's breakpoints as the screen passes it, like Tailwind's container. With fill it takes the whole width it is given, up to max, such as a page capped at 2xl. The default is step. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -546,7 +564,7 @@ A date or time, written the way the page's language writes it.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
@@ -587,13 +605,20 @@ Words that open to show more. The browser's own details and summary, so it works
 
 ### divider
 
-A line between two sections.
+A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title.
 
 - **Level:** atom
 - **Web element:** `<ir-divider>`, exported as `IrDivider`
 - **Other names:** `separator`, `rule`, `hr`
 - **Drawn by:** web
 - **Defined in:** `definition/blocks/divider.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `length` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `line` | any | `solid`, `gradient` | no | How the line is filled. Solid is the brand's line colour. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way. The default is solid. |
 
 ### field-error
 
@@ -686,7 +711,7 @@ Names a field. Read aloud by screen readers.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
@@ -762,7 +787,7 @@ Gathers fields and sends them. Pressing Enter in a field sends it.
 
 ### heading
 
-A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections.
+A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step.
 
 - **Level:** atom
 - **Web element:** `<ir-heading>`, exported as `IrHeading`
@@ -778,7 +803,10 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the heading takes its rank's case from the brand. The words stay as written for a screen reader. |
 | `align` | any | `start`, `center`, `end` | no |  |
 
 **Words**
@@ -835,6 +863,7 @@ A small symbol.
 |---|---|---|---|---|
 | `name` | string (icon) |  | yes |  |
 | `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message or an empty page. |
+| `cardhover` | any | `none`, `nudge`, `action` | no | What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none. |
 
 **Words**
 
@@ -858,7 +887,7 @@ A button that shows only an icon. Its spoken label is required.
 |---|---|---|---|---|
 | `icon` | string (icon) |  | yes |  |
 | `density` | any | `compact`, `regular` | no |  |
-| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger` | no |  |
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 
 **Words**
@@ -876,7 +905,7 @@ A button that shows only an icon. Its spoken label is required.
 
 ### image
 
-A registered picture or logo, drawn by its name. The registry holds the file, its size, its alt text and a picture for each brand that has its own.
+A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own.
 
 - **Level:** atom
 - **Web element:** `<ir-image>`, exported as `IrImage`
@@ -888,11 +917,14 @@ A registered picture or logo, drawn by its name. The registry holds the file, it
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `name` | string (image) |  | yes |  |
+| `name` | string (image) |  | no |  |
+| `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content, bound with $bind and never typed in (0031). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both. |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `ring` | any | `none`, `thin`, `thick` | no |  |
+| `glow` | any | `none`, `soft`, `strong` | no |  |
 
 **Events**
 
@@ -965,7 +997,13 @@ Goes to another page.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `cover` | boolean |  | no | The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most. |
+| `cardhover` | any | `none`, `nudge`, `action` | no | What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none. |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. The words stay as written for a screen reader. |
+| `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
+| `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
 
 **Words**
 
@@ -994,6 +1032,7 @@ A list of items: bulleted, numbered or bare.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `kind` | any | `bullets`, `numbered`, `bare` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 
 **Slots:** `items`
 
@@ -1199,7 +1238,7 @@ A quotation, with its source.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
@@ -1302,7 +1341,7 @@ A named part of a page: header, navigation, main, side, footer or search.
 
 ### rich-text
 
-Paragraphs of words with bold, emphasis, links and line breaks, drawn from structured content, never from markup.
+Paragraphs, headings, lists and registered pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup.
 
 - **Level:** atom
 - **Web element:** `<ir-rich-text>`, exported as `IrRichText`
@@ -1314,7 +1353,8 @@ Paragraphs of words with bold, emphasis, links and line breaks, drawn from struc
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `value` | list of { parts: list of object } |  | yes | The paragraphs. Each has parts: words with bold, emphasis or a link, or a line break. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `value` | list of { parts?: list of object, heading?: any, item?: any, depth?: any, image?: string, leftOut?: string } |  | yes | The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. |
 
 **Not a copy of**
 
@@ -1335,7 +1375,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `spread` | any | `start`, `apart` | no |  |
-| `grow` | any | `none`, `first` | no |  |
+| `grow` | any | `none`, `first`, `second`, `third`, `last` | no | Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none. |
 | `narrow` | any | `stack`, `wrap` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. Left out, a row with grow set to first stacks and any other row wraps. |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -1597,7 +1637,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 
 ### tag
 
-A label that can be removed.
+A label, which may be removed. Without a remove action it is a plain filled chip.
 
 - **Level:** atom
 - **Web element:** `<ir-tag>`, exported as `IrTag`
@@ -1610,13 +1650,17 @@ A label that can be removed.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `face` | any | `body`, `heading`, `code`, `display` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the tag says. |
-| `removelabel` | plain | yes | What a screen reader says for the remove button. Required, because the button shows only a symbol. |
+| `removelabel` | plain | when `remove` is tied to an action | What a screen reader says for the remove button. The button is drawn only with it, so it is needed when a page ties remove to an action. |
 
 **Events**
 
@@ -1655,7 +1699,10 @@ A line or paragraph of text.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `tone` | any | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn: as written, in capitals, in small letters, or with a capital to start each word. The words stay as written for a screen reader. |
 | `align` | any | `start`, `center`, `end` | no |  |
 | `clamp` | any | `1`, `2`, `3`, `4`, `5`, `6` | no |  |
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
@@ -1991,7 +2038,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 
 ### dialog
 
-A window over the page that must be dealt with before going on. It has a title, a close button and a body.
+A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale and its words a step of the size scale. The title and the footer stay in view while the body scrolls between them.
 
 - **Level:** molecule
 - **Web element:** `<ir-dialog>`, exported as `IrDialog`
@@ -2006,6 +2053,8 @@ A window over the page that must be dealt with before going on. It has a title, 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `open` | boolean |  | no |  |
+| `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 
 **Words**
 
@@ -2014,7 +2063,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `title` | plain | yes | The dialog's heading. It is also the name a screen reader gives the dialog. |
 | `closelabel` | plain | yes | What a screen reader says for the close button. |
 
-**Slots:** `body`
+**Slots:** `body`, `footer`
 
 **Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
@@ -2026,7 +2075,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 
 ### drawer
 
-A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion.
+A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side.
 
 - **Level:** molecule
 - **Web element:** `<ir-drawer>`, exported as `IrDrawer`
@@ -2043,6 +2092,8 @@ A panel that slides in from one edge of the screen and must be dealt with before
 |---|---|---|---|---|
 | `open` | boolean |  | no |  |
 | `side` | any | `end`, `start`, `bottom`, `top` | no | Which edge it slides in from. End and start follow the reading direction: end is the right in English and the left in Arabic. Bottom is a sheet that rises from the bottom, and top comes down from the top. They may grow as tall as the brand's --sheet-max. The default is end. |
+| `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
+| `motion` | any | `slide`, `spring`, `fade`, `none` | no | How it comes and goes. Slide moves it in from its edge. Spring does the same at the brand's spring pace, going a little past and settling back. Fade lets it appear where it stands. None shows and hides it at once. The times and paces are the brand's motion settings, and nothing moves for a person who asked for less motion. The default is slide. |
 
 **Words**
 
@@ -2267,6 +2318,8 @@ A row of tabs that chooses one panel to show out of several. Give it disclosure 
 |---|---|---|---|---|
 | `selected` | number |  | no | The place of the chosen tab, counted from 1. The first when left out. The page can change it at any time; a choice made by a person is raised as change. |
 | `density` | any | `compact`, `regular` | no |  |
+| `look` | any | `underline`, `pill` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
+| `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
 
 **Words**
 

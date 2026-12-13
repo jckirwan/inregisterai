@@ -1,15 +1,17 @@
 import { IrBlock, reflect } from './base.ts';
 
 /**
- * `ir-busy`: shows that something is loading. Text slot: `label` (required).
+ * `ir-busy`: shows that something is loading. Setting: `size`. Text slot: `label` (required).
  *
  * It draws a turning ring inside a `<div role="status">`, with the label as words only a screen reader gets.
  * The ring stands still for people who ask for less motion. With no label nothing is drawn.
+ * `size` is a step of the icon scale, so a busy ring can fill an empty place. Without it the ring is the shared icon size.
  */
 export class IrBusy extends IrBlock {
-  static readonly observedAttributes = ['label'] as const;
+  static readonly observedAttributes = ['label', 'size'] as const;
 
   declare label: string;
+  declare size: string;
 
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
@@ -25,7 +27,8 @@ export class IrBusy extends IrBlock {
     box.className = 'inline-flex items-center';
     const ring = document.createElement('span');
     ring.setAttribute('aria-hidden', 'true');
-    ring.className = 'ir-ring block size-ir-icon motion-safe:animate-spin';
+    const size = this.scaleStep('size', '');
+    ring.className = `ir-ring block ${size === '' ? 'size-ir-icon' : `ir-iconsize-${size}`} motion-safe:animate-spin`;
     const words = document.createElement('span');
     words.className = 'sr-only';
     words.textContent = label;

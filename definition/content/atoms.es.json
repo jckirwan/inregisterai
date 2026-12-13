@@ -405,6 +405,50 @@
             "text": "Esta línea viene tras un salto de línea."
           }
         ]
+      },
+      {
+        "heading": 3,
+        "parts": [
+          {
+            "text": "Listas e imágenes"
+          }
+        ]
+      },
+      {
+        "item": "bullets",
+        "parts": [
+          {
+            "text": "Un elemento con viñeta"
+          }
+        ]
+      },
+      {
+        "item": "bullets",
+        "depth": 2,
+        "parts": [
+          {
+            "text": "Un elemento dentro de él"
+          }
+        ]
+      },
+      {
+        "item": "numbered",
+        "parts": [
+          {
+            "text": "Un elemento numerado"
+          }
+        ]
+      },
+      {
+        "item": "numbered",
+        "parts": [
+          {
+            "text": "Otro elemento numerado"
+          }
+        ]
+      },
+      {
+        "image": "logo"
       }
     ],
     "outsideLink": "Abrir example.com",

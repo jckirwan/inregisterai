@@ -10,6 +10,10 @@
     "framed?": {
       "type": "boolean",
       "description": "Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message or an empty page."
+    },
+    "cardhover?": {
+      "enum": ["none", "nudge", "action"],
+      "description": "What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none."
     }
   },
   "text": {

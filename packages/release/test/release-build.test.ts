@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assertParses } from '../src/css.ts';
+import { reservedPrivateNames } from '../src/private-names.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const out = mkdtempSync(join(tmpdir(), 'inregister-release-'));
@@ -28,12 +29,21 @@ describe('a release as a site receives it', () => {
     expect(preset).not.toMatch(/^@import/m);
   });
 
-  test('names a CommonJS file, a module file and the types for the package', () => {
-    const pack = JSON.parse(readFileSync(join(out, 'release', 'package.json'), 'utf8')) as { exports: Record<string, { types: string; import: string; require: string }> };
-    for (const entry of ['.', './core', './server']) {
-      const files = pack.exports[entry];
-      for (const field of ['types', 'import', 'require'] as const) expect(existsSync(join(out, 'release', files?.[field] ?? 'missing'))).toBe(true);
+  test('names a CommonJS file, a module file and the types of each for the package', () => {
+    type Condition = { types: string; default: string };
+    const pack = JSON.parse(readFileSync(join(out, 'release', 'package.json'), 'utf8')) as { exports: Record<string, { import: Condition; require: Condition }> };
+    for (const entry of ['.', './core', './server', './react']) {
+      for (const kind of ['import', 'require'] as const) {
+        for (const field of ['types', 'default'] as const) expect(existsSync(join(out, 'release', pack.exports[entry]?.[kind][field] ?? 'missing'))).toBe(true);
+      }
     }
+  });
+
+  test('has no private member named #_, which Next.js refuses in a class with a static field', () => {
+    const web = join(out, 'release', 'web');
+    const files = [...new Bun.Glob('**/*.{js,cjs}').scanSync(web)];
+    expect(files.length).toBeGreaterThan(50);
+    for (const file of files) expect({ file, at: reservedPrivateNames(readFileSync(join(web, file), 'utf8'), file) }).toEqual({ file, at: [] });
   });
 
   test('loads as CommonJS, so Jest can use it, and registers every block', () => {
@@ -56,6 +66,18 @@ describe('a release as a site receives it', () => {
     expect(Number(ran.stdout.toString().trim())).toBeGreaterThan(50);
   });
 
+  test('ships the React adapter, which uses the site\'s own React and loads as CommonJS (#88)', () => {
+    const esm = readFileSync(join(out, 'release', 'web', 'react.js'), 'utf8');
+    // React is left out of the build: the site's one copy is the one the hooks use.
+    expect(esm).toContain('from"react"');
+    expect(esm).not.toContain('react.production');
+    const script = join(out, 'react.cjs');
+    writeFileSync(script, [`const r = require(${JSON.stringify(join(out, 'release', 'web', 'react.cjs'))});`, "console.log(['ContractProvider', 'useQuery', 'useQueries', 'useName', 'useContract'].filter(name => typeof r[name] !== 'function').join(','));"].join('\n'));
+    const ran = Bun.spawnSync(['node', script], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, NODE_PATH: join(ROOT, 'packages', 'web', 'node_modules') } });
+    expect(ran.stderr.toString()).toBe('');
+    expect(ran.stdout.toString().trim()).toBe('');
+  });
+
   test('type-checks for a TypeScript site', () => {
     const site = join(out, 'site');
     mkdirSync(site, { recursive: true });
@@ -68,15 +90,52 @@ describe('a release as a site receives it', () => {
         'export const draw: typeof drawPage = drawPage;',
         'export type Drawn = DrawnPage;',
         'export const html: typeof renderPageToHtml = renderPageToHtml;',
+        `import { ContractProvider, useQuery, type QueryResult } from '${join(out, 'release', 'web', 'react.js')}';`,
+        'export const provider: typeof ContractProvider = ContractProvider;',
+        'export function usePlans(): QueryResult { return useQuery("plans.list"); }',
         '',
       ].join('\n'),
     );
     writeFileSync(
       join(site, 'tsconfig.json'),
-      JSON.stringify({ extends: join(ROOT, 'tsconfig.base.json'), compilerOptions: { noEmit: true, types: [], skipLibCheck: false, allowImportingTsExtensions: true }, files: ['use.ts'] }),
+      JSON.stringify({ extends: join(ROOT, 'tsconfig.base.json'), compilerOptions: { noEmit: true, types: [], skipLibCheck: false, allowImportingTsExtensions: true, baseUrl: site, paths: { react: [join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react')] } }, files: ['use.ts'] }),
     );
     const ran = run([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(site, 'tsconfig.json')]);
     expect(ran.stdout.toString()).toBe('');
     expect(ran.success).toBe(true);
   });
+
+  // A site keeps the release in its own folder, or installs it as a package. Either way its types resolve under each
+  // common module setting, from a module file and from a CommonJS file.
+  for (const resolution of ['node10', 'node16', 'nodenext', 'bundler'] as const) {
+    test(`type-checks under moduleResolution ${resolution}`, () => {
+      const site = join(out, `site-${resolution}`);
+      mkdirSync(join(site, 'node_modules'), { recursive: true });
+      symlinkSync(join(out, 'release'), join(site, 'node_modules', 'inregister'), 'dir');
+      const lines = (core: string, server: string): string =>
+        [
+          "import { IrBlock, type DrawnPage } from 'inregister';",
+          "import { followRegistry } from 'inregister/core';",
+          "import { renderPageToHtml } from 'inregister/server';",
+          `import { drawPage } from '${core}';`,
+          `import { renderPageToHtml as html } from '${server}';`,
+          'export const used = [IrBlock, followRegistry, renderPageToHtml, drawPage, html];',
+          'export type Drawn = DrawnPage;',
+          '',
+        ].join('\n');
+      writeFileSync(join(site, 'module.mts'), lines(join(out, 'release', 'web', 'core.js'), join(out, 'release', 'web', 'server.js')));
+      writeFileSync(join(site, 'common.cts'), lines(join(out, 'release', 'web', 'core.cjs'), join(out, 'release', 'web', 'server.cjs')));
+      const module = resolution === 'bundler' ? 'esnext' : resolution === 'node10' ? 'commonjs' : resolution;
+      writeFileSync(
+        join(site, 'tsconfig.json'),
+        JSON.stringify({
+          compilerOptions: { noEmit: true, strict: true, skipLibCheck: false, types: [], target: 'es2022', lib: ['es2022', 'dom', 'dom.iterable'], module, moduleResolution: resolution },
+          files: ['module.mts', 'common.cts'],
+        }),
+      );
+      const ran = run([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(site, 'tsconfig.json')]);
+      expect(ran.stdout.toString()).toBe('');
+      expect(ran.success).toBe(true);
+    });
+  }
 });

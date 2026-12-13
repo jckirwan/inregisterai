@@ -15,16 +15,19 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // The new word is also not used by any page yet, so IR214 warns beside the two errors.
   'missing-spanish.json': ['IR210', 'IR210', 'IR214'],
   'unused-word.json': ['IR214'],
+  // One listed key is a word that was renamed, so the list names nothing; the renamed word is then unused.
+  'app-word-renamed.json': ['IR214', 'IR217'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(24).fill('IR506'), 'IR514'],
+  'brand-value-with-css.json': [...Array(29).fill('IR506'), 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(24).fill('IR509'),
+  'see-through-page-colour.json': Array(29).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
   'children-not-said.json': ['IR134'],
+  'misspelled-manifest-key.json': ['IR135'],
   'state-in-a-composite.json': ['IR303'],
   'unknown-helper.json': ['IR310'],
   'link-to-nowhere.json': ['IR114'],
@@ -40,7 +43,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'font-same-family.json': ['IR814'],
   'font-weight-missing.json': ['IR815'],
   'font-button-weight-missing.json': ['IR815'],
-  'font-system-body.json': ['IR816'],
+  // Brand b's own font is then drawn by no brand, so IR830 warns too.
+  'font-system-body.json': ['IR816', 'IR830'],
+  'font-synthesis-unknown.json': ['IR517'],
+  'asset-nothing-uses.json': ['IR830', 'IR831'],
   'path-blank-not-taken.json': ['IR613'],
   // The slice is in the old central file too, so IR625 warns beside the error.
   'state-name-in-two-owners.json': ['IR614', 'IR625'],
@@ -58,6 +64,12 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'call-changes-by-unknown-field.json': ['IR628'],
   'owner-code-leaves-its-folder.json': ['IR630'],
   'owner-code-imports-a-file.json': ['IR631'],
+  // Once for the file on an absolute path, once for the import whose name is worked out when it runs.
+  'owner-code-imports-by-name-at-run.json': ['IR631', 'IR631'],
+  'call-header-typed-in.json': ['IR632'],
+  'call-to-unknown-api.json': ['IR633'],
+  'call-sends-secret-in-address.json': ['IR634'],
+  'map-for-unknown-call.json': ['IR635'],
   'state-name-not-plain.json': ['IR612'],
   'page-warms-an-always-owner.json': ['IR618'],
   'page-uses-a-cold-owner.json': ['IR619'],
@@ -80,7 +92,14 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'data-colour-as-words.json': ['IR513'],
   'link-without-underline.json': ['IR132'],
   'disabled-without-reason.json': ['IR215'],
+  'tag-remove-without-words.json': ['IR216'],
   'compact-too-small.json': ['IR512'],
+  'line-height-in-pixels.json': ['IR516'],
+  // The tap size, and the regular control height that reads it, are both under 24px.
+  'tap-size-too-small.json': ['IR512', 'IR512', 'IR512'],
+  'body-text-too-small.json': ['IR512'],
+  'picture-from-another-host.json': ['IR827'],
+  'picture-typed-in.json': ['IR826'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

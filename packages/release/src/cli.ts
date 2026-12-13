@@ -6,6 +6,7 @@
  *   web/index.js     the web runtime and every product block, as one ES module, with no definition of its own
  *   web/blocks.css   the blocks' stylesheet as plain CSS, with no brand in it
  *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
+ *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `useName`), with React left to the site
  *   cli.mjs          check, generate and find, for plain Node
  *   library/         the cards and settings a definition built on the release reads
  *   package.json, README.md
@@ -18,6 +19,7 @@ import { elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
 import { blocksStylesheet, tailwindPreset } from './css.ts';
 import { RELEASE, libraryFiles, productBlocks } from './library.ts';
+import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
@@ -112,13 +114,21 @@ writeFileSync(
     `export type { ServerPageOptions } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
     `export { fontHeadTags } from '${from(entryDir, join(WEB_SOURCE, 'server', 'font-links.ts'))}';`,
     `export { ownerHeadTags } from '${from(entryDir, join(WEB_SOURCE, 'server', 'owner-links.ts'))}';`,
-    `export { fromContentfulRichText } from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'contentful.ts'))}';`,
+    `export { fromContentfulAsset, fromContentfulRichText } from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'contentful.ts'))}';`,
     `export { contentProblems } from '${from(entryDir, join(WEB_SOURCE, 'render', 'render-page.ts'))}';`,
     '',
   ].join('\n'),
 );
 const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true });
 if (!server.success) throw new AggregateError(server.logs, 'The server drawer did not build.');
+
+// 2a. The React adapter, on its own so a site without React never loads it. React is the site's own: it is left out of
+//     the build, so the site's one copy of React is the one the hooks use. The adapter only reads the layer it is given.
+writeFileSync(join(entryDir, 'react.ts'), [NOTE, `export * from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'react.ts'))}';`, ''].join('\n'));
+for (const [format, naming] of [['esm', 'react.js'], ['cjs', 'react.cjs']] as const) {
+  const built = await Bun.build({ entrypoints: [join(entryDir, 'react.ts')], outdir: join(out, 'web'), naming, target: 'browser', format, minify: true, external: ['react', 'react-dom'] });
+  if (!built.success) throw new AggregateError(built.logs, `The React adapter (${naming}) did not build.`);
+}
 
 // 2b2. The same runtime as CommonJS, for tools that cannot load an ES module (Jest by default). Each file is one piece with
 //      no splitting, so a block's code is in it once. The ES module build above stays the one a bundler should use.
@@ -147,9 +157,9 @@ writeFileSync(
       outDir: join(out, 'web', 'types'),
       types: [],
       baseUrl: '.',
-      paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'] },
+      paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'], react: [relative(entryDir, join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react'))] },
     },
-    files: ['core.ts', 'server.ts'],
+    files: ['core.ts', 'server.ts', 'react.ts'],
   }),
 );
 const tsc = Bun.spawnSync([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(entryDir, 'tsconfig.types.json')], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
@@ -168,10 +178,25 @@ for (const file of new Bun.Glob('**/*.d.ts').scanSync(typesDir)) {
       .replaceAll("'@inregister/definition/plan'", `'${stand}'`),
   );
 }
+// The same declarations as CommonJS (.d.cts), for a TypeScript site that is CommonJS under moduleResolution node16 or
+// nodenext. There a .d.ts in this package is read as an ES module, which a CommonJS file may not import, so the
+// `require` condition points at these instead. Each names the .cjs file it stands for.
+const cjsTypesDir = join(out, 'web', 'types-cjs');
+const toCjs = (text: string): string => text.replace(/(from '\.[^']*)\.js'/g, "$1.cjs'").replace(/(import\('\.[^']*)\.js'\)/g, "$1.cjs')");
+for (const file of new Bun.Glob('**/*.d.ts').scanSync(typesDir)) {
+  const target = join(cjsTypesDir, file.replace(/\.d\.ts$/, '.d.cts'));
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, toCjs(readFileSync(join(typesDir, file), 'utf8')));
+}
 const note = `// ${RELEASE.name} ${RELEASE.version}: types. Written by the release builder.`;
 write('web/core.d.ts', `${note}\nexport * from './types/${typeEntry}/core.js';\n`);
 write('web/index.d.ts', `${note}\nexport * from './core.js';\n`);
 write('web/server.d.ts', `${note}\nexport * from './types/${typeEntry}/server.js';\n`);
+write('web/core.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/core.cjs';\n`);
+write('web/index.d.cts', `${note}\nexport * from './core.cjs';\n`);
+write('web/server.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/server.cjs';\n`);
+write('web/react.d.ts', `${note}\nexport * from './types/${typeEntry}/react.js';\n`);
+write('web/react.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/react.cjs';\n`);
 
 // 2c. The drawing process the service starts: the same drawer, answering one page at a time.
 writeFileSync(
@@ -189,8 +214,17 @@ writeFileSync(
 const drawWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-worker.ts')], outdir: join(out, 'web'), naming: 'draw-worker.js', target: 'node', format: 'esm', minify: true });
 if (!drawWorker.success) throw new AggregateError(drawWorker.logs, 'The drawing process did not build.');
 
+// 2d. A site that keeps the release in its own folder compiles every file again with its own compiler. Next.js's
+//     compiler refuses a private member the minifier named `#_`, so each one gets another name (see private-names.ts).
+for (const file of new Bun.Glob('**/*.{js,cjs}').scanSync(join(out, 'web'))) {
+  const path = join(out, 'web', file);
+  const code = readFileSync(path, 'utf8');
+  const renamed = renameReservedPrivateNames(code, path);
+  if (renamed !== code) writeFileSync(path, renamed);
+}
+
 // 3. The blocks' stylesheet, as plain CSS.
-write('web/blocks.css', `/* ${RELEASE.name} ${RELEASE.version}: the blocks' stylesheet. Brand settings arrive separately. */\n${await blocksStylesheet(WEB_SOURCE)}`);
+write('web/blocks.css', `/* ${RELEASE.name} ${RELEASE.version}: the blocks' stylesheet. Brand settings arrive separately. */\n${await blocksStylesheet(WEB_SOURCE, [...productBlocks(definition).map(card => `ir-${card.name}`), 'ir-page'])}`);
 
 // 3b. The same look as a Tailwind v4 preset, so a site's own coded blocks can use the `ir-` classes and keep brand settings
 //     as the only source of looks.
@@ -220,12 +254,26 @@ write(
       main: './web/index.cjs',
       module: './web/index.js',
       types: './web/index.d.ts',
-      exports: {
-        '.': { types: './web/index.d.ts', import: './web/index.js', require: './web/index.cjs' },
-        './core': { types: './web/core.d.ts', import: './web/core.js', require: './web/core.cjs' },
-        './server': { types: './web/server.d.ts', import: './web/server.js', require: './web/server.cjs' },
-        './blocks.css': './web/blocks.css', './tailwind.css': './web/tailwind.css', './package.json': './package.json' },
+      // Each entry gives its types beside its file, for the module and for CommonJS, so TypeScript finds them under
+      // moduleResolution bundler, node16 and nodenext. typesVersions does the same for the older node10 setting,
+      // which does not read exports.
+      exports: Object.fromEntries([
+        ...(['index', 'core', 'server', 'react'] as const).map(name => [
+          name === 'index' ? '.' : `./${name}`,
+          {
+            import: { types: `./web/${name}.d.ts`, default: `./web/${name}.js` },
+            require: { types: `./web/${name}.d.cts`, default: `./web/${name}.cjs` },
+          },
+        ]),
+        ['./blocks.css', './web/blocks.css'],
+        ['./tailwind.css', './web/tailwind.css'],
+        ['./package.json', './package.json'],
+      ]),
+      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'] } },
       bin: { inregister: './cli.mjs' },
+      // Only `./react` needs it, and it uses the site's own copy.
+      peerDependencies: { react: '>=18' },
+      peerDependenciesMeta: { react: { optional: true } },
       engines: { node: '>=18' },
       license: 'Apache-2.0',
     },

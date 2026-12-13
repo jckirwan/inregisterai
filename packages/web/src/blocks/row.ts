@@ -1,7 +1,7 @@
 import { IrBlock, reflect } from './base.ts';
 
 const SPREADS = ['start', 'apart'] as const;
-const GROWS = ['none', 'first'] as const;
+const GROWS = ['none', 'first', 'second', 'third', 'last'] as const;
 
 const SPREAD_CLASSES: Readonly<Record<(typeof SPREADS)[number], string>> = {
   start: 'justify-start',
@@ -11,6 +11,10 @@ const SPREAD_CLASSES: Readonly<Record<(typeof SPREADS)[number], string>> = {
 const GROW_CLASSES: Readonly<Record<(typeof GROWS)[number], string>> = {
   none: 'items-center',
   first: 'items-end @sm:*:first:grow',
+  // Any other item grows at every width and sits on the middle of the line, as a divider after a title does.
+  second: 'items-center *:nth-2:grow',
+  third: 'items-center *:nth-3:grow',
+  last: 'items-center *:last:grow',
 };
 
 const NARROWS = ['stack', 'wrap'] as const;

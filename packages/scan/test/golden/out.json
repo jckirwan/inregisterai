@@ -78,9 +78,18 @@
     {
       "kind": "typed-in-colour",
       "file": "src/components/BillingBanner.tsx",
+      "line": 10,
+      "what": "A colour chosen with a Tailwind class: text-white.",
+      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "key": "60ed80258bd2b261",
+      "folder": "src"
+    },
+    {
+      "kind": "typed-in-colour",
+      "file": "src/components/BillingBanner.tsx",
       "line": 11,
       "what": "A colour typed in: #2563eb.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "6605d9d63c6d1ff3",
       "folder": "src"
     },
@@ -89,7 +98,7 @@
       "file": "src/components/BillingBanner.tsx",
       "line": 11,
       "what": "A colour typed in: #1d4ed8.",
-      "instead": "Use the setting --color-action. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "94295e4038923bc0",
       "folder": "src"
     },
@@ -143,7 +152,7 @@
       "file": "src/components/Header.tsx",
       "line": 17,
       "what": "A colour typed in: #444.",
-      "instead": "Use the setting --color-muted. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-secondary. It is the closest one in the brand files.",
       "key": "0099d1970988b016",
       "folder": "src"
     },
@@ -656,7 +665,7 @@
       "file": "src/components/SignupFormNew.tsx",
       "line": 24,
       "what": "A colour typed in: #0d6efd.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "2ae71fa5d7102569",
       "folder": "src"
     },
@@ -1934,7 +1943,7 @@
       "file": "src/styles/app.css",
       "line": 56,
       "what": "A colour typed in: #2563eb.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "c1d1faae8ed1da60",
       "folder": "src"
     },
@@ -1952,7 +1961,7 @@
       "file": "src/styles/app.css",
       "line": 66,
       "what": "A colour typed in: #0b6efd.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "7ddf08757ade08a5",
       "folder": "src"
     },
@@ -1970,7 +1979,7 @@
       "file": "src/styles/app.css",
       "line": 76,
       "what": "A colour typed in: #2462ea.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "d958ccb502e22e3e",
       "folder": "src"
     },
@@ -1988,7 +1997,7 @@
       "file": "src/styles/app.css",
       "line": 84,
       "what": "A colour typed in: #3c4043.",
-      "instead": "Use the setting --color-muted. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-secondary. It is the closest one in the brand files.",
       "key": "cdd5fce70748e864",
       "folder": "src"
     },
@@ -2033,7 +2042,7 @@
       "file": "src/styles/app.css",
       "line": 99,
       "what": "A colour typed in: rgb(37, 99, 235).",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "f4f87293fc27db72",
       "folder": "src"
     },
@@ -2051,7 +2060,7 @@
       "file": "src/styles/app.css",
       "line": 115,
       "what": "A colour typed in: #0d6efd.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "59ed3d533f610592",
       "folder": "src"
     },
@@ -2213,7 +2222,7 @@
       "file": "src/styles/pricing.css",
       "line": 17,
       "what": "A colour typed in: #2563eb.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "9138a048a02980ea",
       "folder": "src"
     },
@@ -2393,7 +2402,7 @@
       "file": "src/styles/pricing.css",
       "line": 97,
       "what": "A colour typed in: #2563eb.",
-      "instead": "Use a colour setting from the brand files. Do not type colours in.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "2c07ffe2234b5117",
       "folder": "src"
     },
@@ -2420,7 +2429,7 @@
       "file": "src/styles/pricing.css",
       "line": 116,
       "what": "A colour typed in: #374151.",
-      "instead": "Use the setting --color-muted. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-secondary. It is the closest one in the brand files.",
       "key": "f61eea96d6c7a4a9",
       "folder": "src"
     },
@@ -2429,7 +2438,7 @@
       "file": "src/styles/pricing.css",
       "line": 121,
       "what": "A colour typed in: #1d4ed8.",
-      "instead": "Use the setting --color-action. It is the closest one in the brand files.",
+      "instead": "Use the setting --color-action-hover. It is the closest one in the brand files.",
       "key": "890a21107dcb8368",
       "folder": "src"
     },
@@ -2454,7 +2463,7 @@
   ],
   "counts": {
     "hand-rolled-control": 50,
-    "typed-in-colour": 114,
+    "typed-in-colour": 115,
     "typed-in-words": 74,
     "hand-written-call": 10,
     "likely-copy": 3,

@@ -45,11 +45,11 @@ function withTeamFields(root: string): void {
   writeFileSync(file, `${JSON.stringify(calls, null, 2)}\n`);
 }
 
-async function start(backendKey: string | undefined, withFields = false): Promise<Live> {
+async function start(backendKey: string | undefined, withFields = false, maxSignalCounts?: number): Promise<Live> {
   const root = copySample();
   if (withFields) withTeamFields(root);
   const registry = new Registry(root);
-  const live = await startLiveFor(registry, SOURCE_LIVE, { public: { hosts: ['demo.example'], writeKey: WRITE, ...(backendKey === undefined ? {} : { backendKey }) } });
+  const live = await startLiveFor(registry, SOURCE_LIVE, { public: { hosts: ['demo.example'], writeKey: WRITE, ...(backendKey === undefined ? {} : { backendKey }) }, ...(maxSignalCounts === undefined ? {} : { maxSignalCounts }) });
   lives.push(live);
   return live;
 }
@@ -202,7 +202,10 @@ describe('a signal with `where`', () => {
     const seen: { key?: string; value?: string }[] = [];
     socket.on('message', data => seen.push(JSON.parse(data.toString()) as (typeof seen)[number]));
     await new Promise<void>(resolve => socket.once('open', () => resolve()));
-    const hashes = { a: await entryHash('team.list', ['teamId'], { teamId: 'team-a' }), b: await entryHash('team.list', ['teamId'], { teamId: 'team-b' }) };
+    // The registry salts its hashes, and gives the salt to sites with the plan.
+    const salt = (JSON.parse((await live.state('plan'))?.value ?? '{}') as { salt?: string }).salt;
+    expect(salt).toMatch(/^[0-9a-f]{32}$/);
+    const hashes = { a: await entryHash('team.list', ['teamId'], { teamId: 'team-a' }, salt), b: await entryHash('team.list', ['teamId'], { teamId: 'team-b' }, salt) };
     const keys = { a: changedKey('team.list', hashes.a), b: changedKey('team.list', hashes.b), any: changedKey('team.list', 'any') };
     socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [keys.a, keys.b, keys.any] }));
     const until = async (check: () => boolean): Promise<void> => {
@@ -240,5 +243,30 @@ describe('the entry hash', () => {
     expect(one).toMatch(/^[0-9a-f]{64}$/);
     expect(await entryHash('team.list', ['a'], { a: 2 })).not.toBe(await entryHash('team.list', ['a'], { a: 1 }));
     expect(await entryHash('plans.list', [], undefined)).not.toBe(await entryHash('team.list', [], undefined));
+  });
+
+  test('is salted per registry (#92): the same entry hashes differently under another salt', async () => {
+    const input = { teamId: 'team-a' };
+    expect(await entryHash('team.list', ['teamId'], input, 'one')).not.toBe(await entryHash('team.list', ['teamId'], input, 'two'));
+    expect(await entryHash('team.list', ['teamId'], input, 'one')).not.toBe(await entryHash('team.list', ['teamId'], input));
+    const first = await start(BACKEND);
+    const second = await start(BACKEND);
+    const saltOf = async (live: Live): Promise<string | undefined> => (JSON.parse((await live.state('plan'))?.value ?? '{}') as { salt?: string }).salt;
+    expect(await saltOf(first)).not.toBe(await saltOf(second));
+  });
+});
+
+describe('signal counts are bounded (#92)', () => {
+  test('past the most, the oldest count of a key nobody follows is let go, and the newest are kept', async () => {
+    // Room for 5 counts. Each signal also counts on the call's `any` key, so 8 teams make 9 keys.
+    const live = await start(BACKEND, true, 5);
+    const salt = (JSON.parse((await live.state('plan'))?.value ?? '{}') as { salt?: string }).salt;
+    for (let turn = 0; turn < 8; turn += 1) {
+      expect((await post(live, { changes: [{ call: 'team.list', where: { teamId: `team-${turn}` } }] }, bearer(BACKEND))).status).toBe(202);
+    }
+    const keyOf = async (team: string): Promise<string> => changedKey('team.list', await entryHash('team.list', ['teamId'], { teamId: team }, salt));
+    expect((await live.state(await keyOf('team-0')))?.value).toBe('0');
+    expect((await live.state(await keyOf('team-7')))?.value).toBe('1');
+    expect((await live.state(changedKey('team.list', 'any')))?.value).toBe('8');
   });
 });

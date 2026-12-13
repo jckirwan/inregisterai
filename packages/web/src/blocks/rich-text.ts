@@ -1,8 +1,10 @@
 import { isSafeAddress } from '../address.ts';
 import { IrBlock } from './base.ts';
+import { contentPicture, registeredPictures } from './pictures.ts';
+import type { ContentPicture } from './pictures.ts';
 
 /**
- * One piece of a paragraph: some words, which may be bold, emphasised or a link. Or a line break.
+ * One piece of a block of rich text: some words, which may be bold, emphasised or a link. Or a line break.
  * Words are always plain text. Rich text is never markup written as a string.
  */
 export interface RichPart {
@@ -13,49 +15,105 @@ export interface RichPart {
   readonly link?: string;
   /** A line break inside the paragraph. A part with `break` has no words. */
   readonly break?: boolean;
+  /**
+   * Something the source had here that rich-text cannot draw, in plain words, such as `the "underline" mark`.
+   * Its words, if it has any, are still drawn. It is said on the console and by `contentProblems`, so nothing is lost in silence.
+   */
+  readonly leftOut?: string;
 }
 
-export interface RichParagraph {
-  readonly parts: readonly RichPart[];
+/** The kinds of list an item may be in. The same names as the `list` atom's `kind`. */
+export const RICH_LIST_KINDS = ['bullets', 'numbered'] as const;
+export type RichListKind = (typeof RICH_LIST_KINDS)[number];
+
+/** The heading levels rich text may use. Level 1 is the page's own title, so content starts at 2. */
+export const RICH_HEADINGS = [2, 3, 4, 5, 6] as const;
+export type RichHeading = (typeof RICH_HEADINGS)[number];
+
+/**
+ * One block of rich text. With no other field it is a paragraph of `parts`.
+ *
+ * - `heading`: a heading of that level, made of `parts`.
+ * - `item`: one item of a bulleted or numbered list, made of `parts`. Items next to each other of the same kind and
+ *   depth are one list. `depth` (1 to 3, 1 when left out) puts an item in a list inside the item before it.
+ * - `image`: a registered image, by name, as the `image` atom draws it (0014).
+ * - `picture`: a picture from content, `{ src, alt, width?, height? }`, as the `image` atom's `picture` (0031). It is drawn
+ *   only when its address is `https:` on a host listed in `pictureHosts` and its alt text is not blank.
+ * - `leftOut`: a whole block the source had that rich-text cannot draw, in plain words. It draws nothing, and is said on
+ *   the console and by `contentProblems`.
+ */
+export interface RichBlock {
+  readonly parts?: readonly RichPart[];
+  readonly heading?: RichHeading;
+  readonly item?: RichListKind;
+  readonly depth?: 1 | 2 | 3;
+  readonly image?: string;
+  readonly picture?: ContentPicture;
+  readonly leftOut?: string;
 }
 
-/** Rich text: paragraphs, each made of parts. */
-export type RichText = readonly RichParagraph[];
+/** A paragraph: the first kind of block, and still the most common. */
+export type RichParagraph = RichBlock;
+
+/** Rich text: a list of blocks. */
+export type RichText = readonly RichBlock[];
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Reads the value as rich text, keeping only the paragraphs and parts that have the right shape. */
-function asRichText(value: unknown, warn: (message: string) => void): RichParagraph[] {
+/** Reads the value as rich text, keeping only the blocks and parts that have the right shape. */
+function asRichText(value: unknown, warn: (message: string) => void): RichBlock[] {
   if (value === undefined || value === null || value === '') return [];
   if (!Array.isArray(value)) {
-    warn('InRegisterAi: rich-text was given something that is not a list of paragraphs. Nothing is drawn.');
+    warn('InRegisterAi: rich-text was given something that is not a list of blocks. Nothing is drawn.');
     return [];
   }
-  const paragraphs: RichParagraph[] = [];
-  for (const paragraph of value as readonly unknown[]) {
-    if (!isRecord(paragraph) || !Array.isArray(paragraph['parts'])) {
-      warn('InRegisterAi: rich-text was given a paragraph with no list of parts. It is left out.');
+  const blocks: RichBlock[] = [];
+  for (const block of value as readonly unknown[]) {
+    if (!isRecord(block)) {
+      warn('InRegisterAi: rich-text was given a block that is not an object. It is left out.');
       continue;
     }
-    paragraphs.push({ parts: (paragraph['parts'] as readonly unknown[]).filter(isRecord) });
+    const parts = block['parts'];
+    if (parts !== undefined && !Array.isArray(parts)) {
+      warn('InRegisterAi: rich-text was given a block whose parts are not a list. It is left out.');
+      continue;
+    }
+    blocks.push({ ...(block as RichBlock), parts: Array.isArray(parts) ? (parts as readonly unknown[]).filter(isRecord) : [] });
   }
-  return paragraphs;
+  return blocks;
 }
 
 /** The look of a link inside rich text: the same as the `link` atom's. */
 const LINK_LOOK = 'ir-focus text-ir-ink underline decoration-(length:--rule-width) underline-offset-(--space-1)';
 
+/** The look of a list inside rich text: the same as the `list` atom's. */
+const LIST_LOOK = 'flex min-w-0 flex-col gap-ir-1 ps-ir-5 marker:text-ir-muted';
+
+/** A heading inside rich text: the brand's heading face, sized by its level from the type scale. */
+const HEADING_SIZE: Readonly<Record<RichHeading, string>> = { 2: 'ir-size-heading', 3: 'ir-size-title', 4: 'ir-size-lede', 5: 'ir-size-body', 6: 'ir-size-body' };
+
+/** A list being drawn, and the item last added to it, which a deeper list goes inside. */
+interface OpenList {
+  readonly element: HTMLElement;
+  readonly kind: RichListKind;
+  readonly depth: number;
+  last: HTMLElement | undefined;
+}
+
 /**
- * `ir-rich-text`: paragraphs with bold, emphasis, links and line breaks. Prop: `value`.
+ * `ir-rich-text`: paragraphs, headings, bulleted and numbered lists and pictures, with bold, emphasis, links and line
+ * breaks. Props: `value`, and `size` (a step of the brand's size scale, body when left out).
  *
  * `value` is structured data (see `RichText`), handed in as a property, or as JSON in the attribute.
  * Every word is drawn as plain text, so nothing in the content can become markup. A link to an address
- * that is not safe is drawn as plain words, with a warning on the console.
+ * that is not safe is drawn as plain words, with a warning on the console. A picture is a registered image, named, or
+ * a picture from content under the rules of 0031; one that cannot be drawn draws nothing, with a warning. What the source had and rich-text cannot draw is marked
+ * `leftOut` in the value, and is said once on the console.
  */
 export class IrRichText extends IrBlock {
-  static readonly observedAttributes = ['value'] as const;
+  static readonly observedAttributes = ['value', 'size'] as const;
 
   #value: unknown;
 
@@ -77,19 +135,112 @@ export class IrRichText extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('flex min-w-0 flex-col gap-ir-3 font-ir-body text-ir-size-body text-ir-ink');
-    const warn = (message: string): void => console.warn(message);
-    const drawn = asRichText(this.value, warn).map(paragraph => {
-      const element = document.createElement('p');
-      for (const part of paragraph.parts) element.append(this.#part(part, warn));
-      return element;
-    });
+    const size = this.scaleStep('size', '');
+    this.paint(`flex min-w-0 flex-col gap-ir-3 font-ir-body ${size === '' ? 'text-ir-size-body' : `ir-size-${size}`} text-ir-ink`);
+    const said = new Set<string>();
+    const warn = (message: string): void => {
+      if (said.has(message)) return;
+      said.add(message);
+      console.warn(message);
+    };
+    const drawn: Node[] = [];
+    let lists: OpenList[] = [];
+    for (const block of asRichText(this.value, warn)) {
+      if (block.item !== undefined) {
+        this.#item(block, lists, drawn, warn);
+        continue;
+      }
+      lists = [];
+      const node = this.#block(block, warn);
+      if (node !== undefined) drawn.push(node);
+    }
     this.replaceChildren(...drawn);
   }
 
-  #part(part: RichPart, warn: (message: string) => void): Node {
+  /** A block that is not a list item: a heading, a picture, a paragraph, or nothing for a block left out. */
+  #block(block: RichBlock, warn: (message: string) => void): Node | undefined {
+    if (typeof block.leftOut === 'string') {
+      warn(`InRegisterAi: rich-text was given ${block.leftOut}, which it does not draw. It is left out.`);
+      return undefined;
+    }
+    if (typeof block.image === 'string') {
+      const drawn = registeredPictures(block.image, this.language(), 'h-auto');
+      if ('missing' in drawn) {
+        const why = drawn.missing === 'name' ? 'is not a registered image' : 'has no alt text in this language';
+        warn(`InRegisterAi: rich-text left out the picture ${JSON.stringify(block.image)}, which ${why}.`);
+        return undefined;
+      }
+      const box = document.createElement('div');
+      box.className = 'min-w-0';
+      box.append(...drawn.pictures);
+      return box;
+    }
+    if (block.picture !== undefined) {
+      const drawn = contentPicture(block.picture, 'h-auto');
+      if ('missing' in drawn) {
+        warn(`InRegisterAi: rich-text left out a picture ${drawn.why}.`);
+        return undefined;
+      }
+      const box = document.createElement('div');
+      box.className = 'min-w-0';
+      box.append(...drawn.pictures);
+      return box;
+    }
+    if (block.heading !== undefined) {
+      const level = (RICH_HEADINGS as readonly unknown[]).includes(block.heading) ? block.heading : undefined;
+      if (level === undefined) warn(`InRegisterAi: rich-text was given a heading of level ${JSON.stringify(block.heading)}. Only 2 to 6 are drawn as headings, so it is drawn as a paragraph.`);
+      else {
+        const heading = document.createElement(`h${level}`);
+        heading.className = `ir-type-heading leading-tight text-ir-ink ${HEADING_SIZE[level]}`;
+        this.#parts(heading, block, warn);
+        return heading;
+      }
+    }
+    const paragraph = document.createElement('p');
+    this.#parts(paragraph, block, warn);
+    return paragraph;
+  }
+
+  /** One list item. It joins the open list of its kind and depth, or starts one, inside the item before it when deeper. */
+  #item(block: RichBlock, lists: OpenList[], drawn: Node[], warn: (message: string) => void): void {
+    const kind: RichListKind = block.item === 'numbered' ? 'numbered' : 'bullets';
+    if (!(RICH_LIST_KINDS as readonly unknown[]).includes(block.item)) warn(`InRegisterAi: rich-text was given a list item of the kind ${JSON.stringify(block.item)}. It is drawn as a bulleted item.`);
+    const depth = Math.min(3, Math.max(1, Math.trunc(Number(block.depth ?? 1)) || 1));
+    while (lists.length > 0 && (lists[lists.length - 1]?.depth ?? 0) > depth) lists.pop();
+    const top = lists[lists.length - 1];
+    if (top !== undefined && top.depth === depth && top.kind !== kind) lists.pop();
+    let open = lists[lists.length - 1];
+    if (open === undefined || open.depth < depth) {
+      const element = document.createElement(kind === 'numbered' ? 'ol' : 'ul');
+      element.className = `${LIST_LOOK} ${kind === 'numbered' ? 'list-decimal' : 'list-disc'}`;
+      const parent = open?.last;
+      if (parent === undefined) drawn.push(element);
+      else {
+        element.classList.add('pt-ir-1');
+        parent.append(element);
+      }
+      open = { element, kind, depth, last: undefined };
+      lists.push(open);
+    }
+    const item = document.createElement('li');
+    this.#parts(item, block, warn);
+    open.element.append(item);
+    open.last = item;
+  }
+
+  #parts(into: HTMLElement, block: RichBlock, warn: (message: string) => void): void {
+    for (const part of block.parts ?? []) {
+      const node = this.#part(part, warn);
+      if (node !== undefined) into.append(node);
+    }
+  }
+
+  #part(part: RichPart, warn: (message: string) => void): Node | undefined {
+    const words = typeof part.text === 'string' && part.text !== '';
+    if (typeof part.leftOut === 'string') warn(`InRegisterAi: rich-text was given ${part.leftOut}, which it does not draw. ${words ? 'Its words are kept.' : 'It is left out.'}`);
     if (part.break === true) return document.createElement('br');
-    let node: Node = document.createTextNode(typeof part.text === 'string' ? part.text : '');
+    if (!words || typeof part.text !== 'string') return typeof part.leftOut === 'string' ? undefined : document.createTextNode('');
+    let node: Node = document.createTextNode(part.text);
     if (part.emphasis === true) {
       const emphasis = document.createElement('em');
       emphasis.append(node);

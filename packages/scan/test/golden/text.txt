@@ -3,7 +3,7 @@ Files read: 16
 From the shared list: 0% of 50 controls and sections on screen
 
     50  Controls built by hand
-   114  Colours typed in  (68 distinct, 15 groups of near-identical ones)
+   115  Colours typed in  (68 distinct, 15 groups of near-identical ones)
     74  Words typed in
     10  Backend calls written by hand
      3  Likely copies
@@ -48,4 +48,4 @@ Top findings
       Use the button block. It works with a keyboard.
   src/components/Header.tsx:27  A click handler on a <div>. It cannot be reached or pressed with a keyboard.
       Use the button block. It works with a keyboard.
-  and 254 more. Use --json for all of them, or --report for the health report.
+  and 255 more. Use --json for all of them, or --report for the health report.

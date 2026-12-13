@@ -2,15 +2,28 @@
   "name": "image",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A registered picture or logo, drawn by its name. The registry holds the file, its size, its alt text and a picture for each brand that has its own.",
+  "purpose": "A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own.",
   "aliases": ["img", "picture", "photo"],
   "targets": { "web": "../../packages/web/src/blocks/image.ts" },
   "props": {
-    "name": "string:image",
+    "name?": "string:image",
+    "picture?": {
+      "type": "object",
+      "description": "A picture from content, bound with $bind and never typed in (0031). Its address must be https: on a host in pictureHosts in inregister.json. Its alt text is required. Give either name or picture, not both.",
+      "properties": {
+        "src": { "type": "string" },
+        "alt": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      },
+      "required": ["src", "alt"]
+    },
     "fit?": "cover | contain",
     "ratio?": "scale:ratio",
     "round?": "scale:radius",
-    "width?": "scale:media"
+    "width?": "scale:media",
+    "ring?": "scale:ring",
+    "glow?": "scale:glow"
   },
   "events": {
     "load": { "type": "object", "properties": {}, "required": [] },

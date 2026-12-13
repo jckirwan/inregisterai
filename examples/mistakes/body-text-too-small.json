@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool set brand c's body text to 12px to fit a dense design, which is under the 14px the product allows for body text.",
+  "brands": {
+    "c": { "--text-body": "12px", "--text-small": "12px" }
+  }
+}

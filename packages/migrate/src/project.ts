@@ -1,5 +1,5 @@
 /** Reading the scanned project. This package only reads it, and never writes into it. */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
 const SOURCE = /\.(tsx|ts|jsx|js|mts|mjs)$/;
@@ -60,4 +60,54 @@ export function tokenFiles(project: string, named: readonly string[], config: Pr
 export function isInside(outer: string, inner: string): boolean {
   const path = relative(resolve(outer), resolve(inner));
   return path === '' || (!path.startsWith('..') && !isAbsolute(path));
+}
+
+/** The real path of a project file, or undefined when it is missing or its real path is outside the project. A findings file names files by path, so a `..` or a link out is never followed. */
+export function projectFile(project: string, file: string): string | undefined {
+  const path = join(project, file);
+  if (!existsSync(path)) return undefined;
+  const real = realpathSync(path);
+  return isInside(realpathSync(project), real) && real !== realpathSync(project) ? real : undefined;
+}
+
+/** The lines of a project file, or undefined when it cannot be read safely. */
+export function projectLines(project: string, file: string): string[] | undefined {
+  const path = projectFile(project, file);
+  return path === undefined ? undefined : readFileSync(path, 'utf8').split('\n');
+}
+
+/** A released library folder: the one given, or its `library/` folder. Refuses a folder that holds no `library.json`. */
+export function libraryFolder(path: string): string {
+  const given = resolve(path);
+  if (existsSync(join(given, 'library.json'))) return given;
+  if (existsSync(join(given, 'library', 'library.json'))) return join(given, 'library');
+  throw new ProjectError(`There is no released library at ${given}. Give the release folder, or its library folder (the one that holds library.json).`);
+}
+
+/** Where a project usually keeps a release: installed as a package, or copied into a folder of its own such as `vendor/`. */
+const RELEASE_PACKAGES = [join('node_modules', '@inregister', 'release'), join('node_modules', '@inregisterai', 'release')];
+
+/** The released libraries found in a project: an installed release package, or any `library/library.json` a few folders down. */
+export function findReleases(project: string): string[] {
+  const found = new Set<string>();
+  for (const name of RELEASE_PACKAGES) {
+    const folder = join(project, name, 'library');
+    if (existsSync(join(folder, 'library.json'))) found.add(realpathSync(folder));
+  }
+  const walk = (dir: string, depth: number): void => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory() || IGNORED.includes(entry.name) || entry.name.startsWith('.')) continue;
+      const full = join(dir, entry.name);
+      if (entry.name === 'library' && existsSync(join(full, 'library.json'))) found.add(realpathSync(full));
+      else if (depth > 0) walk(full, depth - 1);
+    }
+  };
+  walk(project, 4);
+  return [...found].sort();
 }

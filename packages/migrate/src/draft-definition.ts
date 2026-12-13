@@ -5,14 +5,14 @@ import { loadDefinition } from '../../definition/src/index.ts';
 import { sharedList } from '../../generate/src/web.ts';
 import type { SharedList } from '../../generate/src/find.ts';
 import { draftBrand, readTokens, typedColours } from './brand.ts';
-import { cardJson, matchCards, readLibrary } from './cards.ts';
+import { librarySharedList, matchCards, readLibrary } from './cards.ts';
 import type { CardDraft } from './cards.ts';
 import { callsJson, draftCalls, readSources } from './contract.ts';
 import type { CallDraft } from './contract.ts';
 import { draftWords } from './draft.ts';
 import type { FindingsFile } from './findings.ts';
-import { filesUnder, isInside, isSource, ProjectError, readProjectConfig, tokenFiles } from './project.ts';
-import { makeTodo, todoMarkdown } from './todo.ts';
+import { filesUnder, findReleases, isInside, isSource, libraryFolder, ProjectError, projectLines, readProjectConfig, tokenFiles } from './project.ts';
+import { componentTodo, makeTodo, todoMarkdown } from './todo.ts';
 import type { TodoItem } from './todo.ts';
 
 export interface DraftOptions {
@@ -24,8 +24,13 @@ export interface DraftOptions {
   readonly tokens?: readonly string[];
   /** Files or folders holding the shared library's components. Default: the scan config's package export entries. */
   readonly library?: readonly string[];
-  /** A definition folder whose shared list the library is matched against. With none, every export is new. */
+  /** A definition folder whose shared list the library is matched against. Default: the released library's shared list. */
   readonly against?: string;
+  /**
+   * The product's released library the draft is built on: a release folder, or its `library/` folder.
+   * Default: the one release found in the project (an installed `@inregister/release`, or a `library/library.json` a few folders down).
+   */
+  readonly libraryRelease?: string;
   readonly name?: string;
 }
 
@@ -33,6 +38,12 @@ export interface DraftResult {
   readonly out: string;
   readonly words: number;
   readonly wordsLeftOut: number;
+  /** Words the scan cut short that were read back in full from the source. */
+  readonly wordsRestored: number;
+  /** The released library the draft names, as a full path, or undefined when none was given or found. */
+  readonly library?: string;
+  /** Every release found in the project when none was given. More than one means none is named: say which with libraryRelease. */
+  readonly releasesFound: readonly string[];
   readonly settings: number;
   readonly cards: readonly CardDraft[];
   readonly calls: readonly CallDraft[];
@@ -60,18 +71,21 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
   write(join(out, 'brands', 'draft.css'), brand);
   write(join(out, 'brands', 'shared.css'), '/* Settings every brand shares. */\n');
 
-  // Words.
-  const words = draftWords(file);
+  // Words. Words the scan cut short are read back in full from the project's source.
+  const words = draftWords(file, path => projectLines(project, path));
   write(join(out, 'words', 'en.json'), json(words.words));
 
-  // Blocks: the library's exports, matched against a shared list.
+  // The product's released library, so its blocks are in the draft and `find` has something to find.
+  const releasesFound = options.libraryRelease === undefined ? findReleases(project) : [];
+  const library = options.libraryRelease !== undefined ? libraryFolder(options.libraryRelease) : releasesFound.length === 1 ? releasesFound[0] : undefined;
+
+  // Blocks: the library's exports, matched against the shared list. No card is written: a card that points at a
+  // React component can never pass the check. A match uses the shared block; anything else is a to-do item.
   const libraryPaths = (options.library ?? config.libraries.map(p => resolve(project, p))).flatMap(p => filesUnder(resolve(p), isSource));
-  const list: SharedList | undefined = options.against === undefined ? undefined : sharedList(loadDefinition(resolve(options.against)));
+  const list: SharedList | undefined =
+    options.against !== undefined ? sharedList(loadDefinition(resolve(options.against))) : library === undefined ? undefined : librarySharedList(library);
   const cards = matchCards(readLibrary(libraryPaths), list);
-  for (const card of cards) {
-    if (card.match === 'matched') continue;
-    write(join(out, 'blocks', `${card.name}.json`), json(cardJson(card, relative(join(out, 'blocks'), card.export.file))));
-  }
+  mkdirSync(join(out, 'blocks'), { recursive: true });
 
   // Contract: RTK Query endpoints and calls the scan found written by hand.
   const calls = draftCalls(readSources(filesUnder(project, isSource)), file);
@@ -79,16 +93,39 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
 
   write(
     join(out, 'inregister.json'),
-    json({ name: options.name ?? 'Draft from a scan', brands: ['draft'], defaultBrand: 'draft', brandNames: { draft: 'Draft' }, languages: ['en'], defaultLanguage: 'en', rightToLeft: [], targets: ['web'] }),
+    json({
+      name: options.name ?? 'Draft from a scan',
+      brands: ['draft'],
+      defaultBrand: 'draft',
+      brandNames: { draft: 'Draft' },
+      languages: ['en'],
+      defaultLanguage: 'en',
+      rightToLeft: [],
+      targets: ['web'],
+      ...(library === undefined ? {} : { library: relative(out, library) }),
+    }),
   );
   for (const folder of ['compositions', 'pages']) mkdirSync(join(out, folder), { recursive: true });
 
   // The check is the only rulebook. Its refusals are the to-do list.
   const problems = check(loadDefinition(out));
-  const todo = makeTodo(problems, file);
+  const todo = [...makeTodo(problems, file), ...componentTodo(cards, file, path => relative(project, path))].sort(
+    (a, b) => b.clears - a.clears || b.where.length - a.where.length || a.code.localeCompare(b.code),
+  );
   write(join(out, 'TODO.md'), todoMarkdown(todo));
   write(join(out, 'todo.json'), json(todo));
-  return { out, words: Object.keys(words.words).length, wordsLeftOut: words.truncated.length, settings: readTokens(tokenPaths).size, cards, calls, todo };
+  return {
+    out,
+    words: Object.keys(words.words).length,
+    wordsLeftOut: words.truncated.length,
+    wordsRestored: words.restored,
+    ...(library === undefined ? {} : { library }),
+    releasesFound,
+    settings: readTokens(tokenPaths).size,
+    cards,
+    calls,
+    todo,
+  };
 }
 
 export function readFindingsFile(path: string): string {

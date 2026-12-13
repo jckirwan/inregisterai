@@ -44,9 +44,14 @@ export interface RenderPageOptions {
   readonly definition?: WebDefinition;
 }
 
-/** The page root's own look: the brand's surface, text colour and body type. */
-// A page fills at least the screen's height, so its brand's surface runs to the bottom however short the page is.
-const PAGE_CLASSES = ['block', 'min-h-dvh', 'bg-ir-surface', 'p-ir-5', 'font-ir-body', 'text-ir-size-body', 'text-ir-ink'] as const;
+/** The page root's own look: the brand's text colour and body type. */
+const PAGE_CLASSES = ['block', 'font-ir-body', 'text-ir-size-body', 'text-ir-ink'] as const;
+
+/**
+ * The frame of a page set to `full`, the default: the brand's surface and page padding, and at least the screen's height, so the
+ * surface runs to the bottom however short the page is. A page set to `plain` draws none of them, for a site with its own layout.
+ */
+const FRAME_CLASSES = ['min-h-dvh', 'bg-ir-surface', 'p-ir-5'] as const;
 
 interface Drawing {
   /** The element the page is drawn into. */
@@ -349,7 +354,23 @@ export function stateReads(page: WebPageCard): string[] {
  */
 export function contentProblems(page: WebPageCard, content: unknown): string[] {
   if (content === undefined || page.content === undefined) return [];
-  return validate(content, page.content.shape, 'content').map(problem => `InRegisterAi: the content handed to "${page.name}" does not fit the shape on its card: ${problem}.`);
+  const handed = `InRegisterAi: the content handed to "${page.name}"`;
+  return [
+    ...validate(content, page.content.shape, 'content').map(problem => `${handed} does not fit the shape on its card: ${problem}.`),
+    ...leftOutIn(content, 'content').map(({ at, what }) => `${handed} has rich text that rich-text does not draw: ${at} holds ${what}. It is left out.`),
+  ];
+}
+
+/**
+ * Every `leftOut` note in content, with where it is. An adapter such as `fromContentfulRichText` leaves one wherever the
+ * source had something rich text cannot draw, so a loss is reported, never silent.
+ */
+function leftOutIn(value: unknown, at: string): { at: string; what: string }[] {
+  if (Array.isArray(value)) return value.flatMap((item, index) => leftOutIn(item, `${at}[${index}]`));
+  if (typeof value !== 'object' || value === null) return [];
+  const record = value as Readonly<Record<string, unknown>>;
+  const own = typeof record['leftOut'] === 'string' ? [{ at, what: record['leftOut'] }] : [];
+  return [...own, ...Object.entries(record).flatMap(([key, inner]) => (key === 'leftOut' ? [] : leftOutIn(inner, `${at}.${key}`)))];
 }
 
 /** What a person has typed, and where the cursor is, so a redraw of the same page can put it back. */
@@ -468,6 +489,9 @@ function renderWith(source: WebDefinition, target: HTMLElement, options: RenderP
   target.dir = isRightToLeft(source, id) ? 'rtl' : 'ltr';
   target.dataset.irPage = page.name;
   target.classList.add(...PAGE_CLASSES);
+  // Drawn again as another page, the frame follows the page now shown.
+  if (page.frame === 'plain') target.classList.remove(...FRAME_CLASSES);
+  else target.classList.add(...FRAME_CLASSES);
   target.replaceChildren(...drawNodes(page.composition ?? [], scope, { root: target, source, language, onAction: options.onAction, state: follow(state) }));
   if (typed !== undefined) {
     restoreTyped(target, typed);

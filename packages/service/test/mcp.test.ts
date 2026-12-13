@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
@@ -189,5 +190,57 @@ describe('the MCP server over stdio', () => {
     const accepted = await call('register', { assets: { fonts: [font('probe-font')] } });
     expect(accepted.isError).toBe(false);
     expect(accepted.text).toContain('probe-font.json');
+  });
+
+  test('register stores font and image files sent as base64, by their own hash, in the same call as the entry (#83)', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="8" height="8"><rect width="8" height="8" fill="#123456"/></svg>';
+    const hash = createHash('sha256').update(svg).digest('hex');
+    const image = { name: 'probe-picture', kind: 'image', decorative: true, licence: 'Own test file', variants: { default: { file: hash, width: 8, height: 8 } } };
+    const answer = await call('register', { files: [{ base64: Buffer.from(svg).toString('base64') }], assets: { images: [image] } });
+    expect(answer.isError).toBe(false);
+    expect(answer.text).toContain(`Stored ${hash} (svg)`);
+    expect(answer.text).toContain('probe-picture.json');
+    // Nothing shows the picture yet, so the check says so.
+    expect(answer.text).toContain('IR830');
+    expect(existsSync(join(tmp, 'definition', 'assets', 'files', `${hash}.svg`))).toBe(true);
+
+    const again = await call('register', { files: [{ base64: Buffer.from(svg).toString('base64') }] });
+    expect(again.text).toContain('already stored');
+  });
+
+  test('register refuses a file that is not a font or an image, and one that is not base64', async () => {
+    const script = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';
+    expect((await call('register', { files: [{ base64: Buffer.from(script).toString('base64') }] })).text).toContain('Refused file 1');
+    expect((await call('register', { files: [{ base64: Buffer.from('plain words').toString('base64') }] })).isError).toBe(true);
+    expect((await call('register', { files: [{ base64: 'not base64!' }] })).text).toContain('not base64');
+  });
+
+  test('register removes an asset and a file nothing uses, and refuses one that is still used (#84)', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="8" height="8"><rect width="8" height="8" fill="#654321"/></svg>';
+    const hash = createHash('sha256').update(svg).digest('hex');
+    const image = { name: 'probe-spare', kind: 'image', decorative: true, licence: 'Own test file', variants: { default: { file: hash, width: 8, height: 8 } } };
+    expect((await call('register', { files: [{ base64: Buffer.from(svg).toString('base64') }], assets: { images: [image] } })).isError).toBe(false);
+
+    // The file is still named by the image, so it cannot go on its own.
+    const early = await call('register', { remove: { files: [hash] } });
+    expect(early.isError).toBe(true);
+    expect(early.text).toContain('IR818');
+
+    const gone = await call('register', { remove: { assets: ['probe-spare'], files: [hash] } });
+    expect(gone.isError).toBe(false);
+    expect(existsSync(join(tmp, 'definition', 'assets', 'probe-spare.json'))).toBe(false);
+    expect(existsSync(join(tmp, 'definition', 'assets', 'files', `${hash}.svg`))).toBe(false);
+
+    const used = await call('register', { remove: { assets: ['figtree'] } });
+    expect(used.isError).toBe(true);
+    expect(used.text).toContain('a brand still draws in "Figtree"');
+    expect((await call('register', { remove: { assets: ['lucide'] } })).isError).toBe(true);
+    expect((await call('register', { remove: { assets: ['no-such-asset'] } })).text).toContain('no font, icon set or image called "no-such-asset"');
+  });
+
+  test('register takes a font the site loads itself, with no faces (#83)', async () => {
+    const answer = await call('register', { assets: { fonts: [{ name: 'probe-site', kind: 'font', family: 'Probe Site', fallback: 'sans', licence: 'Own test file', loaded: 'site', variable: '--font-probe' }] } });
+    expect(answer.isError).toBe(false);
+    expect(JSON.parse(readFileSync(join(tmp, 'definition', 'assets', 'probe-site.json'), 'utf8')).loaded).toBe('site');
   });
 });

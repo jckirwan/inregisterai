@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { drawIcon } from './icons.ts';
 
 /**
@@ -8,14 +9,16 @@ import { drawIcon } from './icons.ts';
  * The symbol is drawn in the colour of the text around it. With `framed`, it sits in a soft square or circle.
  */
 export class IrIcon extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'framed'] as const;
+  static readonly observedAttributes = ['label', 'name', 'framed', 'cardhover'] as const;
 
   declare label: string;
   declare name: string;
   declare framed: string;
+  declare cardhover: string;
 
   protected override update(): void {
-    this.paint('inline-block');
+    // With cardhover the icon reacts when the card it sits in is hovered or has focus inside it.
+    this.paint(`inline-block ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`);
     const box = this.inner('span');
     // A framed icon sits in a soft square or circle (the brand's avatar shape), the way a feature or an empty page shows its symbol.
     box.className = this.getAttribute('framed') === 'true' ? 'inline-flex size-12 items-center justify-center rounded-ir-avatar bg-ir-highlight align-middle text-ir-ink' : 'inline-flex align-middle';

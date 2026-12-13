@@ -8,7 +8,7 @@ Read [brands](../brands.md) for how to add or change a brand, and what each grou
 
 ## Settings every brand must set
 
-There are 81. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
+There are 91. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
 
 ### Colour
 
@@ -23,6 +23,12 @@ There are 81. A brand that leaves one out, or sets one the others do not, is ref
 | `--color-disabled` | `#888D96` | `#70747E` | `#747983` |
 | `--color-warning` | `#92540C` | `#7D480A` | `#F1A650` |
 | `--color-success` | `#176B33` | `#145C2C` | `#27B958` |
+| `--color-secondary` | `#3A4566` | `#2E2E2E` | `#DCD3C3` |
+| `--color-raised` | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--color-overlay` | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--color-action-hover` | `#1A35C4` | `#8F004C` | `#DDBD7E` |
+| `--color-accent` | `#0E7C66` | `#0047AB` | `#8FBFAE` |
+| `--color-line-strong` | `#111A33` | `#000000` | `#F3EBDD` |
 
 ### Colour scheme
 
@@ -140,6 +146,10 @@ There are 81. A brand that leaves one out, or sets one the others do not, is ref
 | `--data-7-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
 | `--data-8` | `#B02929` | `#982424` | `#E79A9A` |
 | `--data-8-text` | `#FFFFFF` | `#FFFFFF` | `#000000` |
+| `--ring-thin` | `0 0 0 2px #2447F9` | `0 0 0 2px #000000` | `0 0 0 2px #C9A45C` |
+| `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #000000` | `0 0 0 4px #C9A45C` |
+| `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(192 0 102 / 0.35)` | `0 0 16px 2px rgb(201 164 92 / 0.3)` |
+| `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(192 0 102 / 0.5)` | `0 0 32px 8px rgb(201 164 92 / 0.45)` |
 
 ## Optional settings
 
@@ -152,6 +162,9 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--title-fill-ink` | `currentColor` | The colour of the title's letters over the fill. Set it to transparent when --title-fill is a gradient, so the gradient shows. currentColor keeps the text colour. | `currentColor` | `currentColor` | `currentColor` |
 | `--display-size` | `calc(var(--heading-size) * 2.2)` | The size of a heading set at display size, for the one big statement of a page. It may follow the width of the screen, such as clamp(2.75rem, 7.5vw, 6.5rem). The default is a little over twice the heading size. | `clamp(2.6rem, 7.4vw, 6.5rem)` | `calc(30px * 2.2)` | `calc(28px * 2.2)` |
 | `--heading-stretch` | `normal` | How wide or narrow the heading typeface is drawn, for a typeface that has a width of its own to set, such as 75%. normal keeps the typeface as it comes. | `75%` | `normal` | `normal` |
+| `--tap-min` | `44px` | The least width and height of anything a person presses: a button, a field, a tab, a menu item. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, 44px, is the larger AAA size (2.5.5). | `44px` | `44px` | `44px` |
+| `--text-small` | `13px` | The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030), and it may not be larger than body text. | `13px` | `13px` | `13px` |
+| `--text-body` | `15px` | The size of body text, the body step of the size scale, read by text, rich-text, list and every block that holds running words. It may not be under 14px (record 0030). | `15px` | `15px` | `15px` |
 | `--text-lede` | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text. | `clamp(1.1rem, 1.6vw, 1.4rem)` | `calc(15px * 1.35)` | `calc(15px * 1.35)` |
 | `--motion-quick` | `150ms` | How long a small thing takes to appear or go: a popover, a menu, a list of choices, a tooltip. A time such as 150ms. 0s turns the motion off. | `140ms` | `160ms` | `240ms` |
 | `--motion-steady` | `250ms` | How long a bigger thing takes to open or close: a drawer, a dialog, an accordion, a panel of links. A time such as 250ms. 0s turns the motion off. | `220ms` | `260ms` | `400ms` |
@@ -181,6 +194,45 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--media-card` | `320px` | The width of a picture at the card step. | `320px` | `320px` | `320px` |
 | `--sheet-max` | `80dvh` | How tall a sheet that slides in from the top or the bottom may grow. | `80dvh` | `80dvh` | `80dvh` |
 | `--motion-slide` | `24px` | How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace. | `24px` | `24px` | `24px` |
+| `--motion-spring` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | The pace of a move that springs: it goes a little past where it stops and settles back, as a CSS timing function. A drawer set to spring uses it. The default overshoots gently. | `cubic-bezier(0.34, 1.4, 0.64, 1)` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | `cubic-bezier(0.34, 1.4, 0.64, 1)` |
+| `--motion-nudge` | `var(--space-1)` | How far a part of a card, such as an arrow, slides along the line when its card is hovered or focused. A small length such as 4px. 0px keeps it still. | `4px` | `4px` | `4px` |
+| `--card-hover-lift` | `var(--space-1)` | How far a card that reacts rises when it is hovered or something in it has focus. A small length such as 4px. 0px keeps it in place. | `4px` | `4px` | `4px` |
+| `--card-press-lift` | `0px` | How far a card that reacts stays raised while it is pressed. Less than the hover lift makes it look pushed in. 0px sets it back down. | `0px` | `0px` | `0px` |
+| `--card-hover-line` | `var(--color-action)` | The colour of the edge of a card that reacts, while it is hovered or something in it has focus. | `#2447F9` | `#C00066` | `#C9A45C` |
+| `--card-hover-shadow` | `0 8px 24px color-mix(in oklab, var(--color-text) 16%, transparent)` | The shadow of a card that reacts, while it is hovered or something in it has focus, as a CSS box-shadow value. none draws no shadow. | `0 8px 24px color-mix(in oklab, #111A33 16%, transparent)` | `0 8px 24px color-mix(in oklab, #000000 16%, transparent)` | `0 8px 24px color-mix(in oklab, #F3EBDD 16%, transparent)` |
+| `--rule-gradient-start` | `var(--color-action)` | The colour a divider drawn with the gradient line starts with, at the reading start. It blends into the end colour along the line. | `#2447F9` | `#C00066` | `#C9A45C` |
+| `--rule-gradient-end` | `transparent` | The colour a divider drawn with the gradient line ends with, at the reading end. transparent fades the line out. | `transparent` | `transparent` | `transparent` |
+| `--panel-small` | `24rem` | The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer. | `24rem` | `24rem` | `24rem` |
+| `--panel-regular` | `32rem` | The width of a dialog or a drawer at the regular step of the panel scale. The default is the width of a dialog. | `32rem` | `32rem` | `32rem` |
+| `--panel-large` | `48rem` | The width of a dialog or a drawer at the large step of the panel scale. | `48rem` | `48rem` | `48rem` |
+| `--panel-half` | `max(50vw, var(--panel-regular))` | The width of a dialog or a drawer at the half step of the panel scale: half the screen, and never less than the regular step. | `max(50vw, 32rem)` | `max(50vw, 32rem)` | `max(50vw, 32rem)` |
+| `--panel-full` | `100%` | The width of a dialog or a drawer at the full step of the panel scale. A panel at this step fills the whole screen. | `100%` | `100%` | `100%` |
+| `--leading-tight` | `1.1` | The tight step of the leading scale: how far apart lines are for big words such as a heading. A plain number, a share of the size of the words (IR516). | `1.1` | `1` | `1.15` |
+| `--leading-snug` | `1.3` | The snug step of the leading scale: lines a little closer than body text, such as a lede or a card title. A plain number. | `1.3` | `1.25` | `1.35` |
+| `--leading-normal` | `1.5` | The normal step of the leading scale: how far apart the lines of body text are. A plain number. | `1.5` | `1.5` | `1.6` |
+| `--leading-loose` | `1.75` | The loose step of the leading scale: lines set wide apart, for long reading. A plain number. | `1.75` | `1.7` | `1.85` |
+| `--tracking-tight` | `-0.02em` | The tight step of the tracking scale: letters drawn closer, for big words. A length in em, or 0 (IR516). | `-0.02em` | `-0.01em` | `-0.01em` |
+| `--tracking-normal` | `0em` | The normal step of the tracking scale: the letter spacing the typeface comes with. A length in em, or 0. | `0em` | `0em` | `0.01em` |
+| `--tracking-wide` | `0.05em` | The wide step of the tracking scale: letters drawn a little apart, such as small words in capitals. A length in em. | `0.04em` | `0.05em` | `0.08em` |
+| `--tracking-wider` | `0.12em` | The wider step of the tracking scale: letters drawn well apart, such as a short line in capitals above a heading. A length in em. | `0.1em` | `0.12em` | `0.18em` |
+| `--button-bare-surface` | `var(--color-surface)` | The fill of a button at the text step of the emphasis scale, a button drawn as words alone. The default is the page colour. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--button-bare-text` | `var(--color-action)` | The words of a button at the text step of the emphasis scale. They must be readable on its fill (4.5). The default is the action colour. | `#2447F9` | `#000000` | `#C9A45C` |
+| `--button-bare-border-color` | `var(--button-bare-surface)` | The edge of a button at the text step of the emphasis scale. It has no edge of its own, so the default is its fill. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--heading-1-case` | `var(--heading-case)` | The case of a rank 1 heading, such as uppercase. The default is the case of every heading. | `none` | `uppercase` | `none` |
+| `--heading-2-case` | `var(--heading-case)` | The case of a rank 2 heading. The default is the case of every heading. | `none` | `uppercase` | `none` |
+| `--heading-3-case` | `var(--heading-case)` | The case of a rank 3 heading. The default is the case of every heading. | `none` | `uppercase` | `none` |
+| `--heading-4-case` | `var(--heading-case)` | The case of a rank 4 heading, such as uppercase for a small line above a section. The default is the case of every heading. | `none` | `uppercase` | `none` |
+| `--heading-1-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 1 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
+| `--heading-2-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 2 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
+| `--heading-3-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 3 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
+| `--heading-4-tracking` | `var(--heading-tracking)` | The letter spacing of a rank 4 heading. The default is the letter spacing of every heading. | `-0.01em` | `0` | `0.01em` |
+| `--font-synthesis` | `auto` | Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands. | `auto` | `auto` | `auto` |
+| `--term-width` | `12rem` | How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest. | `12rem` | `12rem` | `12rem` |
+| `--menu-width-min` | `12rem` | The least width of a menu of actions, such as 12rem. A menu grows to fit its longest item. | `12rem` | `12rem` | `12rem` |
+| `--drawer-width` | `24rem` | How wide a drawer that slides in from the start or the end is, such as 24rem. It is never wider than the screen. | `24rem` | `24rem` | `24rem` |
+| `--overlay-width-max` | `24rem` | The widest a popover or a list of choices may grow, such as 24rem. It always keeps a margin from the screen edges. | `24rem` | `24rem` | `24rem` |
+| `--list-height-max` | `18rem` | The tallest a list of choices may grow before it scrolls, such as 18rem. | `18rem` | `18rem` | `18rem` |
+| `--sidebar-width` | `16rem` | The widest a sidebar of links is when it is open, such as 16rem. | `16rem` | `16rem` | `16rem` |
 
 ## Palette
 
@@ -218,9 +270,6 @@ The same in every brand. They live in `brands/shared.css`.
 | Setting | Value |
 |---|---|
 | `--space-0` | `0px` |
-| `--tap-min` | `44px` |
-| `--text-body` | `15px` |
-| `--text-small` | `13px` |
 | `--font-code` | `"JetBrains Mono", ui-monospace, monospace` |
 | `--icon-size` | `20px` |
 | `--icon-line` | `2px` |
@@ -229,6 +278,16 @@ The same in every brand. They live in `brands/shared.css`.
 | `--tick-size` | `20px` |
 | `--text-area-min` | `96px` |
 | `--scroll-max` | `240px` |
+| `--row-height` | `2.25rem` |
+| `--group-label-height` | `2rem` |
+| `--badge-height` | `1.375rem` |
+| `--text-badge` | `0.75rem` |
+| `--badge-icon-size` | `0.875rem` |
+| `--switch-width` | `2.75rem` |
+| `--switch-height` | `1.5rem` |
+| `--slider-track` | `0.375rem` |
+| `--slider-thumb` | `1.25rem` |
+| `--meter-height` | `0.5rem` |
 | `--radius-none` | `0px` |
 | `--media-full` | `100%` |
 | `--ratio-square` | `1` |
@@ -236,6 +295,11 @@ The same in every brand. They live in `brands/shared.css`.
 | `--ratio-classic` | `1.3333` |
 | `--ratio-tall` | `0.75` |
 | `--ratio-portrait` | `0.6667` |
+| `--icon-size-small` | `16px` |
+| `--icon-size-large` | `32px` |
+| `--icon-size-huge` | `40px` |
+| `--ring-none` | `0 0 0 0 transparent` |
+| `--glow-none` | `0 0 0 0 transparent` |
 
 ## Readability floors
 
@@ -290,6 +354,35 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--data-8-text` | `--data-8` | 4.5 | text | The words on data colour 8 must be readable on it. | 6.57 | 8.04 | 9.49 |
 | `--button-secondary-text` | `--button-secondary-surface` | 4.5 | text | The label of a secondary button must be readable on the button. | 17.22 | 21.00 | 13.46 |
 | `--button-quiet-text` | `--button-quiet-surface` | 4.5 | text | The label of a quiet button must be readable on the button. | 6.28 | 16.57 | 6.79 |
+| `--button-bare-text` | `--button-bare-surface` | 4.5 | text | The label of a button drawn as words alone must be readable on the button. | 6.28 | 16.57 | 6.79 |
 | `--button-danger-text` | `--button-danger-surface` | 4.5 | text | The label of a danger button must be readable on the button. | 6.54 | 8.41 | 7.73 |
 | `--button-secondary-border-color` | `--color-surface` | 3 | non-text | The edge of a secondary button must be visible on the page. | 6.24 | 16.57 | 7.69 |
 | `--button-danger-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page. | 6.54 | 16.57 | 7.73 |
+| `--color-secondary` | `--color-surface` | 4.5 | text | Secondary text must be readable on the page. | 9.45 | 10.72 | 10.73 |
+| `--color-accent` | `--color-surface` | 4.5 | text | Words in the second accent must be readable on the page. | 5.13 | 6.66 | 7.76 |
+| `--color-action-hover` | `--color-surface` | 4.5 | text | A link or action under a pointer must stay readable on the page. | 8.94 | 7.29 | 8.84 |
+| `--color-secondary` | `--field-surface` | 4.5 | text | Secondary text must be readable on a field. | 9.45 | 13.58 | 10.73 |
+| `--color-accent` | `--field-surface` | 4.5 | text | Words in the second accent must be readable on a field. | 5.13 | 8.44 | 7.76 |
+| `--color-action-hover` | `--field-surface` | 4.5 | text | A link or action under a pointer must stay readable on a field. | 8.94 | 9.24 | 8.84 |
+| `--color-text` | `--color-raised` | 4.5 | text | Body text must be readable on a raised surface, such as a card. | 17.22 | 16.57 | 13.46 |
+| `--color-muted` | `--color-raised` | 4.5 | text | Quieter text must be readable on a raised surface, such as a card. | 6.24 | 13.45 | 7.69 |
+| `--color-secondary` | `--color-raised` | 4.5 | text | Secondary text must be readable on a raised surface, such as a card. | 9.45 | 10.72 | 10.73 |
+| `--color-action` | `--color-raised` | 4.5 | text | A link or action must be readable on a raised surface, such as a card. | 6.28 | 4.83 | 6.79 |
+| `--color-accent` | `--color-raised` | 4.5 | text | Words in the second accent must be readable on a raised surface, such as a card. | 5.13 | 6.66 | 7.76 |
+| `--color-danger` | `--color-raised` | 4.5 | text | An error message must be readable on a raised surface, such as a card. | 6.54 | 6.63 | 7.73 |
+| `--color-success` | `--color-raised` | 4.5 | text | A success message must be readable on a raised surface, such as a card. | 6.59 | 6.38 | 6.20 |
+| `--color-warning` | `--color-raised` | 4.5 | text | A warning must be readable on a raised surface, such as a card. | 6.01 | 5.91 | 7.82 |
+| `--color-disabled` | `--color-raised` | 3 | non-text | A disabled control must still be seen on a raised surface, such as a card. | 3.33 | 3.69 | 3.65 |
+| `--color-action-hover` | `--color-raised` | 4.5 | text | A link or action under a pointer must stay readable on a raised surface, such as a card. | 8.94 | 7.29 | 8.84 |
+| `--color-text` | `--color-overlay` | 4.5 | text | Body text must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 17.22 | 16.57 | 13.46 |
+| `--color-muted` | `--color-overlay` | 4.5 | text | Quieter text must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 6.24 | 13.45 | 7.69 |
+| `--color-secondary` | `--color-overlay` | 4.5 | text | Secondary text must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 9.45 | 10.72 | 10.73 |
+| `--color-action` | `--color-overlay` | 4.5 | text | A link or action must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 6.28 | 4.83 | 6.79 |
+| `--color-accent` | `--color-overlay` | 4.5 | text | Words in the second accent must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 5.13 | 6.66 | 7.76 |
+| `--color-danger` | `--color-overlay` | 4.5 | text | An error message must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 6.54 | 6.63 | 7.73 |
+| `--color-success` | `--color-overlay` | 4.5 | text | A success message must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 6.59 | 6.38 | 6.20 |
+| `--color-warning` | `--color-overlay` | 4.5 | text | A warning must be readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 6.01 | 5.91 | 7.82 |
+| `--color-disabled` | `--color-overlay` | 3 | non-text | A disabled control must still be seen on an overlay, such as a menu, a popover, a dialog or a drawer. | 3.33 | 3.69 | 3.65 |
+| `--color-action-hover` | `--color-overlay` | 4.5 | text | A link or action under a pointer must stay readable on an overlay, such as a menu, a popover, a dialog or a drawer. | 8.94 | 7.29 | 8.84 |
+| `--color-line-strong` | `--color-surface` | 3 | non-text | A strong edge marks a control or a boundary that matters, so it must be seen on the page (WCAG 1.4.11). | 17.22 | 16.57 | 13.46 |
+| `--color-line-strong` | `--field-surface` | 3 | non-text | A strong edge marks a control or a boundary that matters, so it must be seen on a field (WCAG 1.4.11). | 17.22 | 21.00 | 13.46 |

@@ -4,8 +4,8 @@ import { IrBlock, reflect } from './base.ts';
  * Each name and value is a flex item. On a narrow block a value wraps under its name. On a wide one the name is a fixed column and the
  * value takes the rest. A rule separates the rows.
  */
-const NAME = '[&>[data-ir-term]]:shrink-0 [&>[data-ir-term]]:basis-full [&>[data-ir-term]]:@md:basis-[12rem] [&>[data-ir-term]]:pe-ir-4 [&>[data-ir-term]]:pt-ir-3 [&>[data-ir-term]]:font-semibold [&>[data-ir-term]]:text-ir-ink [&>[data-ir-term]_p]:font-semibold [&>[data-ir-term]_p]:text-ir-ink';
-const VALUE = '[&>[data-ir-definition]]:min-w-0 [&>[data-ir-definition]]:basis-full [&>[data-ir-definition]]:@md:basis-[calc(100%-12rem)] [&>[data-ir-definition]]:pb-ir-3 [&>[data-ir-definition]]:pt-ir-1 [&>[data-ir-definition]]:@md:pt-ir-3 [&>[data-ir-definition]]:text-ir-muted [&>[data-ir-definition]_p]:text-ir-muted';
+const NAME = '[&>[data-ir-term]]:shrink-0 [&>[data-ir-term]]:basis-full [&>[data-ir-term]]:@md:basis-(--term-width) [&>[data-ir-term]]:pe-ir-4 [&>[data-ir-term]]:pt-ir-3 [&>[data-ir-term]]:font-semibold [&>[data-ir-term]]:text-ir-ink [&>[data-ir-term]_p]:font-semibold [&>[data-ir-term]_p]:text-ir-ink';
+const VALUE = '[&>[data-ir-definition]]:min-w-0 [&>[data-ir-definition]]:basis-full [&>[data-ir-definition]]:@md:basis-[calc(100%-var(--term-width))] [&>[data-ir-definition]]:pb-ir-3 [&>[data-ir-definition]]:pt-ir-1 [&>[data-ir-definition]]:@md:pt-ir-3 [&>[data-ir-definition]]:text-ir-muted [&>[data-ir-definition]_p]:text-ir-muted';
 const LINE = '[&>[data-ir-term][data-ir-line]]:ir-rule [&>[data-ir-definition][data-ir-line]]:@md:ir-rule';
 const FIRST = '[&>[data-ir-term]:not([data-ir-line])]:pt-0 [&>[data-ir-definition]:not([data-ir-line])]:@md:pt-0';
 
@@ -26,7 +26,7 @@ export class IrTermList extends IrBlock {
       const order = String(index * 2 + (kind === 'term' ? 0 : 1));
       if (child.getAttribute('role') !== kind) child.setAttribute('role', kind);
       if (child.getAttribute(`data-ir-${kind}`) === null) child.setAttribute(`data-ir-${kind}`, '');
-      if (child.style.order !== order) child.style.order = order;
+      if (child.style.order !== order) child.style.setProperty('order', order, 'important');
       if (index > 0) child.setAttribute('data-ir-line', '');
       else child.removeAttribute('data-ir-line');
     };

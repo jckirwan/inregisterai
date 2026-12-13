@@ -4,6 +4,9 @@ import type { Definition, FontAsset, FontFace } from './types.ts';
 
 export type FontRole = 'heading' | 'body' | 'code';
 
+/** What `--font-synthesis` may hold: `auto` (leave it to the site), `none`, or any of weight, style, small-caps and position. */
+export const FONT_SYNTHESIS = /^(auto|none|(weight|style|small-caps|position)(\s+(weight|style|small-caps|position))*)$/;
+
 /** The first family in a CSS font stack, without its quotes. */
 export function firstFamily(stack: string): string | undefined {
   const first = stack.split(',')[0]?.trim().replace(/^["']|["']$/g, '').trim();
@@ -37,7 +40,7 @@ export function measuredFace(font: FontAsset, style: 'normal' | 'italic' = 'norm
 
 /** The faces of a font whose file is stored. A face whose file was dropped cannot be served or measured. */
 export function storedFaces(definition: Pick<Definition, 'assetFiles'>, font: FontAsset): FontFace[] {
-  return font.faces.filter(face => Object.hasOwn(definition.assetFiles, face.file));
+  return (font.faces ?? []).filter(face => Object.hasOwn(definition.assetFiles, face.file));
 }
 
 /** A registered font's measurements, read from its measured face. Nothing when the font or its file is missing or unreadable. */

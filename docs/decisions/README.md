@@ -17,7 +17,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0011](0011-one-doorway-to-the-backend.md) | One doorway to the backend | State: API |
 | [0012](0012-state-slices-keys-and-owners.md) | State slices, unique keys, one owner | State: UI only, API, state registry |
 | [0013](0013-just-in-time-activation.md) | Just-in-time activation, asked for by name. Partly replaced by 0023: the answers a caller can get | State: state registry (JIT mode) |
-| [0014](0014-assets-registry.md) | An assets registry in the brand layer | UI config and brand: assets, assets registry |
+| [0014](0014-assets-registry.md) | An assets registry in the brand layer. Partly replaced by 0031: a picture from content may come by address | UI config and brand: assets, assets registry |
 | [0015](0015-agnostic-icon-atom.md) | An agnostic Icon atom over registered icon sets | Components: atoms; UI config and brand: assets registry |
 | [0016](0016-html-first-and-agnostic.md) | HTML first, and agnostic of the app's stack | Components: atoms; all targets |
 | [0017](0017-accessibility-proved-by-tests.md) | Accessibility proved by tests | Components: atoms, block registry, page registry |
@@ -27,11 +27,19 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0021](0021-fonts-load-the-right-way.md) | Fonts are named by family and load the right way | UI config and brand: assets registry |
 | [0022](0022-blocks-and-frameworks-that-own-the-dom.md) | Blocks and frameworks that own the DOM | Components: atoms, block registry |
 | [0023](0023-state-pieces-tiers-file-and-one-api-cache.md) | State pieces register by owner, tiers live in one registry file, one API cache in the core, and the backend can say its data changed. Replaces 0013's answer set | State: state registry (JIT), UI only, API, WebSocket; components: page registry |
-| [0024](0024-per-use-looks-are-named-steps.md) | A look set on one use is a named step from the brand | UI config and brand: base UI config, UI config registry; Components: atoms, block registry |
+| [0024](0024-per-use-looks-are-named-steps.md) | A look set on one use is a named step from the brand. Extended by 0029 (tap size) and 0030 (type sizes) | UI config and brand: base UI config, UI config registry; Components: atoms, block registry |
 | [0025](0025-a-hosted-registry-holds-projects.md) | A hosted registry holds projects, one key each, and says which blocks are not in its release. Point 3 partly replaced by 0028 | State: state registry (its door, MCP); components: block registry |
 | [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md) | Migration is a separate tool built on the scan: it drafts a definition from findings.json and applies only codemods with one right answer | None: outside the three layers, by design |
 | [0027](0027-the-migration-loop-is-a-prompt-and-a-doc.md) | The migration loop is a prompt and a guide, not a fourth tool | The registry service: MCP |
 | [0028](0028-the-registry-owners-make-projects.md) | The registry's owners (the write key and `INREGISTER_MAINTAINERS`) make projects and give them new keys. Replaces 0025 point 3 | State: state registry (its door) |
+| [0029](0029-tap-targets-the-aa-floor-and-a-brand-choice.md) | Tap targets: the product floor is WCAG 2.2 AA 2.5.8 (24px, or the spacing exception), and each brand picks its own size at or above it. Extends 0024 (IR512) | UI config and brand: base UI config; Components: atoms (the WCAG gate) |
+| [0030](0030-brands-set-their-own-type-sizes.md) | Brands set their own type sizes, held by readability floors (body 14px, small 12px, 4.5 to 1 at every size). Extends 0024 from space to type | UI config and brand: base UI config, UI config registry |
+| [0031](0031-content-may-supply-a-picture-address-from-listed-hosts.md) | Content may supply a picture's address, only from hosts the definition lists, with alt text required. Partly replaces 0014, for content pictures only | Components: atoms (`image`); UI config and brand: assets registry |
+| [0032](0032-print-looks-are-brand-settings.md) | Proposed: print looks are brand settings, and parts hidden in print come from a fixed list | UI config and brand: base UI config, UI config registry; Components: page registry |
+| [0033](0033-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md) | A migration draft is built on the release and writes only what can pass; `generate` writes a typed `word()`. Replaces parts of 0026 | None: outside the three layers, by design |
+| [0034](0034-owner-code-changes-need-the-maintainer.md) | Changing an owner's code through the door needs the maintainer (IR902) | State: state registry (its door), owners |
+| [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md) | Calls can go to other APIs, send headers from settings or secrets the site gives, fix values, and be turned by registered maps | State: API (the contract layer) |
+| [0036](0036-fonts-follow-the-site-and-files-go-through-register.md) | Font-synthesis is the brand's to set, font settings are prefixed in the stylesheet, a font the site loads is registered by family, and `register` may carry files. Replaces a line each of 0014 and 0021 | UI config and brand: assets registry |
 
 ## Adding one
 

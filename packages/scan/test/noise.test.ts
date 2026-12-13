@@ -35,7 +35,7 @@ export function ${name}(props) {
 
 describe('a converted app is not noisy where it is correct', () => {
   const files = {
-    'definition/brands/a.css': ':root { --color-action: #2447F9; --color-ink: #111A33; }',
+    'definition/brands/a.css': ':root { --color-action: #2447F9; --color-ink: #111A33; } .sample { color: #2447F9; }',
     'src/app.css': '.x { color: #ff0000; }',
     'definition/blocks/one.tsx': body('One'),
     'definition/blocks/two.tsx': body('Two'),
@@ -44,7 +44,7 @@ describe('a converted app is not noisy where it is correct', () => {
   test('colours in the definition are not findings, and colours elsewhere still are', () => {
     const colours = scanApp(files, true).findings.filter(finding => finding.kind === 'typed-in-colour');
     expect(colours.map(finding => finding.file)).toEqual(['src/app.css']);
-    expect(scanApp(files, false).findings.filter(finding => finding.kind === 'typed-in-colour')).toHaveLength(3);
+    expect(scanApp(files, false).findings.filter(finding => finding.kind === 'typed-in-colour')).toHaveLength(2);
   });
 
   test('registered blocks built from the same atoms are not likely copies, and the same code elsewhere is', () => {

@@ -45,7 +45,6 @@ describe('coded blocks on the web', () => {
       audio: ['label'],
       progress: ['label'],
       meter: ['label'],
-      tag: ['removelabel'],
       'scroll-box': ['label'],
       checkbox: ['label'],
       radio: ['label'],
@@ -57,6 +56,8 @@ describe('coded blocks on the web', () => {
     for (const [name, slots] of Object.entries(spoken)) {
       for (const slot of slots) expect({ name, slot, required: SAMPLE.entries[name]?.text?.[slot]?.required }).toEqual({ name, slot, required: true });
     }
+    // A tag's remove button is drawn only with its words, so they are needed when a page ties remove to an action (IR216).
+    expect(SAMPLE.entries['tag']?.text?.['removelabel']).toMatchObject({ required: false, requiredFor: 'remove' });
   });
 
   test('an icon setting takes any icon a brand set has', () => {
@@ -65,9 +66,11 @@ describe('coded blocks on the web', () => {
     expect(SAMPLE.entries['icon-button']?.props?.properties?.['icon']?.format).toBe('icon');
   });
 
-  test('the image block takes a registered image by name, and no address or words of its own, only steps for its shape', () => {
+  test('the image block takes a registered image by name, or a picture from content (0031), and no words of its own, only steps for its shape', () => {
     expect(SAMPLE.entries['image']?.props?.properties?.['name']?.format).toBe('image');
-    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name', 'fit', 'ratio', 'round', 'width']);
+    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name', 'picture', 'fit', 'ratio', 'round', 'width', 'ring', 'glow']);
+    expect(SAMPLE.entries['image']?.props?.properties?.['picture']?.required).toEqual(['src', 'alt']);
+    expect(SAMPLE.entries['image']?.props?.required ?? []).toEqual([]);
     expect(SAMPLE.entries['image']?.text).toBeUndefined();
   });
 

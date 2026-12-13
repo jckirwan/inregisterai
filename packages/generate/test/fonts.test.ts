@@ -70,11 +70,11 @@ describe('the font rules', () => {
   }
 
   test('a brand puts the fallback right after its family', () => {
-    expect(blockOf('[data-brand="a"]')).toContain('--font-body: "Figtree", "Figtree Fallback", system-ui, sans-serif;');
-    expect(blockOf('[data-brand="a"]')).toContain('--font-heading: "Archivo", "Archivo Fallback 900 75", system-ui, sans-serif;');
-    expect(blockOf('[data-brand="b"]')).toContain('--font-heading: "Big Shoulders Display", "Big Shoulders Display Fallback 800 caps", system-ui, sans-serif;');
-    expect(blockOf('[data-brand="c"]')).toContain('--font-body: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;');
-    expect(blockOf(':root, :host')).toContain('--font-code: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;');
+    expect(blockOf('[data-brand="a"]')).toContain('--ir-font-body: "Figtree", "Figtree Fallback", system-ui, sans-serif;');
+    expect(blockOf('[data-brand="a"]')).toContain('--ir-font-heading: "Archivo", "Archivo Fallback 900 75", system-ui, sans-serif;');
+    expect(blockOf('[data-brand="b"]')).toContain('--ir-font-heading: "Big Shoulders Display", "Big Shoulders Display Fallback 800 caps", system-ui, sans-serif;');
+    expect(blockOf('[data-brand="c"]')).toContain('--ir-font-body: "Source Serif 4", "Source Serif 4 Fallback", Georgia, serif;');
+    expect(blockOf(':root, :host')).toContain('--ir-font-code: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;');
   });
 
   test('a heading drawn bolder or narrower gets a fallback measured at that weight and width, so the swap does not rewrap it', () => {
@@ -95,14 +95,14 @@ describe('the font rules', () => {
     };
     const sheet = brandStylesheet(def);
     // Archivo's widths run from 62% to 125%, so 50% is drawn at 62%.
-    expect(sheet).toContain('--font-heading: "Archivo", "Archivo Fallback 900 62", system-ui, sans-serif;');
+    expect(sheet).toContain('--ir-font-heading: "Archivo", "Archivo Fallback 900 62", system-ui, sans-serif;');
     // Source Serif 4 has one width, so the browser draws it as it comes, and its fallback keeps the full width. Its heading is italic.
-    expect(sheet).toContain('--font-heading: "Source Serif 4", "Source Serif 4 Fallback 400 italic", Georgia, serif;');
+    expect(sheet).toContain('--ir-font-heading: "Source Serif 4", "Source Serif 4 Fallback 400 italic", Georgia, serif;');
   });
 
   test('a stack that starts with a family nobody registered is left alone', () => {
     const system: Definition = { ...SAMPLE, brands: { ...SAMPLE.brands, b: { ...SAMPLE.brands['b'], '--font-body': '"Helvetica Neue", Arial, sans-serif' } } };
-    expect(brandStylesheet(system)).toContain('--font-body: "Helvetica Neue", Arial, sans-serif;');
+    expect(brandStylesheet(system)).toContain('--ir-font-body: "Helvetica Neue", Arial, sans-serif;');
     expect(brandStylesheet(system)).not.toContain('Helvetica Neue Fallback');
   });
 
@@ -112,8 +112,36 @@ describe('the font rules', () => {
     expect(generate(extra).filter(file => file.path.endsWith('.woff2')).length).toBe(generate(SAMPLE).filter(file => file.path.endsWith('.woff2')).length);
   });
 
-  test('blocks never get a synthesised bold or italic', () => {
-    expect(blockOf(':root, :host')).toContain('font-synthesis: none;');
+  test('font-synthesis is left to the site unless a brand asks', () => {
+    expect(css).not.toMatch(/(^|[^-])font-synthesis:/m);
+    const asks: Definition = { ...SAMPLE, brands: { ...SAMPLE.brands, b: { ...SAMPLE.brands['b'], '--font-synthesis': 'none' } } };
+    const sheet = brandStylesheet(asks);
+    const b = sheet.slice(sheet.indexOf('/* Brand b'), sheet.indexOf('/* Brand c'));
+    expect(b).toContain('  font-synthesis: none;');
+    expect(sheet.slice(0, sheet.indexOf('/* Brand b'))).not.toMatch(/(^|[^-])font-synthesis:/m);
+  });
+
+  test('a font the site loads itself reads the site loader variable, even one called --font-body, and writes no face (#83)', () => {
+    const site: Definition = {
+      ...SAMPLE,
+      fonts: { ...SAMPLE.fonts, inter: { name: 'inter', kind: 'font', family: 'Inter', fallback: 'sans', licence: 'SIL Open Font Licence 1.1', loaded: 'site', variable: '--font-body', faces: [] } },
+      brands: { ...SAMPLE.brands, b: { ...SAMPLE.brands['b'], '--font-body': '"Inter", system-ui, sans-serif' } },
+    };
+    const sheet = brandStylesheet(site);
+    const b = sheet.slice(sheet.indexOf('/* Brand b'), sheet.indexOf('/* Brand c'));
+    expect(b).toContain('  --ir-font-body: var(--font-body, "Inter"), system-ui, sans-serif;');
+    expect(sheet).not.toContain('font-family: "Inter"');
+    expect(sheet).not.toContain('Inter Fallback');
+    const plain: Definition = { ...site, fonts: { ...site.fonts, inter: { ...(site.fonts['inter'] as FontAsset), variable: undefined as unknown as string } } };
+    expect(brandStylesheet(plain)).toContain('  --ir-font-body: "Inter", system-ui, sans-serif;');
+  });
+
+  test('font settings are written with the ir prefix, so a site loader that names --font-body is never touched', () => {
+    expect(css).not.toMatch(/^\s+--font-[a-z-]+:/m);
+    expect(css).not.toContain('var(--font-');
+    // The step rules sit in the blocks' layer, where each declaration is important (see layer.ts).
+    expect(css).toContain('.ir-face-body{font-family:var(--ir-font-body)!important}');
+    expect(blockOf('[data-brand="a"]')).toContain('--ir-font-display:');
   });
 
   test('the fallback face sits before the brand that uses it, so a face is declared before it is named', () => {

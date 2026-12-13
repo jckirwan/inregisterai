@@ -112,6 +112,37 @@ describe('only the maintainer may change the tiers file', () => {
   });
 });
 
+describe('only the maintainer may change an owner\'s code (#93, IR902)', () => {
+  const signup = (code?: Record<string, string>): Record<string, unknown> => ({
+    purpose: 'Starting a free trial.',
+    actions: { 'signup.start': { purpose: 'Starts a free trial with what was typed.', call: 'signup.start' } },
+    ...(code === undefined ? {} : { code }),
+  });
+
+  test('pointing an owner at other code, taking its code away, or giving a new owner code is refused for anyone but the maintainer', () => {
+    const before = readFileSync(join(root, 'state', 'signup.json'), 'utf8');
+    for (const options of [{ who: 'write-key' }, { who: 'someone', maintainer: false }, {}]) {
+      for (const change of [{ owners: { signup: signup({ web: 'other.ts' }) } }, { owners: { signup: signup() } }, { owners: { signup: null } }, { owners: { cart: { ...cart, code: { web: 'signup.ts' } } } }]) {
+        const answer = registry.register(change as never, options);
+        expect(answer.accepted).toBe(false);
+        expect(answer.problems.map(problem => problem.code)).toContain('IR902');
+      }
+    }
+    expect(readFileSync(join(root, 'state', 'signup.json'), 'utf8')).toBe(before);
+  });
+
+  test('a change to an owner that keeps its code as it is goes on as before', () => {
+    const answer = registry.register({ owners: { signup: { ...signup({ web: 'signup.ts' }), purpose: 'Starting a free trial, in one step.' } } } as never, { who: 'write-key' });
+    expect(answer.problems.map(problem => problem.code)).not.toContain('IR902');
+    expect(answer.accepted).toBe(true);
+  });
+
+  test('the maintainer may change it, and the check still runs', () => {
+    const answer = registry.register({ owners: { cart: { ...cart, code: { web: 'missing.ts' } } } } as never, { who: 'jc', maintainer: true });
+    expect(answer.problems.map(problem => problem.code)).not.toContain('IR902');
+  });
+});
+
 describe('who counts as a maintainer', () => {
   test('a bare login, or an entry with more parts, matches no one', () => {
     expect(mayMaintain(['jc'], 'jc', 7)).toBe(false);

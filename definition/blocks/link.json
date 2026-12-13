@@ -10,7 +10,29 @@
     "size?": "scale:size",
     "weight?": "scale:weight",
     "face?": "scale:face",
-    "tone?": "scale:tone"
+    "tone?": "scale:tone",
+    "cover?": {
+      "type": "boolean",
+      "description": "The link covers the card it sits in, so a press anywhere on the card follows it. Other controls in the card can still be pressed on their own. Give a card one link set to cover at most."
+    },
+    "cardhover?": {
+      "enum": ["none", "nudge", "action"],
+      "description": "What the link does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge. With action its words take the action colour. The move does not run for a person who asked for less motion. The default is none."
+    },
+    "tracking?": "scale:tracking",
+    "case?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters are drawn. The words stay as written for a screen reader."
+    },
+    "icon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label."
+    },
+    "iconplace?": {
+      "enum": ["start", "end"],
+      "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
+    }
   },
   "events": { "navigate": { "to": "string" } },
   "text": { "label": { "shape": "plain", "required": true, "purpose": "What the link says." } }

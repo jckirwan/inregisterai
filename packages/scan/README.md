@@ -5,7 +5,7 @@
 Scan a React codebase for design-system drift. It reads your code as text and tells you, file by file, what was built by hand that your shared components, tokens and API layer already provide:
 
 - controls built by hand, such as a raw `<button>` instead of your `Button`
-- colours typed in, with the nearest token from your own CSS
+- colours typed in, with the nearest token from your own CSS (a colour that defines a custom property is a token, and Tailwind palette classes such as `text-cyan-700` count as typed in)
 - words typed into the screen instead of coming from your translation files
 - backend calls written by hand, with the RTK Query hook to use instead
 - likely copies of the same component

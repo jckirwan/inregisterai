@@ -6,7 +6,8 @@ import { loadDefinition, resolveToken } from '@inregister/definition';
 import { check } from '../../check/src/index.ts';
 import { libraryBlocksFile, usedBlocks, webRegistrations } from '../../generate/src/web.ts';
 import { compile } from '@tailwindcss/node';
-import { assertParses, blocksStylesheet, tailwindPreset, withoutLayers } from '../src/css.ts';
+import postcss from 'postcss';
+import { assertParses, blocksStylesheet, scopedToBlocks, splitPseudoElement, tailwindPreset, withoutLayers } from '../src/css.ts';
 import { libraryFiles, productBlocks, requiredSettings } from '../src/library.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -141,10 +142,62 @@ describe('the release stylesheet', () => {
     expect(() => assertParses('.a { color: red; } }')).toThrow('not valid CSS');
   });
 
-  test('the real blocks stylesheet parses', async () => {
-    const css = await blocksStylesheet(join(import.meta.dir, '..', '..', 'web', 'src'));
+  test('the real blocks stylesheet parses, sits in its own layer, and keeps every rule to the blocks (#78)', async () => {
+    const css = await blocksStylesheet(join(import.meta.dir, '..', '..', 'web', 'src'), ['ir-button', 'ir-page']);
     expect(css.length).toBeGreaterThan(1000);
     expect(() => assertParses(css)).not.toThrow();
+    const top = postcss.parse(css).nodes ?? [];
+    // Only names (properties, animations) stay outside the layer.
+    const outside = top.filter(node => !(node.type === 'atrule' && ['property', 'keyframes'].includes(node.name)));
+    expect(outside.map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type))).toEqual(['@layer inregister']);
+    const layer = outside[0] as postcss.AtRule;
+    // Inside it: the first layer (what was important already), the rule for a page with a sticky bar, and the scope.
+    expect((layer.nodes ?? []).map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type === 'rule' ? node.selector : node.type))).toEqual([
+      '@layer first',
+      'html:has(ir-bar)',
+      ':where(ir-button, ir-page, [data-ir-page])',
+    ]);
+    expect(css).not.toContain('--tw-');
+    expect(css).not.toMatch(/@keyframes (spin|pulse)\b/);
+    // The reset is built in, and kept to the blocks: no bare element selector is left.
+    expect(css).toContain('&:is(button), & :is(button)');
+    expect(css).toContain('&:not(:where(ir-button, ir-page, [data-ir-page]) *)');
+  });
+
+  test('scoping keeps each rule to the blocks, makes it important, and keeps pseudo-elements outside :is()', () => {
+    const css = scopedToBlocks(
+      ':root, :host { --spacing: .25rem; }\n*, :before { --tw-shadow: 0 0 #0000; }\nhtml, :host { line-height: 1.5; }\nbutton { background: transparent; }\n.flex { display: flex; }\n.a ::marker { color: red; }\n.\\32 xl\\:b:after { content: ""; }\n@media (hover: hover) { .c:hover { color: red; } }\n.rotate-180 { rotate: 180deg; }\n[hidden] { display: none !important; }\n.animate-spin { animation: var(--animate-spin); }\n:root { --animate-spin: spin 1s linear infinite; }\n@keyframes spin { to { transform: rotate(360deg); } }\nhtml { scroll-padding-block-start: var(--ir-bar-top, 0px); }',
+      ['ir-card'],
+    );
+    expect(() => assertParses(css)).not.toThrow();
+    const flat = css.replace(/\s+/g, ' ');
+    expect(flat).toContain('@layer inregister {');
+    expect(flat).toContain(':where(ir-card, [data-ir-page]) {');
+    // Custom properties are never important.
+    expect(flat).toContain('& { --spacing: .25rem; }');
+    expect(flat).toContain('&, & *, &:before, & *:before { --ir-tw-shadow: 0 0 #0000; }');
+    // The reset's page rule goes on the outermost block only; its element rules only inside the blocks.
+    expect(flat).toContain('&:not(:where(ir-card, [data-ir-page]) *) { line-height: 1.5 !important; }');
+    expect(flat).toContain('&:is(button), & :is(button) { background: transparent !important; }');
+    expect(flat).toContain('&:is(.flex), & :is(.flex) { display: flex !important; }');
+    expect(flat).toContain('&:is(.a *)::marker, & :is(.a *)::marker {');
+    expect(flat).toContain('&:is(.\\32 xl\\:b):after, & :is(.\\32 xl\\:b):after {');
+    expect(flat).toContain('@media (hover: hover) { &:is(.c:hover), & :is(.c:hover) { color: red !important; } }');
+    // A move is left as it is, and transform is set to none, important.
+    expect(flat).toContain('rotate: 180deg; transform: none !important;');
+    // What was important already goes in the first layer, so it still wins.
+    expect(flat).toMatch(/@layer first \{ :where\(ir-card, \[data-ir-page\]\) \{\s*&:is\(\[hidden\]\), & :is\(\[hidden\]\) \{ display: none !important; \}/);
+    expect(flat).toContain('--animate-spin: ir-tw-spin 1s');
+    expect(flat).toContain('@keyframes ir-tw-spin');
+    expect(flat).toContain('html:has(ir-bar) { scroll-padding-block-start: var(--ir-bar-top, 0px); }');
+  });
+
+  test('splits a selector where its pseudo-element starts, past escapes, strings and brackets', () => {
+    expect(splitPseudoElement('.a:hover::before')).toEqual(['.a:hover', '::before']);
+    expect(splitPseudoElement('.x:after')).toEqual(['.x', ':after']);
+    expect(splitPseudoElement('.before\\:content-\\[\\\'x\\\'\\]:before')).toEqual(['.before\\:content-\\[\\\'x\\\'\\]', ':before']);
+    expect(splitPseudoElement('a[title="::x"]:not(:hover)')).toEqual(['a[title="::x"]:not(:hover)', '']);
+    expect(splitPseudoElement('.after\\:x')).toEqual(['.after\\:x', '']);
   });
 
   test('the Tailwind preset lets a site build classes its own blocks use, all from brand settings', async () => {

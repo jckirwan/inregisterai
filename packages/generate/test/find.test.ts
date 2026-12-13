@@ -63,9 +63,9 @@ describe('asking the list a question', () => {
       kind: 'coded',
       targets: ['web'],
       aliases: ['modal', 'modal-dialog', 'popup'],
-      props: ['open'],
+      props: ['open', 'width', 'size'],
       text: ['title', 'closelabel'],
-      slots: ['body'],
+      slots: ['body', 'footer'],
       events: ['close'],
       matched: 'name',
     });

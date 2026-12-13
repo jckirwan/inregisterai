@@ -1,6 +1,6 @@
 # 0014. An assets registry in the brand layer
 
-**Status:** Accepted, 2026-12-12
+**Status:** Accepted, 2026-12-12. Partly replaced by [0031](0031-content-may-supply-a-picture-address-from-listed-hosts.md): a picture from content may come by address, from a listed host. Changed by [0036](0036-fonts-follow-the-site-and-files-go-through-register.md): `register` may upload font and image files through the same door as `PUT /assets/files`
 **Box:** UI config and brand: assets, assets registry
 
 ## Context

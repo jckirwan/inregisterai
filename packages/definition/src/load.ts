@@ -5,9 +5,10 @@ import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { ASSET_FILE } from './images.ts';
 import { mergeScales, resolveScales } from './scales.ts';
+import { PAGE_FRAMES } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
+import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -32,6 +33,21 @@ export function wordArea(key: string): string {
 
 function optionalJson<T>(file: string, fallback: T): T {
   return existsSync(file) ? readJson<T>(file) : fallback;
+}
+
+/**
+ * `app-words.json`: the word keys an app's own code reads, as `{ "keys": ["nav.home", "footer.*"] }`. A site writes it by hand,
+ * or has a script or a scan of its code write it. Undefined when the file is not there; a wrong shape is a load problem.
+ */
+function appWordsFrom(file: string, loadProblems: string[]): readonly string[] | undefined {
+  if (!existsSync(file)) return undefined;
+  const written = readJson<unknown>(file);
+  const keys = typeof written === 'object' && written !== null && !Array.isArray(written) ? (written as { keys?: unknown }).keys : undefined;
+  if (!Array.isArray(keys) || !keys.every(key => typeof key === 'string' && key !== '')) {
+    loadProblems.push('app-words.json must be { "keys": [...] }, a list of word keys the app reads, such as "nav.home", or families, such as "footer.*"');
+    return [];
+  }
+  return keys as string[];
 }
 
 /**
@@ -106,6 +122,9 @@ export function loadDefinition(root: string): Definition {
         continue;
       }
       entries[card.name] = card;
+      // A page's frame is a fixed list, refused here before the check runs, as a motion step is.
+      const frame = (card as { frame?: unknown }).frame;
+      if (card.level === 'page' && frame !== undefined && !(PAGE_FRAMES as readonly unknown[]).includes(frame)) loadProblems.push(`${card.file}: "frame" is one of ${PAGE_FRAMES.join(', ')}`);
       if (folder === libraryBlocks) {
         // A library's blocks are locked. Their code was read when the release was made, so only the fact that it exists is kept.
         locked.push(card.name);
@@ -151,7 +170,10 @@ export function loadDefinition(root: string): Definition {
   const images: Record<string, ImageAsset> = {};
   const assetFiles: Record<string, AssetFile> = {};
   const assetFolders = [...(libraryRoot === undefined ? [] : [join(libraryRoot, 'assets')]), join(root, 'assets')];
-  for (const folder of assetFolders) {
+  // What the library brought, so nothing it brought can be removed through the door. An own asset of the same name replaces it.
+  const lockedAssets = new Set<string>();
+  for (const [index, folder] of assetFolders.entries()) {
+    const fromLibrary = libraryRoot !== undefined && index === 0;
     for (const file of jsonFiles(folder)) {
       const asset = readJson<{ kind?: unknown; name?: unknown }>(file);
       if (asset.kind !== 'icon-set' && asset.kind !== 'font' && asset.kind !== 'image') continue;
@@ -159,7 +181,10 @@ export function loadDefinition(root: string): Definition {
         loadProblems.push(`${relative(root, file)}: ${asset.kind === 'font' ? 'a font' : asset.kind === 'image' ? 'an image' : 'an icon set'} needs a "name"`);
         continue;
       }
-      if (asset.kind === 'font') fonts[asset.name] = { ...(asset as unknown as FontAsset), file: relative(root, file) };
+      if (fromLibrary) lockedAssets.add(asset.name);
+      else lockedAssets.delete(asset.name);
+      // A font the site loads itself may leave its faces out: it has none here.
+      if (asset.kind === 'font') fonts[asset.name] = { ...(asset as unknown as FontAsset), ...((asset as { faces?: unknown }).faces === undefined && (asset as { loaded?: unknown }).loaded === 'site' ? { faces: [] } : {}), file: relative(root, file) };
       else if (asset.kind === 'image') images[asset.name] = { ...(asset as unknown as ImageAsset), file: relative(root, file) };
       else iconSets[asset.name] = { ...(asset as unknown as IconSet), file: relative(root, file) };
     }
@@ -170,6 +195,7 @@ export function loadDefinition(root: string): Definition {
       if (match === null) continue;
       const path = join(filesDir, name);
       assetFiles[match[1] as string] = { path, bytes: statSync(path).size };
+      if (fromLibrary) lockedAssets.add(match[1] as string);
     }
   }
 
@@ -199,6 +225,7 @@ export function loadDefinition(root: string): Definition {
       else if (/\.(?:js|ts|tsx|mjs)$/.test(path) && !path.startsWith('/') && !path.startsWith('\\') && !/^[A-Za-z]:/.test(path) && !path.split(/[\\/]/).includes('..')) (ownerSources[name] ??= {})[target] = readFileSync(resolve(dirname(file), path), 'utf8');
     }
   }
+  const appWords = appWordsFrom(join(root, 'app-words.json'), loadProblems);
   const tiersFile = join(root, 'state', 'tiers.json');
   const tiers = tiersFrom(optionalJson<unknown>(tiersFile, {}), existsSync(tiersFile));
   return {
@@ -214,11 +241,14 @@ export function loadDefinition(root: string): Definition {
       calls: expandItems(optionalJson<Record<string, Call>>(join(contractDir, 'calls.json'), {}), 'contract/calls.json', loadProblems),
       ...mergeOwners(owners),
       backend: optionalJson<BackendDescription>(join(contractDir, 'backend.json'), { paths: {} }),
+      apis: optionalJson<Record<string, Api>>(join(contractDir, 'apis.json'), {}),
+      maps: expandItems(optionalJson<Record<string, AnswerMap>>(join(contractDir, 'maps.json'), {}), 'contract/maps.json', loadProblems),
     },
     owners,
     tiers,
     helpers: expandItems({ ...fromLibrary<Record<string, Helper>>('helpers.json', {}), ...optionalJson<Record<string, Helper>>(join(root, 'helpers.json'), {}) }, 'helpers.json', loadProblems),
     leftOut: [...fromLibrary<readonly LeftOut[]>('left-out.json', []), ...optionalJson<readonly LeftOut[]>(join(root, 'left-out.json'), [])],
+    ...(appWords === undefined ? {} : { appWords }),
     sources,
     ownerSources,
     optionalSettings,
@@ -226,6 +256,7 @@ export function loadDefinition(root: string): Definition {
     renames: scaleFile.renames ?? [],
     requiredSettings,
     locked,
+    ...(libraryRoot === undefined ? {} : { lockedAssets: [...lockedAssets].sort() }),
     iconSets,
     baseIconSet: BASE_ICON_SET.name,
     fonts,

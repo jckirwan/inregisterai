@@ -3,6 +3,7 @@ import { checkAssets, checkFonts } from './assets.ts';
 import { checkBrands } from './brands.ts';
 import { checkContract } from './contract.ts';
 import { checkImages } from './images.ts';
+import { checkPictures } from './pictures.ts';
 import { checkDuplicates } from './duplicates.ts';
 import { checkFields } from './fields.ts';
 import { checkHelpers } from './helpers.ts';
@@ -11,6 +12,7 @@ import { checkRegistry } from './registry.ts';
 import { checkScales } from './scales.ts';
 import { checkStructure } from './structure.ts';
 import { checkText } from './text.ts';
+import { checkUnusedAssets } from './unused-assets.ts';
 
 export type { Problem } from './problem.ts';
 export { AREAS, areaOf } from './problem.ts';
@@ -21,6 +23,15 @@ export { applyOverlay, readOverlay } from './overlay.ts';
 export type { Overlay } from './overlay.ts';
 export { formatReport, summarize } from './report.ts';
 export type { Summary } from './report.ts';
+
+/**
+ * The asset rules. What nothing uses is said only once every asset is sound: a broken asset is fixed or removed first,
+ * and saying it is also unused would only be noise.
+ */
+function assetProblems(definition: Definition): Problem[] {
+  const found = [...checkAssets(definition), ...checkFonts(definition), ...checkImages(definition)];
+  return found.some(problem => problem.severity === 'error') ? found : [...found, ...checkUnusedAssets(definition)];
+}
 
 /**
  * Checks a whole definition against every rule.
@@ -37,9 +48,8 @@ export function check(definition: Definition): Problem[] {
     ...checkScales(definition),
     ...checkContract(definition),
     ...checkRegistry(definition),
-    ...checkAssets(definition),
-    ...checkFonts(definition),
-    ...checkImages(definition),
+    ...assetProblems(definition),
+    ...checkPictures(definition),
   ];
   return problems.sort((a, b) => a.code.localeCompare(b.code));
 }

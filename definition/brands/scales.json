@@ -21,7 +21,8 @@
         "padding": "padding",
         "paddinginline": "padding-inline",
         "paddingblock": "padding-block",
-        "box": "min-block-size,min-inline-size"
+        "box": "min-block-size,min-inline-size",
+        "length": "inline-size"
       },
       "owns": [
         "gap",
@@ -84,17 +85,55 @@
         "face"
       ]
     },
+    "leading": {
+      "purpose": "How far apart the lines of words are. Each step reads its own brand setting, written as a plain number such as 1.5, so it follows the size of the words it is used with (IR516). The steps must not shrink as they go up.",
+      "steps": [
+        "tight",
+        "snug",
+        "normal",
+        "loose"
+      ],
+      "reads": "--leading-{step}",
+      "ramp": true,
+      "unit": "number",
+      "owns": [
+        "leading"
+      ],
+      "css": {
+        "leading": "line-height"
+      }
+    },
+    "tracking": {
+      "purpose": "How far apart the letters of words are. Each step reads its own brand setting, written in em such as 0.05em, so it follows the size of the words it is used with (IR516). The steps must not shrink as they go up.",
+      "steps": [
+        "tight",
+        "normal",
+        "wide",
+        "wider"
+      ],
+      "reads": "--tracking-{step}",
+      "ramp": true,
+      "unit": "em",
+      "owns": [
+        "tracking"
+      ],
+      "css": {
+        "tracking": "letter-spacing"
+      }
+    },
     "emphasis": {
-      "purpose": "How loud a button is: the main action, a second action, a quiet one, or one that cannot be undone. Each step has its own fill, words and edge in every brand.",
+      "purpose": "How loud a button is: the main action, a second action, a quiet one, one that cannot be undone, or one drawn as words alone with no padding to its sides. Each step has its own fill, words and edge in every brand.",
       "steps": [
         "primary",
         "secondary",
         "quiet",
-        "danger"
+        "danger",
+        "text"
       ],
       "reads": "--button-{step}",
       "settings": {
-        "primary": "--button"
+        "primary": "--button",
+        "text": "--button-bare"
       },
       "floors": [
         {
@@ -212,12 +251,81 @@
         "width": "inline-size"
       }
     },
+    "panel": {
+      "purpose": "How wide a dialog or a drawer is, from a small panel to the whole screen. Each step reads its own brand setting, so a brand sets how wide each one is. A panel is never wider than the screen.",
+      "steps": [
+        "small",
+        "regular",
+        "large",
+        "half",
+        "full"
+      ],
+      "reads": "--panel-{step}",
+      "css": {
+        "panel": {
+          "--ir-panel": "{setting}"
+        }
+      }
+    },
+    "icon": {
+      "purpose": "How big a symbol or a busy ring is, from the size that sits in a line of words to the size that fills an empty place. Each step reads its own brand setting. The steps must not shrink as they go up.",
+      "steps": [
+        "small",
+        "regular",
+        "large",
+        "huge"
+      ],
+      "reads": "--icon-size-{step}",
+      "settings": {
+        "regular": "--icon-size"
+      },
+      "ramp": true,
+      "css": {
+        "iconsize": "inline-size,block-size"
+      }
+    },
+    "ring": {
+      "purpose": "An edge drawn round a picture, such as a ring round a round photo. Each step is a brand setting that holds the edge's width and colour, so it follows a brand swap.",
+      "steps": [
+        "none",
+        "thin",
+        "thick"
+      ],
+      "reads": "--ring-{step}",
+      "owns": [
+        "ring"
+      ],
+      "css": {
+        "ring": {
+          "--ir-ring": "{setting}"
+        }
+      }
+    },
+    "glow": {
+      "purpose": "A soft light round a picture. Each step is a brand setting that holds how far the light spreads and its colour. It is only a look and never carries meaning.",
+      "steps": [
+        "none",
+        "soft",
+        "strong"
+      ],
+      "reads": "--glow-{step}",
+      "owns": [
+        "glow"
+      ],
+      "css": {
+        "glow": {
+          "--ir-glow": "{setting}"
+        }
+      }
+    },
     "tone": {
-      "purpose": "The colour of words. Every step but a data step is readable on the page and on a field, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
+      "purpose": "The colour of words. Every step but a data step is readable on the page, on a field, and on a raised and an overlay surface, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
       "steps": [
         "text",
         "muted",
+        "secondary",
         "action",
+        "accent",
         "danger",
         "success",
         "warning",
@@ -239,7 +347,9 @@
           "steps": [
             "text",
             "muted",
+            "secondary",
             "action",
+            "accent",
             "danger",
             "success",
             "warning"
@@ -251,7 +361,37 @@
           "steps": [
             "text",
             "muted",
+            "secondary",
             "action",
+            "accent",
+            "danger",
+            "success",
+            "warning"
+          ]
+        },
+        {
+          "on": "--color-raised",
+          "min": 4.5,
+          "steps": [
+            "text",
+            "muted",
+            "secondary",
+            "action",
+            "accent",
+            "danger",
+            "success",
+            "warning"
+          ]
+        },
+        {
+          "on": "--color-overlay",
+          "min": 4.5,
+          "steps": [
+            "text",
+            "muted",
+            "secondary",
+            "action",
+            "accent",
             "danger",
             "success",
             "warning"
@@ -266,6 +406,20 @@
         },
         {
           "on": "--field-surface",
+          "min": 3,
+          "steps": [
+            "disabled"
+          ]
+        },
+        {
+          "on": "--color-raised",
+          "min": 3,
+          "steps": [
+            "disabled"
+          ]
+        },
+        {
+          "on": "--color-overlay",
           "min": 3,
           "steps": [
             "disabled"

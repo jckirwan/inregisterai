@@ -14,13 +14,13 @@ const REVEAL = 'ir-motion-reveal';
  */
 const NAVIGATION = [
   '[&>*]:flex [&>*]:flex-col [&>*]:gap-ir-4',
-  '[&_:is(h1,h2,h3,h4,h5,h6)]:flex [&_:is(h1,h2,h3,h4,h5,h6)]:min-h-[2rem] [&_:is(h1,h2,h3,h4,h5,h6)]:items-center [&_:is(h1,h2,h3,h4,h5,h6)]:px-ir-2',
+  '[&_:is(h1,h2,h3,h4,h5,h6)]:flex [&_:is(h1,h2,h3,h4,h5,h6)]:min-h-(--group-label-height) [&_:is(h1,h2,h3,h4,h5,h6)]:items-center [&_:is(h1,h2,h3,h4,h5,h6)]:px-ir-2',
   '[&_:is(h1,h2,h3,h4,h5,h6)]:font-ir-body [&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-size-small [&_:is(h1,h2,h3,h4,h5,h6)]:font-medium',
   '[&_:is(h1,h2,h3,h4,h5,h6)]:text-ir-muted [&_:is(h1,h2,h3,h4,h5,h6)]:normal-case [&_:is(h1,h2,h3,h4,h5,h6)]:tracking-normal',
   '[&_:is(h1,h2,h3,h4,h5,h6)]:not-italic [&_:is(h1,h2,h3,h4,h5,h6)]:[font-stretch:normal] [&_:is(h1,h2,h3,h4,h5,h6)]:leading-normal',
   '[&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0 [&_ul]:[paddinginline-start:0] [&_li]:list-none',
   '[&_ir-link]:block',
-  '[&_a]:relative [&_a]:flex [&_a]:min-h-[2.25rem] [&_a]:w-full [&_a]:items-center [&_a]:rounded-ir-control [&_a]:px-ir-2',
+  '[&_a]:relative [&_a]:flex [&_a]:min-h-(--row-height) [&_a]:w-full [&_a]:items-center [&_a]:rounded-ir-control [&_a]:px-ir-2',
   '[&_a]:text-ir-size-small [&_a]:text-ir-ink [&_a]:no-underline [&_a:hover]:bg-ir-highlight [&_a:focus-visible]:bg-ir-highlight',
   '[&_a[aria-current=page]]:bg-ir-highlight [&_a[aria-current=page]]:font-semibold [&_a[aria-current=page]]:text-ir-ink',
   '[&_a[aria-current=page]]:shadow-[inset_3px_0_0_var(--color-action)] rtl:[&_a[aria-current=page]]:shadow-[inset_-3px_0_0_var(--color-action)]',
@@ -135,7 +135,7 @@ export class IrSidebar extends IrBlock {
     if (this.#nav !== undefined) this.#nav.hidden = folded;
     // Open, the box is the width of a navigation and has a line down its end. Folded to a rail it keeps the line and is only the button.
     const line = 'border-e-(length:--rule-width) border-solid border-ir-line';
-    this.#box?.setAttribute('class', `flex h-full flex-col gap-ir-1 p-ir-2 ${folded ? (rail ? `w-fit ${line}` : 'w-fit') : `w-full max-w-[16rem] ${line}`}`);
+    this.#box?.setAttribute('class', `flex h-full flex-col gap-ir-1 p-ir-2 ${folded ? (rail ? `w-fit ${line}` : 'w-fit') : `w-full max-w-(--sidebar-width) ${line}`}`);
     const control = this.#toggle?.querySelector('button');
     control?.setAttribute('aria-expanded', String(!folded));
     control?.setAttribute('aria-controls', this.#nav?.id ?? '');

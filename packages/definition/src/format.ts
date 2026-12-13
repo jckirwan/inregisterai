@@ -21,7 +21,7 @@ export interface FormatResult {
   readonly problems: readonly string[];
 }
 
-const ITEM_FILES = [join('contract', 'calls.json'), join('contract', 'actions.json'), join('contract', 'state.json'), 'helpers.json'];
+const ITEM_FILES = [join('contract', 'calls.json'), join('contract', 'maps.json'), join('contract', 'actions.json'), join('contract', 'state.json'), 'helpers.json'];
 
 /**
  * Rewrites a definition's own cards, contract and helpers in one form: the shorthand, or the long form with `long`.

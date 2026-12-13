@@ -10,6 +10,20 @@ function brand(d: Mutable<Definition>, id: string): Record<string, string> {
   return tokens;
 }
 
+describe('font-synthesis is a value the stylesheet can write (IR517)', () => {
+  test('refuses a word font-synthesis does not know', () => {
+    const problems = checkWith(d => { brand(d, 'a')['--font-synthesis'] = 'bold'; });
+    expect(codes(problems)).toContain('IR517');
+    expect(problems.find(p => p.code === 'IR517')?.where).toBe('brands/a.css: --font-synthesis');
+  });
+
+  test('allows auto, none and a list of the four parts', () => {
+    for (const value of ['auto', 'none', 'weight', 'style weight', 'weight style small-caps position']) {
+      expect(codes(checkWith(d => { brand(d, 'a')['--font-synthesis'] = value; }))).not.toContain('IR517');
+    }
+  });
+});
+
 describe('brand values hold no CSS punctuation (IR514)', () => {
   const UNSAFE = ['#fff; } body{display:none}', 'red }', '{', '<b>', 'a /* b', 'a */ b', 'a\\b', 'a\nb', 'a\u0007b', '@import "x"', 'URL(x)', 'Expression(1)', 'image-set("a.png" 1x)', '-webkit-image-set("a.png" 1x)', 'src("a.png")', 'image("a.png")', 'cross-fade(red, blue)', 'element(#x)', 'linear-gradient(red, blue)', 'a"b', "it's", '"Inter, serif', 'calc(1px', 'calc(1px))', ')', 'rgb(0 0 0]', '[a', 'calc(var(--a)'];
   for (const value of UNSAFE) {

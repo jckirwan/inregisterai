@@ -19,6 +19,18 @@
     "purpose": "How wide or narrow the heading typeface is drawn, for a typeface that has a width of its own to set, such as 75%. normal keeps the typeface as it comes.",
     "default": "normal"
   },
+  "--tap-min": {
+    "purpose": "The least width and height of anything a person presses: a button, a field, a tab, a menu item. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, 44px, is the larger AAA size (2.5.5).",
+    "default": "44px"
+  },
+  "--text-small": {
+    "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030), and it may not be larger than body text.",
+    "default": "13px"
+  },
+  "--text-body": {
+    "purpose": "The size of body text, the body step of the size scale, read by text, rich-text, list and every block that holds running words. It may not be under 14px (record 0030).",
+    "default": "15px"
+  },
   "--text-lede": {
     "purpose": "The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text.",
     "default": "calc(var(--text-body) * 1.35)"
@@ -134,5 +146,161 @@
   "--motion-slide": {
     "purpose": "How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace.",
     "default": "24px"
+  },
+  "--motion-spring": {
+    "purpose": "The pace of a move that springs: it goes a little past where it stops and settles back, as a CSS timing function. A drawer set to spring uses it. The default overshoots gently.",
+    "default": "cubic-bezier(0.34, 1.4, 0.64, 1)"
+  },
+  "--motion-nudge": {
+    "purpose": "How far a part of a card, such as an arrow, slides along the line when its card is hovered or focused. A small length such as 4px. 0px keeps it still.",
+    "default": "var(--space-1)"
+  },
+  "--card-hover-lift": {
+    "purpose": "How far a card that reacts rises when it is hovered or something in it has focus. A small length such as 4px. 0px keeps it in place.",
+    "default": "var(--space-1)"
+  },
+  "--card-press-lift": {
+    "purpose": "How far a card that reacts stays raised while it is pressed. Less than the hover lift makes it look pushed in. 0px sets it back down.",
+    "default": "0px"
+  },
+  "--card-hover-line": {
+    "purpose": "The colour of the edge of a card that reacts, while it is hovered or something in it has focus.",
+    "default": "var(--color-action)"
+  },
+  "--card-hover-shadow": {
+    "purpose": "The shadow of a card that reacts, while it is hovered or something in it has focus, as a CSS box-shadow value. none draws no shadow.",
+    "default": "0 8px 24px color-mix(in oklab, var(--color-text) 16%, transparent)"
+  },
+  "--rule-gradient-start": {
+    "purpose": "The colour a divider drawn with the gradient line starts with, at the reading start. It blends into the end colour along the line.",
+    "default": "var(--color-action)"
+  },
+  "--rule-gradient-end": {
+    "purpose": "The colour a divider drawn with the gradient line ends with, at the reading end. transparent fades the line out.",
+    "default": "transparent"
+  },
+  "--panel-small": {
+    "purpose": "The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer.",
+    "default": "24rem"
+  },
+  "--panel-regular": {
+    "purpose": "The width of a dialog or a drawer at the regular step of the panel scale. The default is the width of a dialog.",
+    "default": "32rem"
+  },
+  "--panel-large": {
+    "purpose": "The width of a dialog or a drawer at the large step of the panel scale.",
+    "default": "48rem"
+  },
+  "--panel-half": {
+    "purpose": "The width of a dialog or a drawer at the half step of the panel scale: half the screen, and never less than the regular step.",
+    "default": "max(50vw, var(--panel-regular))"
+  },
+  "--panel-full": {
+    "purpose": "The width of a dialog or a drawer at the full step of the panel scale. A panel at this step fills the whole screen.",
+    "default": "100%"
+  },
+  "--leading-tight": {
+    "purpose": "The tight step of the leading scale: how far apart lines are for big words such as a heading. A plain number, a share of the size of the words (IR516).",
+    "default": "1.1"
+  },
+  "--leading-snug": {
+    "purpose": "The snug step of the leading scale: lines a little closer than body text, such as a lede or a card title. A plain number.",
+    "default": "1.3"
+  },
+  "--leading-normal": {
+    "purpose": "The normal step of the leading scale: how far apart the lines of body text are. A plain number.",
+    "default": "1.5"
+  },
+  "--leading-loose": {
+    "purpose": "The loose step of the leading scale: lines set wide apart, for long reading. A plain number.",
+    "default": "1.75"
+  },
+  "--tracking-tight": {
+    "purpose": "The tight step of the tracking scale: letters drawn closer, for big words. A length in em, or 0 (IR516).",
+    "default": "-0.02em"
+  },
+  "--tracking-normal": {
+    "purpose": "The normal step of the tracking scale: the letter spacing the typeface comes with. A length in em, or 0.",
+    "default": "0em"
+  },
+  "--tracking-wide": {
+    "purpose": "The wide step of the tracking scale: letters drawn a little apart, such as small words in capitals. A length in em.",
+    "default": "0.05em"
+  },
+  "--tracking-wider": {
+    "purpose": "The wider step of the tracking scale: letters drawn well apart, such as a short line in capitals above a heading. A length in em.",
+    "default": "0.12em"
+  },
+  "--button-bare-surface": {
+    "purpose": "The fill of a button at the text step of the emphasis scale, a button drawn as words alone. The default is the page colour.",
+    "default": "var(--color-surface)"
+  },
+  "--button-bare-text": {
+    "purpose": "The words of a button at the text step of the emphasis scale. They must be readable on its fill (4.5). The default is the action colour.",
+    "default": "var(--color-action)"
+  },
+  "--button-bare-border-color": {
+    "purpose": "The edge of a button at the text step of the emphasis scale. It has no edge of its own, so the default is its fill.",
+    "default": "var(--button-bare-surface)"
+  },
+  "--heading-1-case": {
+    "purpose": "The case of a rank 1 heading, such as uppercase. The default is the case of every heading.",
+    "default": "var(--heading-case)"
+  },
+  "--heading-2-case": {
+    "purpose": "The case of a rank 2 heading. The default is the case of every heading.",
+    "default": "var(--heading-case)"
+  },
+  "--heading-3-case": {
+    "purpose": "The case of a rank 3 heading. The default is the case of every heading.",
+    "default": "var(--heading-case)"
+  },
+  "--heading-4-case": {
+    "purpose": "The case of a rank 4 heading, such as uppercase for a small line above a section. The default is the case of every heading.",
+    "default": "var(--heading-case)"
+  },
+  "--heading-1-tracking": {
+    "purpose": "The letter spacing of a rank 1 heading. The default is the letter spacing of every heading.",
+    "default": "var(--heading-tracking)"
+  },
+  "--heading-2-tracking": {
+    "purpose": "The letter spacing of a rank 2 heading. The default is the letter spacing of every heading.",
+    "default": "var(--heading-tracking)"
+  },
+  "--heading-3-tracking": {
+    "purpose": "The letter spacing of a rank 3 heading. The default is the letter spacing of every heading.",
+    "default": "var(--heading-tracking)"
+  },
+  "--heading-4-tracking": {
+    "purpose": "The letter spacing of a rank 4 heading. The default is the letter spacing of every heading.",
+    "default": "var(--heading-tracking)"
+  },
+  "--font-synthesis": {
+    "purpose": "Whether the browser may draw a bold or an italic the font does not have, as a CSS font-synthesis value: none, or any of weight, style, small-caps and position. auto, the default, writes nothing, so the site's own choice stands.",
+    "default": "auto"
+  },
+  "--term-width": {
+    "purpose": "How wide the names column of a list of terms is on a wide container, such as 12rem. The definitions take the rest.",
+    "default": "12rem"
+  },
+  "--menu-width-min": {
+    "purpose": "The least width of a menu of actions, such as 12rem. A menu grows to fit its longest item.",
+    "default": "12rem"
+  },
+  "--drawer-width": {
+    "purpose": "How wide a drawer that slides in from the start or the end is, such as 24rem. It is never wider than the screen.",
+    "default": "24rem"
+  },
+  "--overlay-width-max": {
+    "purpose": "The widest a popover or a list of choices may grow, such as 24rem. It always keeps a margin from the screen edges.",
+    "default": "24rem"
+  },
+  "--list-height-max": {
+    "purpose": "The tallest a list of choices may grow before it scrolls, such as 18rem.",
+    "default": "18rem"
+  },
+  "--sidebar-width": {
+    "purpose": "The widest a sidebar of links is when it is open, such as 16rem.",
+    "default": "16rem"
   }
 }

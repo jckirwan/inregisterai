@@ -1,0 +1,16 @@
+{
+  "story": "A call to a content service types its access token into the definition as a header, where everyone who reads the definition can see it.",
+  "contract": {
+    "apis": {
+      "cms": { "purpose": "The content service.", "base": { "$setting": "cms.url" } }
+    },
+    "calls": {
+      "cms.posts": {
+        "purpose": "The latest posts.",
+        "backend": { "method": "GET", "path": "/entries", "api": "cms" },
+        "headers": { "Authorization": "Bearer abc123" },
+        "returns": { "items": [{ "title": "string" }] }
+      }
+    }
+  }
+}

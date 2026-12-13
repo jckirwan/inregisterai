@@ -20,6 +20,12 @@
   --color-ir-muted: var(--color-muted);
   --color-ir-line: var(--color-line);
   --color-ir-action: var(--color-action);
+  --color-ir-action-hover: var(--color-action-hover);
+  --color-ir-secondary: var(--color-secondary);
+  --color-ir-accent: var(--color-accent);
+  --color-ir-raised: var(--color-raised);
+  --color-ir-overlay: var(--color-overlay);
+  --color-ir-line-strong: var(--color-line-strong);
   --color-ir-button-surface: var(--button-surface);
   --color-ir-button-ink: var(--button-text);
   --color-ir-field-surface: var(--field-surface);
@@ -35,9 +41,10 @@
   /* What dims the page behind a dialog: the brand's colour, as see-through as the brand says. */
   --color-ir-backdrop: color-mix(in oklab, var(--dialog-backdrop) var(--dialog-backdrop-cover), transparent);
 
-  --font-ir-heading: var(--font-heading);
-  --font-ir-body: var(--font-body);
-  --font-ir-code: var(--font-code);
+  /* The brand stylesheet writes each --font-* setting as --ir-font-*, so a site's own --font-body is never touched. */
+  --font-ir-heading: var(--ir-font-heading);
+  --font-ir-body: var(--ir-font-body);
+  --font-ir-code: var(--ir-font-code);
 
   --text-ir-size-body: var(--text-body);
   --text-ir-size-small: var(--text-small);
@@ -73,17 +80,45 @@
 
 /* Settings that have no Tailwind theme name get a utility each. Every value is still a setting. */
 
-@utility ir-type-heading {
-  font-family: var(--font-heading);
+/* A heading of each rank. Each rank may have its own case and letter spacing; unless a brand sets them they follow every heading's. */
+@utility ir-type-heading-1 {
+  font-family: var(--ir-font-heading);
   font-stretch: var(--heading-stretch);
   font-weight: var(--heading-weight);
   font-style: var(--heading-style);
-  text-transform: var(--heading-case);
-  letter-spacing: var(--heading-tracking);
+  text-transform: var(--heading-1-case);
+  letter-spacing: var(--heading-1-tracking);
+}
+
+@utility ir-type-heading-2 {
+  font-family: var(--ir-font-heading);
+  font-stretch: var(--heading-stretch);
+  font-weight: var(--heading-weight);
+  font-style: var(--heading-style);
+  text-transform: var(--heading-2-case);
+  letter-spacing: var(--heading-2-tracking);
+}
+
+@utility ir-type-heading-3 {
+  font-family: var(--ir-font-heading);
+  font-stretch: var(--heading-stretch);
+  font-weight: var(--heading-weight);
+  font-style: var(--heading-style);
+  text-transform: var(--heading-3-case);
+  letter-spacing: var(--heading-3-tracking);
+}
+
+@utility ir-type-heading-4 {
+  font-family: var(--ir-font-heading);
+  font-stretch: var(--heading-stretch);
+  font-weight: var(--heading-weight);
+  font-style: var(--heading-style);
+  text-transform: var(--heading-4-case);
+  letter-spacing: var(--heading-4-tracking);
 }
 
 @utility ir-type-button {
-  font-family: var(--font-body);
+  font-family: var(--ir-font-body);
   font-weight: var(--button-weight);
   text-transform: var(--button-case);
   letter-spacing: var(--button-tracking);
@@ -123,6 +158,14 @@
   border: var(--tier-border-width) solid var(--color-line);
 }
 
+/*
+ * A ring and a glow round a picture. A `ring` step and a `glow` step each set one shadow, read from the brand,
+ * and this draws both together. A step left out draws nothing, so a picture with only a glow has no ring.
+ */
+@utility ir-halo {
+  box-shadow: var(--ir-ring, 0 0 0 0 transparent), var(--ir-glow, 0 0 0 0 transparent);
+}
+
 /* A dashed edge in the brand's rule width and line colour, for a place where something is still to be put (an empty state). */
 @utility ir-frame-dashed {
   border: var(--rule-width) dashed var(--color-line);
@@ -148,7 +191,7 @@
   /* The edge strengthens when a pointer is over the field, and stays strong while it is being used. */
   &:hover:not(:disabled),
   &:focus-visible {
-    border-color: var(--color-text);
+    border-color: var(--color-line-strong);
   }
   /* A field with an error keeps its edge in the error colour, hovered or not. */
   &[aria-invalid="true"],
@@ -204,7 +247,7 @@
     cursor: pointer;
   }
   &:hover:not(:disabled)::file-selector-button {
-    border-color: var(--color-text);
+    border-color: var(--color-line-strong);
   }
 }
 
@@ -295,14 +338,14 @@
  * A switch is a real checkbox drawn as a track with a knob. Off, the track is the box colour and the knob is the
  * brand's line colour. On, the track fills with the action colour and the knob goes to the other end, so on is
  * shown by where the knob sits as well as by colour. Where the brand rounds its controls the track is a pill,
- * and where it does not the track is square. The knob travels 1.25rem, whatever the border width.
+ * and where it does not the track is square. The knob travels the track's width less its height, whatever the border width.
  */
 @utility ir-switch {
   appearance: none;
   position: relative;
   flex: none;
-  inline-size: 2.75rem;
-  block-size: 1.5rem;
+  inline-size: var(--switch-width);
+  block-size: var(--switch-height);
   box-sizing: border-box;
   border: var(--tier-border-width) solid var(--pick-line);
   border-radius: calc(var(--radius-control) * 99);
@@ -313,8 +356,8 @@
     position: absolute;
     inset-block-start: 2px;
     inset-inline-start: 2px;
-    inline-size: calc(1.5rem - var(--tier-border-width) * 2 - 4px);
-    block-size: calc(1.5rem - var(--tier-border-width) * 2 - 4px);
+    inline-size: calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px);
+    block-size: calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--pick-line);
   }
@@ -324,12 +367,15 @@
   &:checked {
     background: var(--color-action);
   }
+  &:checked:hover:not(:disabled) {
+    background: var(--color-action-hover);
+  }
   &:checked::before {
-    translate: 1.25rem 0;
+    translate: calc(var(--switch-width) - var(--switch-height)) 0;
     background: var(--pick-surface);
   }
   &:checked:dir(rtl)::before {
-    translate: -1.25rem 0;
+    translate: calc(var(--switch-height) - var(--switch-width)) 0;
   }
   &:disabled {
     opacity: 0.5;
@@ -358,7 +404,7 @@
     outline: none;
   }
   &::-webkit-slider-runnable-track {
-    block-size: 0.375rem;
+    block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
     background: linear-gradient(to right, var(--color-action) var(--ir-fill, 0%), var(--color-line) var(--ir-fill, 0%));
   }
@@ -366,29 +412,29 @@
     background: linear-gradient(to left, var(--color-action) var(--ir-fill, 0%), var(--color-line) var(--ir-fill, 0%));
   }
   &::-moz-range-track {
-    block-size: 0.375rem;
+    block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--color-line);
   }
   &::-moz-range-progress {
-    block-size: 0.375rem;
+    block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--color-action);
   }
   &::-webkit-slider-thumb {
     appearance: none;
     box-sizing: border-box;
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
-    margin-block-start: calc((0.375rem - 1.25rem) / 2);
+    inline-size: var(--slider-thumb);
+    block-size: var(--slider-thumb);
+    margin-block-start: calc((var(--slider-track) - var(--slider-thumb)) / 2);
     border: var(--tier-border-width) solid var(--color-action);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--pick-surface);
   }
   &::-moz-range-thumb {
     box-sizing: border-box;
-    inline-size: 1.25rem;
-    block-size: 1.25rem;
+    inline-size: var(--slider-thumb);
+    block-size: var(--slider-thumb);
     border: var(--tier-border-width) solid var(--color-action);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--pick-surface);
@@ -421,7 +467,7 @@
 @utility ir-bar {
   appearance: none;
   overflow: hidden;
-  block-size: 0.5rem;
+  block-size: var(--meter-height);
   border: 0;
   border-radius: calc(var(--radius-control) * 99);
   background-color: var(--color-line);
@@ -439,22 +485,22 @@
   }
   &::-webkit-meter-inner-element {
     display: block;
-    block-size: 0.5rem;
+    block-size: var(--meter-height);
   }
   &::-webkit-meter-bar {
-    block-size: 0.5rem;
+    block-size: var(--meter-height);
     border: 0;
     border-radius: 0;
     background: transparent;
   }
   &::-webkit-meter-optimum-value,
   &::-webkit-meter-suboptimum-value {
-    block-size: 0.5rem;
+    block-size: var(--meter-height);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--color-action);
   }
   &::-webkit-meter-even-less-good-value {
-    block-size: 0.5rem;
+    block-size: var(--meter-height);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--color-danger);
   }
@@ -647,6 +693,23 @@
 .ir-quiet {
   box-shadow: none;
   border-width: 0;
+}
+
+/*
+ * The case of the letters on one use of a block: a fixed list, not a look. The words in the content stay as written, so a
+ * screen reader reads them as written. These are not in a layer, so they beat a heading's or a button's own case.
+ */
+.ir-case-none {
+  text-transform: none;
+}
+.ir-case-upper {
+  text-transform: uppercase;
+}
+.ir-case-lower {
+  text-transform: lowercase;
+}
+.ir-case-title {
+  text-transform: capitalize;
 }
 
 /*
@@ -931,22 +994,138 @@ html {
   }
 }
 
-/* A drawer slides in from the side the block sets in --ir-from, and slides back out. */
+/*
+ * A drawer slides in from the side the block sets in --ir-from, and slides back out. The block may set the pace in --ir-pace
+ * (the brand's spring) and a starting see-through in --ir-from-opacity (a fade). Both are brand settings or fixed by the product.
+ */
 @utility ir-motion-drawer {
   @media (prefers-reduced-motion: no-preference) {
-    transition-property: translate, overlay, display;
+    transition-property: translate, opacity, overlay, display;
     transition-duration: var(--motion-steady);
-    transition-timing-function: var(--motion-ease);
+    transition-timing-function: var(--ir-pace, var(--motion-ease));
     transition-behavior: allow-discrete;
     &:not([open]) {
       translate: var(--ir-from, 100%) var(--ir-from-y, 0);
+      opacity: var(--ir-from-opacity, 1);
     }
     &[open] {
       translate: 0 0;
+      opacity: 1;
       @starting-style {
         translate: var(--ir-from, 100%) var(--ir-from-y, 0);
+        opacity: var(--ir-from-opacity, 1);
       }
     }
+  }
+}
+
+/*
+ * A card is the group its parts react to. A link in it may cover the whole card (ir-cover), so a press anywhere follows it.
+ * Every other control in the card is lifted above the cover, so it can still be pressed on its own.
+ */
+@utility ir-group {
+  position: relative;
+  &:has(.ir-cover) :is(a[href], button, input, select, textarea, summary, [tabindex]):not(.ir-cover) {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* The link that covers its card: an empty layer over the whole card, so the card is one big press target. */
+@utility ir-cover {
+  position: static;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+}
+
+/*
+ * A card that reacts. Hovered, or with focus inside it, its edge and shadow change and it rises. Pressed, it settles to the
+ * press lift. Every value is a brand setting. The rise and the easing are motion, so a person who asked for less motion sees
+ * the edge and the shadow change at once, and the card does not move. Hover counts only where a pointer can hover.
+ */
+@utility ir-card-lift {
+  @media (prefers-reduced-motion: no-preference) {
+    transition-property: translate, box-shadow, border-color;
+    transition-duration: var(--motion-quick);
+    transition-timing-function: var(--motion-ease);
+  }
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--card-hover-line);
+      box-shadow: var(--card-hover-shadow);
+      @media (prefers-reduced-motion: no-preference) {
+        translate: 0 calc(var(--card-hover-lift) * -1);
+      }
+    }
+  }
+  &:has(:focus-visible) {
+    border-color: var(--card-hover-line);
+    box-shadow: var(--card-hover-shadow);
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 calc(var(--card-hover-lift) * -1);
+    }
+  }
+  &:active {
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 calc(var(--card-press-lift) * -1);
+    }
+  }
+}
+
+/*
+ * A part of a card that reacts when its card is hovered or something in it has focus. The nudge slides it along the line
+ * by the brand's nudge, toward the reading end, and is motion, so it does not run for a person who asked for less motion.
+ */
+@utility ir-cardhover-nudge {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: translate var(--motion-quick) var(--motion-ease);
+    :where(.ir-group:hover, .ir-group:has(:focus-visible)) & {
+      translate: var(--motion-nudge) 0;
+    }
+    :where(.ir-group:hover, .ir-group:has(:focus-visible)) &:dir(rtl) {
+      translate: calc(var(--motion-nudge) * -1) 0;
+    }
+  }
+}
+
+/* The colour change of a part that reacts takes the action colour. Only the easing is motion. `:is` outweighs the part's own colour. */
+@utility ir-cardhover-action {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: color var(--motion-quick) var(--motion-ease);
+  }
+  :is(.ir-group:hover, .ir-group:has(:focus-visible)) & {
+    color: var(--color-action);
+  }
+}
+
+/* A divider drawn with the brand's gradient, from its start colour to its end colour. It turns round in a language that reads the other way. */
+@utility ir-rule-gradient {
+  border: 0;
+  block-size: var(--rule-width);
+  background-image: linear-gradient(to right, var(--rule-gradient-start), var(--rule-gradient-end));
+  &:dir(rtl) {
+    scale: -1 1;
+  }
+}
+
+/*
+ * Tabs that number themselves 01, 02, 03. The number is drawn by the stylesheet in the muted colour, so the block holds no
+ * words, and it is part of the tab's name, so what a person sees is what a screen reader says.
+ */
+@utility ir-tabs-numbered {
+  counter-reset: ir-tab;
+  & [role="tab"] {
+    counter-increment: ir-tab;
+  }
+  & [role="tab"]::before {
+    content: counter(ir-tab, decimal-leading-zero);
+    margin-inline-end: var(--space-2);
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
   }
 }
 

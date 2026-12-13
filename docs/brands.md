@@ -63,6 +63,7 @@ A value of `null` removes a setting. The brand name `shared` stands for `brands/
 | IR509 | Warning. A floor cannot be measured because a see-through colour has no solid colour behind it |
 | IR514 | A setting's name or value holds what would change the stylesheet around it: `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a control character, `@import`, a function outside the plain colour, length and timing ones (`url(`, `image-set(` and the like), or a quote or bracket that is never closed |
 | IR515 | A step of a scale has a name that is not lowercase letters, digits and hyphens |
+| IR517 | `--font-synthesis` is not `auto`, `none`, or a list of `weight`, `style`, `small-caps` and `position` |
 
 ## The settings, by purpose
 
@@ -71,6 +72,7 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Group | Settings | What they decide |
 |---|---|---|
 | Colour | `--color-surface`, `--color-text`, `--color-muted`, `--color-line`, `--color-action`, `--color-danger` | The page's background, body text, quieter text, lines, the action colour (ticks, sliders, bars, dots) and error text |
+| More tones and surfaces | `--color-secondary`, `--color-accent`, `--color-action-hover`, `--color-raised`, `--color-overlay`, `--color-line-strong` | Secondary words (between body and muted), a second accent beside the action colour, the action colour under a pointer (a switch that is on), the fill of a raised surface (a card), the fill of an overlay (a menu, a popover, a dialog, a drawer), and a strong edge (a field under a pointer). Every tone is held readable on the page, a field, a raised surface and an overlay (4.5), and the strong edge must be seen (3.0) |
 | Colour scheme | `--color-scheme` | `light` or `dark`. The browser draws its own parts (date picker icons, player controls, scrollbars) in it |
 | Type | `--font-heading`, `--font-body`, `--heading-weight`, `--heading-style`, `--heading-case`, `--heading-tracking`, `--heading-size` | The fonts and how headings are set. Fonts are a stack of names. A brand picks a registered font by putting its family first. See [Fonts](#fonts) |
 | Shape | `--radius-control`, `--radius-card`, `--radius-avatar` | Corner roundness of controls, cards and avatars. `9999px` makes an avatar round |
@@ -82,9 +84,14 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Motion | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | See below |
 | Optional | `--card-border-image`, `--title-fill`, `--title-fill-ink`, `--display-size`, `--heading-stretch`, `--text-lede`, `--text-title`, `--text-figure`, `--weight-regular`, `--weight-medium`, `--weight-bold`, `--weight-heavy`, `--font-display`, `--ratio-cap` | See below |
 | Space | `--space-1` to `--space-8` | The steps of the space scale. Optional, with defaults. See [Scales](#scales) |
-| Shared | `--space-0`, `--tap-min`, `--text-body`, `--text-small`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
+| Tap size and type sizes | `--tap-min`, `--text-small`, `--text-body` | The least size of anything pressed, and the small and body steps of the size scale. Optional, with defaults (44px, 13px, 15px), and held by floors. See below |
+| Shared | `--space-0`, `--font-code`, `--icon-size`, `--icon-line`, `--avatar-size`, `--dot-size`, `--tick-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
+| Shared control sizes | `--row-height`, `--group-label-height`, `--badge-height`, `--text-badge`, `--badge-icon-size`, `--switch-width`, `--switch-height`, `--slider-track`, `--slider-thumb`, `--meter-height` | The least height of a row of links or choices (a menu item, a nav link, a crumb, a page number), a sidebar group label, a badge or tag, its words and its icon, a switch's track, a slider's track and thumb, and a progress bar or meter. The same in every brand. They live in `brands/shared.css` |
+| Panel widths | `--term-width`, `--menu-width-min`, `--drawer-width`, `--overlay-width-max`, `--list-height-max`, `--sidebar-width` | The names column of a list of terms, the least width of a menu, a drawer's width, the widest a popover grows, the tallest a list of choices grows before it scrolls, and an open sidebar's width. Optional: a brand may set its own, and the default is the size the blocks always had |
 
-`--tap-min` is the least size of anything pressed. It is 44px in the sample, above the 24px WCAG 2.2 asks for.
+`--tap-min` is the least size of anything pressed. Each brand picks its own, at 24px or more: 24 by 24 CSS px is the WCAG 2.2 AA floor (2.5.8). The sample keeps 44px, the AAA size, in every brand. The check refuses a brand under 24px (IR512), and the WCAG gate measures every target at the brand's own size and again at 24px, where a smaller target passes only by the spacing exception ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)).
+
+Every type step is a brand setting ([0030](decisions/0030-brands-set-their-own-type-sizes.md)). The floors: body text is at least 14px and small text at least 12px (IR512), the steps never shrink as they go up, so no step is under small (IR510), and every text colour is readable at 4.5 to 1 at every size (IR505), with no lower bar for large text. Write a floored size in px or rem, or as `clamp()` whose first value is one, so the check can read it.
 
 ### Scales
 
@@ -94,12 +101,13 @@ A page never types a size or a colour. When one use of a block needs its own loo
 |---|---|---|---|
 | `space` | `0` to `8` | `--space-0` to `--space-8` | `gap`, `padding`, `paddinginline` and `paddingblock` (a setting is one word on a card, as `captionslabel` is) on stack, row, columns, masonry, container, card, region, brand-section and field-group, and the `size` of a spacer (a step, or `fill`) |
 
-| `size` | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | `--text-small`, `--text-body`, `--text-lede`, `--text-title`, `--heading-size`, `--display-size`, `--text-figure` | `size` on text, heading, amount, date-time, quote, link and field-label. `figure` is for large numbers such as scores |
+| `size` | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | `--text-small`, `--text-body`, `--text-lede`, `--text-title`, `--heading-size`, `--display-size`, `--text-figure` | `size` on text, rich-text, list, heading, amount, date-time, quote, link and field-label. `figure` is for large numbers such as scores |
 | `weight` | `regular`, `medium`, `bold`, `heavy` | `--weight-regular`, `--weight-medium`, `--weight-bold`, `--weight-heavy` | `weight` on the same blocks. A brand's font must have a face at each weight it sets |
 | `face` | `body`, `heading`, `code`, `display` | `--font-body`, `--font-heading`, `--font-code`, `--font-display` | `face` on the same blocks. `--font-display` is optional and follows the heading face |
-| `tone` | `text`, `muted`, `action`, `danger`, `success`, `warning`, `disabled`, `data-1` to `data-8` | `--color-text`, `--color-muted`, `--color-action`, `--color-danger`, `--color-success`, `--color-warning`, `--color-disabled`, `--data-1` to `--data-8` | `tone` on text, heading, amount, date-time, quote, link and field-label. Every tone must be readable on the page and on a field (4.5), so a brand that breaks a floor is refused (IR505, IR511). A link keeps its underline whatever its tone (IR132) |
-
-| `emphasis` | `primary`, `secondary`, `quiet`, `danger` | `--button-*`, `--button-secondary-*`, `--button-quiet-*`, `--button-danger-*`, each with `-surface`, `-text` and `-border-color` | `emphasis` on button and icon-button. Each step's words must be readable on its fill (4.5), and the edge of the primary, secondary and danger steps must show on the page (3). A quiet button has no edge or shadow, so its words mark it |
+| `leading` | `tight`, `snug`, `normal`, `loose` | `--leading-tight`, `--leading-snug`, `--leading-normal`, `--leading-loose` | `leading` on text and heading: how far apart the lines are. Each is a plain number such as 1.5, so it follows the size of the words (IR516). Optional, with defaults; every sample brand sets them |
+| `tracking` | `tight`, `normal`, `wide`, `wider` | `--tracking-tight`, `--tracking-normal`, `--tracking-wide`, `--tracking-wider` | `tracking` on text, heading, link and button: how far apart the letters are. Each is in em such as 0.05em, or 0 (IR516). Optional, with defaults; every sample brand sets them |
+| `tone` | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1` to `data-8` | `--color-text`, `--color-muted`, `--color-secondary`, `--color-action`, `--color-accent`, `--color-danger`, `--color-success`, `--color-warning`, `--color-disabled`, `--data-1` to `--data-8` | `tone` on text, heading, amount, date-time, quote, link and field-label. Every tone must be readable on the page, on a field, on a raised surface and on an overlay (4.5), so a brand that breaks a floor is refused (IR505, IR511). A link keeps its underline whatever its tone (IR132) |
+| `emphasis` | `primary`, `secondary`, `quiet`, `danger`, `text` | `--button-*`, `--button-secondary-*`, `--button-quiet-*`, `--button-danger-*`, `--button-bare-*`, each with `-surface`, `-text` and `-border-color` | `emphasis` on button and icon-button. Each step's words must be readable on its fill (4.5), and the edge of the primary, secondary and danger steps must show on the page (3). A quiet button has no edge or shadow, so its words mark it. A `text` button is drawn as words alone: no edge, no shadow, no padding to its sides, only as wide as its words, and still the full tap height. Its settings are named `--button-bare-*`, because `--button-text` is already the words of the primary button. They are optional and follow the page colour and the action colour |
 | `density` | `compact`, `regular` | `--control-height-compact`, `--control-height` | `density` on button, icon-button, toggle-button, text-field, select, tabs and segmented. Compact may not be under 24px in any brand (IR512). It takes the place of the old `size: small` on a button |
 | `ratio` | `square`, `wide`, `classic`, `tall`, `portrait` | `--ratio-square` and the rest, width over height. Fixed by the product, in `shared.css` | `ratio` on image, video and ratio-box. A ratio box with `cap: screen` keeps the shape while it is held under `--ratio-cap` |
 | `radius` | `none`, `control`, `card`, `round` | `--radius-none` (0), `--radius-control`, `--radius-card`, `--radius-avatar` | `round` on image, avatar, video and ratio-box. It is called `round` because `radius` is not a setting a person says |
@@ -111,9 +119,12 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 - **Brands choose values.** `--space-1` to `--space-8` are optional settings with defaults, so a brand may set its own. The steps must not shrink as they go up (IR510). `--space-0` is always none.
 - **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class.
 - **Old names.** The old lists (`gap: small | regular | large`) are steps now. `bun run format definition` rewrites them. They warn for one release (IR131), then the check refuses them.
-- **The data palette.** `data-1` to `data-8` are eight colours for charts, labels and per-user colour. As a fill (`fill: data-3`) each is always allowed, and its text colour (`--data-3-text`) must reach 4.5 on it, while the fill itself must reach 3.0 on the page. As words (`tone: data-3`) a data colour is allowed only where it reaches 4.5 on the page and on a field in every brand (IR513). The sample brands keep two mid-tone data colours that are fill-only on purpose. `success` and `warning` reach 4.5 and `disabled` reaches 3.0, on the page and on a field.
+- **The data palette.** `data-1` to `data-8` are eight colours for charts, labels and per-user colour. As a fill (`fill: data-3`) each is always allowed, and its text colour (`--data-3-text`) must reach 4.5 on it, while the fill itself must reach 3.0 on the page. As words (`tone: data-3`) a data colour is allowed only where it reaches 4.5 on the page, on a field, on a raised surface and on an overlay in every brand (IR513). The sample brands keep two mid-tone data colours that are fill-only on purpose. `success` and `warning` reach 4.5 and `disabled` reaches 3.0, on the page, on a field, on a raised surface and on an overlay.
 - **A colour per person.** The helper `tone-for` turns a stable id (a person, a team) into a data step: `{ "@person.id": "tone-for" }` bound to `fill`. The same id gets the same step in every brand and on every platform. Bound to `tone` as words, all eight data colours must read as words (IR513). A plain bound string is not a step and is refused.
 - **What happens to words is not a look.** `align` (`start`, `center`, `end`), `clamp` (1 to 6 lines), `truncate` (one line) and `numbers` (`tabular` or `proportional`) are fixed lists on the card. They take no scale. A heading, field label, field hint, field error, alert, dialog or drawer never takes `clamp` or `truncate`, because its full words must be read (IR129). An amount lines its numbers up unless asked not to.
+- **Case is not a look either.** `case` (`none`, `upper`, `lower`, `title`) on text, heading, link and button is a fixed list. It changes only how the letters are drawn: the words in the content stay as written, and a screen reader reads them as written. Without it, a heading takes its rank's case and a button the brand's button case.
+- **Each heading rank may have its own case and letter spacing.** `--heading-1-case` to `--heading-4-case` and `--heading-1-tracking` to `--heading-4-tracking` are optional. Each follows `--heading-case` or `--heading-tracking` unless a brand sets it, so a brand can draw rank 4 headings as small capitals with wide letters and leave the others alone.
+- **A heading's rank is not its look.** `rank` says where the heading sits in the outline. `size`, `leading`, `weight`, `face`, `tracking` and `case` say how it looks, so a rank 1 heading may be drawn at body size and still be the page's real `h1`.
 - **Old names.** Text `tone: body` is now `tone: text`, and a heading's `display: true` is now `size: display`. The formatter rewrites both.
 - **Stacking.** The order is fixed by the product, not by a brand: the page, then sticky bars, badges, drawers, dialogs and toasts (`ir-layer-*` in `styles.css`). It is never a setting or a number on a page, because a brand that could reorder it would put a dialog behind a bar. A `bar` tells the page how much room it takes, so a focused control is never hidden under it (WCAG 2.4.11).
 - **Sheets.** A drawer with `side: bottom` or `side: top` may grow only as tall as `--sheet-max` (optional, 80dvh by default).
@@ -199,13 +210,24 @@ A face has a `file`, a `weight` (one number, or a range for a variable font) and
 
 The first family decides. The rest of the stack is yours. A family nobody registered is a system font. It is allowed, but the check warns (IR816), because it looks different on each device.
 
+**A font the site loads itself.** A site that already loads a font, with its framework's font loader or its own `@font-face`, registers the family with no files:
+
+```json
+{ "name": "inter", "kind": "font", "family": "Inter", "fallback": "sans", "licence": "SIL Open Font Licence 1.1", "loaded": "site", "variable": "--font-inter" }
+```
+
+A brand then names it by family, `--font-body: "Inter", system-ui, sans-serif;`, with no warning. The registry writes no `@font-face`, no stand-in and no preload for it: the site's loader does that. When the loader gives the font a variable, `variable` names it, and the stylesheet writes `--ir-font-body: var(--font-inter, "Inter"), system-ui, sans-serif;`, so the stack follows the loader's own family name and stand-in. The variable may be any name but one starting with `--ir-`, so it may be `--font-body` itself. The check cannot see the font's weights, so it does not warn about a missing one (IR815).
+
+**Taking an asset out.** The check warns about a font, icon set or image nothing uses (IR830) and a stored file nothing names (IR831). Remove them with `register`: `"remove": { "assets": ["inter"], "files": ["<sha256>"] }`. One that is still used is refused.
+
 **What the registry writes, and why.**
 
 - One `@font-face` for each face of each font some brand uses. A font no brand uses writes nothing.
 - `font-display: swap`, unless the font says `optional`. Text shows at once in the stand-in, then changes to the real font.
 - A matched stand-in for each way a brand draws a font, named "<family> Fallback" for body text and "<family> Fallback 900 75 caps italic" for a heading at that weight, width, case and style (`--heading-weight`, `--heading-stretch`, `--heading-case`, `--heading-style`). It is a local font made to take the same room as the real one (`size-adjust`, `ascent-override`, `descent-override`, `line-gap-override`), measured from the font file at that weight, width and style. The page does not jump when the real font arrives. Only a stand-in some stack names is written, and a stack names only one that was written.
-- Each brand block holds that brand's own `--font-heading`, `--font-body` and `--font-code`, from its own setting or the shared one, with the stand-in put right after the family, so you never write it. A face whose file is not stored, or whose values could break out of a rule, is never written.
-- `font-synthesis: none` on every block, so the browser never invents a bold or an italic the font does not have. The check warns when a brand asks for a weight the font lacks (IR815): `--heading-weight`, `--button-weight`, and the normal, medium, semibold and bold weights the blocks use for body text.
+- Each brand block holds that brand's own heading, body and code stacks, from its own setting or the shared one, with the stand-in put right after the family, so you never write it. A face whose file is not stored, or whose values could break out of a rule, is never written.
+- Every `--font-*` setting is written in the stylesheet as `--ir-font-*` (`--ir-font-body`, `--ir-font-heading`, `--ir-font-code`, `--ir-font-display`). A brand file still says `--font-body`. The prefix keeps the stylesheet away from a site's own font variables: framework font loaders often name theirs `--font-body` or `--font-display`, and the two would overwrite each other. A site that wants the brand's stack in its own CSS reads `var(--ir-font-body)`.
+- No `font-synthesis` unless a brand asks. `--font-synthesis` is optional and `auto` by default, which writes nothing, so the site's own choice stands. A brand that never wants an invented bold or italic sets `--font-synthesis: none`; it may also list `weight`, `style`, `small-caps` and `position`. Anything else is refused (IR516). The check warns when a brand asks for a weight the font lacks (IR815): `--heading-weight`, `--button-weight`, and the normal, medium, semibold and bold weights the blocks use for body text.
 - A list of files each brand's first screen should preload: its body font's plain Latin face, and its heading font's when that is another file. A site puts these in `<link rel="preload">` in the head. `web/definition.json` carries them as `fonts.preload`.
 - The files themselves, under `/assets/files/<sha256>.woff2`, byte for byte. The name is the hash of the bytes, so a file never changes. A site can cache it for as long as it likes.
 
@@ -213,7 +235,7 @@ The check refuses a font that is the wrong shape (IR811), a file that is not sto
 
 ## Images and logos
 
-An image is a registered asset, like a font. A page never carries its address: it names the image, and the registry knows the file, its size and what it shows.
+An image is a registered asset, like a font. A page never carries its address: it names the image, and the registry knows the file, its size and what it shows. The one exception is a picture from content, on a host the definition lists (see [Pictures from content](#pictures-from-content)).
 
 **Register an image.** Upload the file (`PUT /assets/files`, see [the registry](registry.md#image-files)), or put it in `assets/files/` named by the sha256 of its bytes. Then write `assets/<name>.json`:
 
@@ -233,11 +255,26 @@ An image is a registered asset, like a font. A page never carries its address: i
 - `variants.default` is what every brand shows. A key that is a brand id (`b`) is that brand's own picture. This is how each brand has its own logo.
 - `alt` is the key of a shared word that says what the picture shows. It has to exist in every language. A picture that is only decoration says `"decorative": true` instead, and a screen reader skips it. An image with neither, or both, is refused (IR821).
 - `width` and `height` are the file's size in pixels. The page keeps that room while the picture loads, so nothing jumps.
-- A page draws it with the `image` block: `{ "image": { "name": "logo" } }`. The block takes no address, no size and no alt text. Showing a picture in another shape (fit, ratio, rounded corners) is not decided yet, and is not a block setting.
+- A page draws it with the `image` block: `{ "image": { "name": "logo" } }`. For a registered image the block takes no address, no size and no alt text (a picture from content is below). Showing a picture in another shape (fit, ratio, rounded corners) is not decided yet, and is not a block setting.
 
 The stylesheet carries one rule for each image that has more than one picture, and each brand block says which one it shows, the same way icon sets work. So a page drawn on a server is right for every brand, and a section in another brand shows that brand's logo.
 
 The check refuses an image that is the wrong shape (IR817), a file that is not stored (IR818) or not an image (IR819), an SVG that could run code or reach outside itself (IR820), no alt text or decoration mark (IR821), alt text missing in a language (IR822), a picture for a brand that does not exist (IR823), and a page that asks for an image nobody registered (IR824). See [troubleshooting](troubleshooting.md).
+
+### Pictures from content
+
+A picture that lives in a content system, such as a photo for an article, need not be registered ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)). The definition lists the hosts such pictures may come from, exactly, in `inregister.json`:
+
+```json
+{ "pictureHosts": ["pictures.example.com"] }
+```
+
+The page binds the image block's `picture` to content, never types it in: `{ "use": "image", "props": { "picture": { "$bind": "content.photo" } } }`. In content a picture is `{ "src": "https://pictures.example.com/team.jpg", "alt": "The team at their desks", "width": 1200, "height": 800 }`. The alt text is required, in every language. `width` and `height` are optional, and keep the room while the picture loads.
+
+- The address must be `https:`, on a listed host exactly, with no port, name or password. Anything else is refused: by the check for content in files (IR826 to IR828), and by the block for content handed in while the app runs, which then draws nothing and says why on the console.
+- A content picture has no picture per brand and no stored file, so the registry cannot vouch for what is at the address. Register a logo or anything a brand changes.
+- `fromContentfulAsset` turns a Contentful asset into this shape: the file's address made `https:`, the description (or title) as alt text, and the size.
+- List the same hosts in your site's Content Security Policy (`img-src`).
 
 ## Colour scheme
 

@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, expandCardComposition, expandCardShapes, mergeOwners, ownerFromFile, tiersFrom } from '@inregister/definition';
+import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, mergeOwners, ownerFromFile, tiersFrom } from '@inregister/definition';
 import type { Owner, OwnerFile, WrittenCard } from '@inregister/definition';
-import type { Action, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
+import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
 type CardInFile = Omit<BlockCard, 'file'> | Omit<PageCard, 'file'>;
@@ -19,6 +19,8 @@ export interface Overlay {
   readonly entries?: readonly CardInFile[];
   /** Names of entries to take out of the shared list. */
   readonly removeEntries?: readonly string[];
+  /** Keys laid over `inregister.json`. A `null` value takes the key out. */
+  readonly manifest?: Readonly<Record<string, unknown>>;
   /** words[language][key] */
   readonly words?: Readonly<Record<string, Readonly<Record<string, string | PluralForms | null>>>>;
   /** brands[brand][setting]. Use the brand id "shared" for the shared file. */
@@ -33,6 +35,8 @@ export interface Overlay {
   readonly sources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** ownerSources[owner name][target]: the code of an owner of state, as text. */
   readonly ownerSources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** What `app-words.json` holds: word keys the app's own code reads. Replaces the definition's list. `null` takes the file away. */
+  readonly appWords?: readonly string[] | null;
   /** Extra things left out on purpose, added to the existing ones. */
   readonly leftOut?: readonly LeftOut[];
   /** iconSets[name]: icon sets to register. A set with the name of an existing set replaces it. */
@@ -45,10 +49,14 @@ export interface Overlay {
   readonly assetFiles?: Readonly<Record<string, AssetFile>>;
   /** owners[name]: an owner of state, as its file is written. An owner with the name of an existing one replaces it. */
   readonly owners?: Readonly<Record<string, OwnerFile | null>>;
+  /** The hosts content pictures may come from, in place of the list in inregister.json (0031). `null` takes the list away. */
+  readonly pictureHosts?: readonly string[] | null;
   /** What `state/tiers.json` holds. `null` takes the file away. */
   readonly tiers?: Readonly<Record<string, unknown>> | null;
   readonly contract?: {
     readonly calls?: Readonly<Record<string, Call | null>>;
+    readonly apis?: Readonly<Record<string, Api | null>>;
+    readonly maps?: Readonly<Record<string, AnswerMap | null>>;
     readonly actions?: Readonly<Record<string, Action | null>>;
     readonly state?: Readonly<Record<string, StateSlice | null>>;
     /** backend[path][method] */
@@ -151,8 +159,11 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
   const { shared, ...brandChanges } = overlay.brands ?? {};
   const contract = overlay.contract ?? {};
   const owners = overlayOwners(definition, overlay, file);
+  // `pictureHosts` is a short way to lay a list over `inregister.json` (0031); `null` takes it out, as in `manifest`.
+  const manifestChanges = overlay.pictureHosts === undefined ? overlay.manifest : { ...overlay.manifest, pictureHosts: overlay.pictureHosts };
   return {
     ...definition,
+    manifest: merged(definition.manifest as unknown as Readonly<Record<string, unknown>>, manifestChanges) as unknown as Definition['manifest'],
     entries: overlayEntries(definition, overlay, file),
     words: mergedDeep(definition.words, overlay.words),
     sharedTokens: merged(definition.sharedTokens, shared),
@@ -165,6 +176,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     sources: mergedDeep(definition.sources, overlay.sources),
     ownerSources: mergedDeep(definition.ownerSources ?? {}, overlay.ownerSources),
     leftOut: [...definition.leftOut, ...(overlay.leftOut ?? [])],
+    ...(overlay.appWords === undefined ? {} : { appWords: overlay.appWords ?? [] }),
     iconSets: overlayIconSets(definition, overlay, file),
     fonts: overlayFonts(definition, overlay, file),
     images: overlayImages(definition, overlay, file),
@@ -173,6 +185,8 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
       calls: merged(definition.contract.calls, contract.calls),
       ...mergeOwners(owners),
       backend: { paths: mergedDeep(definition.contract.backend.paths, contract.backend) },
+      apis: merged(definition.contract.apis, contract.apis),
+      maps: merged(definition.contract.maps, contract.maps === undefined ? undefined : expandItems(contract.maps, file)),
     },
   };
 }

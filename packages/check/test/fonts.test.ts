@@ -7,6 +7,7 @@ const figtree = SAMPLE.fonts['figtree'] as FontAsset;
 
 /** The sample plus a font made from Figtree's own files, changed by the test. */
 function withFont(change: (font: Mutable<FontAsset>) => void, extra?: (d: Mutable<Definition>) => void) {
+  // The asset is added for the rule under test and nothing uses it, so the unused warnings (IR830, IR831) are left out.
   return checkWith(d => {
     const font = structuredClone(figtree) as Mutable<FontAsset>;
     font.name = 'inter';
@@ -15,7 +16,7 @@ function withFont(change: (font: Mutable<FontAsset>) => void, extra?: (d: Mutabl
     change(font);
     d.fonts['inter'] = font;
     extra?.(d);
-  });
+  }).filter(problem => problem.code !== 'IR830' && problem.code !== 'IR831');
 }
 
 const set = (target: object, key: string, value: unknown): void => {
@@ -27,50 +28,55 @@ describe('fonts', () => {
     expect(checkWith(() => {})).toEqual([]);
   });
 
-  test('IR811 refuses each wrong part of the shape', () => {
-    const wrong: ((font: Mutable<FontAsset>) => void)[] = [
-      font => set(font, 'kind', 'icon-set'),
-      font => set(font, 'family', ''),
-      font => set(font, 'fallback', 'cursive'),
-      font => set(font, 'display', 'block'),
-      font => set(font, 'faces', []),
-      font => set(font.faces[0] as object, 'weight', 'bold'),
-      font => set(font.faces[0] as object, 'weight', '0 900'),
-      font => set(font.faces[0] as object, 'weight', '900 100'),
-      font => set(font.faces[0] as object, 'weight', '100 1001'),
-      font => set(font.faces[0] as object, 'style', 'oblique'),
-      font => set(font.faces[0] as object, 'file', 'nothex'),
-      font => set(font, 'licence', ''),
-    ];
-    for (const change of wrong) expect(codes(withFont(change))).toEqual(['IR811']);
+  // One test for each case, so each has the whole time limit to itself: a whole check runs for every case.
+  const wrongShapes: ((font: Mutable<FontAsset>) => void)[] = [
+    font => set(font, 'kind', 'icon-set'),
+    font => set(font, 'family', ''),
+    font => set(font, 'fallback', 'cursive'),
+    font => set(font, 'display', 'block'),
+    font => set(font, 'faces', []),
+    font => set(font.faces[0] as object, 'weight', 'bold'),
+    font => set(font.faces[0] as object, 'weight', '0 900'),
+    font => set(font.faces[0] as object, 'weight', '900 100'),
+    font => set(font.faces[0] as object, 'weight', '100 1001'),
+    font => set(font.faces[0] as object, 'style', 'oblique'),
+    font => set(font.faces[0] as object, 'file', 'nothex'),
+    font => set(font, 'licence', ''),
+  ];
+  test.each(wrongShapes.map(change => [String(change).replace(/^\w+ => /, ''), change] as const))('IR811 refuses each wrong part of the shape: %s', (_, change) => {
+    expect(codes(withFont(change))).toEqual(['IR811']);
   });
 
-  test('IR811 refuses a family, stretch, range or subset that could break out of a font rule', () => {
-    const wrong: ((font: Mutable<FontAsset>) => void)[] = [
-      font => set(font, 'family', 'Inter"; } body { display: none } @font-face { font-family: "x'),
-      font => set(font, 'family', 'Inter, Arial'),
-      font => set(font, 'family', '-Inter'),
-      font => set(font.faces[0] as object, 'stretch', '62 125'),
-      font => set(font.faces[0] as object, 'stretch', '62%; } body { display: none } @font-face { x: y'),
-      font => set(font.faces[0] as object, 'stretch', 'wide'),
-      font => set(font.faces[0] as object, 'unicodeRange', 'U+0-FF; } body { display: none } @font-face { font-family: x'),
-      font => set(font.faces[0] as object, 'unicodeRange', 'U+0-FF,'),
-      font => set(font.faces[0] as object, 'unicodeRange', 'U+1234567'),
-      font => set(font.faces[0] as object, 'unicodeRange', 'U+4?5'),
-      font => set(font.faces[0] as object, 'unicodeRange', '0-FF'),
-      font => set(font.faces[0] as object, 'subset', 'latin; }'),
-      font => set(font.faces[0] as object, 'subset', 'Latin'),
-    ];
-    for (const change of wrong) expect(codes(withFont(change))).toEqual(['IR811']);
+  // One test for each case, so each has the whole time limit to itself: a whole check runs for every case.
+  const breakOuts: ((font: Mutable<FontAsset>) => void)[] = [
+    font => set(font, 'family', 'Inter"; } body { display: none } @font-face { font-family: "x'),
+    font => set(font, 'family', 'Inter, Arial'),
+    font => set(font, 'family', '-Inter'),
+    font => set(font.faces[0] as object, 'stretch', '62 125'),
+    font => set(font.faces[0] as object, 'stretch', '62%; } body { display: none } @font-face { x: y'),
+    font => set(font.faces[0] as object, 'stretch', 'wide'),
+    font => set(font.faces[0] as object, 'unicodeRange', 'U+0-FF; } body { display: none } @font-face { font-family: x'),
+    font => set(font.faces[0] as object, 'unicodeRange', 'U+0-FF,'),
+    font => set(font.faces[0] as object, 'unicodeRange', 'U+1234567'),
+    font => set(font.faces[0] as object, 'unicodeRange', 'U+4?5'),
+    font => set(font.faces[0] as object, 'unicodeRange', '0-FF'),
+    font => set(font.faces[0] as object, 'subset', 'latin; }'),
+    font => set(font.faces[0] as object, 'subset', 'Latin'),
+  ];
+  test.each(breakOuts.map(change => [String(change).replace(/^\w+ => /, ''), change] as const))('IR811 refuses a family, stretch, range or subset that could break out of a font rule: %s', (_, change) => {
+    expect(codes(withFont(change))).toEqual(['IR811']);
   });
 
-  test('IR811 takes the stretch, range and subset a real font file comes with', () => {
-    expect(withFont(font => set(font.faces[0] as object, 'stretch', '62.5% 125%'))).toEqual([]);
-    expect(withFont(font => set(font.faces[0] as object, 'stretch', '75%'))).toEqual([]);
-    expect(withFont(font => set(font.faces[0] as object, 'stretch', 'condensed'))).toEqual([]);
-    expect(withFont(font => set(font.faces[0] as object, 'unicodeRange', 'U+0000-00FF, U+0131, U+4??, U+25-2F'))).toEqual([]);
-    expect(withFont(font => set(font, 'family', 'Public Sans 4'))).toEqual([]);
-    expect(withFont(font => set(font, 'family', 'Big-Shoulders Display'))).toEqual([]);
+  const realFonts: ((font: Mutable<FontAsset>) => void)[] = [
+    font => set(font.faces[0] as object, 'stretch', '62.5% 125%'),
+    font => set(font.faces[0] as object, 'stretch', '75%'),
+    font => set(font.faces[0] as object, 'stretch', 'condensed'),
+    font => set(font.faces[0] as object, 'unicodeRange', 'U+0000-00FF, U+0131, U+4??, U+25-2F'),
+    font => set(font, 'family', 'Public Sans 4'),
+    font => set(font, 'family', 'Big-Shoulders Display'),
+  ];
+  test.each(realFonts.map(change => [String(change).replace(/^\w+ => /, ''), change] as const))('IR811 takes the stretch, range and subset a real font file comes with: %s', (_, change) => {
+    expect(withFont(change)).toEqual([]);
   });
 
   test('IR811 takes a single weight and a range within 1 to 1000', () => {
@@ -86,7 +92,7 @@ describe('fonts', () => {
 
   test('IR813 refuses a face whose file is not a font', () => {
     const problems = withFont(
-      font => set(font.faces[0] as object, 'file', 'b'.repeat(64)),
+    font => set(font.faces[0] as object, 'file', 'b'.repeat(64)),
       d => (d.assetFiles['b'.repeat(64)] = { path: `${SAMPLE.root}/inregister.json`, bytes: 1 }),
     );
     expect(codes(problems)).toEqual(['IR813']);
@@ -94,7 +100,7 @@ describe('fonts', () => {
 
   test('IR813 refuses a file that is missing from the disk', () => {
     const problems = withFont(
-      font => set(font.faces[0] as object, 'file', 'c'.repeat(64)),
+    font => set(font.faces[0] as object, 'file', 'c'.repeat(64)),
       d => (d.assetFiles['c'.repeat(64)] = { path: `${SAMPLE.root}/no-such-file.woff2`, bytes: 1 }),
     );
     expect(codes(problems)).toEqual(['IR813']);
@@ -113,7 +119,7 @@ describe('fonts', () => {
 
   test('a broken font does not switch off the rules for the others', () => {
     const problems = withFont(
-      font => set(font, 'faces', []),
+    font => set(font, 'faces', []),
       d => {
         const other = structuredClone(figtree) as Mutable<FontAsset>;
         other.name = 'other';
@@ -182,8 +188,32 @@ describe('fonts', () => {
 
   test('IR816 warns when a brand draws its body in a system font', () => {
     const problems = checkWith(d => set(d.brands['b'] as object, '--font-body', '"Helvetica Neue", Arial, sans-serif'));
-    expect(codes(problems)).toEqual(['IR816']);
+    // Brand b's own font is then drawn by no brand, so IR830 says so too.
+    expect(codes(problems)).toEqual(['IR816', 'IR830']);
     expect(problems[0]?.severity).toBe('warning');
+  });
+
+  test('a font the site loads itself is named by family with no warning (#83)', () => {
+    const problems = checkWith(d => {
+      d.fonts['inter'] = { name: 'inter', kind: 'font', family: 'Inter', fallback: 'sans', licence: 'SIL Open Font Licence 1.1', loaded: 'site', variable: '--font-inter', faces: [] };
+      set(d.brands['b'] as object, '--font-body', '"Inter", system-ui, sans-serif');
+    });
+    // Brand b's old body font is now drawn by no brand. Inter itself raises nothing.
+    expect(codes(problems)).toEqual(['IR830']);
+    expect(problems[0]?.message).toContain('nunito-sans');
+  });
+
+  test('a font the site loads itself may leave its faces out, and may not keep files or a product variable', () => {
+    const site = (extra: Record<string, unknown>) =>
+      codes(checkWith(d => {
+        d.fonts['inter'] = { name: 'inter', kind: 'font', family: 'Inter', fallback: 'sans', licence: 'SIL Open Font Licence 1.1', loaded: 'site', file: 'assets/inter.json', ...extra } as never;
+      }));
+    expect(site({})).toEqual(['IR830']);
+    expect(site({ faces: figtree.faces })).toEqual(['IR811']);
+    expect(site({ variable: '--ir-font-body' })).toEqual(['IR811']);
+    expect(site({ variable: 'font-inter' })).toEqual(['IR811']);
+    expect(site({ loaded: 'cdn' })).toContain('IR811');
+    expect(withFont(font => set(font, 'variable', '--font-inter'))).toHaveLength(1);
   });
 
   test('IR816 is a warning and never an error, so system stacks stay allowed', () => {
@@ -192,6 +222,6 @@ describe('fonts', () => {
       set(d.brands['a'] as object, '--font-body', 'system-ui, sans-serif');
     });
     expect(problems.every(problem => problem.severity === 'warning')).toBe(true);
-    expect(codes(problems)).toEqual(['IR816', 'IR816']);
+    expect(codes(problems)).toEqual(['IR816', 'IR816', 'IR830', 'IR830']);
   });
 });

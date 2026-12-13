@@ -83,6 +83,11 @@ export type TextValue = Bind | WordRef;
 export interface TextSlot {
   readonly shape: 'plain' | 'with-blanks';
   readonly required: boolean;
+  /**
+   * The name of an event. The words are needed when a page ties that event to an action, because the control that
+   * raises it is drawn only with them, such as the remove button of a tag. The check says when they are missing (IR216).
+   */
+  readonly requiredFor?: string;
   readonly purpose?: string;
 }
 
@@ -180,14 +185,23 @@ export interface PageCard extends BlockCard {
    */
   readonly content?: { readonly key: string; readonly shape: Schema; readonly handedIn?: boolean };
   /** Data the page needs, each from a named call. */
-  readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>> }>>;
+  readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>>; /** A registered map, from `contract/maps.json`, that turns the answer into what the page's blocks draw. */ readonly map?: string }>>;
   /** Names (a slice, a field of one, or an action) whose owners activate when this page is reached. */
   readonly activates?: readonly string[];
   /** Names whose owners' code is downloaded at idle and not run. */
   readonly warms?: readonly string[];
   /** The most owners that may be active right after entering this page. */
   readonly budget?: { readonly activates: number };
+  /**
+   * How the drawn page is framed. `full` (the default) gives it the brand's page padding, the whole screen's height and the
+   * surface fill. `plain` draws none of them, for a site that draws one page inside its own layout.
+   */
+  readonly frame?: PageFrame;
 }
+
+/** The ways a drawn page may be framed. Fixed by the product. */
+export const PAGE_FRAMES = ['full', 'plain'] as const;
+export type PageFrame = (typeof PAGE_FRAMES)[number];
 
 export interface Manifest {
   readonly name: string;
@@ -216,7 +230,23 @@ export interface Manifest {
    * so a project's own types and bundles are not left stale. Run by a registry on your own machine only, never by a hosted one.
    */
   readonly postGenerate?: string;
+  /**
+   * The hosts a picture's address may come from when content supplies it (record 0031), such as `pictures.example.com`.
+   * Exact host names only: no scheme, port, path or wildcard. Left out, content may supply no picture addresses.
+   */
+  readonly pictureHosts?: readonly string[];
 }
+
+/**
+ * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
+ * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
+ */
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'library', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+/** Every key `state` in `inregister.json` may have. */
+export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
+// A key added to Manifest and not to the lists above fails the typecheck here, so the check never refuses a key the product reads.
+type UnlistedKeys = Exclude<keyof Manifest, (typeof MANIFEST_KEYS)[number]> | Exclude<keyof NonNullable<Manifest['state']>, (typeof MANIFEST_STATE_KEYS)[number]>;
+export const MANIFEST_KEYS_ARE_LISTED: [UnlistedKeys] extends [never] ? true : UnlistedKeys = true;
 
 /** What a released library says about itself, in its `library.json`. */
 export interface LibraryNote {
@@ -251,6 +281,11 @@ export interface Scale {
   readonly suffixes?: readonly string[];
   /** True when the steps must not shrink: each step's value is at least the one before, in every brand. */
   readonly ramp?: boolean;
+  /**
+   * What every step's value must be written as, in every brand, so it follows the size of the words it is used with (IR516).
+   * `number` is a plain number such as 1.5 (a line height). `em` is a length in em such as 0.05em, or 0 (a letter spacing).
+   */
+  readonly unit?: 'number' | 'em';
   /** For each block setting that draws this scale: the CSS property its generated class sets, such as `{ "gap": "gap" }`. The names are the settings that always take this scale. */
   readonly css?: Readonly<Record<string, string | Readonly<Record<string, string>>>>;
 }
@@ -311,9 +346,47 @@ export type PluralForms = Readonly<Partial<Record<PluralCase, string>>>;
 export type Words = Readonly<Record<string, string | PluralForms>>;
 
 /** A call the frontends use, under a name the frontend chose. */
+/**
+ * A value the site gives when it makes the client, by name. It is never typed into the definition.
+ * A setting may be seen by anyone (a base address, a space id). A secret is private (an access token): it may only go in a header.
+ */
+export type Provided = { readonly $setting: string } | { readonly $secret: string };
+
+/** A header's value: a setting or a secret the site gives, with text put before it, such as "Bearer ". */
+export type HeaderValue = Provided & { readonly prefix?: string };
+
+/**
+ * An API that is not the app's own backend, such as a content service. It has no backend description, so the check
+ * cannot compare a call to it with what it takes and gives; it still checks the call's own shapes against every use.
+ */
+export interface Api {
+  readonly purpose: string;
+  /** Where the API is, from a setting the site gives. */
+  readonly base: { readonly $setting: string };
+  /** Headers every call to this API sends. */
+  readonly headers?: Readonly<Record<string, HeaderValue>>;
+}
+
+/**
+ * A registered step that turns a call's answer into the shape a block draws, such as linked entries or a rich text
+ * document. The code is registered by name with the contract layer; the definition says only what it takes and gives.
+ */
+export interface AnswerMap {
+  readonly purpose: string;
+  /** The call whose answer it is given. */
+  readonly from: string;
+  /** What it gives. Its answer is checked against this before a block sees it. */
+  readonly shape: Schema;
+}
+
 export interface Call {
   readonly purpose: string;
-  readonly backend: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly path: string };
+  /** Where the call goes. `api` names an API in `contract/apis.json`; left out, the call goes to the app's own backend. */
+  readonly backend: { readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly path: string; readonly api?: string };
+  /** Headers this call sends, each from a setting or a secret the site gives. Added to the API's own. */
+  readonly headers?: Readonly<Record<string, HeaderValue>>;
+  /** Values the call always sends, such as a content type or an order. A literal, or a setting the site gives. Never a secret. */
+  readonly fixed?: Readonly<Record<string, unknown>>;
   readonly takes?: Schema;
   readonly returns: Schema;
   /** Seconds an answer counts as new. After that it is still shown, and fetched again in the background when someone asks. Default 30. */
@@ -419,6 +492,10 @@ export interface Contract {
   readonly actions: Readonly<Record<string, Action>>;
   readonly state: Readonly<Record<string, StateSlice>>;
   readonly backend: BackendDescription;
+  /** APIs other than the app's own backend, from `contract/apis.json`. */
+  readonly apis?: Readonly<Record<string, Api>>;
+  /** Maps from an answer to a block's shape, from `contract/maps.json`. */
+  readonly maps?: Readonly<Record<string, AnswerMap>>;
 }
 
 export type Tokens = Readonly<Record<string, string>>;
@@ -444,6 +521,11 @@ export interface Definition {
   readonly helpers: Readonly<Record<string, Helper>>;
   /** Things kept off the shared list on purpose, from `left-out.json`. */
   readonly leftOut: readonly LeftOut[];
+  /**
+   * Word keys the app's own code reads, from `app-words.json`. A key, or a family such as `nav.*`. The check counts them as used,
+   * like the words a page asks for. Absent when the file is not there.
+   */
+  readonly appWords?: readonly string[];
   /** The code that draws each coded entry: sources[entry name][target] is the text of the file. A file that is missing has no item. */
   readonly sources: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** The code of each owner of state: ownerSources[owner name][target] is the text of the file. A file that is missing, or whose path leaves the owner's folder, has no item. */
@@ -458,6 +540,11 @@ export interface Definition {
   readonly requiredSettings: readonly string[];
   /** Names of the entries that came from a released library. Their code is locked and is not read by the check. */
   readonly locked: readonly string[];
+  /**
+   * Assets that came from a released library: the names of its fonts, icon sets and images that the definition does not
+   * replace with its own, and the hashes of its stored files. They can be used, never removed. Absent with no library.
+   */
+  readonly lockedAssets?: readonly string[];
   /** The released library this definition is built on, when it names one. */
   readonly library?: LibraryNote;
   /** Every registered icon set, by name: the base set first, then the library's, then the definition's own `assets/`. */
@@ -534,7 +621,18 @@ export interface FontAsset {
   /** `swap` (the default) shows text at once in the fallback; `optional` never swaps late, so nothing shifts. */
   readonly display?: 'swap' | 'optional';
   readonly licence: string;
+  /** The files. Empty for a font the site loads itself. */
   readonly faces: readonly FontFace[];
+  /**
+   * `site` for a font the site loads itself, such as with a framework's font loader: the registry knows its family, so a
+   * brand may name it without a warning, but it stores no files and writes no faces, fallback or preload for it.
+   */
+  readonly loaded?: 'site';
+  /**
+   * For a font the site loads itself: the CSS variable the site's loader sets to the font's real stack, such as
+   * `--font-inter`. A brand stack that starts with the family then reads that variable, with the family as its fallback.
+   */
+  readonly variable?: string;
   /** Where the font was read from, relative to the definition. */
   readonly file?: string;
 }
