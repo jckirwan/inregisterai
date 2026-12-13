@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.7.0 to dist/release/ with 79 blocks.
+Wrote InRegisterAi 0.7.0 to dist/release/ with 84 blocks.
 ```
 
 It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/release/src/library.ts`.
