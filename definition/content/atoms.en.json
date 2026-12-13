@@ -204,7 +204,7 @@
     },
     "image": {
       "name": "image",
-      "what": "A registered picture or logo, drawn by its name."
+      "what": "A picture or logo, registered by name or given by content or a call's answer."
     },
     "icon": {
       "name": "icon",

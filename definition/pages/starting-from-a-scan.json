@@ -3,7 +3,7 @@
   "level": "page",
   "kind": "composition",
   "route": "/starting-from-a-scan",
-  "purpose": "Directions for someone who has run the scanner on their own app: how to run it, how to tell it what is shared, and where each kind of finding would live in InRegisterAi.",
+  "purpose": "Directions for someone who has run the scanner on their own app: how to run it, how to tell it what is shared, how to block new drift in CI, and where each kind of finding would live in InRegisterAi.",
   "content": {
     "key": "starting-from-a-scan",
     "shape": {
@@ -11,6 +11,7 @@
       "intro": "string",
       "run": { "title": "string", "body": "string", "code": "string" },
       "settings": { "title": "string", "body": "string", "code": "string" },
+      "ratchet": { "title": "string", "body": "string", "code": "string" },
       "homes": {
         "title": "string",
         "body": "string",
@@ -88,6 +89,28 @@
                         "title": "@content.settings.title",
                         "body": "@content.settings.body",
                         "children": [{ "code-sample": { "code": "@content.settings.code" } }]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "strong",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "explainer-step": {
+                        "min": "wide",
+                        "title": "@content.ratchet.title",
+                        "body": "@content.ratchet.body",
+                        "children": [{ "code-sample": { "code": "@content.ratchet.code" } }]
                       }
                     }
                   ]

@@ -12,7 +12,7 @@
   },
   "drifts": {
     "title": "Three kinds of drift. One door that stops them.",
-    "intro": "No single screen an AI tool writes is wrong. The sum is a product that no longer looks, behaves or talks to its backend like one product. Each answer below is the check's own, word for word.",
+    "intro": "No single screen an AI tool writes is wrong. The sum is a product that no longer looks, behaves or talks to its backend like one product. Each answer below is the check's own, shortened where it runs long.",
     "source": "The check",
     "items": [
       {
@@ -42,7 +42,7 @@
         "name": "Contract drift.",
         "what": "Every screen makes up its own call to the backend. Then the backend renames a field, and nobody knows which screens just broke.",
         "stops": "Every frontend reaches the backend through one doorway that the frontend owns. When the backend changes something a screen needs, the check names the pages that will break.",
-        "says": "The backend does not return what the call \"plans.list\" promises: \"features\" is needed, but is not there. \"how-it-works-page\" and \"pricing-page\" depend on this call.",
+        "says": "The backend does not return what the call \"plans.list\" promises: \"features\" (in each item) is needed, but is not there. \"how-it-works-page\", \"landing-page\" and \"pricing-page\" depend on this call.",
         "picture": "A page asks the backend for three fields. The backend has renamed one, and the link is broken. Routed through one doorway, the break is caught and all three links hold.",
         "before": "renamed, and nobody was told",
         "after": "caught before it shipped",
@@ -56,7 +56,7 @@
     "items": [
       {
         "title": "Readable in every brand.",
-        "text": "The check measures eight pairs of text on background in every brand. Below 4.5 to 1, the brand is refused, before any page wears it."
+        "text": "The check measures 68 pairs of text on background in every brand, on screen and again on paper. Below 4.5 to 1, the brand is refused, before any page wears it."
       },
       {
         "title": "Nothing ships without its words.",
@@ -68,7 +68,7 @@
       },
       {
         "title": "Keyboard and touch, from the start.",
-        "text": "Every control shows a clear focus ring in the brand's text colour, and every tap target is at least 44 pixels."
+        "text": "Every control shows a clear focus ring in the brand's text colour. Every tap target is at least 24 pixels, the WCAG 2.2 AA floor, and a brand that sets less is refused. The brands on this page use 44."
       },
       {
         "title": "Every page says its language.",
@@ -85,7 +85,7 @@
     "intro": "One registry holds your blocks, your brands, your pages and your contract. A change comes in through one door and is checked before it is kept. What is kept goes out as a snapshot at build time, and as live state after it.",
     "change": {
       "title": "One change, start to finish.",
-      "intro": "An AI agent is asked to add a buy button to the pricing page. Follow the dot. These are the registry's own answers, word for word.",
+      "intro": "An AI agent is asked to add a buy button to the pricing page. Follow the dot. These are the registry's own answers, shortened where they run long.",
       "label": "What an AI agent asked a registry three times, and what the registry answered.",
       "path": "AI agent | The door | The check | The registry | Web socket | Open page",
       "agent": "agent",
@@ -102,10 +102,10 @@
       "title": "Everything registers once. Everything listens.",
       "intro": "Each layer comes with a base and an empty registry your company fills. Every block, page, brand and piece of state registers in one place, with a key of its own, and passes the check on the way in. When something changes, the web socket sends only that change to everyone who subscribed: your own layers, an app in any framework, a plain page, an AI agent. One change. Every screen, at once.",
       "label": "Three layers, components, brand and state, each register into one state registry through the check. A web socket sends each change back out to everyone who subscribed: the three layers themselves, a React app, an app in any other framework, a plain HTML5 page and an AI agent over MCP. A micro-frontend in a shadow root is planned.",
-      "words": "Components | 66 atoms, the same on every platform | Blocks | Pages | Words | Listens: each page draws again | Brand | Settings every brand must give | Brands | Fonts, icons, images | Listens: the stylesheet resolves again | State | The contract with your backend | UI only | API | Socket slices | Listens: shared state updates | The check | Refuses drift at the door, with the fix | State registry | Everything registers here, just in time, each with its own key | Web socket | Sends only what changed, with a version | A React app | Any other framework. The blocks are web components | A plain HTML5 page, served by the registry | An AI agent over MCP: find, get, register | Your site's build. Every change starts a new one | A micro-frontend in its own shadow root",
+      "words": "Components | 69 atoms, the same on every platform | Blocks | Pages | Words | Listens: each page draws again | Brand | Settings every brand must give | Brands | Fonts, icons, images | Listens: the stylesheet resolves again | State | The contract with your backend | UI only | API | Socket slices | Listens: shared state updates | The check | Refuses drift at the door, with the fix | State registry | Everything registers here, just in time, each with its own key | Web socket | Sends only what changed, with a version | A React app | Any other framework. The blocks are web components | A plain HTML5 page, served by the registry | An AI agent over MCP: find, get, register | Your site's build. Every change starts a new one | A micro-frontend in its own shadow root",
       "caption": "A dashed box is decided and not built yet. Everything else is running behind this page right now.",
       "styleTitle": "Tailwind, built once. Every brand, live.",
-      "style": "The blocks are styled with Tailwind, but no class names a colour, a font or a radius. Tailwind's theme points every utility at a brand setting, so bg-ir-surface means this brand's surface, whatever that is. Tailwind builds once. A brand is only a set of values in the registry. Change one and the registry resolves the stylesheet again and sends it over the web socket: every open page restyles at once, with no new Tailwind build and no class changed. The brand switch in the corner of this page swaps the whole set the same way."
+      "style": "The blocks are styled with Tailwind, but no class names a colour, a font or a radius. Tailwind's theme points every utility at a brand setting, so ir:bg-ir-surface means this brand's surface, whatever that is. The ir: in front keeps a site's own Tailwind from making rules for the blocks. Tailwind builds once. A brand is only a set of values in the registry. Change one and the registry resolves the stylesheet again and sends it over the web socket: every open page restyles at once, with no new Tailwind build and no class changed. The brand switch in the corner of this page swaps the whole set the same way."
     }
   },
   "mcp": {
@@ -141,7 +141,7 @@
       },
       {
         "name": "Sealed off when it has to be.",
-        "text": "An app can sit behind a shadow root, so its styles and its neighbours' cannot clash. That is only needed inside a site made of several apps. It is decided and still being built."
+        "text": "An app can sit behind a shadow root, so its styles and its neighbours' cannot clash, while every app on the page shares one blocks stylesheet. That is only needed inside a site made of several apps. It is decided and not built yet."
       }
     ]
   },
@@ -167,7 +167,7 @@
         "label": "controls built by hand."
       },
       {
-        "figure": "114",
+        "figure": "115",
         "label": "colours typed in. 68 of them are different."
       },
       {
@@ -192,7 +192,7 @@
     "zeroNote": "mistakes shipped in 60 runs of an AI agent changing a page built with InRegisterAi.",
     "six": "6",
     "sixNote": "in 30 runs on the same page built the usual way. Every one was the same miss: the page never told the browser it had changed language.",
-    "note": "That is one page, one site and one AI model. It is a first signal, not proof. The usual way was also quicker for the agent on three of the five changes. The runs, the scoring script and every agent's record are in the repository."
+    "note": "That is one page, one site and one AI model. It is a first signal, not proof. The usual way was also quicker for the agent on three of the five changes."
   },
   "why": {
     "title": "Why not build this yourself?",
@@ -200,7 +200,7 @@
     "items": [
       {
         "title": "The value is the rules.",
-        "text": "The check holds 79 rules, each with a plain fix, written so an agent can act on a refusal in the same turn. A home-made registry starts with none of them."
+        "text": "The check holds 166 rules, each with a plain fix, written so an agent can act on a refusal in the same turn. A home-made registry starts with none of them."
       },
       {
         "title": "It has to be the one door.",
@@ -222,7 +222,7 @@
     "steps": [
       {
         "title": "Build the release.",
-        "text": "It is one folder: the web runtime, 79 blocks, the check, and the registry service. A site builds with Node 18. The service runs on Node 20.",
+        "text": "It is one folder: the web runtime, 84 blocks, the check, and the registry service. A site builds with Node 18. The service runs on Node 20.",
         "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
       },
       {

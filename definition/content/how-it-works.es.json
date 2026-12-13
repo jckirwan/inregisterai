@@ -4,8 +4,8 @@
   "steps": {
     "files": {
       "title": "Todo empieza con archivos.",
-      "body": "Una página es un archivo pequeño. Nombra los bloques que usa. Dice de dónde vienen sus palabras y sus datos. Esta es la página de precios, recortada.",
-      "code": "{\n  \"name\": \"pricing-page\",\n  \"route\": \"/demo/pricing\",\n  \"content\": { \"key\": \"pricing\" },\n  \"data\": { \"plans\": { \"call\": \"plans.list\" } },\n  \"composition\": [\n    { \"use\": \"demo-shell\", \"slots\": { \"main\": [\n      { \"use\": \"pricing-table\",\n        \"props\": {\n          \"plans\": { \"$bind\": \"data.plans\" },\n          \"chosenPlan\": { \"$bind\": \"state.session.chosenPlan\" }\n        },\n        \"text\": {\n          \"title\": { \"$bind\": \"content.title\" },\n          \"intro\": { \"$bind\": \"content.intro\" },\n          \"chooseLabel\": { \"$word\": \"plans.choose\" }\n        } }\n    ] } }\n  ]\n}"
+      "body": "Una página es un archivo pequeño. Nombra los bloques que usa. Dice de dónde vienen sus palabras y sus datos. Esta es la página de precios, recortada. Un valor enlazado empieza por @, y una palabra compartida por #.",
+      "code": "{\n  \"name\": \"pricing-page\",\n  \"route\": \"/demo/pricing\",\n  \"content\": { \"key\": \"pricing\" },\n  \"data\": { \"plans\": { \"call\": \"plans.list\" } },\n  \"composition\": [\n    { \"demo-shell\": [\n      { \"pricing-table\": {\n        \"plans\": \"@data.plans\",\n        \"chosenPlan\": \"@state.session.chosenPlan\",\n        \"title\": \"@content.title\",\n        \"intro\": \"@content.intro\",\n        \"chooseLabel\": \"#plans.choose\"\n      } }\n    ] }\n  ]\n}"
     },
     "check": {
       "title": "Una revisión lee los archivos primero.",
@@ -31,7 +31,7 @@
     "doorway": {
       "title": "Una sola puerta al servidor.",
       "body": "Una pantalla pide una llamada por su nombre. Nunca escribe la llamada. Cada llamada está escrita una sola vez, en un solo archivo. Esta es la entrada de la lista de planes.",
-      "code": "\"plans.list\": {\n  \"purpose\": \"The plans someone can choose from.\",\n  \"backend\": { \"method\": \"GET\", \"path\": \"/v2/pricing/plans\" },\n  \"returns\": {\n    \"type\": \"array\",\n    \"items\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"id\": { \"type\": \"string\" },\n        \"name\": { \"type\": \"string\" },\n        \"features\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n      },\n      \"required\": [\"id\", \"name\", \"features\"]\n    }\n  }\n}"
+      "code": "\"plans.list\": {\n  \"purpose\": \"The plans someone can choose from.\",\n  \"backend\": { \"method\": \"GET\", \"path\": \"/v2/pricing/plans\" },\n  \"returns\": [{ \"id\": \"string\", \"name\": \"string\", \"features\": [\"string\"] }]\n}"
     },
     "fit": {
       "title": "Los bloques se adaptan a su espacio.",
