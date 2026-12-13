@@ -17,7 +17,7 @@ export class IrSpacer extends IrBlock {
   protected override update(): void {
     const named = this.scaleStep('size', 'fill');
     const size = OLD_SIZES[named] ?? named;
-    this.paint(`block shrink-0 ${size === 'fill' ? 'grow' : `ir-box-${size}`}`);
+    this.paint(`ir:block ir:shrink-0 ${size === 'fill' ? 'ir:grow' : `ir-box-${size}`}`);
     this.setAttribute('aria-hidden', 'true');
   }
 }

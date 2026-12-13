@@ -25,7 +25,7 @@ export class IrAccordion extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('flex min-w-0 flex-col');
+    this.paint('ir:flex ir:min-w-0 ir:flex-col');
     if (this.#group === '') this.#group = nextId('ir-accordion');
     this.#group_();
     // A disclosure the page adds later joins the group too.

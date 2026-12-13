@@ -15,11 +15,11 @@ describe('pictures take steps for shape, corner and width', () => {
   test('an avatar takes a width and a corner step', () => {
     expect(seen['avatar']).toContain('ir-width-thumb');
     expect(seen['avatar']).toContain('ir-round-card');
-    expect(seen['avatar']).not.toContain('size-ir-avatar');
+    expect(seen['avatar']).not.toContain('ir:size-ir-avatar');
   });
   test('an avatar with no step keeps the brand avatar size and shape', () => {
-    expect(seen['plainAvatar']).toContain('size-ir-avatar');
-    expect(seen['plainAvatar']).toContain('rounded-ir-avatar');
+    expect(seen['plainAvatar']).toContain('ir:size-ir-avatar');
+    expect(seen['plainAvatar']).toContain('ir:rounded-ir-avatar');
   });
   test('a picture avatar takes the step too', () => {
     expect(seen['photo']).toContain('ir-width-icon');
@@ -34,7 +34,7 @@ describe('pictures take steps for shape, corner and width', () => {
   });
   test('a video takes a ratio, a fit and a corner', () => {
     expect(seen['video']).toContain('ir-ratio-square');
-    expect(seen['video']).toContain('object-cover');
+    expect(seen['video']).toContain('ir:object-cover');
     expect(seen['video']).toContain('ir-round-none');
   });
   test('a typed-in width writes no class', () => {
@@ -45,15 +45,15 @@ describe('pictures take steps for shape, corner and width', () => {
 describe('layer, bar and the sheet from the edge', () => {
   test('a layer puts each slot at its spot, and an unknown one fills', () => {
     const placed = (seen['layer'] ?? []) as unknown as string[];
-    expect(placed[0]).toContain('justify-self-stretch');
-    expect(placed[1]).toContain('self-start');
-    expect(placed[1]).toContain('justify-self-end');
-    expect(placed[2]).toContain('self-end');
-    expect(placed[3]).toContain('justify-self-stretch');
+    expect(placed[0]).toContain('ir:justify-self-stretch');
+    expect(placed[1]).toContain('ir:self-start');
+    expect(placed[1]).toContain('ir:justify-self-end');
+    expect(placed[2]).toContain('ir:self-end');
+    expect(placed[3]).toContain('ir:justify-self-stretch');
   });
   test('a bar sticks to its edge, in the fixed sticky layer', () => {
-    expect(seen['bar']).toContain('sticky');
-    expect(seen['bar']).toContain('ir-layer-sticky');
+    expect(seen['bar']).toContain('ir:sticky');
+    expect(seen['bar']).toContain('ir:ir-layer-sticky');
     expect(seen['bar']?.some(one => one.includes('inset-block-end'))).toBe(true);
     expect(seen['topBar']?.some(one => one.includes('inset-block-start'))).toBe(true);
   });

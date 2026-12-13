@@ -8,12 +8,12 @@ const ALIGNS = ['start', 'center'] as const;
 // Centre puts each block in the middle and centres its words.
 const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   start: '',
-  center: 'items-center text-center *:max-w-full',
+  center: 'ir:items-center ir:text-center ir:*:max-w-full',
 };
 
 const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   none: '',
-  'last-down': 'ir-push-last grow',
+  'last-down': 'ir:ir-push-last ir:grow',
 };
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children). */
@@ -29,7 +29,7 @@ export class IrStack extends IrBlock {
     const named = this.scaleStep('gap', '3');
     const gap = OLD_GAPS[named] ?? named;
     const push = this.choice('push', PUSHES, 'none');
-    this.paint(`flex min-w-0 flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
   }
 }
 

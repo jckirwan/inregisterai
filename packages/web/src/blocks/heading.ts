@@ -6,26 +6,29 @@ const RANK_TAGS = { '1': 'h1', '2': 'h2', '3': 'h3', '4': 'h4' } as const;
 
 /** Every rank is a share of the brand's one heading size, so the size itself is still a setting. */
 const RANK_CLASSES: Readonly<Record<(typeof RANKS)[number], string>> = {
-  '1': 'ir-title-fill text-[length:calc(var(--heading-size)*1.2)]',
-  '2': 'text-ir-size-heading',
-  '3': 'text-[length:calc(var(--heading-size)*0.85)]',
-  '4': 'text-[length:calc(var(--heading-size)*0.7)]',
+  '1': 'ir:ir-title-fill ir:text-[length:calc(var(--heading-size)*1.2)]',
+  '2': 'ir:text-ir-size-heading',
+  '3': 'ir:text-[length:calc(var(--heading-size)*0.85)]',
+  '4': 'ir:text-[length:calc(var(--heading-size)*0.7)]',
 };
 
-/** At display size every rank is a share of the brand's one display size. */
+/**
+ * At display size every rank draws at the brand's one display size, as every other step of `size` sets the size outright
+ * whatever the rank (issue 135). Rank 1, the page's own title, also takes the brand's title fill.
+ */
 const DISPLAY_CLASSES: Readonly<Record<(typeof RANKS)[number], string>> = {
-  '1': 'ir-title-fill text-[length:var(--display-size)]',
-  '2': 'text-[length:calc(var(--display-size)*0.62)]',
-  '3': 'text-[length:calc(var(--display-size)*0.46)]',
-  '4': 'text-[length:calc(var(--display-size)*0.3)]',
+  '1': 'ir:ir-title-fill ir:text-[length:var(--display-size)]',
+  '2': 'ir:text-[length:var(--display-size)]',
+  '3': 'ir:text-[length:var(--display-size)]',
+  '4': 'ir:text-[length:var(--display-size)]',
 };
 
 /** The brand's look for each rank: its face and weight, and its own case and letter spacing. Written out whole, so Tailwind's scan finds them. */
 const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
-  '1': 'ir-type-heading-1',
-  '2': 'ir-type-heading-2',
-  '3': 'ir-type-heading-3',
-  '4': 'ir-type-heading-4',
+  '1': 'ir:ir-type-heading-1',
+  '2': 'ir:ir-type-heading-2',
+  '3': 'ir:ir-type-heading-3',
+  '4': 'ir:ir-type-heading-4',
 };
 
 /**
@@ -49,20 +52,21 @@ export class IrHeading extends IrBlock {
   declare align: string;
 
   protected override update(): void {
-    this.paint('block');
+    this.paint('ir:block');
     const rank = this.choice('rank', RANKS, '2');
     const heading = this.inner(RANK_TAGS[rank]);
-    // At display size the rank still says where the heading sits in the outline. Only its size changes: rank 1 is the
-    // brand's display size, and each rank below is a share of it.
+    // At display size the rank still says where the heading sits in the outline. Only its size changes, to the brand's
+    // display size, at every rank.
     // `display` was a setting of its own until the check refuses it (0024). It reads as the display step of the size scale.
     const named = this.scaleStep('size', this.flag('display') ? 'display' : '');
     const display = named === 'display';
-    // A step other than display sets the size outright. Without one, the rank sets it.
+    // A step sets the size outright. Without one, the rank sets it.
     const size = display ? DISPLAY_CLASSES[rank] : named === '' ? RANK_CLASSES[rank] : `ir-size-${named}`;
     const tone = this.scaleStep('tone', '');
     // A leading step takes the place of the heading's own line height.
-    const leading = this.scaleStep('leading', '') === '' ? (display ? 'leading-[0.95]' : 'leading-tight') : '';
-    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'text-ir-ink' : `ir-tone-${tone}`} ${leading} ${display ? 'text-balance' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()}`;
+    const leading = this.scaleStep('leading', '') === '' ? (display ? 'ir:leading-[0.95]' : 'ir:leading-tight') : '';
+    // A word at display size may be wider than a narrow screen. It breaks, so the page never scrolls sideways (WCAG 1.4.10).
+    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${display ? 'ir:text-balance ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()}`;
     heading.textContent = this.getAttribute('text') ?? '';
   }
 }

@@ -102,8 +102,54 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `["string"]` | A list |
 | `{ "title": "string", "coverWidth?": "number" }` | An object. `?` marks a field that may be left out |
 | `{ "[key]": "number" }` | A map: any names, each with this shape. Fields named beside it are allowed too. In the long form it is `{ "type": "object", "values": { "type": "number" } }`. A bare `"object"` still means an object with no fields |
+| `"rich-text"`, `"picture"` | A named shape: a tree the product fixes, read exactly as if it were spelled out. See [named shapes](#named-shapes) |
 
 `generate` also writes `registry/card.schema.json`, a JSON Schema for a card in the shorthand, so an editor can check and complete a card as you type.
+
+### Named shapes
+
+Some shapes are long trees that many definitions need, such as what the `rich-text` block draws. The product gives each a name. Write the name wherever a shape goes: a map's `shape`, a call's `returns` or `takes`, a slice's `shape`, a card's settings or content, or one field inside any of them.
+
+| Name | The same as |
+|---|---|
+| `"rich-text"` | `[{ "parts?": [{ "text?": "string", "bold?": "boolean", "emphasis?": "boolean", "link?": "string", "break?": "boolean", "leftOut?": "string" }], "heading?": "2 \| 3 \| 4 \| 5 \| 6", "item?": "bullets \| numbered", "depth?": "1 \| 2 \| 3", "image?": "string", "picture?": "picture", "leftOut?": "string" }]`, what the `rich-text` block's `value` takes. See [rich text](#rich-text) |
+| `"picture"` | `{ "src": "string", "alt": "string", "width?": "number", "height?": "number" }`, a picture from content, as the `image` block's `picture` takes it ([0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md)) |
+
+```json
+{ "article.body": { "purpose": "Turns an article into what rich-text draws.", "from": "cms.article", "shape": "rich-text" } }
+```
+
+```json
+{ "cms.article": { "purpose": "One article.", "backend": { "method": "GET", "path": "/article", "api": "cms" }, "returns": { "title": "string", "body": "rich-text", "cover?": "picture" } } }
+```
+
+- The list is fixed by the product, in `packages/definition/src/shapes.ts`. A definition cannot add a name or change what one means, so a name means the same in every definition, release and registry.
+- The loader turns a name into its tree before anything else reads it. The check, `generate` and the runtime meet exactly the tree spelled out, so a named shape passes and fails the same checks, with the same words (IR606 and the rest).
+- `bun run format definition` writes a tree that is exactly a named shape as its name. A tree that differs in any way, even by a `description`, stays as it is.
+- A name the product does not have is refused when the definition is read (IR100), and the message lists the names there are.
+- Inside the long form (an object with `type`, `enum`, `properties`, `items` or `required`), nothing is short, a name included. Write `{ "type": "array", "items": ... }` with the tree, or use the name on its own.
+
+### Where `each`, `when`, `on` and `$bind` go
+
+In the shorthand, a placed block is an object with **one key**, the block's name. Everything about that block goes **inside** it, side by side with its settings and words: `each`, `when`, `on <event>`, `container`, `enter` and `leave` too.
+
+```json
+[
+  { "plan-card": { "plan": "@plan", "chooseLabel": "#plans.choose", "each": "@data.plans as plan" } },
+  { "button": { "label": "#plans.choose", "when": "@state.session.chosenPlan", "on press": { "session.choosePlan": { "plan": "@state.session.chosenPlan" } } } }
+]
+```
+
+| Written | Why it is wrong | What the check says | Write instead |
+|---|---|---|---|
+| `{ "plan-card": { ... }, "each": "@data.plans as plan" }` | `each` (or `when`, or `on press`) sits beside the block's name, so the object has two names | IR100 (`a placed block has one name`), and IR102 | Move it inside: `{ "plan-card": { ..., "each": "@data.plans as plan" } }` |
+| `{ "button": { "on": { "press": "session.choosePlan" } } }` | `on` as an object is the long form. In the shorthand it reads as a setting called `on` | IR105 (`a setting called "on"`) | One key per event, with a space: `"on press": "session.choosePlan"` |
+| `{ "heading": { "props": { "rank": 2 } } }` | `props`, `text` and `slots` are the long form. In the shorthand they read as a setting with that name | IR105 | Settings and words sit side by side: `{ "heading": { "rank": 2, "text": "#bio.title" } }` |
+| `"text": { "$bind": "@content.title" }` | `@` is the short form of `$bind`. Inside `$bind` it becomes part of the path | IR301 | `"@content.title"`, or `{ "$bind": "content.title" }` |
+| `"each": "@data.plans"` with no `as` | Each item needs a name to bind to | IR111 | `"each": "@data.plans as plan"` |
+| `{ "use": "heading", "text": { "text": "#bio.title" }, "when": "@state.x" }` | With `use`, the node is the long form, and its values are read long too. `"#bio.title"` is then typed-in words, and `"@state.x"` plain text | IR201, IR112 | Write the whole node short, or every value long: `{ "$word": "bio.title" }`, `{ "$bind": "state.x" }` |
+
+`$bind` (or `@`) is always a value, never a key of a block. It goes where a value goes: a setting, a word, `each`, `when`, or the args of an action in `on`. What it may start with is in [where a `$bind` path can start](#where-a-bind-path-can-start).
 
 ## Cards
 
@@ -125,6 +171,7 @@ Every block, composite and page has a card. All the cards together are the share
 | `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "tooltip/web.ts" }`. The path is read from the folder the card is in |
 | `madeFrom` | For a coded entry above atom level: the names of the entries its code uses. Use `[]` when it uses none |
 | `builtOn` | For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `"dialog"` |
+| `together` | Optional. Settings that only make sense together, or that fight, on one use. A list of `{ "if", "needs", "refuses", "why" }`: when `if` is given, `needs` must be given too and `refuses` must not be. Each names a setting (`"icon"`, given any value), one setting and its value (`{ "look": "button" }`), or one setting and a list of values, any of which meets it (`{ "grow": ["first", "last"] }`). A word of the card counts as a setting, named alone. A setting left out has no value, and a yes or no setting given `false` counts as left out. A bound value the rule must know is passed over. The check refuses a use that breaks a rule, and a rule that names a setting or value the card does not have (IR136). It is the one way to say this: the check holds no other list ([0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
 
 A page also has `route`, `content` (`{ key, shape }`) and `data` (each item names a call).
 
@@ -251,10 +298,13 @@ A node places one entry inside a composite or a page.
 | `slots` | For each named slot, a list of nodes |
 | `each`, `as` | Repeat the node once per item of a list, calling each item `as` |
 | `when` | Show the node only when the bound value is truthy |
+| `otherwise` | With `when`: a list of nodes drawn in the node's place while the value is not truthy, such as a placeholder icon for an entry with no logo. It sees the same loop names as the node. When `when` reads shared state, the two take turns as it changes. Without `when` it is refused (IR136, by the same rules as a card's `together`, written once for every node) |
 | `on` | For an event the entry raises, the named action to ask for |
 | `outlet` | Used in place of `use`. Marks where the parent's own slot content goes |
 | `container` | Makes what the node draws a size container, like Tailwind's `@container`. `true` for one with no name, or a name such as `"page"`, like `@container/page`. Blocks inside can follow its width |
 | `enter`, `leave` | How what the node draws arrives and goes when `when` turns on and off: `none`, `fade`, `rise` or `slide`. Time and pace are the brand's motion settings, and nothing moves for a person who asked for less motion. A block that is going is out of reach (`inert`) until it is gone |
+| `enterOn` | When `enter` plays. `draw`, the default, plays it each time the node is drawn: on the page's first paint, and each time `when` turns it on. `view` waits, unseen, until the node first comes into view. Nothing waits for a person who asked for less motion, on a page drawn on a server, or in print. Only with `enter` (IR136) |
+| `stagger` | With `each` and `enter`: each item starts its `enter` one step of the brand's `stagger` scale (`short`, `regular`, `long`) after the one before, so cards arrive one after another. It counts no further than the eighth item. A step the scale does not have is IR105; without `each` or `enter` it is IR136 |
 
 ### Looks on one use
 
@@ -380,7 +430,10 @@ Layout sizes are Tailwind's defaults, used by their Tailwind names, so they mean
 - A container is any node in a page or composite marked with `container`. It is a node field, like `when`, so it works on any block, composite or registered block, and no card has to declare it. Put it on a block that fills the width it is given, such as `container`, `stack` or `card`, not one that shrinks to fit its words.
 - The check refuses a container name that is not lower-case words joined by "-" (IR123), and a value that follows a named container no page or composite names (IR124).
 - On the web, a value that follows the screen is drawn with Tailwind's own classes. One that follows a container is measured against that container's width, the way a container query measures it. A named container also gets the CSS `container-name`, so any stylesheet can query it with `@container page (...)`.
-- `container` holds a page to a width, centred, stepping up at each breakpoint like Tailwind's `container`, up to its `max`.
+- `container` holds a page to a width, centred, stepping up at each breakpoint like Tailwind's `container`, up to its `max`. With `frame`, a step of the brand's frame scale, it takes the whole width it is given up to that step instead, so a page column can be the width a design measures. A `together` rule on the card says `frame` fights `max` and `widen: step` (IR136).
+- `columns` with `proportions` puts two columns side by side from the screen size `split` names (`md` when it is left out), and one below it. Its `together` rules say `split` and `stick` need `proportions`, and `proportions` fights `min` and `columns` (IR136). `frame` caps the columns at a step of the frame scale, centred.
+- A space setting written `scale:space per screen` on a card (the gap and padding of `columns` and the padding of `container`) takes a step, or a step for the smallest screen and then a step at each screen size where it changes: `"paddinginline": "5 lg:6"` is step 5, and step 6 from `lg` up. Every part is a step of the scale (IR105), never a length (IR125). On the web each part is a class from the brand stylesheet, such as `ir:lg:ir-paddinginline-6` (record 0045).
+- `row` takes `spread` (`start`, `center`, `end`, `apart`, `around`, `evenly`) for where its items sit along it, and `align` (`start`, `center`, `end`, `baseline`, `stretch`) for how they line up across it. A `together` rule says `spread` fights a growing item (`grow` set to anything but `none`), which takes the room spread would share out (IR136).
 - `columns` with no `columns` setting fits as many as there is room for, each at least the container size `3xs` (or `xs` with `min: "wide"`). `row` puts its items side by side once its own box is 24rem wide (`sm`). A dialog is at most 32rem wide (`lg`).
 - `masonry` packs blocks of different heights into columns. The blocks stay in the page's order for keyboard and screen reader users.
 
@@ -422,6 +475,8 @@ A map turns a call's answer (linked entries, a rich text document) into the shap
 ```json
 { "posts.cards": { "purpose": "Turns posts into the cards a list draws.", "from": "cms.posts", "shape": [{ "title": "string" }] } }
 ```
+
+A map that gives what a block such as `rich-text` draws can name the shape: `"shape": "rich-text"`. See [named shapes](#named-shapes).
 
 ```json
 "data": { "posts": { "call": "cms.posts", "map": "posts.cards" } }
@@ -476,7 +531,7 @@ No target writes code for any one action. Each carries out `call` and `sets` as 
 
 ## Schemas
 
-Shapes use a small subset of JSON Schema: `type`, `enum`, `properties`, `required`, `items`. `packages/definition/src/schema.ts` has `validate`, `provides` (does this shape satisfy that one) and `schemaAt` (follow a path into a shape).
+Shapes use a small subset of JSON Schema: `type`, `enum`, `properties`, `required`, `items`. In the shorthand a shape may also be a [named shape](#named-shapes), such as `"rich-text"`. `packages/definition/src/schema.ts` has `validate`, `provides` (does this shape satisfy that one) and `schemaAt` (follow a path into a shape).
 
 ### Formats
 

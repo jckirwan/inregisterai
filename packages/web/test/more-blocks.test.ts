@@ -217,7 +217,7 @@ describe('alert', () => {
   test('shows its tone as a symbol and a word, and its colour as well', () => {
     expect(seen.alert.icon).toBe('close');
     expect(seen.alert.word).toBe('Error');
-    expect(seen.alert.frame).toContain('border-s-ir-danger');
+    expect(seen.alert.frame).toContain('ir:border-s-ir-danger');
   });
 
   test('holds a headline, a body and actions', () => {

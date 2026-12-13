@@ -1,5 +1,5 @@
 /** The spinner a working button shows. It has the look of the `busy` block's ring, drawn in the button's own text colour. */
-const RING = 'ir-ring-current pointer-events-none absolute inset-0 m-auto block size-ir-icon motion-safe:animate-spin';
+const RING = 'ir:ir-ring-current ir:pointer-events-none ir:absolute ir:inset-0 ir:m-auto ir:block ir:size-ir-icon ir:motion-safe:animate-spin';
 
 /** What the brand's wait looks like when it is not set, in milliseconds. */
 const FALLBACK_WAIT = 150;
@@ -56,7 +56,7 @@ export class Hold {
   paint(): void {
     const { button, hide } = this.#parts();
     if (button === undefined) return;
-    for (const part of hide) part.classList.toggle('opacity-0', this.#showing);
+    for (const part of hide) part.classList.toggle('ir:opacity-0', this.#showing);
     const ring = button.querySelector('[data-ir-ring]');
     if (!this.#showing) {
       ring?.remove();

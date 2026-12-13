@@ -3,6 +3,33 @@ import { composite, measureContrast, parseColour } from '../src/index.ts';
 
 const rgb = (value: string): readonly number[] | undefined => parseColour(value)?.rgb;
 
+describe('color-mix in srgb', () => {
+  test('a colour mixed with transparent is that colour, see-through by its share', () => {
+    const glow = parseColour('color-mix(in srgb, #00ffff 14%, transparent)');
+    expect(glow?.rgb).toEqual([0, 255, 255]);
+    expect(glow?.alpha).toBeCloseTo(0.14, 5);
+  });
+
+  test('two solid colours mix channel by channel, half and half when no share is given', () => {
+    expect(parseColour('color-mix(in srgb, #000, #fff)')?.rgb).toEqual([128, 128, 128]);
+    expect(parseColour('color-mix(in srgb, rgb(255 0 0) 25%, rgb(0 0 255))')?.rgb).toEqual([64, 0, 191]);
+  });
+
+  test('shares under one in all make the result see-through, and shares over one are scaled down', () => {
+    expect(parseColour('color-mix(in srgb, red 20%, blue 20%)')?.alpha).toBeCloseTo(0.4, 5);
+    expect(parseColour('color-mix(in srgb, red 100%, blue 100%)')?.rgb).toEqual([128, 0, 128]);
+  });
+
+  test('another space, a third colour or something not a colour cannot be read', () => {
+    for (const value of ['color-mix(in oklab, red, blue)', 'color-mix(in srgb, red, blue, green)', 'color-mix(in srgb, linear-gradient(red, blue), blue)', 'color-mix(in srgb, red 120%x, blue)']) expect(parseColour(value)).toBeUndefined();
+  });
+
+  test('it is measured laid over the page, like any see-through colour', () => {
+    const measured = measureContrast('#111a33', 'color-mix(in srgb, #2447f9 12%, transparent)', '#ffffff');
+    expect(measured.kind).toBe('ratio');
+  });
+});
+
 describe('parseColour', () => {
   test('hex in all four lengths', () => {
     expect(rgb('#fff')).toEqual([255, 255, 255]);

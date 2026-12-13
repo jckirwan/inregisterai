@@ -7,9 +7,9 @@ export class IrHighlight extends IrBlock {
   declare text: string;
 
   protected override update(): void {
-    this.paint('inline');
+    this.paint('ir:inline');
     const mark = this.inner('mark');
-    mark.className = 'bg-ir-mark-surface px-ir-1 font-ir-body text-ir-size-body text-ir-mark-ink';
+    mark.className = 'ir:bg-ir-mark-surface ir:px-ir-1 ir:font-ir-body ir:text-ir-size-body ir:text-ir-mark-ink';
     mark.textContent = this.getAttribute('text') ?? '';
   }
 }

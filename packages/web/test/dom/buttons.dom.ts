@@ -25,6 +25,21 @@ const loud = make('button', { label: 'Save', emphasis: 'danger', density: 'compa
 const quiet = make('button', { label: 'Skip', emphasis: 'quiet' });
 const old = make('button', { label: 'Old', size: 'small' });
 const typed = make('button', { label: 'Typed', emphasis: '#ff0000' });
+// #126: a type size and face, a text button at each density, an icon that reacts to its card.
+const details = make('button', { label: 'View details', emphasis: 'text', size: 'small', face: 'code' });
+const oldRegular = make('button', { label: 'Old', size: 'regular' });
+const textCompact = make('button', { label: 'More', emphasis: 'text', density: 'compact' });
+const textRegular = make('button', { label: 'More', emphasis: 'text' });
+const nudged = make('button', { label: 'Next', icon: 'next', iconplace: 'end', cardhover: 'nudge' });
+const unnudged = make('button', { label: 'Next', cardhover: 'nudge' });
+const pill = make('outside-link', { label: 'Source', href: 'https://example.com', look: 'button', emphasis: 'secondary', icon: 'next' });
+const plainLink = make('outside-link', { label: 'Source', href: 'https://example.com', emphasis: 'secondary' });
+const iconOnly = make('outside-link', { label: 'Source code', href: 'https://example.com', icon: 'next', show: 'icon-only' });
+const iconOnlyNoIcon = make('outside-link', { label: 'Source code', href: 'https://example.com', show: 'icon-only' });
+const covering = make('outside-link', { label: 'Read', href: 'https://example.com', cover: 'true', cardhover: 'nudge' });
+const loudAction = make('outside-link', { label: 'Read', href: 'https://example.com', look: 'button', cardhover: 'action' });
+const classes = (element: HTMLElement, tag: string): string[] => [...(element.querySelector(tag)?.classList ?? [])];
+const iconClasses = (element: HTMLElement): string[] => [...(element.querySelector('[data-ir-icon]')?.classList ?? [])];
 
 const off = make('button', { label: 'Pay', disabled: 'true', reason: 'Add a card first.' });
 let pressed = 0;
@@ -69,7 +84,7 @@ const roomy = make('button', { label: 'Big', tap: 'roomy' });
 const tap: Record<string, unknown> = {
   plain: tapClasses(plain),
   roomy: tapClasses(roomy),
-  innerReadsTap: roomy.querySelector('button')?.classList.contains('min-h-ir-tap'),
+  innerReadsTap: roomy.querySelector('button')?.classList.contains('ir:min-h-ir-tap'),
   typed: tapClasses(make('button', { label: 'Typed', tap: '48px' })),
   field: tapClasses(make('text-field', { label: 'Who', name: 'who2', field: 'who2', tap: 'compact' })),
 };
@@ -90,6 +105,19 @@ console.log(
     quiet: [...(quiet.querySelector('button')?.classList ?? [])],
     old: [...(old.querySelector('button')?.classList ?? [])],
     typed: [...(typed.querySelector('button')?.classList ?? [])],
+    details: classes(details, 'button'),
+    oldRegular: classes(oldRegular, 'button'),
+    textCompact: classes(textCompact, 'button'),
+    textRegular: classes(textRegular, 'button'),
+    nudgedIcon: iconClasses(nudged),
+    nudgedButton: classes(nudged, 'button'),
+    unnudged: unnudged.querySelector('button')?.textContent,
+    pill: { classes: classes(pill, 'a'), icon: pill.querySelector('[data-ir-icon]') !== null, display: [...pill.classList] },
+    plainLink: classes(plainLink, 'a'),
+    iconOnly: { classes: classes(iconOnly, 'a'), words: iconOnly.querySelector('a span:not([data-ir-icon])')?.className, name: iconOnly.querySelector('a')?.textContent, icon: iconOnly.querySelector('[data-ir-icon]')?.getAttribute('aria-hidden') },
+    iconOnlyNoIcon: { text: iconOnlyNoIcon.querySelector('a')?.textContent, hidden: iconOnlyNoIcon.querySelector('.sr-only') !== null },
+    covering: classes(covering, 'a'),
+    loudAction: classes(loudAction, 'a'),
     offSeen,
     onSeen,
     field: { readonly: fieldInput?.readOnly, ariaDisabled: fieldInput?.getAttribute('aria-disabled'), described: fieldInput?.getAttribute('aria-describedby') },

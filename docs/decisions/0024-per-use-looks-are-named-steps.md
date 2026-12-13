@@ -105,7 +105,7 @@ These were not in the maintainer's answers above. The builder chose them while d
 2. **Emphasis scale.** The emphasis scale has a `suffixes` field, which says what each step adds to the setting's name.
 3. **Quiet buttons.** A quiet button has no edge and no shadow.
 4. **Disabled.** A disabled control keeps `aria-disabled` and stays in the tab order. A text box gets `readonly`, so its words can still be read and copied. `--color-disabled` is its colour, with a dashed edge, so colour alone does not mark it.
-5. **Density.** The compact step has a 24 px minimum (IR512, WCAG 2.5.8). The old `size: small` maps to compact.
+5. **Density.** The compact step has a 24 px minimum (IR512, WCAG 2.5.8). The old `size: small` maps to compact. (For button, replaced by [0039](0039-settings-that-go-together-and-a-button-size-of-words.md): a button's `size` is now the size of its words. icon-button keeps the old name.)
 6. **Layers.** The slot names of the layer block are the ten spot names. The stacking order is fixed in `ir-layer-*` utilities, not set by a brand.
 7. **Motion.** The `enter` and `leave` lists are fixed (`none`, `fade`, `rise`, `slide`). A name outside the list is refused when the definition is read, before the check runs.
 8. **Dragging.** IR130 also fires when the web code of a block listens for a pointer drag and the card is silent about it, not only when the card names a drag with no other way.

@@ -4,7 +4,7 @@ import { IrBlock, reflect } from './base.ts';
  * With `cap: screen` the box may take at most `--ratio-cap` of the screen height. It keeps its shape, so its width is
  * capped to that height times the ratio, which the ratio step leaves in `--ir-ratio`.
  */
-const CAP = 'mx-auto max-w-[calc(var(--ratio-cap)*var(--ir-ratio,1.7778))]';
+const CAP = 'ir:mx-auto ir:max-w-[calc(var(--ratio-cap)*var(--ir-ratio,1.7778))]';
 
 /**
  * `ir-ratio-box`: keeps a fixed shape, whatever its width. Props: `ratio`, `cap`, `round`. Slot: `body` (its children).
@@ -20,7 +20,7 @@ export class IrRatioBox extends IrBlock {
 
   protected override update(): void {
     const capped = this.choice('cap', ['none', 'screen'] as const, 'none') === 'screen';
-    this.paint(`ir-fill-children block min-w-0 overflow-hidden ${this.scaleStep('ratio', '') === '' ? 'ir-ratio-wide' : this.looks(['ratio'])} ${this.looks(['round'])} ${capped ? CAP : ''}`);
+    this.paint(`ir:ir-fill-children ir:block ir:min-w-0 ir:overflow-hidden ${this.scaleStep('ratio', '') === '' ? 'ir-ratio-wide' : this.looks(['ratio'])} ${this.looks(['round'])} ${capped ? CAP : ''}`);
   }
 }
 

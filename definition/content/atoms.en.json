@@ -306,6 +306,8 @@
     "item1": "Write it down once",
     "item2": "Check it",
     "item3": "Use it everywhere",
+    "separator": "·",
+    "notSent": "Nothing sent yet.",
     "term1": "Price",
     "term2": "Starts",
     "key": "Enter",
@@ -505,6 +507,11 @@
       "body": "A short note for the thing it sits on. Point at the button, or move to it with the Tab key. Escape puts the note away. It holds words only, so there is never anything to press inside it. It is registered from a folder outside the product.",
       "note": "Every atom, each with a live example",
       "trigger": "More information"
+    },
+    "lightbox": {
+      "code": "lightbox",
+      "body": "A picture that opens full size when pressed. The full view is the browser's own dialog: focus goes into it, Escape or the close button closes it, and focus goes back to the button on the picture.",
+      "open": "Show the picture full size"
     },
     "accordion": {
       "code": "accordion",

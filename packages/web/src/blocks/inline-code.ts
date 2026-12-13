@@ -7,10 +7,10 @@ export class IrInlineCode extends IrBlock {
   declare code: string;
 
   protected override update(): void {
-    this.paint('inline');
+    this.paint('ir:inline');
     const code = this.inner('code');
     code.dir = 'ltr';
-    code.className = 'font-ir-code text-ir-size-small text-ir-ink';
+    code.className = 'ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink';
     code.textContent = this.getAttribute('code') ?? '';
   }
 }

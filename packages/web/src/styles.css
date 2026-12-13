@@ -6,7 +6,11 @@
  * No colour, radius, font or border value is typed here or in a block. Each one is a setting,
  * and a brand is switched by `data-brand` alone.
  */
-@import "tailwindcss";
+/*
+ * Every utility the blocks write starts with `ir:` (`ir:flex`, `ir:md:grid-cols-2`), so a site's own Tailwind, or any tool
+ * that reads the blocks' code for class names, finds none it knows and makes no rule of its own for them (#135, record 0045).
+ */
+@import "tailwindcss" prefix(ir);
 @import "../../../generated/web/brands.css";
 
 /* The blocks write their utility classes in TypeScript. Tell Tailwind where to look. */
@@ -78,6 +82,23 @@
    */
 }
 
+/*
+ * The leading and tracking steps are brand settings with the same names as Tailwind's own (`--leading-tight`). Tailwind
+ * would declare its defaults under those names, and in the release's stylesheet those land on every block, so a block
+ * read Tailwind's 1.25 and never the brand's step (#124). `reference` declares nothing: `leading-tight` reads the
+ * brand's `--leading-tight` and Tailwind sets no value of its own. A release test proves no brand setting is declared.
+ */
+@theme inline reference {
+  --leading-tight: var(--leading-tight);
+  --leading-snug: var(--leading-snug);
+  --leading-normal: var(--leading-normal);
+  --leading-loose: var(--leading-loose);
+  --tracking-tight: var(--tracking-tight);
+  --tracking-normal: var(--tracking-normal);
+  --tracking-wide: var(--tracking-wide);
+  --tracking-wider: var(--tracking-wider);
+}
+
 /* Settings that have no Tailwind theme name get a utility each. Every value is still a setting. */
 
 /* A heading of each rank. Each rank may have its own case and letter spacing; unless a brand sets them they follow every heading's. */
@@ -134,6 +155,21 @@
   /* A picture drawn in the border, when the brand gives one. `none` keeps the plain border. */
   border-image: var(--card-border-image);
   box-shadow: var(--card-shadow);
+}
+
+/*
+ * The page behind a dialog or a drawer, blurred by the step its block names (`--ir-blur`, set by `ir-blur-<step>` from the brand).
+ * Nothing is blurred for a person who asked for fewer see-through effects: the page is only dimmed, as it always is.
+ */
+@utility ir-backdrop-blur {
+  &::backdrop {
+    backdrop-filter: blur(var(--ir-blur, var(--blur-none)));
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    &::backdrop {
+      backdrop-filter: none;
+    }
+  }
 }
 
 /*
@@ -317,6 +353,41 @@
 @utility ir-rule {
   border: 0;
   border-block-start: var(--rule-width) solid var(--color-line);
+}
+
+/*
+ * The page backdrop (#132): up to three soft radial glows the page frame draws over the page colour, each one brand colour
+ * fading to nothing at its edge. The brand says each glow's colour, place and size; the product writes the gradient, so no
+ * brand writes one. The check holds every floor on the page where the glows are strongest (IR505, IR518). A glow is only a
+ * look, so it is not drawn in print, where the page stays plain, or in forced colours, where the person's own colours rule.
+ */
+@utility ir-backdrop {
+  background-image:
+    radial-gradient(var(--page-backdrop-1-size) at var(--page-backdrop-1-at), var(--page-backdrop-1), transparent),
+    radial-gradient(var(--page-backdrop-2-size) at var(--page-backdrop-2-at), var(--page-backdrop-2), transparent),
+    radial-gradient(var(--page-backdrop-3-size) at var(--page-backdrop-3-at), var(--page-backdrop-3), transparent);
+  background-repeat: no-repeat;
+  @media print {
+    background-image: none;
+  }
+  @media (forced-colors: active) {
+    background-image: none;
+  }
+}
+
+/* A line between two sections in a step of the brand's tones: the tone's class sets the colour, and the line is drawn in it. */
+@utility ir-rule-tone {
+  border: 0;
+  border-block-start: var(--rule-width) solid currentColor;
+}
+
+/*
+ * A tag in a step of the brand's tones: the words and the edge are drawn in the tone on the surface behind the tag, where every
+ * tone is held readable (4.5), so the edge is always seen too. The edge is at least 1px, so a brand with no badge edge still has one.
+ */
+@utility ir-frame-badge-tone {
+  border: max(1px, var(--badge-border-width)) solid currentColor;
+  background-color: transparent;
 }
 
 /* A quotation: a line down its reading-start side. */
@@ -781,11 +852,11 @@
  * inside other columns never pick up the outer ones' width.
  */
 @utility ir-grid-columns {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--container-3xs)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, --theme(--container-3xs)), 1fr));
 }
 
 @utility ir-grid-columns-wide {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--container-xs)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, --theme(--container-xs)), 1fr));
 }
 
 @utility ir-grid-columns-full {
@@ -992,6 +1063,23 @@ html {
   [data-ir-leave='slide'] {
     animation: ir-out-slide var(--motion-quick) var(--motion-ease) both;
   }
+  /*
+   * An item of a staggered `each` waits its place in the list times the brand's stagger step (--ir-stagger, from an
+   * ir-stagger-* class) before it arrives. It counts no further than the eighth item, so a long list never keeps a person waiting.
+   */
+  [data-ir-enter]:not([data-ir-enter-wait]) {
+    animation-delay: calc(var(--ir-stagger, 0s) * min(var(--ir-index, 0), 8));
+  }
+  /* A block whose enter plays when it comes into view is not seen until then. The drawer takes the mark off as it does. */
+  [data-ir-enter][data-ir-enter-wait] {
+    animation: none;
+    opacity: 0;
+  }
+}
+@media print {
+  [data-ir-enter][data-ir-enter-wait] {
+    opacity: 1;
+  }
 }
 
 /*
@@ -1025,7 +1113,7 @@ html {
  */
 @utility ir-group {
   position: relative;
-  &:has(.ir-cover) :is(a[href], button, input, select, textarea, summary, [tabindex]):not(.ir-cover) {
+  &:has(.ir-cover, .ir\:ir-cover) :is(a[href], button, input, select, textarea, summary, [tabindex]):not(.ir-cover, .ir\:ir-cover) {
     position: relative;
     z-index: 1;
   }
@@ -1083,10 +1171,10 @@ html {
 @utility ir-cardhover-nudge {
   @media (prefers-reduced-motion: no-preference) {
     transition: translate var(--motion-quick) var(--motion-ease);
-    :where(.ir-group:hover, .ir-group:has(:focus-visible)) & {
+    :where(:is(.ir-group, .ir\:ir-group):hover, :is(.ir-group, .ir\:ir-group):has(:focus-visible)) & {
       translate: var(--motion-nudge) 0;
     }
-    :where(.ir-group:hover, .ir-group:has(:focus-visible)) &:dir(rtl) {
+    :where(:is(.ir-group, .ir\:ir-group):hover, :is(.ir-group, .ir\:ir-group):has(:focus-visible)) &:dir(rtl) {
       translate: calc(var(--motion-nudge) * -1) 0;
     }
   }
@@ -1097,7 +1185,7 @@ html {
   @media (prefers-reduced-motion: no-preference) {
     transition: color var(--motion-quick) var(--motion-ease);
   }
-  :is(.ir-group:hover, .ir-group:has(:focus-visible)) & {
+  :is(:is(.ir-group, .ir\:ir-group):hover, :is(.ir-group, .ir\:ir-group):has(:focus-visible)) & {
     color: var(--color-action);
   }
 }

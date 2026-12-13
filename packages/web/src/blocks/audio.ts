@@ -20,11 +20,11 @@ export class IrAudio extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const audio = this.inner('audio');
     audio.controls = true;
     audio.preload = 'metadata';
-    audio.className = 'ir-frame-media block w-full max-w-full';
+    audio.className = 'ir:ir-frame-media ir:block ir:w-full ir:max-w-full';
     audio.setAttribute('aria-label', label);
     this.pass(audio, 'src', this.getAttribute('src'));
   }

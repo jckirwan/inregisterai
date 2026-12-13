@@ -37,10 +37,10 @@ beforeAll(() => {
 
 describe('cards react to hover, focus and a press (#65)', () => {
   test('every card is a group, and only a card set to lift reacts itself', () => {
-    expect(seen.card.plain).toContain('ir-group');
-    expect(seen.card.plain).not.toContain('ir-card-lift');
-    expect(seen.card.lift).toContain('ir-card-lift');
-    expect(seen.card.odd).not.toContain('ir-card-lift');
+    expect(seen.card.plain).toContain('ir:ir-group');
+    expect(seen.card.plain).not.toContain('ir:ir-card-lift');
+    expect(seen.card.lift).toContain('ir:ir-card-lift');
+    expect(seen.card.odd).not.toContain('ir:ir-card-lift');
   });
 
   test('the lift reads only brand settings, moves only for a person who has not asked for less motion, and answers focus and a press', () => {
@@ -55,16 +55,16 @@ describe('cards react to hover, focus and a press (#65)', () => {
   });
 
   test('a link may cover its card, and the card keeps its other controls above the cover', () => {
-    expect(seen.card.cover).toContain('ir-cover');
+    expect(seen.card.cover).toContain('ir:ir-cover');
     expect(utility('ir-cover')).toContain('inset: 0');
-    expect(utility('ir-group')).toContain(':not(.ir-cover)');
+    expect(utility('ir-group')).toContain(':not(.ir-cover, .ir\\:ir-cover)');
   });
 });
 
 describe('parts react to their card (#66)', () => {
   test('a link and an icon take a reaction from a fixed list', () => {
-    expect(seen.card.cover).toContain('ir-cardhover-action');
-    expect(seen.card.arrow).toContain('ir-cardhover-nudge');
+    expect(seen.card.cover).toContain('ir:ir-cardhover-action');
+    expect(seen.card.arrow).toContain('ir:ir-cardhover-nudge');
   });
 
   test('the nudge is motion from the brand, turns round right to left, and does not run for less motion', () => {
@@ -80,20 +80,20 @@ describe('dialog width, type size and sticky parts (#68)', () => {
   test('takes a step of the panel scale and a step of the size scale', () => {
     expect(seen.dialog.box).toContain('ir-panel-half');
     expect(seen.dialog.box).toContain('ir-size-lede');
-    expect(seen.dialog.box).not.toContain('text-ir-size-body');
-    expect(seen.dialog.bare).toContain('text-ir-size-body');
+    expect(seen.dialog.box).not.toContain('ir:text-ir-size-body');
+    expect(seen.dialog.bare).toContain('ir:text-ir-size-body');
     expect(seen.dialog.bare.join(' ')).toContain('var(--panel-regular)');
   });
 
   test('the full step fills the screen', () => {
-    expect(seen.dialog.full).toEqual(expect.arrayContaining(['h-dvh', 'w-full', 'max-w-none', 'm-0']));
+    expect(seen.dialog.full).toEqual(expect.arrayContaining(['ir:h-dvh', 'ir:w-full', 'ir:max-w-none', 'ir:m-0']));
   });
 
   test('the top and the footer stick while the body scrolls, and an empty footer is left out', () => {
     const [top, body, footer] = seen.dialog.parts;
-    expect(top?.classes).toEqual(expect.arrayContaining(['sticky', 'top-0']));
+    expect(top?.classes).toEqual(expect.arrayContaining(['ir:sticky', 'ir:top-0']));
     expect(body?.text).toBe('Words');
-    expect(footer?.classes).toEqual(expect.arrayContaining(['sticky', 'bottom-0']));
+    expect(footer?.classes).toEqual(expect.arrayContaining(['ir:sticky', 'ir:bottom-0']));
     expect(footer?.hidden).toBe(false);
     expect(footer?.text).toContain('Done');
     expect(seen.dialog.bareFooterHidden).toBe(true);
@@ -102,11 +102,11 @@ describe('dialog width, type size and sticky parts (#68)', () => {
 
 describe('tabs look and numbers (#69)', () => {
   test('the pill look has no rule, the underline look is the default, and numbers come from the stylesheet', () => {
-    expect(seen.tabs.list).toContain('ir-tabs-numbered');
-    expect(seen.tabs.list).toContain('[&_button[aria-selected=true]]:bg-ir-highlight');
-    expect(seen.tabs.list).not.toContain('border-ir-line');
-    expect(seen.tabs.plain).toContain('border-ir-line');
-    expect(seen.tabs.plain).not.toContain('ir-tabs-numbered');
+    expect(seen.tabs.list).toContain('ir:ir-tabs-numbered');
+    expect(seen.tabs.list).toContain('ir:[&_button[aria-selected=true]]:bg-ir-highlight');
+    expect(seen.tabs.list).not.toContain('ir:border-ir-line');
+    expect(seen.tabs.plain).toContain('ir:border-ir-line');
+    expect(seen.tabs.plain).not.toContain('ir:ir-tabs-numbered');
     expect(seen.tabs.words).toEqual(['One', 'Two']);
     expect(utility('ir-tabs-numbered')).toContain('counter(ir-tab, decimal-leading-zero)');
   });
@@ -114,57 +114,57 @@ describe('tabs look and numbers (#69)', () => {
 
 describe('drawer width and motion (#71)', () => {
   test('full fills the screen from any side, and another step sets a side drawer width', () => {
-    expect(seen.drawer.full).toEqual(expect.arrayContaining(['h-dvh', 'w-full', 'max-h-none']));
+    expect(seen.drawer.full).toEqual(expect.arrayContaining(['ir:h-dvh', 'ir:w-full', 'ir:max-h-none']));
     expect(seen.drawer.large).toContain('ir-panel-large');
   });
 
   test('spring takes the brand spring pace, fade starts see-through in place, and none does not move', () => {
-    expect(seen.drawer.spring).toEqual(expect.arrayContaining(['ir-motion-drawer', '[--ir-pace:var(--motion-spring)]', '[--ir-from:100%]']));
-    expect(seen.drawer.fade).toEqual(expect.arrayContaining(['ir-motion-drawer', '[--ir-from-opacity:0]', '[--ir-from:0%]']));
-    expect(seen.drawer.none).not.toContain('ir-motion-drawer');
+    expect(seen.drawer.spring).toEqual(expect.arrayContaining(['ir:ir-motion-drawer', 'ir:[--ir-pace:var(--motion-spring)]', 'ir:[--ir-from:100%]']));
+    expect(seen.drawer.fade).toEqual(expect.arrayContaining(['ir:ir-motion-drawer', 'ir:[--ir-from-opacity:0]', 'ir:[--ir-from:0%]']));
+    expect(seen.drawer.none).not.toContain('ir:ir-motion-drawer');
     expect(utility('ir-motion-drawer')).toContain('var(--ir-pace, var(--motion-ease))');
   });
 });
 
 describe('divider looks and a row that grows any item (#72)', () => {
   test('a divider is full width by default and may be a short gradient rule', () => {
-    expect(seen.divider.plainLine).toEqual(['ir-rule']);
+    expect(seen.divider.plainLine).toEqual(['ir:ir-rule']);
     expect(seen.divider.short).toContain('ir-length-6');
-    expect(seen.divider.shortLine).toEqual(['ir-rule-gradient']);
+    expect(seen.divider.shortLine).toEqual(['ir:ir-rule-gradient']);
     const gradient = utility('ir-rule-gradient');
     expect(gradient).toContain('var(--rule-gradient-start)');
     expect(gradient).toContain(':dir(rtl)');
   });
 
   test('a row grows the item it names', () => {
-    expect(seen.rows['second']).toContain('*:nth-2:grow');
-    expect(seen.rows['third']).toContain('*:nth-3:grow');
-    expect(seen.rows['last']).toContain('*:last:grow');
+    expect(seen.rows['second']).toContain('ir:*:nth-2:grow');
+    expect(seen.rows['third']).toContain('ir:*:nth-3:grow');
+    expect(seen.rows['last']).toContain('ir:*:last:grow');
   });
 });
 
 describe('columns proportions, sticky column and a container that fills (#75)', () => {
   test('a proportion sets two columns and a column may stick below a sticky bar', () => {
-    expect(seen.columns.split).toContain('md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]');
-    expect(seen.columns.split).toContain('md:*:first:sticky');
+    expect(seen.columns.split).toContain('ir:md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]');
+    expect(seen.columns.split).toContain('ir:md:*:first:sticky');
     // The class reads the bar's height through a name set on the columns element, so a site's own class of the same name does not.
-    expect(seen.columns.split).toContain('md:*:first:top-(--ir-stick-top)');
+    expect(seen.columns.split).toContain('ir:md:*:first:top-(--ir-stick-top)');
     expect(seen.columns.stickTop).toBe('var(--ir-bar-top, 0px)');
     expect(seen.columns.template).toBe('');
   });
 
   test('a container set to fill does not step', () => {
-    expect(seen.columns.fill).not.toContain('container');
-    expect(seen.columns.stepped).toContain('container');
-    expect(seen.columns.fill).toContain('max-w-(--breakpoint-2xl)');
+    expect(seen.columns.fill).not.toContain('ir:container');
+    expect(seen.columns.stepped).toContain('ir:container');
+    expect(seen.columns.fill).toContain('ir:max-w-(--ir-breakpoint-2xl)');
   });
 });
 
 describe('the page frame (#77)', () => {
   test('full by default, and plain draws no padding, height or fill', () => {
-    expect(seen.page.framed).toEqual(expect.arrayContaining(['min-h-dvh', 'bg-ir-surface', 'p-ir-5', 'text-ir-ink']));
-    expect(seen.page.bare).toContain('text-ir-ink');
-    for (const name of ['min-h-dvh', 'bg-ir-surface', 'p-ir-5']) expect(seen.page.bare).not.toContain(name);
+    expect(seen.page.framed).toEqual(expect.arrayContaining(['ir:min-h-dvh', 'ir:bg-ir-surface', 'ir:ir-backdrop', 'ir:p-ir-5', 'ir:text-ir-ink']));
+    expect(seen.page.bare).toContain('ir:text-ir-ink');
+    for (const name of ['ir:min-h-dvh', 'ir:bg-ir-surface', 'ir:ir-backdrop', 'ir:p-ir-5']) expect(seen.page.bare).not.toContain(name);
   });
 
   test('a frame outside the fixed list is refused when the definition is read', () => {

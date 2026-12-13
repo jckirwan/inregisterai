@@ -90,6 +90,7 @@ export function loadDefinition(root: string): Definition {
   const scaleFile = mergeScales(
     fromLibrary<ScaleFile>(join('brands', 'scales.json'), { scales: {} }),
     optionalJson<ScaleFile>(join(root, 'brands', 'scales.json'), { scales: {} }),
+    loadProblems,
   );
   const defaults = Object.fromEntries(Object.entries(optionalSettings).map(([name, setting]) => [name, setting.default]));
   const brands: Record<string, Tokens> = {};

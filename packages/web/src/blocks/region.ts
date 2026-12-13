@@ -18,9 +18,9 @@ export class IrRegion extends IrBlock {
   declare anchor: string;
 
   protected override update(): void {
-    this.paint(`block min-w-0 ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+    this.paint(`ir:block ir:min-w-0 ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
     const region = this.wrap(KIND_TAGS[this.choice('kind', KINDS, 'main')]);
-    region.className = 'block min-w-0';
+    region.className = 'ir:block ir:min-w-0';
     this.pass(region, 'aria-label', this.getAttribute('label'));
     const anchor = this.getAttribute('anchor') ?? '';
     this.pass(region, 'id', anchor);

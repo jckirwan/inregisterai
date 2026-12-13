@@ -13,7 +13,7 @@ InRegisterAi keeps a design system as plain files, checks every change against r
 | [Brands](brands.md) | Add or change a brand, every setting by purpose, the readability floors, motion |
 | [Blocks guide](blocks-guide.md) | Add a coded block, register one from outside, write a composition, and test it |
 | [The registry service](registry.md) | `serve`, every flag and environment variable, every route, the three MCP tools, the live socket |
-| [Self-hosting](self-hosting.md) | Docker Compose, Render, choosing a database, backups, upgrades |
+| [Self-hosting](self-hosting.md) | Docker Compose, Render, choosing a database, backups, upgrades, watching a deployed site |
 | [AI tools](ai-tools.md) | Connect Claude Code, Cursor or any MCP client, and how an agent should work |
 | [Accessibility](accessibility.md) | The WCAG 2.2 AA standard, `bun run a11y`, and what a block author must do |
 | [Scanning](scanning.md) | `bun run scan` and the health report for an app that has drifted |

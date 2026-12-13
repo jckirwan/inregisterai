@@ -1,22 +1,23 @@
 import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
+import { holdPictures } from './pictures.ts';
 import { blockTag } from './register.ts';
 
 /**
  * The tab buttons sit in one row on a thin rule. They are quiet rows, muted until hovered. The chosen one is darker and
  * semibold and has a bar in the action colour over the rule, so it never rests on colour alone.
  */
-const TAB = '[&_button]:w-auto [&_button]:justify-center [&_button]:px-ir-3 [&_button]:font-medium [&_button]:text-ir-muted [&_button]:ir-motion-colour [&_button:hover]:text-ir-ink [&_button:focus-visible]:text-ir-ink';
+const TAB = 'ir:[&_button]:w-auto ir:[&_button]:justify-center ir:[&_button]:px-ir-3 ir:[&_button]:font-medium ir:[&_button]:text-ir-muted ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink';
 const CHOSEN =
-  "[&_button[aria-selected=true]]:font-semibold [&_button[aria-selected=true]]:text-ir-ink [&_button[aria-selected=true]]:after:pointer-events-none [&_button[aria-selected=true]]:after:absolute [&_button[aria-selected=true]]:after:inset-x-0 [&_button[aria-selected=true]]:after:bottom-[calc(var(--rule-width)*-1)] [&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] [&_button[aria-selected=true]]:after:bg-ir-action [&_button[aria-selected=true]]:after:content-['']";
-const UNDERLINE = `flex flex-wrap gap-ir-1 border-b-(length:--rule-width) border-solid border-ir-line ${TAB} ${CHOSEN}`;
+  "ir:[&_button[aria-selected=true]]:font-semibold ir:[&_button[aria-selected=true]]:text-ir-ink ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-[calc(var(--rule-width)*-1)] ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
+const UNDERLINE = `ir:flex ir:gap-ir-1 ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ${TAB} ${CHOSEN}`;
 
 /**
  * The pill look: no rule under the row. Each tab is a rounded shape in the brand's control radius, and the chosen one is filled
  * with the brand's highlight surface and is semibold, so it never rests on colour alone.
  */
-const PILL_CHOSEN = '[&_button]:rounded-ir-control [&_button[aria-selected=true]]:font-semibold [&_button[aria-selected=true]]:text-ir-ink [&_button[aria-selected=true]]:bg-ir-highlight';
-const PILL = `flex flex-wrap gap-ir-1 ${TAB} ${PILL_CHOSEN}`;
+const PILL_CHOSEN = 'ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:font-semibold ir:[&_button[aria-selected=true]]:text-ir-ink ir:[&_button[aria-selected=true]]:bg-ir-highlight';
+const PILL = `ir:flex ir:gap-ir-1 ${TAB} ${PILL_CHOSEN}`;
 
 const LOOKS = ['underline', 'pill'] as const;
 
@@ -25,19 +26,32 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   pill: PILL,
 };
 
+const OVERFLOWS = ['wrap', 'scroll'] as const;
+
+/**
+ * What the row does when the tabs do not fit on one line. Wrap puts them on a second line. Scroll keeps one line that scrolls
+ * sideways, each tab as wide as its words. A scrolling box clips what lies outside it, so the chosen tab's bar sits just inside
+ * the row, on top of the rule, instead of over it.
+ */
+const OVERFLOW_CLASSES: Readonly<Record<(typeof OVERFLOWS)[number], string>> = {
+  wrap: 'ir:flex-wrap',
+  scroll:
+    'ir:flex-nowrap ir:overflow-x-auto ir:overscroll-x-contain ir:[scrollbar-width:thin] ir:[scrollbar-color:var(--color-muted)_transparent] ir:[&>*]:shrink-0 ir:[&_button]:whitespace-nowrap ir:[&_button[aria-selected=true]]:after:bottom-0',
+};
+
 const LABELS = ['plain', 'numbered'] as const;
 
 /** Numbered tabs show 01, 02, 03 before their words, drawn by the stylesheet, so the block holds no words of its own. */
 const LABEL_CLASSES: Readonly<Record<(typeof LABELS)[number], string>> = {
   plain: '',
-  numbered: 'ir-tabs-numbered',
+  numbered: 'ir:ir-tabs-numbered',
 };
 
 /** A panel fades in briefly when it is shown. */
-const FADE = 'ir-motion-panel';
+const FADE = 'ir:ir-motion-panel';
 
 /** The panel sits a little way under the row of tabs. */
-const PANEL = 'pt-ir-4';
+const PANEL = 'ir:pt-ir-4';
 
 /** One tab: its button, its panel, and the block it was made from. The block stays where the page put it. */
 interface Tab {
@@ -47,8 +61,9 @@ interface Tab {
 }
 
 /**
- * `ir-tabs`: one panel of several shown at a time, chosen by a row of tabs. Props: `selected`, `density`, `look` (`underline` or `pill`)
- * and `labels` (`plain` or `numbered`, which shows 01, 02, 03 before each tab's words). Text slot: `label` (required).
+ * `ir-tabs`: one panel of several shown at a time, chosen by a row of tabs. Props: `selected`, `density`, `look` (`underline` or `pill`),
+ * `labels` (`plain` or `numbered`, which shows 01, 02, 03 before each tab's words), `face` (a step of the face scale), `case`,
+ * `tracking` (a step of the tracking scale) and `overflow` (`wrap` or `scroll`, for a row that does not fit on one line). Text slot: `label` (required).
  * Slot: `items` (its children, `disclosure` blocks). Event: `change` with `{ selected }`. Children: `keyed`.
  *
  * It follows the tabs pattern. Each `disclosure` you give is one tab: its summary is what the tab says, and what is inside it
@@ -62,9 +77,13 @@ interface Tab {
  * the Tab key's path, and Tab goes on into its panel. The label names the row of tabs. With no label, or no disclosure, nothing is drawn.
  */
 export class IrTabs extends IrBlock {
-  static readonly observedAttributes = ['label', 'selected', 'density', 'look', 'labels', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'selected', 'density', 'look', 'labels', 'face', 'case', 'tracking', 'overflow', 'tap'] as const;
 
   declare density: string;
+  declare face: string;
+  declare case: string;
+  declare tracking: string;
+  declare overflow: string;
   declare look: string;
   declare labels: string;
 
@@ -76,6 +95,9 @@ export class IrTabs extends IrBlock {
   #chosen: HTMLElement | undefined;
   #applied: string | null = null;
   #watch: MutationObserver | undefined;
+  #pictures: MutationObserver | undefined;
+  /** Pictures that have been in a shown panel. They have loaded, or are loading, so they are never held again. */
+  readonly #shown = new WeakSet<Element>();
 
   /** Builds the row of tabs once. */
   #build(): HTMLElement {
@@ -83,14 +105,23 @@ export class IrTabs extends IrBlock {
     list.setAttribute('role', 'tablist');
     list.addEventListener('keydown', event => this.#onKey(event));
     this.#list = list;
-    if (typeof MutationObserver === 'function') this.#watch = new MutationObserver(() => this.#words());
+    if (typeof MutationObserver === 'function') {
+      this.#watch = new MutationObserver(() => this.#words());
+      // A lazy picture in a hidden panel would never load and would keep anything that waits for every picture waiting, so it is
+      // held until its panel opens (see `holdPictures`). One drawn in a hidden panel later, such as one an image draws again, is held too.
+      this.#pictures = new MutationObserver(records => {
+        for (const panel of new Set(records.map(record => (record.target instanceof Element ? record.target.closest('[role=tabpanel]') : null)))) {
+          if (panel instanceof HTMLElement && panel.hidden) holdPictures(panel, true, this.#shown);
+        }
+      });
+    }
     return list;
   }
 
   /** Makes a tab and a panel for a disclosure the block has not seen. The disclosure stays, out of sight. */
   #adopt(source: HTMLElement): Tab {
     const button = document.createElement(blockTag('button'));
-    if (this.hasAttribute('density')) button.setAttribute('density', this.getAttribute('density') ?? '');
+    this.#hand(button);
     const panel = document.createElement('div');
     panel.id = nextId('ir-tab-panel');
     panel.setAttribute('role', 'tabpanel');
@@ -99,6 +130,7 @@ export class IrTabs extends IrBlock {
     // A disclosure that has already drawn itself keeps its body in the details. One that has not holds it directly.
     const body = source.querySelector('details')?.lastElementChild ?? source;
     panel.append(...body.childNodes);
+    this.#pictures?.observe(panel, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
     button.addEventListener('press', () => this.#choose(this.#tabs.find(tab => tab.button === button)?.source, true));
     // Important, because the blocks' stylesheet is (see generate/src/layer.ts), and a host element's own style must still hide it.
     source.style.setProperty('display', 'none', 'important');
@@ -123,6 +155,12 @@ export class IrTabs extends IrBlock {
     }
   }
 
+  /** Hands the tab settings a button has of its own (`density`, `case` and `tracking`) to one tab's button. */
+  #hand(button: HTMLElement): void {
+    // Only what changed is set, so a button is not drawn again on every draw of the tabs.
+    for (const name of ['density', 'case', 'tracking']) if (button.getAttribute(name) !== this.getAttribute(name)) this.pass(button, name, this.getAttribute(name));
+  }
+
   /** Reads each tab's words again from the disclosure it was made from. */
   #words(): void {
     for (const tab of this.#tabs) tab.button.setAttribute('label', tab.source.getAttribute('summary') ?? '');
@@ -134,6 +172,10 @@ export class IrTabs extends IrBlock {
       const chosen = tab.source === this.#chosen;
       const control = tab.button.querySelector('button');
       if (control !== null) {
+        // The face is a step of the face scale, drawn on the real button so it beats the button's own face.
+        for (const name of [...control.classList].filter(one => one.startsWith('ir-face-'))) control.classList.remove(name);
+        const face = this.scaleStep('face', '');
+        if (face !== '') control.classList.add(`ir-face-${face}`);
         control.setAttribute('role', 'tab');
         control.setAttribute('aria-selected', String(chosen));
         control.setAttribute('aria-controls', tab.panel.id);
@@ -142,6 +184,7 @@ export class IrTabs extends IrBlock {
         tab.panel.setAttribute('aria-labelledby', control.id);
       }
       tab.panel.hidden = !chosen;
+      holdPictures(tab.panel, !chosen, this.#shown);
     }
   }
 
@@ -164,6 +207,7 @@ export class IrTabs extends IrBlock {
     // A panel the person has just chosen fades in. The one shown at the start does not.
     if (changed && byPerson) tab?.panel.classList.add(FADE);
     if (byPerson) tab?.button.querySelector('button')?.focus();
+    this.#reveal(tab?.button);
     if (byPerson && changed) {
       const place = this.#tabs.findIndex(item => item.source === source) + 1;
       // The setting follows the choice, so a page that sets it again to the same place changes nothing.
@@ -171,6 +215,16 @@ export class IrTabs extends IrBlock {
       this.setAttribute('selected', String(place));
       this.raise('change', { selected: place });
     }
+  }
+
+  /** In a row that scrolls, brings the chosen tab into view, sideways only, so the page itself never moves. */
+  #reveal(button: HTMLElement | undefined): void {
+    const list = this.#list;
+    if (button === undefined || list === undefined || this.choice('overflow', OVERFLOWS, 'wrap') !== 'scroll') return;
+    const tab = button.getBoundingClientRect();
+    const row = list.getBoundingClientRect();
+    if (tab.left < row.left) list.scrollLeft -= row.left - tab.left;
+    else if (tab.right > row.right) list.scrollLeft += tab.right - row.right;
   }
 
   #onKey(event: KeyboardEvent): void {
@@ -199,7 +253,7 @@ export class IrTabs extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('flex min-w-0 flex-col');
+    this.paint('ir:flex ir:min-w-0 ir:flex-col');
     const label = this.getAttribute('label') ?? '';
     const list = this.#list ?? this.#build();
     this.#sync();
@@ -211,7 +265,8 @@ export class IrTabs extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    list.className = `${LOOK_CLASSES[this.choice('look', LOOKS, 'underline')]} ${LABEL_CLASSES[this.choice('labels', LABELS, 'plain')]}`;
+    list.className = `${LOOK_CLASSES[this.choice('look', LOOKS, 'underline')]} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${LABEL_CLASSES[this.choice('labels', LABELS, 'plain')]}`;
+    for (const tab of this.#tabs) this.#hand(tab.button);
     list.setAttribute('aria-label', label);
     this.#place(list);
     this.#words();

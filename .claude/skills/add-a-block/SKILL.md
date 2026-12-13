@@ -24,13 +24,14 @@ The components layer, block registry box ([0010](../../../docs/decisions/0010-at
 
 ## 3. The rules (the check enforces most of them)
 
-1. Every value is a brand setting, through the `ir-` utility classes. A missing one is a new setting, not a value. The check catches a typed-in colour (IR709); sizes, radii, shadows and timing are on you and the reviewer.
+1. Every value is a brand setting, through the `ir-` utility classes. Write `ir:` before every utility (`ir:flex`, `ir:gap-ir-4`, `ir:md:grid-cols-2`), so a site's own Tailwind makes no rule for it ([0045](../../../docs/decisions/0045-block-utilities-carry-the-ir-prefix.md)). A missing one is a new setting, not a value. The check catches a typed-in colour (IR709); sizes, radii, shadows and timing are on you and the reviewer.
 2. No words in the block. Words arrive by attribute; a word a screen reader needs is a required text slot (IR203). Use `textContent`.
 3. Use atoms, never hand-roll a button, link, field or heading (IR706).
 4. `madeFrom` matches what the code uses (IR710, IR711).
 5. `observedAttributes` is exactly the card's settings and words.
 6. Logical properties only (`start`, `end`), so right to left works.
 7. Icons are drawn by name through `drawIcon`, from the brand's set; never a path or a list in the block ([0015](../../../docs/decisions/0015-agnostic-icon-atom.md)).
+8. Two settings that fight, or one that does nothing without another, go in the card's `together`, each rule with a `why`, so the check refuses the use (IR136, [0039](../../../docs/decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)). It is the only place such a rule goes.
 
 ## 4. Prove it
 

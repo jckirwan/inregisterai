@@ -1,8 +1,8 @@
-import { isBind } from './types.ts';
+import { childLists, isBind } from './types.ts';
 import type { CompositionNode, Definition, IconNode, IconSet } from './types.ts';
 
 /** The icons coded blocks draw for themselves, such as a close cross or an open arrow. Every brand's set must have them. */
-export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add', 'menu'] as const;
+export const BLOCK_ICONS = ['close', 'down', 'check', 'warning', 'person', 'next', 'back', 'info', 'add', 'menu', 'zoom-in'] as const;
 
 /**
  * A value a record holds as its own, never one every object inherits. Icon and set names come from pages, so a name such
@@ -69,7 +69,7 @@ export function iconUses(definition: Definition): { readonly card: string; reado
           const value = node.props[prop];
           found.push({ card: card.name, file: card.file, name: typeof value === 'string' && !isBind(value) ? value : undefined, value });
         }
-        for (const children of Object.values(node.slots ?? {})) visit(children);
+        for (const [, children] of childLists(node)) visit(children);
       }
     };
     visit(card.composition ?? []);

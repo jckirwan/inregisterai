@@ -1,0 +1,76 @@
+{
+  "story": "An AI tool wanted a light drawer on a dark page and typed a colour into the drawer's surface, where a step naming one of the brand's surfaces belongs.",
+  "entries": [
+    {
+      "name": "menu-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/menu",
+      "purpose": "Shows a menu in a drawer.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "drawer",
+                "props": {
+                  "surface": "#ffffff"
+                },
+                "text": {
+                  "title": {
+                    "$bind": "content.title"
+                  },
+                  "closelabel": {
+                    "$word": "dialog.close"
+                  }
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "use": "text",
+                      "text": {
+                        "text": {
+                          "$bind": "content.intro"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

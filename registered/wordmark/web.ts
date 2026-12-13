@@ -19,13 +19,13 @@ export class IrWordmark extends IrBlock {
   declare line: string;
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const name = this.getAttribute('name') ?? '';
     if (name === '') this.dataset.irMissing = 'name';
     else delete this.dataset.irMissing;
 
     const whole = this.wrap('div');
-    whole.className = 'flex items-center gap-ir-3 text-ir-ink';
+    whole.className = 'ir:flex ir:items-center ir:gap-ir-3 ir:text-ir-ink';
     whole.replaceChildren(this.#mark(), this.#words(name, this.getAttribute('stress') ?? '', this.getAttribute('line') ?? ''));
   }
 
@@ -33,26 +33,26 @@ export class IrWordmark extends IrBlock {
   #mark(): HTMLSpanElement {
     const mark = document.createElement('span');
     mark.setAttribute('aria-hidden', 'true');
-    mark.className = 'relative size-9 flex-none';
+    mark.className = 'ir:relative ir:size-9 ir:flex-none';
     const ring = document.createElement('span');
-    ring.className = 'absolute inset-[18%] rounded-full border-[3px] border-ir-mark-surface';
+    ring.className = 'ir:absolute ir:inset-[18%] ir:rounded-full ir:border-[3px] ir:border-ir-mark-surface';
     const down = document.createElement('span');
-    down.className = 'absolute inset-y-0 start-1/2 w-0.5 -translate-x-1/2 bg-current';
+    down.className = 'ir:absolute ir:inset-y-0 ir:start-1/2 ir:w-0.5 ir:-translate-x-1/2 ir:bg-current';
     const across = document.createElement('span');
-    across.className = 'absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-current';
+    across.className = 'ir:absolute ir:inset-x-0 ir:top-1/2 ir:h-0.5 ir:-translate-y-1/2 ir:bg-current';
     mark.append(ring, down, across);
     return mark;
   }
 
   #words(name: string, stress: string, line: string): HTMLSpanElement {
     const words = document.createElement('span');
-    words.className = 'flex min-w-0 flex-col gap-1';
+    words.className = 'ir:flex ir:min-w-0 ir:flex-col ir:gap-1';
     const title = document.createElement('span');
-    title.className = 'ir-type-heading text-[1.75rem] leading-none text-ir-ink';
+    title.className = 'ir-type-heading ir:text-[1.75rem] ir:leading-none ir:text-ir-ink';
     title.append(name);
     if (stress !== '') {
       const set = document.createElement('span');
-      set.className = 'text-ir-mark-surface';
+      set.className = 'ir:text-ir-mark-surface';
       set.textContent = stress;
       title.append(set);
     }
@@ -60,7 +60,7 @@ export class IrWordmark extends IrBlock {
     if (line !== '') {
       const tag = document.createElement('span');
       // A space before the tagline, kept for a screen reader and for copied text. The flex column hides it on screen.
-      tag.className = 'font-ir-body text-ir-size-small uppercase tracking-[0.14em] text-ir-muted';
+      tag.className = 'ir:font-ir-body ir:text-ir-size-small ir:uppercase ir:tracking-[0.14em] ir:text-ir-muted';
       tag.textContent = ` ${line}`;
       words.append(tag);
     }

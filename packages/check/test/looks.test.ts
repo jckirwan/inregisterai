@@ -8,7 +8,7 @@ const textWith = (props: Record<string, unknown>): CompositionNode => ({ use: 't
 
 describe('looks: size, weight, face and tone', () => {
   test('the sample has the four scales, and every brand sets what their steps read', () => {
-    expect(Object.keys(SAMPLE.scales).sort()).toEqual(['density', 'emphasis', 'face', 'fill', 'glow', 'icon', 'leading', 'media', 'panel', 'radius', 'ratio', 'ring', 'size', 'space', 'tap', 'tone', 'tracking', 'weight']);
+    expect(Object.keys(SAMPLE.scales).sort()).toEqual(['blur', 'density', 'emphasis', 'face', 'fill', 'frame', 'glow', 'icon', 'leading', 'measure', 'media', 'panel', 'panelheight', 'radius', 'ratio', 'ring', 'size', 'space', 'stagger', 'surface', 'tap', 'tone', 'tracking', 'weight']);
     expect(SAMPLE.scales['size']?.steps).toEqual(['small', 'body', 'lede', 'title', 'heading', 'display', 'figure']);
   });
 
@@ -73,5 +73,44 @@ describe('looks: size, weight, face and tone', () => {
       (d.brands['a'] as Record<string, string>)['--color-action'] = '#BBBBBB';
     });
     expect(codes(problems)).toContain('IR505');
+  });
+});
+
+describe('button hover and press (#132)', () => {
+  const KINDS = ['--button', '--button-secondary', '--button-quiet', '--button-danger', '--button-bare'];
+
+  test('every kind has a fill, words and edge under a pointer and pressed, in every brand', () => {
+    for (const id of Object.keys(SAMPLE.brands)) {
+      for (const kind of KINDS) for (const state of ['hover', 'press']) for (const part of ['surface', 'text', 'border-color']) expect(SAMPLE.brands[id]?.[`${kind}-${state}-${part}`]).toBeDefined();
+    }
+  });
+
+  test('a press look follows the hover look, and a hover look the look at rest, unless a brand sets it', () => {
+    expect(SAMPLE.optionalSettings['--button-press-surface']?.default).toBe('var(--button-hover-surface)');
+    expect(SAMPLE.optionalSettings['--button-quiet-hover-text']?.default).toBe('var(--button-quiet-text)');
+  });
+
+  test('IR511: a hover or press pair with no floor is refused', () => {
+    const problems = checkWith(d => {
+      (d as { floors: unknown }).floors = d.floors.filter(floor => floor.text !== '--button-danger-press-text' && floor.text !== '--button-secondary-hover-border-color');
+    });
+    expect(codes(problems)).toEqual(['IR511', 'IR511']);
+    expect(problems.map(problem => problem.message).join('\n')).toContain('--button-danger-press-text on --button-danger-press-surface');
+  });
+
+  test('IR505: a hover label that cannot be read on its hover fill is refused', () => {
+    const problems = checkWith(d => {
+      (d.brands['c'] as Record<string, string>)['--button-quiet-hover-text'] = '#1C3A2E';
+    });
+    expect(codes(problems)).toContain('IR505');
+    expect(problems[0]?.message).toContain('--button-quiet-hover-text');
+  });
+
+  test('a quiet or text button has no edge, so its hover edge needs no floor on the page', () => {
+    expect(SAMPLE.floors.some(floor => floor.text === '--button-quiet-hover-border-color')).toBe(false);
+    const problems = checkWith(d => {
+      (d.brands['a'] as Record<string, string>)['--button-quiet-hover-border-color'] = '#FFFFFF';
+    });
+    expect(codes(problems)).toEqual([]);
   });
 });

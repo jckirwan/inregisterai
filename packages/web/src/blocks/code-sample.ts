@@ -13,18 +13,18 @@ export class IrCodeSample extends IrBlock {
   declare code: string;
 
   protected override update(): void {
-    this.paint('block min-w-0 max-w-full');
+    this.paint('ir:block ir:min-w-0 ir:max-w-full');
     const frame = this.inner('pre');
     frame.dir = 'ltr';
     // A box that scrolls must be reachable from the keyboard.
     frame.tabIndex = 0;
-    frame.className = 'ir-focus ir-frame-rule max-w-full overflow-x-auto rounded-ir-card bg-ir-highlight p-ir-4 text-start font-ir-code text-ir-size-small leading-relaxed text-ir-ink [scrollbar-color:var(--color-muted)_transparent] [scrollbar-width:thin]';
+    frame.className = 'ir:ir-focus ir:ir-frame-rule ir:max-w-full ir:overflow-x-auto ir:rounded-ir-card ir:bg-ir-highlight ir:p-ir-4 ir:text-start ir:font-ir-code ir:text-ir-size-small ir:leading-relaxed ir:text-ir-ink ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]';
     let code = frame.firstElementChild;
     if (code === null || code.localName !== 'code' || frame.childElementCount !== 1) {
       code = document.createElement('code');
       frame.replaceChildren(code);
     }
-    code.className = 'font-ir-code';
+    code.className = 'ir:font-ir-code';
     code.textContent = this.getAttribute('code') ?? '';
   }
 }

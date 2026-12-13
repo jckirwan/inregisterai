@@ -21,6 +21,15 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `brand-value-with-css.json` | A brand value carries a semicolon and a brace, so it would end its line and open a new rule | IR514 |
 | `backend-renamed-field.json` | The backend renames a field the pricing page uses | IR602, IR607 |
 | `wrong-level.json` | A molecule uses an organism | IR103 |
+| `settings-that-fight.json` | A row with a growing field and spread set to center, and a container with a frame step and the old max | IR136 |
+| `split-without-proportions.json` | Equal columns given split, which only works with proportions | IR136 |
+| `motion-without-its-list.json` | Stagger on a node that does not repeat, enterOn with no enter step, otherwise with no when | IR136 |
+| `icon-only-link-without-icon.json` | An outside link shown icon only, with no icon | IR136 |
+| `outside-link-loud-and-coloured.json` | An outside link drawn as a button that also takes the action colour on card hover | IR136 |
+| `dialog-width-and-height.json` | A dialog is given the full width and a height step on one use, two settings that fight | IR136 |
+| `drawer-surface-colour.json` | A drawer's surface is a typed-in colour, not a step naming one of the brand's surfaces | IR125 |
+| `lightbox-picture-typed-in.json` | A lightbox's picture is typed into a page, not bound to content | IR826 |
+| `space-per-screen-typed-in.json` | A container's padding per screen typed in as pixels, not steps | IR125 |
 | `children-not-said.json` | A block with a slot that does not say what a framework may do to its children | IR134 |
 | `misspelled-manifest-key.json` | `inregister.json` has a misspelled key, which would otherwise be ignored in silence | IR135 |
 | `state-in-a-composite.json` | A composite reads shared state itself | IR303 |
@@ -65,6 +74,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `call-to-unknown-api.json` | A call goes to an API that `contract/apis.json` does not declare | IR633 |
 | `call-sends-secret-in-address.json` | A call sends a secret as a fixed value, which would put it in the address | IR634 |
 | `map-for-unknown-call.json` | A map turns the answer of a call that does not exist | IR635 |
+| `map-shape-name-misspelled.json` | A map says it gives `"rich-txt"`, a named shape the product does not have | IR100 |
 | `state-name-not-plain.json` | A slice name has three parts | IR612 |
 | `page-warms-an-always-owner.json` | A page warms an owner that is always active (a warning) | IR618 |
 | `page-uses-a-cold-owner.json` | A page shows state whose owner it does not activate (a warning) | IR619 |
@@ -86,6 +96,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `words` | `{ "<language>": { "<key>": "word" } }`. Adds or replaces shared words |
 | `brands` | `{ "<brand>": { "--setting": "value" } }`. Adds or replaces brand settings. Use the brand id `shared` for `brands/shared.css` |
 | `floors` | A list of extra floors, added to the ones in `brands/floors.json` |
+| `scales` | `{ "<scale>": { "steps": [...], "after": { "<step>": "<step before it>" } } }`. A site's own `brands/scales.json`, laid over the scales as the loader lays it: new steps, and where each goes |
 | `content` | `{ "<key>": { "<language>": { ... } } }`. Adds or replaces page content |
 | `iconSets` | `{ "<name>": { "name", "kind": "icon-set", "style", "viewBox", "licence", "icons" } }`. Registers or replaces an icon set |
 | `fonts` | `{ "<name>": { "name", "kind": "font", "family", "fallback", "licence", "faces" } }`. Registers or replaces a font |

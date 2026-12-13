@@ -6,6 +6,6 @@ export type CardHover = (typeof CARD_HOVERS)[number];
 /** The class for each reaction. The distance, colour and timing are brand settings, in `styles.css`. */
 export const CARD_HOVER_CLASSES: Readonly<Record<CardHover, string>> = {
   none: '',
-  nudge: 'ir-cardhover-nudge',
-  action: 'ir-cardhover-action',
+  nudge: 'ir:ir-cardhover-nudge',
+  action: 'ir:ir-cardhover-action',
 };

@@ -7,31 +7,43 @@ const WIDENS = ['step', 'fill'] as const;
 
 /** Tailwind's own breakpoint widths. A container is never wider than the one named. */
 const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
-  sm: 'max-w-(--breakpoint-sm)',
-  md: 'max-w-(--breakpoint-md)',
-  lg: 'max-w-(--breakpoint-lg)',
-  xl: 'max-w-(--breakpoint-xl)',
-  '2xl': 'max-w-(--breakpoint-2xl)',
-  full: 'max-w-none',
+  sm: 'ir:max-w-(--ir-breakpoint-sm)',
+  md: 'ir:max-w-(--ir-breakpoint-md)',
+  lg: 'ir:max-w-(--ir-breakpoint-lg)',
+  xl: 'ir:max-w-(--ir-breakpoint-xl)',
+  '2xl': 'ir:max-w-(--ir-breakpoint-2xl)',
+  full: 'ir:max-w-none',
 };
 
 /**
- * `ir-container`: holds what is inside to a set width, centred. Prop: `max`. Slot: `body` (its children).
+ * `ir-container`: holds what is inside to a set width, centred. Props: `max`, `widen`, `frame`, `padding`, `paddinginline`,
+ * `paddingblock`. Slot: `body` (its children).
  *
  * It works like Tailwind's `container`: the full width on small screens, then the width of each of Tailwind's breakpoints
  * as the screen passes it, up to `max`. With `full` it is always the full width. With `widen` set to `fill` it does not step:
  * it takes the whole width it is given, up to `max`.
+ *
+ * With `frame`, a step of the brand's frame scale, it takes the whole width it is given up to that step, so a page's column can
+ * be the width a design measures. `frame` fights `max` and `widen` set to `step`, so the check refuses them together (IR136).
+ * The padding settings take a step, or a step per screen such as `"5 lg:6"` (0040).
  */
 export class IrContainer extends IrBlock {
-  static readonly observedAttributes = ['max', 'widen', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['max', 'widen', 'frame', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare max: string;
   declare widen: string;
+  declare frame: string;
 
   protected override update(): void {
+    const padding = this.space(['padding', 'paddinginline', 'paddingblock']);
+    const frame = this.scaleStep('frame', '');
+    if (frame !== '') {
+      this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ir-frame-${frame} ${padding}`);
+      return;
+    }
     const max = this.choice('max', SIZES, 'xl');
     const steps = max !== 'full' && this.choice('widen', WIDENS, 'step') === 'step';
-    this.paint(`mx-auto block w-full min-w-0 ${steps ? 'container' : ''} ${SIZE_CLASSES[max]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+    this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ${steps ? 'ir:container' : ''} ${SIZE_CLASSES[max]} ${padding}`);
   }
 }
 

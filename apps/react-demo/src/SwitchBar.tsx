@@ -13,7 +13,7 @@ export interface SwitchBarProps {
 
 const pick = <T extends string>(options: readonly T[], value: string, fallback: T): T => options.find(option => option === value) ?? fallback;
 
-const FIELD = 'rounded border border-neutral-500 bg-white px-2 py-1 text-neutral-900';
+const FIELD = 'ir:rounded ir:border ir:border-neutral-500 ir:bg-white ir:px-2 ir:py-1 ir:text-neutral-900';
 
 /**
  * The site's own small control. It is not a block, so it holds its own few words.
@@ -22,8 +22,8 @@ const FIELD = 'rounded border border-neutral-500 bg-white px-2 py-1 text-neutral
  * It switches the brand and the language of whatever page is showing. The links between pages are drawn by the system.
  */
 export const SwitchBar = ({ brand, language, onBrand, onLanguage }: SwitchBarProps) => (
-  <aside aria-label="Brand and language" className="flex items-center justify-end gap-3 border-b border-neutral-300 bg-white px-3 py-2 font-sans text-sm text-neutral-900 sm:fixed sm:bottom-3 sm:right-3 sm:z-50 sm:rounded-md sm:border sm:bg-white/95 sm:shadow-lg sm:backdrop-blur">
-    <label className="flex items-center gap-2">
+  <aside aria-label="Brand and language" className="ir:flex ir:items-center ir:justify-end ir:gap-3 ir:border-b ir:border-neutral-300 ir:bg-white ir:px-3 ir:py-2 ir:font-sans ir:text-sm ir:text-neutral-900 ir:sm:fixed ir:sm:bottom-3 ir:sm:right-3 ir:sm:z-50 ir:sm:rounded-md ir:sm:border ir:sm:bg-white/95 ir:sm:shadow-lg ir:sm:backdrop-blur">
+    <label className="ir:flex ir:items-center ir:gap-2">
       <span>Brand</span>
       <select name="brand" value={brand} onChange={event => onBrand(pick(BRANDS, event.target.value, 'a'))} className={FIELD}>
         {BRANDS.map(id => (
@@ -33,7 +33,7 @@ export const SwitchBar = ({ brand, language, onBrand, onLanguage }: SwitchBarPro
         ))}
       </select>
     </label>
-    <label className="flex items-center gap-2">
+    <label className="ir:flex ir:items-center ir:gap-2">
       <span>Language</span>
       <select name="language" value={language} onChange={event => onLanguage(pick(LANGUAGES, event.target.value, 'en'))} className={FIELD}>
         {LANGUAGES.map(id => (

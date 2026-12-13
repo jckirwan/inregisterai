@@ -19,10 +19,16 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'app-word-renamed.json': ['IR214', 'IR217'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(29).fill('IR506'), 'IR514'],
+  'brand-value-with-css.json': [...Array(37).fill('IR506'), 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
+  // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
+  // has a page backdrop, so the two pale edges fail again where its glows meet.
+  'button-hover-unreadable.json': Array(6).fill('IR505'),
+  // Each floor that sits on the page is measured again where the glows meet: here the edge of a disabled control and accent words.
+  'backdrop-too-strong.json': ['IR505', 'IR505'],
+  'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(29).fill('IR509'),
+  'see-through-page-colour.json': Array(37).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
@@ -70,6 +76,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'call-to-unknown-api.json': ['IR633'],
   'call-sends-secret-in-address.json': ['IR634'],
   'map-for-unknown-call.json': ['IR635'],
+  'map-shape-name-misspelled.json': ['IR100'],
   'state-name-not-plain.json': ['IR612'],
   'page-warms-an-always-owner.json': ['IR618'],
   'page-uses-a-cold-owner.json': ['IR619'],
@@ -84,13 +91,26 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'typed-in-picture-width.json': ['IR125'],
   'two-sticky-bars.json': ['IR128'],
   'drag-only.json': ['IR130'],
+  'dialog-width-and-height.json': ['IR136'],
+  'drawer-surface-colour.json': ['IR125'],
+  'lightbox-picture-typed-in.json': ['IR826'],
   // An old step name only warns for one release. It still means step 5.
   'old-gap-name.json': ['IR131'],
+  // A row with a growing field and spread, and a container with a frame step and the old max.
+  'settings-that-fight.json': ['IR136', 'IR136'],
+  'split-without-proportions.json': ['IR136'],
+  // Stagger on a node that does not repeat, enterOn with no enter step, and otherwise with no when.
+  'motion-without-its-list.json': ['IR136', 'IR136', 'IR136'],
+  'space-per-screen-typed-in.json': ['IR125'],
   'ramp-out-of-order.json': ['IR510'],
+  // A site's own step placed in the middle of a growing scale is held to the steps on both sides of it.
+  'middle-step-out-of-order.json': ['IR510'],
   'look-setting-with-margin.json': ['IR126', 'IR127'],
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
   'link-without-underline.json': ['IR132'],
+  'icon-only-link-without-icon.json': ['IR136'],
+  'outside-link-loud-and-coloured.json': ['IR136'],
   'disabled-without-reason.json': ['IR215'],
   'tag-remove-without-words.json': ['IR216'],
   'compact-too-small.json': ['IR512'],

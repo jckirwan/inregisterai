@@ -45,13 +45,14 @@ export interface RenderPageOptions {
 }
 
 /** The page root's own look: the brand's text colour and body type. */
-const PAGE_CLASSES = ['block', 'font-ir-body', 'text-ir-size-body', 'text-ir-ink'] as const;
+const PAGE_CLASSES = ['ir:block', 'ir:font-ir-body', 'ir:text-ir-size-body', 'ir:text-ir-ink'] as const;
 
 /**
- * The frame of a page set to `full`, the default: the brand's surface and page padding, and at least the screen's height, so the
- * surface runs to the bottom however short the page is. A page set to `plain` draws none of them, for a site with its own layout.
+ * The frame of a page set to `full`, the default: the brand's surface, its page backdrop and page padding, and at least the
+ * screen's height, so the surface runs to the bottom however short the page is. A page set to `plain` draws none of them, for a
+ * site with its own layout.
  */
-const FRAME_CLASSES = ['min-h-dvh', 'bg-ir-surface', 'p-ir-5'] as const;
+const FRAME_CLASSES = ['ir:min-h-dvh', 'ir:bg-ir-surface', 'ir:ir-backdrop', 'ir:p-ir-5'] as const;
 
 interface Drawing {
   /** The element the page is drawn into. */
@@ -190,8 +191,24 @@ function drawNode(node: CompositionNode, scope: Scope, drawing: Drawing): Node[]
 function drawEach(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] {
   const list = node.each === undefined ? undefined : resolveValue(node.each, scope);
   if (!Array.isArray(list)) return [];
-  const { each: _each, as: name = 'item', ...once } = node;
-  return list.flatMap((item: unknown) => drawNode(once, { ...scope, vars: { ...scope.vars, [name]: item } }, drawing));
+  const { each: _each, as: name = 'item', stagger, ...once } = node;
+  return list.flatMap((item: unknown, index: number) => {
+    const drawn = drawNode(once, { ...scope, vars: { ...scope.vars, [name]: item } }, drawing);
+    if (stagger !== undefined && STEP.test(stagger)) for (const one of drawn) if (one instanceof HTMLElement) staggerOne(one, stagger, index);
+    return drawn;
+  });
+}
+
+/** A step name, the only thing that may go into a class name. */
+const STEP = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * One item of a staggered `each`: it waits its place in the list times the brand's stagger step before its `enter` plays.
+ * The wait is in `styles.css`, which counts no further than the eighth item, so a long list never keeps a person waiting.
+ */
+function staggerOne(element: HTMLElement, step: string, index: number): void {
+  element.classList.add(`ir-stagger-${step}`);
+  element.style.setProperty('--ir-index', String(index));
 }
 
 /** A part of the page drawn between two markers, so it can be drawn again on its own when the state it reads changes. */
@@ -232,7 +249,8 @@ function drawRegion(paths: readonly string[], scope: Scope, drawing: Drawing, dr
 }
 
 function drawOne(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] {
-  if (node.when !== undefined && !resolveValue(node.when, scope)) return [];
+  // While `when` is false, what the node says to draw otherwise is drawn in its place, in the same scope.
+  if (node.when !== undefined && !resolveValue(node.when, scope)) return node.otherwise === undefined ? [] : drawNodes(node.otherwise, scope, drawing);
 
   if (node.outlet !== undefined) return scope.slots[node.outlet]?.() ?? [];
 
@@ -253,8 +271,34 @@ function drawOne(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] 
   if (card.kind === 'coded') bindBlock(node, drawn[0], scope, drawing);
   if (node.on !== undefined) listen(drawn, node.on, scope, drawing, card.kind === 'coded');
   if (node.container !== undefined) markContainer(drawn, node.container);
-  if (node.enter !== undefined && node.enter !== 'none') for (const one of drawn) if (one instanceof Element) one.setAttribute('data-ir-enter', node.enter);
+  if (node.enter !== undefined && node.enter !== 'none') {
+    for (const one of drawn) {
+      if (!(one instanceof Element)) continue;
+      one.setAttribute('data-ir-enter', node.enter);
+      if (node.enterOn === 'view') waitForView(one);
+    }
+  }
   return drawn;
+}
+
+let viewWatch: IntersectionObserver | undefined;
+
+/**
+ * A node whose `enter` plays when it first comes into view waits, unseen, until it does (0040). Nothing waits for a person who
+ * asked for less motion, or where the browser cannot tell what is in view (a server drawing the page): it is simply there.
+ * `styles.css` holds the waiting look, and only while motion is allowed, so a page printed or seen without motion shows it.
+ */
+function waitForView(element: Element): void {
+  if (typeof IntersectionObserver !== 'function' || lessMotion()) return;
+  element.setAttribute('data-ir-enter-wait', '');
+  viewWatch ??= new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.removeAttribute('data-ir-enter-wait');
+      viewWatch?.unobserve(entry.target);
+    }
+  });
+  viewWatch.observe(element);
 }
 
 /** Whether the person asked for less motion. Then a block arrives and goes at once. */

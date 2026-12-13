@@ -306,6 +306,8 @@
     "item1": "Escríbelo una vez",
     "item2": "Compruébalo",
     "item3": "Úsalo en todas partes",
+    "separator": "·",
+    "notSent": "Aún no se ha enviado nada.",
     "term1": "Precio",
     "term2": "Empieza",
     "key": "Intro",
@@ -505,6 +507,11 @@
       "body": "Una nota breve sobre aquello en lo que se apoya. Señala el botón, o llega a él con la tecla Tab. Escape oculta la nota. Solo contiene palabras, así que dentro nunca hay nada que pulsar. Está registrada desde una carpeta fuera del producto.",
       "note": "Todos los átomos, cada uno con un ejemplo real",
       "trigger": "Más información"
+    },
+    "lightbox": {
+      "code": "lightbox",
+      "body": "Una imagen que se abre a tamaño completo al pulsarla. La vista completa es el diálogo del propio navegador: el foco entra en ella, Escape o el botón de cerrar la cierran, y el foco vuelve al botón de la imagen.",
+      "open": "Ver la imagen a tamaño completo"
     },
     "accordion": {
       "code": "accordion",

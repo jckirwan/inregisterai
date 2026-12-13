@@ -20,7 +20,7 @@ export class IrForm extends IrBlock {
   #running = false;
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const form = this.wrap('form');
     if (form === this.#form) return;
     form.addEventListener('submit', event => {

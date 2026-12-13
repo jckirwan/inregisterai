@@ -1,13 +1,18 @@
 import { IrBlock, reflect } from './base.ts';
 
 // What the text is drawn in when a page names no step. A step of the size, weight, face or tone scale takes the place of each.
-const DEFAULTS = { size: 'text-ir-size-body', tone: 'text-ir-ink' } as const;
+const DEFAULTS = { size: 'ir:text-ir-size-body', tone: 'ir:text-ir-ink' } as const;
 /** `body` was the old name of the text tone, until the check refuses it (0024). */
 const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
 
-/** `ir-text`: a line or paragraph of text. Props: `size`, `weight`, `face`, `tone`, `leading`, `tracking` (steps of brand scales), `case`, `align`, `clamp`, `truncate` and `numbers`. Text slot: `text`. */
+/**
+ * `ir-text`: a line or paragraph of text. Props: `size`, `weight`, `face`, `tone`, `leading`, `tracking` and `measure` (steps of
+ * brand scales), `case`, `align`, `clamp`, `truncate` and `numbers`. Text slot: `text`.
+ *
+ * `measure` is how long a line may run before it wraps. Left out it is the regular step, 70 characters in every sample brand.
+ */
 export class IrText extends IrBlock {
-  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align', 'clamp', 'truncate', 'numbers'] as const;
+  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers'] as const;
 
   declare text: string;
   declare tone: string;
@@ -21,16 +26,18 @@ export class IrText extends IrBlock {
   declare clamp: string;
   declare truncate: string;
   declare numbers: string;
+  declare measure: string;
 
   protected override update(): void {
-    this.paint('block');
+    this.paint('ir:block');
     const paragraph = this.inner('p');
     const size = this.scaleStep('size', '');
     const tone = this.scaleStep('tone', '');
     const named = OLD_TONES[tone] ?? tone;
-    const own = `${size === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? 'leading-snug text-pretty' : ''}`;
+    // A leading step takes the place of the lede's own line height, so the two never meet on one paragraph.
+    const own = `${size === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? `${this.scaleStep('leading', '') === '' ? 'ir:leading-snug' : ''} ir:text-pretty` : ''}`;
     const looks = [size === '' ? '' : `ir-size-${size}`, this.looks(['weight', 'face', 'leading', 'tracking']), this.letterCase(), named === '' ? '' : `ir-tone-${named}`].join(' ');
-    paragraph.className = `font-ir-body max-w-[70ch] ${own} ${looks} ${this.behave()}`;
+    paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks} ${this.behave()}`;
     paragraph.textContent = this.getAttribute('text') ?? '';
   }
 }

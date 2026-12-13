@@ -7,6 +7,9 @@
  * - a console error;
  * - its main content going empty after first paint, and staying empty for more than a moment.
  *
+ * A page the host's bot protection challenged, in place of serving it, is not failed: it is a warning, and the page is
+ * skipped (see challenge.ts).
+ *
  * With `poke`, the registry's socket is passed through Playwright, and the page is handed values a registry can send but
  * the site must never draw: one for a key the page never followed, and one for each `changed:` key just after the page
  * stops following it. That last one is the race that blanked the site once: the page lets go of a key, and the registry
@@ -15,6 +18,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page, WebSocketRoute } from 'playwright';
+import { CHALLENGE_PATH, MITIGATED_HEADER, judgePage } from './challenge.ts';
+import type { Seen } from './challenge.ts';
 
 /** How long the main content may stay empty, such as while the next page loads, before it counts as blank. */
 const BLANK_FOR = 1_500;
@@ -59,7 +64,8 @@ export function pageRoutes(definitionDir: string): string[] {
 
 /** What one page saw. */
 interface Watch {
-  readonly failures: string[];
+  /** Everything the page saw that could fail it, judged once the page is done (challenge.ts). */
+  readonly seen: Seen[];
   /** Keys the registry sent, and how many times. */
   readonly heard: Map<string, number>;
   /** `changed:` keys followed and dropped. */
@@ -123,16 +129,24 @@ async function openPage(browser: Browser, options: SiteOptions, label: string): 
     );
   }
   const page = await context.newPage();
-  const watch: Watch = { failures: [], heard: new Map(), followed: new Set(), dropped: new Set(), pokes: 0 };
+  const watch: Watch = { seen: [], heard: new Map(), followed: new Set(), dropped: new Set(), pokes: 0 };
   const where = (): string => `${label} (${new URL(page.url() || options.base).pathname})`;
-  page.on('pageerror', error => watch.failures.push(`${where()}: page error: ${error.message}`));
+  page.on('pageerror', error => watch.seen.push({ kind: 'page-error', text: `${where()}: page error: ${error.message}` }));
   // A console error for a refused file does not say which file. This does, so a failure can be traced.
   page.on('response', response => {
-    if (response.status() >= 400) watch.failures.push(`${where()}: ${response.status()} ${response.statusText()} from ${response.url()}`);
+    const mitigated = response.headers()[MITIGATED_HEADER];
+    // A response the host marks as mitigated is kept whatever its status, so the page can be judged as challenged.
+    if (response.status() >= 400 || mitigated !== undefined) {
+      watch.seen.push({ kind: 'response', text: `${where()}: ${response.status()} ${response.statusText()} from ${response.url()}`, status: response.status(), url: response.url(), mitigated });
+    }
   });
-  page.on('requestfailed', request => watch.failures.push(`${where()}: ${request.url()} failed: ${request.failure()?.errorText ?? 'no reason given'}`));
+  page.on('request', request => {
+    // The host asking for a challenge marks the page as challenged even if no response to it is seen. Alone it fails nothing.
+    if (new URL(request.url()).pathname === CHALLENGE_PATH) watch.seen.push({ kind: 'response', text: `${where()}: the host asked for a challenge at ${request.url()}`, status: 0, url: request.url() });
+  });
+  page.on('requestfailed', request => watch.seen.push({ kind: 'request-failed', text: `${where()}: ${request.url()} failed: ${request.failure()?.errorText ?? 'no reason given'}`, url: request.url() }));
   page.on('console', message => {
-    if (message.type() === 'error') watch.failures.push(`${where()}: console error: ${message.text()}`);
+    if (message.type() === 'error') watch.seen.push({ kind: 'console-error', text: `${where()}: console error: ${message.text()}`, message: message.text() });
   });
   await page.addInitScript(blankWatch, BLANK_FOR);
   const hear = (text: string): void => {
@@ -188,7 +202,7 @@ async function settle(page: Page, watch: Watch, options: SiteOptions, label: str
   try {
     await page.waitForFunction(() => (Reflect.get(window, '__liveSite') as { painted?: boolean } | undefined)?.painted === true, undefined, { timeout: FIRST_WAIT });
   } catch {
-    watch.failures.push(`${label}: nothing was drawn within ${FIRST_WAIT / 1000} seconds`);
+    watch.seen.push({ kind: 'nothing-drawn', text: `${label}: nothing was drawn within ${FIRST_WAIT / 1000} seconds` });
     return;
   }
   const deadline = Date.now() + FIRST_WAIT;
@@ -196,24 +210,39 @@ async function settle(page: Page, watch: Watch, options: SiteOptions, label: str
   const missing = FIRST_KEYS.filter(key => !watch.heard.has(key));
   if (missing.length === 0) return;
   const said = `${label}: the registry did not send ${missing.join(', ')} within ${FIRST_WAIT / 1000} seconds`;
-  if (options.needLive) watch.failures.push(said);
+  if (options.needLive) watch.seen.push({ kind: 'other', text: said });
   else options.log(`warning: ${said}`);
 }
 
 async function finish(page: Page, watch: Watch, label: string): Promise<void> {
   const state = await blankState(page).catch(() => ({ painted: true, blanks: ['the page could not be read at the end'] }));
-  watch.failures.push(...state.blanks.map(blank => `${label}: ${blank}`));
+  watch.seen.push(...state.blanks.map(blank => ({ kind: 'blank' as const, text: `${label}: ${blank}` })));
+}
+
+/** What the watch comes to: lines that fail it, pages the host challenged (warnings), and how many pages were opened. */
+export interface SiteResult {
+  readonly failures: readonly string[];
+  readonly challenged: readonly string[];
+  readonly pages: number;
 }
 
 /**
  * Loads every route on its own, then walks between them in one page, as a visitor would. Returns what went wrong, one
- * line each. An empty list is a pass.
+ * line each, and the pages the host challenged. No failures is a pass.
  */
-export async function checkSite(browser: Browser, options: SiteOptions): Promise<string[]> {
+export async function checkSite(browser: Browser, options: SiteOptions): Promise<SiteResult> {
   const failures: string[] = [];
+  const challenged: string[] = [];
+  let pages = 0;
   const stats = { heard: new Map<string, number>(), followed: new Set<string>(), dropped: new Set<string>(), pokes: 0 };
-  const gather = (watch: Watch): void => {
-    failures.push(...watch.failures);
+  const gather = (watch: Watch, label: string): void => {
+    const judged = judgePage(label, watch.seen);
+    failures.push(...judged.failures);
+    if (judged.challenged !== undefined) {
+      challenged.push(judged.challenged);
+      options.log(`warning: ${judged.challenged}`);
+    }
+    pages += 1;
     for (const [key, count] of watch.heard) stats.heard.set(key, (stats.heard.get(key) ?? 0) + count);
     for (const key of watch.followed) stats.followed.add(key);
     for (const key of watch.dropped) stats.dropped.add(key);
@@ -235,9 +264,9 @@ export async function checkSite(browser: Browser, options: SiteOptions): Promise
       await page.waitForTimeout(options.stay);
       await finish(page, watch, label);
     } catch (problem) {
-      watch.failures.push(`${label}: ${problem instanceof Error ? problem.message.split('\n')[0] : String(problem)}`);
+      watch.seen.push({ kind: 'other', text: `${label}: ${problem instanceof Error ? problem.message.split('\n')[0] : String(problem)}` });
     } finally {
-      gather(watch);
+      gather(watch, label);
       await close();
     }
     options.log(`${label}: done`);
@@ -260,9 +289,9 @@ export async function checkSite(browser: Browser, options: SiteOptions): Promise
     await page.waitForTimeout(options.stay);
     await finish(page, watch, label);
   } catch (problem) {
-    watch.failures.push(`${label}: ${problem instanceof Error ? problem.message.split('\n')[0] : String(problem)}`);
+    watch.seen.push({ kind: 'other', text: `${label}: ${problem instanceof Error ? problem.message.split('\n')[0] : String(problem)}` });
   } finally {
-    gather(watch);
+    gather(watch, label);
     await close();
   }
 
@@ -271,5 +300,5 @@ export async function checkSite(browser: Browser, options: SiteOptions): Promise
   if (options.poke) {
     options.log(`changed: keys followed: ${stats.followed.size}, dropped: ${stats.dropped.size}. Values handed to the page for keys it does not follow: ${stats.pokes}.`);
   }
-  return failures;
+  return { failures, challenged, pages };
 }

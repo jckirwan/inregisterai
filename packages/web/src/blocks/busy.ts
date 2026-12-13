@@ -21,16 +21,16 @@ export class IrBusy extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('inline-block');
+    this.paint('ir:inline-block');
     const box = this.inner('div');
     box.setAttribute('role', 'status');
-    box.className = 'inline-flex items-center';
+    box.className = 'ir:inline-flex ir:items-center';
     const ring = document.createElement('span');
     ring.setAttribute('aria-hidden', 'true');
     const size = this.scaleStep('size', '');
-    ring.className = `ir-ring block ${size === '' ? 'size-ir-icon' : `ir-iconsize-${size}`} motion-safe:animate-spin`;
+    ring.className = `ir:ir-ring ir:block ${size === '' ? 'ir:size-ir-icon' : `ir-iconsize-${size}`} ir:motion-safe:animate-spin`;
     const words = document.createElement('span');
-    words.className = 'sr-only';
+    words.className = 'ir:sr-only';
     words.textContent = label;
     box.replaceChildren(ring, words);
   }

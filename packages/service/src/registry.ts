@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
-import { firstFamily, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
+import { childLists as listsInside, firstFamily, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, unsafeBrandText } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
@@ -155,14 +155,14 @@ const stableJson = (value: unknown): string | undefined =>
 
 /** The placed blocks directly inside one, slot by slot in the order the block lists its slots. */
 function childLists(node: CompositionNode): CompositionNode[][] {
-  return Object.values(node.slots ?? {}) as CompositionNode[][];
+  return listsInside(node).map(([, list]) => list as CompositionNode[]);
 }
 
 function outlineOf(nodes: readonly CompositionNode[], cards: Definition['entries'], prefix: string, depth: number, lines: string[]): void {
   nodes.forEach((node, index) => {
     const address = prefix === '' ? String(index) : `${prefix}.${index}`;
-    // The block's own settings, words, repeat, condition and events, as they are written in the shorthand. Not its children.
-    const { slots: _slots, ...own } = node;
+    // The block's own settings, words, repeat, condition and events, as they are written in the shorthand. Not its children, nor what it draws otherwise: those are listed under it, after its slots.
+    const { slots: _slots, otherwise: _otherwise, ...own } = node;
     const use = node.use ?? '';
     const short = use === '' ? undefined : shortenNode(own, cards);
     const body = isObject(short) && use in short ? short[use] : undefined;

@@ -14,6 +14,19 @@ const KEPT: Readonly<Record<string, string>> = {
 };
 
 /**
+ * A button under a pointer or pressed keeps its look at rest inside a strong or inverse band. The brand's own hover and press
+ * colours are held readable on the page, not on the band, and a setting that follows another is worked out where the brand is
+ * set, so it would not follow the band's swap on its own.
+ */
+const BUTTON_STATES_AT_REST: Readonly<Record<string, string>> = Object.fromEntries(
+  ['hover', 'press'].flatMap(state => [
+    [`--button-${state}-surface`, 'var(--button-surface)'],
+    [`--button-${state}-text`, 'var(--button-text)'],
+    [`--button-${state}-border-color`, 'var(--button-border-color)'],
+  ]),
+);
+
+/**
  * What each tone points the settings at, for everything inside the band.
  * Strong is the brand's button colour as a background, with the button's own text colour on it.
  * Inverse swaps the page's surface and its text, and muted words take the surface colour too, because a brand's own
@@ -47,6 +60,7 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--button-surface': 'var(--band-surface)',
     '--button-text': 'var(--band-text)',
     '--button-border-color': 'var(--band-button-text)',
+    ...BUTTON_STATES_AT_REST,
     '--field-surface': 'var(--band-button)',
     '--field-line': 'var(--band-button-text)',
     '--pick-surface': 'var(--band-button)',
@@ -73,6 +87,7 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--button-surface': 'var(--band-surface)',
     '--button-text': 'var(--band-text)',
     '--button-border-color': 'var(--band-surface)',
+    ...BUTTON_STATES_AT_REST,
     '--field-surface': 'var(--band-text)',
     '--field-line': 'var(--band-surface)',
     '--pick-surface': 'var(--band-text)',
@@ -102,13 +117,13 @@ export class IrBand extends IrBlock {
   protected override update(): void {
     const tone = this.choice('tone', TONES, 'plain');
     // Two bands in a row meet with no gap between them, whatever spacing the stack around them uses.
-    this.paint('block min-w-0 mx-[calc(var(--space-5)*-1)] [ir-band+&]:mt-[calc(var(--space-5)*-1)]');
+    this.paint('ir:block ir:min-w-0 ir:mx-[calc(var(--space-5)*-1)] ir:[ir-band+&]:mt-[calc(var(--space-5)*-1)]');
     for (const [name, value] of Object.entries(KEPT)) this.style.setProperty(name, value);
     this.pass(this, 'id', this.getAttribute('anchor'));
     // A link that jumps here stops with a little room above the band.
     this.style.scrollMarginBlockStart = 'var(--space-4)';
     const inside = this.wrap('div');
-    inside.className = 'bg-ir-surface text-ir-ink px-ir-5 py-[calc(var(--space-5)*2.5)]';
+    inside.className = 'ir:bg-ir-surface ir:text-ir-ink ir:px-ir-5 ir:py-[calc(var(--space-5)*2.5)]';
     for (const name of new Set(Object.values(SWAPS).flatMap(swap => Object.keys(swap)))) inside.style.removeProperty(name);
     for (const [name, value] of Object.entries(SWAPS[tone])) inside.style.setProperty(name, value);
   }

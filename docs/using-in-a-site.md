@@ -81,6 +81,35 @@ All 1 files are already in the shorthand.
 
 `generate` writes, among others, `web/brands.css` (every brand), `web/definition.json`, `web/blocks.js` (imports only the blocks your pages use) and `contract/client.ts`. Do not edit them. The full list is in [the definition format](definition-format.md#generated-files).
 
+### Point library at a release in your own folder
+
+A page must have one copy of the runtime. Each block file registers its block with the runtime in its own copy of the release, and the page draws with the copy the app imports the core from. If the blocks come from one copy and the core from another, every block registers with a runtime the page never uses, and nothing draws.
+
+This is easy to do by accident: `library` points at a release in the site's folder (`vendor/inregister`), and the app imports `@inregister/release/core` from a copy installed in `node_modules`. So `generate` looks for the package from the folder it writes to, the way a bundler does, and picks the copy for you:
+
+| What `generate` finds | What `web/blocks.js` imports |
+|---|---|
+| The package is installed, and it is the same folder as the library (installed with `"@inregister/release": "file:./vendor/inregister"`, which links to it) | Each block by the package's name, `@inregister/release/blocks/<name>`. One copy |
+| The package is installed as a separate copy of the same version | Each block by the package's name, so it reaches the copy the app's `@inregister/release/core` reaches. One copy |
+| The package is installed at another version | Nothing. `generate` refuses and writes no file, because the cards in the library are not the ones that copy's blocks were made with |
+| The package is not installed | Each block from the library's own folder. Import the core from that folder too (`vendor/inregister/web/core.js`); the first lines of `blocks.js` say which path |
+
+The refusal names both copies and both fixes:
+
+```text
+The library in inregister.json is release 0.6.0 at vendor/inregister, but the app imports @inregister/release 0.7.0 from node_modules/@inregister/release.
+These are two copies of the runtime. The blocks would register with one and the page would draw with the other, so no block would draw.
+Fix it in one of two ways:
+  - point "library" at the installed copy: "library": "../node_modules/@inregister/release/library"
+  - or install the folder the library is in as the package, so there is one copy: "@inregister/release": "file:./vendor/inregister" in package.json, then install again.
+See "Point library at a release in your own folder" in docs/using-in-a-site.md.
+Nothing was written.
+```
+
+The simplest setup is one folder used both ways: keep the release in `vendor/inregister`, add `"@inregister/release": "file:./vendor/inregister"` to the site's `package.json`, set `"library": "../vendor/inregister/library"`, and import the core as `@inregister/release/core`.
+
+If two copies still end up on a page (a hand-written import, a bundler alias), the first block that registers with the second copy says so once in the browser console: `InRegisterAi: the block "heading" registered with a second copy of the InRegisterAi runtime.`, followed by the same fix.
+
 ## The blocks in plain HTML
 
 A block is a custom element named `ir-<name>`. It reads its settings and words from attributes:
@@ -127,7 +156,8 @@ A site may use no CSS framework, Tailwind 3, Tailwind 4 with its own theme, or a
 What it does:
 
 - **It sits in its own cascade layer, `inregister`.** So does the part of the brand stylesheet that a block's element carries (the scale step classes, such as `ir-gap-4`, and the icon set and picture classes).
-- **It touches only the blocks.** Every rule sits inside one rule for the blocks' own elements (`ir-button`, `ir-card` and the rest) and the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. Its utilities keep Tailwind's names (`flex`, `hidden`), but they never reach a site's element: a site's `<div class="flex hidden">` is left exactly as the site's own CSS draws it.
+- **It touches only the blocks.** Every rule sits inside one rule for the blocks' own elements (`ir-button`, `ir-card` and the rest) and the element a page is drawn into (`[data-ir-page]`), and matches only those and what is inside them. Its rules never reach a site's element: a site's `<div class="flex hidden">` is left exactly as the site's own CSS draws it.
+- **A site's own tools find no class name of the blocks.** Every utility a block writes has `ir:` in front (`ir:flex`, `ir:md:grid-cols-2`), and every other class a block carries starts with `ir-` (`ir-gap-4`). A site whose Tailwind reads the blocks' files, because its content globs cover `web/blocks.js` or the release's `web/blocks/*.js`, finds no name it knows, so it makes no rule of its own for a block. Without this a site's `.grid-cols-1`, in no layer, beat the blocks' `md:` columns and stacked them at every width ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)).
 - **It brings its own reset.** Tailwind's reset is built in and kept to the blocks, so a block does not lean on a site's reset, and does not care whether there is one. The reset's settings for a whole page (the font, the line height) go on the outermost block, not on the site's `html`.
 - **A site's reset or utilities cannot undo it.** A site's styles are mostly in no layer, and a style in no layer beats every layered one. So the blocks' declarations are `!important`, which in a layer beats any style in no layer. Custom properties are never important, and neither are the few properties a block's code or animation sets on an element (listed in `packages/generate/src/layer.ts`), which no common reset touches.
 - **Tailwind's own names are renamed.** Its custom properties (`--tw-shadow`) are `--ir-tw-shadow`, and its animations (`spin`, `pulse`) are `ir-tw-spin` and `ir-tw-pulse`, so a site's own Tailwind and the blocks never share a value. Where a block moves, turns or scales an element, `transform` is set to none there, because Tailwind 3 moves with `transform` and a site's `rotate-180` would otherwise turn it twice.
@@ -136,7 +166,7 @@ What it does not touch: any element outside the blocks, the site's `html` and `b
 
 Load `blocks.css`, then the brand stylesheet `generate` wrote. Both write into the `inregister` layer, and the brand's classes must come second. Where the site's own stylesheet goes does not matter.
 
-`bun run frameworks` proves this in Chromium, on every pull request. It draws the same two pages on four host pages: no CSS at all, a real Tailwind 3 build with its reset on, a real Tailwind 4 build with a theme of its own (other spacing, fonts and colours), and modern-normalize. Every host page also has its own elements: one with `class="flex hidden"` and one with each of the 532 class names `blocks.css` has. The blocks' every computed property is the same on all four hosts, and the host's elements are the same with and without `blocks.css`. With the scope taken off, the host's elements change, so the check can see a clash.
+`bun run frameworks` proves this in Chromium, on every pull request. It draws the same two pages on four host pages: no CSS at all, a real Tailwind 3 build with its reset on, a real Tailwind 4 build with a theme of its own (other spacing, fonts, colours and breakpoints), and modern-normalize. Both Tailwind hosts read the blocks' bundled code the way a site's content globs do, and have breakpoints of their own. Every host page also has its own elements: one with `class="flex hidden"` and one with each class name `blocks.css` has. The blocks' every computed property is the same on all four hosts, every class a block puts on an element starts with `ir:` or `ir-`, every heading with `size: display` draws at the brand's display size, and the host's elements are the same with and without `blocks.css`. With the scope taken off, the host's elements change, so the check can see a clash. `bun test` also has a stock Tailwind 3 and a stock Tailwind 4 read the blocks' code and `blocks.css`, and holds that neither makes a rule for any class name the blocks use (`packages/release/test/host-utilities.test.ts`).
 
 A site's own coded blocks are not on the release's list of elements. Their classes come from the site's own build with the preset, below.
 
@@ -199,7 +229,7 @@ The release has CommonJS files and types, so `import { drawPage } from '@inregis
 @source "./src/blocks";   /* where the site's coded blocks are */
 ```
 
-The preset is the product's own theme: `bg-ir-surface`, `gap-ir-4`, `rounded-ir-card` and the rest. Each one reads a brand setting, such as `var(--space-4)`, so a site's blocks still take every look from the brand and a colour or a size is never typed into a block. It is preferred over copying classes into the brand stylesheet, which would make `generate` carry a Tailwind compiler.
+The preset is the product's own theme: `bg-ir-surface`, `gap-ir-4`, `rounded-ir-card` and the rest. A site's own block writes them as they are, with no `ir:` in front: the site's own Tailwind builds them, so there is no second Tailwind to meet. The product's blocks write the same names with `ir:` in front (`ir:gap-ir-4`), and the preset has no prefix, so the site's Tailwind makes no rule for those. Each one reads a brand setting, such as `var(--space-4)`, so a site's blocks still take every look from the brand and a colour or a size is never typed into a block. It is preferred over copying classes into the brand stylesheet, which would make `generate` carry a Tailwind compiler.
 
 ## The backend contract client
 

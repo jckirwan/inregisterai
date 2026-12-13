@@ -1,4 +1,4 @@
-import { isBind, isPage, measureContrast, resolveToken, stepSetting } from '@inregister/definition';
+import { isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting } from '@inregister/definition';
 import type { Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -207,15 +207,32 @@ function checkLeast(id: string, name: string, scale: Scale, least: number, token
   }
 }
 
+/**
+ * The size of a step for putting steps in order: a length, or a `calc()` that multiplies one length by a number, as a brand
+ * writes a step that follows another (`calc(15px * 1.35)` once its `var()` is followed). Undefined for anything else.
+ */
+export function rampPixels(value: string): number | undefined {
+  const plain = pixels(value);
+  if (plain !== undefined) return plain;
+  const product = /^calc\(\s*([^()*\s]+)\s*\*\s*([^()*\s]+)\s*\)$/i.exec(value.trim());
+  if (product === null) return undefined;
+  const [left, right] = [product[1] ?? '', product[2] ?? ''];
+  const number = /^\d*\.?\d+$/;
+  if (number.test(right)) return scaled(pixels(left), Number(right));
+  if (number.test(left)) return scaled(pixels(right), Number(left));
+  return undefined;
+}
+
+const scaled = (size: number | undefined, by: number): number | undefined => (size === undefined ? undefined : size * by);
+
 function checkRamp(id: string, name: string, scale: Scale, tokens: Readonly<Record<string, string>>, definition: Definition, out: Problem[]): void {
   let before: { step: string | number; size: number } | undefined;
   for (const step of scale.steps) {
     const value = resolveToken(stepSetting(scale, step), tokens, definition.sharedTokens);
-    const size = value === undefined ? undefined : pixels(value);
-    if (size === undefined) {
-      before = undefined;
-      continue;
-    }
+    const size = value === undefined ? undefined : rampPixels(value);
+    // A step the check cannot read is skipped, and the next one is held to the last step it could, so a step placed in the
+    // middle of a scale is still held to a readable step on each side of it.
+    if (size === undefined) continue;
     if (before !== undefined && size < before.size) {
       out.push(
         error(
@@ -383,6 +400,11 @@ function checkBars(definition: Definition): Problem[] {
 /** Raised by structure.ts: what a page gives a setting that takes a step. */
 export function stepProblem(definition: Definition, block: string, name: string, value: unknown, wanted: Schema, at: string, card: string): Problem | undefined {
   const rename = definition.renames.find(entry => entry.block === block && entry.setting === name);
+  // A setting whose old name now means something else (a button's `size` was its density and is now its type size):
+  // an old value that is not a step of the new meaning is still the old setting.
+  if (rename?.to !== undefined && (typeof value === 'string' || typeof value === 'number') && String(value) in rename.old && !(wanted.enum ?? []).map(String).includes(String(value))) {
+    return movedSettingProblem(definition, block, name, value, at, card);
+  }
   if (rename !== undefined && rename.to === undefined && (typeof value === 'string' || typeof value === 'number') && String(value) in rename.old) {
     const now = rename.old[String(value)];
     return warning(
@@ -392,13 +414,20 @@ export function stepProblem(definition: Definition, block: string, name: string,
       `Write ${String(now)}. Run "bun run format definition" to rewrite every old name. The old names stop working in the next release.`,
     );
   }
+  // A step per screen, such as "5 lg:6", is steps only. Whether each part is a step is IR105 (0040).
+  // Parts that are each a plain name, only not steps the scale has, are IR105 too. A typed-in length or colour in any part is IR125.
+  if (wanted.scale !== undefined && wanted.responsive === true && typeof value === 'string') {
+    if ('value' in parseScreenSteps(value, wanted.enum ?? [])) return undefined;
+    const parts = value.trim().split(/\s+/).map(part => part.replace(/^[a-z0-9]+:/, ''));
+    if (parts.length > 1 && !parts.some(isTypedInLook)) return undefined;
+  }
   if (wanted.scale !== undefined && isTypedInLook(value)) {
     const steps = (wanted.enum ?? []).map(String);
     return error(
       'IR125',
       `"${card}" gives "${block}" the typed-in value "${String(value)}" for "${name}". A look is a named step, never a value.`,
       at,
-      `Use one of the steps of the scale "${wanted.scale}": ${steps.join(', ')}.`,
+      `Use one of the steps of the scale "${wanted.scale}": ${steps.join(', ')}.${wanted.responsive === true ? ' To change it at a screen size, write steps, such as "5 lg:6".' : ''}`,
     );
   }
   return undefined;

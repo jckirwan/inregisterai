@@ -13,15 +13,15 @@ export class IrFigure extends IrBlock {
   declare caption: string;
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const figure = this.wrap('figure');
-    figure.className = 'flex min-w-0 flex-col gap-ir-2';
+    figure.className = 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2';
     let caption = figure.lastElementChild;
     if (caption === null || caption.localName !== 'figcaption') {
       caption = document.createElement('figcaption');
       figure.append(caption);
     }
-    caption.className = 'font-ir-body text-ir-size-small text-ir-muted';
+    caption.className = 'ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
     caption.textContent = this.getAttribute('caption') ?? '';
   }
 }

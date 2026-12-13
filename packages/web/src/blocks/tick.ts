@@ -9,7 +9,7 @@ import { wireControl } from './field.ts';
  */
 export abstract class IrTick extends IrBlock {
   protected abstract readonly type: 'checkbox' | 'radio';
-  protected readonly look: string = 'ir-focus size-ir-tick shrink-0 cursor-pointer accent-ir-action';
+  protected readonly look: string = 'ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action';
 
   #input: HTMLInputElement | undefined;
   #words: HTMLSpanElement | undefined;
@@ -31,7 +31,7 @@ export abstract class IrTick extends IrBlock {
   protected dress(_input: HTMLInputElement): void {}
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     this.#extras ??= this.#given();
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
@@ -45,7 +45,7 @@ export abstract class IrTick extends IrBlock {
 
     if (this.#input === undefined || this.#words === undefined || !this.contains(this.#input)) {
       const label = document.createElement('label');
-      label.className = 'inline-flex min-h-ir-tap cursor-pointer items-center gap-ir-2 font-ir-body text-ir-size-body text-ir-ink';
+      label.className = 'ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-ir-2 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
       const input = document.createElement('input');
       input.type = this.type;
       input.addEventListener('change', event => {

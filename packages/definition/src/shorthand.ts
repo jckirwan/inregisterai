@@ -13,11 +13,12 @@
  *   { "heading": { "rank": 2, "text": "#bio.title" } }    settings and words side by side: the card says which is which
  *   { "stack": [ ... ] }                                  a block with one slot and nothing else takes its children directly
  *   "children"                                            the one slot of a block; a block with several names each slot
- *   "each": "@content.shows as show", "when": "@show.link", "on press": "plans.choose",
+ *   "each": "@content.shows as show", "when": "@show.link", "otherwise": [ ... ], "on press": "plans.choose",
  *   "on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }, { "outlet": "body" }
  *
  * Shapes
  *   "string", "number", "integer", "boolean", "object", "array", "string:route"
+ *   "rich-text", "picture"                                a named shape, fixed by the product (shapes.ts): the same as its tree spelled out
  *   "small | regular | large"                             one of these values
  *   ["string"]                                            a list
  *   { "title": "string", "coverWidth?": "number" }        an object. "?" marks a field that may be left out
@@ -28,8 +29,9 @@
  * The long form is still accepted everywhere, and the two can be mixed in one file. `shorten` only writes the short
  * form where turning it back gives exactly what it started from. Anything else it leaves long.
  */
-import type { ActionRef, BlockCard, CompositionNode, MotionStep, Schema } from './types.ts';
-import { MOTION_STEPS, isBind, isWordRef } from './types.ts';
+import type { ActionRef, BlockCard, CompositionNode, EnterOn, MotionStep, Schema } from './types.ts';
+import { ENTER_ONS, MOTION_STEPS, isBind, isWordRef } from './types.ts';
+import { NAMED_SHAPES, namedShape } from './shapes.ts';
 
 type Json = unknown;
 type JsonObject = Record<string, Json>;
@@ -41,10 +43,12 @@ const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array'] as c
 type TypeName = (typeof TYPES)[number];
 /** A bare key with one of these names marks an object as a long-form shape. */
 const STRUCTURAL = ['type', 'enum', 'properties', 'items', 'required'] as const;
+/** The end of a scale's short form for a setting that may change at each screen size: `scale:space per screen`. */
+const PER_SCREEN = ' per screen';
 /** In a short shape, the key that stands for every other field name: `{ "[key]": "number" }` is a map from names to numbers. */
 const MAP_KEY = '[key]';
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'when', 'container', 'enter', 'leave', 'children'] as const;
+const RESERVED = ['each', 'as', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'children'] as const;
 
 const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
@@ -151,14 +155,19 @@ function enumValue(token: string): string | number | boolean {
 export function expandSchema(shape: Json, problems: string[] = [], where = 'shape'): Schema {
   if (typeof shape === 'string') {
     if (isTypeName(shape)) return { type: shape };
+    const named = namedShape(shape);
+    if (named !== undefined) return named;
     const [type, format, ...more] = shape.split(':');
     if (type === 'scale' && format !== undefined) {
-      const [name = '', ...extra] = format.split(' | ');
-      if (/^[a-z][a-z0-9-]*$/.test(name)) return extra.length === 0 ? { scale: name } : { scale: name, extra: extra.map(enumValue) };
+      const [written = '', ...extra] = format.split(' | ');
+      // "scale:space per screen" takes a step that may change at each screen size, such as "5 lg:6" (0040).
+      const responsive = written.endsWith(PER_SCREEN);
+      const name = responsive ? written.slice(0, -PER_SCREEN.length) : written;
+      if (/^[a-z][a-z0-9-]*$/.test(name)) return { scale: name, ...(extra.length === 0 ? {} : { extra: extra.map(enumValue) }), ...(responsive ? { responsive: true } : {}) };
     }
     if (type === 'string' && format !== undefined && format !== '' && more.length === 0 && !shape.includes(' ')) return { type: 'string', format } as Schema;
     if (shape.includes(' | ')) return { enum: shape.split(' | ').map(enumValue) };
-    problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, or a list of values such as "small | large"`);
+    problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, a named shape (${Object.keys(NAMED_SHAPES).join(', ')}), or a list of values such as "small | large"`);
     return {};
   }
   if (Array.isArray(shape)) {
@@ -195,7 +204,9 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
 }
 
 function shortSchema(schema: Schema): Json {
-  if (schema.scale !== undefined) return `scale:${[schema.scale, ...(schema.extra ?? []).map(String)].join(' | ')}`;
+  if (schema.scale !== undefined) return `scale:${[`${schema.scale}${schema.responsive === true ? PER_SCREEN : ''}`, ...(schema.extra ?? []).map(String)].join(' | ')}`;
+  const named = Object.keys(NAMED_SHAPES).find(name => sameData(schema, NAMED_SHAPES[name]));
+  if (named !== undefined) return named;
   const keys = Object.keys(schema).sort().join(',');
   if (keys === 'type' && schema.type !== undefined) return schema.type;
   if (keys === 'format,type' && schema.type === 'string') return `string:${schema.format}`;
@@ -268,9 +279,10 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     return {};
   }
   if (typeof node['use'] === 'string') {
-    if (!isObject(node['slots'])) return node as CompositionNode;
-    const slots = Object.fromEntries(Object.entries(node['slots']).map(([slot, children]) => [slot, expandChildren(children, cards, problems, `${where}.${slot}`)]));
-    return { ...(node as CompositionNode), slots };
+    const long = { ...(node as CompositionNode) } as Record<string, unknown>;
+    if (isObject(node['slots'])) long['slots'] = Object.fromEntries(Object.entries(node['slots']).map(([slot, children]) => [slot, expandChildren(children, cards, problems, `${where}.${slot}`)]));
+    if (node['otherwise'] !== undefined) long['otherwise'] = expandChildren(node['otherwise'], cards, problems, `${where}.otherwise`);
+    return long as CompositionNode;
   }
   const keys = Object.keys(node);
   const use = keys[0];
@@ -292,7 +304,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const text: Record<string, Json> = {};
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, ActionRef> = {};
-  const rest: { each?: Json; as?: string; when?: Json; container?: Json; enter?: MotionStep; leave?: MotionStep } = {};
+  const rest: { each?: Json; as?: string; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -303,6 +315,15 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       }
     } else if (key === 'as' && typeof value === 'string') rest.as = value;
     else if (key === 'when') rest.when = expandValue(value);
+    else if (key === 'otherwise') rest.otherwise = expandChildren(value, cards, problems, `${at}.otherwise`);
+    else if (key === 'enterOn') {
+      if (typeof value === 'string' && (ENTER_ONS as readonly string[]).includes(value)) rest.enterOn = value as EnterOn;
+      else problems.push(`${at}: "enterOn" is one of ${ENTER_ONS.join(', ')}`);
+    } else if (key === 'stagger') {
+      // A step of the brand's stagger scale. The check says when the scale has no such step (IR105).
+      if (typeof value === 'string') rest.stagger = value;
+      else problems.push(`${at}: "stagger" is the name of a step of the stagger scale, such as "regular"`);
+    }
     else if (key === 'container') rest.container = value;
     else if (key === 'enter' || key === 'leave') {
       if (typeof value === 'string' && (MOTION_STEPS as readonly string[]).includes(value)) rest[key] = value as MotionStep;
@@ -344,8 +365,11 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
     }
   } else if (node.as !== undefined) body['as'] = node.as;
   if (node.when !== undefined) body['when'] = shortenValue(node.when);
+  if (node.otherwise !== undefined) body['otherwise'] = node.otherwise.map(child => shortenNode(child, cards));
   if (node.container !== undefined) body['container'] = node.container;
   if (node.enter !== undefined) body['enter'] = node.enter;
+  if (node.enterOn !== undefined) body['enterOn'] = node.enterOn;
+  if (node.stagger !== undefined) body['stagger'] = node.stagger;
   if (node.leave !== undefined) body['leave'] = node.leave;
   for (const [event, ref] of Object.entries(node.on ?? {})) {
     const args = Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, arg]) => [name, shortenValue(arg)]));
@@ -370,8 +394,12 @@ export function shortenNode(node: CompositionNode, cards: CardIndex): Json {
     Object.keys(node.slots ?? {}).some(isReserved);
   const short = clash ? undefined : shortNode(node, cards);
   if (short !== undefined && sameData(expandNode(short, cards), node)) return short;
-  if (node.slots === undefined) return node;
-  return { ...node, slots: Object.fromEntries(Object.entries(node.slots).map(([slot, children]) => [slot, children.map(child => shortenNode(child, cards))])) };
+  if (node.slots === undefined && node.otherwise === undefined) return node;
+  return {
+    ...node,
+    ...(node.slots === undefined ? {} : { slots: Object.fromEntries(Object.entries(node.slots).map(([slot, children]) => [slot, children.map(child => shortenNode(child, cards))])) }),
+    ...(node.otherwise === undefined ? {} : { otherwise: node.otherwise.map(child => shortenNode(child, cards)) }),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

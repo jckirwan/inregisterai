@@ -2,9 +2,9 @@ import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
 
 const HEAD =
-  'border-b-(length:--tier-border-width) border-solid border-ir-ink px-ir-3 py-ir-2 text-start align-bottom font-ir-body text-ir-size-body font-semibold text-ir-ink';
-const CELL = 'border-b-(length:--rule-width) border-solid border-ir-line px-ir-3 py-ir-2 text-start align-top font-ir-body text-ir-size-body text-ir-ink';
-const NUMBER = 'text-end tabular-nums';
+  'ir:border-b-(length:--tier-border-width) ir:border-solid ir:border-ir-ink ir:px-ir-3 ir:py-ir-2 ir:text-start ir:align-bottom ir:font-ir-body ir:text-ir-size-body ir:font-semibold ir:text-ir-ink';
+const CELL = 'ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:px-ir-3 ir:py-ir-2 ir:text-start ir:align-top ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+const NUMBER = 'ir:text-end ir:tabular-nums';
 
 /**
  * `ir-table`: facts in rows and columns. Props: `numeric`, `rowheader`. Text slot: `caption` (required).
@@ -48,7 +48,7 @@ export class IrTable extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     this.#take();
     const caption = this.getAttribute('caption') ?? '';
     if (caption === '' || this.#heads.length === 0) {
@@ -60,7 +60,7 @@ export class IrTable extends IrBlock {
     if (this.#box === undefined) {
       this.#own = nextId('ir-table');
       const box = document.createElement('div');
-      box.className = 'ir-focus block max-w-full min-w-0 overflow-x-auto';
+      box.className = 'ir:ir-focus ir:block ir:max-w-full ir:min-w-0 ir:overflow-x-auto';
       // A box that scrolls must be reachable from the keyboard, and so it must have a name. The caption is that name.
       box.setAttribute('role', 'region');
       box.tabIndex = 0;
@@ -71,10 +71,10 @@ export class IrTable extends IrBlock {
     if (box.parentElement !== this) this.append(box);
 
     const table = document.createElement('table');
-    table.className = 'w-full border-collapse';
+    table.className = 'ir:w-full ir:border-collapse';
     const title = document.createElement('caption');
     title.id = `${this.#own}-caption`;
-    title.className = 'pb-ir-2 text-start font-ir-body text-ir-size-small text-ir-muted';
+    title.className = 'ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
     title.textContent = caption;
 
     const numbers = this.#numbers();
@@ -97,7 +97,7 @@ export class IrTable extends IrBlock {
         const first = column === 0 && this.flag('rowheader');
         const cell = document.createElement(first ? 'th' : 'td');
         if (first) cell.setAttribute('scope', 'row');
-        cell.className = `${CELL} ${numbers.has(column + 1) ? NUMBER : ''} ${first ? 'font-semibold' : ''}`;
+        cell.className = `${CELL} ${numbers.has(column + 1) ? NUMBER : ''} ${first ? 'ir:font-semibold' : ''}`;
         const held = this.#cells[start + column];
         if (held !== undefined) cell.append(held);
         row.append(cell);

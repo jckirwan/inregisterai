@@ -1,0 +1,35 @@
+{
+  "story": "An AI tool measured a page column 32px from the edge on phones and 48px on wide screens, and typed the pixels into the container's padding per screen instead of naming steps.",
+  "entries": [
+    {
+      "name": "padded-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/padded",
+      "purpose": "A page with typed-in padding per screen.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "container",
+                "props": {
+                  "frame": "wide",
+                  "paddinginline": "32px lg:48px"
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "use": "divider"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

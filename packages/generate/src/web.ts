@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwner, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, Tokens } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -310,9 +311,31 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   const pictures = imageRules(definition, fontBase);
   // A block's element carries these classes beside the blocks' own, so they sit in the blocks' layer too (see layer.ts).
   if (pictures !== '') parts.push(inBlocksLayer(pictures));
+  // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') parts.push(inBlocksLayer(steps));
+  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules()}${steps}`));
   return parts.join('\n');
+}
+
+/** What a button's fill, words and edge read under a pointer and while pressed. */
+const BUTTON_STATE_PARTS = { surface: 'background-color', text: 'color', 'border-color': 'border-color' } as const;
+
+/**
+ * A button under a pointer and while pressed (#132). Each emphasis class points `--ir-button-hover-*` and `--ir-button-press-*`
+ * at its step's brand settings; a button with no emphasis reads the primary ones. The rules sit in the blocks' layer beside the
+ * emphasis classes and are more particular than them, so the state wins. A disabled or working button (`aria-disabled`) keeps
+ * its look. Hover is only for a pointer that can hover, so a tap on a phone does not leave a button looking hovered.
+ */
+export function buttonStateRules(): string {
+  const read = (state: string): string => Object.entries(BUTTON_STATE_PARTS).map(([part, property]) => `${property}:var(--ir-button-${state}-${part})`).join(';');
+  const defaults = ['hover', 'press'].flatMap(state => Object.keys(BUTTON_STATE_PARTS).map(part => `--ir-button-${state}-${part}:var(${webSettingName(`--button-${state}-${part}`)})`));
+  return [
+    '/* Buttons under a pointer and while pressed: each emphasis step sets what these read. */',
+    `:is(.ir-frame-button,.ir\\:ir-frame-button){${defaults.join(';')}}`,
+    `@media (hover:hover){:is(.ir-frame-button,.ir\\:ir-frame-button):hover:not([aria-disabled="true"]){${read('hover')}}}`,
+    `:is(.ir-frame-button,.ir\\:ir-frame-button):active:not([aria-disabled="true"]){${read('press')}}`,
+    '',
+  ].join('\n');
 }
 
 /**
@@ -321,6 +344,8 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
  */
 export function scaleRules(definition: Definition): string {
   const rules: string[] = [];
+  const perScreen = screenSettings(definition);
+  const screens: Record<string, string[]> = Object.fromEntries(BREAKPOINT_NAMES.map(size => [size, []]));
   for (const scale of Object.values(definition.scales)) {
     for (const [setting, property] of Object.entries(scale.css ?? {})) {
       for (const step of scale.steps) {
@@ -328,10 +353,24 @@ export function scaleRules(definition: Definition): string {
         // A string is one or more properties that read the step's setting. An object says what each property reads.
         const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:var(${webSettingName(read.replaceAll('{setting}', own))})`);
         rules.push(`.ir-${setting}-${step}{${declarations.join(';')}}`);
+        // A setting some card takes per screen (0040) gets a class for each screen size too: `ir:md:ir-padding-6`, from md up.
+        if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}{${declarations.join(';')}}`);
       }
     }
   }
-  return rules.length === 0 ? '' : `/* Scale steps: a class for each step a block may be given. */\n${rules.join('\n')}\n`;
+  if (rules.length === 0) return '';
+  // Smallest first, so a larger screen's step wins over a smaller one's.
+  const sized = BREAKPOINT_NAMES.filter(size => (screens[size] ?? []).length > 0).map(size => `@media (width >= ${BREAKPOINTS[size]}rem){\n${(screens[size] ?? []).join('\n')}\n}`);
+  return `/* Scale steps: a class for each step a block may be given. */\n${[...rules, ...sized].join('\n')}\n`;
+}
+
+/** Every block setting that some card says may change at each screen size (`scale:space per screen`). */
+function screenSettings(definition: Definition): Set<string> {
+  const names = new Set<string>();
+  for (const card of Object.values(definition.entries)) {
+    for (const [name, shape] of Object.entries(card.props?.properties ?? {})) if (shape.scale !== undefined && shape.responsive === true) names.add(name);
+  }
+  return names;
 }
 
 type WebIconSetData = { style: 'line' | 'fill'; viewBox: string; flip: string[]; icons: Record<string, IconNode[]> };
@@ -544,13 +583,106 @@ export function libraryBlocksFile(definition: Definition, outDir: string): strin
   const library = definition.manifest.library;
   if (library === undefined) return undefined;
   const from = join(outDir, 'web');
-  const blocksDir = join(resolve(definition.root, library), '..', 'web', 'blocks');
   const used = usedBlocks(definition).filter(name => definition.locked.includes(name));
+  const copy = releaseCopy(definition, outDir);
+  // Each block file registers with the runtime beside it. So the blocks are taken from the copy of the release the app's
+  // own import of the package reaches, and the page has one runtime (#125).
+  const target = (name: string): string =>
+    copy.useName ? `${copy.packageName}/blocks/${name}` : importPath(from, join(copy.root, 'web', 'blocks', `${name}.js`));
   return [
     `// ${GENERATED_NOTE}`,
     `// The ${used.length} blocks of the library that this definition's pages use. Importing each one registers it.`,
-    ...used.map(name => `import '${importPath(from, join(blocksDir, `${name}.js`))}';`),
+    ...copy.note.map(line => `// ${line}`),
+    ...used.map(name => `import '${target(name)}';`),
     '',
+  ].join('\n');
+}
+
+/** A library generate will not write a site against. Nothing is written when it is raised. */
+export class GenerateRefusal extends Error {}
+
+/** The copy of the release a definition's blocks are taken from, and why. */
+interface ReleaseCopy {
+  /** The release folder: the one that holds `web/` and `library/`. */
+  readonly root: string;
+  /** The package name the release is installed under. */
+  readonly packageName: string;
+  /** Import the blocks by the package's name, so they reach exactly what the app's import of the package reaches. */
+  readonly useName: boolean;
+  /** Lines for the generated file, saying where the blocks come from. */
+  readonly note: string[];
+}
+
+/**
+ * Finds which copy of the release the blocks must come from. A site may keep the release in its own folder (the
+ * `library` in `inregister.json` is inside it) and also have it installed as a package, which is where the app imports
+ * the core from. Each copy has its own runtime, and a block registers with the runtime of its own copy, so the blocks
+ * must come from the copy the app imports. When the package is installed beside the generated files, that is the
+ * installed one. A different version there is refused: its cards are not the ones the definition was checked against.
+ */
+function releaseCopy(definition: Definition, outDir: string): ReleaseCopy {
+  const vendored = resolve(definition.root, definition.manifest.library ?? '', '..');
+  const packageName = definition.library?.package;
+  const local = (note: string[]): ReleaseCopy => ({ root: vendored, packageName: packageName ?? '', useName: false, note });
+  if (packageName === undefined) return local([]);
+  const installed = installedRelease(packageName, join(outDir, 'web'));
+  if (installed === undefined) {
+    const core = importPath(join(outDir, 'web'), join(vendored, 'web', 'core.js'));
+    return local([`${packageName} is not installed here, so the blocks come from the library's own folder.`, `Import the core from that same folder (${core}), or the blocks register with a runtime the page does not use.`]);
+  }
+  const same = realPath(installed.root) === realPath(vendored);
+  if (!same && installed.version !== definition.library?.version) throw new GenerateRefusal(twoCopies(definition, vendored, installed));
+  const useName = installed.exportsBlocks;
+  return {
+    root: same ? vendored : installed.root,
+    packageName,
+    useName,
+    note: [
+      same
+        ? `The library is the installed ${packageName}, so the blocks and the core are one copy.`
+        : `The library and the installed ${packageName} are two copies of ${installed.version}. The blocks come from the installed one, the copy the app's import of ${packageName}/core reaches.`,
+    ],
+  };
+}
+
+/** The installed release, as found from a folder the way a bundler finds a package. Undefined when it is not installed there. */
+function installedRelease(packageName: string, from: string): { root: string; version: string; exportsBlocks: boolean } | undefined {
+  let file: string;
+  try {
+    file = createRequire(join(from, 'blocks.js')).resolve(`${packageName}/package.json`);
+  } catch {
+    return undefined;
+  }
+  try {
+    const pack = JSON.parse(readFileSync(file, 'utf8')) as { version?: unknown; exports?: Record<string, unknown> };
+    return { root: dirname(file), version: typeof pack.version === 'string' ? pack.version : 'unknown', exportsBlocks: pack.exports?.['./blocks/*'] !== undefined };
+  } catch {
+    return undefined;
+  }
+}
+
+function realPath(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return resolve(path);
+  }
+}
+
+/** What generate says when the library and the installed package are two different releases, with the two ways to fix it. */
+function twoCopies(definition: Definition, vendored: string, installed: { root: string; version: string }): string {
+  const name = definition.library?.package ?? '';
+  const shown = (path: string): string => relative(process.cwd(), path) || '.';
+  const site = installed.root.includes(`${sep}node_modules${sep}`) ? installed.root.slice(0, installed.root.lastIndexOf(`${sep}node_modules${sep}`)) : process.cwd();
+  const fileSpec = relative(site, vendored).split(sep).join('/');
+  return [
+    `The library in inregister.json is release ${definition.library?.version ?? 'unknown'} at ${shown(vendored)}, but the app imports ${name} ${installed.version} from ${shown(installed.root)}.`,
+    'These are two copies of the runtime. The blocks would register with one and the page would draw with the other, so no block would draw.',
+    'Fix it in one of two ways:',
+    `  - point "library" at the installed copy: "library": "${importPath(definition.root, join(installed.root, 'library'))}"`,
+    `  - or install the folder the library is in as the package, so there is one copy: "${name}": "file:${fileSpec.startsWith('.') ? fileSpec : `./${fileSpec}`}" in package.json, then install again.`,
+    'See "Point library at a release in your own folder" in docs/using-in-a-site.md.',
+    'Nothing was written.',
   ].join('\n');
 }
 

@@ -1,4 +1,4 @@
-import { isPage } from '@inregister/definition';
+import { childLists, isPage } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { error } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -59,9 +59,7 @@ function addLines(forest: Forest, parent: string, slot: string, into: Map<string
   for (const node of forest) {
     const line = lineFor(node, parent, slot);
     into.set(line, (into.get(line) ?? 0) + 1);
-    for (const [name, children] of Object.entries(node.slots ?? {})) {
-      if (Array.isArray(children)) addLines(children, node.use ?? 'outlet', name, into);
-    }
+    for (const [name, children] of childLists(node)) addLines(children, node.use ?? 'outlet', name, into);
   }
 }
 
@@ -93,9 +91,7 @@ function partsOf(card: Card): Candidate[] {
     forest.forEach((node, index) => {
       const here = `${where}[${index}]`;
       parts.push({ forest: [node], where: here });
-      for (const [slot, children] of Object.entries(node.slots ?? {})) {
-        if (Array.isArray(children)) visit(children, `${here}.slots.${slot}`);
-      }
+      for (const [slot, children] of childLists(node)) visit(children, children === node.otherwise ? `${here}.otherwise` : `${here}.slots.${slot}`);
     });
   };
   visit(card.composition ?? [], `${card.file}: composition`);

@@ -20,8 +20,25 @@
       "enum": ["plain", "numbered"],
       "description": "With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour. The number is part of the tab's name, so a screen reader says what is shown. The default is plain."
     },
+    "face?": "scale:face",
+    "case?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters on the tabs are drawn. Without it the tabs take the brand's button case. The words stay as written for a screen reader."
+    },
+    "tracking?": "scale:tracking",
+    "overflow?": {
+      "enum": ["wrap", "scroll"],
+      "description": "What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap."
+    },
     "tap?": "scale:tap"
   },
+  "together": [
+    {
+      "if": "density",
+      "refuses": "tap",
+      "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
+    }
+  ],
   "text": {
     "label": {
       "shape": "plain",

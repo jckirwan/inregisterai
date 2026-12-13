@@ -1,0 +1,43 @@
+{
+  "name": "lightbox",
+  "level": "molecule",
+  "kind": "coded",
+  "purpose": "A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is a dialog: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to the button. The page behind it is dimmed, and may be blurred by a step of the blur scale.",
+  "aliases": ["zoomable-image", "image-viewer", "picture-viewer", "enlarge-image"],
+  "targets": { "web": "../../packages/web/src/blocks/lightbox.ts" },
+  "madeFrom": ["image", "icon-button", "close-button"],
+  "builtOn": "dialog",
+  "props": {
+    "name?": "string:image",
+    "picture?": {
+      "type": "object",
+      "description": "A picture from content, bound with $bind and never typed in (0031), as the image block takes it. Give either name or picture, not both.",
+      "properties": {
+        "src": { "type": "string" },
+        "alt": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      },
+      "required": ["src", "alt"]
+    },
+    "fit?": "cover | contain",
+    "ratio?": "scale:ratio",
+    "round?": "scale:radius",
+    "width?": "scale:media",
+    "backing?": "scale:surface",
+    "padding?": "scale:space",
+    "backdropblur?": "scale:blur"
+  },
+  "text": {
+    "openlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the button that opens the full view, such as \"Show the picture full size\"."
+    },
+    "closelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the button that closes the full view."
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "story": "An AI tool copied a site's hand-written glows into brand C: a layer that is a size, not a colour, placed with a word the page frame cannot read, and a circle sized in a percentage.",
+  "brands": {
+    "c": {
+      "--page-backdrop-1": "40rem",
+      "--page-backdrop-1-at": "middle",
+      "--page-backdrop-2-size": "50%"
+    }
+  }
+}

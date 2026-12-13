@@ -18,10 +18,10 @@ export class IrIcon extends IrBlock {
 
   protected override update(): void {
     // With cardhover the icon reacts when the card it sits in is hovered or has focus inside it.
-    this.paint(`inline-block ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`);
+    this.paint(`ir:inline-block ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`);
     const box = this.inner('span');
     // A framed icon sits in a soft square or circle (the brand's avatar shape), the way a feature or an empty page shows its symbol.
-    box.className = this.getAttribute('framed') === 'true' ? 'inline-flex size-12 items-center justify-center rounded-ir-avatar bg-ir-highlight align-middle text-ir-ink' : 'inline-flex align-middle';
+    box.className = this.getAttribute('framed') === 'true' ? 'ir:inline-flex ir:size-12 ir:items-center ir:justify-center ir:rounded-ir-avatar ir:bg-ir-highlight ir:align-middle ir:text-ir-ink' : 'ir:inline-flex ir:align-middle';
     const label = this.getAttribute('label') ?? '';
     this.pass(box, 'role', label === '' ? null : 'img');
     this.pass(box, 'aria-label', label);

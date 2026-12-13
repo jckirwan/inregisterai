@@ -122,7 +122,7 @@
       }
     },
     "emphasis": {
-      "purpose": "How loud a button is: the main action, a second action, a quiet one, one that cannot be undone, or one drawn as words alone with no padding to its sides. Each step has its own fill, words and edge in every brand.",
+      "purpose": "How loud a button is: the main action, a second action, a quiet one, one that cannot be undone, or one drawn as words alone with no padding to its sides. Each step has its own fill, words and edge in every brand. Each step also has a fill, words and edge under a pointer and while pressed, held readable the same way.",
       "steps": [
         "primary",
         "secondary",
@@ -150,19 +150,61 @@
             "secondary",
             "danger"
           ]
+        },
+        {
+          "text": "{setting}-hover-text",
+          "on": "{setting}-hover-surface",
+          "min": 4.5
+        },
+        {
+          "text": "{setting}-press-text",
+          "on": "{setting}-press-surface",
+          "min": 4.5
+        },
+        {
+          "text": "{setting}-hover-border-color",
+          "on": "--color-surface",
+          "min": 3,
+          "steps": [
+            "primary",
+            "secondary",
+            "danger"
+          ]
+        },
+        {
+          "text": "{setting}-press-border-color",
+          "on": "--color-surface",
+          "min": 3,
+          "steps": [
+            "primary",
+            "secondary",
+            "danger"
+          ]
         }
       ],
       "css": {
         "emphasis": {
           "background-color": "{setting}-surface",
           "color": "{setting}-text",
-          "border-color": "{setting}-border-color"
+          "border-color": "{setting}-border-color",
+          "--ir-button-hover-surface": "{setting}-hover-surface",
+          "--ir-button-hover-text": "{setting}-hover-text",
+          "--ir-button-hover-border-color": "{setting}-hover-border-color",
+          "--ir-button-press-surface": "{setting}-press-surface",
+          "--ir-button-press-text": "{setting}-press-text",
+          "--ir-button-press-border-color": "{setting}-press-border-color"
         }
       },
       "suffixes": [
         "-surface",
         "-text",
-        "-border-color"
+        "-border-color",
+        "-hover-surface",
+        "-hover-text",
+        "-hover-border-color",
+        "-press-surface",
+        "-press-text",
+        "-press-border-color"
       ]
     },
     "density": {
@@ -283,6 +325,39 @@
         "panel": {
           "--ir-panel": "{setting}"
         }
+      }
+    },
+    "frame": {
+      "purpose": "How wide a frame (a container) or a set of columns grows at its widest, so a page's column can be the width a design measures. Each step reads its own brand setting, so a brand sets how wide each one is. A frame is never wider than the room it is given. The steps must not shrink as they go up.",
+      "steps": [
+        "narrow",
+        "regular",
+        "wide",
+        "wider"
+      ],
+      "reads": "--frame-{step}",
+      "ramp": true,
+      "owns": [
+        "frame"
+      ],
+      "css": {
+        "frame": "max-inline-size"
+      }
+    },
+    "measure": {
+      "purpose": "How long a line of words may run before it wraps, in characters. Regular is the 70 characters a text block keeps when no step is named, and none lets the words take the whole width they are given.",
+      "steps": [
+        "narrow",
+        "regular",
+        "wide",
+        "none"
+      ],
+      "reads": "--measure-{step}",
+      "owns": [
+        "measure"
+      ],
+      "css": {
+        "measure": "max-inline-size"
       }
     },
     "icon": {
@@ -492,6 +567,102 @@
           "--ir-bar": "{setting}"
         }
       }
+    },
+    "stagger": {
+      "purpose": "How long each item of a repeated list waits after the one before it to play its enter motion, so cards arrive one after another. It is motion, so it stops for a person who asked for less.",
+      "steps": [
+        "short",
+        "regular",
+        "long"
+      ],
+      "reads": "--stagger-{step}",
+      "css": {
+        "stagger": {
+          "--ir-stagger": "{setting}"
+        }
+      }
+    },
+    "surface": {
+      "purpose": "Which of the brand's surfaces one panel, or the backing of one picture, is drawn on: the page, a raised or an overlay surface, or inverse, which is the page's text colour with the page's surface colour as its words. Each is a pair the floors already hold, so words on it stay readable in every brand. A block that takes it draws its usual surface when it is left out.",
+      "steps": [
+        "page",
+        "raised",
+        "overlay",
+        "inverse"
+      ],
+      "reads": "--color-{step}",
+      "settings": {
+        "page": "--color-surface",
+        "inverse": "--color-text"
+      },
+      "owns": [
+        "surface",
+        "backing"
+      ],
+      "floors": [
+        {
+          "text": "--color-text",
+          "on": "{setting}",
+          "min": 4.5,
+          "steps": [
+            "page",
+            "raised",
+            "overlay"
+          ]
+        },
+        {
+          "text": "{setting}",
+          "on": "--color-surface",
+          "min": 4.5,
+          "steps": [
+            "inverse"
+          ]
+        }
+      ],
+      "css": {
+        "surface": {
+          "background-color": "{setting}"
+        },
+        "backing": {
+          "background-color": "{setting}"
+        },
+        "fade": {
+          "--ir-fade": "{setting}"
+        }
+      }
+    },
+    "blur": {
+      "purpose": "How much the page behind a dialog or a drawer is blurred, as well as dimmed. Each step reads its own brand setting. None is no blur. Nothing is blurred for a person who asks for fewer see-through effects. The steps must not shrink as they go up.",
+      "steps": [
+        "none",
+        "soft",
+        "strong"
+      ],
+      "reads": "--blur-{step}",
+      "ramp": true,
+      "owns": [
+        "backdropblur"
+      ],
+      "css": {
+        "backdropblur": {
+          "--ir-blur": "{setting}"
+        }
+      }
+    },
+    "panelheight": {
+      "purpose": "How tall a dialog is: as tall as what is in it, half the screen, most of the screen, or all of it less the room around it. Each step reads its own brand setting. A dialog is never taller than the screen, and what does not fit scrolls between its title and its footer.",
+      "steps": [
+        "fit",
+        "half",
+        "tall",
+        "full"
+      ],
+      "reads": "--panel-height-{step}",
+      "css": {
+        "height": {
+          "--ir-panel-height": "{setting}"
+        }
+      }
     }
   },
   "renames": [
@@ -550,7 +721,6 @@
       "setting": "size",
       "to": "density",
       "old": {
-        "small": "compact",
         "regular": "regular"
       }
     },

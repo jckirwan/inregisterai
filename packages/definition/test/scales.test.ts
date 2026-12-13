@@ -35,6 +35,37 @@ describe('merging a customer\'s scales', () => {
     expect(merged.scales['space']?.steps).toEqual([0, 1, 2, 3]);
     expect(merged.scales['space']?.reads).toBe('--space-{step}');
   });
+
+  const SIZE: ScaleFile = { scales: { size: { purpose: 'Words.', steps: ['small', 'body', 'lede', 'title'], reads: '--text-{step}', ramp: true } } };
+
+  test('a step placed after another goes straight after it, so a value between two steps keeps the scale growing', () => {
+    const problems: string[] = [];
+    const merged = mergeScales(SIZE, { scales: { size: { purpose: '', reads: '', steps: ['body-plus', 'huge'], after: { 'body-plus': 'body' } } } }, problems);
+    expect(merged.scales['size']?.steps).toEqual(['small', 'body', 'body-plus', 'lede', 'title', 'huge']);
+    expect(problems).toEqual([]);
+  });
+
+  test('two steps placed after the same step keep the order they are written in, and a step may follow one just added', () => {
+    const merged = mergeScales(SIZE, { scales: { size: { purpose: '', reads: '', steps: ['body-plus', 'body-plus-2', 'lede-plus'], after: { 'body-plus': 'body', 'body-plus-2': 'body', 'lede-plus': 'lede' } } } });
+    expect(merged.scales['size']?.steps).toEqual(['small', 'body', 'body-plus', 'body-plus-2', 'lede', 'lede-plus', 'title']);
+    const chained = mergeScales(SIZE, { scales: { size: { purpose: '', reads: '', steps: ['body-plus', 'body-plus-more'], after: { 'body-plus': 'body', 'body-plus-more': 'body-plus' } } } });
+    expect(chained.scales['size']?.steps).toEqual(['small', 'body', 'body-plus', 'body-plus-more', 'lede', 'title']);
+  });
+
+  test('a space step between two numbers is named from the step it follows', () => {
+    const merged = mergeScales(BASE, { scales: { space: { purpose: '', reads: '', steps: ['1-half'], after: { '1-half': 1 } } } });
+    expect(merged.scales['space']?.steps).toEqual([0, 1, '1-half', 2]);
+  });
+
+  test('a place the scale cannot follow is said, and the step goes on the end', () => {
+    const problems: string[] = [];
+    const merged = mergeScales(SIZE, { scales: { size: { purpose: '', reads: '', steps: ['odd'], after: { odd: 'nope', body: 'small', stray: 'body' } } } }, problems);
+    expect(merged.scales['size']?.steps).toEqual(['small', 'body', 'lede', 'title', 'odd']);
+    expect(problems).toHaveLength(3);
+    expect(problems.join('\n')).toContain('"body" is a step the product already has');
+    expect(problems.join('\n')).toContain('"stray" is not in its "steps"');
+    expect(problems.join('\n')).toContain('"nope", which is not a step of the scale');
+  });
 });
 
 describe('renaming old steps', () => {

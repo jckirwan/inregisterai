@@ -7,9 +7,9 @@
 
 /** A quiet row for a link in a horizontal bar: ghost pill, muted at rest, filled when hovered. */
 export const PILL_LINKS = [
-  '[&_a]:relative [&_a]:inline-flex [&_a]:min-h-(--row-height) [&_a]:items-center [&_a]:justify-center [&_a]:rounded-ir-control [&_a]:px-ir-3',
-  '[&_a]:text-ir-size-small [&_a]:font-medium [&_a]:text-ir-muted [&_a]:no-underline [&_a]:ir-motion-colour',
-  '[&_a:hover]:bg-ir-highlight [&_a:hover]:text-ir-ink [&_a:focus-visible]:bg-ir-highlight [&_a:focus-visible]:text-ir-ink',
-  '[&_a[aria-current=page]]:font-semibold [&_a[aria-current=page]]:text-ir-ink',
-  "[&_a[aria-current=page]]:after:pointer-events-none [&_a[aria-current=page]]:after:absolute [&_a[aria-current=page]]:after:inset-x-ir-3 [&_a[aria-current=page]]:after:bottom-0 [&_a[aria-current=page]]:after:h-[max(2px,var(--rule-width))] [&_a[aria-current=page]]:after:bg-ir-action [&_a[aria-current=page]]:after:content-['']",
+  'ir:[&_a]:relative ir:[&_a]:inline-flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:items-center ir:[&_a]:justify-center ir:[&_a]:rounded-ir-control ir:[&_a]:px-ir-3',
+  'ir:[&_a]:text-ir-size-small ir:[&_a]:font-medium ir:[&_a]:text-ir-muted ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour',
+  'ir:[&_a:hover]:bg-ir-highlight ir:[&_a:hover]:text-ir-ink ir:[&_a:focus-visible]:bg-ir-highlight ir:[&_a:focus-visible]:text-ir-ink',
+  'ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:text-ir-ink',
+  "ir:[&_a[aria-current=page]]:after:pointer-events-none ir:[&_a[aria-current=page]]:after:absolute ir:[&_a[aria-current=page]]:after:inset-x-ir-3 ir:[&_a[aria-current=page]]:after:bottom-0 ir:[&_a[aria-current=page]]:after:h-[max(2px,var(--rule-width))] ir:[&_a[aria-current=page]]:after:bg-ir-action ir:[&_a[aria-current=page]]:after:content-['']",
 ].join(' ');

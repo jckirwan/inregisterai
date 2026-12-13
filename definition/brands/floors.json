@@ -551,5 +551,117 @@
     "min": 3,
     "kind": "non-text",
     "why": "A strong edge marks a control or a boundary that matters, so it must be seen on a field (WCAG 1.4.11)."
+  },
+  {
+    "text": "--button-hover-text",
+    "on": "--button-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a primary button must be readable on the button under a pointer."
+  },
+  {
+    "text": "--button-press-text",
+    "on": "--button-press-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a primary button must be readable on the button while pressed."
+  },
+  {
+    "text": "--button-secondary-hover-text",
+    "on": "--button-secondary-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a secondary button must be readable on the button under a pointer."
+  },
+  {
+    "text": "--button-secondary-press-text",
+    "on": "--button-secondary-press-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a secondary button must be readable on the button while pressed."
+  },
+  {
+    "text": "--button-quiet-hover-text",
+    "on": "--button-quiet-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a quiet button must be readable on the button under a pointer."
+  },
+  {
+    "text": "--button-quiet-press-text",
+    "on": "--button-quiet-press-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a quiet button must be readable on the button while pressed."
+  },
+  {
+    "text": "--button-danger-hover-text",
+    "on": "--button-danger-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a danger button must be readable on the button under a pointer."
+  },
+  {
+    "text": "--button-danger-press-text",
+    "on": "--button-danger-press-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a danger button must be readable on the button while pressed."
+  },
+  {
+    "text": "--button-bare-hover-text",
+    "on": "--button-bare-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a button drawn as words alone must be readable on the button under a pointer."
+  },
+  {
+    "text": "--button-bare-press-text",
+    "on": "--button-bare-press-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a button drawn as words alone must be readable on the button while pressed."
+  },
+  {
+    "text": "--button-hover-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a primary button must be visible on the page under a pointer."
+  },
+  {
+    "text": "--button-press-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a primary button must be visible on the page while pressed."
+  },
+  {
+    "text": "--button-secondary-hover-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a secondary button must be visible on the page under a pointer."
+  },
+  {
+    "text": "--button-secondary-press-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a secondary button must be visible on the page while pressed."
+  },
+  {
+    "text": "--button-danger-hover-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a danger button must be visible on the page under a pointer."
+  },
+  {
+    "text": "--button-danger-press-border-color",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The edge of a danger button must be visible on the page while pressed."
   }
 ]

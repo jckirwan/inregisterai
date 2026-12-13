@@ -88,7 +88,7 @@ The author of a brand never writes a selector. The same settings are also worked
 }
 ```
 
-So the utility class `bg-ir-button-surface` compiles to `background-color: var(--button-surface)`. No block has a colour in it. Each block has class names that point at settings, and the brand decides what the settings are.
+So the utility class `bg-ir-button-surface` compiles to `background-color: var(--button-surface)`. A block writes it as `ir:bg-ir-button-surface`: the stylesheet imports Tailwind with the prefix `ir`, so a site's own Tailwind, reading the blocks' code, finds no name it knows ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)). No block has a colour in it. Each block has class names that point at settings, and the brand decides what the settings are.
 
 Rspack builds each demo, and Tailwind compiles this stylesheet as part of that.
 

@@ -16,7 +16,7 @@ export class IrCloseButton extends IrBlock {
   #button: HTMLButtonElement | undefined;
 
   protected override update(): void {
-    this.paint('inline-block');
+    this.paint('ir:inline-block');
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
       this.replaceChildren();
@@ -28,7 +28,7 @@ export class IrCloseButton extends IrBlock {
     if (this.#button === undefined || this.#button.parentElement !== this) {
       const button = this.inner('button');
       button.type = 'button';
-      button.className = `${BUTTON_LOOK} min-h-ir-tap min-w-ir-tap p-ir-2`;
+      button.className = `${BUTTON_LOOK} ir:min-h-ir-tap ir:min-w-ir-tap ir:p-ir-2`;
       button.append(drawIcon('close'));
       button.addEventListener('click', () => {
         this.raise('press', {});

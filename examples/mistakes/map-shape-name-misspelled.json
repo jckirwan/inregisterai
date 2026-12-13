@@ -1,0 +1,12 @@
+{
+  "story": "A map says it gives rich text, but spells the name of the shape wrong, so the product has no shape by that name.",
+  "contract": {
+    "maps": {
+      "plans.notes": {
+        "purpose": "Turns the plans into notes drawn as rich text.",
+        "from": "plans.list",
+        "shape": "rich-txt"
+      }
+    }
+  }
+}

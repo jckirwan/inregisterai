@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import type { Call, Definition, Schema } from '@inregister/definition';
-import { checkPage, checkWith, codes } from './helpers.ts';
+import { NAMED_SHAPES } from '@inregister/definition';
+import type { BlockCard, Call, Definition, Schema } from '@inregister/definition';
+import { applyOverlay, check } from '../src/index.ts';
+import type { Problem } from '../src/index.ts';
+import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
 function call(d: Mutable<Definition>, name: string): Mutable<Call> {
@@ -231,5 +234,62 @@ describe('other APIs, headers, fixed values and maps (#85, #86)', () => {
       if (pricing.data?.['plans'] !== undefined) pricing.data['plans'].map = 'plans.cards';
     });
     expect(codes(problems)).toEqual(['IR635']);
+  });
+});
+
+describe('named shapes in what a map or a call gives (#133)', () => {
+  const spelledOut = (name: string): unknown => structuredClone(NAMED_SHAPES[name]);
+  /** The sample with a content service, a call for an article, a map that turns it, and a page that draws it. */
+  const withArticle = (returns: unknown, gives: unknown, value = '@data.article'): Problem[] =>
+    check(
+      applyOverlay(
+        SAMPLE,
+        {
+          contract: {
+            apis: { cms: { purpose: 'The content service.', base: { $setting: 'cms.url' } } },
+            calls: { 'cms.article': { purpose: 'One article.', backend: { method: 'GET', path: '/article', api: 'cms' }, returns } as unknown as Call },
+            maps: { 'article.body': { purpose: 'Turns an article into rich text.', from: 'cms.article', shape: gives as Schema } },
+          },
+          entries: [
+            {
+              name: 'article-page',
+              level: 'page',
+              kind: 'composition',
+              route: '/article',
+              purpose: 'Shows one article.',
+              data: { article: { call: 'cms.article', map: 'article.body' }, raw: { call: 'cms.article' } },
+              composition: [{ 'page-shell': { main: [{ 'rich-text': { value } }] } }],
+            } as unknown as BlockCard,
+          ],
+        },
+        'test.json',
+      ),
+    );
+
+  test('a map that gives "rich-text" passes, as the tree spelled out does', () => {
+    expect(codes(withArticle({ body: 'object' }, 'rich-text'))).toEqual([]);
+    expect(codes(withArticle({ body: 'object' }, spelledOut('rich-text')))).toEqual([]);
+  });
+
+  test('a call that returns "rich-text" can feed the block with no map, as the tree spelled out can', () => {
+    expect(codes(withArticle({ body: 'rich-text' }, 'rich-text', '@data.raw.body'))).toEqual([]);
+    expect(codes(withArticle({ body: spelledOut('rich-text') }, 'rich-text', '@data.raw.body'))).toEqual([]);
+  });
+
+  test('a named shape that does not fit is refused with the same words as the tree spelled out', () => {
+    const named = withArticle({ body: 'object' }, 'picture');
+    expect(codes(named)).toEqual(['IR606']);
+    expect(named).toEqual(withArticle({ body: 'object' }, spelledOut('picture')));
+    const fromCall = withArticle({ body: 'picture' }, 'rich-text', '@data.raw.body');
+    expect(codes(fromCall)).toEqual(['IR606']);
+    expect(fromCall).toEqual(withArticle({ body: spelledOut('picture') }, 'rich-text', '@data.raw.body'));
+  });
+
+  test('IR100 a name the product has no shape for, in a map or a call', () => {
+    const map = withArticle({ body: 'object' }, 'rich-txt');
+    expect(codes(map)).toEqual(['IR100']);
+    expect(map[0]?.message).toContain('"rich-txt" is not a shape');
+    expect(map[0]?.message).toContain('a named shape (rich-text, picture)');
+    expect(codes(withArticle({ body: 'richtext' }, 'rich-text'))).toEqual(['IR100']);
   });
 });

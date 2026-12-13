@@ -108,6 +108,8 @@
         "item1": "string",
         "item2": "string",
         "item3": "string",
+        "separator": "string",
+        "notSent": "string",
         "term1": "string",
         "term2": "string",
         "key": "string",
@@ -207,6 +209,7 @@
           "done": "string"
         },
         "tooltip": { "code": "string", "body": "string", "note": "string", "trigger": "string" },
+        "lightbox": { "code": "string", "body": "string", "open": "string" },
         "accordion": {
           "code": "string",
           "body": "string",
@@ -500,6 +503,24 @@
                                           "look": "link",
                                           "label": "@content.samples.outsideLink"
                                         }
+                                      },
+                                      {
+                                        "outside-link": {
+                                          "href": "https://example.com",
+                                          "look": "button",
+                                          "emphasis": "secondary",
+                                          "icon": "next",
+                                          "iconplace": "end",
+                                          "label": "@content.samples.outsideLink"
+                                        }
+                                      },
+                                      {
+                                        "outside-link": {
+                                          "href": "https://example.com",
+                                          "icon": "next",
+                                          "show": "icon-only",
+                                          "label": "@content.samples.outsideLink"
+                                        }
                                       }
                                     ]
                                   }
@@ -544,6 +565,17 @@
                                             { "text": { "text": "@content.samples.item1" } },
                                             { "text": { "text": "@content.samples.item2" } },
                                             { "text": { "text": "@content.samples.item3" } }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "list": {
+                                          "kind": "inline",
+                                          "separator": "@content.samples.separator",
+                                          "children": [
+                                            {
+                                              "text": { "text": "@head", "each": "@content.samples.tableHeads as head" }
+                                            }
                                           ]
                                         }
                                       }
@@ -613,7 +645,11 @@
                                   "atom-example": {
                                     "name": "@content.atoms.divider.name",
                                     "what": "@content.atoms.divider.what",
-                                    "children": [{ "divider": {} }, { "divider": { "length": 7, "line": "gradient" } }]
+                                    "children": [
+                                      { "divider": {} },
+                                      { "divider": { "tone": "accent" } },
+                                      { "divider": { "length": 7, "line": "gradient" } }
+                                    ]
                                   }
                                 },
                                 {
@@ -713,6 +749,15 @@
                                           "iconplace": "end",
                                           "case": "upper",
                                           "tracking": "wide",
+                                          "label": "@content.samples.button"
+                                        }
+                                      },
+                                      {
+                                        "button": {
+                                          "emphasis": "text",
+                                          "density": "compact",
+                                          "size": "small",
+                                          "face": "code",
                                           "label": "@content.samples.button"
                                         }
                                       }
@@ -1119,6 +1164,9 @@
                                         "text": {
                                           "text": "@content.samples.sent",
                                           "when": "@state.atoms.sent",
+                                          "otherwise": [
+                                            { "text": { "tone": "muted", "text": "@content.samples.notSent" } }
+                                          ],
                                           "enter": "rise",
                                           "leave": "fade"
                                         }
@@ -1237,7 +1285,8 @@
                                                 "removelabel": "@content.samples.removeTag"
                                               }
                                             },
-                                            { "tag": { "fill": "data-2", "label": "@content.samples.tag" } }
+                                            { "tag": { "fill": "data-2", "label": "@content.samples.tag" } },
+                                            { "tag": { "tone": "accent", "label": "@content.samples.tag" } }
                                           ]
                                         }
                                       }
@@ -1428,6 +1477,14 @@
                                                 "ring": "thin",
                                                 "glow": "soft"
                                               }
+                                            },
+                                            {
+                                              "image": {
+                                                "name": "logo",
+                                                "backing": "inverse",
+                                                "padding": 2,
+                                                "round": "control"
+                                              }
                                             }
                                           ]
                                         }
@@ -1556,7 +1613,16 @@
                                           "children": [
                                             { "badge": { "label": "@content.samples.one" } },
                                             { "badge": { "label": "@content.samples.two" } },
-                                            { "badge": { "label": "@content.samples.three" } }
+                                            { "badge": { "label": "@content.samples.three" } },
+                                            {
+                                              "badge": {
+                                                "label": "@head",
+                                                "each": "@content.samples.tableHeads as head",
+                                                "enter": "rise",
+                                                "enterOn": "view",
+                                                "stagger": "regular"
+                                              }
+                                            }
                                           ]
                                         }
                                       }
@@ -1612,6 +1678,16 @@
                                             { "badge": { "label": "@content.samples.three" } }
                                           ]
                                         }
+                                      },
+                                      {
+                                        "row": {
+                                          "spread": "center",
+                                          "align": "baseline",
+                                          "children": [
+                                            { "badge": { "label": "@content.samples.one" } },
+                                            { "badge": { "label": "@content.samples.two" } }
+                                          ]
+                                        }
                                       }
                                     ]
                                   }
@@ -1628,6 +1704,17 @@
                                             { "badge": { "label": "@content.samples.one" } },
                                             { "badge": { "label": "@content.samples.two" } },
                                             { "badge": { "label": "@content.samples.three" } }
+                                          ]
+                                        }
+                                      },
+                                      {
+                                        "columns": {
+                                          "proportions": "1:2",
+                                          "split": "lg",
+                                          "gap": "2 lg:4",
+                                          "children": [
+                                            { "badge": { "label": "@content.samples.one" } },
+                                            { "badge": { "label": "@content.samples.two" } }
                                           ]
                                         }
                                       }
@@ -1683,6 +1770,15 @@
                                         "container": {
                                           "max": "sm",
                                           "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      },
+                                      {
+                                        "container": {
+                                          "frame": "narrow",
+                                          "paddinginline": "2 md:4",
+                                          "children": [
+                                            { "text": { "measure": "narrow", "text": "@content.samples.sentence" } }
+                                          ]
                                         }
                                       }
                                     ]
@@ -1756,6 +1852,7 @@
                                     "children": [
                                       {
                                         "scroll-box": {
+                                          "fade": "page",
                                           "label": "@content.samples.scrollLabel",
                                           "children": [
                                             {
@@ -1848,6 +1945,10 @@
                                           {
                                             "dialog": {
                                               "open": "@state.atoms.dialogOpen",
+                                              "height": "half",
+                                              "backdropblur": "soft",
+                                              "titlecase": "upper",
+                                              "titletracking": "wide",
                                               "title": "@content.molecules.dialog.heading",
                                               "closelabel": "#dialog.close",
                                               "on close": "atoms.closeDialog",
@@ -2141,6 +2242,9 @@
                                               "open": "@state.atoms.drawerOpen",
                                               "side": "end",
                                               "motion": "spring",
+                                              "surface": "inverse",
+                                              "backdropblur": "soft",
+                                              "titleface": "code",
                                               "title": "@content.molecules.drawer.heading",
                                               "closelabel": "#dialog.close",
                                               "on close": "atoms.closeDrawer",
@@ -2156,6 +2260,25 @@
                                             }
                                           }
                                         ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.lightbox.code",
+                                    "what": "@content.molecules.lightbox.body",
+                                    "children": [
+                                      {
+                                        "lightbox": {
+                                          "name": "landscape",
+                                          "ratio": "wide",
+                                          "width": "card",
+                                          "round": "card",
+                                          "backdropblur": "soft",
+                                          "openlabel": "@content.molecules.lightbox.open",
+                                          "closelabel": "#dialog.close"
+                                        }
                                       }
                                     ]
                                   }
@@ -2190,6 +2313,10 @@
                                       {
                                         "tabs": {
                                           "labels": "numbered",
+                                          "overflow": "scroll",
+                                          "face": "code",
+                                          "case": "upper",
+                                          "tracking": "wide",
                                           "label": "@content.molecules.tabs.label",
                                           "children": [
                                             {
@@ -2204,7 +2331,15 @@
                                               "disclosure": {
                                                 "summary": "@content.molecules.tabs.second",
                                                 "children": [
-                                                  { "text": { "text": "@content.molecules.tabs.secondBody" } }
+                                                  {
+                                                    "stack": {
+                                                      "gap": 3,
+                                                      "children": [
+                                                        { "text": { "text": "@content.molecules.tabs.secondBody" } },
+                                                        { "image": { "name": "landscape" } }
+                                                      ]
+                                                    }
+                                                  }
                                                 ]
                                               }
                                             },

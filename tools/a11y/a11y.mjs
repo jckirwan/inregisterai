@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -120,8 +120,9 @@ if (mode === 'states' || mode === 'all') {
   const triggers = [
     ['popover', 'button[aria-expanded=false]:not([aria-haspopup])'],
     ['menu', 'button[aria-haspopup=menu]'],
-    ['dialog', 'button:text-matches("Open the dialog")'],
-    ['drawer', 'button:text-matches("Open the drawer")'],
+    ['dialog', 'button:has-text("Open the dialog")'],
+    ['drawer', 'button:has-text("Open the drawer")'],
+    ['lightbox', 'ir-lightbox > ir-icon-button button'],
   ];
   for (const width of WIDTHS) for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', width, brand);
@@ -564,7 +565,377 @@ if (mode === 'layout' || mode === 'all') {
     if (seen.brand.roomy === seen.brand.tap) fail('layout', `${where}: the roomy step is the same as the tap size, so this proves nothing`);
     await ctx.close();
   }
+  // A leading step on one use wins over a heading rank's own line height, and over a lede's, in every brand (#124).
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    const wrong = await page.evaluate(() => {
+      const host = document.createElement('div');
+      const steps = ['', 'tight', 'snug', 'normal', 'loose'];
+      const step = (s) => (s === '' ? '' : ` leading="${s}"`);
+      host.innerHTML = ['1', '2', '3', '4'].flatMap((rank) => steps.map((s) => `<ir-heading data-want="${s || 'tight'}" rank="${rank}"${step(s)} text="Aa"></ir-heading>`)).join('')
+        + steps.map((s) => `<ir-text data-want="${s || 'snug'}" size="lede"${step(s)} text="Aa"></ir-text>`).join('');
+      document.body.prepend(host);
+      const out = [];
+      for (const block of host.querySelectorAll('[data-want]')) {
+        const style = getComputedStyle(block.firstElementChild);
+        const want = parseFloat(getComputedStyle(block).getPropertyValue(`--leading-${block.dataset.want}`));
+        const line = parseFloat(style.lineHeight), size = parseFloat(style.fontSize);
+        if (!(Math.abs(line - size * want) <= 0.5)) out.push(`${block.localName} rank ${block.getAttribute('rank') ?? '-'} leading ${block.getAttribute('leading') ?? 'none'}: ${line}px on ${size}px, step ${want}`);
+      }
+      host.remove();
+      return out;
+    });
+    for (const one of wrong) fail('layout', `leading in brand ${brand}: ${one}`);
+    await ctx.close();
+  }
+  // Links and buttons (#126): sizes, faces, the short text button, an icon-only link and an icon that reacts to its card.
+  for (const brand of BRANDS) for (const reduce of [false, true]) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    if (reduce) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.id = 'lb-fixture';
+      host.innerHTML = `
+        <ir-button id="lb-details" emphasis="text" density="compact" size="small" face="code" label="View details"></ir-button>
+        <ir-outside-link id="lb-only" href="https://example.com" icon="next" show="icon-only" label="Source code"></ir-outside-link>
+        <ir-outside-link id="lb-pill" href="https://example.com" look="button" emphasis="secondary" icon="next" label="Source"></ir-outside-link>
+        <ir-card id="lb-card"><ir-button id="lb-nudge" emphasis="text" icon="next" iconplace="end" cardhover="nudge" label="More"></ir-button></ir-card>`;
+      document.body.prepend(host);
+    });
+    await settle(page);
+    const where = `links and buttons in brand ${brand}${reduce ? ', less motion' : ''}`;
+    const seen = await page.evaluate(() => {
+      const root = getComputedStyle(document.body);
+      const px = (name) => parseFloat(root.getPropertyValue(name));
+      const details = document.querySelector('#lb-details button');
+      const ds = getComputedStyle(details);
+      const only = document.querySelector('#lb-only a');
+      const pill = document.querySelector('#lb-pill a');
+      return {
+        detailsHeight: details.getBoundingClientRect().height,
+        detailsWords: parseFloat(ds.lineHeight) || parseFloat(ds.fontSize) * 1.5,
+        compact: px('--control-height-compact'),
+        detailsSize: parseFloat(ds.fontSize),
+        small: px('--text-small'),
+        detailsFace: ds.fontFamily,
+        codeFace: (() => { const probe = document.createElement('div'); probe.style.fontFamily = 'var(--ir-font-code)'; document.body.append(probe); const f = getComputedStyle(probe).fontFamily; probe.remove(); return f; })(),
+        onlyBox: [only.getBoundingClientRect().width, only.getBoundingClientRect().height],
+        tap: px('--tap-min'),
+        onlyWordsShown: [...only.querySelectorAll('span:not([data-ir-icon])')].some((e) => e.getBoundingClientRect().width > 1),
+        pillIcon: pill.querySelector('[data-ir-icon] svg') !== null || pill.querySelector('[data-ir-icon]') !== null,
+        pillBackground: getComputedStyle(pill).backgroundColor,
+        secondary: (() => { const probe = document.createElement('div'); probe.style.background = 'var(--button-secondary-surface)'; document.body.append(probe); const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c; })(),
+      };
+    });
+    if (Math.abs(seen.detailsHeight - Math.max(seen.compact, seen.detailsWords)) > 1) fail('layout', `${where}: a compact text button is ${seen.detailsHeight}px, the brand's compact height is ${seen.compact}px`);
+    if (Math.abs(seen.detailsSize - seen.small) > 0.5) fail('layout', `${where}: a button at size small draws ${seen.detailsSize}px words, the brand's small is ${seen.small}px`);
+    if (seen.detailsFace !== seen.codeFace) fail('layout', `${where}: a button at face code draws ${seen.detailsFace}`);
+    if (seen.onlyBox.some((side) => side < seen.tap - 0.5)) fail('layout', `${where}: an icon-only link is ${seen.onlyBox.join(' by ')}px, under the tap size ${seen.tap}px`);
+    if (seen.onlyWordsShown) fail('layout', `${where}: an icon-only link shows its words`);
+    if (!seen.pillIcon) fail('layout', `${where}: an outside link drawn as a button has no icon`);
+    if (seen.pillBackground !== seen.secondary) fail('layout', `${where}: an outside link at emphasis secondary is ${seen.pillBackground}, the brand's secondary button is ${seen.secondary}`);
+    const icon = page.locator('#lb-nudge [data-ir-icon]');
+    const words = page.locator('#lb-nudge button > span:not([data-ir-icon])');
+    const before = [(await icon.boundingBox()).x, (await words.boundingBox()).x];
+    await page.locator('#lb-card').hover();
+    // Ends on the icon reaching its place, not after a set time. With less motion there is no move to wait for, so two frames do.
+    if (reduce) await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    else await page.waitForFunction(() => { const e = document.querySelector('#lb-nudge [data-ir-icon]'); return getComputedStyle(e).translate !== 'none' && e.getAnimations().length === 0; }, undefined, { timeout: STUCK });
+    const after = [(await icon.boundingBox()).x, (await words.boundingBox()).x];
+    const nudge = await page.evaluate(() => parseFloat(getComputedStyle(document.body).getPropertyValue('--motion-nudge')));
+    const moved = after[0] - before[0];
+    if (reduce && Math.abs(moved) > 0.5) fail('layout', `${where}: the icon moved ${moved}px on card hover for a person who asked for less motion`);
+    if (!reduce && Math.abs(moved - nudge) > 0.5) fail('layout', `${where}: the icon moved ${moved}px on card hover, the brand's nudge is ${nudge}px`);
+    if (Math.abs(after[1] - before[1]) > 0.5) fail('layout', `${where}: the words moved on card hover; only the icon should`);
+    await ctx.close();
+  }
+  // Layout steps (0040), measured in a real browser at a phone, a tablet between md and lg, and a wide screen.
+  for (const width of [320, 900, 1440]) {
+    const { ctx, page } = await open('/atoms', width);
+    const seen = await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.id = 'steps-fixture';
+      const badge = (label) => `<ir-badge label="${label}"></ir-badge>`;
+      const words = (text) => `<ir-text text="${text}"></ir-text>`;
+      const long = 'A sentence long enough to run past seventy characters on a wide screen, so the cap on its line shows. '.repeat(3);
+      host.innerHTML = `
+        <ir-row id="sf-centre" spread="center">${badge('One')}${badge('Two')}</ir-row>
+        <ir-columns id="sf-md" proportions="1:2">${badge('One')}${badge('Two')}</ir-columns>
+        <ir-columns id="sf-lg" proportions="1:2" split="lg">${badge('One')}${badge('Two')}</ir-columns>
+        <ir-container id="sf-frame" frame="narrow" paddinginline="2 md:4">${words(long)}</ir-container>
+        <div id="sf-probe-space" style="padding-inline: var(--space-2) var(--space-4)"></div>
+        <ir-text id="sf-text" text="${long}"></ir-text>
+        <p id="sf-probe-ch" class="ir:font-ir-body ir:text-ir-size-body" style="max-width: 70ch">${long}</p>
+        <ir-list id="sf-inline" kind="inline" separator="·">${words('Plan')}${words('Seats')}${words('Price')}</ir-list>`;
+      document.body.prepend(host);
+      const box = (element) => element.getBoundingClientRect();
+      const byId = (id) => document.getElementById(id);
+      const row = byId('sf-centre');
+      const badges = [...row.children].map(box);
+      const rowBox = box(row);
+      const tops = (id) => [...byId(id).children].map((child) => Math.round(box(child).top));
+      const frame = byId('sf-frame');
+      const probe = getComputedStyle(byId('sf-probe-space'));
+      const items = [...byId('sf-inline').children];
+      const after = items.map((item) => getComputedStyle(item, '::after').content);
+      const out = {
+        leftRoom: badges[0].left - rowBox.left,
+        rightRoom: rowBox.right - badges[badges.length - 1].right,
+        mdTops: tops('sf-md'),
+        lgTops: tops('sf-lg'),
+        frameWidth: box(frame).width,
+        framePadding: getComputedStyle(frame).paddingInlineStart,
+        space2: probe.paddingInlineStart,
+        space4: probe.paddingInlineEnd,
+        textCap: getComputedStyle(byId('sf-text').querySelector('p')).maxWidth,
+        textWidth: Math.round(box(byId('sf-text').querySelector('p')).width),
+        probeWidth: Math.round(box(byId('sf-probe-ch')).width),
+        inlineTops: items.map((item) => Math.round(box(item).top)),
+        after,
+      };
+      host.remove();
+      return out;
+    });
+    const where = `layout steps at ${width}px`;
+    if (Math.abs(seen.leftRoom - seen.rightRoom) > 1) fail('layout', `${where}: a row with spread center is not centred (${seen.leftRoom}px before, ${seen.rightRoom}px after)`);
+    const side = (tops) => tops[0] === tops[1];
+    if (side(seen.mdTops) !== width >= 768) fail('layout', `${where}: columns in a proportion ${width >= 768 ? 'do not sit' : 'sit'} side by side (${seen.mdTops})`);
+    if (side(seen.lgTops) !== width >= 1024) fail('layout', `${where}: columns that split at lg ${width >= 1024 ? 'do not sit' : 'sit'} side by side (${seen.lgTops})`);
+    if (seen.frameWidth > 640.5) fail('layout', `${where}: a container with frame narrow is ${seen.frameWidth}px wide, over the 40rem step`);
+    const padding = width >= 768 ? seen.space4 : seen.space2;
+    if (seen.framePadding !== padding) fail('layout', `${where}: padding "2 md:4" is ${seen.framePadding}, not the step for this screen (${padding})`);
+    // Text left alone keeps exactly the 70 characters it always had.
+    if (Math.abs(seen.textWidth - seen.probeWidth) > 1) fail('layout', `${where}: text with no measure is ${seen.textWidth}px wide, but 70 characters are ${seen.probeWidth}px (${seen.textCap})`);
+    if (new Set(seen.inlineTops).size !== 1) fail('layout', `${where}: an inline list does not keep its short items on one line (${seen.inlineTops})`);
+    const shown = seen.after.map((content) => content.includes('·'));
+    if (JSON.stringify(shown) !== JSON.stringify([true, true, false])) fail('layout', `${where}: an inline list's separator is not after every item but the last (${seen.after.join(' | ')})`);
+    await ctx.close();
+  }
   console.log('layout done');
+}
+
+// ---------- 7. motion: items that rise into view one after another, and stay still for a person who asked for less ----------
+if (mode === 'motion' || mode === 'all') {
+  const STAGGERED = 'ir-badge[data-ir-enter][class*="ir-stagger-"]';
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(STUCK);
+    await page.goto(BASE + '/atoms');
+    await page.waitForSelector(STAGGERED, { state: 'attached' });
+    const read = () =>
+      page.evaluate((selector) =>
+        [...document.querySelectorAll(selector)].map((element) => {
+          const style = getComputedStyle(element);
+          return { waiting: element.hasAttribute('data-ir-enter-wait'), opacity: style.opacity, delay: style.animationDelay, name: style.animationName, top: element.getBoundingClientRect().top };
+        }), STAGGERED);
+    const before = await read();
+    const where = `motion (${reducedMotion})`;
+    if (before.length < 2) fail('motion', `${where}: the staggered items on /atoms were not found`);
+    if (reducedMotion === 'reduce') {
+      // Nothing waits, nothing is hidden, and nothing moves.
+      for (const [index, item] of before.entries()) {
+        if (item.waiting || item.opacity !== '1' || item.name !== 'none') fail('motion', `${where}: item ${index} waits, is hidden or moves (${JSON.stringify(item)})`);
+      }
+    } else {
+      // Below the fold, an item waits unseen until it comes into view.
+      const below = before.filter((item) => item.top > 900);
+      if (below.length === 0) fail('motion', `${where}: no staggered item starts below the fold, so waiting for view is not tested`);
+      for (const item of below) if (!item.waiting || item.opacity !== '0') fail('motion', `${where}: an item below the fold does not wait unseen (${JSON.stringify(item)})`);
+      await page.locator(STAGGERED).first().scrollIntoViewIfNeeded();
+      await page.waitForFunction((selector) => [...document.querySelectorAll(selector)].every((element) => !element.hasAttribute('data-ir-enter-wait')), STAGGERED);
+      const after = await read();
+      const delays = after.map((item) => Math.round(parseFloat(item.delay) * (item.delay.endsWith('ms') ? 1 : 1000)));
+      // Each item waits one more step of the brand's stagger than the one before it.
+      const steps = delays.slice(1).map((delay, index) => delay - (delays[index] ?? 0));
+      if (!(steps.length > 0 && steps.every((step) => step > 0 && step === steps[0]))) fail('motion', `${where}: the items do not arrive one after another (${delays.join(', ')}ms)`);
+      if (after.some((item) => item.name !== 'ir-in-rise')) fail('motion', `${where}: an item in view does not rise (${after.map((item) => item.name).join(', ')})`);
+      await settle(page);
+      const still = await read();
+      if (still.some((item) => item.opacity !== '1')) fail('motion', `${where}: an item is not fully shown once it has arrived (${still.map((item) => item.opacity).join(', ')})`);
+    }
+    await ctx.close();
+  }
+  console.log('motion done');
+}
+
+// ---------- 8. panels and pictures: what a real browser does with dialogs, drawers, tabs and pictures (#130, #131) ----------
+if (mode === 'panels' || mode === 'all') {
+  for (const brand of BRANDS) for (const width of WIDTHS) {
+    const { ctx, page } = await open('/atoms', width, brand);
+    const where = `panels, brand ${brand}, ${width}px`;
+    // Every picture out of sight in a hidden tab panel or a shut full view is complete: a lazy picture there never comes into view,
+    // so it would never load, and a page that waits for every picture would wait for ever. This waits on the pictures themselves.
+    const OUT_OF_SIGHT = '[role=tabpanel][hidden] img, dialog:not([open]) img';
+    const settled = await page
+      .waitForFunction((sel) => [...document.querySelectorAll(sel)].every((img) => img.complete), OUT_OF_SIGHT, { timeout: 15_000 })
+      .then(() => true, () => false);
+    if (!settled) fail('panels', `${where}: a picture out of sight never completes: ${await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((img) => !img.complete).map((img) => img.src).join(', '), OUT_OF_SIGHT)}`);
+    const outOfSight = await page.evaluate((sel) => document.querySelectorAll(sel).length, OUT_OF_SIGHT);
+    if (outOfSight === 0) fail('panels', `${where}: the atoms page has no picture in a hidden tab panel or a shut full view, so nothing here is proved`);
+
+    // A picture in a tab panel loads when its panel opens.
+    const tab = page.locator('[role=tablist]:has([role=tab]) [role=tab]').nth(1);
+    await tab.scrollIntoViewIfNeeded();
+    await tab.click();
+    const loaded = await page
+      .waitForFunction(() => { const img = document.querySelector('[role=tabpanel]:not([hidden]) img'); return img !== null && img.complete && img.naturalWidth > 0; }, null, { timeout: 15_000 })
+      .then(() => true, () => false);
+    if (!loaded) fail('panels', `${where}: the picture in a tab panel did not load when its panel opened`);
+
+    // Tabs that scroll stay on one line at any width, and their face is the code face.
+    const row = await page.evaluate(() => {
+      const list = [...document.querySelectorAll('[role=tablist]')].find((one) => one.className.includes('overflow-x-auto'));
+      const tabs = [...(list?.querySelectorAll('[role=tab]') ?? [])];
+      return { tops: new Set(tabs.map((one) => Math.round(one.getBoundingClientRect().top))).size, face: tabs[0] ? getComputedStyle(tabs[0]).fontFamily : '', code: getComputedStyle(document.documentElement).getPropertyValue('--ir-font-code') };
+    });
+    if (row.tops !== 1) fail('panels', `${where}: tabs set to scroll sit on ${row.tops} lines`);
+    const codeFace = row.code.split(',')[0]?.trim().replace(/^["']|["']$/g, '') ?? '';
+    if (codeFace === '' || !row.face.includes(codeFace)) fail('panels', `${where}: tabs with the code face are drawn in ${row.face}, not ${codeFace}`);
+
+    // The dialog: half the screen tall, the page behind blurred, the title in upper case, focus inside.
+    const viewport = page.viewportSize();
+    await page.locator('button:has-text("Open the dialog")').first().click();
+    await settle(page);
+    const dialog = await page.evaluate(() => {
+      const d = document.querySelector('dialog[open]');
+      if (!d) return undefined;
+      const title = d.querySelector('h2');
+      return { height: d.getBoundingClientRect().height, blur: getComputedStyle(d, '::backdrop').backdropFilter, case: title ? getComputedStyle(title).textTransform : '', focusInside: d.contains(document.activeElement) };
+    });
+    if (dialog === undefined) fail('panels', `${where}: the dialog did not open`);
+    else {
+      const half = (viewport?.height ?? 0) / 2;
+      if (Math.abs(dialog.height - half) > 2) fail('panels', `${where}: a dialog at the half height step is ${dialog.height}px tall, not ${half}px`);
+      if (!/blur\(/.test(dialog.blur)) fail('panels', `${where}: the page behind a dialog with a blur step is not blurred (${dialog.blur})`);
+      if (dialog.case !== 'uppercase') fail('panels', `${where}: the dialog's title case step is not drawn (${dialog.case})`);
+      if (!dialog.focusInside) fail('panels', `${where}: focus is not inside the open dialog`);
+    }
+    await page.keyboard.press('Escape');
+    await settle(page);
+
+    // The drawer on the inverse surface: its surface is the page's text colour.
+    await page.locator('button:has-text("Open the drawer")').first().click();
+    await settle(page);
+    const drawer = await page.evaluate(() => {
+      const d = document.querySelector('dialog[open]');
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--color-text)';
+      document.querySelector('[data-ir-page]')?.append(probe);
+      const text = getComputedStyle(probe).color;
+      probe.remove();
+      return d ? { surface: getComputedStyle(d).backgroundColor, text } : undefined;
+    });
+    if (drawer === undefined || drawer.surface !== drawer.text) fail('panels', `${where}: an inverse drawer is not drawn on the page's text colour (${drawer?.surface} against ${drawer?.text})`);
+    await page.keyboard.press('Escape');
+    await settle(page);
+
+    // The lightbox: the button opens the full view, focus goes in, the picture loads, Escape closes, and focus comes back.
+    const opener = page.locator('ir-lightbox > ir-icon-button button').first();
+    await opener.scrollIntoViewIfNeeded();
+    await opener.click();
+    const view = await page
+      .waitForFunction(() => { const d = document.querySelector('ir-lightbox dialog[open]'); const img = d?.querySelector('img'); return d && img && img.complete && img.naturalWidth > 0 ? { focusInside: d.contains(document.activeElement), named: (d.getAttribute('aria-labelledby') ?? '') !== '' } : false; }, null, { timeout: 15_000 })
+      .then((handle) => handle.jsonValue(), () => undefined);
+    if (view === undefined) fail('panels', `${where}: the lightbox's full view did not open with its picture loaded`);
+    else {
+      if (!view.focusInside) fail('panels', `${where}: focus is not inside the lightbox's full view`);
+      if (!view.named) fail('panels', `${where}: the lightbox's full view has no name`);
+    }
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const back = await page.evaluate(() => document.activeElement?.closest('ir-lightbox > ir-icon-button') !== null && document.querySelector('ir-lightbox dialog[open]') === null);
+    if (!back) fail('panels', `${where}: closing the lightbox did not put focus back on its button`);
+    // A press on the dimmed page around the full view closes it.
+    await opener.click();
+    await settle(page);
+    await page.mouse.click(2, 2);
+    await settle(page);
+    if (await page.evaluate(() => document.querySelector('ir-lightbox dialog[open]') !== null)) fail('panels', `${where}: a press outside the lightbox's full view did not close it`);
+    await ctx.close();
+  }
+  console.log('panels done');
+}
+
+// ---------- 9. brand looks a browser draws (#132): button states, the page backdrop, toned dividers and tags ----------
+// Each button kind is hovered and pressed in every brand: it must draw the brand's own state settings, with its words readable
+// on the fill (4.5) and the edge of an edged kind seen on the page (3). The page backdrop must be drawn by the frame, and not
+// in print or forced colours. A toned divider's line must be seen (3) where it sits.
+if (mode === 'brand' || mode === 'all') {
+  const KINDS = [['', '--button'], ['secondary', '--button-secondary'], ['quiet', '--button-quiet'], ['danger', '--button-danger']];
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    await page.evaluate(inPage.helpers);
+    await page.evaluate((kinds) => {
+      const host = document.createElement('div');
+      host.id = 'brand-fixture';
+      host.innerHTML = kinds.map(([kind], i) => `<ir-button id="bf-${i}" label="Kind ${i}"${kind === '' ? '' : ` emphasis="${kind}"`}></ir-button>`).join('');
+      document.querySelector('[data-ir-page]').prepend(host);
+    }, KINDS);
+    for (const [index, [kind, setting]] of KINDS.entries()) {
+      const name = kind === '' ? 'primary' : kind;
+      const button = page.locator(`#bf-${index} button`);
+      for (const state of ['hover', 'press']) {
+        await page.mouse.move(0, 0);
+        await button.hover();
+        if (state === 'press') await page.mouse.down();
+        const seen = await page.evaluate(([id, setting, state]) => {
+          const b = document.querySelector(`#${id} button`);
+          const probe = document.createElement('span');
+          probe.style.backgroundColor = `var(${setting}-${state}-surface)`;
+          probe.style.color = `var(${setting}-${state}-text)`;
+          b.parentElement.append(probe);
+          const want = getComputedStyle(probe);
+          const got = getComputedStyle(b);
+          const behind = __bg(b.parentElement);
+          const fill = __over(__rgba(got.backgroundColor), behind);
+          const out = {
+            fill: got.backgroundColor, wantFill: want.backgroundColor, ink: got.color, wantInk: want.color,
+            words: __cr(__over(__rgba(got.color), fill), fill),
+            edge: parseFloat(got.borderTopWidth) > 0 ? __cr(__over(__rgba(got.borderTopColor), behind), behind) : undefined,
+          };
+          probe.remove();
+          return out;
+        }, [`bf-${index}`, setting, state]);
+        if (state === 'press') { await page.mouse.move(0, 0); await page.mouse.up(); }
+        const where = `brand ${brand}, ${name} button ${state === 'hover' ? 'under a pointer' : 'pressed'}`;
+        // Both are read back from the browser, so both are in its own colour form and can be compared as text.
+        if (seen.fill !== seen.wantFill || seen.ink !== seen.wantInk) fail('brand', `${where}: draws ${seen.fill} / ${seen.ink}, not the brand's ${setting}-${state}-surface and -text (${seen.wantFill} / ${seen.wantInk})`);
+        if (seen.words < 4.5) fail('brand', `${where}: words ${seen.words.toFixed(2)} on the fill, under 4.5`);
+        if (name !== 'quiet' && seen.edge !== undefined && seen.edge < 3) fail('brand', `${where}: edge ${seen.edge.toFixed(2)} on the page, under 3`);
+      }
+    }
+    // The page backdrop, drawn by the frame, and gone in print and in forced colours.
+    const backdrop = () => page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-page]')).backgroundImage);
+    const glowing = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-page]')).getPropertyValue('--page-backdrop-1').trim());
+    const drawn = await backdrop();
+    if (!drawn.includes('radial-gradient')) fail('brand', `brand ${brand}: the page frame draws no backdrop (${drawn.slice(0, 80)})`);
+    if (brand === 'a' && !/color-mix|rgba|oklab|srgb/.test(glowing + drawn)) fail('brand', `brand a: its backdrop glow is not drawn from its setting (${glowing})`);
+    await page.emulateMedia({ media: 'print' });
+    if ((await backdrop()) !== 'none') fail('brand', `brand ${brand}: the page backdrop is drawn in print`);
+    await page.emulateMedia({ media: 'screen', forcedColors: 'active' });
+    if ((await backdrop()) !== 'none') fail('brand', `brand ${brand}: the page backdrop is drawn in forced colours`);
+    await page.emulateMedia({ media: 'screen', forcedColors: 'none' });
+    // A toned divider's line is seen where it sits, and a toned tag's words read on it.
+    const toned = await page.evaluate(() => {
+      const out = [];
+      for (const hr of document.querySelectorAll('hr:is(.ir-rule-tone, .ir\\:ir-rule-tone)')) {
+        if (!__vis(hr)) continue;
+        const behind = __bg(hr.parentElement);
+        out.push({ what: 'toned divider line', ratio: __cr(__over(__rgba(getComputedStyle(hr).borderTopColor), behind), behind), min: 3 });
+      }
+      for (const tag of document.querySelectorAll(':is(.ir-frame-badge-tone, .ir\\:ir-frame-badge-tone)')) {
+        if (!__vis(tag)) continue;
+        const behind = __bg(tag.parentElement);
+        out.push({ what: 'toned tag words', ratio: __cr(__over(__rgba(getComputedStyle(tag).color), behind), behind), min: 4.5 });
+      }
+      return out;
+    });
+    if (!toned.some((t) => t.what === 'toned divider line') || !toned.some((t) => t.what === 'toned tag words')) fail('brand', `brand ${brand}: /atoms shows no toned divider or tag to measure`);
+    for (const t of toned) if (t.ratio < t.min) fail('brand', `brand ${brand}: ${t.what} ${t.ratio.toFixed(2)}, under ${t.min}`);
+    await ctx.close();
+  }
+  console.log('brand done');
 }
 } finally {
   await browser.close();

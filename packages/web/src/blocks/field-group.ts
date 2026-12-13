@@ -13,15 +13,15 @@ export class IrFieldGroup extends IrBlock {
   declare legend: string;
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const set = this.wrap('fieldset');
-    set.className = `ir-frame-tier flex min-w-0 flex-col rounded-ir-control ${this.space(['gap']) || 'gap-ir-3'} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'p-ir-4'}`;
+    set.className = `ir:ir-frame-tier ir:flex ir:min-w-0 ir:flex-col ir:rounded-ir-control ${this.space(['gap']) || 'ir:gap-ir-3'} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:p-ir-4'}`;
     let legend = set.firstElementChild;
     if (legend === null || legend.localName !== 'legend') {
       legend = document.createElement('legend');
       set.prepend(legend);
     }
-    legend.className = 'px-ir-2 font-ir-body text-ir-size-small text-ir-ink';
+    legend.className = 'ir:px-ir-2 ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink';
     legend.textContent = this.getAttribute('legend') ?? '';
   }
 }

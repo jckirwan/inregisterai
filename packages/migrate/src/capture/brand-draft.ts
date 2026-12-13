@@ -6,6 +6,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname, join, relative, resolve } from 'node:path';
 import { check } from '../../../check/src/index.ts';
 import type { Problem } from '../../../check/src/index.ts';
+import { rampPixels } from '../../../check/src/scales.ts';
 import { loadDefinition, parseTokens, resolveToken, stepSetting } from '../../../definition/src/index.ts';
 import type { Definition, Scale, ScaleFile } from '../../../definition/src/index.ts';
 import { libraryFolder } from '../project.ts';
@@ -14,7 +15,7 @@ import { firstFamilyOf, fitBrand } from './fit.ts';
 import type { FontDraft, How, Setting } from './fit.ts';
 import { planSteps } from './steps.ts';
 import type { AddedStep, Gap, Held } from './steps.ts';
-import { hsl, pxOf } from './styles.ts';
+import { hsl } from './styles.ts';
 import type { StylesFile } from './styles.ts';
 import type { TapFit } from './tap.ts';
 
@@ -266,11 +267,10 @@ export function writeBrandDraft(options: BrandDraftOptions): BrandDraft {
       for (const step of scale.steps) {
         const setting = stepSetting(scale, step);
         const value = resolved.get(setting);
-        const size = value === undefined ? undefined : pxOf(value);
-        if (value === undefined || size === undefined) {
-          before = undefined;
-          continue;
-        }
+        // Read the way the check reads a step for its order (IR510): a length, or a calc() that multiplies one. A step it
+        // cannot read is skipped, and the next is held to the last one it could, as the check does.
+        const size = value === undefined ? undefined : rampPixels(value);
+        if (value === undefined || size === undefined) continue;
         if (before === undefined || size >= before.size) {
           before = { step, setting, size, value };
           continue;

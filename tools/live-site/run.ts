@@ -13,6 +13,10 @@
  *
  * It fails on any page error, any console error, and any page whose main content goes empty after first paint.
  *
+ * A page the host's bot protection challenged (on Vercel, platform mitigation: `x-vercel-mitigated: challenge`) is not
+ * failed: it is a warning, "the host challenged the watcher, not checked", and the page is skipped. When every page was
+ * challenged, it says so clearly and still exits 0, since nothing about the site was seen. See challenge.ts.
+ *
  * With `--url` it builds and starts nothing: it watches the site at that address for about `--seconds` (30 by default),
  * loading every route and walking between them, and fails the same way. The deploy workflow runs it against the live
  * site after each deploy.
@@ -24,6 +28,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { checkSite, pageRoutes } from './pages.ts';
+import type { SiteResult } from './pages.ts';
 
 const root = resolve(import.meta.dir, '..', '..');
 const args = process.argv.slice(2);
@@ -94,7 +99,7 @@ function signalledCalls(): string[] {
     .map(([name]) => name);
 }
 
-async function watchDeployed(address: string): Promise<string[]> {
+async function watchDeployed(address: string): Promise<SiteResult> {
   const routes = pageRoutes(resolve(root, 'definition'));
   // Each route is loaded once, then walked to and back: about the time asked for in all.
   const stay = Math.max(500, Math.round((seconds * 1000) / (routes.length * 3 + 1)));
@@ -107,7 +112,7 @@ async function watchDeployed(address: string): Promise<string[]> {
   }
 }
 
-async function buildAndWatch(): Promise<string[]> {
+async function buildAndWatch(): Promise<SiteResult> {
   // 1. The registry, hosted on this machine only, with a backend key no one else knows.
   const registryPort = await freePort();
   const backendKey = randomBytes(24).toString('hex');
@@ -123,7 +128,7 @@ async function buildAndWatch(): Promise<string[]> {
   // 2. The site, built to follow it.
   const build = Bun.spawn(['bun', 'run', '--cwd', 'apps/react-demo', 'build'], { cwd: root, env: { ...process.env, INREGISTER_URL: registryUrl }, stdout: 'ignore', stderr: 'inherit' });
   started.push(build);
-  if ((await build.exited) !== 0) return ['The site did not build.'];
+  if ((await build.exited) !== 0) return { failures: ['The site did not build.'], challenged: [], pages: 0 };
   const sitePort = await freePort();
   const server = Bun.spawn(['bun', 'packages/web/mock/serve.ts', 'apps/react-demo/dist', String(sitePort)], { cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'inherit' });
   started.push(server);
@@ -148,21 +153,27 @@ async function buildAndWatch(): Promise<string[]> {
   };
   const routes = pageRoutes(resolve(root, 'definition'));
   const browser = await chromium.launch();
+  let result: SiteResult;
   try {
-    failures.push(...(await checkSite(browser, { base, routes, poke: true, needLive: true, stay: 1_500, onRoute: signal, log })));
+    result = await checkSite(browser, { base, routes, poke: true, needLive: true, stay: 1_500, onRoute: signal, log });
   } finally {
     await browser.close();
   }
   log(`Change signals sent for ${calls.join(', ') || 'no call'}: ${signals}.`);
-  return failures;
+  return { ...result, failures: [...failures, ...result.failures] };
 }
 
 let code = 1;
 try {
-  const failures = url === undefined ? await buildAndWatch() : await watchDeployed(url);
+  const { failures, challenged, pages } = url === undefined ? await buildAndWatch() : await watchDeployed(url);
   for (const failure of failures) console.error(`FAIL ${failure}`);
   if (failures.length === 0) {
-    log('The site stayed drawn while it followed its registry: no page errors, no console errors, no blank pages.');
+    if (pages > 0 && challenged.length === pages) {
+      console.warn(`WARNING: the host challenged the watcher on every page (${pages} of ${pages}), so nothing about the site was checked. This is the host's bot protection, not the site. Exiting 0.`);
+    } else {
+      if (challenged.length > 0) console.warn(`WARNING: the host challenged the watcher on ${challenged.length} of ${pages} pages, which were skipped, not checked.`);
+      log('The site stayed drawn while it followed its registry: no page errors, no console errors, no blank pages.');
+    }
     code = 0;
   }
 } catch (problem) {

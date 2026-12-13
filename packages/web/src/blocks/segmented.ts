@@ -18,7 +18,7 @@ export class IrSegmented extends IrBlock {
   declare density: string;
 
   protected override update(): void {
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.dataset.irMissing = 'label';
@@ -28,7 +28,7 @@ export class IrSegmented extends IrBlock {
     const group = this.wrap('div');
     group.setAttribute('role', 'radiogroup');
     group.setAttribute('aria-label', text);
-    group.className = 'ir-segments';
+    group.className = 'ir:ir-segments';
     for (const child of [...group.children]) if (child.localName !== blockTag('radio')) child.remove();
   }
 }

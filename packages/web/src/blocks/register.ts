@@ -14,6 +14,39 @@ export interface Registration {
 
 const registered = new Map<string, CustomElementConstructor>();
 
+/**
+ * Every copy of this runtime on the page, by its list of registrations. A page has one. A second copy comes from importing
+ * the blocks and the core from two places (issue 125): each block registers with the copy beside it, the page draws with the
+ * other, and nothing draws. The list sits on the global object, so each copy can see the others.
+ */
+interface Copies {
+  readonly lists: Set<ReadonlyMap<string, CustomElementConstructor>>;
+  told: boolean;
+}
+const COPIES = Symbol.for('inregister.runtime.copies');
+const copies = ((globalThis as Record<symbol, unknown>)[COPIES] ??= { lists: new Set(), told: false }) as Copies;
+copies.lists.add(registered);
+
+/** Says once per page, in the console, that blocks registered with a second copy of the runtime, and how to fix it. */
+function tellSecondCopy(name: string): void {
+  if (copies.told) return;
+  copies.told = true;
+  console.error(
+    [
+      `InRegisterAi: the block "${name}" registered with a second copy of the InRegisterAi runtime. The page draws with one copy, so blocks registered with the other are never drawn.`,
+      'The blocks and the core were imported from two places, such as a release in the site\'s own folder and the same release installed as a package.',
+      'Fix: import both from one place. Install the release as a package and run generate again (blocks.js then imports each block by the package\'s name), or point "library" in inregister.json at the installed release\'s library folder.',
+      'See "Point library at a release in your own folder" in docs/using-in-a-site.md.',
+    ].join('\n'),
+  );
+}
+
+// A copy that starts after another one already has blocks: those blocks are in a list this copy never draws.
+for (const list of copies.lists) {
+  const first = list === registered ? undefined : list.keys().next().value;
+  if (first !== undefined) tellSecondCopy(first);
+}
+
 /** Adds one coded block to the web target. A name can be registered once. */
 export function register(registration: Registration): void {
   const { name, element } = registration;
@@ -21,6 +54,7 @@ export function register(registration: Registration): void {
   const earlier = registered.get(name);
   if (earlier !== undefined && earlier !== element) throw new Error(`"${name}" is registered twice. Each name on the shared list has one element.`);
   registered.set(name, element);
+  if (copies.lists.size > 1) tellSecondCopy(name);
 }
 
 /** Every registered block, by the name on its card. */

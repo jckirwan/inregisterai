@@ -73,22 +73,22 @@ export class IrDriftPicture extends IrBlock {
 
   protected override update(): void {
     const kind = this.choice('kind', KINDS, 'design');
-    this.paint('block min-w-0');
+    this.paint('ir:block ir:min-w-0');
     this.setAttribute('role', 'img');
     this.pass(this, 'aria-label', this.getAttribute('label'));
     const words = (this.getAttribute('words') ?? '').split('|').map(word => word.trim());
 
-    const stage = box('div', 'relative');
+    const stage = box('div', 'ir:relative');
     if (kind === 'design') this.#design(stage, words);
     else if (kind === 'architecture') this.#architecture(stage);
     else this.#contract(stage, words);
 
     // The two captions share one line. One fades as the other arrives.
-    const captions = box('div', 'relative mt-ir-3 font-ir-code text-ir-size-small text-ir-muted');
-    const before = box('span', 'block');
+    const captions = box('div', 'ir:relative ir:mt-ir-3 ir:font-ir-code ir:text-ir-size-small ir:text-ir-muted');
+    const before = box('span', 'ir:block');
     before.textContent = this.getAttribute('was') ?? '';
     before.style.opacity = WAS;
-    const after = box('span', 'absolute inset-0 block');
+    const after = box('span', 'ir:absolute ir:inset-0 ir:block');
     after.textContent = this.getAttribute('now') ?? '';
     after.style.opacity = NOW;
     captions.append(before, after);
@@ -120,10 +120,10 @@ export class IrDriftPicture extends IrBlock {
   }
 
   #design(stage: HTMLElement, words: readonly string[]): void {
-    stage.className = 'grid grid-cols-3 items-center justify-items-center gap-ir-4 bg-ir-surface p-ir-5 ir-frame-card @md:grid-cols-4';
+    stage.className = 'ir:grid ir:grid-cols-3 ir:items-center ir:justify-items-center ir:gap-ir-4 ir:bg-ir-surface ir:p-ir-5 ir:ir-frame-card ir:@md:grid-cols-4';
     const agreed = PILLS[0] ?? [4, 0, 17, 600, 20, 0];
     PILLS.forEach(([radius, turn, size, weight, pad, spacing], index) => {
-      const pill = box('span', 'relative inline-grid max-w-full place-items-center whitespace-nowrap bg-ir-button-surface font-ir-body text-ir-button-ink');
+      const pill = box('span', 'ir:relative ir:inline-grid ir:max-w-full ir:place-items-center ir:whitespace-nowrap ir:bg-ir-button-surface ir:font-ir-body ir:text-ir-button-ink');
       pill.style.borderRadius = mix(`${radius}px`, `${agreed[0]}px`);
       pill.style.filter = `hue-rotate(${mix(`${turn}deg`, '0deg')})`;
       pill.style.fontSize = mix(`${size}px`, `${agreed[2]}px`);
@@ -132,12 +132,12 @@ export class IrDriftPicture extends IrBlock {
       pill.style.paddingBlock = '0.6em';
       pill.style.letterSpacing = mix(`${spacing}em`, '0em');
       // The words a screen wrote for itself, and the one word they all become.
-      const own = box('span', 'col-start-1 row-start-1 overflow-hidden text-ellipsis');
+      const own = box('span', 'ir:col-start-1 ir:row-start-1 ir:overflow-hidden ir:text-ellipsis');
       own.textContent = words[index] ?? words[0] ?? '';
       own.style.opacity = WAS;
       // A screen's own word gives way as the picture settles, so in register every button is only as wide as the shared word.
       own.style.maxWidth = `min(100%, ${mix('16em', '0em')})`;
-      const shared = box('span', 'col-start-1 row-start-1');
+      const shared = box('span', 'ir:col-start-1 ir:row-start-1');
       shared.textContent = words[0] ?? '';
       shared.style.opacity = NOW;
       pill.append(own, shared);
@@ -146,12 +146,12 @@ export class IrDriftPicture extends IrBlock {
   }
 
   #architecture(stage: HTMLElement): void {
-    stage.className = 'grid grid-cols-3 gap-ir-3';
+    stage.className = 'ir:grid ir:grid-cols-3 ir:gap-ir-3';
     for (const rebuild of REBUILDS) {
-      const frame = box('div', 'relative aspect-[4/3] bg-ir-surface ir-frame-card');
+      const frame = box('div', 'ir:relative ir:aspect-[4/3] ir:bg-ir-surface ir:ir-frame-card');
       rebuild.forEach(([left, top, width, height], index) => {
         const to = AGREED[index] ?? [0, 0, 0, 0];
-        const part = box('span', `absolute ${index === 0 ? 'bg-ir-ink' : index === 4 ? 'bg-ir-button-surface' : 'bg-ir-line'}`);
+        const part = box('span', `ir:absolute ${index === 0 ? 'ir:bg-ir-ink' : index === 4 ? 'ir:bg-ir-button-surface' : 'ir:bg-ir-line'}`);
         part.style.left = mix(`${left}%`, `${to[0]}%`);
         part.style.top = mix(`${top}%`, `${to[1]}%`);
         part.style.width = mix(`${width}%`, `${to[2]}%`);
@@ -164,15 +164,15 @@ export class IrDriftPicture extends IrBlock {
 
   /** Words: three names a page asks for, the name the backend changed one to, and the doorway's own name. */
   #contract(stage: HTMLElement, words: readonly string[]): void {
-    stage.className = 'relative grid grid-cols-[1fr_1.1fr_1fr] items-center gap-y-ir-4 bg-ir-surface p-ir-5 ir-frame-card';
+    stage.className = 'ir:relative ir:grid ir:grid-cols-[1fr_1.1fr_1fr] ir:items-center ir:gap-y-ir-4 ir:bg-ir-surface ir:p-ir-5 ir:ir-frame-card';
     const chip = (text: string): HTMLElement => {
-      const made = box('span', 'relative z-10 block bg-ir-surface px-ir-3 py-ir-2 font-ir-code text-ir-size-small text-ir-ink ir-frame-tier');
+      const made = box('span', 'ir:relative ir:z-10 ir:block ir:bg-ir-surface ir:px-ir-3 ir:py-ir-2 ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink ir:ir-frame-tier');
       made.textContent = text;
       return made;
     };
     for (let row = 0; row < 3; row += 1) {
       const broken = row === 2;
-      const link = box('span', `relative block h-[calc(var(--rule-width)*3)] origin-left ${broken ? 'bg-ir-danger' : 'bg-ir-ink'}`);
+      const link = box('span', `ir:relative ir:block ir:h-[calc(var(--rule-width)*3)] ir:origin-left ${broken ? 'ir:bg-ir-danger' : 'ir:bg-ir-ink'}`);
       if (broken) {
         // The renamed field: its link stops short until the doorway catches it.
         link.style.scale = `${mix('0.42', '1')} 1`;
@@ -180,7 +180,7 @@ export class IrDriftPicture extends IrBlock {
       }
       const returned = chip(words[row] ?? '');
       if (broken) {
-        const renamed = box('span', 'absolute inset-0 grid place-items-center bg-ir-surface text-ir-danger');
+        const renamed = box('span', 'ir:absolute ir:inset-0 ir:grid ir:place-items-center ir:bg-ir-surface ir:text-ir-danger');
         renamed.textContent = words[3] ?? '';
         renamed.style.opacity = WAS;
         returned.append(renamed);
@@ -188,7 +188,7 @@ export class IrDriftPicture extends IrBlock {
       stage.append(chip(words[row] ?? ''), link, returned);
     }
     // The one doorway every call goes through. It arrives as the picture comes into register.
-    const door = box('span', 'absolute inset-y-ir-3 left-1/2 z-20 grid w-[18%] -translate-x-1/2 place-items-center bg-ir-button-surface font-ir-code text-ir-size-small text-ir-button-ink [writing-mode:vertical-rl]');
+    const door = box('span', 'ir:absolute ir:inset-y-ir-3 ir:left-1/2 ir:z-20 ir:grid ir:w-[18%] ir:-translate-x-1/2 ir:place-items-center ir:bg-ir-button-surface ir:font-ir-code ir:text-ir-size-small ir:text-ir-button-ink ir:[writing-mode:vertical-rl]');
     door.textContent = words[4] ?? '';
     door.style.opacity = NOW;
     stage.append(door);

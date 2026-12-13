@@ -1,5 +1,6 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
+import { blurClasses, dressTitle, paintSurface } from './panel.ts';
 import { blockTag } from './register.ts';
 
 const SIDES = ['end', 'start', 'bottom', 'top'] as const;
@@ -9,18 +10,18 @@ const SIDES = ['end', 'start', 'bottom', 'top'] as const;
  * the other way. The slide takes its time and pace from the brand's motion settings, and does not run for a person who asked for less motion.
  */
 const SIDE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
-  end: 'ms-auto me-0',
-  start: 'me-auto ms-0',
-  bottom: 'mt-auto mb-0',
-  top: 'mb-auto mt-0',
+  end: 'ir:ms-auto ir:me-0',
+  start: 'ir:me-auto ir:ms-0',
+  bottom: 'ir:mt-auto ir:mb-0',
+  top: 'ir:mb-auto ir:mt-0',
 };
 
 /** Where a slide starts from, off the edge it comes in from. */
 const FROM_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
-  end: '[--ir-from:100%] rtl:[--ir-from:-100%]',
-  start: '[--ir-from:-100%] rtl:[--ir-from:100%]',
-  bottom: '[--ir-from:0%] [--ir-from-y:100%]',
-  top: '[--ir-from:0%] [--ir-from-y:-100%]',
+  end: 'ir:[--ir-from:100%] ir:rtl:[--ir-from:-100%]',
+  start: 'ir:[--ir-from:-100%] ir:rtl:[--ir-from:100%]',
+  bottom: 'ir:[--ir-from:0%] ir:[--ir-from-y:100%]',
+  top: 'ir:[--ir-from:0%] ir:[--ir-from-y:-100%]',
 };
 
 /**
@@ -28,14 +29,14 @@ const FROM_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
  * wider than the screen. A sheet from the top or the bottom fills the width and grows only as tall as the brand allows.
  */
 const SIZE_LOOK: Readonly<Record<(typeof SIDES)[number], string>> = {
-  end: 'h-dvh w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
-  start: 'h-dvh w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
-  bottom: 'h-auto max-h-(--sheet-max) w-full',
-  top: 'h-auto max-h-(--sheet-max) w-full',
+  end: 'ir:h-dvh ir:w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
+  start: 'ir:h-dvh ir:w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
+  bottom: 'ir:h-auto ir:max-h-(--sheet-max) ir:w-full',
+  top: 'ir:h-auto ir:max-h-(--sheet-max) ir:w-full',
 };
 
 /** At the full step a drawer from any side fills the whole screen. */
-const FULL_LOOK = 'h-dvh max-h-none w-full';
+const FULL_LOOK = 'ir:h-dvh ir:max-h-none ir:w-full';
 
 const MOTIONS = ['slide', 'spring', 'fade', 'none'] as const;
 
@@ -46,14 +47,16 @@ const MOTIONS = ['slide', 'spring', 'fade', 'none'] as const;
  */
 function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[number]): string {
   if (motion === 'none') return '';
-  if (motion === 'fade') return 'ir-motion-drawer [--ir-from:0%] [--ir-from-y:0%] [--ir-from-opacity:0]';
-  return `ir-motion-drawer ${FROM_LOOK[side]} ${motion === 'spring' ? '[--ir-pace:var(--motion-spring)]' : ''}`;
+  if (motion === 'fade') return 'ir:ir-motion-drawer ir:[--ir-from:0%] ir:[--ir-from-y:0%] ir:[--ir-from-opacity:0]';
+  return `ir:ir-motion-drawer ${FROM_LOOK[side]} ${motion === 'spring' ? 'ir:[--ir-pace:var(--motion-spring)]' : ''}`;
 }
 
 /**
  * `ir-drawer`: a panel that slides in from one side and must be dealt with before going on.
- * Props: `open`, `side`, `width` (a step of the panel scale; `full` fills the screen from any side) and `motion` (`slide`, `spring`,
- * `fade` or `none`). Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
+ * Props: `open`, `side`, `width` (a step of the panel scale; `full` fills the screen from any side), `motion` (`slide`, `spring`,
+ * `fade` or `none`), `surface` (a step of the surface scale, the overlay surface when left out; `inverse` draws a light panel on a
+ * dark page, or a dark one on a light page), `backdropblur` (a step of the blur scale, for the page behind it) and the look of its title:
+ * `titlesize`, `titleface`, `titlecase` and `titletracking`, handed to its heading. Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
  *
  * It is the side version of the dialog, and works the same way. It is the browser's own `<dialog>`, opened with `showModal()`,
  * so the browser keeps focus inside it, makes the page behind it out of reach, and closes it on Escape. Its heading and its
@@ -62,7 +65,14 @@ function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[numbe
  * With no title or no close label nothing is drawn.
  */
 export class IrDrawer extends IrBlock {
-  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'title', 'closelabel'] as const;
+  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'surface', 'backdropblur', 'titlesize', 'titleface', 'titlecase', 'titletracking', 'title', 'closelabel'] as const;
+
+  declare surface: string;
+  declare backdropblur: string;
+  declare titlesize: string;
+  declare titleface: string;
+  declare titlecase: string;
+  declare titletracking: string;
 
   declare open: string;
   declare side: string;
@@ -82,16 +92,16 @@ export class IrDrawer extends IrBlock {
     dialog.setAttribute('title', '');
 
     const top = document.createElement('div');
-    top.className = 'flex items-start justify-between gap-ir-3';
+    top.className = 'ir:flex ir:items-start ir:justify-between ir:gap-ir-3';
     const heading = document.createElement(blockTag('heading'));
     heading.id = nextId('ir-drawer-title');
-    heading.className = 'min-w-0';
+    heading.className = 'ir:min-w-0';
     const closer = document.createElement(blockTag('close-button'));
-    closer.className = 'flex-none';
+    closer.className = 'ir:flex-none';
     top.append(heading, closer);
 
     const body = document.createElement('div');
-    body.className = 'mt-ir-3 flex flex-col gap-ir-3';
+    body.className = 'ir:mt-ir-3 ir:flex ir:flex-col ir:gap-ir-3';
     body.append(...this.childNodes);
 
     dialog.setAttribute('aria-labelledby', heading.id);
@@ -165,14 +175,16 @@ export class IrDrawer extends IrBlock {
     }
     delete this.dataset.irMissing;
     // The block itself takes no room in the page. Only the drawer shows, and only while it is open.
-    this.paint('contents');
+    this.paint('ir:contents');
     const dialog = this.#dialog ?? this.#build();
     if (dialog.parentElement !== this) this.append(dialog);
     const side = this.choice('side', SIDES, 'end');
     const width = this.scaleStep('width', '');
     const size = width === 'full' ? FULL_LOOK : `${SIZE_LOOK[side]} ${width === '' ? '' : `ir-panel-${width}`}`;
-    dialog.className = `ir-frame-card m-0 ${size} max-w-none overflow-auto bg-ir-overlay p-ir-4 font-ir-body text-ir-size-body text-ir-ink backdrop:bg-ir-backdrop ir-motion-backdrop ${motionLook(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
+    const fill = paintSurface(this, dialog, this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
+    dialog.className = `ir:ir-frame-card ir:m-0 ${size} ir:max-w-none ir:overflow-auto ${fill} ir:p-ir-4 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:backdrop:bg-ir-backdrop ir:ir-motion-backdrop ${blurClasses(this.scaleStep('backdropblur', ''))} ${motionLook(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
     this.#heading?.setAttribute('rank', '2');
+    dressTitle(this, this.#heading);
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);
 

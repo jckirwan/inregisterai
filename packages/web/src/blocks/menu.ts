@@ -4,7 +4,7 @@ import { LIST_PANEL, Overlay } from './overlay.ts';
 import { blockTag } from './register.ts';
 
 /** The list holds rows, one under another. It sets no layout of its own, so the browser can still hide it when it is closed. */
-const ITEMS = 'text-start';
+const ITEMS = 'ir:text-start';
 
 /** How long the letters a person has typed are kept, so that typing "ed" finds "Edit" and not the first "e" and then the first "d". */
 const TYPING = 700;
@@ -122,7 +122,7 @@ export class IrMenu extends IrBlock {
       control: () => trigger.querySelector('button'),
       toggles: true,
       mode: 'auto',
-      size: 'w-max min-w-(--menu-width-min)',
+      size: 'ir:w-max ir:min-w-(--menu-width-min)',
       look: LIST_PANEL,
       changed: open => {
         if (!open) {
@@ -142,7 +142,7 @@ export class IrMenu extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('relative inline-block');
+    this.paint('ir:relative ir:inline-block');
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
       this.#overlay?.close(false);

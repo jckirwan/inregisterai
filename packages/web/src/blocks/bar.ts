@@ -4,8 +4,8 @@ const STICKS = ['top', 'bottom'] as const;
 
 /** The edge the bar holds to, with a rule on the side facing the page. */
 const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
-  top: '[inset-block-start:0] [border-block-end-width:var(--rule-width)]',
-  bottom: '[inset-block-end:0] [border-block-start-width:var(--rule-width)]',
+  top: 'ir:[inset-block-start:0] ir:[border-block-end-width:var(--rule-width)]',
+  bottom: 'ir:[inset-block-end:0] ir:[border-block-start-width:var(--rule-width)]',
 };
 
 /**
@@ -27,7 +27,7 @@ export class IrBar extends IrBlock {
   protected override update(): void {
     this.#release();
     this.#edge = this.choice('stick', STICKS, 'top');
-    this.paint(`sticky ir-layer-sticky flex min-w-0 flex-wrap items-center border-solid border-ir-line bg-ir-surface ir-gap-3 ${STICK_CLASSES[this.#edge]} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'px-ir-4 py-ir-2'}`);
+    this.paint(`ir:sticky ir:ir-layer-sticky ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ir:bg-ir-surface ir-gap-3 ${STICK_CLASSES[this.#edge]} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
     if (typeof ResizeObserver === 'function') {
       this.#watch = new ResizeObserver(() => this.#tell());
       this.#watch.observe(this);

@@ -4,6 +4,7 @@ import { formatDefinition, loadDefinition } from '@inregister/definition';
 import { find, formatFound } from './find.ts';
 import type { SharedList } from './find.ts';
 import { writeGenerated } from './index.ts';
+import { GenerateRefusal } from './web.ts';
 
 export const GENERATE_USAGE = 'generate [definitionDir] [outDir]';
 export const FORMAT_USAGE = 'format [definitionDir] [--long] [--check]';
@@ -31,7 +32,14 @@ export function runGenerate(args: readonly string[]): number {
   const definition = loadDefinition(resolve(definitionDir));
   for (const problem of definition.loadProblems) console.error(`warning: ${problem}`);
   const fontBase = fontBaseFromEnv(process.env);
-  const written = writeGenerated(definition, resolve(outDir), { fontBase });
+  let written: string[];
+  try {
+    written = writeGenerated(definition, resolve(outDir), { fontBase });
+  } catch (problem) {
+    if (!(problem instanceof GenerateRefusal)) throw problem;
+    console.error(problem.message);
+    return 1;
+  }
   if (fontBase !== '') console.log(`Font files are read from ${fontBase}, the registry this site follows (INREGISTER_URL).`);
   console.log(`Wrote ${written.length} files to ${outDir}/`);
   for (const path of written) console.log(`  ${path}`);

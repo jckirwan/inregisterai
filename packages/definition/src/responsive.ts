@@ -103,3 +103,42 @@ export function valueAt(responsive: Responsive, rem: number): number {
   for (const step of responsive.steps) if (rem >= step.rem) value = step.value;
   return value;
 }
+
+/** One change in a value written per screen: from this screen size up, the step is `step`. */
+export interface ScreenStep {
+  /** A screen size, `sm` to `2xl`. */
+  readonly size: Breakpoint;
+  readonly step: string;
+}
+
+/** A step of a scale that may change at Tailwind's screen sizes, such as `"5 lg:6"` (0040). */
+export interface ScreenSteps {
+  readonly base: string;
+  /** Smallest first. */
+  readonly steps: readonly ScreenStep[];
+}
+
+/**
+ * Reads a step of a scale written per screen, the Tailwind way: a step for the smallest screen, then `size:step` at each
+ * screen size where it changes, smallest first, such as `"5 lg:6"`. `allowed` is every step the scale has.
+ * A plain step with no sizes, such as `"4"` or `4`, reads too. Gives the problem in plain words when it does not fit.
+ */
+export function parseScreenSteps(value: unknown, allowed: readonly (string | number | boolean)[]): { value: ScreenSteps } | { problem: string } {
+  if (typeof value !== 'string' && typeof value !== 'number') return { problem: 'it must be a step, or a step and then a step at each screen size where it changes' };
+  const known = allowed.map(String);
+  const parts = String(value).trim().split(/\s+/).filter(part => part !== '');
+  const [first = '', ...rest] = parts;
+  if (!known.includes(first)) return { problem: `it must start with one of ${known.join(', ')}, for the smallest screen` };
+  const steps: ScreenStep[] = [];
+  for (const part of rest) {
+    const match = /^([a-z0-9]+):(\S+)$/.exec(part);
+    const size = match?.[1] ?? '';
+    if (match === null || !(size in BREAKPOINTS)) return { problem: `"${part}" is not a screen size and a step. Use ${BREAKPOINT_NAMES.map(name => `${name}:`).join(', ')}` };
+    const step = match[2] ?? '';
+    if (!known.includes(step)) return { problem: `"${part}" names "${step}", which is not one of ${known.join(', ')}` };
+    const last = steps[steps.length - 1];
+    if (last !== undefined && BREAKPOINTS[size as Breakpoint] <= BREAKPOINTS[last.size]) return { problem: `"${part}" is out of order or given twice. Write the sizes smallest first` };
+    steps.push({ size: size as Breakpoint, step });
+  }
+  return { value: { base: first, steps } };
+}

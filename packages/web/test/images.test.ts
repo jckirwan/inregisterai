@@ -31,7 +31,7 @@ describe('the image block draws a registered image by name', () => {
 
   test('an image with one picture draws one, always shown, with the room it needs', () => {
     expect(seen.sampleLandscape.imgs).toHaveLength(1);
-    expect(seen.sampleLandscape.imgs[0]).toMatchObject({ class: 'block h-auto max-w-full', alt: 'A hill under a pale sun.', width: '320', height: '180', loading: 'lazy' });
+    expect(seen.sampleLandscape.imgs[0]).toMatchObject({ class: 'ir:block ir:h-auto ir:max-w-full', alt: 'A hill under a pale sun.', width: '320', height: '180', loading: 'lazy' });
     expect(seen.door.imgs[0]).toMatchObject({ src: '/assets/files/aa.png', width: '40', height: '20', alt: 'A red door' });
   });
 
@@ -67,12 +67,12 @@ describe('the image block draws a registered image by name', () => {
 
 describe('the image block draws a picture from content, only from a listed host (0031)', () => {
   test('a picture on a listed host is drawn with its alt text and size', () => {
-    expect(seen.pictures.listed.imgs).toEqual([{ class: 'block h-auto max-w-full', alt: 'The team', src: 'https://pictures.example.com/team.jpg', width: '640', height: '360', loading: 'lazy' }]);
+    expect(seen.pictures.listed.imgs).toEqual([{ class: 'ir:block ir:h-auto ir:max-w-full', alt: 'The team', src: 'https://pictures.example.com/team.jpg', width: '640', height: '360', loading: 'lazy' }]);
     expect(seen.pictures.listed.missing).toBeUndefined();
   });
 
   test('a picture handed in as JSON takes the same shaping as a registered one', () => {
-    expect(seen.pictures.attribute.imgs[0]?.class).toContain('object-contain');
+    expect(seen.pictures.attribute.imgs[0]?.class).toContain('ir:object-contain');
     expect(seen.pictures.attribute.imgs[0]?.class).toContain('ir-ratio-wide');
   });
 
