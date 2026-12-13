@@ -10,6 +10,8 @@ import {
   expandValue,
   formatDefinition,
   loadDefinition,
+  NAMED_SHAPES,
+  namedShape,
   print,
   provides,
   schemaAt,
@@ -134,7 +136,7 @@ describe('shapes', () => {
   test('a shape that cannot be read is said, and read as anything', () => {
     const problems: string[] = [];
     expect(expandSchema({ title: 'text' }, problems, 'page: content.shape')).toEqual({ type: 'object', properties: { title: {} }, required: ['title'] });
-    expect(problems).toEqual(['page: content.shape.title: "text" is not a shape. Use string, number, integer, boolean, object, array, or a list of values such as "small | large"']);
+    expect(problems).toEqual(['page: content.shape.title: "text" is not a shape. Use string, number, integer, boolean, object, array, a named shape (rich-text, picture), or a list of values such as "small | large"']);
   });
 
   test('a bare field called type is caught', () => {
@@ -303,5 +305,58 @@ describe('a map shape', () => {
   test('it is typed as a record, not as an empty object', () => {
     expect(toTypeScript(map)).toBe('Readonly<Record<string, number>>');
     expect(toTypeScript({ type: 'object' })).toBe('Record<string, never>');
+  });
+});
+
+describe('named shapes (#133)', () => {
+  test('a name reads as its tree spelled out, wherever a short shape may go', () => {
+    expect(expandSchema('rich-text')).toEqual(NAMED_SHAPES['rich-text'] as Schema);
+    expect(expandSchema('picture')).toEqual(NAMED_SHAPES['picture'] as Schema);
+    const problems: string[] = [];
+    expect(expandSchema({ title: 'string', 'body?': 'rich-text', gallery: ['picture'] }, problems)).toEqual({
+      type: 'object',
+      properties: { title: { type: 'string' }, body: NAMED_SHAPES['rich-text'] as Schema, gallery: { type: 'array', items: NAMED_SHAPES['picture'] as Schema } },
+      required: ['title', 'gallery'],
+    });
+    expect(problems).toEqual([]);
+  });
+
+  test('each read is its own copy, so changing one changes no other', () => {
+    const one = expandSchema('picture') as { required: string[] };
+    one.required.push('width');
+    expect(namedShape('picture')?.required).toEqual(['src', 'alt']);
+    expect(namedShape('not-a-shape')).toBeUndefined();
+    expect(namedShape('constructor')).toBeUndefined();
+  });
+
+  test('the tree spelled out is written back as its name, and turns back into the same tree', () => {
+    for (const [name, tree] of Object.entries(NAMED_SHAPES)) {
+      expect(shortenSchema(structuredClone(tree))).toBe(name);
+      expect(expandSchema(shortenSchema(tree))).toEqual(tree);
+    }
+    // Anything that differs from the tree, even by a description, stays as it was written.
+    const described = { ...structuredClone(NAMED_SHAPES['picture'] as Schema), description: 'A photo.' };
+    expect(shortenSchema(described)).not.toBe('picture');
+  });
+
+  test("rich-text gives what the rich-text block's value takes, and picture what the image block's picture takes", () => {
+    const richText = SAMPLE.entries['rich-text']?.props?.properties?.['value'];
+    const picture = SAMPLE.entries['image']?.props?.properties?.['picture'];
+    if (richText === undefined || picture === undefined) throw new Error('the sample has no rich-text value or image picture');
+    expect(provides(NAMED_SHAPES['rich-text'] as Schema, richText)).toEqual([]);
+    expect(provides(NAMED_SHAPES['picture'] as Schema, picture)).toEqual([]);
+    expect(provides(picture, NAMED_SHAPES['picture'] as Schema)).toEqual([]);
+  });
+
+  test('a rich text value with a picture from content fits the named shape', () => {
+    const value = [
+      { heading: 2, parts: [{ text: 'Our story' }] },
+      { parts: [{ text: 'We are ' }, { text: 'loud', bold: true }, { break: true }, { text: 'here', link: 'https://example.com' }] },
+      { item: 'bullets', depth: 2, parts: [{ text: 'Rye' }] },
+      { picture: { src: 'https://images.example/a.jpg', alt: 'A field', width: 800, height: 600 } },
+      { leftOut: 'a quote' },
+    ];
+    expect(validate(value, expandSchema('rich-text'))).toEqual([]);
+    expect(validate([{ picture: { src: 'https://images.example/a.jpg' } }], expandSchema('rich-text'))).toEqual(['value[0].picture is missing "alt"']);
   });
 });

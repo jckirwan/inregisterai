@@ -1,0 +1,62 @@
+/**
+ * Named shapes: a short name for a shape the product's own blocks take, so a map or a call can say it gives
+ * `"rich-text"` without spelling out the whole tree.
+ *
+ * The list is fixed by the product. A definition cannot add to it, so a name means the same thing in every definition,
+ * every release and every registry. The loader turns a name into its spelled-out shape before anything else sees it,
+ * so the check, `generate` and the runtime meet exactly what they would have met had the tree been written out.
+ */
+import type { Schema } from './types.ts';
+
+/** A picture from content (0031): a full `https:` address on a listed host, its alt text, and its size when known. */
+const PICTURE: Schema = {
+  type: 'object',
+  properties: { src: { type: 'string' }, alt: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' } },
+  required: ['src', 'alt'],
+};
+
+/** One part of a block of rich text: words that may be bold, have emphasis or a link, or a line break. */
+const RICH_PART: Schema = {
+  type: 'object',
+  properties: {
+    text: { type: 'string' },
+    bold: { type: 'boolean' },
+    emphasis: { type: 'boolean' },
+    link: { type: 'string' },
+    break: { type: 'boolean' },
+    leftOut: { type: 'string' },
+  },
+  required: [],
+};
+
+/** What the `rich-text` block's `value` takes: a list of blocks, each a paragraph, heading, list item or picture. */
+const RICH_TEXT: Schema = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: {
+      parts: { type: 'array', items: RICH_PART },
+      heading: { enum: [2, 3, 4, 5, 6] },
+      item: { enum: ['bullets', 'numbered'] },
+      depth: { enum: [1, 2, 3] },
+      image: { type: 'string' },
+      picture: PICTURE,
+      leftOut: { type: 'string' },
+    },
+    required: [],
+  },
+};
+
+/** Freezes a shape all the way down, so no reader can change what a name means. */
+function frozen<T>(value: T): T {
+  if (typeof value === 'object' && value !== null) for (const inner of Object.values(value)) frozen(inner);
+  return Object.freeze(value);
+}
+
+/** Every named shape, by name. Fixed by the product. */
+export const NAMED_SHAPES: Readonly<Record<string, Schema>> = frozen({ 'rich-text': structuredClone(RICH_TEXT), picture: structuredClone(PICTURE) });
+
+/** The spelled-out shape for a name, as a fresh copy, or `undefined` when the product has no shape by that name. */
+export function namedShape(name: string): Schema | undefined {
+  return Object.hasOwn(NAMED_SHAPES, name) ? (structuredClone(NAMED_SHAPES[name]) as Schema) : undefined;
+}
