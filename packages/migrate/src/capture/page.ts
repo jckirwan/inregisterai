@@ -95,6 +95,8 @@ export interface ButtonSeen {
   readonly box: Box;
   /** The most common colour inside it and round it, read from the screenshot. Set by the browser driver. */
   readonly pixels?: { readonly inside: string; readonly around: string };
+  /** Drawn as words alone: no fill, no edge, no padding above or below, and no taller than its line. */
+  readonly textOnly?: boolean;
 }
 
 /** A button or a field, with its drawn height, for the tap size. */
@@ -104,6 +106,8 @@ export interface ControlSeen {
   /** A field's type (`text`, `email`, `select`, `checkbox` and the rest); `button` for a button. */
   readonly type: string;
   readonly height: number;
+  /** A button drawn as words alone. It is a quiet button, and never sets the tap size. */
+  readonly textOnly?: boolean;
 }
 
 export interface PageCapture {
@@ -440,16 +444,55 @@ export function collectPage(options: { targetsPerKind: number }): PageCapture {
       if (!use.examples.includes(sel)) use.examples.push(sel);
     }
   };
+  /** A box this tall or less may be a button whatever its line; a taller one only when it holds two lines or fewer. */
+  const TALLEST_BUTTON = 64;
+  /** What a card or a panel holds and a button does not. */
+  const BLOCK_CONTENT = 'p, h1, h2, h3, h4, h5, h6, ul, ol, dl, img, picture, video, figure, table, section, article';
+  /**
+   * True when a box draws a button's shape: a fill or an edge, padding to its sides, and a box or rounded corners. It
+   * holds words and icons only, and is no taller than a button, so a card drawn as a link is not one.
+   */
+  const drawsAShape = (el: Element): boolean => {
+    if (el.querySelector(BLOCK_CONTENT) !== null) return false;
+    const cs = getComputedStyle(el);
+    const line = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.25 : parseFloat(cs.lineHeight);
+    const frame = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+    if (el.getBoundingClientRect().height > Math.max(line * 2 + frame + 2, TALLEST_BUTTON)) return false;
+    const fill = !/^(transparent|rgba\(.*,\s*0\))$/.test(cs.backgroundColor);
+    const edge = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none' && cs.borderTopStyle !== 'hidden' && !/^(transparent|rgba\(.*,\s*0\))$/.test(cs.borderTopColor);
+    const boxed = cs.display.includes('block') || cs.display.includes('flex') || cs.display.includes('grid') || parseFloat(cs.borderTopLeftRadius) > 0;
+    return (fill || edge) && parseFloat(cs.paddingLeft) >= 8 && boxed;
+  };
+  /**
+   * The box that draws a link: the link itself, or its one child when the link draws nothing and holds nothing else,
+   * as when a router's link wraps a styled pill.
+   */
+  const faceOf = (el: Element): Element => {
+    if (el.tagName !== 'A' || drawsAShape(el)) return el;
+    const kids = [...el.children];
+    const ownText = [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '');
+    return kids.length === 1 && !ownText && drawsAShape(kids[0] as Element) ? (kids[0] as Element) : el;
+  };
+  /** A link drawn as a button: a fill or an edge, padding and a box or rounded corners, on the link or its one child. */
   const isButton = (el: Element): boolean => {
     if (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button') return true;
     if (el instanceof HTMLInputElement && ['submit', 'button', 'reset'].includes(el.type)) return true;
-    if (el.tagName === 'A') {
-      const cs = getComputedStyle(el);
-      const fill = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent';
-      const edge = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none';
-      return (fill || edge) && parseFloat(cs.paddingLeft) >= 8 && (cs.display.includes('block') || cs.display.includes('flex'));
-    }
+    if (el.tagName === 'A') return drawsAShape(faceOf(el));
     return false;
+  };
+  /**
+   * A button drawn as words alone: no fill, no edge, no padding above or below, and no taller than its line. It is a
+   * quiet button, but it does not say how tall a control is, so it never sets the tap size.
+   */
+  const isTextOnly = (el: Element): boolean => {
+    const cs = getComputedStyle(el);
+    const see = (c: string): boolean => !/^(transparent|rgba\(.*,\s*0\))$/.test(c);
+    if (see(cs.backgroundColor) || cs.backgroundImage !== 'none') return false;
+    if (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none' && see(cs.borderTopColor)) return false;
+    if (parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== 'none' && see(cs.borderBottomColor)) return false;
+    if (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) > 1) return false;
+    const line = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.25 : parseFloat(cs.lineHeight);
+    return el.getBoundingClientRect().height <= line + 1;
   };
   const contextOf = (el: Element): string => {
     if (el === document.body || el === document.documentElement) return 'page';
@@ -524,7 +567,7 @@ export function collectPage(options: { targetsPerKind: number }): PageCapture {
       if (cs.columnGap !== 'normal' && px(cs.columnGap) > 0 && cs.columnGap !== cs.rowGap) add('gap', cs.columnGap, context, el);
     }
     if (cs.maxWidth !== 'none') add('max-width', cs.maxWidth, context, el);
-    if (el.tagName === 'BUTTON' || isButton(el) || el instanceof HTMLInputElement || el instanceof HTMLSelectElement) add('control-height', `${Math.round(el.getBoundingClientRect().height)}px`, context, el);
+    if ((el.tagName === 'BUTTON' || isButton(el) || el instanceof HTMLInputElement || el instanceof HTMLSelectElement) && !(isButton(el) && isTextOnly(el))) add('control-height', `${Math.round(el.getBoundingClientRect().height)}px`, context, el);
   }
 
   // Fonts the site loads itself.
@@ -578,16 +621,30 @@ export function collectPage(options: { targetsPerKind: number }): PageCapture {
     return 'rgb(255, 255, 255)';
   };
   const marksOf = (el: Element): string => {
-    const out = [...el.classList];
-    for (const attr of [...el.attributes]) if (attr.name.startsWith('data-') && attr.name !== 'data-capture-target') out.push(`${attr.name}=${attr.value}`);
-    const role = el.getAttribute('role');
-    if (role !== null) out.push(`role=${role}`);
-    if (el.id !== '') out.push(`id=${el.id}`);
+    const out: string[] = [];
+    const read = (at: Element): void => {
+      out.push(...at.classList);
+      for (const attr of [...at.attributes]) if (attr.name.startsWith('data-') && attr.name !== 'data-capture-target') out.push(`${attr.name}=${attr.value}`);
+      const role = at.getAttribute('role');
+      if (role !== null) out.push(`role=${role}`);
+      if (at.id !== '') out.push(`id=${at.id}`);
+    };
+    read(el);
+    const face = faceOf(el);
+    if (face !== el) read(face);
+    // A custom element that wraps only this control, such as a design system's button element, often says the kind in
+    // its own attributes (variant="primary"). Its tag name and every attribute but its looks are read too.
+    for (let inner: Element = el, at = el.parentElement; at !== null && at.tagName.includes('-') && at.children.length === 1; inner = at, at = at.parentElement) {
+      if (at.firstElementChild !== inner) break;
+      out.push(at.tagName.toLowerCase(), ...at.classList);
+      for (const attr of [...at.attributes]) if (!['class', 'style', 'id', 'data-capture-target'].includes(attr.name)) out.push(`${attr.name}=${attr.value}`);
+    }
     return out.join(' ').toLowerCase();
   };
   const buttonEls = clickable.filter(el => isButton(el) || (el.tagName === 'A' && namedAButton(el)));
   const buttons: ButtonSeen[] = buttonEls.map(el => {
-    const cs = getComputedStyle(el);
+    const face = faceOf(el);
+    const cs = getComputedStyle(face);
     const words = el instanceof HTMLInputElement ? el.value : clean((el as HTMLElement).innerText, 80) || clean(el.getAttribute('aria-label'), 80) || clean(el.getAttribute('title'), 80);
     return {
       selector: selectorOf(el),
@@ -608,13 +665,17 @@ export function collectPage(options: { targetsPerKind: number }): PageCapture {
       paddingX: px(cs.paddingLeft),
       radius: cs.borderTopLeftRadius,
       shadow: cs.boxShadow,
-      behind: behindOf(el),
-      box: boxOf(el),
+      behind: behindOf(face),
+      box: boxOf(face),
+      textOnly: isTextOnly(face),
     };
   });
   const fieldEls = [...document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]), select, textarea')].filter(visible);
   const controls: ControlSeen[] = [
-    ...buttonEls.map(el => ({ selector: selectorOf(el), kind: 'button' as const, type: 'button', height: Math.round(el.getBoundingClientRect().height) })),
+    ...buttonEls.map(el => {
+      const face = faceOf(el);
+      return { selector: selectorOf(el), kind: 'button' as const, type: 'button', height: Math.round(face.getBoundingClientRect().height), textOnly: isTextOnly(face) };
+    }),
     ...fieldEls.map(el => ({
       selector: selectorOf(el),
       kind: 'field' as const,

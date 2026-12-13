@@ -1,6 +1,7 @@
 /**
  * The tap size, `--tap-min`, from the height most buttons and fields share. Never from the smallest one: a few small
- * controls would make every control in the brand small. Controls clearly smaller than the tap size are exceptions,
+ * controls would make every control in the brand small, and never from a button drawn as words alone, which is as tall
+ * as its line, not as a control. Controls clearly smaller than the tap size are exceptions,
  * each one for a per-use step, not a change to the brand. Pure.
  */
 import type { ControlSeen } from './page.ts';
@@ -31,6 +32,8 @@ export interface TapFit {
   /** Heights shared by the controls, most shared first. */
   readonly heights: readonly { readonly height: number; readonly count: number }[];
   readonly total: number;
+  /** Buttons drawn as words alone, left out: they are quiet buttons, and say nothing about how tall a control is. */
+  readonly textOnly: number;
   readonly exceptions: readonly TapException[];
   readonly notes: readonly string[];
 }
@@ -40,7 +43,9 @@ export interface TapFit {
  * shared. `floor` is the least the check allows, read from the check by the caller.
  */
 export function tapSize(controls: readonly Placed<ControlSeen>[], primary: readonly number[], floor: number): TapFit | undefined {
-  const boxes = controls.filter(c => c.height > 0 && !(c.kind === 'field' && NOT_A_BOX.has(c.type)));
+  const counted = (c: Placed<ControlSeen>): boolean => c.height > 0 && c.textOnly !== true && !(c.kind === 'field' && NOT_A_BOX.has(c.type));
+  const boxes = controls.filter(counted);
+  const textOnly = controls.filter(c => c.height > 0 && c.textOnly === true).length;
   if (boxes.length === 0) return undefined;
   const counts = new Map<number, number>();
   for (const c of boxes) counts.set(c.height, (counts.get(c.height) ?? 0) + 1);
@@ -72,11 +77,11 @@ export function tapSize(controls: readonly Placed<ControlSeen>[], primary: reado
   const value = Math.max(floor, chosen);
   const seen = new Map<string, TapException>();
   for (const c of controls) {
-    if (c.height <= 0 || c.height > value - CLEARLY_SMALLER || (c.kind === 'field' && NOT_A_BOX.has(c.type))) continue;
+    if (!counted(c) || c.height > value - CLEARLY_SMALLER) continue;
     const key = `${c.route}\u0000${c.selector}`;
     const at = seen.get(key);
     if (at === undefined || c.height < at.height) seen.set(key, { route: c.route, selector: c.selector, kind: c.kind, height: c.height });
   }
   const exceptions = [...seen.values()].sort((a, b) => a.height - b.height || a.route.localeCompare(b.route) || a.selector.localeCompare(b.selector));
-  return { value, from, heights, total: boxes.length, exceptions, notes };
+  return { value, from, heights, total: boxes.length, textOnly, exceptions, notes };
 }

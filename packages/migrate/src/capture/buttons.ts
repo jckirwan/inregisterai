@@ -75,6 +75,8 @@ const DANGER_WORDS = /^(delete|remove|destroy|discard|erase|revoke|deactivate|un
 const STEP_BACK_WORDS = /^(cancel|back|close|dismiss|skip|not now|no thanks|maybe later)\b/i;
 
 const see = (c: string): boolean => (readColour(c)?.alpha ?? 0) > 0.1;
+/** An edge is drawn when it shows at all: a faint edge round a pill on a dark page still marks the button. */
+const drawn = (c: string): boolean => (readColour(c)?.alpha ?? 0) > 0.02;
 const isRed = (c: string): boolean => {
   const h = hsl(c);
   return h !== undefined && !isNeutral(c) && h.saturation >= 0.35 && (h.hue < 18 || h.hue >= 340);
@@ -107,7 +109,7 @@ function markWords(marks: string): Map<Kind, string[]> {
 function lookOf(b: ButtonSeen): Look {
   const behind = hex(b.behind);
   const filled = see(b.fill) && (distance(b.fill, b.behind) ?? 99) > 8;
-  const edge = b.edgeWidth > 0 && b.edgeStyle !== 'none' && b.edgeStyle !== 'hidden' && see(b.edgeColour) && (distance(b.edgeColour, filled ? b.fill : b.behind) ?? 99) > 8;
+  const edge = b.edgeWidth > 0 && b.edgeStyle !== 'none' && b.edgeStyle !== 'hidden' && drawn(b.edgeColour) && (distance(b.edgeColour, filled ? b.fill : b.behind) ?? 99) > 8;
   return { fill: filled ? hex(b.fill) : 'none', text: hex(b.ink), edge: edge ? hex(b.edgeColour) : 'none', edgeWidth: edge ? `${b.edgeWidth}px` : '0px', behind, bare: b.paddingX === 0 };
 }
 
@@ -142,7 +144,8 @@ function score(b: Placed<ButtonSeen>, action: string | undefined, prominence: nu
     if (isRed(look.text)) give('danger', 2, `css: no fill, with red words, ${look.text}`);
     if (look.edge !== 'none') give('secondary', 3, `css: an edge (${look.edgeWidth} ${look.edge}) and no fill`);
     else give('quiet', 3, 'css: no fill and no edge');
-    if (look.bare && look.edge === 'none') give('quiet', 1, 'css: no padding to its sides, drawn as words alone');
+    if (b.textOnly === true && look.edge === 'none') give('quiet', 2, 'css: drawn as words alone, no taller than its line');
+    else if (look.bare && look.edge === 'none') give('quiet', 1, 'css: no padding to its sides, drawn as words alone');
   }
 
   // The screenshot.

@@ -34,6 +34,7 @@ function siteAddress(): string {
       if (path === '/') return new Response(Bun.file(join(SITE, 'index.html')), { headers: { 'content-type': 'text/html' } });
       if (path === '/about') return new Response(Bun.file(join(SITE, 'about.html')), { headers: { 'content-type': 'text/html' } });
       if (path === '/buttons') return new Response(Bun.file(join(SITE, 'buttons.html')), { headers: { 'content-type': 'text/html' } });
+      if (path === '/pills') return new Response(Bun.file(join(SITE, 'pills.html')), { headers: { 'content-type': 'text/html' } });
       return new Response('Not here', { status: 404 });
     },
   });
@@ -60,6 +61,17 @@ function temp(): string {
   const folder = mkdtempSync(join(tmpdir(), 'capture-'));
   made.push(folder);
   return folder;
+}
+
+/** A released library written to a temporary folder, as `bun run release` would write it. Returns the release folder. */
+function releaseFolder(): string {
+  const folder = temp();
+  const styles = readFileSync(join(ROOT, 'packages', 'web', 'src', 'styles.css'), 'utf8');
+  for (const file of libraryFiles(loadDefinition(join(ROOT, 'definition')), styles)) {
+    mkdirSync(dirname(join(folder, 'release', file.path)), { recursive: true });
+    writeFileSync(join(folder, 'release', file.path), String(file.content));
+  }
+  return join(folder, 'release');
 }
 
 /** One style value as the page reports it. */
@@ -196,6 +208,24 @@ describe('a brand draft built from the scales', () => {
     expect(draft.gaps).toContainEqual(expect.objectContaining({ category: 'font size', value: '11px' }));
   });
 
+  test('a tap size under the compact step moves the compact step, so the density scale still grows and the draft passes', () => {
+    // Every control is 24px tall, so the tap size, and the regular density step that follows it, is 24px. The compact
+    // step defaults to 32px, above it, which the check refuses.
+    const controls = Array.from({ length: 6 }, (_, i): Placed<ControlSeen> => ({ selector: `button.c${i}`, kind: 'button', type: 'button', height: 24, route: '/', width: 1024 }));
+    const styles: StylesFile = { ...siteStyles(), controls };
+    for (const libraryRelease of [undefined, releaseFolder()]) {
+      const draft = writeBrandDraft({ out: join(temp(), 'brand'), styles, fontsLoaded: new Set(), ...(libraryRelease === undefined ? {} : { libraryRelease }) });
+      expect(draft.settings.find(s => s.name === '--tap-min')?.value).toBe('24px');
+      expect(draft.problems.filter(p => p.severity === 'error')).toEqual([]);
+      expect(check(loadDefinition(draft.out)).filter(p => p.severity === 'error')).toEqual([]);
+      expect(draft.ordered).toEqual([expect.objectContaining({ name: '--control-height-compact', scale: 'density', now: 'var(--control-height)', how: 'moved' })]);
+      expect(draft.ordered[0]?.why).toContain('must not shrink');
+      // The tap size the site measured is kept: the step the site did not set moved instead.
+      expect(draft.settings.find(s => s.name === '--control-height')?.value).toBe('var(--tap-min)');
+      expect(draft.reverted.map(r => r.name)).not.toContain('--control-height');
+    }
+  });
+
   test('a dark site starts from a dark base brand', () => {
     const styles = buildStyles({ url: 'http://localhost/', routes: ['/'], widths: [1024], pages: [[use('background', '#101014', 'page'), use('text', '#f2f2f2', 'text', 9, 900)]], states: [] });
     const draft = writeBrandDraft({ out: join(temp(), 'brand'), styles, fontsLoaded: new Set() });
@@ -205,12 +235,7 @@ describe('a brand draft built from the scales', () => {
   });
 
   test('built on a released library, it passes the check against the library\'s settings and floors', () => {
-    const folder = temp();
-    const styles = readFileSync(join(ROOT, 'packages', 'web', 'src', 'styles.css'), 'utf8');
-    for (const file of libraryFiles(loadDefinition(join(ROOT, 'definition')), styles)) {
-      mkdirSync(dirname(join(folder, 'release', file.path)), { recursive: true });
-      writeFileSync(join(folder, 'release', file.path), String(file.content));
-    }
+    const folder = dirname(releaseFolder());
     const draft = writeBrandDraft({ out: join(folder, 'brand'), styles: siteStyles(), fontsLoaded: new Set(['Body Face']), libraryRelease: join(folder, 'release') });
     expect(draft.library).toBe(join(folder, 'release', 'library'));
     expect(existsSync(join(draft.out, 'brands', 'floors.json'))).toBe(false);
@@ -480,6 +505,51 @@ describe('button kinds, read from a page', () => {
     // capture.md leads with the steps, then the gaps.
     expect(report.indexOf('## Steps added to the scales')).toBeLessThan(report.indexOf('## Gaps: values that fit no scale'));
     expect(report.indexOf('## Gaps: values that fit no scale')).toBeLessThan(report.indexOf('## Button kinds'));
+  });
+});
+
+describe('pills and buttons drawn as words, read from a page', () => {
+  // A page of its own, captured after the shared one, so its controls do not change the shared capture's tap size.
+  let result: CaptureResult;
+  let out: string;
+  beforeAll(async () => {
+    await captureFixture();
+    out = join(temp(), 'pills');
+    result = await runCapture({ url: siteAddress(), routes: ['/pills'], widths: [1024], out });
+  }, 120000);
+
+  test('buttons drawn as words alone are quiet, and do not set the tap size', () => {
+    const more = result.brand.buttons.buttons.filter(b => b.words === 'More');
+    expect(more.length).toBeGreaterThan(0);
+    expect(more.every(b => b.kind === 'quiet')).toBe(true);
+    expect(more[0]?.evidence).toContain('css: drawn as words alone, no taller than its line (quiet +2)');
+    const tap = result.brand.tap;
+    // Eight 16px words-only buttons clearly outnumber the five 40px pills, and still the tap size is the pills' height.
+    expect(result.styles.controls.filter(c => c.textOnly === true)).toHaveLength(8);
+    expect(tap?.value).toBe(40);
+    expect(tap?.textOnly).toBe(8);
+    expect(tap?.exceptions).toEqual([]);
+    expect(readFileSync(join(out, 'capture.md'), 'utf8')).toContain('8 buttons drawn as words alone were left out too');
+  });
+
+  test('links drawn as pills are buttons, also when the pill is the one child of the link', () => {
+    const kindOf = (words: string): string | undefined => result.brand.buttons.buttons.find(b => b.words === words)?.kind;
+    expect(kindOf('One')).toBe('secondary');
+    expect(kindOf('Talk to us')).toBe('secondary');
+    const talk = result.brand.buttons.buttons.find(b => b.words === 'Talk to us');
+    expect(talk?.height).toBe(40);
+    expect(result.styles.controls.filter(c => !c.textOnly).map(c => c.height)).toEqual([40, 40, 40, 40, 40]);
+  });
+
+  test('a custom element that wraps a button gives its attributes to the kind', () => {
+    const book = result.brand.buttons.buttons.find(b => b.words === 'Book a slot');
+    expect(book?.kind).toBe('primary');
+    expect(book?.evidence).toContain('markup: "variant=primary" (primary +2)');
+    expect(result.brand.buttons.kinds.find(k => k.kind === 'primary')?.count).toBe(1);
+  });
+
+  test('the draft passes the check', () => {
+    expect(result.brand.problems.filter(p => p.severity === 'error')).toEqual([]);
   });
 });
 
