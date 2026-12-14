@@ -20,10 +20,12 @@
  *   own, while any shadow-root part lives. Inside a shadow root they are ignored, and Tailwind's transforms, rings, shadows
  *   and gradients read registered properties.
  */
+import { runtimeMode } from './mode.ts';
+import type { RuntimeMode } from './mode.ts';
 import { RELEASE_VERSION } from './release.ts';
 
 /** `development` refuses a second copy by throwing; `production` warns once and keeps the page drawing. */
-export type StylesheetMode = 'development' | 'production';
+export type StylesheetMode = RuntimeMode;
 
 /** Where a part draws: the page itself, or a shadow root. */
 export type StylesheetRoot = Document | ShadowRoot;
@@ -107,20 +109,9 @@ function shared(): Shared {
   }) as Shared;
 }
 
-/** The bundler's `process.env.NODE_ENV`, written out so a bundler replaces it. A browser with no bundler has no `process`. */
-function bundlerMode(): string | undefined {
-  try {
-    return process.env.NODE_ENV;
-  } catch {
-    return undefined;
-  }
-}
-
-/** The mode a call runs in. */
+/** The mode a call runs in: the rule in `mode.ts`, which a taken id follows too (0053). */
 export function stylesheetMode(asked?: StylesheetMode): StylesheetMode {
-  if (asked !== undefined) return asked;
-  const mode = bundlerMode();
-  return mode === undefined || mode === 'production' ? 'production' : 'development';
+  return runtimeMode(asked);
 }
 
 const FIX = 'See "Pages made of parts" in docs/using-in-a-site.md.';
