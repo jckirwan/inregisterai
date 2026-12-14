@@ -1,4 +1,5 @@
-import type { Bind, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
+import type { Bind, CompositionNode, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
+import { handleId } from '../handles.ts';
 import { runHelper } from '../helpers.ts';
 
 /** Slot content a parent handed down. It is drawn in the parent's scope, not the child's. */
@@ -24,6 +25,52 @@ export interface Scope {
   readonly event?: unknown;
   /** Slot content handed to the enclosing composite. */
   readonly slots: Readonly<Record<string, SlotFill>>;
+  /** The parts the enclosing card names with `handle`, and where this copy of the card sits, so `handle.<name>` gives an id (0053). */
+  readonly handles?: Handles;
+  /** The place in the page tree of what is being drawn, such as `.0.main.1`. */
+  readonly place?: string;
+  /** The place in each list of the enclosing card that repeats what is being drawn, outermost first. */
+  readonly repeat?: readonly number[];
+}
+
+/** One drawn copy of a card that names parts with `handle` (0053). */
+export interface Handles {
+  /** The definition's name: the registry or project the card is registered in. */
+  readonly registry: string;
+  /** The card's registered name. */
+  readonly composition: string;
+  /** Where this copy of the card sits in the page tree, with its place in any list outside it. `''` for the page. */
+  readonly place: string;
+  /** Each handle the card gives, with the number of `each` nodes that repeat its part. */
+  readonly depth: ReadonlyMap<string, number>;
+}
+
+/** The handles a card's own nodes carry, each with how many `each` nodes repeat it. Nested cards keep their own. */
+const depths = new WeakMap<readonly CompositionNode[], ReadonlyMap<string, number>>();
+
+export function handleDepths(composition: readonly CompositionNode[]): ReadonlyMap<string, number> {
+  const known = depths.get(composition);
+  if (known !== undefined) return known;
+  const found = new Map<string, number>();
+  const walk = (nodes: readonly CompositionNode[], depth: number): void => {
+    for (const node of nodes) {
+      const inside = node.each === undefined ? depth : depth + 1;
+      if (typeof node.handle === 'string' && !found.has(node.handle)) found.set(node.handle, inside);
+      for (const children of [...Object.values(node.slots ?? {}), node.otherwise ?? []]) walk(children, inside);
+    }
+  };
+  walk(composition, 0);
+  depths.set(composition, found);
+  return found;
+}
+
+/** The id of the part named `name` in the card being drawn, from this spot: in the same item of each list that repeats it. */
+export function handleIdIn(scope: Scope, name: string): string | undefined {
+  const handles = scope.handles;
+  const depth = handles?.depth.get(name);
+  if (handles === undefined || depth === undefined) return undefined;
+  const repeat = (scope.repeat ?? []).slice(0, depth);
+  return handleId({ registry: handles.registry, composition: handles.composition, place: handles.place, handle: name, ...(repeat.length === 0 ? {} : { repeat }) });
 }
 
 export function isBind(value: unknown): value is Bind {
@@ -67,6 +114,11 @@ export function resolveBind(path: string, scope: Scope): unknown {
       break;
     case 'event':
       value = scope.event;
+      break;
+    case 'handle':
+      // `handle.<name>` gives the id of the part with that handle (0053). A loop variable called `handle` wins, as the check reads it.
+      if (Object.hasOwn(scope.vars, 'handle')) value = scope.vars['handle'];
+      else return rest.length === 1 && rest[0] !== undefined ? handleIdIn(scope, rest[0]) : undefined;
       break;
     default:
       value = scope.vars[head];

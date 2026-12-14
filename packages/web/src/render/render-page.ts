@@ -11,7 +11,8 @@ import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
 import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { bind, collect, dispatch, livePaths } from './bindings.ts';
 import type { Binding, CallStatus, Live } from './bindings.ts';
-import { isBind, resolveText, resolveValue } from './resolve.ts';
+import { handleDepths, handleIdIn, isBind, resolveText, resolveValue } from './resolve.ts';
+import { claimId } from '../handles.ts';
 import type { Language, Scope, SlotFill } from './resolve.ts';
 import { focusedIn } from '../blocks/root.ts';
 
@@ -89,6 +90,8 @@ interface Drawing {
   readonly onAction: ((request: ActionRequest) => void | Promise<unknown>) | undefined;
   /** Shared state, data and the status of each call, as they are now. They change after the page is drawn. */
   readonly live: () => Live;
+  /** The ids handed to named parts in what is being drawn now, before it is on the page (0053). A redraw of a region starts a new set. */
+  readonly claims: { current: Set<string> };
 }
 
 function listen(nodes: readonly Node[], on: Readonly<Record<string, ActionRef>>, scope: Scope, drawing: Drawing, own: boolean): void {
@@ -204,8 +207,9 @@ function withLive(scope: Scope, live: Live): Scope {
   return { ...scope, state: live.state, ...(scope.status === undefined ? {} : { data: live.data, status: live.status }) };
 }
 
+/** Draws a list of nodes. `scope.place` is the list's place in the page tree; each node's is that and its index. */
 function drawNodes(nodes: readonly CompositionNode[], scope: Scope, drawing: Drawing): Node[] {
-  return nodes.flatMap(node => drawNode(node, scope, drawing));
+  return nodes.flatMap((node, index) => drawNode(node, { ...scope, place: `${scope.place ?? ''}.${index}` }, drawing));
 }
 
 /**
@@ -278,7 +282,7 @@ function drawEach(node: CompositionNode, scope: Scope, drawing: Drawing): Node[]
   if (!Array.isArray(list)) return [];
   const { each: _each, as: name = 'item', stagger, ...once } = node;
   return list.flatMap((item: unknown, index: number) => {
-    const drawn = drawNode(once, { ...scope, vars: { ...scope.vars, [name]: item } }, drawing);
+    const drawn = drawNode(once, { ...scope, vars: { ...scope.vars, [name]: item }, repeat: [...(scope.repeat ?? []), index] }, drawing);
     if (stagger !== undefined && STEP.test(stagger)) for (const one of drawn) if (one instanceof HTMLElement) staggerOne(one, stagger, index);
     return drawn;
   });
@@ -303,9 +307,16 @@ function drawRegion(paths: readonly string[], scope: Scope, drawing: Drawing, dr
   let inside: Binding[] = [];
   const drawInside = (at: Scope): Node[] => {
     const fresh: Binding[] = [];
-    const nodes = collect(fresh, () => draw(at));
-    inside = fresh;
-    return nodes;
+    // A region drawn again takes the ids its old drawing had, so it starts a set of its own.
+    const before = drawing.claims.current;
+    if (start.parentNode !== null) drawing.claims.current = new Set();
+    try {
+      const nodes = collect(fresh, () => draw(at));
+      inside = fresh;
+      return nodes;
+    } finally {
+      drawing.claims.current = before;
+    }
   };
   const first = drawInside(scope);
   bind({
@@ -335,7 +346,7 @@ function drawRegion(paths: readonly string[], scope: Scope, drawing: Drawing, dr
 
 function drawOne(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] {
   // While `when` is false, what the node says to draw otherwise is drawn in its place, in the same scope.
-  if (node.when !== undefined && !resolveValue(node.when, scope)) return node.otherwise === undefined ? [] : drawNodes(node.otherwise, scope, drawing);
+  if (node.when !== undefined && !resolveValue(node.when, scope)) return node.otherwise === undefined ? [] : drawNodes(node.otherwise, { ...scope, place: `${scope.place ?? ''}.otherwise` }, drawing);
 
   if (node.outlet !== undefined) return scope.slots[node.outlet]?.() ?? [];
 
@@ -350,9 +361,10 @@ function drawOne(node: CompositionNode, scope: Scope, drawing: Drawing): Node[] 
 
   // Slot content belongs to the scope it was written in, so it is closed over here.
   const slots: Record<string, SlotFill> = {};
-  for (const [name, children] of Object.entries(node.slots ?? {})) slots[name] = () => drawNodes(children, scope, drawing);
+  for (const [name, children] of Object.entries(node.slots ?? {})) slots[name] = () => drawNodes(children, { ...scope, place: `${scope.place ?? ''}.${name}` }, drawing);
 
-  const drawn = card.kind === 'coded' ? [drawBlock(card, props, text, slots)] : drawComposite(card, props, text, slots, drawing);
+  const drawn = card.kind === 'coded' ? [drawBlock(card, props, text, slots)] : drawComposite(card, props, text, slots, scope, drawing);
+  if (node.handle !== undefined) placeHandle(node, node.handle, drawn, scope, drawing);
   if (card.kind === 'coded') bindBlock(node, drawn[0], scope, drawing);
   if (node.on !== undefined) listen(drawn, node.on, scope, drawing, card.kind === 'coded');
   if (node.container !== undefined) markContainer(drawn, node.container);
@@ -468,11 +480,48 @@ function drawBlock(card: WebCard, props: Readonly<Record<string, unknown>>, text
   return element;
 }
 
-function drawComposite(card: WebCard, props: Readonly<Record<string, unknown>>, text: Readonly<Record<string, string>>, slots: Readonly<Record<string, SlotFill>>, drawing: Drawing): Node[] {
+function drawComposite(
+  card: WebCard,
+  props: Readonly<Record<string, unknown>>,
+  text: Readonly<Record<string, string>>,
+  slots: Readonly<Record<string, SlotFill>>,
+  outer: Scope,
+  drawing: Drawing,
+): Node[] {
   // A composite starts a fresh scope: its own props and text, and nothing from the page around it.
   // Shared state is left out on purpose: only a page reads it, and passes what is needed down as props.
-  const inside: Scope = { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots };
-  return drawNodes(card.composition ?? [], inside, drawing);
+  // Its place in the page tree, with its place in any list outside it, makes the address of each part it names (0053).
+  const place = `${outer.place ?? ''}${(outer.repeat ?? []).map(index => `[${index}]`).join('')}>${card.name}`;
+  const composition = card.composition ?? [];
+  const handles = { registry: drawing.source.manifest.name, composition: card.name, place, depth: handleDepths(composition) };
+  const inside: Scope = { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [] };
+  return drawNodes(composition, inside, drawing);
+}
+
+/**
+ * A node with a `handle` (0053): its id is made from its address and checked free before it is used. When the node hands its
+ * own id to one of its own settings, as a field's `field` is given `@handle.size`, the atom puts the id on its control. Otherwise
+ * the id goes on the one element the node drew.
+ */
+function placeHandle(node: CompositionNode, handle: string, drawn: readonly Node[], scope: Scope, drawing: Drawing): void {
+  const id = handleIdIn(scope, handle);
+  if (id === undefined) return;
+  claimId(id, taken => drawing.claims.current.has(taken) || takenOutside(drawing.root, taken));
+  drawing.claims.current.add(id);
+  const own = `handle.${handle}`;
+  if (Object.values({ ...node.props, ...node.text }).some(value => isBind(value) && value.$bind === own)) return;
+  const elements = drawn.filter((one): one is Element => one instanceof Element);
+  if (elements.length === 1) elements[0]?.setAttribute('id', id);
+}
+
+/**
+ * Whether another element in the same document or shadow root already has the id, outside what this page draws. What this
+ * page drew before is replaced as it is drawn again, so it does not count.
+ */
+function takenOutside(root: HTMLElement, id: string): boolean {
+  const tree = root.getRootNode();
+  const found = 'getElementById' in tree && typeof tree.getElementById === 'function' ? (tree as Document | ShadowRoot).getElementById(id) : null;
+  return found !== null && !root.contains(found);
 }
 
 /** Every `state.` path a page reads, without the `state.` start. An empty list means the page does not follow shared state. */
@@ -654,7 +703,9 @@ function renderWith(source: WebDefinition, target: HTMLElement, options: RenderP
   const state = options.state ?? initialState(source.contract.state);
   const data = options.data ?? {};
   const status = options.status ?? statusOf(page, data);
-  const scope: Scope = { props: {}, text: {}, content, data, state, status, vars: {}, slots: {} };
+  // A page is the top-level composition: the parts it names have the page's name and no place above them (0053).
+  const handles = { registry: source.manifest.name, composition: page.name, place: '', depth: handleDepths(page.composition ?? []) };
+  const scope: Scope = { props: {}, text: {}, content, data, state, status, vars: {}, slots: {}, handles, place: '', repeat: [] };
 
   // Drawing the same page again (new language, new shared state) must not lose what a person typed.
   const typed = target.dataset.irPage === page.name ? keepTyped(target) : undefined;
@@ -665,7 +716,7 @@ function renderWith(source: WebDefinition, target: HTMLElement, options: RenderP
   target.classList.add(...PAGE_CLASSES);
   // Drawn again as another page, the frame follows the page now shown.
   frame(target, page);
-  target.replaceChildren(...drawNodes(page.composition ?? [], scope, { root: target, source, language, onAction: options.onAction, live: follow({ state, data, status }) }));
+  target.replaceChildren(...drawNodes(page.composition ?? [], scope, { root: target, source, language, onAction: options.onAction, live: follow({ state, data, status }), claims: { current: new Set() } }));
   if (typed !== undefined) {
     restoreTyped(target, typed);
     restoreFocus(target);
