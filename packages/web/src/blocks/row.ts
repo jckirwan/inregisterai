@@ -115,7 +115,8 @@ export class IrRow extends IrBlock {
       const count = this.querySelectorAll('button, input, select, textarea').length;
       if (count === this.#dressed || !this.isConnected) return;
       this.#dressed = count;
-      this.attributeChangedCallback();
+      // Drawn again as if the density step were just given, since a value given again is no change (issue 184).
+      this.attributeChangedCallback('density', null, this.getAttribute('density'));
     });
   }
 

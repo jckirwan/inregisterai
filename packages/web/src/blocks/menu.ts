@@ -21,6 +21,8 @@ const TYPING = 700;
  * does its action and closes the menu. With no label nothing is drawn.
  */
 export class IrMenu extends IrBlock {
+  // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   static readonly observedAttributes = ['label', 'tap'] as const;
 
   declare label: string;

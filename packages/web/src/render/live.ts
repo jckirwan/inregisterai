@@ -14,6 +14,9 @@
  * No framework, no signals: a walk over a small tree is cheaper than the bookkeeping, and the same code draws on a server.
  */
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
+import { drawEarly } from '../blocks/early.ts';
+import { noteMade } from './adopt.ts';
+import type { Adoption } from './adopt.ts';
 import { blockTag } from '../blocks/register.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { answerOwn, localFrame, onStack, raisedBy, rootOverlay, stackKey } from './local.ts';
@@ -51,6 +54,10 @@ export interface Drawing {
   overlays?: OverlayStack;
   /** Walks the whole page again, as a change to shared state does. A local value that changes asks for it (0053). */
   refresh?: () => void;
+  /** How many elements this drawing has made, in order. A server writes each one's place in the HTML (issue 184). */
+  made: number;
+  /** While the page is first made over HTML a server drew: the server's elements, taken in the order they were made (issue 184). */
+  adoption?: Adoption | undefined;
 }
 
 /** Takes off the overlay stack every overlay a piece took off the page. */
@@ -256,13 +263,19 @@ function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
  */
 function part(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const strip = ({ part: _part, ...inner }: CompositionNode): CompositionNode => inner;
-  const host = document.createElement('div');
-  host.setAttribute('data-ir-part', '');
-  host.style.display = 'contents';
+  // Over a server's page, its part is adopted with what it holds: in its shadow root when the server wrote one (issue 184).
+  const adopted = drawing.adoption?.take('div');
+  const host = adopted ?? document.createElement('div');
+  noteMade(drawing, host);
+  if (adopted === undefined) {
+    host.setAttribute('data-ir-part', '');
+    host.style.display = 'contents';
+  }
   let inside = make(strip(node), scope, drawing, 1);
-  const holder: ParentNode = typeof host.attachShadow === 'function' && stylesheetReady() ? host.attachShadow({ mode: 'open' }) : host;
-  if (holder !== host) adoptInstalled(holder as ShadowRoot);
-  holder.append(...inside.nodes());
+  const holder: ParentNode = adopted !== undefined ? (host.shadowRoot ?? host) : typeof host.attachShadow === 'function' && stylesheetReady() ? host.attachShadow({ mode: 'open' }) : host;
+  if (holder !== host && (adopted === undefined || stylesheetReady())) adoptInstalled(holder as ShadowRoot);
+  if (adopted === undefined) holder.append(...inside.nodes());
+  else arrange(holder, inside.nodes());
   return {
     nodes: () => [host],
     update(next, at) {
@@ -339,7 +352,11 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
 /** A coded block: one element, made once. Its settings and words are set again when they change, and its slots kept up to date. */
 function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let now = { node, scope };
-  const element = document.createElement(blockTag(node.use ?? ''));
+  // Over a server's page, the block the server drew here is adopted, with what it holds (issue 184).
+  const tag = blockTag(node.use ?? '');
+  const adopted = drawing.adoption?.take(tag);
+  const element = adopted ?? document.createElement(tag);
+  noteMade(drawing, element);
   const settings = new Map<string, unknown>();
   const words = new Map<string, string>();
   const slots = new Map<string, Group>();
@@ -369,7 +386,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     for (const [name, value] of Object.entries(text)) {
       const resolved = resolveText(value, now.scope, drawing.language);
       if (words.get(name) === resolved) continue;
-      element.setAttribute(name, resolved);
+      setAttribute(element, name, resolved);
       words.set(name, resolved);
     }
     for (const name of [...words.keys()]) {
@@ -406,10 +423,15 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   };
   sync();
   held = filled();
-  element.append(...held);
+  if (adopted === undefined) element.append(...held);
+  else arrange(element, held);
   placeHandle(node, [element], scope, drawing);
+  // The block draws now, off the page, with its settings, words and children (issue 184). Going on the page changes nothing.
+  // A block adopted from a server's page is on the page and drawn already.
+  if (adopted === undefined) drawEarly(element, drawing.language.id);
   hear([element]);
-  mark([element], now.node, true);
+  // An adopted block arrived with the page: it does not arrive again.
+  mark([element], now.node, adopted === undefined);
   markPrint([element], now.node.print);
   behave();
   return {
@@ -491,7 +513,7 @@ function placeHandle(node: CompositionNode, drawn: readonly Node[], scope: Scope
   if (first !== undefined) notePart((drawing.behaving ??= behaving()), scope, handle, first);
   const own = `handle.${handle}`;
   if (Object.values({ ...node.props, ...node.text }).some(value => isBind(value) && value.$bind === own)) return;
-  if (elements.length === 1) elements[0]?.setAttribute('id', id);
+  if (elements.length === 1 && first !== undefined) setAttribute(first, 'id', id);
 }
 
 /** Nodes a piece took off the page, or is taking off. An id one of them held is free again. */
@@ -521,11 +543,12 @@ function same(one: unknown, two: unknown): boolean {
   }
 }
 
-/** Sets one setting on a coded block's element. */
+/** Sets one setting on a coded block's element. An attribute is written only when it says something new (issue 184). */
 function setProp(element: Element, name: string, value: unknown): void {
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') element.setAttribute(name, String(value));
-  else if (value === undefined || value === null) element.removeAttribute(name);
-  else Reflect.set(element, name, value);
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') setAttribute(element, name, String(value));
+  else if (value === undefined || value === null) {
+    if (element.hasAttribute(name)) element.removeAttribute(name);
+  } else Reflect.set(element, name, value);
 }
 
 /** Sets an attribute only when it says something new, so a block is not told of a change that is none. */
@@ -596,8 +619,8 @@ const STEP = /^[a-z0-9][a-z0-9-]*$/;
  * The wait is in `styles.css`, which counts no further than the eighth item, so a long list never keeps a person waiting.
  */
 function staggerOne(element: HTMLElement, step: string, index: number): void {
-  element.classList.add(`ir-stagger-${step}`);
-  element.style.setProperty('--ir-index', String(index));
+  if (!element.classList.contains(`ir-stagger-${step}`)) element.classList.add(`ir-stagger-${step}`);
+  if (element.style.getPropertyValue('--ir-index') !== String(index)) element.style.setProperty('--ir-index', String(index));
 }
 
 let viewWatch: IntersectionObserver | undefined;
@@ -623,6 +646,11 @@ function waitForView(element: Element): void {
 /** Whether the person asked for less motion. Then a block arrives and goes at once. */
 function lessMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Marks nodes as off the page without taking them out, for a drawing given up: the ids they held are free again. */
+export function letGo(nodes: readonly Node[]): void {
+  for (const node of nodes) gone.add(node);
 }
 
 /** Takes a piece's nodes off the page. With a `leave` step, an element plays it first. */
@@ -657,13 +685,12 @@ function goOut(element: Element, step: MotionStep): void {
 export function arrange(container: ParentNode, desired: readonly Node[]): void {
   const rank = new Map<Node, number>();
   const placed = desired.filter(node => node.parentNode !== null);
-  if (placed.every(node => node.parentNode === container)) {
-    let index = 0;
-    for (let at = container.firstChild; at !== null; at = at.nextSibling) rank.set(at, (index += 1));
-  } else {
-    // A block may have moved what it holds into an inner element of its own. Then the order is the document's.
-    [...placed].sort((one, two) => (one.compareDocumentPosition(two) & 4 ? -1 : 1)).forEach((node, index) => rank.set(node, index));
+  if (!placed.every(node => node.parentNode === container)) {
+    spread(container, desired);
+    return;
   }
+  let index = 0;
+  for (let at = container.firstChild; at !== null; at = at.nextSibling) rank.set(at, (index += 1));
   const keep = longestRun(desired.map(node => (node.parentNode === null ? -1 : (rank.get(node) ?? -1))));
   const first = desired.findIndex((_, index) => keep.has(index));
   desired.forEach((node, index) => {
@@ -671,6 +698,30 @@ export function arrange(container: ParentNode, desired: readonly Node[]): void {
     const before = desired[index - 1];
     if (before !== undefined) (before as ChildNode).after(node);
     else if (first >= 0) (desired[first] as ChildNode).before(node);
+    else container.appendChild(node);
+  });
+}
+
+/**
+ * A block moved what it holds into elements of its own, such as a dialog that puts each slot in its own region (issue 184).
+ * Where each one goes is the block's to say, so a node already placed stays in the element it is in, and is only kept in
+ * order with the nodes beside it there. Taking it out to put it beside a node of another slot would move it out of its region,
+ * and take it out of the page and put it back on every walk. A new node goes after the one before it, as before.
+ */
+function spread(container: ParentNode, desired: readonly Node[]): void {
+  const by = new Map<ParentNode, Node[]>();
+  for (const node of desired) {
+    const parent = node.parentNode;
+    if (parent === null) continue;
+    by.set(parent, [...(by.get(parent) ?? []), node]);
+  }
+  for (const [parent, nodes] of by) arrange(parent, nodes);
+  desired.forEach((node, index) => {
+    if (node.parentNode !== null) return;
+    const before = desired[index - 1];
+    const after = desired.slice(index + 1).find(next => next.parentNode !== null);
+    if (before !== undefined && before.parentNode !== null) (before as ChildNode).after(node);
+    else if (after !== undefined) (after as ChildNode).before(node);
     else container.appendChild(node);
   });
 }

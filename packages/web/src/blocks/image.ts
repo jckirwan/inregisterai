@@ -127,7 +127,9 @@ export class IrImage extends IrBlock {
     }
     delete this.dataset.irMissing;
     this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.trim());
-    this.replaceChildren(...this.#linked(this.#keep(drawn.pictures)));
+    const shown = this.#linked(this.#keep(drawn.pictures));
+    // The same pictures in the same order are left where they are, so drawing again takes nothing out (issue 184).
+    if (shown.length !== this.childNodes.length || shown.some((one, index) => this.childNodes[index] !== one)) this.replaceChildren(...shown);
     if (this.flag('presses') && !this.#pressing) {
       this.#pressing = true;
       this.addEventListener('click', () => {

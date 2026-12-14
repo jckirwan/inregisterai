@@ -110,6 +110,8 @@ const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[numb
  * or a step per screen such as `"5 lg:6"` (0040).
  */
 export class IrColumns extends IrBlock {
+  // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   static readonly observedAttributes = ['min', 'columns', 'proportions', 'split', 'stick', 'frame', 'gap', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare min: string;

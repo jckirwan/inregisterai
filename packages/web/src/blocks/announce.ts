@@ -53,6 +53,9 @@ export class IrAnnounce extends IrBlock {
     if (this.#timer !== undefined) clearTimeout(this.#timer);
     this.#timer = setTimeout(() => {
       this.#timer = undefined;
+      // A block drawn before it is on the page (issue 184) could not find its part then, so it looks again now.
+      const says = this.getAttribute('says') ?? '';
+      if (says !== '' && this.#part === undefined) this.#follow(this.#find(says), output);
       const words = this.#part === undefined ? '' : wordsOf(this.#part);
       if (output.textContent !== words) output.textContent = words;
     }, SETTLE);

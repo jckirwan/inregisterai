@@ -79,6 +79,8 @@ function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[numbe
  * With no title or no close label nothing is drawn.
  */
 export class IrDrawer extends IrBlock {
+  // It opens as a modal only on the page, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'surface', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'titleicon', 'padding', 'round', 'closetap', 'title', 'closelabel'] as const;
 
   declare surface: string;

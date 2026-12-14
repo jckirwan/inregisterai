@@ -101,6 +101,8 @@ const EMPTY_FOOTER = 'ir:h-0 ir:p-0!';
  * With `resettabs`, every set of tabs inside goes back to its first tab each time it opens. With no title or no close label nothing is drawn.
  */
 export class IrDialog extends IrBlock {
+  // It opens as a modal only on the page, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   static readonly observedAttributes = ['open', 'width', 'height', 'size', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'closetap', 'title', 'closelabel'] as const;
 
   declare open: string;

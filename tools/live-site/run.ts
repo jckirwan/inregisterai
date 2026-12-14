@@ -12,6 +12,8 @@
  *    last value for each `changed:` key just after the page lets go of it (see pages.ts).
  *
  * It fails on any page error, any console error, and any page whose main content goes empty after first paint.
+ * For each page it also says how many nodes were taken out of the page while it loaded (issue 184). It does not fail on that
+ * number, since a part that waits for a call gives way to its data; `bun run frameworks` holds every page's first draw to 0.
  *
  * A page the host's bot protection challenged (on Vercel, platform mitigation: `x-vercel-mitigated: challenge`) is not
  * failed: it is a warning, "the host challenged the watcher, not checked", and the page is skipped. When every page was

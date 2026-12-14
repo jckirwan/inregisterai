@@ -51,7 +51,7 @@ const partPage = { name: 'part-page', level: 'page', kind: 'composition', route:
 const partBundle = { ...bundle, entries: { ...bundle.entries, [partPage.name]: partPage } };
 const lightPart = renderPageToHtml({ definition: partBundle as never, page: 'part-page', content: { title: 'Inside' } });
 const shadowPart = renderPageToHtml({ definition: partBundle as never, page: 'part-page', content: { title: 'Inside' }, partStylesheets: ['/r/blocks.css', '/r/brands.css'] });
-const template = /<div data-ir-part="" style="display: contents;"><template shadowrootmode="open"><link rel="stylesheet" href="\/r\/blocks.css"><link rel="stylesheet" href="\/r\/brands.css"><ir-stack[^]*Inside[^]*<\/ir-stack><\/template><\/div>/;
+const template = /<div data-ir-part="" style="display: contents;" data-ir-made="\d+"><template shadowrootmode="open"><link rel="stylesheet" href="\/r\/blocks.css"><link rel="stylesheet" href="\/r\/brands.css"><ir-stack[^]*Inside[^]*<\/ir-stack><\/template><\/div>/;
 
 console.log(
   JSON.stringify({
@@ -64,7 +64,7 @@ console.log(
     threeColumns: html.includes('@container page (min-width: 72rem)'),
     inTurn: html.includes('[data-ir-server="s1"]>:nth-child(3n+2){grid-column:2}'),
     noPlacement: !html.includes('grid-row:') && !html.includes('grid-auto-rows'),
-    partInLightDom: /<div data-ir-part="" style="display: contents;"><ir-stack[^]*Inside/.test(lightPart) && !lightPart.includes('<template'),
+    partInLightDom: /<div data-ir-part="" style="display: contents;" data-ir-made="\d+"><ir-stack[^]*Inside/.test(lightPart) && !lightPart.includes('<template'),
     partAsDeclarativeShadow: template.test(shadowPart),
   }),
 );
