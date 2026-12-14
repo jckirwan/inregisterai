@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool built a window from an overlay with a heading inside, but gave the overlay neither a label nor labelledby. A screen reader would announce a dialog with no name.",
+  "entries": [
+    {
+      "name": "nameless-window",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A window that says one thing.",
+      "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the window." } },
+      "composition": [
+        {
+          "overlay": {
+            "handle": "window",
+            "children": [
+              { "heading": { "rank": 2, "text": "@text.title", "handle": "title" } },
+              { "button": { "label": "@text.title", "on press": { "close": "window" } } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

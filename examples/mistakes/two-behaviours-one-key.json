@@ -6,15 +6,13 @@
       "level": "molecule",
       "kind": "composition",
       "purpose": "A window that closes.",
-      "props": { "open?": "boolean" },
       "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the window." } },
-      "events": { "dismiss": { "reason": "escape | outside" } },
       "composition": [
         {
           "overlay": {
-            "open": "@props.open",
+            "handle": "window",
             "label": "@text.title",
-            "behaviours": [{ "dismiss": { "active": "@props.open", "outside": false } }, { "dismiss": { "active": "@props.open" } }],
+            "behaviours": [{ "dismiss": { "active": "@open.window", "outside": false } }, { "dismiss": { "active": "@open.window" } }],
             "children": [{ "text": { "text": "@text.title" } }]
           }
         }

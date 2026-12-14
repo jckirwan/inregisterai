@@ -1,9 +1,9 @@
-import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isBind } from '@inregister/definition';
+import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind } from '@inregister/definition';
 import type { BehaviourCard, BehaviourUse, BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
-import { allCards, bindShape, walkCard } from './walk.ts';
+import { allCards, bindShape, isOverlayCard, walkCard } from './walk.ts';
 import type { Card, Visit } from './walk.ts';
 
 /**
@@ -109,11 +109,17 @@ function* nodesOf(nodes: readonly CompositionNode[]): Generator<CompositionNode>
 /** The handle a bind points at, as `handle.<name>`. */
 const handleIn = (value: unknown): string | undefined => (isBind(value) && value.$bind.startsWith('handle.') && value.via === undefined ? value.$bind.slice('handle.'.length) : undefined);
 
-/** Every place a value could be set back to false from an event: the state paths actions set to false. */
+/**
+ * Every place a value could be set back to false from an event: the state paths actions set to false, the local values a
+ * `set` makes false, and `open.<handle>` for each overlay something asks the overlay stack to close (0053).
+ */
 function falseSetters(definition: Definition, card: Card): Set<string> {
   const found = new Set<string>();
   for (const node of nodesOf(card.composition ?? [])) {
     for (const ref of Object.values(node.on ?? {})) {
+      if ('set' in ref) for (const [path, value] of Object.entries(ref.set)) if (value === false) found.add(path);
+      if ('close' in ref) found.add(`open.${ref.close}`);
+      if (!isActionRef(ref)) continue;
       const action = definition.contract.actions[ref.action];
       for (const [path, value] of Object.entries(action?.sets ?? {})) if (value === false) found.add(`state.${path}`);
     }
@@ -246,7 +252,9 @@ function checkNeeds(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour:
     const value = use.with?.[need.wayOut];
     if (value === undefined) continue;
     const same = (other: unknown): boolean => JSON.stringify(other) === JSON.stringify(value);
-    const dismissed = uses.some(one => one !== use && (definition.behaviours?.[one.use]?.raises?.['dismiss'] !== undefined) && same(one.with?.['active'])) && (node.on?.['dismiss'] !== undefined || (card.kind === 'composition' && card.level !== 'page' && card.events?.['dismiss'] !== undefined));
+    // An overlay on the overlay stack is closed by the stack when it is dismissed (0053), so a dismiss beside it is a way out.
+    const stacked = isOverlayCard(atom) && typeof node.handle === 'string';
+    const dismissed = uses.some(one => one !== use && (definition.behaviours?.[one.use]?.raises?.['dismiss'] !== undefined) && same(one.with?.['active'])) && (stacked || node.on?.['dismiss'] !== undefined || (card.kind === 'composition' && card.level !== 'page' && card.events?.['dismiss'] !== undefined));
     const setsFalse = isBind(value) && falseSetters(definition, card).has(value.$bind);
     if (!dismissed && !setsFalse) {
       out.push(
@@ -271,9 +279,11 @@ function checkRaisedEvents(definition: Definition, card: Card, registry: Readonl
   for (const node of nodesOf(card.composition ?? [])) {
     for (const name of Object.keys(usedBy(definition, node)?.events ?? {})) raised.add(name);
     for (const use of node.behaviours ?? []) for (const name of Object.keys(registry[use.use]?.raises ?? {})) raised.add(name);
+    // A composition raises its own events with { "raise": "<event>" } (0053).
+    for (const ref of Object.values(node.on ?? {})) if ('raise' in ref) raised.add(ref.raise);
   }
   for (const name of Object.keys(card.events)) {
     if (raised.has(name)) continue;
-    out.push(error('IR155', `"${card.name}" says it raises "${name}", but nothing in it raises that event.`, `${card.file}: events.${name}`, raised.size > 0 ? `Take "${name}" off its events, or attach a behaviour that raises it. Things in it raise ${quoteList([...raised].sort())}.` : `Take "${name}" off its events, or attach a behaviour that raises it.`));
+    out.push(error('IR155', `"${card.name}" says it raises "${name}", but nothing in it raises that event.`, `${card.file}: events.${name}`, raised.size > 0 ? `Take "${name}" off its events, attach a behaviour that raises it, or raise it with { "raise": "${name}" }. Things in it raise ${quoteList([...raised].sort())}.` : `Take "${name}" off its events, attach a behaviour that raises it, or raise it with { "raise": "${name}" }.`));
   }
 }

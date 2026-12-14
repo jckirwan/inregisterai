@@ -57,6 +57,8 @@ export interface OverlayStack {
   subscribe(listener: () => void): () => void;
   /** Hears each refused or unknown open. With no one listening, it is said on the console. */
   onReport(listener: (report: OverlayReport) => void): () => void;
+  /** Takes off every overlay whose element `gone` says has left the page, closing it if it was open. The page drawer calls it after each drawing. */
+  prune(gone: (element: Element) => boolean): void;
 }
 
 /** Where the stack does its work. Each is left out on a server, and the stack then only keeps its list. */
@@ -213,6 +215,14 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
     onReport(listener) {
       reporters.add(listener);
       return () => void reporters.delete(listener);
+    },
+    prune(gone) {
+      for (const [id, entry] of [...known]) {
+        if (entry.element === undefined || !gone(entry.element)) continue;
+        known.delete(id);
+        const at = indexOf(id);
+        if (at >= 0) closeFrom(at, false);
+      }
     },
   };
 }

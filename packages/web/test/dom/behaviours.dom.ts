@@ -55,12 +55,12 @@ const page = {
   frame: 'plain',
   content: { key: 'behaviours-test', handedIn: true, shape: { type: 'object', properties: Object.fromEntries(['open', 'title', 'message', 'done', 'more', 'moreText', 'note', 'noteText', 'menu', 'steps', 'links'].map(name => [name, {}])) } },
   composition: [
-    { use: 'button', handle: 'opener', text: { label: bind('content.open') }, on: { press: { action: 'open' } } },
+    { use: 'button', handle: 'opener', text: { label: bind('content.open') }, on: { press: { open: 'confirm' } } },
     {
       use: 'confirm-overlay',
-      props: { open: bind('state.t.confirm') },
+      handle: 'confirm',
       text: { title: bind('content.title'), message: bind('content.message'), done: bind('content.done') },
-      on: { dismiss: { action: 'close', args: { reason: bind('event.reason') } }, press: { action: 'close' } },
+      on: { done: { action: 'close' } },
     },
     { use: 'show-more', props: { open: bind('state.t.more') }, text: { label: bind('content.more'), more: bind('content.moreText') }, on: { expand: { action: 'more', args: { open: bind('event.open') } } } },
     { use: 'anchored-note', props: { open: bind('state.t.note') }, text: { label: bind('content.note'), note: bind('content.noteText') }, on: { expand: { action: 'note', args: { open: bind('event.open') } } } },
@@ -137,9 +137,11 @@ await tick();
 
 // dismiss, focus-restore and trap-focus, on the confirm overlay.
 {
+  // The overlay stack owns whether it is open (0053): the opener asks it, and dismissing asks it to close.
   const opener = $('ir-button button');
   opener.focus();
-  set({ confirm: true });
+  opener.click();
+  await tick();
   const dialog = $<HTMLDialogElement>('ir-overlay dialog');
   const modal = dialog.getAttribute('aria-modal');
   const inside = $$('button', dialog);
@@ -152,15 +154,26 @@ await tick();
   const cancel = new Event('cancel', { cancelable: true });
   dialog.dispatchEvent(cancel);
   await tick();
-  const escape = { held: cancel.defaultPrevented, asked: last() };
-  asked.length = 0;
+  const escape = { held: cancel.defaultPrevented, closed: !dialog.open, focusBack: document.activeElement === opener };
+  opener.click();
+  await tick();
   document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 900, clientY: 700 }));
   dialog.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 900, clientY: 700 }));
   await tick();
-  const outside = last();
-  set({ confirm: false });
+  const outside = { closed: !dialog.open };
+  opener.click();
   await tick();
-  seen['confirm'] = { modal, wrapped, wrappedBack, escape, outside, focusBack: document.activeElement === opener, modalAfter: dialog.getAttribute('aria-modal') };
+  asked.length = 0;
+  const answer = $$('button', dialog);
+  (answer[answer.length - 1] as HTMLElement).click();
+  await tick();
+  // Its button raises the composition's own event, which the page answers with an action.
+  const done = last();
+  seen['confirm'] = { modal, wrapped, wrappedBack, escape, outside, done, stillOpen: dialog.open };
+  const dismissCancel = new Event('cancel', { cancelable: true });
+  dialog.dispatchEvent(dismissCancel);
+  await tick();
+  Object.assign(seen['confirm'] as object, { focusBack: document.activeElement === opener, modalAfter: dialog.getAttribute('aria-modal') });
 }
 
 // disclose, with motion and with less motion.

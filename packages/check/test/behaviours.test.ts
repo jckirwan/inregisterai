@@ -6,16 +6,25 @@ import type { Problem } from '../src/index.ts';
 /** A test page that activates the owner of the sample overlay's state. */
 const checkPage = (nodes: readonly CompositionNode[]): Problem[] => checkAnyPage(nodes, { activates: ['atoms'] });
 
-const open = { $bind: 'state.atoms.overlayOpen' } as const;
+/** Whether the test overlay is open: the overlay stack owns it (0053). */
+const open = { $bind: 'open.sheet' } as const;
 const words = { $word: 'plans.choose' } as const;
-/** An overlay on the test page with these behaviours, answering `dismiss` with an action that closes it. */
-const overlay = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNullable<CompositionNode['on']> = { dismiss: { action: 'atoms.closeOverlay' } }): CompositionNode => ({
+/** An overlay on the overlay stack, on the test page, with these behaviours. The stack closes it when it is dismissed. */
+const overlay = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNullable<CompositionNode['on']> = {}): CompositionNode => ({
   use: 'overlay',
-  props: { open },
+  handle: 'sheet',
   text: { label: words },
   behaviours,
-  on,
+  ...(Object.keys(on).length === 0 ? {} : { on }),
   slots: { body: [{ use: 'button', text: { label: words } }] },
+});
+/** A panel that is not an overlay, shown by shared state, with these behaviours. */
+const shown = { $bind: 'state.atoms.drawerOpen' } as const;
+const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNullable<CompositionNode['on']> = {}, inside: readonly CompositionNode[] = [{ use: 'button', text: { label: words } }]): CompositionNode => ({
+  use: 'stack',
+  behaviours,
+  ...(Object.keys(on).length === 0 ? {} : { on }),
+  slots: { items: inside },
 });
 
 describe('behaviours (0053)', () => {
@@ -68,16 +77,20 @@ describe('behaviours (0053)', () => {
   });
 
   test('IR153 trap-focus with no way out, and with each way out', () => {
-    const none = checkPage([overlay([{ use: 'trap-focus', with: { active: open } }], {})]);
+    const none = checkPage([overlay([{ use: 'trap-focus', with: { active: open } }])]);
     expect(codes(none)).toEqual(['IR153']);
     expect(none[0]?.fix).toContain('"dismiss"');
-    // dismiss beside it, answered.
+    // dismiss beside it, on the overlay stack: the stack closes it.
     expect(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }])])).toEqual([]);
-    // dismiss beside it, but nothing answers it.
-    expect(codes(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }], {})]))).toEqual(['IR153']);
+    // A press inside that asks the stack to close it.
+    const closeOut: CompositionNode = { ...overlay([{ use: 'trap-focus', with: { active: open } }]), slots: { body: [{ use: 'button', text: { label: words }, on: { press: { close: 'sheet' } } }] } };
+    expect(checkPage([closeOut])).toEqual([]);
+    // Not an overlay: dismiss beside it, answered, and not answered.
+    const held = [{ use: 'dismiss', with: { active: shown } }, { use: 'trap-focus', with: { active: shown } }];
+    expect(checkPage([panel(held, { dismiss: { action: 'atoms.closeDrawer' } })])).toEqual([]);
+    expect(codes(checkPage([panel(held)]))).toEqual(['IR153']);
     // A press inside whose action sets it to false.
-    const pressOut: CompositionNode = { ...overlay([{ use: 'trap-focus', with: { active: open } }], {}), slots: { body: [{ use: 'button', text: { label: words }, on: { press: { action: 'atoms.closeOverlay' } } }] } };
-    expect(checkPage([pressOut])).toEqual([]);
+    expect(checkPage([panel([{ use: 'trap-focus', with: { active: shown } }], {}, [{ use: 'button', text: { label: words }, on: { press: { action: 'atoms.closeDrawer' } } }])])).toEqual([]);
   });
 
   test('IR154 a behaviour on an atom whose remakes setting is bound', () => {
@@ -102,8 +115,8 @@ describe('behaviours (0053)', () => {
   });
 
   test('IR109 an event a behaviour on the node raises is heard, and one nothing raises is not', () => {
-    // No dismiss beside it, so nothing raises "dismiss". The action that answers it still sets the value false, so there is a way out.
-    expect(codes(checkPage([overlay([{ use: 'trap-focus', with: { active: open } }], { dismiss: { action: 'atoms.closeOverlay' } })]))).toEqual(['IR109']);
+    // No dismiss beside it, so nothing raises "dismiss". What answers it still closes the overlay, so there is a way out.
+    expect(codes(checkPage([overlay([{ use: 'trap-focus', with: { active: open } }], { dismiss: { close: 'sheet' } })]))).toEqual(['IR109']);
   });
 
   test('IR156 tabs without a panel per tab, and without roving-focus beside them', () => {

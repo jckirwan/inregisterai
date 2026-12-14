@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { OVERLAY_OPEN_ATTRIBUTE, createOverlayStack } from '../src/contract/overlays.ts';
-import type { OverlayReport } from '../src/contract/overlays.ts';
+import type { OverlayHost, OverlayReport } from '../src/contract/overlays.ts';
 
 /** A window with a history of its own: Back pops an entry and says so with `popstate`, as a browser does. */
 function fakeWindow() {
@@ -39,7 +39,7 @@ function setUp() {
   const window = new Window({ url: 'http://localhost/' });
   const document = window.document as unknown as Document;
   const win = fakeWindow();
-  const stack = createOverlayStack({ document, window: win as unknown as Window });
+  const stack = createOverlayStack({ document, window: win as unknown as NonNullable<OverlayHost['window']> });
   const reports: OverlayReport[] = [];
   stack.onReport(report => reports.push(report));
   const button = (name: string): HTMLButtonElement => {

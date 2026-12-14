@@ -8,7 +8,9 @@ import type { ContractState } from '../contract/store.ts';
 import { handleDepths, isBind } from './resolve.ts';
 import type { Language, Scope } from './resolve.ts';
 import type { CallStatus, Live } from './bindings.ts';
-import { arrange, group } from './live.ts';
+import { arrange, group, pruneOverlays } from './live.ts';
+import { overlayStack } from '../contract/overlays.ts';
+import type { OverlayStack } from '../contract/overlays.ts';
 import { detachBehaviours, settleBehaviours } from './behave.ts';
 import type { ActionRequest, Drawing, Group } from './live.ts';
 import { focusedIn } from '../blocks/root.ts';
@@ -41,6 +43,8 @@ export interface RenderPageOptions {
   readonly onAction?: (request: ActionRequest) => void | Promise<unknown>;
   /** Defaults to the definition set with `useDefinition`. */
   readonly definition?: WebDefinition;
+  /** The overlay stack the page's overlays register into (0053). Defaults to the document's one stack, shared by every page on it. */
+  readonly overlays?: OverlayStack;
 }
 
 /** The page root's own look: the brand's text colour and body type, and the brand's colours for selected words. */
@@ -198,7 +202,8 @@ const mounted = new WeakMap<HTMLElement, Mounted>();
 function pageScope(held: Mounted): Scope {
   // A page is the top-level composition: the parts it names have the page's name and no place above them (0053).
   const handles = { registry: held.drawing.source.manifest.name, composition: held.page, place: '', depth: handleDepths(held.composition ?? []) };
-  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [] };
+  const overlays = held.drawing.overlays;
+  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], ...(overlays === undefined ? {} : { overlays }) };
 }
 
 /** Walks the page's tree again. Each piece touches only what is now different. */
@@ -210,6 +215,22 @@ function refresh(target: HTMLElement, held: Mounted): void {
   // Behaviours run once the page is in place, so each one sees its atom, its items and its parts as they are now (0053).
   settleBehaviours(held.drawing.behaving);
   markWaiting(target, held.live.status);
+  pruneOverlays(held.drawing);
+}
+
+/** How each drawing stops following the overlay stack, once another page is drawn in its place. */
+const following = new WeakMap<Drawing, () => void>();
+
+/**
+ * A drawing follows the overlay stack (0053), and a local value that changes walks it again. Either way the whole page is
+ * walked, as for shared state, and only what now reads differently changes.
+ */
+function follow(target: HTMLElement, drawing: Drawing): void {
+  drawing.refresh = () => {
+    const current = mounted.get(target);
+    if (current?.drawing === drawing) refresh(target, current);
+  };
+  if (drawing.overlays !== undefined) following.set(drawing, drawing.overlays.subscribe(() => drawing.refresh?.()));
 }
 
 /**
@@ -257,8 +278,12 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     refresh(target, held);
   } else {
     // The behaviours of a page drawn here before let go of the page they were on.
-    if (held !== undefined) detachBehaviours(held.drawing.behaving);
-    const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction };
+    if (held !== undefined) {
+      detachBehaviours(held.drawing.behaving);
+      following.get(held.drawing)?.();
+    }
+    const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack() };
+    follow(target, drawing);
     const fresh: Mounted = { page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition };
     held = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing)) };
     mounted.set(target, held);
@@ -266,6 +291,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     if (foreign !== undefined) restoreTyped(target, foreign);
     markWaiting(target, live.status);
     settleBehaviours(drawing.behaving);
+    pruneOverlays(drawing);
   }
 
   const now = held;
