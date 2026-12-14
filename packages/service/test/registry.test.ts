@@ -2,6 +2,8 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { loadDefinition } from '@inregister/definition';
+import { check } from '../../check/src/index.ts';
 import { Registry, withSettings } from '../src/registry.ts';
 import type { Change, RegistryEvent } from '../src/registry.ts';
 
@@ -264,6 +266,19 @@ describe('register: behaviours (0053)', () => {
     expect(answer.accepted).toBe(true);
     expect(answer.written).toEqual(['behaviours/dismiss.json']);
     expect(readFileSync(join(root, 'behaviours', 'dismiss.json'), 'utf8')).toContain('close-on-escape');
+  });
+
+  test('a company behaviour in a registerFrom folder joins the behaviour registry and is held to the same check', () => {
+    const card = { name: 'hold-still', kind: 'behaviour', purpose: 'Stops the atom moving.', reads: {}, targets: { web: 'hold-still.ts' }, wcag: [{ criterion: '2.3.3', name: 'Animation from Interactions', how: 'Nothing moves.' }] };
+    writeFileSync(join(tmp, 'registered', 'hold-still.ts'), 'export const behaviour = { name: "hold-still", attach: () => ({ update() {}, detach() {} }) };\n');
+    writeFileSync(join(tmp, 'registered', 'hold-still.json'), JSON.stringify(card));
+    const loaded = loadDefinition(root);
+    expect(loaded.behaviours?.['hold-still']?.purpose).toBe('Stops the atom moving.');
+    expect(loaded.behaviourSources?.['hold-still']?.['web']).toContain('hold-still');
+    expect(check(loaded).filter(problem => problem.message.includes('hold-still'))).toEqual([]);
+    // The same card with no criterion fails as a base behaviour would.
+    writeFileSync(join(tmp, 'registered', 'hold-still.json'), JSON.stringify({ ...card, wcag: [] }));
+    expect(check(loadDefinition(root)).filter(problem => problem.message.includes('hold-still')).map(problem => problem.code)).toEqual(['IR150']);
   });
 });
 
