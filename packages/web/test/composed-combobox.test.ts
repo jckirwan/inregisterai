@@ -82,6 +82,10 @@ describe('the composed combobox, held to every check the coded one passed', () =
     expect(seen['tick']).toEqual(['Auckland:true']);
   });
 
+  test('the list keeps the overlay box, a choice draws what was typed heavier without changing its words, and the chosen one has a tick', () => {
+    expect(seen['looks']).toEqual({ listKeepsItsClasses: true, noCardBar: true, marked: { text: 'Madrid', heavy: 'dr', ticks: 0 }, chosenTick: { text: 'Paris', ticks: 1, aria: 'false' } });
+  });
+
   test('the arrow keys move the active choice, wrap round, and leave focus in the field', () => {
     expect(seen['walk']).toEqual(['Auckland', 'Madrid', 'Auckland', 'Athens']);
     expect(seen['selectedMarks']).toBe(1);

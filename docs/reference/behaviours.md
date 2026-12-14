@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 11 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 14 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -10,11 +10,14 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 
 | Name | Purpose |
 |---|---|
-| [anchor-position](#anchor-position) | Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it. |
+| [active-descendant](#active-descendant) | Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. |
+| [anchor-position](#anchor-position) | Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It can be as wide as the part. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it. |
 | [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. |
 | [dismiss](#dismiss) | Lets a person put away what the atom shows, with Escape or a press outside it. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. |
+| [filter](#filter) | Shows only the items of the atom whose words contain what was typed, whatever the letter case, and hides the rest. It tells each item it shows what was typed, so a choice draws those words heavier, and tells the one whose words are exactly what was typed that it is the chosen one, so it draws a tick. It raises filtered with how many items are shown, each time that number changes. |
 | [focus-restore](#focus-restore) | Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were. |
 | [fold-when-narrow](#fold-when-narrow) | Folds the atom away behind a button when the screen, or the container around it, is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When wide, the atom is always shown and the button is hidden. Folding by a container is drawn by CSS, so a page a server drew is folded before any script runs. |
+| [live-value](#live-value) | Keeps a field's words and the composition in step. It raises value with the words in the field each time they change, as a person types or picks, so the composition can hold them while they are typed. When the page gives the field new words, they go in the field once, and typing is never overwritten by a value that did not change. |
 | [mark-current](#mark-current) | Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked. It owns the mark on every item it works over, so a link that would mark itself leaves it to the behaviour. |
 | [pick-one](#pick-one) | Makes the atom a named group of radios a person picks one of, such as month or year. The atom is the radio group, named by its label. The radios keep their real inputs, so the browser keeps one picked, the arrow keys move between them, and the Tab key stops once on the group. Use select-one for tabs that show a panel. |
 | [reorder](#reorder) | Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes; the page changes the list. Focus stays on the moved item, and it slides into place with the brand's motion, at once for a person who asked for less. |
@@ -22,9 +25,49 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [select-one](#select-one) | Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. A window that resets its tabs each time it opens asks the tab list with an ir-first event, and the first tab is chosen and raised as choose (0057). A lazy picture in a hidden panel waits until its panel is shown. |
 | [trap-focus](#trap-focus) | While active, keeps the keyboard inside the atom and puts the rest of the page out of reach. On the browser's own modal window the browser does most of it; Tab and Shift+Tab then go round inside instead of leaving for the browser's own controls. Elsewhere it marks the rest of the page inert and the atom modal. It needs a way out beside it. |
 
+## active-descendant
+
+Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown.
+
+- **Other names:** `combobox-pattern`, `aria-activedescendant`, `listbox-popup`, `virtual-focus`
+- **Defined in:** `definition/behaviours/active-descendant.json`
+- **Sits on:** an atom whose control is `self`
+- **Works over:** the blocks in its atom's slots, each known by its key
+- **Keys:** `ArrowDown`, `ArrowUp`, `Home`, `End`, `Enter`, `Escape`, `Tab`
+- **Focus:** Stays in the field. The active choice is named by the field, never focused itself.
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `field` | handle | yes | The field you type in, as @handle.name. Its control keeps focus, and names the active choice. |
+| `open` | boolean | yes | Whether the list is asked to be shown. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `open` | { open: boolean } |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| control | `role`, `hidden` |
+| items | `role`, `id`, `aria-selected` |
+| field | `role`, `aria-autocomplete`, `aria-controls`, `aria-expanded`, `aria-activedescendant` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.1 Keyboard | Every choice is reached with the arrow keys and taken with Enter, from the field. |  |
+| 2.1.2 No Keyboard Trap | Escape and Tab close the list, and Tab goes on from the field. |  |
+| 4.1.2 Name, Role, Value | The field says it is a combobox, whether its list is open and which choice is active; each choice says it is an option and whether it is the active one. |  |
+
 ## anchor-position
 
-Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it.
+Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It can be as wide as the part. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it.
 
 - **Other names:** `floating`, `popper`, `position-beside`, `tether`
 - **Defined in:** `definition/behaviours/anchor-position.json`
@@ -36,6 +79,7 @@ Places the atom beside another part of the page, such as a list of choices under
 | `anchor` | handle | yes | The part it sits beside, as @handle.name. |
 | `active` | boolean | no | Whether it is placed now. Left out, always. |
 | `side` | `below`, `above`, `start`, `end` | no | The side of the part it sits on first. Left out, below. Start and end turn round in a language read right to left. |
+| `samewidth` | boolean | no | Whether it is as wide as the part it sits beside, such as a list of choices under its field. Left out, it is as wide as what it holds. |
 
 **WCAG 2.2**
 
@@ -114,6 +158,39 @@ Lets a person put away what the atom shows, with Escape or a press outside it. I
 | 2.1.1 Keyboard | Escape puts it away, so a person who cannot press outside it can still close it. |  |
 | 1.4.13 Content on Hover or Focus | What it shows can be put away without moving the pointer or focus. |  |
 
+## filter
+
+Shows only the items of the atom whose words contain what was typed, whatever the letter case, and hides the rest. It tells each item it shows what was typed, so a choice draws those words heavier, and tells the one whose words are exactly what was typed that it is the chosen one, so it draws a tick. It raises filtered with how many items are shown, each time that number changes.
+
+- **Other names:** `narrow`, `search-list`, `type-to-filter`
+- **Defined in:** `definition/behaviours/filter.json`
+- **Works over:** the blocks in its atom's slots, each known by its key
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `typed` | string | no | What was typed. Left empty, every item with words is shown. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `filtered` | { count: number } |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| items | `hidden` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 1.3.1 Info and Relationships | An item that does not fit is hidden from everyone, so a screen reader counts only the items that are shown. |  |
+| 1.4.1 Use of Color | The typed words are drawn heavier and the chosen item has a tick, so neither is shown by colour alone. |  |
+
 ## focus-restore
 
 Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were.
@@ -172,6 +249,33 @@ Folds the atom away behind a button when the screen, or the container around it,
 |---|---|---|
 | 1.4.10 Reflow | On a narrow screen or in a narrow place, what would not fit is folded behind one button, so nothing scrolls sideways. |  |
 | 4.1.2 Name, Role, Value | The button says whether the folded atom is shown, and which part it shows. |  |
+
+## live-value
+
+Keeps a field's words and the composition in step. It raises value with the words in the field each time they change, as a person types or picks, so the composition can hold them while they are typed. When the page gives the field new words, they go in the field once, and typing is never overwritten by a value that did not change.
+
+- **Other names:** `typed-value`, `input-value`, `as-you-type`
+- **Defined in:** `definition/behaviours/live-value.json`
+- **Sits on:** an atom whose control is `input` or `textarea`
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `value` | string | no | Words the page gives the field. They go in the field when they change, and only then. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `value` | { value: string } |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 4.1.2 Name, Role, Value | The words in the field are the field's own value, which a screen reader reads, never a copy drawn beside it. |  |
+| 3.2.2 On Input | Typing only tells the composition what is typed. Nothing moves focus or changes the page around the field. |  |
 
 ## mark-current
 

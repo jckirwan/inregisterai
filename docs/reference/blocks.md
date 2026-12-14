@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 84 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 83 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -51,7 +51,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
 | [number-field](#number-field) | atom | A field for a number. |
-| [option](#option) | atom | One choice inside a select or a list of suggestions. |
+| [option](#option) | atom | One choice inside a select, a list of suggestions or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a combobox it is a row: the words typed so far are drawn heavier, and the chosen one has a tick. |
 | [option-group](#option-group) | atom | A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus. |
 | [outside-link](#outside-link) | atom | Goes to an address on another site, or gets a file. It can look like a link or like a button. |
 | [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with a slot for what it holds. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in it, and name it with a label, or with labelledby pointing at the handle of a heading inside it. Its width is a step of the panel scale, its padding a step of the space scale, its corners a step of the radius scale, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. |
@@ -88,7 +88,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 |---|---|---|
 | [band](#band) | molecule | A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
 | [change-story](#change-story) | molecule | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
-| [combobox](#combobox) | molecule | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. |
 | [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. |
 | [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, face, case, letter spacing and tone, with an icon beside it, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. |
 | [drift-picture](#drift-picture) | molecule | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
@@ -1309,7 +1308,7 @@ A field for a number.
 
 ### option
 
-One choice inside a select or a list of suggestions.
+One choice inside a select, a list of suggestions or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a combobox it is a row: the words typed so far are drawn heavier, and the chosen one has a tick.
 
 - **Level:** atom
 - **Web element:** `<ir-option>`, exported as `IrOption`
@@ -1855,7 +1854,7 @@ Places blocks one under another.
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center` | no |  |
-| `look` | any | `none`, `quiet`, `side`, `rail` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden. Every value is a brand setting. The default is none. |
+| `look` | any | `none`, `quiet`, `side`, `rail`, `options` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. Every value is a brand setting. The default is none. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -2121,6 +2120,8 @@ One line of typed input. Its label is read aloud by screen readers.
 | `autocomplete` | any | `name`, `given-name`, `family-name`, `organization`, `organization-title`, `email`, `tel`, `url`, `username`, `new-password`, `current-password`, `street-address`, `postal-code`, `country-name`, `off` | no | What the field asks for, so the browser can fill it in (WCAG 1.3.5). Use it for any field that asks about the person: their name, company, email or phone. A kind of email, tel, url or password already sets one. |
 | `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
 | `suggestions` | string |  | no | The "name" setting of a suggestions block whose choices the field offers as you type. |
+| `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `expands` | boolean |  | no | The field opens a list of choices, as a combobox's does: the brand's down symbol is drawn at its end, hidden from a screen reader, with room so typed words never run under it. |
 | `density` | any | `compact`, `regular` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
@@ -2300,44 +2301,6 @@ One change told line by line: an agent asks three times and the registry answers
 | `replytwo` | plain | yes | The registry's answer. It may open with its verdict and an upright bar. |
 | `askthree` | plain | yes | The third thing the agent asks. |
 | `replythree` | plain | yes | The registry's answer. It may open with its verdict and an upright bar. |
-
-### combobox
-
-A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select.
-
-- **Level:** molecule
-- **Web element:** `<ir-combobox>`, exported as `IrCombobox`
-- **Other names:** `typeahead`, `autocomplete-field`, `searchable-select`
-- **Drawn by:** web
-- **Made from:** [text-field](#text-field), [option](#option)
-- **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/combobox.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `name` | string |  | yes | The name the typed words are sent under. |
-| `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
-| `value` | string |  | no | The words in the field to start with. |
-| `required` | boolean |  | no | The field must be filled in before the form is sent. |
-| `tap` | any | `compact`, `roomy` | no |  |
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | Names the field. Required, so a field can never be unlabelled. |
-
-**Slots:** `options`
-
-**Children:** `free`: the page may do anything to the children
-
-**Events**
-
-| Name | Carries |
-|---|---|
-| `change` | `value`: string |
 
 ### dialog
 

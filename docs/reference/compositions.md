@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 30 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 31 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -13,6 +13,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [anchored-note](#anchored-note) | molecule | A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open. |
 | [atom-example](#atom-example) | molecule | Shows one atom: its name, what it is for, and a live example of it. |
 | [breadcrumb](#breadcrumb) | molecule | The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown. |
+| [combobox](#combobox) | molecule | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count. |
 | [confirm-overlay](#confirm-overlay) | molecule | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
 | [demo-shell](#demo-shell) | template | The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones. |
 | [empty-state](#empty-state) | molecule | Says that there is nothing to show yet, and what to do about it. A symbol, a heading, a few words and, if wanted, a button, all centred in a dashed box. |
@@ -166,6 +167,51 @@ The way back up from this page to the front of the site: a navigation holding a 
 | `label` | plain | yes | What a screen reader calls the navigation, such as "Breadcrumb". Required, because a page can hold more than one navigation. |
 
 **Slots:** `items`
+
+### combobox
+
+A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count.
+
+- **Level:** molecule
+- **Other names:** `typeahead`, `autocomplete-field`, `searchable-select`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [text-field](blocks.md#text-field), [announce](blocks.md#announce)
+- **Parts a use can set:** `field` ([text-field](blocks.md#text-field)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `field.name`
+- **Defined in:** `definition/blocks/combobox.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `name` | string |  | yes | The name the typed words are sent under. |
+| `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
+| `value` | string |  | no | The words in the field to start with. New words given later go in the field when they change. |
+| `required` | boolean |  | no | The field must be filled in before the form is sent. |
+| `tap` | any | `compact`, `roomy` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | Names the field. Required, so a field can never be unlabelled. |
+| `result` | plain | yes | Said after the number when one choice fits what was typed, such as "choice". Required, so a screen reader hears how many choices fit. |
+| `results` | plain | yes | Said after the number when any other number of choices fits, such as "choices". Required, so a screen reader hears how many choices fit. |
+
+**Slots:** `options`
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `value`: string |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `open` | boolean | `false` | Whether the list is asked to be shown. It is shown only while some choice fits. |
+| `typed` | string | `""` | The words in the field, as they are typed. |
+| `count` | number | `0` | How many choices fit what was typed. |
 
 ### confirm-overlay
 
@@ -796,7 +842,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [hidden-text](blocks.md#hidden-text), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](blocks.md#dialog), [tooltip](blocks.md#tooltip), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](blocks.md#menu), [drawer](blocks.md#drawer), [lightbox](#lightbox), [sortable-list](blocks.md#sortable-list), [tabs](blocks.md#tabs), [combobox](blocks.md#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [hidden-text](blocks.md#hidden-text), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](blocks.md#dialog), [tooltip](blocks.md#tooltip), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](blocks.md#menu), [drawer](blocks.md#drawer), [lightbox](#lightbox), [sortable-list](blocks.md#sortable-list), [tabs](blocks.md#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`

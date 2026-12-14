@@ -164,6 +164,22 @@ seen['upFromField'] = activeWords();
 press('Escape', field);
 await tick();
 
+// The look: the list keeps the overlay's box and is not drawn as a card; a choice draws the typed words heavier without
+// changing its words, and the one whose words are exactly what was typed has a tick, while not being the active one.
+await typeIn('dr');
+const markedOption = listbox.querySelector<HTMLElement>('[role=option]:not([hidden])');
+const marked = { text: markedOption?.textContent?.trim(), heavy: markedOption?.querySelector('span span')?.textContent, ticks: markedOption?.querySelectorAll('[data-ir-icon]').length };
+await typeIn('Paris');
+const chosenOption = listbox.querySelector<HTMLElement>('[role=option]:not([hidden])');
+seen['looks'] = {
+  listKeepsItsClasses: listbox.classList.contains('ir:text-start') && listbox.classList.contains('ir:ir-frame-overlay'),
+  noCardBar: !listbox.classList.contains('ir:ir-frame-card'),
+  marked,
+  chosenTick: { text: chosenOption?.textContent?.trim(), ticks: chosenOption?.querySelectorAll('[data-ir-icon]').length, aria: chosenOption?.getAttribute('aria-selected') },
+};
+press('Escape', field);
+await tick();
+
 // A press on an empty field opens the whole list.
 await typeIn('');
 press('Escape', field);

@@ -34,25 +34,40 @@ export class IrOption extends IrBlock {
     }
   }
 
+  #words: HTMLSpanElement | undefined;
+  #tick: HTMLElement | undefined;
+  /** What the words were last drawn from, so a mark that changes nothing draws nothing. */
+  #drawn = '';
+
   /** Its words, with the typed part heavier, and a tick when it is the chosen one. Hidden unless a behaviour lists it. */
   #draw(): void {
     const listed = this.hasAttribute('data-ir-listed-by');
     if (!listed && !this.hidden) this.hidden = true;
     const label = this.getAttribute('label') ?? '';
     const typed = listed ? (this.getAttribute('data-ir-typed') ?? '') : '';
-    const at = typed === '' ? -1 : label.toLowerCase().indexOf(typed.toLowerCase());
-    const words = document.createElement('span');
-    words.className = 'ir:min-w-0 ir:flex-1';
-    if (at < 0) words.textContent = label;
-    else {
-      const hit = document.createElement('span');
-      hit.className = 'ir:font-semibold';
-      hit.textContent = label.slice(at, at + typed.length);
-      words.append(...[label.slice(0, at), hit, label.slice(at + typed.length)].filter(piece => piece !== ''));
+    // The words are made once and kept; only what is inside them changes (0053, answer 1).
+    if (this.#words === undefined) {
+      this.#words = document.createElement('span');
+      this.#words.className = 'ir:min-w-0 ir:flex-1';
     }
-    const drawn: Node[] = [words];
-    if (listed && this.hasAttribute('data-ir-chosen')) drawn.push(drawIcon('check'));
-    this.replaceChildren(...drawn);
+    const words = this.#words;
+    if (words.parentElement !== this) this.prepend(words);
+    const key = JSON.stringify([label, typed]);
+    if (key !== this.#drawn) {
+      this.#drawn = key;
+      const at = typed === '' ? -1 : label.toLowerCase().indexOf(typed.toLowerCase());
+      if (at < 0) words.textContent = label;
+      else {
+        const hit = document.createElement('span');
+        hit.className = 'ir:font-semibold';
+        hit.textContent = label.slice(at, at + typed.length);
+        words.replaceChildren(...[label.slice(0, at), hit, label.slice(at + typed.length)].filter(piece => piece !== ''));
+      }
+    }
+    const chosen = listed && this.hasAttribute('data-ir-chosen');
+    if (chosen && this.#tick === undefined) this.#tick = drawIcon('check');
+    if (chosen && this.#tick !== undefined && this.#tick.parentElement !== this) this.append(this.#tick);
+    if (!chosen) this.#tick?.remove();
   }
 }
 

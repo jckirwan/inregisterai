@@ -1,5 +1,5 @@
 /**
- * The menu, drawer, tabs, combobox and the mixed checkbox, drawn and used in a real DOM (happy-dom).
+ * The menu, drawer, tabs and the mixed checkbox, drawn and used in a real DOM (happy-dom).
  * Run in its own process by `interactive-blocks.test.ts`. It prints one JSON line with what it saw, so the test can check it.
  */
 import { join } from 'node:path';
@@ -180,86 +180,6 @@ await wait();
 press('ArrowLeft', rtlTabs.querySelector('[role=tab]'));
 const rtlSelected = [...rtlTabs.querySelectorAll('[role=tab]')].map(button => button.getAttribute('aria-selected'));
 
-// ---- combobox ----
-const heard: string[] = [];
-const combobox = document.createElement('ir-combobox');
-for (const [name, value] of Object.entries({ label: 'City', name: 'city', field: 'city', required: 'true' })) combobox.setAttribute(name, value);
-for (const label of ['Auckland', 'Madrid', 'Paris', 'Amsterdam', 'Athens']) combobox.append(slotted('option', { value: label.toLowerCase(), label }));
-combobox.addEventListener('change', event => heard.push(String((event as CustomEvent<{ value: string }>).detail.value)));
-const hint = document.createElement('ir-field-hint');
-hint.setAttribute('for', 'city');
-hint.setAttribute('text', 'Where you live');
-document.body.append(combobox, hint);
-const comboless = block('combobox');
-await wait();
-const field = combobox.querySelector('input') as HTMLInputElement;
-const listbox = combobox.querySelector('[role=listbox]') as HTMLElement;
-const choices = (): string[] => [...listbox.querySelectorAll('[role=option]')].map(option => option.textContent ?? '');
-const comboStatic = {
-  role: attr(field, 'role'),
-  autocompleteKind: attr(field, 'aria-autocomplete'),
-  controls: attr(field, 'aria-controls') === listbox.id,
-  expanded: attr(field, 'aria-expanded'),
-  hidden: listbox.hidden,
-  name: field.name,
-  id: field.id,
-  describedBy: attr(field, 'aria-describedby'),
-  required: field.required,
-  labelFor: combobox.querySelector('label')?.getAttribute('for'),
-  labelWords: combobox.querySelector('label')?.textContent,
-  autocomplete: attr(field, 'autocomplete'),
-  listboxTag: listbox.localName,
-  noLabelDrawn: comboless.querySelector('input') !== null,
-};
-const typeIn = (text: string): void => {
-  field.value = text;
-  field.dispatchEvent(new window.Event('input', { bubbles: true }) as unknown as Event);
-};
-field.focus();
-typeIn('AM');
-const filtered = { options: choices(), expanded: attr(field, 'aria-expanded'), hidden: listbox.hidden, active: attr(field, 'aria-activedescendant') };
-typeIn('a');
-const allA = choices();
-typeIn('zzz');
-const none = { options: choices(), hidden: listbox.hidden, expanded: attr(field, 'aria-expanded') };
-typeIn('a');
-const activeId = (): string => document.getElementById(attr(field, 'aria-activedescendant') ?? '')?.textContent ?? '';
-const comboWalk: string[] = [];
-press('ArrowDown', field);
-comboWalk.push(activeId());
-press('ArrowDown', field);
-comboWalk.push(activeId());
-press('ArrowUp', field);
-comboWalk.push(activeId());
-press('ArrowUp', field);
-comboWalk.push(activeId());
-const selectedMarks = [...listbox.querySelectorAll('[role=option]')].filter(option => option.getAttribute('aria-selected') === 'true').length;
-const focusStays = document.activeElement === field;
-press('ArrowDown', field);
-const enterPrevented = press('Enter', field);
-const afterEnter = { value: field.value, hidden: listbox.hidden, expanded: attr(field, 'aria-expanded'), heard: [...heard] };
-typeIn('par');
-const enterNothing = press('Enter', field);
-const escOne = (() => {
-  press('Escape', field);
-  return { value: field.value, hidden: listbox.hidden };
-})();
-press('Escape', field);
-const escTwo = { value: field.value, heard: [...heard] };
-typeIn('ath');
-(listbox.querySelector('[role=option]') as HTMLElement).click();
-const clicked = { value: field.value, hidden: listbox.hidden, heard: [...heard] };
-typeIn('ma');
-press('Tab', field);
-const tabbed = { value: field.value, hidden: listbox.hidden };
-const wasWorked = { upFromField: (() => {
-  typeIn('a');
-  field.value = 'a';
-  press('ArrowUp', field);
-  return activeId();
-})() };
-press('Tab', field);
-
 // ---- checkbox, mixed ----
 const mixed = block('checkbox', { label: 'Select all', mixed: 'true' });
 const plain = block('checkbox', { label: 'Plain' });
@@ -276,20 +196,11 @@ mixed.setAttribute('mixed', 'true');
 const mixedAgain = mixedInput.indeterminate;
 
 // ---- looks: what the shared overlay base must keep, and what a choice shows ----
-typeIn('dr');
-const markedOption = listbox.querySelector('[role=option]') as HTMLElement;
-const marked = { text: markedOption.textContent, heavy: markedOption.querySelector('span span')?.textContent, ticks: markedOption.querySelectorAll('[data-ir-icon]').length };
-typeIn('Paris');
-const chosenOption = listbox.querySelector('[role=option]') as HTMLElement;
-const chosenTick = { text: chosenOption.textContent, ticks: chosenOption.querySelectorAll('[data-ir-icon]').length, aria: chosenOption.getAttribute('aria-selected') };
 const looks = {
   menuKeepsItsClasses: menuPanel.classList.contains('ir:text-start') && menuPanel.classList.contains('ir:ir-frame-overlay'),
-  listKeepsItsClasses: listbox.classList.contains('ir:text-start') && listbox.classList.contains('ir:ir-frame-overlay'),
-  noCardBar: [menuPanel, listbox].every(panel => !panel.classList.contains('ir:ir-frame-card')),
+  noCardBar: [menuPanel].every(panel => !panel.classList.contains('ir:ir-frame-card')),
   menuItemIsARow: items.every(item => item.className.includes('ir:hover:bg-ir-highlight') && !item.className.includes('ir:ir-frame-button')),
   triggerIsNatural: [menuButton].map(button => !button.className.includes('ir:w-full')),
-  marked,
-  chosenTick,
 };
 
 console.log(
@@ -298,7 +209,6 @@ console.log(
     menu: { closed: menuClosed, open: menuOpen, walk, esc: menuEsc, downOpens, tabCloses, upOpens, afterPress, missing: nameless.dataset.irMissing, drawn: nameless.querySelector('ir-button') !== null },
     drawer: { ...drawerState, closed: drawerClosed, reopened },
     tabs: { start: tabsStart, static: tabsStatic, walk: tabsWalk, focusFollows: tabsFocusFollows, clicked: tabsClicked, rtlSelected, noItems: tabless.dataset.irMissing, noLabel: unlabelledTabs.dataset.irMissing },
-    combobox: { static: comboStatic, filtered, allA, none, walk: comboWalk, selectedMarks, focusStays, enterPrevented, afterEnter, enterNothing, escOne, escTwo, clicked, tabbed, wasWorked },
     mixed: { state: mixedState, kept: mixedKept, chosen: mixedChosen, again: mixedAgain },
   }),
 );
