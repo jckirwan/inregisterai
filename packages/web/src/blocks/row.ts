@@ -49,10 +49,11 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
 /**
  * The `tabs` and `pills` looks (0055, issue 174): the row of a set of tabs, its buttons drawn as quiet tabs, muted until hovered,
  * whatever their own emphasis. The room to each side of a tab's words is the brand's third space, or the `tabpadding` step
- * (`--ir-tab-padding`). The chosen tab (`aria-selected`, set by `select-one`) is darker and semibold, so it never rests on colour.
+ * (`--ir-tab-padding`). A tab takes no case or letter spacing from the brand's buttons, only from its own `case` and `tracking`.
+ * The chosen tab (`aria-selected`, set by `select-one`) is darker and semibold, so it never rests on colour.
  */
 const TAB =
-  'ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--row-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-ir-1 ir:[&_button]:px-[var(--ir-tab-padding,var(--space-3))] ir:[&_button]:font-medium ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-semibold ir:[&_button[aria-selected=true]]:text-ir-ink';
+  'ir:[--button-case:none] ir:[--button-tracking:normal] ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--row-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-ir-1 ir:[&_button]:px-[var(--ir-tab-padding,var(--space-3))] ir:[&_button]:font-medium ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-semibold ir:[&_button[aria-selected=true]]:text-ir-ink';
 
 /** Tabs: one row on a thin rule, the chosen one with a bar in the action colour over the rule. */
 const TABS_UNDERLINE =
