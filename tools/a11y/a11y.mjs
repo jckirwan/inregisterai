@@ -176,6 +176,9 @@ if (mode === 'states' || mode === 'all') {
       if ((await b.isVisible()) && (await b.getAttribute('aria-expanded')) === 'false') {
         await b.click(); await settle(page);
         collect(store, await axe(page), { route, width: 320, brand, lang: 'en', state: `navbar-fold${i}` });
+        // axe does not measure reflow (1.4.10), and the reflow check below sees the page only folded, so the open menu is measured here.
+        const wide = await page.evaluate(() => document.scrollingElement.scrollWidth);
+        if (wide > 320) fail('states', `1.4.10 ${route} brand ${brand} 320px, menu ${i} open: the page is ${wide}px wide`);
       }
     }
     await ctx.close();
@@ -544,6 +547,54 @@ if (mode === 'layout' || mode === 'all') {
     if (seen.centredButtons.some((w) => !(w > 0))) fail('layout', `${where}: a button in a centred stack has no width (${seen.centredButtons})`);
     // Home and About are short, so they share a line even on a phone.
     if (seen.linkTops[0] !== seen.linkTops[1]) fail('layout', `${where}: short links in a row stack one per line (${seen.linkTops})`);
+    await ctx.close();
+  }
+  // The site's top bar on a phone (1.4.10, 2.1.1). Folded, its links are hidden behind the menu button and nothing reaches past
+  // the screen. Opened, every link is shown on its own line under the bar, inside the screen, reachable by a press and by Tab,
+  // and Escape folds it again with focus back on the button. axe cannot see any of this, so it is measured here.
+  for (const width of [390, 320]) for (const brand of BRANDS) {
+    const { ctx, page } = await open('/', width, brand);
+    const where = `site nav, brand ${brand}, ${width}px`;
+    const measure = () => page.evaluate((width) => {
+      const nav = document.querySelector('[data-ir-page] header [data-ir-fold]');
+      const toggle = document.querySelector('[data-ir-page] header [data-ir-fold-toggle] button');
+      if (!nav || !toggle) return { missing: true };
+      const bar = toggle.getBoundingClientRect();
+      const links = [...nav.querySelectorAll('a')].map((a) => {
+        a.scrollIntoView({ block: 'center' });
+        const r = a.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { text: a.textContent.trim(), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), shown: a.checkVisibility(), hit: hit !== null && a.contains(hit) };
+      });
+      toggle.scrollIntoView({ block: 'center' });
+      const box = nav.getBoundingClientRect();
+      return { doc: document.scrollingElement.scrollWidth, shown: nav.checkVisibility(), toggleShown: toggle.checkVisibility(), expanded: toggle.getAttribute('aria-expanded'), under: box.top >= bar.bottom - 1, links, past: links.filter((l) => l.left < 0 || l.right > width + 1) };
+    }, width);
+    const folded = await measure();
+    if (folded.missing) { fail('layout', `${where}: no folding navigation and menu button in the page header`); await ctx.close(); continue; }
+    if (folded.shown) fail('layout', `${where}: the links are shown before the menu button is pressed`);
+    if (!folded.toggleShown || folded.expanded !== 'false') fail('layout', `${where}: the menu button is not shown folded (shown ${folded.toggleShown}, aria-expanded ${folded.expanded})`);
+    if (folded.doc > width) fail('layout', `${where}: folded, the page is ${folded.doc}px wide`);
+    const toggle = page.locator('[data-ir-page] header [data-ir-fold-toggle] button');
+    await toggle.click();
+    await settle(page);
+    const opened = await measure();
+    if (!opened.shown || opened.expanded !== 'true') fail('layout', `${where}: the menu button does not show the links (shown ${opened.shown}, aria-expanded ${opened.expanded})`);
+    if (opened.doc > width) fail('layout', `${where}: opened, the page is ${opened.doc}px wide`);
+    if (!opened.under) fail('layout', `${where}: opened, the links are not under the bar`);
+    if (opened.links.length === 0) fail('layout', `${where}: opened, there are no links`);
+    for (const link of opened.links) if (!link.shown || !(link.width > 0) || !link.hit) fail('layout', `${where}: opened, "${link.text}" cannot be pressed (${JSON.stringify(link)})`);
+    for (const link of opened.past) fail('layout', `${where}: opened, "${link.text}" reaches past the screen (${link.left} to ${link.right})`);
+    // Shift+Tab from the button reaches the last link: the links come before the button in the bar, as they always have.
+    await toggle.focus();
+    await page.keyboard.press('Shift+Tab');
+    const tabbed = await page.evaluate(() => { const links = document.querySelectorAll('[data-ir-page] header [data-ir-fold] a'); return links.length > 0 && document.activeElement === links[links.length - 1]; });
+    if (!tabbed) fail('layout', `${where}: opened, the keyboard does not reach the links from the menu button`);
+    await page.locator('[data-ir-page] header [data-ir-fold] a').first().focus();
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const closed = await page.evaluate(() => ({ shown: document.querySelector('[data-ir-page] header [data-ir-fold]')?.checkVisibility(), back: document.activeElement === document.querySelector('[data-ir-page] header [data-ir-fold-toggle] button') }));
+    if (closed.shown || !closed.back) fail('layout', `${where}: Escape does not fold the links with focus back on the button (${JSON.stringify(closed)})`);
     await ctx.close();
   }
   // A tap step on one use (0029): the control's least size is the brand's value for that step, and with no step it is the
