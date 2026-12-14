@@ -4,6 +4,7 @@
  * page first. What each step threw is kept on `window.partsErrors`, so the check can hold development mode to its refusals.
  */
 import { defineBlocks, mountPart, renderPage } from '../../packages/web/src/index.ts';
+import { whenStill } from './still.ts';
 import type { Part, StylesheetMode } from '../../packages/web/src/index.ts';
 
 /** One thing that happens on the page, in order. */
@@ -62,5 +63,6 @@ for (const step of plan.steps) {
   }
 }
 Reflect.set(window, 'partsErrors', errors);
-// The blocks finish drawing on the next turns (icons, measured sizes), so wait a little before the page is measured.
-setTimeout(() => Reflect.set(window, 'drawn', true), 300);
+// The blocks finish drawing on the next turns (icons, measured sizes): the page is measured once it is still.
+Reflect.set(window, 'whenStill', whenStill);
+void whenStill().then(() => Reflect.set(window, 'drawn', true));
