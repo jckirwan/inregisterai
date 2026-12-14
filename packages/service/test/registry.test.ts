@@ -268,6 +268,47 @@ describe('register: behaviours (0053)', () => {
     expect(readFileSync(join(root, 'behaviours', 'dismiss.json'), 'utf8')).toContain('close-on-escape');
   });
 
+  /** Puts dismiss's code beside its card in the copy and starts the registry again, so the stored card is sound. */
+  const dismissBesideItsCard = (): Record<string, unknown> => {
+    copyFileSync(join(ROOT, 'packages', 'web', 'src', 'behaviours', 'dismiss.ts'), join(root, 'behaviours', 'dismiss.ts'));
+    const written = JSON.parse(readFileSync(join(root, 'behaviours', 'dismiss.json'), 'utf8')) as Record<string, unknown>;
+    writeFileSync(join(root, 'behaviours', 'dismiss.json'), JSON.stringify({ ...written, targets: { web: 'dismiss.ts' } }));
+    registry = new Registry(root);
+    return { ...written, targets: { web: 'dismiss.ts' } };
+  };
+
+  test('IR903 only the maintainer may name a behaviour\'s code or point it elsewhere', () => {
+    writeFileSync(join(root, 'behaviours', 'other.ts'), 'export const behaviour = { name: "dismiss", attach: () => ({ update() {}, detach() {} }) };\n');
+    const card = dismissBesideItsCard();
+    expectRefused({ cards: [{ ...card, targets: { web: 'other.ts' } } as never] }, /Only the maintainer may name or change the code of the behaviour "dismiss"/);
+    expect(registry.register({ cards: [{ ...card, targets: { web: 'other.ts' } } as never] }).problems.map(problem => problem.code)).toEqual(['IR903']);
+    // A new behaviour that names code is the same: its code would run on every site that uses it.
+    expectRefused({ cards: [{ name: 'hold-still', kind: 'behaviour', purpose: 'Stops it.', reads: {}, targets: { web: 'other.ts' }, wcag: [{ criterion: '2.3.3', name: 'Animation from Interactions', how: 'Nothing moves.' }] } as never] }, /IR903|Only the maintainer/);
+  });
+
+  test('IR904 a behaviour\'s code must sit beside its card or in a registerFrom folder, even for the maintainer', () => {
+    const card = dismissBesideItsCard();
+    for (const path of ['../../../../etc/hosts', '/etc/hosts', 'nested/../../x.ts', '']) {
+      const answer = registry.register({ cards: [{ ...card, targets: { web: path } } as never] }, { maintainer: true });
+      expect(answer.accepted).toBe(false);
+      expect(answer.problems.map(problem => problem.code)).toEqual(['IR904']);
+    }
+  });
+
+  test('a maintainer who points a behaviour at other code has the new file checked, not the old one', () => {
+    const card = dismissBesideItsCard();
+    // The new file is not there: the old code is not used in its place.
+    const missing = registry.register({ cards: [{ ...card, targets: { web: 'missing.ts' } } as never] }, { maintainer: true });
+    expect(missing.accepted).toBe(false);
+    expect(missing.problems.map(problem => `${problem.code} ${problem.message}`)).toEqual(['IR150 The behaviour "dismiss" names its web code as "missing.ts", which is missing.']);
+    // The new file is there: it is read and the change goes in.
+    copyFileSync(join(root, 'behaviours', 'dismiss.ts'), join(root, 'behaviours', 'dismiss-two.ts'));
+    const moved = registry.register({ cards: [{ ...card, targets: { web: 'dismiss-two.ts' } } as never] }, { maintainer: true });
+    expect(moved.problems).toEqual([]);
+    expect(moved.accepted).toBe(true);
+    expect(readFileSync(join(root, 'behaviours', 'dismiss.json'), 'utf8')).toContain('dismiss-two.ts');
+  });
+
   test('a company behaviour in a registerFrom folder joins the behaviour registry and is held to the same check', () => {
     const card = { name: 'hold-still', kind: 'behaviour', purpose: 'Stops the atom moving.', reads: {}, targets: { web: 'hold-still.ts' }, wcag: [{ criterion: '2.3.3', name: 'Animation from Interactions', how: 'Nothing moves.' }] };
     writeFileSync(join(tmp, 'registered', 'hold-still.ts'), 'export const behaviour = { name: "hold-still", attach: () => ({ update() {}, detach() {} }) };\n');

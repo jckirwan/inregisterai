@@ -211,6 +211,14 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 `IR902: Only the maintainer may change the code of the owner "signup", which runs on every site that activates it.` Adding `code` to an owner, pointing it at another file, taking it away, or removing an owner that has code needs the maintainer's sign-in, as for the tiers file (record [0034](decisions/0034-owner-code-changes-need-the-maintainer.md)). A change that keeps `code` as it is goes on as before. Leave `code` as it is, and ask the maintainer to make the code change while signed in.
 
+### The door (IR903)
+
+`IR903: Only the maintainer may name or change the code of the behaviour "dismiss", which runs on every site that uses it.` A behaviour card sent through MCP `register` may change its purpose, other names, reads or ARIA, but `targets` must stay as the stored card has them. A new behaviour that names code needs the maintainer's sign-in too, as an owner's code does (IR902). Leave `targets` as they are, and ask the maintainer to make the code change while signed in. See [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md).
+
+### The door (IR904)
+
+`IR904: The behaviour "dismiss" names its web code as "../../../../etc/hosts", which is not a file beside its card.` Even for the maintainer, a behaviour's code sits beside its card or in a folder named in `registerFrom`: a path relative to the card, with no `..` and not starting at `/`. Put the file there and name it, such as `"targets": { "web": "dismiss.ts" }`. When the maintainer points a card at other code, the check reads the newly named file; if it is not there, IR150 says so.
+
 ### The registry (IR7xx)
 
 See [the blocks guide](blocks-guide.md#what-the-check-reads). Most common: IR706, a block's code makes its own `<button>`, `<a>`, `<input>` or `<h1>`. Make the atom's element instead. IR702: export the element as `IrName`. IR708 and IR709: no words or colours in code. IR713: the code sits beside a file with the same name, usually its card (`tooltip.json` and `tooltip.ts`). A bundler asked for `tooltip` without an extension can pick the card. Move the code into a folder of its own and point the card at it: `{ "web": "tooltip/web.ts" }`. IR714: `"star-rating" is an atom, but its card does not name the control it makes.` Add `"control"` to the card: the tag of the one element the atom makes once and keeps, such as `"button"`, or `"self"` when it draws on its own element. Only atoms name one ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)).
