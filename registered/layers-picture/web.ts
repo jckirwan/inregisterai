@@ -26,24 +26,33 @@ const LATER = 'ir:border-[length:var(--rule-width)] ir:border-dashed ir:border-i
 const CHIP = 'ir:inline-block ir:px-ir-2 ir:py-ir-1 ir:font-ir-body ir:text-ir-size-small';
 const LISTEN = `ir:block ir:bg-ir-mark-surface ir:px-ir-3 ir:py-ir-2 ir:font-ir-body ir:text-ir-size-small ir:text-ir-mark-ink ${move('ir-flow-arrive')}`;
 
+/** What comes with the product: a plain edge. A registry your company fills: filled with ink. */
+const PART = 'ir:border-[length:var(--rule-width)] ir:border-ir-ink/60 ir:text-ir-ink';
+const REGISTRY = 'ir:bg-ir-ink ir:text-ir-surface';
+
+/** A box in the picture: where its name sits in the `words` list, and whether it is built. `false` is drawn dashed. */
+type Box = readonly [number, boolean];
+
 /**
- * Each layer: where its name, base, registries and what it listens for sit in the `words` list.
- * A registry marked `false` is decided and not built yet, and is drawn with a dashed edge.
+ * Each layer, in the order record 0003 gives, with the fourth from record 0054 below: where its name, what it answers,
+ * the parts of its base, its registries and what it listens for sit in the `words` list. A box marked `false` is
+ * decided and not built yet, and is drawn with a dashed edge. The status follows the gap map in docs/architecture.md.
  */
-const LAYERS: readonly { readonly name: number; readonly base: number; readonly registries: readonly (readonly [number, boolean])[]; readonly listens: number }[] = [
-  { name: 0, base: 1, registries: [[2, true], [3, true], [4, true]], listens: 5 },
-  { name: 6, base: 7, registries: [[8, true], [9, false]], listens: 10 },
-  { name: 11, base: 12, registries: [[13, true], [14, true], [15, false]], listens: 16 },
+const LAYERS: readonly { readonly name: number; readonly base: number; readonly parts: readonly Box[]; readonly registries: readonly Box[]; readonly listens: number }[] = [
+  { name: 0, base: 1, parts: [[2, true], [3, true], [4, true], [5, true], [6, false], [7, false], [8, false]], registries: [], listens: 9 },
+  { name: 10, base: 11, parts: [[12, true], [13, true]], registries: [[14, true], [15, true]], listens: 16 },
+  { name: 17, base: 18, parts: [[19, true], [20, true]], registries: [[21, true], [22, true], [23, true]], listens: 24 },
+  { name: 25, base: 26, parts: [[27, true], [28, false], [29, false]], registries: [[30, true]], listens: 31 },
 ];
 
 /** Everyone who can subscribe. `false` is decided and not built yet. */
-const SUBSCRIBERS: readonly (readonly [number, boolean])[] = [
-  [23, true],
-  [24, true],
-  [25, true],
-  [26, true],
-  [27, true],
-  [28, false],
+const SUBSCRIBERS: readonly Box[] = [
+  [38, true],
+  [39, true],
+  [40, true],
+  [41, true],
+  [42, true],
+  [43, false],
 ];
 
 /** A short line with a dot that travels along it, left to right, at one point in the loop. */
@@ -66,10 +75,11 @@ function bus(side: 'end' | 'start', rows: number): HTMLSpanElement {
 const down = (): HTMLSpanElement => box(`ir:mx-auto ir:block ir:h-ir-4 ir:w-[calc(var(--rule-width)*2)] ${LINE} ir:@4xl:hidden`);
 
 /**
- * `ir-layers-picture`: how the system fits together. Three layers each register into one state registry, through the
- * check. A web socket sends each change back out to everyone who subscribed: the layers themselves, an app in any
- * framework, a plain page, an AI agent, the site's build. On a loop, dots carry a change in and fan it out, and each listener lights up.
- * Text slots: `label` (what the picture shows, for a screen reader) and `words` (the twenty-nine names in the picture,
+ * `ir-layers-picture`: how the system fits together. Four layers, State, UI config and brand, Components, and Content,
+ * language and region, each register into one state registry, through the check. A web socket sends each change back
+ * out to everyone who subscribed: the layers themselves, an app in any framework, a plain page, an AI agent, the site's
+ * build. On a loop, dots carry a change in and fan it out, and each listener lights up.
+ * Text slots: `label` (what the picture shows, for a screen reader) and `words` (the forty-four names in the picture,
  * separated by upright bars, in the order the card gives).
  *
  * This block is registered from outside the product, the way a company registers its own.
@@ -99,11 +109,10 @@ export class IrLayersPicture extends IrBlock {
       const frame = box('ir:grid ir:min-w-0 ir:flex-1 ir:content-start ir:gap-ir-2 ir:bg-ir-surface ir:p-ir-3 ir:ir-frame-tier');
       frame.append(box('ir:block ir-type-heading ir:text-ir-size-heading ir:leading-none ir:text-ir-ink', word(layer.name)));
       frame.append(box('ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted', word(layer.base)));
-      const registries = box('ir:flex ir:flex-wrap ir:gap-ir-1');
-      for (const [at, built] of layer.registries) {
-        registries.append(box(`${CHIP} ${built ? 'ir:bg-ir-ink ir:text-ir-surface' : LATER}`, word(at)));
-      }
-      frame.append(registries, box(LISTEN, word(layer.listens)));
+      const boxes = box('ir:flex ir:flex-wrap ir:gap-ir-1');
+      for (const [at, built] of layer.parts) boxes.append(box(`${CHIP} ${built ? PART : LATER}`, word(at)));
+      for (const [at, built] of layer.registries) boxes.append(box(`${CHIP} ${built ? REGISTRY : LATER}`, word(at)));
+      frame.append(boxes, box(LISTEN, word(layer.listens)));
       row.append(frame, wire('ir:hidden ir:w-ir-5 ir:flex-none ir:@4xl:block', 'ir-flow-in'));
       left.append(row);
     }
@@ -112,11 +121,11 @@ export class IrLayersPicture extends IrBlock {
     // The door and the registry behind it, then the web socket.
     const middle = box('ir:grid ir:gap-0');
     const door = box('ir:block ir:border-[length:calc(var(--rule-width)*2)] ir:border-ir-mark-surface ir:px-ir-3 ir:py-ir-2 ir:text-center');
-    door.append(box('ir:block ir-type-heading ir:text-ir-size-body ir:text-ir-ink', word(17)), box('ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted', word(18)));
+    door.append(box('ir:block ir-type-heading ir:text-ir-size-body ir:text-ir-ink', word(32)), box('ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted', word(33)));
     const hub = box(`ir:grid ir:gap-ir-1 ir:bg-ir-button-surface ir:px-ir-3 ir:py-ir-4 ir:text-center ir:text-ir-button-ink ${move('ir-flow-hub')}`);
-    hub.append(box('ir:block ir-type-heading ir:text-ir-size-heading ir:leading-none', word(19)), box('ir:block ir:font-ir-body ir:text-ir-size-small', word(20)));
+    hub.append(box('ir:block ir-type-heading ir:text-ir-size-heading ir:leading-none', word(34)), box('ir:block ir:font-ir-body ir:text-ir-size-small', word(35)));
     const socket = box('ir:grid ir:gap-ir-1 ir:bg-ir-surface ir:px-ir-3 ir:py-ir-3 ir:text-center ir:text-ir-ink ir:ir-frame-tier');
-    socket.append(box('ir:block ir-type-heading ir:text-ir-size-heading ir:leading-none', word(21)), box('ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted', word(22)));
+    socket.append(box('ir:block ir-type-heading ir:text-ir-size-heading ir:leading-none', word(36)), box('ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted', word(37)));
     const join = box(`ir:mx-auto ir:block ir:h-ir-3 ir:w-[calc(var(--rule-width)*2)] ${LINE}`);
     middle.append(door, box(`ir:mx-auto ir:block ir:h-ir-3 ir:w-[calc(var(--rule-width)*2)] ${LINE}`), hub, join, socket);
 

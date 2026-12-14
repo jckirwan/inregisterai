@@ -4,16 +4,16 @@ Guidance for AI tools working in this repository. People are welcome to read it 
 
 ## What this is
 
-InRegisterAi is **not a component library**. It is a design system delivered as a live service, so that an AI tool can still build quickly but can only build things that fit. It has three layers, and a fourth added by [0054](docs/decisions/0054-a-fourth-layer-content-language-and-region.md) and not built yet, each a product **base** plus an **empty registry** the customer fills, all registering into one state registry, checked at one door, and followed live by every site and app.
+InRegisterAi is **not a component library**. It is a design system delivered as a live service, so that an AI tool can still build quickly but can only build things that fit. It has four layers: the three from [0003](docs/decisions/0003-three-layers-each-a-base-plus-an-empty-registry.md), and a fourth below them from [0054](docs/decisions/0054-a-fourth-layer-content-language-and-region.md). Each is a product **base** plus an **empty registry** the customer fills, all registering into one state registry, checked at one door, and followed live by every site and app.
 
 | Layer | Boxes |
 |---|---|
-| **State** | UI only, API, WebSocket, the state registry (everything registers here, just in time) |
-| **UI config and brand** | Base UI config, assets (fonts, icons, images), the UI config registry, the assets registry, a subscription |
-| **Components** | Atoms, the block registry, the page registry, a subscription; behaviours and the behaviour registry ([0053](docs/decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md), not built) |
-| **Content, language and region** (0054, not built) | Words and languages, formatters, messages, the content registry, a subscription |
+| **State** | UI only (with local state and the overlay stack), API, WebSocket, derivations, effects and timing, constraints, the state registry (everything registers here, just in time) |
+| **UI config and brand** | Base UI config with conditions, assets (fonts, icons, images), the UI config registry, the assets registry, a subscription |
+| **Components** | Atoms, the only coded blocks; behaviours and the behaviour registry ([0053](docs/decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)); the block registry, which holds compositions; the page registry; a subscription |
+| **Content, language and region** | Words and languages, formatters, messages, the content registry, a subscription |
 
-The diagram and the reasoning are in [docs/decisions/0003](docs/decisions/0003-three-layers-each-a-base-plus-an-empty-registry.md). What is built, partial or missing is in the gap map in [docs/architecture.md](docs/architecture.md#the-three-layers-and-what-holds-them).
+The diagram and the gap map, which says what is built, partial or missing, are in [docs/architecture.md](docs/architecture.md#the-four-layers-and-what-holds-them). The reasoning is in records [0003](docs/decisions/0003-three-layers-each-a-base-plus-an-empty-registry.md), [0053](docs/decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and [0054](docs/decisions/0054-a-fourth-layer-content-language-and-region.md).
 
 ## The rule
 
