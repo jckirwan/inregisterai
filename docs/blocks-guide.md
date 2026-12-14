@@ -166,7 +166,7 @@ So the code may make its `builtOn` element, plain wrappers (`div`, `span`), and 
 
 An atom makes its control once, the `<button>` inside `ir-button` or the `<input>` inside `ir-text-field`, and never replaces it ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). A redraw sets words, attributes and children on the same element. While a required word is missing the atom draws nothing, but it keeps the control and puts the same one back when the word returns. `inner(tag)` in `base.ts` does this for you: it hands back the element it made before.
 
-An atom is told its role, and never guesses it. It does not look at what is round it (no `closest('[role=menu]')`) to decide how to draw. The block that holds it says so from outside: a menu or tabs set `data-ir-row` on each button before it draws, and the button draws as a row.
+An atom is told its role, and never guesses it. It does not look at what is round it (no `closest('[role=menu]')`) to decide how to draw. The block that holds it says so from outside: a menu sets `data-ir-row` on each button before it draws, and the button draws as a row. A composition says so with a look on the atom that holds the buttons, such as the row of the composed tabs.
 
 The accessibility gate proves it (`bun run a11y redraw`): it draws every atom, sets each attribute it watches to each value worth trying and takes it off again, and fails if the element its card names as `control` is ever a different one.
 
@@ -191,29 +191,27 @@ A framework that owns the page (React, Vue, Svelte) keeps its own picture of it 
 | `children` | What the block does | What the page may do |
 |---|---|---|
 | `free` | Never moves or wraps its children. It marks them where they stand (`role="listitem"` on each child of `list`, `role="term"` and `"definition"` in `term-list`) and keeps what it mirrors true when they change. | Anything: add, remove, reorder. `list`, `term-list`, `row`, `stack`, `columns`, `masonry`, `card`, `container`, `select`, `combobox` and the rest that only lay children out. |
-| `keyed` | Leaves every child where it is and builds its own parts beside them. It removes the parts of a child that left. | Add, remove and reorder, if each child has a stable key. `tabs`. |
+| `keyed` | Leaves every child where it is and builds its own parts beside them. It removes the parts of a child that left. | Add, remove and reorder, if each child has a stable key. No product block is keyed now that tabs is a composition (#174); the kind stays for a company's own coded blocks. |
 | `stable` | Takes its children once, when it first draws, into a real element it needs (`form`, `fieldset`, `dialog`, `details`, `figure`). | Give it one wrapper child and change what is inside the wrapper. Do not add or remove its direct children: the block says so once in the console. To change them, draw the block again with a new `key`. |
 
 How a framework sets things on a block:
 
 - **`className`.** A block puts its own classes back if a framework replaces the `class` attribute, so the look survives a re-render. Classes the page sets are the page's.
 - **`id` and `aria-*`.** On a block that is itself the element (`list`, `row`) they stay on the block. On a block that draws one real element for a screen reader to find (`form`, `figure`, `field-group`, `image`, `link`) they are handed to that element.
-- **State.** `tabs` has `selected` (counted from 1), `disclosure` has `open`, a field has `value`, a choice has `checked`, a toggle button has `pressed`. The page can set each at any time. A change a person makes is raised as `change` and is also written to the setting, so a page that follows the event and sets the same value again changes nothing.
+- **State.** `disclosure` has `open`, a field has `value`, a choice has `checked`, a toggle button has `pressed`. The page can set each at any time. A change a person makes is raised as `change` and is also written to the setting, so a page that follows the event and sets the same value again changes nothing.
 - **Children of a choice.** `toggle-button` and `radio` take a `content` slot: blocks shown after the words, such as an icon.
 
-React example, tabs with items the app adds and removes:
+React example, a list with items the app adds and removes:
 
 ```tsx
-<ir-tabs label="Plan" selected={String(place)} onchange={event => setPlace(event.detail.selected)}>
+<ir-list kind="bare">
   {plans.map(plan => (
-    <ir-disclosure key={plan.id} summary={plan.name}>
-      <div>{plan.body}</div>
-    </ir-disclosure>
+    <ir-text key={plan.id} text={plan.name} />
   ))}
-</ir-tabs>
+</ir-list>
 ```
 
-The scenario that proves this is `apps/react-demo/test/scenario.ts`. `bun test` runs it in a fake DOM and `bun run frameworks` runs it in Chromium, on every pull request. The sortable list is also proved under Vue, whose keyed patch moves nodes its own way: `tools/frameworks/vue-scenario.ts`, run the same two ways. Neither proves what a real screen reader says; that needs a person with VoiceOver and NVDA.
+A composition, such as the tabs or the sortable list, is not an element: React, Vue and plain HTML draw it through a page, with `ir-page`, and the page's runtime keeps each item by its key (0055). The scenario that proves the atoms is `apps/react-demo/test/scenario.ts`, and the one that proves the compositions is `tools/frameworks/page-scenario.ts`. `bun test` runs them in a fake DOM and `bun run frameworks` runs them in Chromium, on every pull request. A list is also proved under Vue, whose keyed patch moves nodes its own way: `tools/frameworks/vue-scenario.ts`, run the same two ways. Neither proves what a real screen reader says; that needs a person with VoiceOver and NVDA.
 
 ## The rules a block must follow
 

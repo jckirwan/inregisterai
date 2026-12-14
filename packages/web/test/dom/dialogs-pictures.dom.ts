@@ -1,5 +1,5 @@
 /**
- * Dialogs, drawers, tabs and pictures (#130, #131), drawn and used in a real DOM (happy-dom).
+ * Dialogs, drawers and pictures (#130, #131), drawn and used in a real DOM (happy-dom).
  * Run in its own process by `dialogs-pictures.test.ts`. It prints one JSON line with what it saw.
  */
 import { join } from 'node:path';
@@ -28,28 +28,7 @@ function make(tag: string, attributes: Readonly<Record<string, string>> = {}, sl
 
 const classes = (element: Element | null | undefined): string[] => (element?.getAttribute('class') ?? '').split(' ').filter(name => name !== '');
 
-// ---- pictures in a hidden tab panel ----
-const tabs = make('tabs', { label: 'Places' });
-for (const summary of ['First', 'Second']) {
-  const part = make('disclosure', { summary });
-  part.append(make('image', { name: 'landscape' }));
-  tabs.append(part);
-}
-document.body.append(tabs);
-await wait();
-const panels = (): HTMLElement[] => [...tabs.querySelectorAll<HTMLElement>('[role=tabpanel]')];
-const pictureIn = (panel: HTMLElement | undefined): { src: string | null; held: string | null; complete: boolean } => {
-  const img = panel?.querySelector('img');
-  return { src: img?.getAttribute('src') ?? null, held: img?.getAttribute('data-ir-src') ?? null, complete: img === null || img === undefined || !img.hasAttribute('src') };
-};
-const before = panels().map(pictureIn);
-// A picture drawn again while its panel is hidden is held too.
-panels()[1]?.querySelector('ir-image')?.setAttribute('fit', 'contain');
-await wait();
-const redrawn = pictureIn(panels()[1]);
-tabs.querySelectorAll<HTMLButtonElement>('[role=tab]')[1]?.click();
-await wait();
-const after = panels().map(pictureIn);
+// Pictures in a hidden tab panel, and the looks of the tabs, are proved on the composed tabs (#174): tabs-sortable.dom.ts.
 
 // ---- dialog: height, blur and the look of its title ----
 const dialogOf = (block: HTMLElement): HTMLDialogElement => block.querySelector('dialog') as HTMLDialogElement;
@@ -84,21 +63,6 @@ inverseDrawer.setAttribute('surface', 'page');
 await wait();
 const drawerBackToPage = { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), kept: inverseDrawer.style.getPropertyValue('--ir-page-surface') };
 
-// ---- tabs: face, case, tracking and a row that scrolls ----
-const lookTabs = make('tabs', { label: 'Looks', face: 'code', case: 'upper', tracking: 'wider', overflow: 'scroll' });
-for (const summary of ['One', 'Two', 'Three']) lookTabs.append(make('disclosure', { summary }));
-const plainTabs = make('tabs', { label: 'Plain' });
-for (const summary of ['One', 'Two']) plainTabs.append(make('disclosure', { summary }));
-document.body.append(lookTabs, plainTabs);
-await wait();
-const tabLooks = {
-  list: classes(lookTabs.querySelector('[role=tablist]')),
-  plainList: classes(plainTabs.querySelector('[role=tablist]')),
-  buttons: [...lookTabs.querySelectorAll('[role=tablist] > ir-button')].map(button => [button.getAttribute('case'), button.getAttribute('tracking')]),
-  faces: [...lookTabs.querySelectorAll('[role=tab]')].map(control => classes(control).filter(name => name.startsWith('ir-face-'))),
-  plainFaces: [...plainTabs.querySelectorAll('[role=tab]')].flatMap(control => classes(control).filter(name => name.startsWith('ir-face-'))),
-};
-
 // ---- scroll box: a fade above its end ----
 const fadeBox = make('scroll-box', { label: 'Notes', fade: 'raised' });
 const plainBox = make('scroll-box', { label: 'Notes' });
@@ -124,12 +88,10 @@ const richPictures = { dressed: classes(rich.querySelector('img')), plain: class
 
 console.log(
   JSON.stringify({
-    hiddenPanel: { before, redrawn, after },
     dialogs,
     titleFaceTakenOff,
     drawers,
     drawerBackToPage,
-    tabLooks,
     scrollBoxes,
     images,
     richPictures,

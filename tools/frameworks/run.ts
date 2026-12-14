@@ -4,7 +4,7 @@
  * 1. React owns the children of the blocks. It bundles the same scenario `bun test` runs in a fake DOM
  *    (`apps/react-demo/test/scenario.ts`), loads it in a headless browser, and holds the page to the same list of promises
  *    (`expected.ts`). Row and stack sizing, which also needs a real browser, is checked by the layout section of `bun run a11y`.
- * 2. Vue owns the children of the sortable list (`vue-scenario.ts`), held to its own list of promises.
+ * 2. Vue owns the children of a list atom (`vue-scenario.ts`), held to its own list of promises.
  * 3. A plain page drawn by `ir-page` (`page-scenario.ts`): drawn at once while a slow call waits, a failed call ends its busy
  *    part (#147), and a button in a list opens a dialog through an action that sets "@args.id" (#137).
  * 4. The release's `blocks.css` on four host pages (`stylesheet.ts`): no CSS, Tailwind 3, Tailwind 4 with its own theme, and

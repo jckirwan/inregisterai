@@ -29,4 +29,10 @@ export const PAGE_EXPECTED: Readonly<Record<string, unknown>> = {
   // The accordion, a composition (#174): every section shares one native group, made from its handle, so one is open at a time.
   accordionJoins: true,
   accordionOpensOne: 'b',
+  // The composed tabs inside a dialog that resets them: chosen third, closed, opened again on the first (#142, #174).
+  dialogTabsFirst: 'false,false,true|true|true,false,false',
+  // The composed tabs (#174): Right chooses the next tab at once, focus follows, its panel alone shows, and change says so.
+  tabs: { name: 'Plan', chosen: 'false,true,false', focus: 1, panels: '-b-', heard: [{ selected: 2, key: 'b' }], numbered: true },
+  // The composed sortable list (#174): the first item moved down, focus kept on its button, the ends inert, the place said.
+  sortable: { items: 'b,a,c', inert: '-dudu-', focus: 'Move down a', spoken: 'Position 2 of 3', moved: [{ key: 'a', from: 1, to: 2, order: ['b', 'a', 'c'] }] },
 };

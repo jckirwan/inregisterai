@@ -26,7 +26,7 @@ Issue #174 turns the last coded selection blocks into compositions: tabs, accord
 
 - A composition reads a choice as `{ "@props.selected": "or", "else": "@local.chosen" }`. When the page gives the setting, the page owns it and sets it from the event. When it leaves it out, the composition's local value owns it.
 - The behaviour's own event reaches the page either way, so a page that wants the choice listens and gives the setting. The composition's `on` only sets its local value; it does not raise the event again.
-- The same rule holds for a sortable list's order when it is composed: the page's list when it gives one, else a local copy moved with the `moved` helper.
+- The same rule holds for a sortable list's order: the page's `order` when it gives one, else a local copy the list keeps from each `reorder`. A page that keeps its own list can move it with the `moved` helper.
 
 ### A window resets its tabs with `ir-first`, for now
 
@@ -51,15 +51,24 @@ Issue #174 turns the last coded selection blocks into compositions: tabs, accord
 - `region` look `side`: headings small and quiet, links as full rows, the page being shown filled and marked down the start edge, and the brand's reveal motion when it is shown again. `stack` looks `side` and `rail`: a strip with a line down its end, only as wide as the button while its navigation is hidden; `rail` keeps the line. `list` takes `labelledby`, a handle.
 - Helpers: `match` (one value when a value is the same as another, else a second), so a sidebar's `collapse` chooses its stack look; `join` (words and numbers with a space between, empty ones left out) and `moved` (a list with one item moved), for the sortable list's button names, its "Position 2 of 5" and its order.
 
-### What stays coded, and why
+### Tabs and the sortable list composed
 
-- **tabs** stays coded. Its looks are not on any atom: underline and pill, the chosen bar, numbered tabs, the row that scrolls and brings the chosen tab into view, and `tabpadding`, `numbergap`, `numbertone`, `face`, `case`, `tracking`, `size` and `gap` as a row look's brand steps. Its React and Vue checks would also move to the `ir-page` scenario. The behaviour pieces (one owner, reset, held pictures, panels of any blocks) are built and proved on `tab-set`.
-- **sortable-list** stays coded. It needs an up and down setting on `icon-button` (no typed icon names), edge buttons that stay in place but go inert, focus kept on the button used after its row moves, spoken words from `announce` set on each move, and its React and Vue checks moved to the `ir-page` scenario. Its public words would move from a slot of blocks to a list of entries with labels, with a codemod. `join` and `moved` are built for it.
-- `passes` and IR142 stay while dialog, drawer, lightbox and sortable-list use them.
+A later pass of #174 built what the two still needed, and both are compositions now, with their public names. Where a setting had to change, the simplest shape that keeps 0053 was chosen:
+
+- **The tabs' looks are on `row`.** Two looks, `tabs` (on a rule, the chosen one marked by a bar in the action colour) and `pills` (the chosen one filled), draw the buttons a row holds as quiet tabs. With a tabs look the row takes `overflow` (`wrap` or `scroll`), `numbers` (01, 02, 03 before each tab's words), and the steps `tabpadding`, `numbergap` and `numbertone`; its `gap` takes a step per screen. `face`, `case`, `tracking`, `size`, `density` and `tap` are the buttons' own settings, bound from the tabs. The check refuses a tabs setting on a row with no tabs look, and a number setting without `numbers` (IR136). `select-one` brings the chosen tab into view in a row that scrolls.
+- **The tabs take a list and a picked slot.** `tabs` is a list of `{ key, label }`, and a panel's blocks are placed in `panels` with that tab's key, as `tab-set` does. `selected` is the chosen tab's key, owned by the page when given, else by the tabs. `change` still carries `selected`, the place from 1, and now also `key`, so a page that owns the choice sets it from the event.
+- **The sortable list takes a list of entries.** `entries` is a list of `{ key, label }`. `order`, the keys in the order shown, is the page's when it gives it; left out, the list keeps its own as a local value. A new helper, `ordered`, shows the entries by that list of keys, a key it does not know left out and an entry not in the order after the rest. `reorder` carries the item's key, `from` and `to` counted from 1, and `order`, the keys in the new order. The coded list's `from` and `to` counted from 0, and its `order` gave places in the markup.
+- **A move button names no icon.** `icon-button` takes `move` (`up` or `down`), the product's own symbol from the brand's set, as the coded list drew it. The check refuses an icon button with neither `icon` nor `move` (IR222), and one with both (IR136).
+- **`reorder` drives the move buttons.** A press on a move button in an item moves it one place. The move buttons at the ends are `inert` and kept in their place, unseen, so nothing shifts. Focus stays on the button used once its item has moved, or goes to the other move button of the same item when that one is now at an end. The spoken "Position 2 of 5" is the page's own words joined by `join` into a local value an `announce` reads, so a screen reader hears it on each move.
+- **A codemod.** `migrate entries <definition>` turns every sortable list given a slot of text blocks, and every set of tabs given a slot of disclosures, into a list in the page's content, in every language, and moves each disclosure's blocks into `panels` with its key. A numbered `selected` becomes that tab's key. It leaves alone, and names, any use it cannot read with certainty. It was run over the sample.
+- The React and Vue checks of both moved to the `ir-page` scenario: a composition is drawn through a page. The Vue scenario now proves a list atom whose children Vue owns.
+- Not kept: the brief fade of a panel a person has just chosen. A behaviour sets no look, and the panel has no look of its own to fade it. It is motion only, and nothing reads it.
+- `passes` and IR142 stay while the dialog and the drawer use them.
 
 ## Consequences
 
 - An accordion section and a tab panel hold any blocks again, keyed by the page, and the check refuses a block that would never be drawn.
 - A page that gives a choice owns it; one that does not still gets working tabs.
 - The sidebar has no code of its own. Its look lives on three atoms, its folding in one behaviour, and its groups in the page.
+- The tabs and the sortable list have no code of their own. Every use of either that gave a slot of blocks changes shape; the codemod does it.
 - Every use of the old flat sidebar changes shape; the codemod does it.

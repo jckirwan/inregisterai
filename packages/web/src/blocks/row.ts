@@ -47,7 +47,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
 };
 
 /**
- * The `tabs` and `pills` looks (0055, #174): the row of a set of tabs, its buttons drawn as quiet tabs, muted until hovered,
+ * The `tabs` and `pills` looks (0055, issue 174): the row of a set of tabs, its buttons drawn as quiet tabs, muted until hovered,
  * whatever their own emphasis. The room to each side of a tab's words is the brand's third space, or the `tabpadding` step
  * (`--ir-tab-padding`). The chosen tab (`aria-selected`, set by `select-one`) is darker and semibold, so it never rests on colour.
  */

@@ -1,5 +1,5 @@
 /**
- * Runs the Vue scenario (the sortable list) in a fake DOM (happy-dom), in its own process, for `packages/web/test/vue.test.ts`.
+ * Runs the Vue scenario (a list whose children Vue owns) in a fake DOM (happy-dom), in its own process, for `packages/web/test/vue.test.ts`.
  * It prints one JSON line: the report. The real browser runs the same scenario from `tools/frameworks/run.ts`.
  */
 import { join } from 'node:path';

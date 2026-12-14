@@ -34,6 +34,7 @@ The smaller ones:
 | `row` | `brand` | Words are in the heading face, semibold, and a link is not underlined |
 | `list` | `pages` | Square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold. A first link whose words are not a number gets the brand's `back` symbol before them, a last one the `next` symbol after them, hidden from a screen reader. So pagination types no icon name |
 | `row` | `segments` | Radios as joined segments in one line as wide as what it holds, the picked one with a thick inside edge and heavier words. Anything else placed in it is not shown, and the row's own layout settings do nothing |
+| `row` | `tabs`, `pills` | The buttons placed in it are the quiet tabs of a set of tabs, the chosen one darker and semibold; `tabs` sits them on a rule with a bar under the chosen one, `pills` fills the chosen one. With these, `overflow`, `numbers`, `tabpadding`, `numbergap` and `numbertone` shape the row ([0057](0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md)) |
 
 - A look styles the elements the blocks placed in it already draw. It never moves, wraps or makes a block, so a framework that owns those blocks keeps them.
 

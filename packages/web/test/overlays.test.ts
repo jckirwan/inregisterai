@@ -66,9 +66,10 @@ describe('a dialog: padding, corners, edge, a fade, a still head and tabs back t
     expect(seen['dialogs'].dressed.titleTone).toBe('accent');
   });
 
-  test('with resettabs it opens on the first tab each time; without it, on the tab chosen last', () => {
-    expect(seen['reopened']).toEqual({ picked: 'false,false,true', after: 'true,false,false', selected: '1' });
-    expect(seen['kept']).toBe('false,true,false');
+  test('with resettabs it asks each tab list inside for its first tab every time it opens; without it, it asks nothing', () => {
+    // The composed tabs answer it by choosing their first tab: tabs-sortable.test.ts and the ir-page scenario prove that.
+    expect(seen['reopened']).toEqual({ asked: 2 });
+    expect(seen['kept']).toBe(2);
   });
 });
 
@@ -96,7 +97,7 @@ describe('a drawer: padding, corners that face the page, an inverse panel with c
   });
 });
 
-describe('tabs: a tone for the number, room as steps per screen, and a size (#143)', () => {
+describe('tabs: a tone for the number and room as steps per screen, on the row of the composed tabs (#143, #174)', () => {
   test('each step is a class on the row of tabs, per screen where given', () => {
     has(seen['tabLooks'].roomy, 'ir-gap-0', 'ir:sm:ir-gap-1', 'ir-tabpadding-2', 'ir:sm:ir-tabpadding-3', 'ir-numbergap-1', 'ir:sm:ir-numbergap-2', 'ir-numbertone-accent');
     lacks(seen['tabLooks'].roomy, 'ir:gap-ir-1');
@@ -108,10 +109,6 @@ describe('tabs: a tone for the number, room as steps per screen, and a size (#14
 
   test('a number tone on tabs that show no numbers draws nothing (the check refuses it)', () => {
     expect((seen['tabLooks'].plainToned as Classes).filter(name => name.startsWith('ir-number'))).toEqual([]);
-  });
-
-  test('the size is handed to each tab', () => {
-    expect(seen['tabLooks'].sizes).toEqual(['small', 'small', 'small']);
   });
 });
 

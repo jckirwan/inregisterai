@@ -1,5 +1,5 @@
 /**
- * The menu, drawer, tabs, combobox and the mixed checkbox, drawn and used in a real DOM (happy-dom).
+ * The menu, drawer, combobox and the mixed checkbox, drawn and used in a real DOM (happy-dom).
  * Run in its own process by `interactive-blocks.test.ts`. It prints one JSON line with what it saw, so the test can check it.
  */
 import { join } from 'node:path';
@@ -123,62 +123,7 @@ drawer.setAttribute('open', 'true');
 await wait();
 const reopened = dialog.open;
 
-// ---- tabs ----
-const tabs = document.createElement('ir-tabs');
-tabs.setAttribute('label', 'Plan');
-for (const [summary, words] of [['Overview', 'Overview words'], ['Features', 'Features words'], ['Pricing', 'Pricing words']] as const) {
-  const part = slotted('disclosure', { summary });
-  part.append(slotted('text', { text: words }));
-  tabs.append(part);
-}
-document.body.append(tabs);
-const tabless = block('tabs', { label: 'Empty' });
-const unlabelledTabs = block('tabs');
-await wait();
-const tabButtons = (): HTMLButtonElement[] => [...tabs.querySelectorAll<HTMLButtonElement>('[role=tablist] button')];
-const tabPanels = [...tabs.querySelectorAll<HTMLElement>('[role=tabpanel]')];
-const tabState = (): { selected: (string | null)[]; tabindex: number[]; hidden: boolean[]; focus: string } => ({
-  selected: tabButtons().map(button => button.getAttribute('aria-selected')),
-  tabindex: tabButtons().map(button => button.tabIndex),
-  hidden: tabPanels.map(panel => panel.hidden),
-  focus: focused(),
-});
-const tabsStart = tabState();
-const tabsStatic = {
-  listLabel: attr(tabs.querySelector('[role=tablist]'), 'aria-label'),
-  roles: tabButtons().map(button => button.getAttribute('role')),
-  words: tabButtons().map(button => button.textContent),
-  panelNames: tabPanels.map((panel, at) => attr(panel, 'aria-labelledby') === tabButtons()[at]?.id),
-  controls: tabButtons().map((button, at) => button.getAttribute('aria-controls') === tabPanels[at]?.id),
-  panelWords: tabPanels.map(panel => panel.textContent),
-  disclosuresShown: [...tabs.querySelectorAll<HTMLElement>('ir-disclosure')].filter(item => item.style.display !== 'none').length,
-  panelTabindex: tabPanels.map(panel => panel.tabIndex),
-};
-const tabsWalk: string[] = [];
-press('ArrowRight', tabButtons()[0]);
-tabsWalk.push(JSON.stringify(tabState().selected));
-press('End');
-tabsWalk.push(JSON.stringify(tabState().selected));
-press('ArrowRight');
-tabsWalk.push(JSON.stringify(tabState().selected));
-press('ArrowLeft');
-tabsWalk.push(JSON.stringify(tabState().selected));
-press('Home');
-tabsWalk.push(JSON.stringify(tabState().selected));
-const tabsFocusFollows = focused();
-tabButtons()[2]?.click();
-const tabsClicked = tabState();
-// In a language that reads the other way, the Left and Right keys swap places.
-const rtlHost = document.createElement('div');
-rtlHost.setAttribute('dir', 'rtl');
-document.body.append(rtlHost);
-const rtlTabs = document.createElement('ir-tabs');
-rtlTabs.setAttribute('label', 'Plan');
-for (const summary of ['One', 'Two', 'Three']) rtlTabs.append(slotted('disclosure', { summary }));
-rtlHost.append(rtlTabs);
-await wait();
-press('ArrowLeft', rtlTabs.querySelector('[role=tab]'));
-const rtlSelected = [...rtlTabs.querySelectorAll('[role=tab]')].map(button => button.getAttribute('aria-selected'));
+// The tabs are a composition now (#174): their checks are in tabs-sortable.dom.ts.
 
 // ---- combobox ----
 const heard: string[] = [];
@@ -297,7 +242,6 @@ console.log(
     looks,
     menu: { closed: menuClosed, open: menuOpen, walk, esc: menuEsc, downOpens, tabCloses, upOpens, afterPress, missing: nameless.dataset.irMissing, drawn: nameless.querySelector('ir-button') !== null },
     drawer: { ...drawerState, closed: drawerClosed, reopened },
-    tabs: { start: tabsStart, static: tabsStatic, walk: tabsWalk, focusFollows: tabsFocusFollows, clicked: tabsClicked, rtlSelected, noItems: tabless.dataset.irMissing, noLabel: unlabelledTabs.dataset.irMissing },
     combobox: { static: comboStatic, filtered, allA, none, walk: comboWalk, selectedMarks, focusStays, enterPrevented, afterEnter, enterNothing, escOne, escTwo, clicked, tabbed, wasWorked },
     mixed: { state: mixedState, kept: mixedKept, chosen: mixedChosen, again: mixedAgain },
   }),
