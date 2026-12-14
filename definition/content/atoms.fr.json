@@ -682,7 +682,7 @@
       "name": "mark-current",
       "what": "Une liste d'étapes où l'étape en cours est signalée à un lecteur d'écran.",
       "current": "two",
-      "items": [
+      "list": [
         {
           "key": "one",
           "label": "Choisir une offre"
@@ -701,7 +701,7 @@
       "name": "select-one, roving-focus",
       "what": "Des onglets : un seul panneau à la fois, et les flèches passent d'un onglet à l'autre.",
       "title": "Compte",
-      "items": [
+      "list": [
         {
           "key": "plan",
           "label": "Offre",
@@ -744,7 +744,7 @@
     "reorder": {
       "name": "reorder",
       "what": "Une liste que l'on remet dans un autre ordre avec Alt et une flèche, ou en la faisant glisser.",
-      "items": [
+      "list": [
         {
           "key": "first",
           "label": "Écrire le plan"

@@ -8,1008 +8,365 @@
   "content": {
     "key": "atoms",
     "shape": {
-      "type": "object",
-      "properties": {
-        "title": { "type": "string" },
-        "lede": { "type": "string" },
-        "ledes": {
-          "type": "object",
-          "properties": {
-            "words": { "type": "string" },
-            "press": { "type": "string" },
-            "fill": { "type": "string" },
-            "status": { "type": "string" },
-            "pictures": { "type": "string" },
-            "layout": { "type": "string" }
-          },
-          "required": ["words", "press", "fill", "status", "pictures", "layout"]
+      "title": "string",
+      "lede": "string",
+      "ledes": {
+        "words": "string",
+        "press": "string",
+        "fill": "string",
+        "status": "string",
+        "pictures": "string",
+        "layout": "string"
+      },
+      "groups": {
+        "words": "string",
+        "press": "string",
+        "fill": "string",
+        "status": "string",
+        "pictures": "string",
+        "layout": "string"
+      },
+      "atoms": {
+        "heading": { "name": "string", "what": "string" },
+        "text": { "name": "string", "what": "string" },
+        "link": { "name": "string", "what": "string" },
+        "code-sample": { "name": "string", "what": "string" },
+        "inline-code": { "name": "string", "what": "string" },
+        "quote": { "name": "string", "what": "string" },
+        "list": { "name": "string", "what": "string" },
+        "term-list": { "name": "string", "what": "string" },
+        "divider": { "name": "string", "what": "string" },
+        "key": { "name": "string", "what": "string" },
+        "highlight": { "name": "string", "what": "string" },
+        "date-time": { "name": "string", "what": "string" },
+        "amount": { "name": "string", "what": "string" },
+        "hidden-text": { "name": "string", "what": "string" },
+        "button": { "name": "string", "what": "string" },
+        "icon-button": { "name": "string", "what": "string" },
+        "toggle-button": { "name": "string", "what": "string" },
+        "close-button": { "name": "string", "what": "string" },
+        "skip-link": { "name": "string", "what": "string" },
+        "text-field": { "name": "string", "what": "string" },
+        "number-field": { "name": "string", "what": "string" },
+        "text-area": { "name": "string", "what": "string" },
+        "select": { "name": "string", "what": "string" },
+        "option": { "name": "string", "what": "string" },
+        "checkbox": { "name": "string", "what": "string" },
+        "radio": { "name": "string", "what": "string" },
+        "switch": { "name": "string", "what": "string" },
+        "slider": { "name": "string", "what": "string" },
+        "date-field": { "name": "string", "what": "string" },
+        "time-field": { "name": "string", "what": "string" },
+        "file-field": { "name": "string", "what": "string" },
+        "colour-field": { "name": "string", "what": "string" },
+        "field-label": { "name": "string", "what": "string" },
+        "field-hint": { "name": "string", "what": "string" },
+        "field-error": { "name": "string", "what": "string" },
+        "field-group": { "name": "string", "what": "string" },
+        "form": { "name": "string", "what": "string" },
+        "suggestions": { "name": "string", "what": "string" },
+        "badge": { "name": "string", "what": "string" },
+        "tag": { "name": "string", "what": "string" },
+        "progress": { "name": "string", "what": "string" },
+        "meter": { "name": "string", "what": "string" },
+        "busy": { "name": "string", "what": "string" },
+        "placeholder": { "name": "string", "what": "string" },
+        "status-dot": { "name": "string", "what": "string" },
+        "announce": { "name": "string", "what": "string" },
+        "image": { "name": "string", "what": "string" },
+        "icon": { "name": "string", "what": "string" },
+        "avatar": { "name": "string", "what": "string" },
+        "figure": { "name": "string", "what": "string" },
+        "video": { "name": "string", "what": "string" },
+        "audio": { "name": "string", "what": "string" },
+        "stack": { "name": "string", "what": "string" },
+        "layer": { "name": "string", "what": "string" },
+        "bar": { "name": "string", "what": "string" },
+        "row": { "name": "string", "what": "string" },
+        "columns": { "name": "string", "what": "string" },
+        "card": { "name": "string", "what": "string" },
+        "brand-section": { "name": "string", "what": "string" },
+        "region": { "name": "string", "what": "string" },
+        "scroll-box": { "name": "string", "what": "string" },
+        "ratio-box": { "name": "string", "what": "string" },
+        "spacer": { "name": "string", "what": "string" },
+        "rich-text": { "name": "string", "what": "string" },
+        "outside-link": { "name": "string", "what": "string" },
+        "masonry": { "name": "string", "what": "string" },
+        "container": { "name": "string", "what": "string" },
+        "table": { "name": "string", "what": "string" },
+        "disclosure": { "name": "string", "what": "string" },
+        "overlay": { "name": "string", "what": "string" },
+        "option-group": { "name": "string", "what": "string" }
+      },
+      "samples": {
+        "heading": "string",
+        "sentence": "string",
+        "link": "string",
+        "code": "string",
+        "inlineCode": "string",
+        "quote": "string",
+        "quoteSource": "string",
+        "item1": "string",
+        "item2": "string",
+        "item3": "string",
+        "separator": "string",
+        "notSent": "string",
+        "term1": "string",
+        "term2": "string",
+        "key": "string",
+        "highlight": "string",
+        "hiddenNote": "string",
+        "hidden": "string",
+        "button": "string",
+        "search": "string",
+        "toggle": "string",
+        "close": "string",
+        "skip": "string",
+        "skipNote": "string",
+        "name": "string",
+        "quantity": "string",
+        "notes": "string",
+        "size": "string",
+        "small": "string",
+        "medium": "string",
+        "large": "string",
+        "agree": "string",
+        "choiceA": "string",
+        "choiceB": "string",
+        "alerts": "string",
+        "volume": "string",
+        "date": "string",
+        "time": "string",
+        "file": "string",
+        "colour": "string",
+        "email": "string",
+        "hint": "string",
+        "error": "string",
+        "contact": "string",
+        "byEmail": "string",
+        "byPhone": "string",
+        "send": "string",
+        "sent": "string",
+        "city": "string",
+        "city1": "string",
+        "city2": "string",
+        "city3": "string",
+        "badge": "string",
+        "tag": "string",
+        "removeTag": "string",
+        "progress": "string",
+        "working": "string",
+        "storage": "string",
+        "loading": "string",
+        "online": "string",
+        "away": "string",
+        "offline": "string",
+        "announce": "string",
+        "announceNote": "string",
+        "favourite": "string",
+        "warning": "string",
+        "person": "string",
+        "initials": "string",
+        "caption": "string",
+        "video": "string",
+        "captions": "string",
+        "audio": "string",
+        "one": "string",
+        "two": "string",
+        "three": "string",
+        "regionLabel": "string",
+        "scrollLabel": "string",
+        "richText": [
+          {
+            "parts?": [
+              { "text?": "string", "bold?": "boolean", "emphasis?": "boolean", "link?": "string", "break?": "boolean" }
+            ],
+            "heading?": "2 | 3 | 4 | 5 | 6",
+            "item?": "bullets | numbered",
+            "depth?": "1 | 2 | 3",
+            "image?": "string"
+          }
+        ],
+        "outsideLink": "string",
+        "newWindow": "string",
+        "tableCaption": "string",
+        "tableHeads": ["string"],
+        "tableCells": ["string"],
+        "disclosureSummary": "string",
+        "disclosureBody": "string",
+        "selectAll": "string",
+        "selectOne": "string",
+        "selectTwo": "string",
+        "overlayOpen": "string",
+        "overlayLabel": "string",
+        "overlayBody": "string",
+        "overlayDone": "string"
+      },
+      "lines": ["string"],
+      "molecules": {
+        "title": "string",
+        "intro": "string",
+        "dialog": {
+          "code": "string",
+          "body": "string",
+          "open": "string",
+          "heading": "string",
+          "message": "string",
+          "done": "string",
+          "lead": "string"
         },
-        "groups": {
-          "type": "object",
-          "properties": {
-            "words": { "type": "string" },
-            "press": { "type": "string" },
-            "fill": { "type": "string" },
-            "status": { "type": "string" },
-            "pictures": { "type": "string" },
-            "layout": { "type": "string" }
-          },
-          "required": ["words", "press", "fill", "status", "pictures", "layout"]
+        "tooltip": { "code": "string", "body": "string", "note": "string", "trigger": "string" },
+        "lightbox": { "code": "string", "body": "string", "open": "string" },
+        "accordion": {
+          "code": "string",
+          "body": "string",
+          "first": "string",
+          "firstBody": "string",
+          "second": "string",
+          "secondBody": "string",
+          "third": "string",
+          "thirdBody": "string"
         },
-        "atoms": {
-          "type": "object",
-          "properties": {
-            "heading": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "text": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "link": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "code-sample": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "inline-code": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "quote": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "list": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "term-list": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "divider": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "key": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "highlight": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "date-time": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "amount": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "hidden-text": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "button": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "icon-button": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "toggle-button": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "close-button": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "skip-link": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "text-field": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "number-field": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "text-area": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "select": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "option": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "checkbox": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "radio": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "switch": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "slider": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "date-field": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "time-field": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "file-field": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "colour-field": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "field-label": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "field-hint": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "field-error": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "field-group": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "form": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "suggestions": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "badge": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "tag": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "progress": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "meter": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "busy": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "placeholder": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "status-dot": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "announce": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "image": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "icon": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "avatar": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "figure": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "video": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "audio": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "stack": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "layer": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "bar": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "row": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "columns": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "card": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "brand-section": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "region": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "scroll-box": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "ratio-box": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "spacer": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "rich-text": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "outside-link": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "masonry": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "container": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "table": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "disclosure": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "overlay": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            },
-            "option-group": {
-              "type": "object",
-              "properties": { "name": { "type": "string" }, "what": { "type": "string" } },
-              "required": ["name", "what"]
-            }
-          },
-          "required": [
-            "heading",
-            "text",
-            "link",
-            "code-sample",
-            "inline-code",
-            "quote",
-            "list",
-            "term-list",
-            "divider",
-            "key",
-            "highlight",
-            "date-time",
-            "amount",
-            "hidden-text",
-            "button",
-            "icon-button",
-            "toggle-button",
-            "close-button",
-            "skip-link",
-            "text-field",
-            "number-field",
-            "text-area",
-            "select",
-            "option",
-            "checkbox",
-            "radio",
-            "switch",
-            "slider",
-            "date-field",
-            "time-field",
-            "file-field",
-            "colour-field",
-            "field-label",
-            "field-hint",
-            "field-error",
-            "field-group",
-            "form",
-            "suggestions",
-            "badge",
-            "tag",
-            "progress",
-            "meter",
-            "busy",
-            "placeholder",
-            "status-dot",
-            "announce",
-            "image",
-            "icon",
-            "avatar",
-            "figure",
-            "video",
-            "audio",
-            "stack",
-            "layer",
-            "bar",
-            "row",
-            "columns",
-            "card",
-            "brand-section",
-            "region",
-            "scroll-box",
-            "ratio-box",
-            "spacer",
-            "rich-text",
-            "outside-link",
-            "masonry",
-            "container",
-            "table",
-            "disclosure",
-            "overlay",
-            "option-group"
-          ]
+        "breadcrumb": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "home": "string",
+          "section": "string",
+          "page": "string"
         },
-        "samples": {
-          "type": "object",
-          "properties": {
-            "heading": { "type": "string" },
-            "sentence": { "type": "string" },
-            "link": { "type": "string" },
-            "code": { "type": "string" },
-            "inlineCode": { "type": "string" },
-            "quote": { "type": "string" },
-            "quoteSource": { "type": "string" },
-            "item1": { "type": "string" },
-            "item2": { "type": "string" },
-            "item3": { "type": "string" },
-            "separator": { "type": "string" },
-            "notSent": { "type": "string" },
-            "term1": { "type": "string" },
-            "term2": { "type": "string" },
-            "key": { "type": "string" },
-            "highlight": { "type": "string" },
-            "hiddenNote": { "type": "string" },
-            "hidden": { "type": "string" },
-            "button": { "type": "string" },
-            "search": { "type": "string" },
-            "toggle": { "type": "string" },
-            "close": { "type": "string" },
-            "skip": { "type": "string" },
-            "skipNote": { "type": "string" },
-            "name": { "type": "string" },
-            "quantity": { "type": "string" },
-            "notes": { "type": "string" },
-            "size": { "type": "string" },
-            "small": { "type": "string" },
-            "medium": { "type": "string" },
-            "large": { "type": "string" },
-            "agree": { "type": "string" },
-            "choiceA": { "type": "string" },
-            "choiceB": { "type": "string" },
-            "alerts": { "type": "string" },
-            "volume": { "type": "string" },
-            "date": { "type": "string" },
-            "time": { "type": "string" },
-            "file": { "type": "string" },
-            "colour": { "type": "string" },
-            "email": { "type": "string" },
-            "hint": { "type": "string" },
-            "error": { "type": "string" },
-            "contact": { "type": "string" },
-            "byEmail": { "type": "string" },
-            "byPhone": { "type": "string" },
-            "send": { "type": "string" },
-            "sent": { "type": "string" },
-            "city": { "type": "string" },
-            "city1": { "type": "string" },
-            "city2": { "type": "string" },
-            "city3": { "type": "string" },
-            "badge": { "type": "string" },
-            "tag": { "type": "string" },
-            "removeTag": { "type": "string" },
-            "progress": { "type": "string" },
-            "working": { "type": "string" },
-            "storage": { "type": "string" },
-            "loading": { "type": "string" },
-            "online": { "type": "string" },
-            "away": { "type": "string" },
-            "offline": { "type": "string" },
-            "announce": { "type": "string" },
-            "announceNote": { "type": "string" },
-            "favourite": { "type": "string" },
-            "warning": { "type": "string" },
-            "person": { "type": "string" },
-            "initials": { "type": "string" },
-            "caption": { "type": "string" },
-            "video": { "type": "string" },
-            "captions": { "type": "string" },
-            "audio": { "type": "string" },
-            "one": { "type": "string" },
-            "two": { "type": "string" },
-            "three": { "type": "string" },
-            "regionLabel": { "type": "string" },
-            "scrollLabel": { "type": "string" },
-            "richText": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "parts": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "text": { "type": "string" },
-                        "bold": { "type": "boolean" },
-                        "emphasis": { "type": "boolean" },
-                        "link": { "type": "string" },
-                        "break": { "type": "boolean" }
-                      },
-                      "required": []
-                    }
-                  },
-                  "heading": { "enum": [2, 3, 4, 5, 6] },
-                  "item": { "enum": ["bullets", "numbered"] },
-                  "depth": { "enum": [1, 2, 3] },
-                  "image": { "type": "string" }
-                },
-                "required": []
-              }
-            },
-            "outsideLink": { "type": "string" },
-            "newWindow": { "type": "string" },
-            "tableCaption": { "type": "string" },
-            "tableHeads": { "type": "array", "items": { "type": "string" } },
-            "tableCells": { "type": "array", "items": { "type": "string" } },
-            "disclosureSummary": { "type": "string" },
-            "disclosureBody": { "type": "string" },
-            "selectAll": { "type": "string" },
-            "selectOne": { "type": "string" },
-            "selectTwo": { "type": "string" },
-            "overlayOpen": { "type": "string" },
-            "overlayLabel": { "type": "string" },
-            "overlayBody": { "type": "string" },
-            "overlayDone": { "type": "string" }
-          },
-          "required": [
-            "heading",
-            "sentence",
-            "link",
-            "code",
-            "inlineCode",
-            "quote",
-            "quoteSource",
-            "item1",
-            "item2",
-            "item3",
-            "separator",
-            "notSent",
-            "term1",
-            "term2",
-            "key",
-            "highlight",
-            "hiddenNote",
-            "hidden",
-            "button",
-            "search",
-            "toggle",
-            "close",
-            "skip",
-            "skipNote",
-            "name",
-            "quantity",
-            "notes",
-            "size",
-            "small",
-            "medium",
-            "large",
-            "agree",
-            "choiceA",
-            "choiceB",
-            "alerts",
-            "volume",
-            "date",
-            "time",
-            "file",
-            "colour",
-            "email",
-            "hint",
-            "error",
-            "contact",
-            "byEmail",
-            "byPhone",
-            "send",
-            "sent",
-            "city",
-            "city1",
-            "city2",
-            "city3",
-            "badge",
-            "tag",
-            "removeTag",
-            "progress",
-            "working",
-            "storage",
-            "loading",
-            "online",
-            "away",
-            "offline",
-            "announce",
-            "announceNote",
-            "favourite",
-            "warning",
-            "person",
-            "initials",
-            "caption",
-            "video",
-            "captions",
-            "audio",
-            "one",
-            "two",
-            "three",
-            "regionLabel",
-            "scrollLabel",
-            "richText",
-            "outsideLink",
-            "newWindow",
-            "tableCaption",
-            "tableHeads",
-            "tableCells",
-            "disclosureSummary",
-            "disclosureBody",
-            "selectAll",
-            "selectOne",
-            "selectTwo",
-            "overlayOpen",
-            "overlayLabel",
-            "overlayBody",
-            "overlayDone"
-          ]
+        "pagination": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "previous": "string",
+          "next": "string",
+          "one": "string",
+          "two": "string",
+          "three": "string"
         },
-        "lines": { "type": "array", "items": { "type": "string" } },
-        "molecules": {
-          "type": "object",
-          "properties": {
-            "title": { "type": "string" },
-            "intro": { "type": "string" },
-            "dialog": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "open": { "type": "string" },
-                "heading": { "type": "string" },
-                "message": { "type": "string" },
-                "done": { "type": "string" },
-                "lead": { "type": "string" }
-              },
-              "required": ["code", "body", "open", "heading", "message", "done", "lead"]
-            },
-            "tooltip": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "note": { "type": "string" },
-                "trigger": { "type": "string" }
-              },
-              "required": ["code", "body", "note", "trigger"]
-            },
-            "lightbox": {
-              "type": "object",
-              "properties": { "code": { "type": "string" }, "body": { "type": "string" }, "open": { "type": "string" } },
-              "required": ["code", "body", "open"]
-            },
-            "accordion": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "first": { "type": "string" },
-                "firstBody": { "type": "string" },
-                "second": { "type": "string" },
-                "secondBody": { "type": "string" },
-                "third": { "type": "string" },
-                "thirdBody": { "type": "string" }
-              },
-              "required": ["code", "body", "first", "firstBody", "second", "secondBody", "third", "thirdBody"]
-            },
-            "breadcrumb": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "label": { "type": "string" },
-                "home": { "type": "string" },
-                "section": { "type": "string" },
-                "page": { "type": "string" }
-              },
-              "required": ["code", "body", "label", "home", "section", "page"]
-            },
-            "pagination": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "label": { "type": "string" },
-                "previous": { "type": "string" },
-                "next": { "type": "string" },
-                "one": { "type": "string" },
-                "two": { "type": "string" },
-                "three": { "type": "string" }
-              },
-              "required": ["code", "body", "label", "previous", "next", "one", "two", "three"]
-            },
-            "alert": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "info": { "type": "string" },
-                "warning": { "type": "string" },
-                "infoHeadline": { "type": "string" },
-                "warnHeadline": { "type": "string" },
-                "message": { "type": "string" },
-                "action": { "type": "string" }
-              },
-              "required": ["code", "body", "info", "warning", "infoHeadline", "warnHeadline", "message", "action"]
-            },
-            "emptyState": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "heading": { "type": "string" },
-                "message": { "type": "string" },
-                "action": { "type": "string" }
-              },
-              "required": ["code", "body", "heading", "message", "action"]
-            },
-            "popover": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "open": { "type": "string" },
-                "note": { "type": "string" },
-                "action": { "type": "string" }
-              },
-              "required": ["code", "body", "open", "note", "action"]
-            },
-            "menu": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "label": { "type": "string" },
-                "edit": { "type": "string" },
-                "duplicate": { "type": "string" },
-                "remove": { "type": "string" }
-              },
-              "required": ["code", "body", "label", "edit", "duplicate", "remove"]
-            },
-            "drawer": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "open": { "type": "string" },
-                "heading": { "type": "string" },
-                "message": { "type": "string" },
-                "done": { "type": "string" },
-                "printed": { "type": "string" },
-                "card": { "type": "string" }
-              },
-              "required": ["code", "body", "open", "heading", "message", "done", "printed", "card"]
-            },
-            "sortable": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "label": { "type": "string" },
-                "up": { "type": "string" },
-                "down": { "type": "string" },
-                "position": { "type": "string" },
-                "of": { "type": "string" },
-                "first": { "type": "string" },
-                "second": { "type": "string" },
-                "third": { "type": "string" }
-              },
-              "required": ["code", "body", "label", "up", "down", "position", "of", "first", "second", "third"]
-            },
-            "tabs": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "label": { "type": "string" },
-                "first": { "type": "string" },
-                "firstBody": { "type": "string" },
-                "second": { "type": "string" },
-                "secondBody": { "type": "string" },
-                "third": { "type": "string" },
-                "thirdBody": { "type": "string" }
-              },
-              "required": ["code", "body", "label", "first", "firstBody", "second", "secondBody", "third", "thirdBody"]
-            },
-            "combobox": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "label": { "type": "string" },
-                "four": { "type": "string" },
-                "five": { "type": "string" }
-              },
-              "required": ["code", "body", "label", "four", "five"]
-            }
-          },
-          "required": [
-            "title",
-            "intro",
-            "dialog",
-            "tooltip",
-            "lightbox",
-            "accordion",
-            "breadcrumb",
-            "pagination",
-            "alert",
-            "emptyState",
-            "popover",
-            "menu",
-            "drawer",
-            "sortable",
-            "tabs",
-            "combobox"
-          ]
+        "alert": {
+          "code": "string",
+          "body": "string",
+          "info": "string",
+          "warning": "string",
+          "infoHeadline": "string",
+          "warnHeadline": "string",
+          "message": "string",
+          "action": "string"
         },
-        "organisms": {
-          "type": "object",
-          "properties": {
-            "title": { "type": "string" },
-            "intro": { "type": "string" },
-            "navbar": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "label": { "type": "string" },
-                "toggle": { "type": "string" },
-                "brand": { "type": "string" },
-                "one": { "type": "string" },
-                "two": { "type": "string" },
-                "three": { "type": "string" },
-                "action": { "type": "string" }
-              },
-              "required": ["code", "body", "label", "toggle", "brand", "one", "two", "three", "action"]
-            },
-            "sidebar": {
-              "type": "object",
-              "properties": {
-                "code": { "type": "string" },
-                "body": { "type": "string" },
-                "label": { "type": "string" },
-                "toggle": { "type": "string" },
-                "groupOne": { "type": "string" },
-                "groupTwo": { "type": "string" },
-                "one": { "type": "string" },
-                "two": { "type": "string" },
-                "three": { "type": "string" },
-                "four": { "type": "string" }
-              },
-              "required": ["code", "body", "label", "toggle", "groupOne", "groupTwo", "one", "two", "three", "four"]
-            }
-          },
-          "required": ["title", "intro", "navbar", "sidebar"]
+        "emptyState": {
+          "code": "string",
+          "body": "string",
+          "heading": "string",
+          "message": "string",
+          "action": "string"
         },
-        "behaviours": {
-          "type": "object",
-          "properties": {
-            "title": { "type": "string" },
-            "intro": { "type": "string" },
-            "confirm": {
-              "type": "object",
-              "properties": {
-                "name": { "type": "string" },
-                "what": { "type": "string" },
-                "open": { "type": "string" },
-                "title": { "type": "string" },
-                "message": { "type": "string" },
-                "done": { "type": "string" }
-              },
-              "required": ["name", "what", "open", "title", "message", "done"]
-            },
-            "more": {
-              "type": "object",
-              "properties": {
-                "name": { "type": "string" },
-                "what": { "type": "string" },
-                "label": { "type": "string" },
-                "more": { "type": "string" }
-              },
-              "required": ["name", "what", "label", "more"]
-            },
-            "note": {
-              "type": "object",
-              "properties": {
-                "name": { "type": "string" },
-                "what": { "type": "string" },
-                "label": { "type": "string" },
-                "note": { "type": "string" }
-              },
-              "required": ["name", "what", "label", "note"]
-            },
-            "steps": {
-              "name": "string",
-              "what": "string",
-              "current": "string",
-              "items": [{ "key": "string", "label": "string" }]
-            },
-            "tabs": {
-              "name": "string",
-              "what": "string",
-              "title": "string",
-              "items": [{ "key": "string", "label": "string", "body": "string" }]
-            },
-            "fold": {
-              "type": "object",
-              "properties": {
-                "name": { "type": "string" },
-                "what": { "type": "string" },
-                "menu": { "type": "string" },
-                "links": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "key": { "type": "string" },
-                      "label": { "type": "string" },
-                      "to": { "type": "string" }
-                    },
-                    "required": ["key", "label", "to"]
-                  }
-                }
-              },
-              "required": ["name", "what", "menu", "links"]
-            },
-            "reorder": { "name": "string", "what": "string", "items": [{ "key": "string", "label": "string" }] }
-          },
-          "required": ["title", "intro", "confirm", "more", "note", "steps", "tabs", "fold", "reorder"]
+        "popover": { "code": "string", "body": "string", "open": "string", "note": "string", "action": "string" },
+        "menu": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "edit": "string",
+          "duplicate": "string",
+          "remove": "string"
+        },
+        "drawer": {
+          "code": "string",
+          "body": "string",
+          "open": "string",
+          "heading": "string",
+          "message": "string",
+          "done": "string",
+          "printed": "string",
+          "card": "string"
+        },
+        "sortable": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "up": "string",
+          "down": "string",
+          "position": "string",
+          "of": "string",
+          "first": "string",
+          "second": "string",
+          "third": "string"
+        },
+        "tabs": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "first": "string",
+          "firstBody": "string",
+          "second": "string",
+          "secondBody": "string",
+          "third": "string",
+          "thirdBody": "string"
+        },
+        "combobox": { "code": "string", "body": "string", "label": "string", "four": "string", "five": "string" }
+      },
+      "organisms": {
+        "title": "string",
+        "intro": "string",
+        "navbar": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "toggle": "string",
+          "brand": "string",
+          "one": "string",
+          "two": "string",
+          "three": "string",
+          "action": "string"
+        },
+        "sidebar": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "toggle": "string",
+          "groupOne": "string",
+          "groupTwo": "string",
+          "one": "string",
+          "two": "string",
+          "three": "string",
+          "four": "string"
         }
       },
-      "required": [
-        "title",
-        "lede",
-        "ledes",
-        "groups",
-        "atoms",
-        "samples",
-        "lines",
-        "molecules",
-        "organisms",
-        "behaviours"
-      ]
+      "behaviours": {
+        "title": "string",
+        "intro": "string",
+        "confirm": {
+          "name": "string",
+          "what": "string",
+          "open": "string",
+          "title": "string",
+          "message": "string",
+          "done": "string"
+        },
+        "more": { "name": "string", "what": "string", "label": "string", "more": "string" },
+        "note": { "name": "string", "what": "string", "label": "string", "note": "string" },
+        "steps": {
+          "name": "string",
+          "what": "string",
+          "current": "string",
+          "list": [{ "key": "string", "label": "string" }]
+        },
+        "tabs": {
+          "name": "string",
+          "what": "string",
+          "title": "string",
+          "list": [{ "key": "string", "label": "string", "body": "string" }]
+        },
+        "fold": {
+          "name": "string",
+          "what": "string",
+          "menu": "string",
+          "links": [{ "key": "string", "label": "string", "to": "string" }]
+        },
+        "reorder": { "name": "string", "what": "string", "list": [{ "key": "string", "label": "string" }] }
+      }
     }
   },
   "composition": [
@@ -3376,7 +2733,7 @@
                                     "children": [
                                       {
                                         "step-list": {
-                                          "steps": "@content.behaviours.steps.items",
+                                          "steps": "@content.behaviours.steps.list",
                                           "current": "@content.behaviours.steps.current"
                                         }
                                       }
@@ -3390,7 +2747,7 @@
                                     "children": [
                                       {
                                         "tab-set": {
-                                          "tabs": "@content.behaviours.tabs.items",
+                                          "tabs": "@content.behaviours.tabs.list",
                                           "selected": "@state.atoms.tab",
                                           "title": "@content.behaviours.tabs.title",
                                           "on choose": { "atoms.chooseTab": { "tab": "@event.key" } },
@@ -3423,7 +2780,7 @@
                                     "children": [
                                       {
                                         "reorder-list": {
-                                          "entries": "@content.behaviours.reorder.items",
+                                          "entries": "@content.behaviours.reorder.list",
                                           "on reorder": { "atoms.noteMove": { "item": "@event.key" } }
                                         }
                                       }

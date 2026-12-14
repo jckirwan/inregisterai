@@ -682,7 +682,7 @@
       "name": "mark-current",
       "what": "Una lista de pasos con el paso actual marcado para un lector de pantalla.",
       "current": "two",
-      "items": [
+      "list": [
         {
           "key": "one",
           "label": "Elegir un plan"
@@ -701,7 +701,7 @@
       "name": "select-one, roving-focus",
       "what": "Pestañas: se ve un panel cada vez, y las flechas mueven entre pestañas.",
       "title": "Cuenta",
-      "items": [
+      "list": [
         {
           "key": "plan",
           "label": "Plan",
@@ -744,7 +744,7 @@
     "reorder": {
       "name": "reorder",
       "what": "Una lista que se puede reordenar con Alt y una flecha, o arrastrando.",
-      "items": [
+      "list": [
         {
           "key": "first",
           "label": "Escribir el plan"

@@ -682,7 +682,7 @@
       "name": "mark-current",
       "what": "A list of steps with the current one marked for a screen reader.",
       "current": "two",
-      "items": [
+      "list": [
         {
           "key": "one",
           "label": "Choose a plan"
@@ -701,7 +701,7 @@
       "name": "select-one, roving-focus",
       "what": "Tabs: one panel shown at a time, and the arrow keys move between the tabs.",
       "title": "Account",
-      "items": [
+      "list": [
         {
           "key": "plan",
           "label": "Plan",
@@ -744,7 +744,7 @@
     "reorder": {
       "name": "reorder",
       "what": "A list a person can put in another order with Alt and an arrow key, or by dragging.",
-      "items": [
+      "list": [
         {
           "key": "first",
           "label": "Write the plan"
