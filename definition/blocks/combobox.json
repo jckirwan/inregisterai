@@ -35,6 +35,7 @@
     }
   },
   "slots": ["options"],
+  "print": "hidden",
   "events": { "change": { "value": "string" } },
   "local": {
     "open": {

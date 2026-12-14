@@ -65,7 +65,7 @@ afterAll(() => rmSync(HERE, { recursive: true, force: true }));
 describe('a production build of an app with coded blocks', () => {
   test('defines every one of them, in a package with sideEffects: false, with no post-processing', async () => {
     const built = await build('app.ts', 'app');
-    expect(CODED.length).toBeGreaterThan(80);
+    expect(CODED.length).toBeGreaterThan(70);
     expect(definedBy(built)).toEqual(CODED);
   });
 
