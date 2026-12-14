@@ -156,6 +156,14 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'handle-used-twice.json': ['IR143'],
   // The field and its label both still point at the handle's old name.
   'points-at-a-missing-handle.json': ['IR304', 'IR304'],
+  // A handle setting with a misspelled handle reaches nothing (0053).
+  'handle-setting-reaches-nothing.json': ['IR305'],
+  // A setting of the composition and a handle setting reach the tap step of one select.
+  'handle-and-setting-reach-one-part.json': ['IR306'],
+  // The owner locks a setting the part does not take.
+  'lock-names-nothing.json': ['IR307'],
+  // A use sets a setting the owner locked, and is told the owner's reason.
+  'sets-a-locked-setting.json': ['IR308'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

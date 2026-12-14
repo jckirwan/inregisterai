@@ -92,6 +92,18 @@ describe('a use sets a setting on a handle of a composition (0053)', () => {
     expect(codes(checkPage([field({ tap: 'huge' })]))).toEqual(['IR105']);
   });
 
+  test('a handle setting is held to every floor too: a data colour that is not readable as words is refused (IR513)', () => {
+    const noted = (tone: string): ReturnType<typeof checkWith> =>
+      checkWith(d => {
+        addComposite(d, { name: 'noted', level: 'molecule', composition: [raw({ use: 'text', handle: 'note', text: { text: word } })] });
+        addPage(d, [raw({ use: 'noted', reach: { note: { tone } } })]);
+      });
+    expect(codes(noted('data-1'))).toEqual([]);
+    const problems = noted('data-3');
+    expect(codes(problems)).toEqual(['IR513']);
+    expect(problems[0]?.where).toEndWith('.reach.note.tone');
+  });
+
   test('settings that fight on the part are refused (IR136), with what the composition wrote', () => {
     expect(codes(checkPage([field({ tap: 'roomy', density: 'compact' })]))).toEqual(['IR136']);
   });

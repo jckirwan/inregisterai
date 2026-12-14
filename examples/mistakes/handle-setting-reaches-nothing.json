@@ -1,0 +1,26 @@
+{
+  "story": "An AI tool was asked for a roomier size select and set \"chioce.tap\" on select-field, misspelling the handle \"choice\", so the setting would reach nothing.",
+  "entries": [
+    {
+      "name": "size-row",
+      "level": "organism",
+      "kind": "composition",
+      "purpose": "A size select on a row of its own.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the field." } },
+      "composition": [
+        {
+          "stack": [
+            {
+              "select-field": {
+                "name": "size",
+                "label": "@text.label",
+                "chioce.tap": "roomy",
+                "children": [{ "option": { "value": "m", "label": "@text.label" } }]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
