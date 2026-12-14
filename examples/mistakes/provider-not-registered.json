@@ -1,0 +1,17 @@
+{
+  "story": "An API takes the visitor's session from a sign-in provider whose adapter was never registered.",
+  "contract": {
+    "apis": {
+      "account": {
+        "purpose": "The account service.",
+        "base": {
+          "$setting": "account.url"
+        },
+        "session": {
+          "source": "provider",
+          "provider": "company-id"
+        }
+      }
+    }
+  }
+}

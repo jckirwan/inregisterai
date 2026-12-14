@@ -1,0 +1,18 @@
+{
+  "story": "A sign-in adapter is registered with a browser target and code that exports a login function instead of the three the gateway calls.",
+  "providers": {
+    "company-id": {
+      "name": "company-id",
+      "kind": "provider",
+      "purpose": "Signs a visitor in with the company's identity provider.",
+      "targets": {
+        "web": "company-id.ts"
+      }
+    }
+  },
+  "providerSources": {
+    "company-id": {
+      "web": "export async function login() { return 'x'; }\n"
+    }
+  }
+}

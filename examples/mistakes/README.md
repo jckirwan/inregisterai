@@ -78,6 +78,14 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `owner-code-imports-by-name-at-run.json` | An owner's code imports a file by an absolute path, and another by a name worked out when it runs | IR631 |
 | `call-header-typed-in.json` | A call types its access token into the definition as a header | IR632 |
 | `call-to-unknown-api.json` | A call goes to an API that `contract/apis.json` does not declare | IR633 |
+| `session-source-unknown.json` | An API names a session source the product does not have | IR640 |
+| `session-token-typed-in.json` | A content service's token is typed into the definition as the API's session token | IR641 |
+| `site-token-without-a-secret.json` | An API holds one token for the site but names no secret for it | IR642 |
+| `provider-not-registered.json` | An API takes the visitor's session from a provider whose adapter was never registered | IR643 |
+| `signed-in-page-without-sign-in-step.json` | A page needs a signed-in visitor, and no sign-in step is named | IR645 |
+| `signed-in-page-reads-a-public-call.json` | A page for signed-in visitors reads a call anyone could make without signing in | IR647 |
+| `provider-wrong-shape.json` | A sign-in adapter has a browser target and the wrong exports | IR649 |
+| `slice-named-visitor.json` | A feature takes the name `visitor`, which the product keeps for the signed-in visitor | IR650 |
 | `call-sends-secret-in-address.json` | A call sends a secret as a fixed value, which would put it in the address | IR634 |
 | `map-for-unknown-call.json` | A map turns the answer of a call that does not exist | IR635 |
 | `map-shape-name-misspelled.json` | A map says it gives `"rich-txt"`, a named shape the product does not have | IR100 |

@@ -1,0 +1,16 @@
+{
+  "story": "An API names a session source the product does not have, hoping the gateway will guess what to do.",
+  "contract": {
+    "apis": {
+      "cms": {
+        "purpose": "The content service.",
+        "base": {
+          "$setting": "cms.url"
+        },
+        "session": {
+          "source": "api-key"
+        }
+      }
+    }
+  }
+}

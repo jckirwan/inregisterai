@@ -1,0 +1,179 @@
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
+import type { Api, Call, PageCard } from '@inregister/definition';
+import { exportsOf, looksLikeToken } from '../src/session.ts';
+import { WHOLE_CHECK_LIMIT, checkWith, codes } from './helpers.ts';
+import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
+
+const SESSION_CODES = /^IR6(4\d|5[0-2])$/;
+
+const account: Api = { purpose: 'The account service.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } };
+const me: Call = { purpose: "The visitor's profile.", backend: { method: 'GET', path: '/me', api: 'account' }, returns: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } };
+
+function page(extra: Partial<Omit<PageCard, 'file'>>): PageCard {
+  return {
+    name: 'account-page',
+    level: 'page',
+    kind: 'composition',
+    route: '/demo/account',
+    purpose: "The visitor's account.",
+    composition: [{ use: 'heading', props: { rank: 1, text: { $word: 'team.seats.side.title' } } }],
+    file: 'pages/account.json',
+    ...extra,
+  } as PageCard;
+}
+
+/** The session codes only: other areas are not this file's business. */
+function sessionCodes(change: Parameters<typeof checkWith>[0]): string[] {
+  return codes(checkWith(change)).filter(code => SESSION_CODES.test(code));
+}
+
+const PROVIDER_CODE = "export async function token(session) { return session; }\nexport async function refresh(session) { return undefined; }\nexport async function signOut(session) {}\n";
+
+describe('the signed-in visitor in the definition (0060)', () => {
+  test('a public site with no session source says nothing new', () => {
+    expect(sessionCodes(() => undefined)).toEqual([]);
+  });
+
+  test('IR640 an unknown source, a session that is not an object, and a field a session may not have', () => {
+    expect(sessionCodes(d => void (d.contract.apis = { cms: { ...account, session: { source: 'api-key' } } as unknown as Api }))).toEqual(['IR640']);
+    expect(sessionCodes(d => void (d.contract.apis = { cms: { ...account, session: 'site-token' } as unknown as Api }))).toEqual(['IR640']);
+    expect(sessionCodes(d => void (d.contract.apis = { cms: { ...account, session: { source: 'none', cookie: 'sid' } } as unknown as Api }))).toEqual(['IR640']);
+  });
+
+  test('IR641 a token typed in, as a session token or anywhere a value is written', () => {
+    expect(sessionCodes(d => void (d.contract.apis = { cms: { ...account, session: { source: 'site-token', token: 'abc' } } as unknown as Api }))).toEqual(['IR641']);
+    const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl';
+    expect(
+      sessionCodes(d => {
+        const call = d.contract.calls['plans.list'] as Mutable<Call>;
+        call.fixed = { auth: jwt };
+      }),
+    ).toEqual(['IR641']);
+  });
+
+  test('IR642 a site token with no secret, and a token or provider on a source that does not use it', () => {
+    expect(sessionCodes(d => void (d.contract.apis = { cms: { ...account, session: { source: 'site-token' } } }))).toEqual(['IR642']);
+    expect(sessionCodes(d => void (d.contract.apis = { cms: { ...account, session: { source: 'none', token: { $secret: 'cms.token' } } } }))).toEqual(['IR642']);
+    expect(sessionCodes(d => void (d.contract.apis = { cms: { ...account, session: { source: 'site-token', token: { $secret: 'cms.token' } } } }))).toEqual([]);
+  });
+
+  test('IR643 a provider source with no provider, or one not registered', () => {
+    expect(sessionCodes(d => void (d.contract.apis = { account: { ...account, session: { source: 'provider' } } }))).toEqual(['IR643']);
+    expect(sessionCodes(d => void (d.contract.apis = { account: { ...account, session: { source: 'provider', provider: 'company-id' } } }))).toEqual(['IR643']);
+  });
+
+  test('IR644, IR645, IR646 and IR652: what a page needs, and the sign-in step', () => {
+    const withAccount = (d: Mutable<Parameters<Parameters<typeof checkWith>[0]>[0]>): void => {
+      d.contract.apis = { account };
+      d.contract.calls['account.me'] = me as Mutable<Call>;
+    };
+    expect(
+      sessionCodes(d => {
+        withAccount(d);
+        d.entries['account-page'] = page({ needs: 'paid' as 'signed-in', data: { me: { call: 'account.me' } } }) as Mutable<PageCard>;
+      }),
+    ).toEqual(['IR644', 'IR648']);
+    expect(
+      sessionCodes(d => {
+        withAccount(d);
+        d.entries['account-page'] = page({ needs: 'signed-in', data: { me: { call: 'account.me' } } }) as Mutable<PageCard>;
+      }),
+    ).toEqual(['IR645']);
+    expect(
+      sessionCodes(d => {
+        withAccount(d);
+        (d.manifest as { signIn?: string }).signIn = 'sign-in-page';
+        d.entries['account-page'] = page({ needs: 'signed-in', data: { me: { call: 'account.me' } } }) as Mutable<PageCard>;
+      }),
+    ).toEqual(['IR646']);
+    expect(
+      sessionCodes(d => {
+        withAccount(d);
+        (d.manifest as { signIn?: string }).signIn = 'account-page';
+        d.entries['account-page'] = page({ needs: 'signed-in', data: { me: { call: 'account.me' } } }) as Mutable<PageCard>;
+      }),
+    ).toEqual(['IR646']);
+    expect(
+      sessionCodes(d => {
+        d.contract.apis = { cms: { ...account, session: { source: 'site-token', token: { $secret: 'cms.token' } } } };
+        d.contract.calls['account.me'] = { ...me, backend: { ...me.backend, api: 'cms' } } as Mutable<Call>;
+        (d.manifest as { signIn?: string }).signIn = 'home-page';
+        d.entries['account-page'] = page({ needs: 'signed-in', data: { me: { call: 'account.me' } } }) as Mutable<PageCard>;
+      }),
+    ).toEqual(['IR652']);
+  });
+
+  test('a page that needs sign-in, its sign-in step and a visitor call pass', () => {
+    expect(
+      sessionCodes(d => {
+        d.contract.apis = { account };
+        d.contract.calls['account.me'] = me as Mutable<Call>;
+        (d.manifest as { signIn?: string }).signIn = 'home-page';
+        d.entries['account-page'] = page({ needs: 'signed-in', data: { me: { call: 'account.me' } } }) as Mutable<PageCard>;
+      }),
+    ).toEqual([]);
+  });
+
+  test('IR647 a page that needs sign-in reads a call anyone could make, and IR648 a public page reads visitor data', () => {
+    expect(
+      sessionCodes(d => {
+        d.contract.apis = { account };
+        (d.manifest as { signIn?: string }).signIn = 'home-page';
+        d.entries['account-page'] = page({ needs: 'signed-in', data: { people: { call: 'team.list' } } }) as Mutable<PageCard>;
+      }),
+    ).toEqual(['IR647']);
+    expect(
+      sessionCodes(d => {
+        d.contract.apis = { account };
+        d.contract.calls['account.me'] = me as Mutable<Call>;
+        d.entries['account-page'] = page({ data: { me: { call: 'account.me' } } }) as Mutable<PageCard>;
+      }),
+    ).toEqual(['IR648']);
+  });
+
+  test('IR649 a provider card and code held to the fixed shape', () => {
+    const card = { name: 'company-id', kind: 'provider' as const, purpose: 'Signs a visitor in.', targets: { server: 'company-id.ts' }, file: 'providers/company-id.json', extra: [] as string[] };
+    expect(
+      sessionCodes(d => {
+        d.providers = { 'company-id': card };
+        d.providerSources = { 'company-id': { server: PROVIDER_CODE } };
+        d.contract.apis = { account: { ...account, session: { source: 'provider', provider: 'company-id' } } };
+      }),
+    ).toEqual([]);
+    expect(sessionCodes(d => void ((d.providers = { 'company-id': { ...card, targets: { web: 'x.ts' } } }), (d.providerSources = {})))).toEqual(['IR649']);
+    expect(sessionCodes(d => void ((d.providers = { 'company-id': { ...card, extra: ['code'] } }), (d.providerSources = { 'company-id': { server: PROVIDER_CODE } })))).toEqual(['IR649']);
+    expect(sessionCodes(d => void ((d.providers = { 'company-id': card }), (d.providerSources = {})))).toEqual(['IR649']);
+    expect(sessionCodes(d => void ((d.providers = { 'company-id': card }), (d.providerSources = { 'company-id': { server: `${PROVIDER_CODE}export function steal() {}\n` } })))).toEqual(['IR649']);
+    expect(sessionCodes(d => void ((d.providers = { 'company-id': card }), (d.providerSources = { 'company-id': { server: 'export async function token() {}\n' } })))).toEqual(['IR649']);
+  });
+
+  test('IR650 the name visitor is kept, and IR651 a visitor mark is yes or no', () => {
+    expect(
+      sessionCodes(d => {
+        const team = d.owners['team'];
+        if (team === undefined) throw new Error('no team owner');
+        d.owners['visitor'] = { ...team, name: 'visitor', file: 'state/visitor.json', slices: {}, actions: {} };
+      }),
+    ).toEqual(['IR650']);
+    expect(
+      sessionCodes(d => {
+        const call = d.contract.calls['team.list'] as Mutable<Call>;
+        (call as { visitor?: unknown }).visitor = 'yes';
+      }),
+    ).toEqual(['IR651']);
+  });
+});
+
+describe('reading tokens and exports', () => {
+  test('what reads as a token, and what does not', () => {
+    for (const token of ['eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl', 'Bearer abcdefgh12345', 'sk_live_abcdefgh1234', 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8']) expect(looksLikeToken(token)).toBe(true);
+    for (const plain of ['page', 'Bearer ', 'application/json', '-fields.order', 'a-very-long-but-plain-words-only-slug-for-a-post']) expect(looksLikeToken(plain)).toBe(false);
+  });
+
+  test('exports read from code', () => {
+    expect(exportsOf(PROVIDER_CODE).sort()).toEqual(['refresh', 'signOut', 'token']);
+    expect(exportsOf('const a = 1; export { a as token, b };\nexport default 3;').sort()).toEqual(['b', 'default', 'token']);
+  });
+});

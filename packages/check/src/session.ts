@@ -120,7 +120,7 @@ function texts(value: unknown, path: string, found: [string, string][]): void {
 /** A token never goes in the definition: not as a value a call fixes, a page's input, a slice's start or anywhere in an API. */
 function checkTypedTokens(definition: Definition, out: Problem[]): void {
   const found: [string, string][] = [];
-  for (const [name, api] of Object.entries(definition.contract.apis ?? {})) texts({ ...api, headers: undefined }, `contract/apis.json: ${name}`, found);
+  for (const [name, api] of Object.entries(definition.contract.apis ?? {})) texts({ ...api, headers: undefined, session: api.session === undefined ? undefined : { ...api.session, token: undefined } }, `contract/apis.json: ${name}`, found);
   for (const [name, call] of Object.entries(definition.contract.calls)) texts(call.fixed, `contract/calls.json: ${name}.fixed`, found);
   for (const [name, slice] of Object.entries(definition.contract.state)) texts(slice.initial, `state: ${name}.initial`, found);
   for (const card of allCards(definition)) {

@@ -1,0 +1,52 @@
+{
+  "story": "A page for signed-in visitors only, and nothing named to show a visitor who is not signed in.",
+  "contract": {
+    "apis": {
+      "account": {
+        "purpose": "The account service, which knows the signed-in visitor.",
+        "base": {
+          "$setting": "account.url"
+        },
+        "session": {
+          "source": "visitor-session"
+        }
+      }
+    },
+    "calls": {
+      "account.me": {
+        "purpose": "The signed-in visitor's own profile.",
+        "backend": {
+          "method": "GET",
+          "path": "/me",
+          "api": "account"
+        },
+        "returns": {
+          "name": "string"
+        }
+      }
+    }
+  },
+  "entries": [
+    {
+      "name": "account-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/demo/account",
+      "purpose": "A page for the signed-in visitor's own account.",
+      "composition": [
+        {
+          "heading": {
+            "rank": 1,
+            "text": "#team.seats.side.title"
+          }
+        }
+      ],
+      "needs": "signed-in",
+      "data": {
+        "me": {
+          "call": "account.me"
+        }
+      }
+    }
+  ]
+}
