@@ -2,7 +2,7 @@ import { COPY_THRESHOLD } from './copies.ts';
 import { NEAR_IDENTICAL_DISTANCE } from './colour.ts';
 import type { Messages } from './config.ts';
 import { FINDING_KINDS } from './types.ts';
-import type { ButtonSeen, FindingKind, ScanDetail } from './types.ts';
+import type { ButtonSeen, CoverageNote, FindingKind, ScanDetail } from './types.ts';
 
 /** One line of the definition's own check, as the definition checker reports it. */
 export interface CheckLine {
@@ -148,6 +148,32 @@ ${rows.map(row => `        <tr><th scope="row">${esc(row.folder)}</th>${FINDING_
       </tbody>
     </table>
     </div>
+  </section>`;
+}
+
+/** Which files were read, and above all which were not understood. Left out when one ecosystem was read cleanly. */
+function coverageSection(detail: ScanDetail): string {
+  const { read, lowConfidence, skipped } = detail.coverage;
+  if (lowConfidence.length === 0 && skipped.length === 0 && read.length <= 1) return '';
+  const notes = (items: readonly CoverageNote[]): string =>
+    `<ul>${items.map(item => `<li><strong>${esc(item.file)}</strong> (${esc(item.ecosystem)}): ${esc(item.reason)}</li>`).join('')}</ul>`;
+  const lede =
+    lowConfidence.length + skipped.length === 0
+      ? 'Every file was read and understood.'
+      : 'A count of zero in these files does not mean there is nothing to find. The scan did not understand them fully.';
+  return `<section class="panel" aria-labelledby="coverage-title">
+    <p class="kicker">Coverage</p>
+    <h2 id="coverage-title">${plural(detail.filesRead, 'file', 'files')} read in ${plural(read.length, 'ecosystem', 'ecosystems')}</h2>
+    <p class="lede">${lede}</p>
+    <table class="folders">
+      <caption class="sr">Files read, by ecosystem</caption>
+      <thead><tr><th scope="col">Ecosystem</th><th scope="col">Files</th></tr></thead>
+      <tbody>
+${read.map(row => `        <tr><th scope="row">${esc(row.ecosystem)}</th><td>${row.files}</td></tr>`).join('\n')}
+      </tbody>
+    </table>
+    ${lowConfidence.length === 0 ? '' : `<h3>${plural(lowConfidence.length, 'file', 'files')} read with low confidence</h3>${notes(lowConfidence)}`}
+    ${skipped.length === 0 ? '' : `<h3>${plural(skipped.length, 'file', 'files')} not read</h3>${notes(skipped)}`}
   </section>`;
 }
 
@@ -452,7 +478,7 @@ export function renderReport(detail: ScanDetail, extras: ReportExtras): string {
   <ul class="counts">
     ${tiles.map(([number, label, note]) => `<li class="count"><div class="count-number">${number}</div><div class="count-label">${label}</div><p class="count-note">${note}</p></li>`).join('\n    ')}
   </ul>
-  ${folderSection(extras)}
+  ${folderSection(extras)}${coverageSection(detail)}
   ${buttonStrip(detail.buttons, words)}
   ${colourSection(detail, words)}
   ${copySection(detail)}

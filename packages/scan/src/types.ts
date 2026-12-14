@@ -43,9 +43,31 @@ export interface Finding {
   readonly instead: string;
 }
 
+/** A file the scan could not fully use, with the plain reason. */
+export interface CoverageNote {
+  readonly file: string;
+  /** The ecosystem the file was taken to be, such as `Angular` or `Blade (Laravel)`. */
+  readonly ecosystem: string;
+  readonly reason: string;
+}
+
+/**
+ * What the scan understood. A scan that read nothing, or read a file badly, says so here and does not leave a bare zero.
+ */
+export interface Coverage {
+  /** Files read, by ecosystem. */
+  readonly read: readonly { readonly ecosystem: string; readonly files: number }[];
+  /** Files that were read, but where something was not understood, so a count of zero or low there may be wrong. */
+  readonly lowConfidence: readonly CoverageNote[];
+  /** Files that were found and not read at all. */
+  readonly skipped: readonly CoverageNote[];
+}
+
 export interface ScanResult {
   readonly folder: string;
   readonly filesRead: number;
+  /** What was read, what was read with doubt, and what was not read. */
+  readonly coverage: Coverage;
   readonly findings: readonly Finding[];
   readonly counts: Readonly<Record<Finding['kind'], number>>;
   /** Of all the controls and sections found on screen, the share that come from the shared list (0 to 1). */

@@ -11,6 +11,21 @@ export interface MarkdownWords {
   readonly generatedOn: string;
 }
 
+function coverageLines(result: ScanResult): string[] {
+  const { read, lowConfidence, skipped } = result.coverage;
+  const out: string[] = ['| Ecosystem | Files read |', '|---|---|', ...read.map(row => `| ${row.ecosystem} | ${row.files} |`), ''];
+  if (lowConfidence.length + skipped.length > 0) {
+    out.push('A count of zero in the files below does not mean there is nothing to find. The scan did not understand them fully.', '');
+  }
+  if (lowConfidence.length > 0) {
+    out.push('Read with low confidence:', '', ...lowConfidence.map(item => `- ${item.file} (${item.ecosystem}): ${item.reason}`), '');
+  }
+  if (skipped.length > 0) {
+    out.push('Not read:', '', ...skipped.map(item => `- ${item.file} (${item.ecosystem}): ${item.reason}`), '');
+  }
+  return out;
+}
+
 /**
  * The whole result as Markdown, for a person or an AI tool to work through: what the file is, the counts,
  * then every finding grouped by file, in line order.
@@ -26,6 +41,9 @@ export function renderMarkdown(result: ScanResult, onScreen: number, words: Mark
     '',
     `Every finding of the scan is below, grouped by file. Each gives the line, the kind, what was found, and what to use instead. File paths are from the scanned folder, \`${result.folder}\`. Work through one file at a time, then run the scan again and check that the counts go down. The scan reads code as text, so check each change before you keep it.`,
     '',
+    '## What was read',
+    '',
+    ...coverageLines(result),
     '## Counts',
     '',
     '| Kind | Findings |',

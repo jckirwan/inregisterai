@@ -9,6 +9,7 @@ const ZERO = Object.fromEntries(FINDING_KINDS.map(kind => [kind, 0])) as Record<
 const DETAIL: ScanDetail = {
   folder: 'app',
   filesRead: 2,
+  coverage: { read: [], lowConfidence: [], skipped: [] },
   findings: [],
   counts: ZERO,
   fromSharedList: 0,

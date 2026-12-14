@@ -211,6 +211,13 @@ function printText(result: ScanResult, onScreen: number, checkLines: readonly Ch
   const share = Math.round(result.fromSharedList * 100);
   console.log(`${inregister ? 'InRegisterAi scan' : 'Drift scan'} of ${result.folder}`);
   console.log(`Files read: ${result.filesRead}`);
+  const { lowConfidence, skipped } = result.coverage;
+  if (lowConfidence.length + skipped.length > 0) {
+    console.log(`Not fully understood: ${lowConfidence.length} read with low confidence, ${skipped.length} not read. A count of zero in those files is not a clean result.`);
+    for (const item of [...lowConfidence, ...skipped].slice(0, 5)) console.log(`  ${item.file} (${item.ecosystem}): ${item.reason}`);
+    const more = lowConfidence.length + skipped.length - 5;
+    if (more > 0) console.log(`  and ${more} more, in findings.json and findings.md.`);
+  }
   console.log(`From ${inregister ? 'the shared list' : 'your component library'}: ${share}% of ${onScreen} controls and sections on screen`);
   console.log('');
   for (const kind of FINDING_KINDS) {
