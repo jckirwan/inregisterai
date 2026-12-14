@@ -1280,7 +1280,11 @@ if (mode === 'part' || mode === 'all') {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`${BASE}/part/?route=${encodeURIComponent(route)}&brand=${brand}&lang=${lang}${plant ? '&plant' : ''}`);
-    await page.waitForFunction(() => document.body.hasAttribute('data-part-drawn') && (document.getElementById('part')?.shadowRoot?.querySelector('[data-ir-page]')?.childElementCount ?? 0) > 0);
+    const drawn = await page
+      .waitForFunction(() => document.body.hasAttribute('data-part-drawn') && (document.getElementById('part')?.shadowRoot?.querySelector('[data-ir-page]')?.childElementCount ?? 0) > 0)
+      .then(() => true, () => false);
+    // A page that never draws in a part is a failure that names it, not a crash of the gate.
+    if (!drawn) fail('part', `${route}@${width}/${lang} brand ${brand}: the page was not drawn inside the part${errors.length > 0 ? `: ${errors.join('; ')}` : ''}`);
     await scrollAll(page);
     return { ctx, page, errors };
   };
