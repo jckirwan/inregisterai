@@ -656,10 +656,12 @@
     },
     "combobox": {
       "code": "combobox",
-      "body": "A field you type in, with a list that narrows as you type. Use the Down and Up keys to move, Enter to take a choice, and Escape to close the list, then to clear the field. For a short list with nothing to style, use suggestions instead. It is made from the text field and option atoms.",
+      "body": "A field you type in, with a list that narrows as you type. Use the Down and Up keys to move, Enter to take a choice, and Escape to close the list, then to clear the field. For a short list with nothing to style, use suggestions instead. It is made from the text field and option atoms, with the live-value, filter and active-descendant behaviours, and says how many choices fit.",
       "label": "City",
       "four": "Amsterdam",
-      "five": "Athens"
+      "five": "Athens",
+      "result": "choice",
+      "results": "choices"
     }
   },
   "organisms": {

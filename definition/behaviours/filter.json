@@ -1,0 +1,17 @@
+{
+  "name": "filter",
+  "kind": "behaviour",
+  "purpose": "Shows only the items of the atom whose words contain what was typed, whatever the letter case, and hides the rest. It tells each item it shows what was typed, so a choice draws those words heavier, and tells the one whose words are exactly what was typed that it is the chosen one, so it draws a tick. It raises filtered with how many items are shown, each time that number changes.",
+  "aliases": ["narrow", "search-list", "type-to-filter"],
+  "targets": { "web": "../../packages/web/src/behaviours/filter.ts" },
+  "items": true,
+  "reads": {
+    "typed": { "type": "string", "description": "What was typed. Left empty, every item with words is shown." }
+  },
+  "raises": { "filtered": { "count": "number" } },
+  "aria": { "items": ["hidden"] },
+  "wcag": [
+    { "criterion": "1.3.1", "name": "Info and Relationships", "how": "An item that does not fit is hidden from everyone, so a screen reader counts only the items that are shown." },
+    { "criterion": "1.4.1", "name": "Use of Color", "how": "The typed words are drawn heavier and the chosen item has a tick, so neither is shown by colour alone." }
+  ]
+}

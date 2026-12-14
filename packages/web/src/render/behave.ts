@@ -129,6 +129,7 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
   const context: BehaviourContext = {
     element,
     control: () => controlIn(element, options.source()),
+    controlOf: one => controlIn(one, options.source()),
     items,
     raise(event, detail = {}) {
       const send = (): void => void element.dispatchEvent(new CustomEvent(event, { bubbles: true, composed: true, detail }));

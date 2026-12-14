@@ -2,7 +2,7 @@
   "name": "option",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One choice inside a select or a list of suggestions.",
+  "purpose": "One choice inside a select, a list of suggestions or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a combobox it is a row: the words typed so far are drawn heavier, and the chosen one has a tick.",
   "targets": { "web": "../../packages/web/src/blocks/option.ts" },
   "control": "self",
   "props": { "value": { "type": "string", "description": "What is sent when this choice is picked." } },

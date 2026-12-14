@@ -87,14 +87,14 @@ describe('scales', () => {
       checkWith(d => {
         // No product card hands a setting on any more: every block that drew a control of its own is a composition (0053).
         // The rule still guards a company's own coded block, so the test gives a coded card a control and a setting for it.
-        const card = d.entries['combobox'] as Entry;
+        const card = d.entries['select'] as Entry;
         card.madeFrom = [...(card.madeFrom ?? []), 'icon-button'];
         const movetap = (d.entries['sortable-list']?.props?.properties as Record<string, Schema>)['movetap'] as Schema;
         card.props = { ...card.props, properties: { ...card.props?.properties, movetap } } as unknown as Mutable<Schema>;
         if (props !== undefined) card.props = { ...card.props, properties: { ...card.props?.properties, ...props } } as Mutable<Schema>;
         // The file is plain JSON, so a card may hold a `passes` of any shape. The check says when it is wrong.
         Reflect.set(card, 'passes', passes);
-        // The combobox's code draws no icon-button, so IR711 says so; that is not the rule under test.
+        // The select's code draws no icon-button, so IR711 says so; that is not the rule under test.
       }).filter(problem => problem.code !== 'IR711');
 
     // The dialog, the drawer and the sortable list that used it are compositions now (0056, #174): they bind the setting in their own composition.

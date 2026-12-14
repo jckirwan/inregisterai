@@ -18,7 +18,7 @@ function pixels(element: Element, setting: string): number {
 /**
  * `anchor-position`: places the atom beside the part `anchor` points at, on `side` (below unless said), and keeps it on the
  * screen: with no room on that side it takes the other, and along the edge it slides back in. The gap between them is the
- * brand's `space-2`. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
+ * brand's `space-2`. With `samewidth` it is as wide as the part. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
  */
 export const behaviour: Behaviour = {
   name: 'anchor-position',
@@ -28,6 +28,7 @@ export const behaviour: Behaviour = {
     let anchorId: unknown;
     let side: Side = 'below';
     let active = true;
+    let sameWidth = false;
     /**
      * While placed, the atom is in the browser's top layer where the browser has one (`popover="manual"`), so nothing on the
      * page clips it or draws over it, whatever it sits inside. Putting it away stays with the behaviours beside it.
@@ -49,7 +50,7 @@ export const behaviour: Behaviour = {
       const anchor = partAt(element, anchorId);
       if (!active || anchor === null || view === null) {
         layer(false);
-        for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin']) element.style.removeProperty(name);
+        for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin', 'width']) element.style.removeProperty(name);
         return;
       }
       layer(!element.hidden);
@@ -57,6 +58,9 @@ export const behaviour: Behaviour = {
       element.style.margin = '0';
       element.style.right = 'auto';
       element.style.bottom = 'auto';
+      // As wide as the part it sits beside, such as a list of choices under its field.
+      if (sameWidth) element.style.width = `${Math.round(anchor.getBoundingClientRect().width)}px`;
+      else element.style.removeProperty('width');
       const room = { width: view.innerWidth, height: view.innerHeight };
       const at = anchor.getBoundingClientRect();
       const own = element.getBoundingClientRect();
@@ -89,6 +93,7 @@ export const behaviour: Behaviour = {
         const wanted = text(reads['side']);
         side = (SIDES as readonly string[]).includes(wanted) ? (wanted as Side) : 'below';
         active = reads['active'] !== false;
+        sameWidth = reads['samewidth'] === true;
         place();
       },
       detach() {

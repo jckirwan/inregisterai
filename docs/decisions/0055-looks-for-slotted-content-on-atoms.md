@@ -35,6 +35,7 @@ The smaller ones:
 | `list` | `pages` | Square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold. A first link whose words are not a number gets the brand's `back` symbol before them, a last one the `next` symbol after them, hidden from a screen reader. So pagination types no icon name |
 | `row` | `segments` | Radios as joined segments in one line as wide as what it holds, the picked one with a thick inside edge and heavier words. Anything else placed in it is not shown, and the row's own layout settings do nothing |
 | `row` | `tabs`, `pills` | The buttons placed in it are the quiet tabs of a set of tabs, the chosen one darker and semibold; `tabs` sits them on a rule with a bar under the chosen one, `pills` fills the chosen one. With these, `overflow`, `numbers`, `tabpadding`, `numbergap` and `numbertone` shape the row ([0057](0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md)) |
+| `stack` | `options` | A list of choices that opens over the page: the overlay's edge and surface, scrolling when long, each shown option a full-width row, filled when hovered or when it is the active choice |
 
 - A look styles the elements the blocks placed in it already draw. It never moves, wraps or makes a block, so a framework that owns those blocks keeps them.
 
@@ -83,6 +84,22 @@ The smaller ones:
 - A composition is not an element. React, Vue and plain HTML draw it through a page: `ir-page`, `renderPage` or `drawPage`, as they draw any page. Making each composition its own custom element would need a second way to fill slots from the DOM, and two ways to draw one thing.
 - The React scenario's breadcrumb check becomes a check of `list` with the `trail` look, whose items React owns. The composed breadcrumb is proved in the `ir-page` scenario. The accessibility gate checks the navbar's menu button on a drawn page, not a hand-written element.
 
+### A field with a list of choices (the combobox, #174)
+
+The combobox was the last overlay block still coded. It is a composition now: a `text-field`, a `stack` with the `options` look, and an `announce`. These are the choices made to get there, each the simplest that keeps 0053.
+
+- **Three behaviours, one owner for each attribute.**
+  - `live-value`, on the field: raises `value` with the words in the field each time they change, so the composition holds them as `@local.typed`. When the page's `value` changes, the new words go in the field once; a value that did not change never overwrites typing.
+  - `filter`, on the list: shows only the choices whose words contain what was typed, whatever the letter case, and raises `filtered` with how many are shown. It alone owns `hidden` on each choice.
+  - `active-descendant`, on the list: the combobox pattern with a list popup. Focus stays in the field. It alone owns `role`, `aria-autocomplete`, `aria-controls`, `aria-expanded` and `aria-activedescendant` on the field's input, `role` and `hidden` on the list, and `role`, `id` and `aria-selected` on each choice. It raises `open`; the composition holds `open`. The list is shown only while open and some choice fits, so its `open` read is `open` unless the count is 0.
+- **A behaviour reaches another atom's control by its card.** `active-descendant` sits on the list but writes to the field's input. Its context gains `controlOf(element)`: the control that atom's card names. So a behaviour never guesses a tag (0053, answer 2).
+- **The option draws itself when told.** `option` drew nothing; a select reads it. A behaviour that lists it as a row says so with marks: `data-ir-listed-by` (the behaviour owns `hidden`, so the option yields it, as `link` yields `aria-current`), `data-ir-typed` (the option draws those words heavier, its words to a screen reader unchanged) and `data-ir-chosen` (the brand's tick after its words, hidden from a screen reader). Not chosen: the behaviour drawing the heavier words (a behaviour never makes an element), and the browser's custom highlights (they cannot make words heavier).
+- **A look for the rows.** `stack` look `options`: the overlay's edge, surface and motion, scrolling past `--list-height-max`, and each shown option a full-width row, filled when hovered or active. Every value is a brand setting.
+- **Field settings.** `text-field` takes `required`, and `expands`: the brand's down symbol at the end of the input, in the same grid cell, hidden from a screen reader, with room so words never run under it. `anchor-position` takes `samewidth`, so the list is as wide as the field.
+- **The count is said aloud.** An `announce` says the count while the list is asked open: the number and one of two words, `result` or `results`, chosen with `match` and joined with `join`. They are new required words on the combobox, because a screen reader needs them (0053: behaviours that speak need word slots). No codemod adds them: the check names each use that lacks them (IR203), and a codemod cannot write words in every language. The coded combobox said no count.
+- **The event reaches the page by bubbling.** The field's own `change` carries the words, as the coded block's did, and IR155 counts it.
+- Public name, settings, slot and event are kept, so the one use in the sample changes only by its two new words.
+
 ### What stays coded, and why
 
 - A composed block replaces the coded one only when it passes every check the coded one passes (0053). Each block that cannot yet is kept coded, with the reason in the pull request that tried it.
@@ -94,4 +111,5 @@ The smaller ones:
 - The looks that lived in three coded blocks now live in four atoms, each written once and tested once.
 - A server-drawn navbar is folded on a phone before script, as the coded one was.
 - The sidebar needs more than looks: it groups the headings and links a page gives it in one flat slot into lists named by their headings, and it starts folded by the screen and then follows the person. Both need structure a slot does not give, so it stays coded until a record answers them.
+- The combobox has no code of its own. Its keys and ARIA live in `active-descendant`, its narrowing in `filter`, its typed words in `live-value`, and its rows in the `options` look and the `option` atom.
 - Rules: IR170 (`announce` with neither or both of `text` and `says`), IR171 (`mark-current` with neither or both of `current` and `last`), IR172 (a `container` fold with no size container around it), IR173 (an `icon` with neither a `name` nor a `tone`).

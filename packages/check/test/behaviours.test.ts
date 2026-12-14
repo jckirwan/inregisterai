@@ -28,8 +28,8 @@ const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNu
 });
 
 describe('behaviours (0053)', () => {
-  test('the sample has fifteen behaviours and its seven sample compositions pass', () => {
-    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['anchor-position', 'disclose', 'dismiss', 'focus-restore', 'fold-when-narrow', 'mark-current', 'menu-role', 'open-at-last', 'pick-one', 'reorder', 'roving-focus', 'select-one', 'swipe-dismiss', 'trap-focus', 'type-ahead']);
+  test('the sample has eighteen behaviours and its seven sample compositions pass', () => {
+    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'live-value', 'mark-current', 'menu-role', 'open-at-last', 'pick-one', 'reorder', 'roving-focus', 'select-one', 'swipe-dismiss', 'trap-focus', 'type-ahead']);
     expect(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }])])).toEqual([]);
   });
 

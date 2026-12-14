@@ -37,6 +37,11 @@
       "type": "string",
       "description": "The \"name\" setting of a suggestions block whose choices the field offers as you type."
     },
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "expands?": {
+      "type": "boolean",
+      "description": "The field opens a list of choices, as a combobox's does: the brand's down symbol is drawn at its end, hidden from a screen reader, with room so typed words never run under it."
+    },
     "density?": "scale:density",
     "disabled?": {
       "type": "boolean",

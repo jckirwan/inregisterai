@@ -28,7 +28,7 @@ describe('the cards of the interactive blocks', () => {
       ['menu', 'molecule', 'composition'],
       ['drawer', 'molecule', 'composition'],
       ['tabs', 'molecule', 'composition'],
-      ['combobox', 'molecule', 'coded'],
+      ['combobox', 'molecule', 'composition'],
       ['navbar', 'organism', 'composition'],
       ['sidebar', 'organism', 'composition'],
     ]);
@@ -40,7 +40,7 @@ describe('the cards of the interactive blocks', () => {
       menu: ['label'],
       drawer: ['title', 'closelabel'],
       tabs: ['label'],
-      combobox: ['label'],
+      combobox: ['label', 'result', 'results'],
       navbar: ['label', 'togglelabel'],
       sidebar: ['label', 'togglelabel'],
     };
@@ -49,8 +49,9 @@ describe('the cards of the interactive blocks', () => {
     }
   });
 
-  test('they say what they are made from', () => {
-    expect(card('combobox')?.madeFrom).toEqual(['text-field', 'option']);
+  // Every one of them is a composition now, so none lists what it is made from: a composition places its blocks itself.
+  test('none of them lists what it is made from', () => {
+    for (const name of ['popover', 'menu', 'drawer', 'tabs', 'combobox', 'navbar', 'sidebar']) expect({ name, madeFrom: card(name)?.madeFrom }).toEqual({ name, madeFrom: undefined });
   });
 
   test('the slots are the ones the blocks read', () => {
@@ -101,61 +102,8 @@ describe('the cards of the interactive blocks', () => {
 
 // The tabs are a composition now (#174): their checks are in tabs-sortable.test.ts.
 
-describe('combobox', () => {
-  test('the input has the combobox role, points at its list, and is a field like any other', () => {
-    expect(seen['combobox']?.['static']).toEqual({
-      role: 'combobox',
-      autocompleteKind: 'list',
-      controls: true,
-      expanded: 'false',
-      hidden: true,
-      name: 'city',
-      id: 'city',
-      describedBy: 'city-hint',
-      required: true,
-      labelFor: 'city',
-      labelWords: 'City',
-      autocomplete: 'off',
-      listboxTag: 'div',
-      noLabelDrawn: false,
-    });
-  });
-
-  test('typing keeps the choices that contain what was typed, whatever the letter case', () => {
-    expect(seen['combobox']?.['filtered']).toEqual({ options: ['Amsterdam'], expanded: 'true', hidden: false, active: null });
-    expect(seen['combobox']?.['allA']).toEqual(['Auckland', 'Madrid', 'Paris', 'Amsterdam', 'Athens']);
-    expect(seen['combobox']?.['none']).toEqual({ options: [], hidden: true, expanded: 'false' });
-  });
-
-  test('the arrow keys move the active choice, wrap round, and leave focus in the field', () => {
-    expect(seen['combobox']?.['walk']).toEqual(['Auckland', 'Madrid', 'Auckland', 'Athens']);
-    expect(seen['combobox']?.['selectedMarks']).toBe(1);
-    expect(seen['combobox']?.['focusStays']).toBe(true);
-  });
-
-  test('Enter takes the active choice and says so, and only then', () => {
-    expect(seen['combobox']?.['enterPrevented']).toBe(true);
-    expect(seen['combobox']?.['afterEnter']).toEqual({ value: 'Auckland', hidden: true, expanded: 'false', heard: ['Auckland'] });
-    expect(seen['combobox']?.['enterNothing']).toBe(false);
-  });
-
-  test('Escape closes the list, and a second Escape clears the field', () => {
-    expect(seen['combobox']?.['escOne']).toEqual({ value: 'par', hidden: true });
-    expect(seen['combobox']?.['escTwo']).toEqual({ value: '', heard: ['Auckland', ''] });
-  });
-
-  test('pressing a choice takes it', () => {
-    expect(seen['combobox']?.['clicked']).toEqual({ value: 'Athens', hidden: true, heard: ['Auckland', '', 'Athens'] });
-  });
-
-  test('Tab closes the list and keeps what was typed', () => {
-    expect(seen['combobox']?.['tabbed']).toEqual({ value: 'ma', hidden: true });
-  });
-
-  test('Up from the field goes to the last choice', () => {
-    expect(seen['combobox']?.['wasWorked']).toEqual({ upFromField: 'Athens' });
-  });
-});
+// The combobox is a composition now (0053, 0055); `composed-combobox.test.ts` holds it to everything the coded one did,
+// including the look of its list and its choices.
 
 // The sidebar is a composition now (0057); `sidebar-composed.test.ts` holds it to everything the coded one did.
 
@@ -172,20 +120,6 @@ describe('checkbox, mixed', () => {
 });
 
 describe('the look of the floating boxes', () => {
-  test('the shared box keeps the classes a block gave it, and is not drawn as a card', () => {
-    const looks = seen['looks'] ?? {};
-    expect(looks['listKeepsItsClasses']).toBe(true);
-    expect(looks['noCardBar']).toBe(true);
-  });
-
-  // The menu's rows and its button: composed-menu.test.ts.
-
-  test('a choice draws what was typed heavier, and the chosen one shows a tick, without changing its words', () => {
-    const looks = seen['looks'] ?? {};
-    expect(looks['marked']).toEqual({ text: 'Madrid', heavy: 'dr', ticks: 0 });
-    expect(looks['chosenTick']).toEqual({ text: 'Paris', ticks: 1, aria: 'false' });
-  });
-
   test('every brand sets the shadow and the row fill, and the text on the row fill has a floor', () => {
     for (const id of Object.keys(SAMPLE.brands)) {
       expect({ id, shadow: SAMPLE.brands[id]?.['--overlay-shadow'] !== undefined, fill: SAMPLE.brands[id]?.['--highlight-surface'] !== undefined }).toEqual({ id, shadow: true, fill: true });

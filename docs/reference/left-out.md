@@ -32,4 +32,4 @@ The list is `left-out.json`. See [concepts](../concepts.md#things-left-out-on-pu
 - **Other names:** `custom-select`, `styled-select`, `fancy-dropdown`
 - **Why it is left out:** A select drawn from other elements loses what the browser's own gives for free: the keyboard, the phone's picker, type-ahead, form sending and the screen reader's reading of it. It is very hard to get all of that right again.
 - **What to do instead:** Use the native select to pick one option from a list. Use combobox when the person needs to filter a long list, or the choices need a look of their own.
-- **Use:** [select](blocks.md#select), [combobox](blocks.md#combobox)
+- **Use:** [select](blocks.md#select), [combobox](compositions.md#combobox)
