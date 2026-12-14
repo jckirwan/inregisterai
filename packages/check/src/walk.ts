@@ -18,7 +18,7 @@ export interface Scope {
 
 export type Resolved =
   | { readonly ok: true; readonly schema: Schema | undefined }
-  | { readonly ok: false; readonly code: 'IR301' | 'IR302' | 'IR303'; readonly message: string; readonly fix: string };
+  | { readonly ok: false; readonly code: 'IR301' | 'IR302' | 'IR303' | 'IR304'; readonly message: string; readonly fix: string };
 
 /** One node met while walking a card. */
 export interface Visit {
@@ -33,7 +33,7 @@ export interface Visit {
 }
 
 function validStarts(scope: Scope): string[] {
-  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state'] : ['props', 'text'];
+  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'handle'] : ['props', 'text', 'handle'];
   if (scope.event !== undefined) starts.push('event');
   return [...starts, ...Object.keys(scope.loops)];
 }
@@ -140,6 +140,56 @@ function resolveState(scope: Scope, rest: readonly string[], path: string): Reso
   return follow(slice.shape, found?.rest ?? [], path, `the shared state "${name}"`);
 }
 
+/** The handles a card gives its own parts (0053), each with the `as` names of the `each` nodes that repeat it, outermost first. */
+const handleCache = new WeakMap<Card, ReadonlyMap<string, readonly string[]>>();
+
+export function handlesOf(card: Card): ReadonlyMap<string, readonly string[]> {
+  const known = handleCache.get(card);
+  if (known !== undefined) return known;
+  const found = new Map<string, readonly string[]>();
+  const walk = (nodes: readonly CompositionNode[], loops: readonly string[]): void => {
+    for (const node of nodes) {
+      const inside = isBind(node.each) && typeof node.as === 'string' ? [...loops, node.as] : loops;
+      if (typeof node.handle === 'string' && !found.has(node.handle)) found.set(node.handle, inside);
+      for (const [, children] of childLists(node)) walk(children, inside);
+    }
+  };
+  walk(card.composition ?? [], []);
+  handleCache.set(card, found);
+  return found;
+}
+
+/**
+ * `handle.<name>`: the id of the part of this card that carries `"handle": "<name>"` (0053). It points only into the card's
+ * own parts, and only from where it can tell which one: a part that an `each` repeats is reached from inside that `each`.
+ */
+function resolveHandle(scope: Scope, rest: readonly string[], path: string): Resolved {
+  const card = scope.card;
+  const handles = handlesOf(card);
+  const name = rest[0];
+  const loops = name === undefined ? undefined : handles.get(name);
+  if (name === undefined || rest.length !== 1 || loops === undefined) {
+    const listed = [...handles.keys()].map(handle => `handle.${handle}`);
+    const asked = name ?? '';
+    return {
+      ok: false,
+      code: 'IR304',
+      message: rest.length > 1 ? `"${path}" points inside a part, but a handle gives only the part's id.` : `"${path}" points at a part called "${asked}", but "${card.name}" has no part with that handle.`,
+      fix: listed.length > 0 ? `Use one of ${quoteList(listed)}, or put "handle": "${asked}" on the part it means.` : `Put "handle": "${asked === '' ? 'title' : asked}" on the part it means, then point at it with "handle.${asked === '' ? 'title' : asked}".`,
+    };
+  }
+  const here = Object.keys(scope.loops);
+  if (loops.some((loop, index) => here[index] !== loop)) {
+    return {
+      ok: false,
+      code: 'IR304',
+      message: `"${path}" points at a part that "each" draws once per item, from outside that "each", so it cannot tell which one.`,
+      fix: `Point at "${name}" from inside the same "each", or take the handle off the repeated part.`,
+    };
+  }
+  return { ok: true, schema: { type: 'string' } };
+}
+
 /** Works out what a `$bind` path points at. */
 export function resolveBind(scope: Scope, path: string): Resolved {
   const [head = '', ...rest] = path.split('.');
@@ -150,6 +200,7 @@ export function resolveBind(scope: Scope, path: string): Resolved {
   }
   if (head === 'event' && scope.event !== undefined) return follow(scope.event, rest, path, 'what the event carries');
   if (head === 'state') return resolveState(scope, rest, path);
+  if (head === 'handle') return resolveHandle(scope, rest, path);
   if (isPage(card)) {
     if (head === 'content') return follow(card.content?.shape, rest, path, `the content of "${card.name}"`);
     if (head === 'data') return resolveData(scope, card, rest, path);

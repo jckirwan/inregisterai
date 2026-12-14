@@ -40,6 +40,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR139 a card takes `opens` (where a link opens, 0048) but is no link: its web code draws no `<a>`, or a composite hands the
  *       setting to nothing; or `opens` is not `here | new`, or the card has no `newwindowlabel` word to say a new window opens
  * IR140 a node's `print` is not show, hide or only, or a card's `print` is not prints or hidden (0032)
+ * IR143 a handle (0053) is not a name, sits on an outlet, or names two parts of one composition
  * IR141 a part boundary (`"part": true`, 0051) is not at the root of a whole part: it sits inside a block that owns what it
  *       holds (a `stable` or `keyed` block of 0022, a list, a term list or a table), or a field reference crosses its edge,
  *       or `part` is not true
@@ -61,9 +62,40 @@ export function checkStructure(definition: Definition): Problem[] {
     checkCardPrint(card, out);
     checkOpens(definition, card, out);
     checkParts(definition, card, out);
+    checkHandles(card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
+}
+
+/** What a handle may be: lowercase letters, digits and hyphens, starting with a letter, so the id made from it is plain. */
+const HANDLE = /^[a-z][a-z0-9-]*$/;
+
+/**
+ * IR143: a handle names one part of its composition (0053). Each composition has its own handles, so the same name in two
+ * compositions is fine; within one, a name is used once, or a pointer at it could not find one id. Only a placed block may
+ * carry one: an outlet draws what the page hands in, which the page names itself.
+ */
+function checkHandles(card: Card, out: Problem[]): void {
+  const seen = new Set<string>();
+  const walk = (nodes: readonly CompositionNode[], where: string): void => {
+    nodes.forEach((node, index) => {
+      const here = `${where}[${index}]`;
+      const handle: unknown = node.handle;
+      if (handle !== undefined) {
+        const at = `${here}.handle`;
+        if (typeof handle !== 'string' || !HANDLE.test(handle)) {
+          out.push(error('IR143', `"${card.name}" gives a part the handle ${JSON.stringify(handle)}, which is not a name.`, at, 'Write the handle in lowercase letters, digits and hyphens, starting with a letter, such as "title".'));
+        } else if (node.use === undefined) {
+          out.push(error('IR143', `"${card.name}" puts the handle "${handle}" on an outlet.`, at, "Put the handle on a placed block. An outlet draws what the page hands in, which is the page's own to name."));
+        } else if (seen.has(handle)) {
+          out.push(error('IR143', `"${card.name}" names two parts "${handle}". A handle names one part of its composition, so a pointer at it finds one id.`, at, `Give one of them another handle, such as "${handle}-2", and point at each by its own name.`));
+        } else seen.add(handle);
+      }
+      for (const [slot, children] of childLists(node)) walk(children, children === node.otherwise ? `${here}.otherwise` : `${here}.slots.${slot}`);
+    });
+  };
+  walk(card.composition ?? [], `${card.file}: composition`);
 }
 
 /** Blocks that own what they hold by name, beside the `stable` and `keyed` ones (0022, 0051). */

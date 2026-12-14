@@ -1,0 +1,24 @@
+{
+  "story": "An AI tool renamed the handle on a plan select from \"plan\" to \"plan-select\", and left the field and its label pointing at the old name.",
+  "entries": [
+    {
+      "name": "plan-chooser",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "Pick a plan from a list.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the field." } },
+      "slots": ["options"],
+      "composition": [
+        {
+          "use": "stack",
+          "slots": {
+            "items": [
+              { "use": "field-label", "props": { "for": { "$bind": "handle.plan" } }, "text": { "text": { "$bind": "text.label" } } },
+              { "use": "select", "handle": "plan-select", "props": { "field": { "$bind": "handle.plan" }, "name": "plan" }, "slots": { "options": [{ "outlet": "options" }] } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

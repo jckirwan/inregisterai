@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
 import { check } from '../src/index.ts';
-import { SAMPLE, addComposite, checkPage, checkWith, codes, entry, nodeAt } from './helpers.ts';
+import { SAMPLE, addComposite, addPage, checkPage, checkWith, codes, entry, nodeAt } from './helpers.ts';
 
 /** Lets a test write a node the types would refuse. */
 function raw(node: object): CompositionNode {
@@ -247,5 +247,71 @@ describe('IR141 a part boundary sits only at the root of a whole part (0051)', (
     const problems = checkPage([raw({ use: 'stack', part: 'yes', slots: { items: [heading] } })]);
     expect(codes(problems)).toEqual(['IR141']);
     expect(problems[0]?.fix).toBe('Write "part": true, or take it off.');
+  });
+});
+
+describe('IR143 and IR304: a handle names a part, once in its composition, and a pointer finds it (0053)', () => {
+  const select = (handle: unknown, field: unknown): CompositionNode => raw({ use: 'select', handle, props: { field, name: 'size' }, slots: { options: [] } });
+  const label = (to: unknown): CompositionNode => ({ use: 'field-label', props: { for: to }, text: { text: word } });
+  const pair = (): CompositionNode[] => [label({ $bind: 'handle.size' }), select('size', { $bind: 'handle.size' })];
+  const plans = { content: { key: 'pricing', shape: { type: 'object', properties: { plans: { type: 'array', items: { type: 'object' } } } } } } as const;
+  const repeated = (inside: readonly CompositionNode[]): CompositionNode => raw({ use: 'stack', each: { $bind: 'content.plans' }, as: 'plan', slots: { items: inside } });
+
+  test('a handle and a label that points at it are fine, on a page and in a composition', () => {
+    expect(codes(checkPage(pair()))).toEqual([]);
+    expect(codes(checkWith(d => addComposite(d, { name: 'size-picker', level: 'molecule', composition: pair() })))).toEqual([]);
+  });
+
+  test('the same handle in two compositions is fine: each composition has its own', () => {
+    const problems = checkWith(d => {
+      addComposite(d, { name: 'size-picker', level: 'molecule', composition: pair() });
+      addComposite(d, { name: 'size-caption', level: 'molecule', composition: [{ use: 'stack', slots: { items: [raw({ use: 'heading', handle: 'size', text: { text: word } })] } }] });
+    });
+    expect(codes(problems)).toEqual([]);
+  });
+
+  test('IR143 a handle used twice in one composition is refused, with the fix', () => {
+    const problems = checkPage([...pair(), raw({ use: 'heading', handle: 'size', text: { text: word } })]);
+    expect(codes(problems)).toEqual(['IR143']);
+    expect(problems[0]?.message).toBe('"test-page" names two parts "size". A handle names one part of its composition, so a pointer at it finds one id.');
+    expect(problems[0]?.where).toEndWith('.handle');
+    expect(problems[0]?.fix).toBe('Give one of them another handle, such as "size-2", and point at each by its own name.');
+  });
+
+  test('IR143 a handle that is not a name, or sits on an outlet, is refused', () => {
+    const bad = checkPage([raw({ use: 'heading', handle: 'Title Words', text: { text: word } })]);
+    expect(codes(bad)).toEqual(['IR143']);
+    expect(bad[0]?.fix).toBe('Write the handle in lowercase letters, digits and hyphens, starting with a letter, such as "title".');
+    expect(codes(checkPage([raw({ use: 'heading', handle: 3, text: { text: word } })]))).toEqual(['IR143']);
+    const outlet = checkWith(d => addComposite(d, { name: 'odd-frame', level: 'molecule', slots: ['body'], composition: [{ use: 'stack', slots: { items: [raw({ outlet: 'body', handle: 'body' })] } }] }));
+    expect(codes(outlet)).toEqual(['IR143']);
+    expect(outlet[0]?.fix).toBe('Put the handle on a placed block. An outlet draws what the page hands in, which is the page\'s own to name.');
+  });
+
+  test('IR304 a pointer at a handle the composition does not have is refused, with the handles it has', () => {
+    const problems = checkPage([label({ $bind: 'handle.sise' }), select('size', { $bind: 'handle.size' })]);
+    // The label now names no field, and the field has no label, so the field rules say so too.
+    expect(codes(problems)).toEqual(['IR117', 'IR118', 'IR304']);
+    const problem = problems.find(found => found.code === 'IR304');
+    expect(problem?.message).toBe('"handle.sise" points at a part called "sise", but "test-page" has no part with that handle.');
+    expect(problem?.fix).toBe('Use one of "handle.size", or put "handle": "sise" on the part it means.');
+  });
+
+  test('IR304 a handle in another composition is not reached, and a pointer must name one handle', () => {
+    const problems = checkWith(d => {
+      addComposite(d, { name: 'size-picker', level: 'molecule', composition: [select('size', 'size')] });
+      addPage(d, [{ use: 'size-picker' }, label({ $bind: 'handle.size' })]);
+    });
+    expect(codes(problems)).toContain('IR304');
+    expect(codes(checkPage([label({ $bind: 'handle' }), select('size', { $bind: 'handle.size' })]))).toContain('IR304');
+    expect(codes(checkPage([label({ $bind: 'handle.size.id' }), select('size', { $bind: 'handle.size' })]))).toContain('IR304');
+  });
+
+  test('IR304 a pointer from outside an each at a part the each repeats is refused; from inside the same each it is fine', () => {
+    expect(codes(checkPage([repeated(pair())], plans)).filter(code => code === 'IR304')).toEqual([]);
+    const outside = checkPage([label({ $bind: 'handle.size' }), repeated([select('size', { $bind: 'handle.size' })])], plans);
+    const problem = outside.find(found => found.code === 'IR304');
+    expect(problem?.message).toBe('"handle.size" points at a part that "each" draws once per item, from outside that "each", so it cannot tell which one.');
+    expect(problem?.fix).toBe('Point at "size" from inside the same "each", or take the handle off the repeated part.');
   });
 });
