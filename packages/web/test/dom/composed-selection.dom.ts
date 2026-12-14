@@ -34,6 +34,19 @@ const page = {
   composition: [
     { use: 'accordion', props: { sections: bind('state.t.sections'), many: bind('state.t.many') } },
     { use: 'accordion', props: { sections: bind('state.t.sections') } },
+    {
+      use: 'accordion',
+      props: { sections: bind('state.t.sections') },
+      // Blocks the page keys to a section are drawn in that section (0057).
+      slots: {
+        panels: [
+          { use: 'link', key: 'b', props: { to: '/b' }, text: { label: 'Link b' } },
+          { use: 'text', key: 'a', text: { text: 'Extra a' } },
+          { use: 'text', key: 'a', text: { text: 'More a' } },
+          { use: 'text', key: 'z', text: { text: 'Nowhere' } },
+        ],
+      },
+    },
   ],
 };
 const definition = { ...bundle, entries: { ...bundle.entries, [page.name]: page } };
@@ -88,6 +101,15 @@ const seen: Record<string, unknown> = {};
   set({ many: false });
   await tick();
   seen['accordionBack'] = new Set(groupsOf(stacks()[0])).size === 1 && groupsOf(stacks()[0])[0] === one[0];
+}
+
+{
+  const third = stacks()[2];
+  const words = (): string[][] => [...(third?.querySelectorAll('details') ?? [])].map(one => [...one.querySelectorAll('ir-text, ir-link')].map(block => block.textContent?.trim() ?? ''));
+  const link = third?.querySelector('ir-link');
+  set({ sections: [section('b'), section('a'), { key: 'e', summary: 'Question e' } as never] });
+  await tick();
+  seen['accordionPanels'] = { drawn: words(), linkKept: third?.querySelector('ir-link') === link };
 }
 
 seen['errors'] = errors;

@@ -1,0 +1,14 @@
+{
+  "story": "An AI tool put an outlet that picks by key outside the list it was meant to repeat with, so it would pick the same blocks for every use.",
+  "entries": [
+    {
+      "name": "keyed-box",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "props": { "chosen": "string" },
+      "slots": ["panels"],
+      "composition": [{ "stack": [{ "outlet": "panels", "pick": "@props.chosen" }] }]
+    }
+  ]
+}

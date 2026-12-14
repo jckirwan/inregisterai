@@ -183,13 +183,22 @@ export interface CompositionNode {
    * With `each`: what tells one item from another, read in the item's own scope, such as `{ "$bind": "plan.id" }` (0053).
    * The page drawer keeps each item's elements by it, so a list that reorders moves them, and one that loses an item keeps
    * the rest, with their focus and what a person typed. The check refuses a repeated list without one (IR144).
+   *
+   * Without `each`, plain words: the item of the composition this node goes with, in a slot that composition picks from
+   * (0057), such as `"key": "billing"` on a panel given to tabs. Only a node placed straight in such a slot takes one (IR352).
    */
-  readonly key?: Bind;
+  readonly key?: Bind | string;
   readonly when?: Bind;
   /** For each event the entry raises, what it does: one step, or several run in order. */
   readonly on?: Readonly<Record<string, OnSteps>>;
   /** Marks the spot where the parent's own slot content goes. A node has either `use` or `outlet`. */
   readonly outlet?: string;
+  /**
+   * With `outlet`, inside an `each`: draws only what the page placed in the slot with this `key` (0057), such as
+   * `{ "outlet": "panels", "pick": "@tab.key" }`, so each item of the composition's list holds any blocks the page gives it.
+   * The page writes `"key": "<item key>"` on each block it places in that slot (IR351, IR352).
+   */
+  readonly pick?: Bind;
   /**
    * Makes what this node draws a size container, like Tailwind's `@container`. With a name, like `@container/page`.
    * Blocks inside can then follow its width, such as masonry's `"1 @3xl/page:2 @6xl/page:3"`. Put it on a block that

@@ -30,6 +30,8 @@ export interface Visit {
   readonly scope: Scope;
   /** The scope outside the node. `each` is read here. */
   readonly outer: Scope;
+  /** The node whose slot this node sits in straight, and the slot's name. Not set for a node at the top or in `otherwise`. */
+  readonly parent?: { readonly node: CompositionNode; readonly slot: string };
 }
 
 function validStarts(scope: Scope): string[] {
@@ -374,12 +376,15 @@ function loopScope(outer: Scope, node: CompositionNode): Scope {
   return { ...outer, loops: { ...outer.loops, [node.as]: isOpen(item) ? undefined : item } };
 }
 
-function walkNodes(nodes: readonly CompositionNode[], where: string, outer: Scope, visit: (visit: Visit) => void): void {
+function walkNodes(nodes: readonly CompositionNode[], where: string, outer: Scope, visit: (visit: Visit) => void, parent?: Visit['parent']): void {
   nodes.forEach((node, index) => {
     const here = `${where}[${index}]`;
     const scope = loopScope(outer, node);
-    visit({ definition: outer.definition, card: outer.card, node, where: here, scope, outer });
-    for (const [slot, children] of childLists(node)) walkNodes(children, children === node.otherwise ? `${here}.otherwise` : `${here}.slots.${slot}`, scope, visit);
+    visit({ definition: outer.definition, card: outer.card, node, where: here, scope, outer, ...(parent === undefined ? {} : { parent }) });
+    for (const [slot, children] of childLists(node)) {
+      if (children === node.otherwise) walkNodes(children, `${here}.otherwise`, scope, visit);
+      else walkNodes(children, `${here}.slots.${slot}`, scope, visit, { node, slot });
+    }
   });
 }
 

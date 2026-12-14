@@ -2,7 +2,7 @@
   "name": "accordion",
   "level": "molecule",
   "kind": "composition",
-  "purpose": "A stack of disclosures where only one is open at a time, made of disclosure atoms. Each disclosure gets one group name, made from the stack's handle, so the browser closes the open one when another opens, with no script. With many, any number can be open at once.",
+  "purpose": "A stack of disclosures where only one is open at a time, made of disclosure atoms. Each disclosure gets one group name, made from the stack's handle, so the browser closes the open one when another opens, with no script. With many, any number can be open at once. A section says its body words, and holds any blocks the page places in panels with that section's key.",
   "aliases": ["accordion-group", "stacked-disclosures"],
   "props": {
     "sections": {
@@ -10,12 +10,13 @@
       "items": {
         "type": "object",
         "properties": { "key": { "type": "string" }, "summary": { "type": "string" }, "body": { "type": "string" } },
-        "required": ["key", "summary", "body"]
+        "required": ["key", "summary"]
       },
-      "description": "The sections, in order, each with a key, the words that open it and what it says when open."
+      "description": "The sections, in order, each with a key, the words that open it and, if it has any, what it says when open. Blocks placed in panels with a section's key are drawn in that section, after its words."
     },
     "many?": { "type": "boolean", "description": "Lets any number be open at once." }
   },
+  "slots": ["panels"],
   "composition": [
     {
       "stack": {
@@ -33,11 +34,17 @@
                   "disclosure": {
                     "group": "@handle.list",
                     "summary": "@section.summary",
-                    "children": [{ "text": { "text": "@section.body" } }]
+                    "children": [
+                      { "text": { "text": "@section.body", "when": "@section.body" } },
+                      { "outlet": "panels", "pick": "@section.key" }
+                    ]
                   }
                 }
               ],
-              "children": [{ "text": { "text": "@section.body" } }]
+              "children": [
+                { "text": { "text": "@section.body", "when": "@section.body" } },
+                { "outlet": "panels", "pick": "@section.key" }
+              ]
             }
           }
         ]

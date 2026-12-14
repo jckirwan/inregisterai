@@ -109,7 +109,7 @@ export function cardSchema(definition: Definition): JsonSchema {
       placed: {
         anyOf: [
           ...placed,
-          { type: 'object', additionalProperties: false, required: ['outlet'], properties: { outlet: { type: 'string' } } },
+          { type: 'object', additionalProperties: false, required: ['outlet'], properties: { outlet: { type: 'string' }, pick: { type: 'string' } } },
           // The long form is still allowed.
           { type: 'object', required: ['use'], properties: { use: { type: 'string' } } },
         ],

@@ -7,6 +7,7 @@ interface Seen {
   accordionChanged: { drawn: string[]; addedJoins: boolean; keptOnReorder: boolean };
   accordionMany: (string | null)[];
   accordionBack: boolean;
+  accordionPanels: { drawn: string[][]; linkKept: boolean };
   errors: string[];
 }
 
@@ -30,6 +31,10 @@ describe('the accordion, a composition of disclosure atoms (#174)', () => {
   test('takes the name away with many, and gives it back without', () => {
     expect(seen.accordionMany).toEqual([null, null, null, null]);
     expect(seen.accordionBack).toBe(true);
+  });
+
+  test('a section holds any blocks the page keys to it, after its words, and they move with it (0057)', () => {
+    expect(seen.accordionPanels).toEqual({ drawn: [['Answer b', 'Link b'], ['Answer a', 'Extra a', 'More a'], []], linkKept: true });
   });
 
   test('says nothing on the console', () => {

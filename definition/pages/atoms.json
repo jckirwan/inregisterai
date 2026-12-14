@@ -221,6 +221,7 @@
         "accordion": {
           "code": "string",
           "body": "string",
+          "more": "string",
           "sections": [{ "key": "string", "summary": "string", "body": "string" }]
         },
         "breadcrumb": {
@@ -2179,7 +2180,20 @@
                                     "name": "@content.molecules.accordion.code",
                                     "what": "@content.molecules.accordion.body",
                                     "children": [
-                                      { "accordion": { "sections": "@content.molecules.accordion.sections" } }
+                                      {
+                                        "accordion": {
+                                          "sections": "@content.molecules.accordion.sections",
+                                          "children": [
+                                            {
+                                              "link": {
+                                                "to": "/how-it-works",
+                                                "label": "@content.molecules.accordion.more",
+                                                "key": "first"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
                                     ]
                                   }
                                 },
