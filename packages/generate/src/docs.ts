@@ -136,6 +136,9 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
   }
   const events = Object.entries(card.events ?? {});
   if (events.length > 0) lines.push('**Events**', '', ...table(['Name', 'Carries'], events.map(([name, schema]) => [code(name), carries(schema)])), '');
+  // A composition's own values (0053): read as `@local.<name>`, set with `{ "set": { "local.<name>": ... } }`.
+  const local = 'local' in card ? Object.entries(card.local ?? {}) : [];
+  if (local.length > 0) lines.push('**Local values** (its own, one per drawn copy, not in the state registry)', '', ...table(['Name', 'Type', 'Starts at', 'What it is for'], local.map(([name, value]) => [code(name), typeText(value.shape), code(JSON.stringify(value.start)), value.purpose ?? ''])), '');
   if ((card.distinctFrom ?? []).length > 0) {
     lines.push('**Not a copy of**', '', ...(card.distinctFrom ?? []).map(item => `- ${linkTo(definition, item.name, from)}: ${item.reason}`), '');
   }

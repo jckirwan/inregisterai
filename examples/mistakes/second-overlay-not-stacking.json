@@ -1,0 +1,34 @@
+{
+  "story": "An AI tool put a help window inside an edit window, opened by a button in the edit window, and did not mark the help window stacking. The overlay stack would refuse to open it while the edit window is open.",
+  "entries": [
+    {
+      "name": "edit-with-help",
+      "level": "organism",
+      "kind": "composition",
+      "purpose": "An edit window with a help window.",
+      "text": {
+        "title": { "shape": "plain", "required": true, "purpose": "Names the edit window." },
+        "help": { "shape": "plain", "required": true, "purpose": "Names the help window." }
+      },
+      "composition": [
+        {
+          "overlay": {
+            "handle": "edit",
+            "label": "@text.title",
+            "children": [
+              { "button": { "label": "@text.help", "on press": { "open": "help" } } },
+              { "button": { "label": "@text.title", "on press": { "close": "edit" } } },
+              {
+                "overlay": {
+                  "handle": "help",
+                  "label": "@text.help",
+                  "children": [{ "button": { "label": "@text.help", "on press": { "close": "help" } } }]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

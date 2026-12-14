@@ -39,7 +39,7 @@ type Box = readonly [number, boolean];
  * decided and not built yet, and is drawn with a dashed edge. The status follows the gap map in docs/architecture.md.
  */
 const LAYERS: readonly { readonly name: number; readonly base: number; readonly parts: readonly Box[]; readonly registries: readonly Box[]; readonly listens: number }[] = [
-  { name: 0, base: 1, parts: [[2, true], [3, true], [4, false], [5, false], [6, false], [7, false], [8, false]], registries: [], listens: 9 },
+  { name: 0, base: 1, parts: [[2, true], [3, true], [4, true], [5, true], [6, false], [7, false], [8, false]], registries: [], listens: 9 },
   { name: 10, base: 11, parts: [[12, true], [13, true]], registries: [[14, true], [15, true]], listens: 16 },
   { name: 17, base: 18, parts: [[19, true], [20, true]], registries: [[21, true], [22, true], [23, true]], listens: 24 },
   { name: 25, base: 26, parts: [[27, true], [28, false], [29, false]], registries: [[30, true]], listens: 31 },

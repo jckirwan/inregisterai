@@ -15,6 +15,9 @@
  *   "children"                                            the one slot of a block; a block with several names each slot
  *   "each": "@content.shows as show", "when": "@show.link", "otherwise": [ ... ], "on press": "plans.choose",
  *   "on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }, { "outlet": "body" }
+ *   "on press": { "set": { "local.editing": true } }      sets a value the composition holds itself (0053)
+ *   "on press": { "raise": "saved" }                      raises the composition's own event, listed on its card
+ *   "on press": { "open": "edit" }, { "close": "edit" }   asks the overlay stack to open or close the overlay with that handle
  *   "handle": "title"                                     names the part, so "@handle.title" gives its id (0053)
  *   "close.tap": "roomy"                                  sets "tap" on the part of the used composition named "close" (0053)
  *   "behaviours": ["dismiss", { "trap-focus": { "active": "@props.open" } }]
@@ -33,8 +36,8 @@
  * The long form is still accepted everywhere, and the two can be mixed in one file. `shorten` only writes the short
  * form where turning it back gives exactly what it started from. Anything else it leaves long.
  */
-import type { ActionRef, BehaviourUse, BlockCard, CompositionNode, EnterOn, MotionStep, Schema } from './types.ts';
-import { ENTER_ONS, MOTION_STEPS, isBind, isWordRef } from './types.ts';
+import type { ActionRef, BehaviourUse, BlockCard, CompositionNode, EnterOn, MotionStep, OnRef, Schema } from './types.ts';
+import { ENTER_ONS, MOTION_STEPS, isActionRef, isBind, isWordRef } from './types.ts';
 import { NAMED_SHAPES, namedShape } from './shapes.ts';
 
 type Json = unknown;
@@ -263,6 +266,36 @@ function expandChildren(children: Json, cards: CardIndex, problems: string[], wh
   return children.map((child, index) => expandNode(child, cards, problems, `${where}[${index}]`));
 }
 
+/** The words an `on` entry may start with that are not an action: an action's name always has its owner's name and a dot. */
+const ON_WORDS = ['set', 'raise', 'open', 'close'] as const;
+
+const expandArgs = (args: JsonObject): Record<string, Json> => Object.fromEntries(Object.entries(args).map(([name, arg]) => [name, expandValue(arg)]));
+
+/**
+ * One `on` entry in the long form (0053): `{ "set": { "local.x": "@event.value" } }` sets local values, `{ "raise": "saved" }`
+ * or `{ "raise": { "saved": { "name": "@local.name" } } }` raises the composition's event, `{ "open": "edit" }` and
+ * `{ "close": "edit" }` ask the overlay stack. Anything else names an action, as before.
+ */
+function expandOn(value: Json, problems: string[], where: string): OnRef {
+  if (isObject(value) && Object.keys(value).length === 1) {
+    const [word, inner] = Object.entries(value)[0] ?? [];
+    if (word === 'set' && isObject(inner)) return { set: expandArgs(inner) };
+    if (word === 'raise' && typeof inner === 'string') return { raise: inner };
+    if (word === 'raise' && isObject(inner) && Object.keys(inner).length === 1) {
+      const [event, args] = Object.entries(inner)[0] ?? [];
+      if (typeof event === 'string' && isObject(args)) return { raise: event, ...(Object.keys(args).length === 0 ? {} : { args: expandArgs(args) }) };
+    }
+    if ((word === 'open' || word === 'close') && typeof inner === 'string') return word === 'open' ? { open: inner } : { close: inner };
+    if ((ON_WORDS as readonly string[]).includes(word ?? '')) {
+      problems.push(`${where}: "${word}" is written ${word === 'set' ? '{ "set": { "local.name": value } }' : word === 'raise' ? '{ "raise": "event" } or { "raise": { "event": { ... } } }' : `{ "${word}": "handle" }`}`);
+      return { action: '' };
+    }
+  }
+  // The long form of the other four is kept as written.
+  if (isObject(value) && (isObject(value['set']) || typeof value['raise'] === 'string' || typeof value['open'] === 'string' || typeof value['close'] === 'string') && value['action'] === undefined) return value as unknown as OnRef;
+  return expandAction(value, problems, where);
+}
+
 function expandAction(value: Json, problems: string[], where: string): ActionRef {
   if (typeof value === 'string') return { action: value };
   if (isObject(value) && typeof value['action'] === 'string') return value as unknown as ActionRef;
@@ -310,7 +343,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const props: Record<string, Json> = {};
   const text: Record<string, Json> = {};
   const slots: Record<string, readonly CompositionNode[]> = {};
-  const on: Record<string, ActionRef> = {};
+  const on: Record<string, OnRef> = {};
   const reach: Record<string, Record<string, Json>> = {};
   const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
   for (const [key, value] of Object.entries(body)) {
@@ -345,7 +378,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       if (typeof value === 'string' && (MOTION_STEPS as readonly string[]).includes(value)) rest[key] = value as MotionStep;
       else problems.push(`${at}: "${key}" is one of ${MOTION_STEPS.join(', ')}`);
     }
-    else if (key.startsWith('on ')) on[key.slice(3)] = expandAction(value, problems, `${at}.${key}`);
+    else if (key.startsWith('on ')) on[key.slice(3)] = expandOn(value, problems, `${at}.${key}`);
     // `"close.tap": "roomy"` sets "tap" on the part of the composition named "close" (0053). The check says when it reaches nothing (IR305).
     else if (REACH.test(key)) {
       const [handle = '', setting = ''] = key.split('.');
@@ -403,6 +436,16 @@ function shortenBehaviours(uses: readonly BehaviourUse[]): Json {
   return uses.map(one => (one.with === undefined || Object.keys(one.with).length === 0 ? one.use : { [one.use]: Object.fromEntries(Object.entries(one.with).map(([name, read]) => [name, shortenValue(read)])) }));
 }
 
+const shortArgs = (args: Readonly<Record<string, unknown>>): JsonObject => Object.fromEntries(Object.entries(args).map(([name, arg]) => [name, shortenValue(arg)]));
+
+/** One `on` entry in the short form. */
+function shortOn(ref: OnRef): Json {
+  if (isActionRef(ref)) return ref.args === undefined ? ref.action : { [ref.action]: shortArgs(ref.args) };
+  if ('set' in ref) return { set: shortArgs(ref.set) };
+  if ('raise' in ref) return ref.args === undefined ? { raise: ref.raise } : { raise: { [ref.raise]: shortArgs(ref.args) } };
+  return ref;
+}
+
 function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.use === undefined) return node;
   const known = names(cards[node.use]);
@@ -431,10 +474,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
     for (const [setting, value] of Object.entries(isObject(settings as Json) ? settings : {})) body[`${handle}.${setting}`] = shortenValue(value);
   }
   if (node.behaviours !== undefined) body['behaviours'] = shortenBehaviours(node.behaviours);
-  for (const [event, ref] of Object.entries(node.on ?? {})) {
-    const args = Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, arg]) => [name, shortenValue(arg)]));
-    body[`on ${event}`] = ref.args === undefined ? ref.action : { [ref.action]: args };
-  }
+  for (const [event, ref] of Object.entries(node.on ?? {})) body[`on ${event}`] = shortOn(ref);
   for (const [slot, children] of Object.entries(node.slots ?? {})) {
     body[known.slots.length === 1 && known.slots[0] === slot ? 'children' : slot] = children.map(child => shortenNode(child, cards));
   }
@@ -480,6 +520,10 @@ export function expandCardShapes(card: WrittenCard, problems: string[] = []): Wr
   if (isObject(card['content']) && 'shape' in card['content']) {
     result['content'] = { ...card['content'], shape: expandSchema(card['content']['shape'], problems, `${at}: content.shape`) };
   }
+  // A composition's local values each have a shape (0053). What one starts with is plain data, kept as written.
+  if (isObject(card['local'])) {
+    result['local'] = Object.fromEntries(Object.entries(card['local']).map(([name, local]) => [name, isObject(local) && 'shape' in local ? { ...local, shape: expandSchema(local['shape'], problems, `${at}: local.${name}.shape`) } : local]));
+  }
   // A behaviour's events are shapes too (0053).
   if (isObject(card['raises'])) {
     result['raises'] = Object.fromEntries(Object.entries(card['raises']).map(([event, shape]) => [event, expandSchema(shape, problems, `${at}: raises.${event}`)]));
@@ -500,6 +544,7 @@ export function shortenCard(card: WrittenCard, cards: CardIndex): WrittenCard {
   if (isObject(card['props'])) result['props'] = shortenSchema(card['props'] as Schema);
   if (isObject(card['events'])) result['events'] = Object.fromEntries(Object.entries(card['events']).map(([event, shape]) => [event, shortenSchema(shape as Schema)]));
   if (isObject(card['raises'])) result['raises'] = Object.fromEntries(Object.entries(card['raises']).map(([event, shape]) => [event, shortenSchema(shape as Schema)]));
+  if (isObject(card['local'])) result['local'] = Object.fromEntries(Object.entries(card['local']).map(([name, local]) => [name, isObject(local) && isObject(local['shape']) ? { ...local, shape: shortenSchema(local['shape'] as Schema) } : local]));
   if (isObject(card['content']) && isObject(card['content']['shape'])) result['content'] = { ...card['content'], shape: shortenSchema(card['content']['shape'] as Schema) };
   if (Array.isArray(card['composition'])) result['composition'] = card['composition'].map(node => shortenNode(node as CompositionNode, cards));
   return result;

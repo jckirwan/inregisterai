@@ -13,8 +13,10 @@
  *
  * No framework, no signals: a walk over a small tree is cheaper than the bookkeeping, and the same code draws on a server.
  */
-import type { ActionRef, CompositionNode, MotionStep } from '@inregister/definition';
+import type { ActionRef, CompositionNode, MotionStep, OnRef } from '@inregister/definition';
 import { blockTag } from '../blocks/register.ts';
+import type { OverlayStack } from '../contract/overlays.ts';
+import { answerOwn, localFrame, onStack, raisedBy, rootOverlay, stackKey } from './local.ts';
 import { claimId } from '../handles.ts';
 import { trackRun } from '../blocks/runs.ts';
 import type { WebDefinition } from '../definition.ts';
@@ -24,7 +26,7 @@ import { livePaths } from './bindings.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf } from './resolve.ts';
-import type { Language, Scope, SlotFill } from './resolve.ts';
+import type { Language, LocalFrame, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
 export interface ActionRequest {
@@ -45,6 +47,15 @@ export interface Drawing {
   onAction: ((request: ActionRequest) => void | Promise<unknown>) | undefined;
   /** The behaviours on this page's atoms (0053), made when the first one is attached. */
   behaving?: Behaving;
+  /** The overlay stack (0053): the one owner of which overlays are open. */
+  overlays?: OverlayStack;
+  /** Walks the whole page again, as a change to shared state does. A local value that changes asks for it (0053). */
+  refresh?: () => void;
+}
+
+/** Takes off the overlay stack every overlay a piece took off the page. */
+export function pruneOverlays(drawing: Drawing): void {
+  drawing.overlays?.prune(element => !stillOn(element));
 }
 
 /** One drawn node: the nodes it has on the page now, in order, and how to bring them up to date. */
@@ -258,8 +269,11 @@ function part(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   };
 }
 
-/** Hears the node's `on` events on these elements, once each. The handler reads the node and its scope as they are now. */
-function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing: Drawing, own: boolean): (elements: readonly Node[]) => void {
+/**
+ * Hears the node's `on` events on these elements, once each. The handler reads the node and its scope as they are now.
+ * `self` is the composition copy a composite's node draws: of the events compositions raise (0053), it hears only that copy's.
+ */
+function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing: Drawing, own: boolean, self?: () => LocalFrame): (elements: readonly Node[]) => void {
   const heard = new WeakMap<Node, Set<string>>();
   return elements => {
     for (const eventName of Object.keys(current().node.on ?? {})) {
@@ -271,10 +285,18 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
         names.add(eventName);
         element.addEventListener(eventName, event => {
           const { node, scope } = current();
-          const ref: ActionRef | undefined = node.on?.[eventName];
+          const ref: OnRef | undefined = node.on?.[eventName];
           // A coded block answers only its own event, not one that bubbled up from a block inside it.
           if (ref === undefined || (own && event.target !== element)) return;
+          // An event a composition raised is heard only by the page that placed that copy of it.
+          const raiser = raisedBy.get(event);
+          if (raiser !== undefined && (own || raiser !== self?.())) return;
           const withEvent: Scope = { ...scope, event: event instanceof CustomEvent ? (event.detail as unknown) : undefined };
+          // Setting a local value, raising the composition's event and asking the overlay stack stay in the page (0053).
+          if (!isAction(ref)) {
+            answerOwn(ref, withEvent, drawing.overlays);
+            return;
+          }
           const args: Record<string, unknown> = {};
           for (const [name, value] of Object.entries(ref.args ?? {})) args[name] = resolveValue(value, withEvent);
           const origin = event.target instanceof Element ? event.target : element;
@@ -287,6 +309,8 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
   };
 }
 
+const isAction = (ref: OnRef): ref is ActionRef => typeof (ref as Partial<ActionRef>).action === 'string';
+
 /** A coded block: one element, made once. Its settings and words are set again when they change, and its slots kept up to date. */
 function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let now = { node, scope };
@@ -295,8 +319,16 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const words = new Map<string, string>();
   const slots = new Map<string, Group>();
   const cardSlots = (): readonly string[] => drawing.source.entries[now.node.use ?? '']?.slots ?? [];
+  /** An overlay with a handle is on the overlay stack, which says whether it is open (0053). */
+  let stacked: ReturnType<typeof onStack> | undefined;
   const sync = (): void => {
     const props = settingsOf(now.node, now.scope);
+    // An overlay with a handle is on the overlay stack, which alone says whether it is open (0053).
+    const key = stackKey(now.node, now.scope, drawing.source.entries[now.node.use ?? '']);
+    if (key !== undefined && drawing.overlays !== undefined) {
+      (stacked ??= onStack(element, drawing.overlays)).sync(key, props['stacking'] === true);
+      props['open'] = drawing.overlays.isOpen(key);
+    }
     for (const [name, resolved] of Object.entries(props)) {
       if (settings.has(name) && same(settings.get(name), resolved)) continue;
       setProp(element, name, resolved);
@@ -387,11 +419,19 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
     const outer = now.scope;
     const place = `${outer.place ?? ''}${(outer.repeat ?? []).map(step => `[${step}]`).join('')}>${card().name}`;
     const handles = { registry: drawing.source.manifest.name, composition: card().name, place, depth: handleDepths(card().composition ?? []) };
-    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], reach: reachOf(now.node, now.scope) };
+    // Placed with a handle, a composition whose root is one overlay is that overlay to the page, on the stack by the page's handle.
+    const root = now.node.handle === undefined ? undefined : rootOverlay(card(), drawing.source.entries);
+    const id = root === undefined || now.node.handle === undefined ? undefined : handleIdIn(outer, now.node.handle);
+    const own = { local: frame, ...(outer.overlays === undefined ? {} : { overlays: outer.overlays }), ...(root === undefined || id === undefined ? {} : { stackAs: { handle: root, id } }) };
+    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], reach: reachOf(now.node, now.scope), ...own };
   };
+  // This copy's own values (0053). Setting one walks the page again; each piece touches only what now reads differently.
+  let drawn: Group | undefined;
+  const frame = localFrame(card, () => (drawing.refresh === undefined ? drawn?.update(card().composition ?? [], inner()) : drawing.refresh()), () => drawn?.nodes() ?? []);
   const inside = group(card().composition ?? [], inner(), drawing);
+  drawn = inside;
   placeHandle(node, inside.nodes(), scope, drawing);
-  const hear = hearer(() => now, drawing, false);
+  const hear = hearer(() => now, drawing, false, () => frame);
   const print = (): string | undefined => now.node.print ?? (card().print === 'hidden' ? 'hide' : undefined);
   hear(inside.nodes());
   mark(inside.nodes(), now.node, true);
@@ -502,7 +542,7 @@ function markPrint(drawn: readonly Node[], print: string | undefined): void {
 }
 
 /**
- * The page's calls a node reads in its own values (`each`, `when`, its settings and words) that have not answered yet.
+ * The page's calls a node reads in its own values (`each`, `when`, its settings, words and handle settings) that have not answered yet.
  * Until they have, the node is not drawn, so a part is never drawn half filled, such as a count with no number in it.
  * Its slots and `otherwise` wait with it; a node inside a slot waits only for what it reads itself. A failed call keeps its part empty: the page reads
  * `status.<name>` to draw a message in its place, and a busy part while it waits.
@@ -511,7 +551,7 @@ function waitsFor(node: CompositionNode, scope: Scope): string[] {
   const status = scope.status;
   if (status === undefined) return [];
   const names = new Set<string>();
-  for (const path of livePaths([node.each, node.when, node.props, node.text])) {
+  for (const path of livePaths([node.each, node.when, node.props, node.text, node.reach])) {
     const [start, name = ''] = path.split('.');
     if (start === 'data' && Object.hasOwn(status, name) && status[name] !== 'ready') names.add(name);
   }
@@ -520,7 +560,7 @@ function waitsFor(node: CompositionNode, scope: Scope): string[] {
 
 /** Whether a node reads the page's data in its own values, so it may have to wait for a call. */
 function readsData(node: CompositionNode): boolean {
-  return livePaths([node.each, node.when, node.props, node.text]).some(path => path.startsWith('data.'));
+  return livePaths([node.each, node.when, node.props, node.text, node.reach]).some(path => path.startsWith('data.'));
 }
 
 /** A step name, the only thing that may go into a class name. */

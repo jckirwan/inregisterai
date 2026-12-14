@@ -18,7 +18,7 @@ export interface Scope {
 
 export type Resolved =
   | { readonly ok: true; readonly schema: Schema | undefined }
-  | { readonly ok: false; readonly code: 'IR301' | 'IR302' | 'IR303' | 'IR304'; readonly message: string; readonly fix: string };
+  | { readonly ok: false; readonly code: 'IR301' | 'IR302' | 'IR303' | 'IR304' | 'IR309' | 'IR147'; readonly message: string; readonly fix: string };
 
 /** One node met while walking a card. */
 export interface Visit {
@@ -33,7 +33,7 @@ export interface Visit {
 }
 
 function validStarts(scope: Scope): string[] {
-  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'handle'] : ['props', 'text', 'handle'];
+  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), 'handle', 'open', 'overlays'];
   if (scope.event !== undefined) starts.push('event');
   return [...starts, ...Object.keys(scope.loops)];
 }
@@ -121,7 +121,7 @@ function resolveState(scope: Scope, rest: readonly string[], path: string): Reso
       ok: false,
       code: 'IR303',
       message: `"${card.name}" reads shared state with "${path}", but it is not a page. Only a page may read shared state.`,
-      fix: `Give "${card.name}" a setting for this value and bind to it with "props.". Then let the page pass { "$bind": "${path}" } in.`,
+      fix: `Give "${card.name}" a setting for this value and bind to it with "props.". Then let the page pass { "$bind": "${path}" } in. Or, if only "${card.name}" uses the value, declare it under "local" and read it with "local.".`,
     };
   }
   const slices = scope.definition.contract.state;
@@ -190,6 +190,75 @@ function resolveHandle(scope: Scope, rest: readonly string[], path: string): Res
   return { ok: true, schema: { type: 'string' } };
 }
 
+/** An atom whose control is the browser's modal window: an overlay, which the overlay stack owns (0053). */
+export function isOverlayCard(card: Card | undefined): boolean {
+  return card !== undefined && !isPage(card) && card.kind === 'coded' && card.level === 'atom' && card.control === 'dialog';
+}
+
+/** The one overlay at the root of a composition, when it has exactly one: placed with a handle, the composition is that overlay. */
+export function rootOverlayOf(definition: Definition, card: Card | undefined): CompositionNode | undefined {
+  if (card === undefined || card.kind !== 'composition' || isPage(card)) return undefined;
+  const roots = (card.composition ?? []).filter(node => node.use !== undefined && isOverlayCard(definition.entries[node.use]));
+  return roots.length === 1 ? roots[0] : undefined;
+}
+
+/**
+ * The overlays a card can open, close and ask about, by handle (0053): each overlay atom it places with a handle, and each
+ * composition it places with a handle whose root is one overlay. With each, the node that is the overlay on the stack.
+ */
+export function overlayHandles(definition: Definition, card: Card): ReadonlyMap<string, { readonly placed: CompositionNode; readonly overlay: CompositionNode }> {
+  const found = new Map<string, { placed: CompositionNode; overlay: CompositionNode }>();
+  const walk = (nodes: readonly CompositionNode[]): void => {
+    for (const node of nodes) {
+      const used = node.use === undefined ? undefined : definition.entries[node.use];
+      if (typeof node.handle === 'string' && !found.has(node.handle)) {
+        const overlay = isOverlayCard(used) ? node : rootOverlayOf(definition, used);
+        if (overlay !== undefined) found.set(node.handle, { placed: node, overlay });
+      }
+      for (const [, children] of childLists(node)) walk(children);
+    }
+  };
+  walk(card.composition ?? []);
+  return found;
+}
+
+/** IR309: `local.<name>`, a value the composition holds itself (0053). Only a composition that declares it under `local` has it. */
+function resolveLocal(scope: Scope, rest: readonly string[], path: string): Resolved {
+  const card = scope.card;
+  const name = rest[0];
+  const local = isPage(card) || name === undefined ? undefined : card.local?.[name];
+  if (local !== undefined) return follow(local.shape, rest.slice(1), path, `the local value "${name}"`);
+  const declared = isPage(card) ? [] : Object.keys(card.local ?? {});
+  return {
+    ok: false,
+    code: 'IR309',
+    message: isPage(card) ? `"${card.name}" reads "${path}", but a page holds no local values.` : `"${card.name}" reads "${path}", but its card declares no local value "${name ?? ''}".`,
+    fix: isPage(card)
+      ? 'Keep the value in shared state and read it with "state.", or move the part into a composition that declares it under "local".'
+      : declared.length > 0
+        ? `Use one of ${quoteList(declared.map(one => `local.${one}`))}, or declare it under "local" with its shape and start: "local": { "${name ?? 'name'}": { "shape": "boolean", "start": false } }.`
+        : `Declare it under "local" with its shape and start: "local": { "${name ?? 'name'}": { "shape": "boolean", "start": false } }.`,
+  };
+}
+
+/** `open.<handle>`: whether the overlay with that handle is open on the overlay stack (0053). */
+function resolveOpen(scope: Scope, rest: readonly string[], path: string): Resolved {
+  const name = rest[0];
+  const overlays = overlayHandles(scope.definition, scope.card);
+  if (name !== undefined && rest.length === 1 && overlays.has(name)) return { ok: true, schema: { type: 'boolean' } };
+  const listed = [...overlays.keys()].map(handle => `open.${handle}`);
+  const isHandle = name !== undefined && handlesOf(scope.card).has(name);
+  return {
+    ok: false,
+    code: isHandle ? 'IR147' : 'IR304',
+    message: isHandle ? `"${path}" asks whether "${name}" is open, but "${name}" in "${scope.card.name}" is not an overlay on the overlay stack.` : `"${path}" asks whether an overlay called "${name ?? ''}" is open, but "${scope.card.name}" has no part with that handle.`,
+    fix: listed.length > 0 ? `Use one of ${quoteList(listed)}.` : 'Put a handle on an overlay, or on a composition whose root is one overlay, and ask about it by that handle.',
+  };
+}
+
+/** `overlays.open` and `overlays.count`: whether any overlay on the page is open, and how many (0053). */
+const OVERLAYS: Schema = { type: 'object', properties: { open: { type: 'boolean' }, count: { type: 'number' } } };
+
 /** Works out what a `$bind` path points at. */
 export function resolveBind(scope: Scope, path: string): Resolved {
   const [head = '', ...rest] = path.split('.');
@@ -201,6 +270,9 @@ export function resolveBind(scope: Scope, path: string): Resolved {
   if (head === 'event' && scope.event !== undefined) return follow(scope.event, rest, path, 'what the event carries');
   if (head === 'state') return resolveState(scope, rest, path);
   if (head === 'handle') return resolveHandle(scope, rest, path);
+  if (head === 'local') return resolveLocal(scope, rest, path);
+  if (head === 'open') return resolveOpen(scope, rest, path);
+  if (head === 'overlays') return follow(OVERLAYS, rest, path, 'what the overlay stack says');
   if (isPage(card)) {
     if (head === 'content') return follow(card.content?.shape, rest, path, `the content of "${card.name}"`);
     if (head === 'data') return resolveData(scope, card, rest, path);

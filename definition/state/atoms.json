@@ -8,8 +8,6 @@
         "dialogOpen": "boolean",
         "drawerOpen": "boolean",
         "menuPicked": "string",
-        "overlayOpen": "boolean",
-        "confirmOpen": "boolean",
         "moreOpen": "boolean",
         "noteOpen": "boolean",
         "tab": "string",
@@ -21,8 +19,6 @@
         "dialogOpen": false,
         "drawerOpen": false,
         "menuPicked": "",
-        "overlayOpen": false,
-        "confirmOpen": false,
         "moreOpen": false,
         "noteOpen": false,
         "tab": "plan",
@@ -53,22 +49,6 @@
       "purpose": "Remembers which item of the sample menu on the atoms page was pressed.",
       "takes": { "item": "string" },
       "sets": { "atoms.menuPicked": "@args.item" }
-    },
-    "atoms.openOverlay": {
-      "purpose": "Opens the sample overlay on the atoms page.",
-      "sets": { "atoms.overlayOpen": true }
-    },
-    "atoms.closeOverlay": {
-      "purpose": "Closes the sample overlay on the atoms page.",
-      "sets": { "atoms.overlayOpen": false }
-    },
-    "atoms.openConfirm": {
-      "purpose": "Opens the sample confirm window in the behaviours part of the atoms page.",
-      "sets": { "atoms.confirmOpen": true }
-    },
-    "atoms.closeConfirm": {
-      "purpose": "Closes the sample confirm window in the behaviours part of the atoms page.",
-      "sets": { "atoms.confirmOpen": false }
     },
     "atoms.showMore": {
       "purpose": "Shows or hides the sample words of the disclose behaviour on the atoms page.",

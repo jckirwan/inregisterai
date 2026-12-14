@@ -1,0 +1,20 @@
+{
+  "story": "An AI tool gave a card a value of its own by reading and setting local.picked, but never declared it under local. The runtime would hold nothing, and the part it shows would never appear.",
+  "entries": [
+    {
+      "name": "picker-row",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A row that marks one choice.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "Names the choice." } },
+      "composition": [
+        {
+          "row": [
+            { "button": { "label": "@text.label", "on press": { "set": { "local.picked": true } } } },
+            { "text": { "text": "@text.label", "when": "@local.picked" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

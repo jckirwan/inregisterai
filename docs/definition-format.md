@@ -11,7 +11,7 @@ definition/
   inregister.json          brands, languages, defaults, targets, and folders of registrations kept elsewhere
   left-out.json            things kept off the shared list on purpose (optional)
   app-words.json           word keys the app's own code reads, so the check counts them as used (optional)
-  locks.json               settings the application owner locked on compositions, each with a reason (optional; see The owner locks a setting)
+  locks.json               settings the application owner locked on compositions, each with a reason (optional; only the maintainer changes it through the door; see The owner locks a setting)
   brands/shared.css        settings every brand shares, such as spacing and the font for code
   brands/<id>.css          one brand's settings
   brands/floors.json       limits no brand may break
@@ -96,6 +96,9 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `{ "stack": [ ... ] }` | A block with one slot and nothing else takes its children directly |
 | `"each": "@content.shows as show"`, `"when": "@show.link"` | Repeat, and show only when |
 | `"on press": "session.choosePlan"` | Ask for a named action. With args: `"on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }` |
+| `"on press": { "set": { "local.marked": true } }` | In a composition: set a value it holds itself, declared under `local` ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
+| `"on press": { "raise": "saved" }` | In a composition: raise one of its own `events`. With what it carries: `{ "raise": { "saved": { "marked": "@local.marked" } } }` |
+| `"on press": { "open": "edit" }`, `{ "close": "edit" }` | Ask the overlay stack to open or close the overlay with that handle. See [the overlay stack](#the-overlay-stack) |
 | `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes |
 | `"string"`, `"number"`, `"integer"`, `"boolean"`, `"object"`, `"array"`, `"string:route"` | A shape |
 | `"scale:space"` | One step of a brand scale. The loader fills in the steps. See [brands](brands.md#scales) |
@@ -166,7 +169,8 @@ Every block, composite and page has a card. All the cards together are the share
 | `props` | The plain-data settings it accepts, as a schema |
 | `text` | Its text slots. Each has `shape` (`plain` or `with-blanks`) and `required`. `requiredFor` names an event: the words are needed when a page ties that event to an action, because the control that raises it is drawn only with them (IR216) |
 | `slots` | Names of the places other blocks can be put |
-| `events` | Events it can raise, each with the shape of what it carries |
+| `events` | Events it can raise, each with the shape of what it carries. A composition raises its own with `{ "raise": "<event>" }` |
+| `local` | For `kind: "composition"`: values it holds itself, each with a `shape` and a `start`: `"local": { "marked": { "shape": "boolean", "start": false } }`. A value is either a setting the page passes in or local, never both (IR145) |
 | `composition` | For `kind: "composition"`: the list of nodes that make it up |
 | `distinctFrom` | Optional. `[{ "name": "...", "reason": "..." }]` says why this is not a copy of another entry |
 | `aliases` | Optional. Other names people search for, such as `["modal"]` on `dialog` |
@@ -347,6 +351,9 @@ No block holds any words, and no structure may hold a literal string as text. A 
 | `state.<name>.` | Inside a page **only** | Shared state from an owner's file in `state/`, such as `state.session.chosenPlan` |
 | `<as>.` | Inside a repeated node and its children | The current item |
 | `handle.<name>` | Inside a page or a composite | The id of the part of the same card that carries `"handle": "<name>"`. A part an `each` repeats is pointed at from inside that `each` ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
+| `local.<name>` | Inside a composite that declares it under `local` | A value the composite holds itself, one per drawn copy. Not in the state registry (IR309) |
+| `open.<handle>` | Inside a page or a composite | Whether the overlay with that handle is open on the overlay stack |
+| `overlays.open`, `overlays.count` | Anywhere | Whether any overlay on the page is open, and how many |
 | `event.` | Inside `on` args | What the event carried |
 | `args.` | Inside an action's `sets` | What the action was given |
 | `result.` | Inside an action's `sets`, when the action has a `call` | What the call gave back |
@@ -403,6 +410,8 @@ The product's compositions ship open. The **application owner** may lock a setti
 
 The check then refuses a use that sets it, and says the reason (IR308). That counts a setting of the composition that reaches it too, such as `size` bound to `choice.tap`. A lock that names nothing real is refused (IR307): each key names a composition, one of its handles and a setting that part takes. The file is never read from a released library, and the composition's card is never changed, so a lock is the owner's alone. The drift scanner reads it too: host CSS that reaches a locked setting is told it is locked, and why.
 
+Through the door, `locks` in MCP `register` writes the file. Only the maintainer may send it (IR905), because a lock any writer could lift would hold no one. A lock that a page or composition already breaks is refused, and the answer names each use to change first (IR308).
+
 ### A page draws before its calls answer
 
 A page is drawn at once. Each call it lists under `data` answers on its own, and only the parts that read it fill in. A node that reads `data.<name>` in its `each`, `when`, settings or words is not drawn until that call is `ready`, so nothing is drawn half filled. Show a busy part while it waits, and a message from words if it fails, with `when` on `status.<name>`:
@@ -423,7 +432,50 @@ Library blocks and composites take what they need as props. They never read shar
 { "use": "pricing-table", "props": { "plans": { "$bind": "data.plans" }, "chosenPlan": { "$bind": "state.session.chosenPlan" } } }
 ```
 
-A `state.` path inside a composite is an error (IR303). The fix is to give the composite a prop for the value and let the page pass it in. The shape of a `state.` bind comes from `contract/state.json`, and it must fit the prop it feeds. When shared state a page reads changes, only the places that read it are brought up to date. Nothing is drawn again, so a field keeps its focus and what a person typed.
+A `state.` path inside a composite is an error (IR303). The fix is to give the composite a prop for the value and let the page pass it in, or, when only the composite uses the value, to declare it under `local`. The shape of a `state.` bind comes from `contract/state.json`, and it must fit the prop it feeds. When shared state a page reads changes, only the places that read it are brought up to date. Nothing is drawn again, so a field keeps its focus and what a person typed.
+
+### A composition owns its own values and events
+
+Every value has one owner ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 4). A value the page decides is a setting. A value only the composition changes, such as whether its own part is marked, is **local**:
+
+```json
+{
+  "name": "marker",
+  "local": { "marked": { "shape": "boolean", "start": false } },
+  "events": { "marked": {} },
+  "composition": [
+    {
+      "stack": [
+        { "text": { "text": "@text.on", "when": "@local.marked" } },
+        { "button": { "label": "@text.label", "on press": { "set": { "local.marked": true } } } },
+        { "button": { "label": "@text.tell", "on press": { "raise": "marked" } } }
+      ]
+    }
+  ]
+}
+```
+
+- Each drawn copy has its own local values. They are not in the state registry, and nothing outside the composition reads them.
+- Setting one brings up to date only what reads it, so a focused field elsewhere keeps its focus and what was typed.
+- A name is a setting or local, never both (IR145). A read or a set of a value the card does not declare is refused (IR309).
+- `{ "raise": "<event>" }` raises an event the card lists (IR146). The page answers it with `on`, as it answers an atom's.
+
+### The overlay stack
+
+Dialogs, drawers and sheets are `overlay` atoms, and one overlay stack, in UI-only state, owns which are open ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 4). Neither the page nor the overlay keeps a copy of "open".
+
+```json
+{ "button": { "label": "#team.edit", "on press": { "open": "edit" } } },
+{ "edit-dialog": { "handle": "edit", "title": "#team.edit" } }
+```
+
+- An overlay registers by its handle (IR147). A composition whose root is one overlay, placed with a handle, is that overlay to the page.
+- The page asks the stack to open it with `{ "open": "<handle>" }`. The overlay asks it to close itself: when the browser closes it, when it is dismissed, and on `{ "close": "<handle>" }`.
+- A second overlay is refused while one is open unless it has `"stacking": true`, such as a confirm on top of an edit dialog (IR148 where the check can see it).
+- Escape closes only the top overlay. Focus returns to what opened each one, in order. The page behind does not scroll while any is open, counted once. Back closes the top overlay: each open overlay adds one history entry.
+- `@open.<handle>` says whether one is open, and `@overlays.open` whether any is. Code reads the same with `overlayStack()`.
+- An overlay is named by a `label`, or by `"labelledby": "@handle.title"` pointing at a heading inside it (IR149).
+- Popovers and menus are not on the stack: the browser's own light-dismiss holds them.
 
 ### Helpers and `via`
 

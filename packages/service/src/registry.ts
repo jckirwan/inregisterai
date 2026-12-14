@@ -84,6 +84,12 @@ export interface Change {
   readonly actions?: Readonly<Record<string, Json>>;
   /** Calls, by name. `null` removes one. */
   readonly calls?: Readonly<Record<string, Json>>;
+  /**
+   * The owner's locks, in locks.json (0053, answer 6): locks[composition]["<handle>.<setting>"] = why it is locked. Each
+   * composition given replaces its locks; `null` lifts them all. Only the maintainer may send this, because a lock any
+   * writer could lift would hold no one.
+   */
+  readonly locks?: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 }
 
 export interface Answer {
@@ -146,6 +152,7 @@ export type FileAnswer =
 
 const refusal = (message: string, where: string, fix?: string): Problem => ({ code: 'IR900', severity: 'error', message, where, ...(fix === undefined ? {} : { fix }) });
 const TIERS_FILE = 'state/tiers.json';
+const LOCKS_FILE = 'locks.json';
 const OWNER_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
 const sameProblem = (one: Problem, two: Problem): boolean => one.code === two.code && one.where === two.where && one.message === two.message;
 const isObject = (value: Json): value is Record<string, Json> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -381,6 +388,12 @@ export class Registry {
         }
       }
     }
+    // The owner's locks bind every writer of this registry, people and AI tools alike, so only the maintainer may set or lift one (0053).
+    if (change.locks !== undefined && options.maintainer !== true) {
+      refused.push({ code: 'IR905', severity: 'error', message: `Only the maintainer may change ${LOCKS_FILE}, the locks the owner of this registry puts on compositions.`, where: LOCKS_FILE, fix: `Leave ${LOCKS_FILE} out of this change, and ask the maintainer to make the lock change while signed in.` });
+    } else if (change.locks !== undefined && !isObject(change.locks as Json)) {
+      refused.push(refusal(`${LOCKS_FILE} must be a map of compositions.`, LOCKS_FILE, 'Send locks as { "<composition>": { "<handle>.<setting>": "<why it is locked>" } }, or a composition with null to lift its locks.'));
+    }
     for (const name of Object.keys(change.owners ?? {})) {
       if (!OWNER_NAME.test(name) || name === 'tiers' || name === LEGACY_OWNER) refused.push(refusal(`"${name}" cannot be the name of an owner.`, `state/${name}.json`, 'Use letters and digits only, starting with a letter, such as "cart". "tiers" and "app" are taken.'));
       else if (change.owners?.[name] !== null && !isObject(change.owners?.[name])) refused.push(refusal(`The owner "${name}" must be an object, with its slices and actions.`, `state/${name}.json`));
@@ -511,6 +524,7 @@ export class Registry {
       images: { ...Object.fromEntries(goneAssets.filter(gone => gone.kind === 'images').map(gone => [gone.name, null])), ...Object.fromEntries((change.assets?.images ?? []).map(image => [image.name, image])) },
       ...(change.owners === undefined ? {} : { owners: change.owners }),
       ...(change.tiers === undefined ? {} : { tiers: change.tiers }),
+      ...(change.locks === undefined ? {} : { locks: change.locks }),
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
@@ -525,11 +539,20 @@ export class Registry {
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
     candidate = { ...candidate, entries: Object.fromEntries(Object.entries(candidate.entries).map(([name, card]) => [name, cards.has(name) ? ({ ...card, file: fileOf(name, cards.get(name) as WrittenCard) } as Card) : card])) };
 
+    // No locks left is no file at all, as the loader reads it.
+    if (candidate.locks !== undefined && Object.keys(candidate.locks).length === 0) {
+      const { locks: _locks, ...rest } = candidate;
+      candidate = rest;
+    }
+
+    // Every page is checked again, so a lock that would break a use that already sets it is refused (IR308).
     const after = check(candidate);
+    const fresh = after.filter(problem => problem.severity === 'error' && !this.#problems.some(old => sameProblem(old, problem)));
     const added = [
       ...shapeProblems.map(problem => refusal(problem, '(the change)')),
       ...this.#writingProblems(cards, candidate),
-      ...after.filter(problem => problem.severity === 'error' && !this.#problems.some(old => sameProblem(old, problem))),
+      ...(change.locks === undefined ? [] : locksThatBreak(change.locks, before, fresh)),
+      ...fresh,
     ];
     if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };
     const warnings = after.filter(problem => problem.severity === 'warning' && !this.#problems.some(old => sameProblem(old, problem)));
@@ -593,6 +616,10 @@ export class Registry {
     if (change.tiers !== undefined) {
       if (change.tiers === null) removals.push(TIERS_FILE);
       else writes.set(TIERS_FILE, print(change.tiers));
+    }
+    if (change.locks !== undefined) {
+      if (candidate.locks !== undefined) writes.set(LOCKS_FILE, print(candidate.locks as Json));
+      else if (existsSync(join(this.root, LOCKS_FILE))) removals.push(LOCKS_FILE);
     }
 
     const adding = { bytes: [...writes.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0), files: [...writes.keys()].filter(path => !existsSync(join(this.root, path))).length };
@@ -871,6 +898,33 @@ export class Registry {
     }
     return { ...card, composition };
   }
+}
+
+/**
+ * For a lock change: one plain sentence per new lock that would break a use which already sets it, said before the
+ * check's own IR308 problems, which say where each use is.
+ */
+function locksThatBreak(given: NonNullable<Change['locks']>, before: Definition, fresh: readonly Problem[]): Problem[] {
+  const out: Problem[] = [];
+  const breaking = fresh.filter(problem => problem.code === 'IR308');
+  for (const [composition, settings] of Object.entries(given)) {
+    if (!isObject(settings as Json)) continue;
+    for (const key of Object.keys(settings as Record<string, string>)) {
+      if (before.locks?.[composition]?.[key] !== undefined) continue;
+      // The check says `"<card>" sets "<key>" on "<composition>", which ...`, or `... which reaches "<key>", locked ...`.
+      const users = [
+        ...new Set(
+          breaking
+            .filter(problem => problem.message.includes(` on "${composition}", which `) && (problem.message.includes(` sets "${key}" on `) || problem.message.includes(`reaches "${key}"`)))
+            .map(problem => /^"([^"]+)"/.exec(problem.message)?.[1])
+            .filter((name): name is string => name !== undefined),
+        ),
+      ];
+      if (users.length === 0) continue;
+      out.push({ code: 'IR308', severity: 'error', message: `Locking "${key}" on "${composition}" would break ${users.map(name => `"${name}"`).join(', ')}, which ${users.length === 1 ? 'sets' : 'set'} it.`, where: `${LOCKS_FILE}: ${composition}.${key}`, fix: `Take "${key}" off those uses first, then lock it. Or leave it open.` });
+    }
+  }
+  return out;
 }
 
 /** Lays settings over a brand file's text, keeping its comments and order. `null` takes a setting out. */

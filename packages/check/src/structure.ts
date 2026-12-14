@@ -1,4 +1,5 @@
-import { LEVELS, MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, childLists, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
+import { LEVELS, MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
+import { checkOwnRef, passedLocal } from './own.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
@@ -400,6 +401,11 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
     const wanted = known[name];
     const at = `${where}.props.${name}`;
     if (wanted === undefined) {
+      const local = passedLocal(used, name, card.name, at);
+      if (local !== undefined) {
+        out.push(local);
+        continue;
+      }
       const moved = movedSettingProblem(visit.definition, used.name, name, value, at, card.name);
       if (moved !== undefined) {
         out.push(moved);
@@ -527,6 +533,11 @@ function checkEvents(visit: Visit, used: Card, out: Problem[]): void {
       const names = Object.keys(events);
       const fix = names.length > 0 ? `"${used.name}" raises ${quoteList(names)}.` : `"${used.name}" raises no events. Remove this.`;
       out.push(error('IR109', `"${card.name}" listens for "${name}" on "${used.name}", which does not raise it.`, at, fix));
+    }
+    // Setting a local value, raising the composition's own event and asking the overlay stack are not actions (0053).
+    if (!isActionRef(ref)) {
+      checkOwnRef({ ...visit.scope, ...(carries === undefined ? {} : { event: carries }) }, ref, at, out);
+      continue;
     }
     const action = definition.contract.actions[ref.action];
     if (action === undefined) {

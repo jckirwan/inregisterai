@@ -15,13 +15,15 @@ describe('the behaviours base (0053), on the sample compositions, by keyboard an
     expect(seen.errors).toEqual([]);
   });
 
-  test('dismiss, trap-focus and focus-restore: the overlay is modal, Tab goes round inside, Escape and a press outside ask the page, focus goes back', () => {
+  test('dismiss and trap-focus on the overlay stack: the overlay is modal, Tab goes round inside, Escape and a press outside close it, focus goes back', () => {
     expect(seen['confirm']).toEqual({
       modal: 'true',
       wrapped: true,
       wrappedBack: true,
-      escape: { held: true, asked: { action: 'close', args: { reason: 'escape' } } },
-      outside: { action: 'close', args: { reason: 'outside' } },
+      escape: { held: true, closed: true, focusBack: true },
+      outside: { closed: true },
+      done: { action: 'close', args: {} },
+      stillOpen: true,
       focusBack: true,
       modalAfter: null,
     });

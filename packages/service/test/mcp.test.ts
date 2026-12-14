@@ -243,4 +243,12 @@ describe('the MCP server over stdio', () => {
     expect(answer.isError).toBe(false);
     expect(JSON.parse(readFileSync(join(tmp, 'definition', 'assets', 'probe-site.json'), 'utf8')).loaded).toBe('site');
   });
+
+  test('register carries locks to the door, which keeps locks.json for the maintainer (#187)', async () => {
+    // Over stdio no one has signed in as the maintainer, so the door refuses it, and says why. Nothing is written.
+    const answer = await call('register', { locks: { 'select-field': { 'choice.tap': 'Our forms keep one control height.' } } });
+    expect(answer.isError).toBe(true);
+    expect(answer.text).toContain('IR905');
+    expect(existsSync(join(tmp, 'definition', 'locks.json'))).toBe(false);
+  });
 });

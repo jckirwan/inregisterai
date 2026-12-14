@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool made a card raise saved when its button is pressed, but did not list saved among its events. A page would not know the card raises it.",
+  "entries": [
+    {
+      "name": "save-row",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A row with a save button.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "The words on the button." } },
+      "composition": [{ "row": [{ "button": { "label": "@text.label", "on press": { "raise": "saved" } } }] }]
+    }
+  ]
+}

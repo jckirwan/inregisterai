@@ -10,7 +10,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 |---|---|---|
 | [anchored-note](#anchored-note) | molecule | A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open. |
 | [atom-example](#atom-example) | molecule | Shows one atom: its name, what it is for, and a live example of it. |
-| [confirm-overlay](#confirm-overlay) | molecule | A small modal window that asks one thing, made of atoms and behaviours. Escape or a press outside puts it away, the keyboard stays inside while it is open, and focus goes back to where it was when it closes. The page owns whether it is open. |
+| [confirm-overlay](#confirm-overlay) | molecule | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
 | [demo-shell](#demo-shell) | template | The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones. |
 | [empty-state](#empty-state) | molecule | Says that there is nothing to show yet, and what to do about it. A symbol, a heading, a few words and, if wanted, a button, all centred in a dashed box. |
 | [explainer-step](#explainer-step) | molecule | One step of an explanation: a title and a few words, with an example that shows the step. |
@@ -94,19 +94,14 @@ Shows one atom: its name, what it is for, and a live example of it.
 
 ### confirm-overlay
 
-A small modal window that asks one thing, made of atoms and behaviours. Escape or a press outside puts it away, the keyboard stays inside while it is open, and focus goes back to where it was when it closes. The page owns whether it is open.
+A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it.
 
 - **Level:** molecule
 - **Other names:** `confirm-window`
 - **Drawn by:** web
 - **Made from:** [overlay](blocks.md#overlay), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [button](blocks.md#button)
+- **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)). Write `<handle>.<setting>` on the use, such as `window.open`
 - **Defined in:** `definition/compositions/confirm-overlay.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `open` | boolean |  | no | Whether it is shown. The page sets it, and sets it back to false on dismiss, close and press. |
 
 **Words**
 
@@ -114,15 +109,13 @@ A small modal window that asks one thing, made of atoms and behaviours. Escape o
 |---|---|---|---|
 | `title` | plain | yes | Names the window, and says what it asks. |
 | `message` | plain | yes | Says a little more. |
-| `done` | plain | yes | The words on the button that closes it. |
+| `done` | plain | yes | The words on the button that answers it. |
 
 **Events**
 
 | Name | Carries |
 |---|---|
-| `dismiss` | `reason`: any |
-| `close` | nothing |
-| `press` | nothing |
+| `done` | nothing |
 
 ### demo-shell
 
