@@ -1,0 +1,51 @@
+{
+  "name": "fold-links",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "A row of links that folds behind a menu button on a narrow screen, made of atoms and the fold-when-narrow behaviour. The page owns whether the folded links are shown.",
+  "props": {
+    "open?": { "type": "boolean", "description": "Whether the folded links are shown. The page sets it from expand." },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" }, "to": { "type": "string" } },
+        "required": ["key", "label", "to"]
+      },
+      "description": "The links, each with a key, its words and where it goes."
+    }
+  },
+  "text": {
+    "menu": { "shape": "plain", "required": true, "purpose": "The words on the button that shows the folded links." }
+  },
+  "events": { "expand": { "open": "boolean" }, "fold": { "folded": "boolean" } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          { "button": { "emphasis": "secondary", "label": "@text.menu", "handle": "toggle" } },
+          {
+            "row": {
+              "narrow": "stack",
+              "handle": "links",
+              "behaviours": [
+                { "fold-when-narrow": { "toggle": "@handle.toggle", "open": "@props.open", "below": "md" } }
+              ],
+              "children": [
+                {
+                  "link": {
+                    "to": "@link.to",
+                    "label": "@link.label",
+                    "each": "@props.links as link",
+                    "key": "@link.key"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

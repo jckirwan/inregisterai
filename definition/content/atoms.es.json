@@ -654,5 +654,110 @@
       "three": "Precios",
       "four": "Registrarse"
     }
+  },
+  "behaviours": {
+    "title": "Comportamientos",
+    "intro": "Un comportamiento no dibuja nada y hace una sola cosa. Cada ejemplo de abajo son átomos con comportamientos, sin código propio.",
+    "confirm": {
+      "name": "dismiss, focus-restore, trap-focus",
+      "what": "Una capa que se cierra con Escape o al pulsar fuera, que mantiene el teclado dentro mientras está abierta y que devuelve el foco al cerrarse.",
+      "open": "Abrir la ventana de confirmación",
+      "title": "¿Guardar estos cambios?",
+      "message": "Tus cambios se quedan en este dispositivo hasta que los guardes.",
+      "done": "Guardar"
+    },
+    "more": {
+      "name": "disclose",
+      "what": "Un botón que muestra y oculta una parte de la página, y dice si está abierta.",
+      "label": "Ver los detalles",
+      "more": "Los detalles siguen en la página mientras están ocultos, así el botón puede señalarlos."
+    },
+    "note": {
+      "name": "anchor-position",
+      "what": "Una nota colocada bajo el botón que la abrió, siempre dentro de la pantalla.",
+      "label": "Abrir la nota",
+      "note": "Esta nota está bajo su botón, y pasa encima cuando no hay sitio debajo."
+    },
+    "steps": {
+      "name": "mark-current",
+      "what": "Una lista de pasos con el paso actual marcado para un lector de pantalla.",
+      "current": "two",
+      "list": [
+        {
+          "key": "one",
+          "label": "Elegir un plan"
+        },
+        {
+          "key": "two",
+          "label": "Añadir tus datos"
+        },
+        {
+          "key": "three",
+          "label": "Pagar"
+        }
+      ]
+    },
+    "tabs": {
+      "name": "select-one, roving-focus",
+      "what": "Pestañas: se ve un panel cada vez, y las flechas mueven entre pestañas.",
+      "title": "Cuenta",
+      "list": [
+        {
+          "key": "plan",
+          "label": "Plan",
+          "body": "Tienes el plan anual."
+        },
+        {
+          "key": "people",
+          "label": "Personas",
+          "body": "Tres personas comparten esta cuenta."
+        },
+        {
+          "key": "billing",
+          "label": "Facturas",
+          "body": "La próxima factura llega a principios de mes."
+        }
+      ]
+    },
+    "fold": {
+      "name": "fold-when-narrow",
+      "what": "Una fila de enlaces que se pliega tras un botón de menú en una pantalla estrecha.",
+      "menu": "Menú",
+      "links": [
+        {
+          "key": "home",
+          "label": "Página de inicio",
+          "to": "/"
+        },
+        {
+          "key": "how",
+          "label": "Cómo funciona",
+          "to": "/how-it-works"
+        },
+        {
+          "key": "atoms",
+          "label": "Todos los átomos",
+          "to": "/atoms"
+        }
+      ]
+    },
+    "reorder": {
+      "name": "reorder",
+      "what": "Una lista que se puede reordenar con Alt y una flecha, o arrastrando.",
+      "list": [
+        {
+          "key": "first",
+          "label": "Escribir el plan"
+        },
+        {
+          "key": "second",
+          "label": "Revisar el texto"
+        },
+        {
+          "key": "third",
+          "label": "Enviarlo"
+        }
+      ]
+    }
   }
 }

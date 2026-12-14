@@ -173,6 +173,101 @@ export interface CompositionNode {
    * handle the composition does not have is refused (IR304).
    */
   readonly handle?: string;
+  /**
+   * Behaviours attached to the atom this node draws (0053), run in the order written: `dismiss`, `trap-focus`, `select-one`
+   * and the rest of the behaviour registry. Each draws nothing and does one thing, and writes its ARIA onto the atom's named
+   * control. Only an atom takes them (IR151). Written `"behaviours": ["dismiss", { "trap-focus": { "active": "@props.open" } }]`.
+   */
+  readonly behaviours?: readonly BehaviourUse[];
+}
+
+/** One behaviour on a node: its name, and the values it reads, each a bind or a plain value (0053). */
+export interface BehaviourUse {
+  readonly use: string;
+  readonly with?: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * The kinds of value a behaviour reads. `handle` is the id of one named part (`@handle.title`); `parts` is every part a
+ * handle names, in page order, such as one tab panel per tab. Fixed by the product.
+ */
+export const BEHAVIOUR_READ_TYPES = ['boolean', 'number', 'string', 'handle', 'parts'] as const;
+export type BehaviourReadType = (typeof BEHAVIOUR_READ_TYPES)[number];
+
+/** One value a behaviour reads. */
+export interface BehaviourRead {
+  readonly type: BehaviourReadType;
+  readonly description: string;
+  /** For a `string`: the values it takes. */
+  readonly enum?: readonly string[];
+  /** Whether a use must give it. */
+  readonly required?: boolean;
+}
+
+/**
+ * Where a behaviour keeps ARIA true. `element` is the atom's own element, `control` the one its card names, `items` the
+ * control of each block in its slots, `outside` the rest of the page. Any other place is a read of type `handle` or
+ * `parts`: the part it points at. Fixed by the product.
+ */
+export const BEHAVIOUR_PLACES = ['element', 'control', 'items', 'outside'] as const;
+
+/** A WCAG 2.2 success criterion a behaviour meets, how it meets it, and any alternative it needs beside it. */
+export interface BehaviourCriterion {
+  /** Such as "2.1.2". */
+  readonly criterion: string;
+  /** Such as "No Keyboard Trap". */
+  readonly name: string;
+  readonly how: string;
+  /** What must sit beside the behaviour for the criterion to hold, such as buttons beside a drag (2.5.7). */
+  readonly alternative?: string;
+}
+
+/**
+ * Something a behaviour needs beside it (0053), held by the check (IR156, IR153). One of:
+ * - `behaviour`: another behaviour on the same atom;
+ * - `onePerItem`: a read of type `parts` that names one part for each item of the atom, repeated over the same list;
+ * - `wayOut`: a boolean read that something on the page or the composition can set back to false, so a person is never held.
+ */
+export type BehaviourNeed =
+  | { readonly behaviour: string; readonly why: string }
+  | { readonly onePerItem: string; readonly why: string }
+  | { readonly wayOut: string; readonly why: string };
+
+/**
+ * A behaviour's card (0053): everything known about it without its code. A behaviour draws nothing and does one thing. It
+ * attaches to an atom through a composition node's `behaviours` list, and writes only the ARIA its card names.
+ */
+export interface BehaviourCard {
+  readonly name: string;
+  readonly kind: 'behaviour';
+  readonly purpose: string;
+  readonly aliases?: readonly string[];
+  /** The file that does it on each target, relative to the card, as for a coded block: `{ "web": "dismiss.ts" }`. */
+  readonly targets?: Readonly<Record<string, string>>;
+  /** The controls it may sit on, by the tag an atom's card names in `control` (`self` for the atom's own element). Left out, any. */
+  readonly attachesTo?: readonly string[];
+  /** Whether it works over the blocks in the atom's slots, one item each. */
+  readonly items?: boolean;
+  /** What a use hands it, by name. */
+  readonly reads: Readonly<Record<string, BehaviourRead>>;
+  /** Events it raises on the atom, each with the shape of what it carries. A node answers them with `on`, as an atom's own. */
+  readonly raises?: Readonly<Record<string, Schema>>;
+  /** The ARIA it keeps true, by place: `{ "control": ["aria-expanded"], "items": ["tabindex"] }`. One owner per attribute per atom (IR152). */
+  readonly aria?: Readonly<Record<string, readonly string[]>>;
+  /** Where it moves focus, in plain words, when it does. */
+  readonly focus?: string;
+  /** The keys it takes, such as "Escape" or "ArrowDown". One owner per key per atom (IR152). */
+  readonly keys?: readonly string[];
+  /** The pointer gestures it takes, such as "press outside" or "drag". */
+  readonly gestures?: readonly string[];
+  /** The WCAG 2.2 criteria it meets. */
+  readonly wcag: readonly BehaviourCriterion[];
+  /** What it needs beside it. */
+  readonly needs?: readonly BehaviourNeed[];
+  /** The brand's motion settings it reads, such as "motion-quick". Reduced motion turns every one off. */
+  readonly motion?: readonly string[];
+  /** Where this card was read from. Filled in by the loader. */
+  readonly file: string;
 }
 
 /** What one use of any block may say about paper (0032). Fixed by the product. */
@@ -630,6 +725,13 @@ export interface Definition {
   readonly floors: readonly Floor[];
   /** Every block, composite and page, by name. This is the shared list. */
   readonly entries: Readonly<Record<string, BlockCard | PageCard>>;
+  /**
+   * Every behaviour, by name (0053): the product's base and a company's own, read from `behaviours/` and from any folder
+   * named in `registerFrom`. Left out where a definition was made by hand with none.
+   */
+  readonly behaviours?: Readonly<Record<string, BehaviourCard>>;
+  /** The code of each behaviour: behaviourSources[name][target] is the text of the file. A file that is missing has no item. */
+  readonly behaviourSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly words: Readonly<Record<string, Words>>;
   /** content[key][language] */
   readonly content: Readonly<Record<string, Readonly<Record<string, unknown>>>>;

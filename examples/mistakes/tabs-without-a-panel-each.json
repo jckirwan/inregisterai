@@ -1,0 +1,26 @@
+{
+  "story": "An AI tool built tabs from a row of buttons with select-one and roving-focus, but drew one panel for all of them instead of one panel per tab.",
+  "entries": [
+    {
+      "name": "one-panel-tabs",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "Tabs over one panel.",
+      "props": { "tabs": [{ "key": "string", "label": "string" }], "selected?": "string" },
+      "text": { "body": { "shape": "plain", "required": true, "purpose": "What the panel says." } },
+      "composition": [
+        {
+          "stack": [
+            {
+              "row": {
+                "behaviours": [{ "select-one": { "selected": "@props.selected", "panels": "@handle.panel" } }, { "roving-focus": { "current": "@props.selected" } }],
+                "children": [{ "button": { "each": "@props.tabs as tab", "key": "@tab.key", "label": "@tab.label" } }]
+              }
+            },
+            { "stack": { "handle": "panel", "children": [{ "text": { "text": "@text.body" } }] } }
+          ]
+        }
+      ]
+    }
+  ]
+}

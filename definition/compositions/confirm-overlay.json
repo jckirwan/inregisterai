@@ -1,0 +1,45 @@
+{
+  "name": "confirm-overlay",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "A small modal window that asks one thing, made of atoms and behaviours. Escape or a press outside puts it away, the keyboard stays inside while it is open, and focus goes back to where it was when it closes. The page owns whether it is open.",
+  "aliases": ["confirm-window"],
+  "props": {
+    "open?": {
+      "type": "boolean",
+      "description": "Whether it is shown. The page sets it, and sets it back to false on dismiss, close and press."
+    }
+  },
+  "text": {
+    "title": { "shape": "plain", "required": true, "purpose": "Names the window, and says what it asks." },
+    "message": { "shape": "plain", "required": true, "purpose": "Says a little more." },
+    "done": { "shape": "plain", "required": true, "purpose": "The words on the button that closes it." }
+  },
+  "events": { "dismiss": { "reason": "escape | outside" }, "close": {}, "press": {} },
+  "composition": [
+    {
+      "overlay": {
+        "open": "@props.open",
+        "width": "small",
+        "label": "@text.title",
+        "behaviours": [
+          { "focus-restore": { "active": "@props.open" } },
+          { "dismiss": { "active": "@props.open" } },
+          { "trap-focus": { "active": "@props.open" } }
+        ],
+        "children": [
+          {
+            "stack": {
+              "gap": 3,
+              "children": [
+                { "heading": { "rank": 2, "text": "@text.title" } },
+                { "text": { "text": "@text.message" } },
+                { "button": { "label": "@text.done" } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

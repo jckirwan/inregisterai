@@ -1,0 +1,21 @@
+{
+  "name": "trap-focus",
+  "kind": "behaviour",
+  "purpose": "While active, keeps the keyboard inside the atom and puts the rest of the page out of reach. On the browser's own modal window the browser does most of it; Tab and Shift+Tab then go round inside instead of leaving for the browser's own controls. Elsewhere it marks the rest of the page inert and the atom modal. It needs a way out beside it.",
+  "aliases": ["focus-trap", "modal-focus", "keep-focus-inside"],
+  "targets": { "web": "../../packages/web/src/behaviours/trap-focus.ts" },
+  "reads": { "active": { "type": "boolean", "required": true, "description": "Whether the atom holds the keyboard." } },
+  "aria": { "control": ["aria-modal"], "outside": ["inert"] },
+  "focus": "Into the atom, to its first control, when active turns true. Tab and Shift+Tab go round inside while it holds.",
+  "keys": ["Tab", "Shift+Tab"],
+  "needs": [{ "wayOut": "active", "why": "A person held inside must be able to leave: dismiss beside it, or a press inside that sets active back to false." }],
+  "wcag": [
+    {
+      "criterion": "2.1.2",
+      "name": "No Keyboard Trap",
+      "how": "Focus is held only while active, and the check refuses a use with no way to set active back to false.",
+      "alternative": "A way out beside it: dismiss on the same atom, or a control inside whose press sets active to false."
+    },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus moves into the atom when it opens, and stays in its order while it holds." }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "story": "An AI tool gave disclose a speed it does not read, and said its composition raises close, which nothing in it raises. Timing comes from the brand, and the page would wait for an event that never comes.",
+  "entries": [
+    {
+      "name": "slow-more",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A button that shows a few more words.",
+      "props": { "open?": "boolean" },
+      "text": {
+        "label": { "shape": "plain", "required": true, "purpose": "The words on the button." },
+        "more": { "shape": "plain", "required": true, "purpose": "The words it shows." }
+      },
+      "events": { "expand": { "open": "boolean" }, "close": {} },
+      "composition": [
+        {
+          "stack": [
+            { "button": { "label": "@text.label", "behaviours": [{ "disclose": { "open": "@props.open", "panel": "@handle.more", "speed": "slow" } }] } },
+            { "text": { "handle": "more", "text": "@text.more" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

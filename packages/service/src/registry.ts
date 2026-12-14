@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
-import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
+import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, unsafeBrandText } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
 import { find } from '../../generate/src/find.ts';
@@ -216,6 +216,12 @@ function locate(composition: CompositionNode[], address: string): { list: Compos
 }
 
 /** A running registry over one definition folder. */
+/** Whether a path is inside a folder, below it and not the folder itself. */
+function within(folder: string, path: string): boolean {
+  const step = relative(folder, path);
+  return step !== '' && !step.startsWith('..') && !isAbsolute(step);
+}
+
 export class Registry {
   readonly root: string;
   #definition: Definition;
@@ -359,6 +365,8 @@ export class Registry {
         : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...given.words?.[language], ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
     const written: string[] = [];
     const cards = new Map<string, WrittenCard>();
+    // A behaviour's card (0053). Its code is never sent through the door: it lives in a folder named in "registerFrom".
+    const behaviourCards = new Map<string, WrittenCard>();
     // The tiers file decides what loads on every page, so only the maintainer may change it. It is the door's first rule about which file.
     if (change.tiers !== undefined && options.maintainer !== true) {
       refused.push({ code: 'IR901', severity: 'error', message: `Only the maintainer may change ${TIERS_FILE}, which decides what loads on every page.`, where: TIERS_FILE, fix: `Leave ${TIERS_FILE} out of this change, and ask the maintainer to make the tier change while signed in.` });
@@ -389,7 +397,24 @@ export class Registry {
       const name = typeof given['name'] === 'string' ? given['name'] : '';
       if (name === '') refused.push(refusal('A card needs a name.', '(the change)'));
       else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be changed.`, name, 'Register a card of your own with another name.'));
-      else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page or a composite. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
+      else if (given['kind'] === 'behaviour') {
+        const had = before.behaviours?.[name];
+        const file = had?.file ?? join('behaviours', `${name}.json`);
+        const targets = isObject(given['targets']) ? (given['targets'] as Record<string, unknown>) : {};
+        // A behaviour's code runs on every site that uses it, so only the maintainer may name it or point it elsewhere, as with an owner's code (IR902).
+        if (options.maintainer !== true && stableJson(had?.targets ?? {}) !== stableJson(targets)) {
+          refused.push({ code: 'IR903', severity: 'error', message: `Only the maintainer may name or change the code of the behaviour "${name}", which runs on every site that uses it.`, where: `${file}: targets`, fix: 'Leave "targets" as the stored card has them, and ask the maintainer to make the code change while signed in.' });
+          continue;
+        }
+        // Its code sits beside its card or in a folder named in "registerFrom", never anywhere else on the machine.
+        const folders = [dirname(resolve(this.root, file)), ...(before.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder))];
+        const unsafe = Object.entries(targets).filter(([, path]) => typeof path !== 'string' || path === '' || isAbsolute(path) || path.split(/[\\/]/).includes('..') || !folders.some(folder => within(folder, resolve(dirname(resolve(this.root, file)), path))));
+        for (const [target, path] of unsafe) {
+          refused.push({ code: 'IR904', severity: 'error', message: `The behaviour "${name}" names its ${target} code as ${JSON.stringify(path)}, which is not a file beside its card.`, where: `${file}: targets.${target}`, fix: `Give a path relative to the card with no "..", such as "${name}.ts", and put the file beside the card or in a folder named in "registerFrom".` });
+        }
+        if (unsafe.length === 0) behaviourCards.set(name, given);
+      }
+      else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page, a composite or a behaviour. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
       else cards.set(name, given);
     }
     for (const edit of change.edits ?? []) {
@@ -473,6 +498,9 @@ export class Registry {
     };
     const overlay = {
       entries: [...cards.values()],
+      ...(behaviourCards.size === 0 ? {} : { behaviours: Object.fromEntries([...behaviourCards].map(([name, card]) => [name, card as unknown as Omit<BehaviourCard, 'file'>])) }),
+      // Code a card newly names is read from where it now points, so the check sees that file, or says it is missing.
+      ...(behaviourCards.size === 0 ? {} : { behaviourSources: this.#newBehaviourCode(before, behaviourCards) }),
       ...(change.removeCards === undefined ? {} : { removeEntries: change.removeCards }),
       ...(change.words === undefined ? {} : { words: change.words }),
       ...(change.brands === undefined ? {} : { brands: change.brands }),
@@ -514,6 +542,7 @@ export class Registry {
       const { file: _file, ...long } = candidate.entries[name] as Card;
       writes.set(fileOf(name, card), print(shortenCard(long as unknown as WrittenCard, candidate.entries)));
     }
+    for (const [name, card] of behaviourCards) writes.set(before.behaviours?.[name]?.file ?? join('behaviours', `${name}.json`), print(card as unknown as Json));
     for (const name of change.removeCards ?? []) {
       const file = before.entries[name]?.file;
       if (file !== undefined) removals.push(file);
@@ -786,6 +815,19 @@ export class Registry {
   }
 
   /** Contract items as they will be laid over the definition: shapes in the long form, `null` kept as "remove". */
+  /** The code each changed behaviour card now names, read from beside its card. A file that is not there is left out. */
+  #newBehaviourCode(before: Definition, cards: ReadonlyMap<string, WrittenCard>): Record<string, Record<string, string>> {
+    const sources: Record<string, Record<string, string>> = {};
+    for (const [name, card] of cards) {
+      const had = before.behaviours?.[name];
+      const targets = (isObject(card['targets']) ? card['targets'] : {}) as Record<string, string>;
+      if (stableJson(had?.targets ?? {}) === stableJson(targets)) continue;
+      const folder = dirname(resolve(this.root, had?.file ?? join('behaviours', `${name}.json`)));
+      sources[name] = Object.fromEntries(Object.entries(targets).flatMap(([target, path]) => (existsSync(resolve(folder, path)) ? [[target, readFileSync(resolve(folder, path), 'utf8')]] : [])));
+    }
+    return sources;
+  }
+
   #items(items: Readonly<Record<string, Json>> | undefined, kind: string, problems: string[]): Record<string, Json> {
     const given = Object.entries(items ?? {});
     const kept = expandItems(Object.fromEntries(given.filter(([, item]) => item !== null)), `contract/${kind}.json`, problems);

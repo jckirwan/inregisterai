@@ -1,0 +1,40 @@
+{
+  "name": "anchored-note",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open.",
+  "props": { "open?": { "type": "boolean", "description": "Whether the note is shown. The page sets it from expand." } },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "The words on the button." },
+    "note": { "shape": "plain", "required": true, "purpose": "What the note says." }
+  },
+  "events": { "expand": { "open": "boolean" } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "button": {
+              "emphasis": "secondary",
+              "label": "@text.label",
+              "handle": "trigger",
+              "behaviours": [{ "disclose": { "open": "@props.open", "panel": "@handle.note" } }]
+            }
+          },
+          {
+            "card": {
+              "emphasis": "normal",
+              "padding": 3,
+              "handle": "note",
+              "behaviours": [
+                { "anchor-position": { "anchor": "@handle.trigger", "active": "@props.open", "side": "below" } }
+              ],
+              "children": [{ "text": { "text": "@text.note" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
