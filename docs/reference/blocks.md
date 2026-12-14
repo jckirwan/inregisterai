@@ -15,11 +15,13 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [audio](#audio) | atom | A sound recording. |
 | [avatar](#avatar) | atom | A person's picture, or their initials. |
 | [badge](#badge) | atom | A short label that marks a status or a role. |
+| [band](#band) | atom | A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
 | [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. |
 | [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show more than one brand. |
 | [busy](#busy) | atom | Shows that something is loading. |
 | [button](#button) | atom | Starts an action when pressed. |
 | [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
+| [change-story](#change-story) | atom | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [checkbox](#checkbox) | atom | One yes or no. |
 | [close-button](#close-button) | atom | Closes the dialog or panel it sits in. Its spoken label is required. It is drawn like a button with a close symbol. With the text emphasis it is the bare symbol, and its tone may be a step of the brand's tones. |
 | [code-sample](#code-sample) | atom | Shows a piece of code or a file's contents exactly as written. |
@@ -30,6 +32,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [date-time](#date-time) | atom | A date or time, written the way the page's language writes it. |
 | [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. |
 | [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. |
+| [drift-picture](#drift-picture) | atom | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. |
 | [field-group](#field-group) | atom | A set of fields that belong together, with a title. |
 | [field-hint](#field-hint) | atom | A line of help under a field. It is read out with the field. |
@@ -46,10 +49,12 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
 | [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. |
+| [layers-picture](#layers-picture) | atom | A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
 | [link](#link) | atom | Goes to another page. |
 | [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size. |
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
+| [mosaic](#mosaic) | atom | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
 | [number-field](#number-field) | atom | A field for a number. |
 | [option](#option) | atom | One choice inside a select, a list of suggestions or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a combobox it is a row: the words typed so far are drawn heavier, and the chosen one has a tick. |
 | [option-group](#option-group) | atom | A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus. |
@@ -80,19 +85,9 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [text-field](#text-field) | atom | One line of typed input. Its label is read aloud by screen readers. |
 | [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
 | [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. |
+| [tooltip](#tooltip) | atom | A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press. |
 | [video](#video) | atom | A video, with captions. |
-
-## Molecules
-
-| Name | Level | Purpose |
-|---|---|---|
-| [band](#band) | molecule | A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
-| [change-story](#change-story) | molecule | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
-| [drift-picture](#drift-picture) | molecule | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
-| [layers-picture](#layers-picture) | molecule | A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
-| [mosaic](#mosaic) | molecule | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
-| [tooltip](#tooltip) | molecule | A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press. |
-| [wordmark](#wordmark) | molecule | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
+| [wordmark](#wordmark) | atom | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
 
 ## Atoms in detail
 
@@ -223,6 +218,28 @@ A short label that marks a status or a role.
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the badge says. |
+
+### band
+
+A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone.
+
+- **Level:** atom
+- **Web element:** `<ir-band>`, exported as `IrBand`
+- **Other names:** `section-band`, `stripe`, `full-bleed`
+- **Drawn by:** web
+- **Control:** the block itself, made once and kept
+- **Defined in:** `registered/band.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `tone` | any | `plain`, `strong`, `inverse` | no |  |
+| `anchor` | string |  | no | A name a link on the same page can jump to, such as start for #start. |
+
+**Slots:** `body`
+
+**Children:** `free`: the page may do anything to the children
 
 ### bar
 
@@ -395,6 +412,32 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 **Slots:** `body`
 
 **Children:** `free`: the page may do anything to the children
+
+### change-story
+
+One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view.
+
+- **Level:** atom
+- **Web element:** `<ir-change-story>`, exported as `IrChangeStory`
+- **Other names:** `change-transcript`, `refusal-story`
+- **Drawn by:** web
+- **Control:** the block itself, made once and kept
+- **Defined in:** `registered/change-story.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What this is, for a screen reader. |
+| `path` | plain | yes | The six stops on the path a change takes, separated by upright bars. |
+| `agent` | plain | yes | What the one asking is called. |
+| `registry` | plain | yes | What the one answering is called. |
+| `askone` | plain | yes | The first thing the agent asks. |
+| `replyone` | plain | yes | The registry's answer. It may open with its verdict and an upright bar. |
+| `asktwo` | plain | yes | The second thing the agent asks. |
+| `replytwo` | plain | yes | The registry's answer. It may open with its verdict and an upright bar. |
+| `askthree` | plain | yes | The third thing the agent asks. |
+| `replythree` | plain | yes | The registry's answer. It may open with its verdict and an upright bar. |
 
 ### checkbox
 
@@ -699,6 +742,32 @@ A line between two sections. It runs the full width unless given a length. Insid
 | `length` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `line` | any | `solid`, `gradient` | no | How the line is filled. Solid is the brand's line colour, or the tone when one is given. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way, and takes no tone. The default is solid. |
+
+### drift-picture
+
+A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract).
+
+- **Level:** atom
+- **Web element:** `<ir-drift-picture>`, exported as `IrDriftPicture`
+- **Other names:** `drift-graphic`
+- **Drawn by:** web
+- **Control:** the block itself, made once and kept
+- **Defined in:** `registered/drift-picture.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `kind` | any | `architecture`, `design`, `contract` | yes |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What the picture shows, for a screen reader. |
+| `was` | plain | yes | The caption while the picture is out of line. |
+| `now` | plain | yes | The caption once the picture is in register. |
+| `words` | plain | no | The words inside the picture, separated by upright bars. For design: what each of the twelve buttons says, the shared one first. For contract: three field names, the name one was changed to, and the doorway's name. |
 
 ### field-error
 
@@ -1121,6 +1190,24 @@ Draws blocks on top of each other in one place, such as a badge over a picture. 
 
 **Children:** `free`: the page may do anything to the children
 
+### layers-picture
+
+A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet.
+
+- **Level:** atom
+- **Web element:** `<ir-layers-picture>`, exported as `IrLayersPicture`
+- **Other names:** `architecture-picture`, `layers-diagram`
+- **Drawn by:** web
+- **Control:** the block itself, made once and kept
+- **Defined in:** `registered/layers-picture.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What the picture shows, for a screen reader. |
+| `words` | plain | yes | The forty-four names in the picture, separated by upright bars, in this order. State layer: its name, what it answers, UI only, API, local state, the overlay stack, derivations, effects and timing, constraints, what it listens for. UI config and brand layer: its name, what it answers, its base settings, conditions, the brand registry, the assets registry, what it listens for. Components layer: its name, what it answers, atoms, behaviours, the block registry, the page registry, the behaviour registry, what it listens for. Content, language and region layer: its name, what it answers, words and languages, formatters, messages, the content registry, what it listens for. Then the check and its note, the state registry and its note, the web socket and its note, and the six subscribers: a React app, any other framework, a plain page, an AI agent, the site's build, a micro-frontend in a shadow root. |
+
 ### link
 
 Goes to another page.
@@ -1265,6 +1352,23 @@ A reading within a known range, such as storage used.
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What a screen reader says. Required, because nothing else names it. |
+
+### mosaic
+
+A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand.
+
+- **Level:** atom
+- **Web element:** `<ir-mosaic>`, exported as `IrMosaic`
+- **Other names:** `block-mosaic`, `tile-picture`
+- **Drawn by:** web
+- **Control:** the block itself, made once and kept
+- **Defined in:** `registered/mosaic.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What the picture shows, for a screen reader. |
 
 ### number-field
 
@@ -2242,6 +2346,27 @@ A button that stays pressed or not pressed.
 |---|---|
 | `change` | `value`: boolean |
 
+### tooltip
+
+A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press.
+
+- **Level:** atom
+- **Web element:** `<ir-tooltip>`, exported as `IrTooltip`
+- **Other names:** `tip`, `hover-text`, `hint-bubble`
+- **Drawn by:** web
+- **Control:** `<div>`, made once and kept
+- **Defined in:** `registered/tooltip.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `text` | plain | yes | The note. Keep it short. A screen reader reads it after the trigger's own name. |
+
+**Slots:** `trigger`
+
+**Children:** `free`: the page may do anything to the children
+
 ### video
 
 A video, with captions.
@@ -2272,147 +2397,15 @@ A video, with captions.
 | `label` | plain | yes | What a screen reader says. Required, because nothing else names it. |
 | `captionslabel` | plain | no | The name of the captions in the player. |
 
-## Molecules in detail
-
-### band
-
-A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone.
-
-- **Level:** molecule
-- **Web element:** `<ir-band>`, exported as `IrBand`
-- **Other names:** `section-band`, `stripe`, `full-bleed`
-- **Drawn by:** web
-- **Made from:** nothing
-- **Defined in:** `registered/band.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `tone` | any | `plain`, `strong`, `inverse` | no |  |
-| `anchor` | string |  | no | A name a link on the same page can jump to, such as start for #start. |
-
-**Slots:** `body`
-
-**Children:** `free`: the page may do anything to the children
-
-### change-story
-
-One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view.
-
-- **Level:** molecule
-- **Web element:** `<ir-change-story>`, exported as `IrChangeStory`
-- **Other names:** `change-transcript`, `refusal-story`
-- **Drawn by:** web
-- **Made from:** nothing
-- **Defined in:** `registered/change-story.json`
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What this is, for a screen reader. |
-| `path` | plain | yes | The six stops on the path a change takes, separated by upright bars. |
-| `agent` | plain | yes | What the one asking is called. |
-| `registry` | plain | yes | What the one answering is called. |
-| `askone` | plain | yes | The first thing the agent asks. |
-| `replyone` | plain | yes | The registry's answer. It may open with its verdict and an upright bar. |
-| `asktwo` | plain | yes | The second thing the agent asks. |
-| `replytwo` | plain | yes | The registry's answer. It may open with its verdict and an upright bar. |
-| `askthree` | plain | yes | The third thing the agent asks. |
-| `replythree` | plain | yes | The registry's answer. It may open with its verdict and an upright bar. |
-
-### drift-picture
-
-A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract).
-
-- **Level:** molecule
-- **Web element:** `<ir-drift-picture>`, exported as `IrDriftPicture`
-- **Other names:** `drift-graphic`
-- **Drawn by:** web
-- **Made from:** nothing
-- **Defined in:** `registered/drift-picture.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `kind` | any | `architecture`, `design`, `contract` | yes |  |
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What the picture shows, for a screen reader. |
-| `was` | plain | yes | The caption while the picture is out of line. |
-| `now` | plain | yes | The caption once the picture is in register. |
-| `words` | plain | no | The words inside the picture, separated by upright bars. For design: what each of the twelve buttons says, the shared one first. For contract: three field names, the name one was changed to, and the doorway's name. |
-
-### layers-picture
-
-A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet.
-
-- **Level:** molecule
-- **Web element:** `<ir-layers-picture>`, exported as `IrLayersPicture`
-- **Other names:** `architecture-picture`, `layers-diagram`
-- **Drawn by:** web
-- **Made from:** nothing
-- **Defined in:** `registered/layers-picture.json`
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What the picture shows, for a screen reader. |
-| `words` | plain | yes | The forty-four names in the picture, separated by upright bars, in this order. State layer: its name, what it answers, UI only, API, local state, the overlay stack, derivations, effects and timing, constraints, what it listens for. UI config and brand layer: its name, what it answers, its base settings, conditions, the brand registry, the assets registry, what it listens for. Components layer: its name, what it answers, atoms, behaviours, the block registry, the page registry, the behaviour registry, what it listens for. Content, language and region layer: its name, what it answers, words and languages, formatters, messages, the content registry, what it listens for. Then the check and its note, the state registry and its note, the web socket and its note, and the six subscribers: a React app, any other framework, a plain page, an AI agent, the site's build, a micro-frontend in a shadow root. |
-
-### mosaic
-
-A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand.
-
-- **Level:** molecule
-- **Web element:** `<ir-mosaic>`, exported as `IrMosaic`
-- **Other names:** `block-mosaic`, `tile-picture`
-- **Drawn by:** web
-- **Made from:** nothing
-- **Defined in:** `registered/mosaic.json`
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What the picture shows, for a screen reader. |
-
-### tooltip
-
-A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press.
-
-- **Level:** molecule
-- **Web element:** `<ir-tooltip>`, exported as `IrTooltip`
-- **Other names:** `tip`, `hover-text`, `hint-bubble`
-- **Drawn by:** web
-- **Made from:** nothing
-- **Defined in:** `registered/tooltip.json`
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `text` | plain | yes | The note. Keep it short. A screen reader reads it after the trigger's own name. |
-
-**Slots:** `trigger`
-
-**Children:** `free`: the page may do anything to the children
-
 ### wordmark
 
 The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading.
 
-- **Level:** molecule
+- **Level:** atom
 - **Web element:** `<ir-wordmark>`, exported as `IrWordmark`
 - **Other names:** `logo`, `brand-mark`, `logotype`, `masthead`
 - **Drawn by:** web
-- **Made from:** nothing
+- **Control:** the block itself, made once and kept
 - **Defined in:** `registered/wordmark.json`
 
 **Words**
