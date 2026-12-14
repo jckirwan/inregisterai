@@ -94,6 +94,7 @@
                         "close-button": {
                           "tap": "@props.tap",
                           "label": "@text.closelabel",
+                          "handle": "close",
                           "on press": { "close": "view" }
                         }
                       }

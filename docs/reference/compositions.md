@@ -220,7 +220,7 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 - **Other names:** `zoomable-image`, `image-viewer`, `picture-viewer`, `enlarge-image`
 - **Drawn by:** web
 - **Made from:** [layer](blocks.md#layer), [image](blocks.md#image), [icon-button](blocks.md#icon-button), [overlay](blocks.md#overlay), [stack](blocks.md#stack), [row](blocks.md#row), [close-button](blocks.md#close-button)
-- **Parts a use can set:** `opener` ([icon-button](blocks.md#icon-button)), `view` ([overlay](blocks.md#overlay)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.icon`
+- **Parts a use can set:** `opener` ([icon-button](blocks.md#icon-button)), `view` ([overlay](blocks.md#overlay)), `close` ([close-button](blocks.md#close-button)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.icon`
 - **Defined in:** `definition/blocks/lightbox.json`
 
 **Settings**
