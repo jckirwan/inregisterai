@@ -4,6 +4,7 @@
     {
       "name": "badge",
       "level": "atom",
+      "control": "span",
       "kind": "coded",
       "purpose": "A short label that marks a status or a role.",
       "aliases": ["pill"],

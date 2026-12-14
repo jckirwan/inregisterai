@@ -210,6 +210,19 @@ export interface BlockCard {
   /** For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `dialog`. */
   readonly builtOn?: string;
   /**
+   * For an atom: the element it makes once and keeps, by tag, such as `button` for `button` or `input` for `text-field` (0053).
+   * A redraw changes its words, attributes and children, never the element, so a behaviour can write to it. `self` means the
+   * atom's own element. The check requires it on every atom (IR143); the accessibility gate redraws every atom and fails if
+   * the element is ever replaced.
+   */
+  readonly control?: string;
+  /**
+   * For an atom: the settings that choose which element its control is, such as a heading's `rank` (`h1` to `h4`) or a
+   * region's `kind`. The browser cannot change an element's tag, so a change to one of these makes the control again. A
+   * behaviour should sit on such an atom only where these settings do not change after the first draw.
+   */
+  readonly remakes?: readonly string[];
+  /**
    * A block that a person can drag says so here: what dragging does, and the block or setting that does the same without
    * dragging (WCAG 2.5.7). The check refuses a card whose code drags and says nothing here (IR130).
    */

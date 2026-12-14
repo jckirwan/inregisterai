@@ -86,6 +86,8 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
 | `targets` | The file that draws it per target, read from the card's own folder: `{ "web": "tooltip/web.ts" }` |
 | `madeFrom` | For anything above atom: the blocks its code uses. `[]` when it uses none |
 | `builtOn` | For a block with a surface of its own: the one browser element it is built on, such as `dialog` |
+| `control` | For an atom: the one element it makes once and keeps, by tag (`button`, `input`, `a`), or `self` when it draws on its own element. A behaviour writes to it, so a redraw changes its words, attributes and children, never the element itself (IR714, [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). See [An atom keeps its control](#an-atom-keeps-its-control) |
+| `remakes` | For an atom: the settings that choose which element its control is, such as a heading's `rank` or a region's `kind`. The browser cannot change an element's tag, so these make the control again. Put a behaviour on such an atom only where they do not change after the first draw |
 | `props` | Settings. In the shorthand: `{ "size?": "regular | small" }` |
 | `passes` | Settings that reach a block it draws itself, which the page cannot reach: `{ "closetap": "close-button.tap" }`, or a list of `block.setting` for one setting that reaches several. Name the setting for the control and the setting it sets (`closetap`, `toggletap`, `movetap`, `buttontap`), as [0052](decisions/0052-a-block-passes-a-setting-to-a-control-it-draws.md) decides. The check holds each to a block in `madeFrom` and a setting of the same scale (IR142), and the drift scanner names it when host CSS reaches inside the block. The code hands it on with `passSetting` |
 | `text` | Words. Each has `shape` (`plain` or `with-blanks`), `required`, `purpose` |
@@ -154,8 +156,17 @@ For a coded block above atom level, the check reads the card and the code, with 
 | IR711 | `madeFrom` names a block the code never uses |
 | IR712 | Warning. A page uses an entry that a target in `inregister.json` cannot draw |
 | IR713 | Web code that sits beside a file of the same name (its card), where an import without an extension could reach the wrong one |
+| IR714 | An atom whose card names no `control`, or names one that is not an element name or `self`, or a `remakes` that names no setting of the card; or a block above atom level that names a control |
 
 So the code may make its `builtOn` element, plain wrappers (`div`, `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`. Write each element name out in full so it can be read.
+
+## An atom keeps its control
+
+An atom makes its control once, the `<button>` inside `ir-button` or the `<input>` inside `ir-text-field`, and never replaces it ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). A redraw sets words, attributes and children on the same element. While a required word is missing the atom draws nothing, but it keeps the control and puts the same one back when the word returns. `inner(tag)` in `base.ts` does this for you: it hands back the element it made before.
+
+An atom is told its role, and never guesses it. It does not look at what is round it (no `closest('[role=menu]')`) to decide how to draw. The block that holds it says so from outside: a menu or tabs set `data-ir-row` on each button before it draws, and the button draws as a row.
+
+The accessibility gate proves it (`bun run a11y redraw`): it draws every atom, sets each attribute it watches to each value worth trying and takes it off again, and fails if the element its card names as `control` is ever a different one.
 
 ## Word keys and their roles
 

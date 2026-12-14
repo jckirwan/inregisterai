@@ -5,6 +5,7 @@
   "purpose": "One choice out of a few. Radios with the same name work as a set.",
   "aliases": ["radio-button"],
   "targets": { "web": "../../packages/web/src/blocks/radio.ts" },
+  "control": "input",
   "props": {
     "name": { "type": "string", "description": "The name the value is sent under." },
     "value": { "type": "string", "description": "What is sent when this one is chosen." },

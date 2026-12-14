@@ -5,6 +5,7 @@
   "purpose": "Shows that something is loading.",
   "aliases": ["spinner", "loader", "loading"],
   "targets": { "web": "../../packages/web/src/blocks/busy.ts" },
+  "control": "div",
   "props": { "size?": "scale:icon" },
   "text": {
     "label": {

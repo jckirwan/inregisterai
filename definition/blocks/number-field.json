@@ -5,6 +5,7 @@
   "purpose": "A field for a number.",
   "aliases": ["number-input", "stepper"],
   "targets": { "web": "../../packages/web/src/blocks/number-field.ts" },
+  "control": "input",
   "props": {
     "field": {
       "type": "string",

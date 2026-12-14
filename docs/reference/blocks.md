@@ -122,6 +122,7 @@ A number or a sum of money, written the way the page's language writes it.
 - **Web element:** `<ir-amount>`, exported as `IrAmount`
 - **Other names:** `money`, `price`, `currency`
 - **Drawn by:** web
+- **Control:** `<data>`, made once and kept
 - **Defined in:** `definition/blocks/amount.json`
 
 **Settings**
@@ -146,6 +147,7 @@ Tells a screen reader about a change it cannot see.
 - **Web element:** `<ir-announce>`, exported as `IrAnnounce`
 - **Other names:** `live-region`, `status-message`
 - **Drawn by:** web
+- **Control:** `<output>`, made once and kept
 - **Defined in:** `definition/blocks/announce.json`
 
 **Settings**
@@ -168,6 +170,7 @@ A sound recording.
 - **Web element:** `<ir-audio>`, exported as `IrAudio`
 - **Other names:** `audio-player`
 - **Drawn by:** web
+- **Control:** `<audio>`, made once and kept
 - **Defined in:** `definition/blocks/audio.json`
 
 **Settings**
@@ -190,6 +193,7 @@ A person's picture, or their initials.
 - **Web element:** `<ir-avatar>`, exported as `IrAvatar`
 - **Other names:** `profile-picture`
 - **Drawn by:** web
+- **Control:** `<span>`, made once and kept
 - **Defined in:** `definition/blocks/avatar.json`
 
 **Settings**
@@ -216,6 +220,7 @@ A short label that marks a status or a role.
 - **Web element:** `<ir-badge>`, exported as `IrBadge`
 - **Other names:** `pill`
 - **Drawn by:** web
+- **Control:** `<span>`, made once and kept
 - **Defined in:** `definition/blocks/badge.json`
 
 **Settings**
@@ -244,6 +249,7 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 - **Web element:** `<ir-bar>`, exported as `IrBar`
 - **Other names:** `sticky-header`, `sticky-bar`, `action-bar`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/bar.json`
 
@@ -268,6 +274,7 @@ Puts everything inside it in a named brand, so one page can show more than one b
 - **Web element:** `<ir-brand-section>`, exported as `IrBrandSection`
 - **Other names:** `theme-section`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/brand-section.json`
 
 **Settings**
@@ -291,6 +298,7 @@ Shows that something is loading.
 - **Web element:** `<ir-busy>`, exported as `IrBusy`
 - **Other names:** `spinner`, `loader`, `loading`
 - **Drawn by:** web
+- **Control:** `<div>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/busy.json`
 
@@ -314,6 +322,7 @@ Starts an action when pressed.
 - **Web element:** `<ir-button>`, exported as `IrButton`
 - **Other names:** `btn`
 - **Drawn by:** web
+- **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/button.json`
 
@@ -370,6 +379,7 @@ A framed surface that holds other blocks. It is the group its parts react to: a 
 - **Web element:** `<ir-card>`, exported as `IrCard`
 - **Other names:** `panel`, `surface`, `tile`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/card.json`
 
 **Settings**
@@ -396,6 +406,7 @@ One yes or no.
 - **Web element:** `<ir-checkbox>`, exported as `IrCheckbox`
 - **Other names:** `tickbox`
 - **Drawn by:** web
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/checkbox.json`
 
@@ -433,6 +444,7 @@ Closes the dialog or panel it sits in. Its spoken label is required. It is drawn
 - **Web element:** `<ir-close-button>`, exported as `IrCloseButton`
 - **Other names:** `dismiss-button`
 - **Drawn by:** web
+- **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/close-button.json`
 
@@ -469,6 +481,7 @@ Shows a piece of code or a file's contents exactly as written.
 - **Web element:** `<ir-code-sample>`, exported as `IrCodeSample`
 - **Other names:** `code-block`, `pre`
 - **Drawn by:** web
+- **Control:** `<pre>`, made once and kept
 - **Defined in:** `definition/blocks/code-sample.json`
 
 **Words**
@@ -485,6 +498,7 @@ Pick a colour. It uses the browser's own colour control.
 - **Web element:** `<ir-colour-field>`, exported as `IrColourField`
 - **Other names:** `color-field`, `color-picker`, `colour-picker`
 - **Drawn by:** web
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/colour-field.json`
 
@@ -511,6 +525,7 @@ Lays blocks out in columns: equal ones, a set number at each of Tailwind's break
 - **Web element:** `<ir-columns>`, exported as `IrColumns`
 - **Other names:** `grid`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/columns.json`
 
 **Settings**
@@ -547,6 +562,7 @@ Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoi
 - **Web element:** `<ir-container>`, exported as `IrContainer`
 - **Other names:** `wrapper`, `page-width`, `max-width`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/container.json`
 
 **Settings**
@@ -577,6 +593,7 @@ A field for a date. It uses the browser's own date control.
 - **Web element:** `<ir-date-field>`, exported as `IrDateField`
 - **Other names:** `date-picker`, `datepicker`
 - **Drawn by:** web
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/date-field.json`
 
@@ -613,6 +630,7 @@ A date or time, written the way the page's language writes it.
 - **Web element:** `<ir-date-time>`, exported as `IrDateTime`
 - **Other names:** `timestamp`, `time`
 - **Drawn by:** web
+- **Control:** `<time>`, made once and kept
 - **Defined in:** `definition/blocks/date-time.json`
 
 **Settings**
@@ -638,6 +656,7 @@ Words that open to show more. The browser's own details and summary, so it works
 - **Web element:** `<ir-disclosure>`, exported as `IrDisclosure`
 - **Other names:** `details`, `collapse`, `collapsible`, `spoiler`
 - **Drawn by:** web
+- **Control:** `<details>`, made once and kept
 - **Defined in:** `definition/blocks/disclosure.json`
 
 **Settings**
@@ -672,6 +691,7 @@ A line between two sections. It runs the full width unless given a length. Insid
 - **Web element:** `<ir-divider>`, exported as `IrDivider`
 - **Other names:** `separator`, `rule`, `hr`
 - **Drawn by:** web
+- **Control:** `<hr>`, made once and kept
 - **Defined in:** `definition/blocks/divider.json`
 
 **Settings**
@@ -690,6 +710,7 @@ Says what is wrong with a field. It is read out with the field, and marks the fi
 - **Web element:** `<ir-field-error>`, exported as `IrFieldError`
 - **Other names:** `error-message`, `validation-message`
 - **Drawn by:** web
+- **Control:** `<p>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/field-error.json`
 
@@ -713,6 +734,7 @@ A set of fields that belong together, with a title.
 - **Web element:** `<ir-field-group>`, exported as `IrFieldGroup`
 - **Other names:** `fieldset`
 - **Drawn by:** web
+- **Control:** `<fieldset>`, made once and kept
 - **Defined in:** `definition/blocks/field-group.json`
 
 **Settings**
@@ -742,6 +764,7 @@ A line of help under a field. It is read out with the field.
 - **Web element:** `<ir-field-hint>`, exported as `IrFieldHint`
 - **Other names:** `help-text`, `helper-text`
 - **Drawn by:** web
+- **Control:** `<p>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/field-hint.json`
 
@@ -765,6 +788,7 @@ Names a field. Read aloud by screen readers.
 - **Web element:** `<ir-field-label>`, exported as `IrFieldLabel`
 - **Other names:** `label`
 - **Drawn by:** web
+- **Control:** `<label>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/field-label.json`
 
@@ -793,6 +817,7 @@ A picture or chart with its caption.
 - **Web element:** `<ir-figure>`, exported as `IrFigure`
 - **Other names:** none
 - **Drawn by:** web
+- **Control:** `<figure>`, made once and kept
 - **Defined in:** `definition/blocks/figure.json`
 
 **Words**
@@ -813,6 +838,7 @@ Choose a file to send. It uses the browser's own file control.
 - **Web element:** `<ir-file-field>`, exported as `IrFileField`
 - **Other names:** `file-upload`, `upload`
 - **Drawn by:** web
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/file-field.json`
 
@@ -840,6 +866,7 @@ Gathers fields and sends them. Pressing Enter in a field sends it.
 - **Web element:** `<ir-form>`, exported as `IrForm`
 - **Other names:** none
 - **Drawn by:** web
+- **Control:** `<form>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/form.json`
 
@@ -861,6 +888,7 @@ A heading. Rank 1 is the page's own title, and a page has exactly one. The other
 - **Web element:** `<ir-heading>`, exported as `IrHeading`
 - **Other names:** `title`, `header`
 - **Drawn by:** web
+- **Control:** `<h2>`, made once and kept; made again when `rank` changes
 - **Defined in:** `definition/blocks/heading.json`
 
 **Settings**
@@ -891,6 +919,7 @@ Words read aloud by a screen reader and not shown.
 - **Web element:** `<ir-hidden-text>`, exported as `IrHiddenText`
 - **Other names:** `visually-hidden`, `sr-only`
 - **Drawn by:** web
+- **Control:** `<span>`, made once and kept
 - **Defined in:** `definition/blocks/hidden-text.json`
 
 **Words**
@@ -907,6 +936,7 @@ Marks words as found or important.
 - **Web element:** `<ir-highlight>`, exported as `IrHighlight`
 - **Other names:** `mark`
 - **Drawn by:** web
+- **Control:** `<mark>`, made once and kept
 - **Defined in:** `definition/blocks/highlight.json`
 
 **Words**
@@ -923,6 +953,7 @@ A small symbol.
 - **Web element:** `<ir-icon>`, exported as `IrIcon`
 - **Other names:** `glyph`, `svg`
 - **Drawn by:** web
+- **Control:** `<span>`, made once and kept
 - **Defined in:** `definition/blocks/icon.json`
 
 **Settings**
@@ -947,6 +978,7 @@ A button that shows only an icon. Its spoken label is required.
 - **Web element:** `<ir-icon-button>`, exported as `IrIconButton`
 - **Other names:** none
 - **Drawn by:** web
+- **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/icon-button.json`
 
@@ -985,6 +1017,7 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 - **Web element:** `<ir-image>`, exported as `IrImage`
 - **Other names:** `img`, `picture`, `photo`
 - **Drawn by:** web
+- **Control:** `<img>`, made once and kept
 - **Defined in:** `definition/blocks/image.json`
 
 **Settings**
@@ -1032,6 +1065,7 @@ A word or two of code inside a sentence.
 - **Web element:** `<ir-inline-code>`, exported as `IrInlineCode`
 - **Other names:** `code`
 - **Drawn by:** web
+- **Control:** `<code>`, made once and kept
 - **Defined in:** `definition/blocks/inline-code.json`
 
 **Words**
@@ -1048,6 +1082,7 @@ A keyboard key, such as Enter.
 - **Web element:** `<ir-key>`, exported as `IrKey`
 - **Other names:** `kbd`, `keyboard-key`
 - **Drawn by:** web
+- **Control:** `<kbd>`, made once and kept
 - **Defined in:** `definition/blocks/key.json`
 
 **Words**
@@ -1064,6 +1099,7 @@ Draws blocks on top of each other in one place, such as a badge over a picture. 
 - **Web element:** `<ir-layer>`, exported as `IrLayer`
 - **Other names:** `overlay`, `zstack`, `stack-on-top`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/layer.json`
 
 **Slots:** `fill`, `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, `bottom-end`
@@ -1078,6 +1114,7 @@ Goes to another page.
 - **Web element:** `<ir-link>`, exported as `IrLink`
 - **Other names:** `anchor`, `hyperlink`
 - **Drawn by:** web
+- **Control:** `<a>`, made once and kept
 - **Defined in:** `definition/blocks/link.json`
 
 **Settings**
@@ -1124,6 +1161,7 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 - **Web element:** `<ir-list>`, exported as `IrList`
 - **Other names:** `bullet-list`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/list.json`
 
 **Settings**
@@ -1157,6 +1195,7 @@ Lays out blocks of different heights in columns, each column packed close with n
 - **Web element:** `<ir-masonry>`, exported as `IrMasonry`
 - **Other names:** `masonry-grid`, `pinterest-grid`, `brick-layout`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/masonry.json`
 
 **Settings**
@@ -1186,6 +1225,7 @@ A reading within a known range, such as storage used.
 - **Web element:** `<ir-meter>`, exported as `IrMeter`
 - **Other names:** `gauge`
 - **Drawn by:** web
+- **Control:** `<meter>`, made once and kept
 - **Defined in:** `definition/blocks/meter.json`
 
 **Settings**
@@ -1214,6 +1254,7 @@ A field for a number.
 - **Web element:** `<ir-number-field>`, exported as `IrNumberField`
 - **Other names:** `number-input`, `stepper`
 - **Drawn by:** web
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/number-field.json`
 
@@ -1251,6 +1292,7 @@ One choice inside a select or a list of suggestions.
 - **Web element:** `<ir-option>`, exported as `IrOption`
 - **Other names:** none
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/option.json`
 
@@ -1274,6 +1316,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 - **Web element:** `<ir-outside-link>`, exported as `IrOutsideLink`
 - **Other names:** `external-link`, `download-link`, `link-button`
 - **Drawn by:** web
+- **Control:** `<a>`, made once and kept
 - **Defined in:** `definition/blocks/outside-link.json`
 
 **Settings**
@@ -1332,6 +1375,7 @@ A grey shape that stands in for content still loading.
 - **Web element:** `<ir-placeholder>`, exported as `IrPlaceholder`
 - **Other names:** `skeleton`, `shimmer`
 - **Drawn by:** web
+- **Control:** `<div>`, made once and kept
 - **Defined in:** `definition/blocks/placeholder.json`
 
 **Settings**
@@ -1348,6 +1392,7 @@ How far along a task is.
 - **Web element:** `<ir-progress>`, exported as `IrProgress`
 - **Other names:** `progress-bar`
 - **Drawn by:** web
+- **Control:** `<progress>`, made once and kept
 - **Defined in:** `definition/blocks/progress.json`
 
 **Settings**
@@ -1372,6 +1417,7 @@ A quotation, with its source.
 - **Web element:** `<ir-quote>`, exported as `IrQuote`
 - **Other names:** `blockquote`
 - **Drawn by:** web
+- **Control:** `<figure>`, made once and kept
 - **Defined in:** `definition/blocks/quote.json`
 
 **Settings**
@@ -1401,6 +1447,7 @@ One choice out of a few. Radios with the same name work as a set.
 - **Web element:** `<ir-radio>`, exported as `IrRadio`
 - **Other names:** `radio-button`
 - **Drawn by:** web
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/radio.json`
 
@@ -1440,6 +1487,7 @@ Keeps a fixed shape, such as 16 by 9.
 - **Web element:** `<ir-ratio-box>`, exported as `IrRatioBox`
 - **Other names:** `aspect-ratio`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/ratio-box.json`
 
 **Settings**
@@ -1462,6 +1510,7 @@ A named part of a page: header, navigation, main, side, footer or search.
 - **Web element:** `<ir-region>`, exported as `IrRegion`
 - **Other names:** `landmark`, `section`
 - **Drawn by:** web
+- **Control:** `<main>`, made once and kept; made again when `kind` changes
 - **Defined in:** `definition/blocks/region.json`
 
 **Settings**
@@ -1492,6 +1541,7 @@ Paragraphs, headings, lists and pictures, with bold, emphasis, links and line br
 - **Web element:** `<ir-rich-text>`, exported as `IrRichText`
 - **Other names:** `rich-text-field`, `formatted-text`, `prose`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/rich-text.json`
 
 **Settings**
@@ -1517,6 +1567,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 - **Web element:** `<ir-row>`, exported as `IrRow`
 - **Other names:** `hstack`, `inline`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/row.json`
 
 **Settings**
@@ -1548,6 +1599,7 @@ An area that scrolls inside itself. It may fade its words out above its end, in 
 - **Web element:** `<ir-scroll-box>`, exported as `IrScrollBox`
 - **Other names:** `scroll-area`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/scroll-box.json`
 
 **Settings**
@@ -1574,6 +1626,7 @@ Pick one from a list.
 - **Web element:** `<ir-select>`, exported as `IrSelect`
 - **Other names:** `dropdown`, `picker`
 - **Drawn by:** web
+- **Control:** `<select>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/select.json`
 
@@ -1617,6 +1670,7 @@ Lets a keyboard user jump past the navigation.
 - **Web element:** `<ir-skip-link>`, exported as `IrSkipLink`
 - **Other names:** `skip-to-content`
 - **Drawn by:** web
+- **Control:** `<a>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/skip-link.json`
 
@@ -1641,6 +1695,7 @@ A value picked along a line.
 - **Web element:** `<ir-slider>`, exported as `IrSlider`
 - **Other names:** `range`
 - **Drawn by:** web
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/slider.json`
 
@@ -1670,6 +1725,7 @@ Pushes blocks apart.
 - **Web element:** `<ir-spacer>`, exported as `IrSpacer`
 - **Other names:** `gap`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/spacer.json`
 
 **Settings**
@@ -1686,6 +1742,7 @@ Places blocks one under another.
 - **Web element:** `<ir-stack>`, exported as `IrStack`
 - **Other names:** `vstack`, `column`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/stack.json`
 
 **Settings**
@@ -1711,6 +1768,7 @@ A small mark for online, away or offline. The marks differ in shape, never in co
 - **Web element:** `<ir-status-dot>`, exported as `IrStatusDot`
 - **Other names:** `presence`, `status-indicator`
 - **Drawn by:** web
+- **Control:** `<span>`, made once and kept
 - **Defined in:** `definition/blocks/status-dot.json`
 
 **Settings**
@@ -1734,6 +1792,7 @@ A list of suggestions a text-field can offer as you type. The browser draws the 
 - **Web element:** `<ir-suggestions>`, exported as `IrSuggestions`
 - **Other names:** `autocomplete`, `datalist`
 - **Drawn by:** web
+- **Control:** `<datalist>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/suggestions.json`
 
@@ -1755,6 +1814,7 @@ Something that is on or off, and takes effect at once.
 - **Web element:** `<ir-switch>`, exported as `IrSwitch`
 - **Other names:** `toggle`
 - **Drawn by:** web
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/switch.json`
 
@@ -1788,6 +1848,7 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 - **Web element:** `<ir-table>`, exported as `IrTable`
 - **Other names:** `data-table`, `grid-table`
 - **Drawn by:** web
+- **Control:** `<table>`, made once and kept
 - **Defined in:** `definition/blocks/table.json`
 
 **Settings**
@@ -1815,6 +1876,7 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 - **Web element:** `<ir-tag>`, exported as `IrTag`
 - **Other names:** `chip`
 - **Drawn by:** web
+- **Control:** `<span>`, made once and kept
 - **Defined in:** `definition/blocks/tag.json`
 
 **Settings**
@@ -1858,6 +1920,7 @@ Pairs of a name and its value.
 - **Web element:** `<ir-term-list>`, exported as `IrTermList`
 - **Other names:** `description-list`, `definition-list`
 - **Drawn by:** web
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/term-list.json`
 
 **Slots:** `names`, `values`
@@ -1872,6 +1935,7 @@ A line or paragraph of text.
 - **Web element:** `<ir-text>`, exported as `IrText`
 - **Other names:** `paragraph`, `body-text`
 - **Drawn by:** web
+- **Control:** `<p>`, made once and kept
 - **Defined in:** `definition/blocks/text.json`
 
 **Settings**
@@ -1905,6 +1969,7 @@ Several lines of typed input. It grows with what is typed.
 - **Web element:** `<ir-text-area>`, exported as `IrTextArea`
 - **Other names:** `textarea`, `multiline-field`
 - **Drawn by:** web
+- **Control:** `<textarea>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/text-area.json`
 
@@ -1939,6 +2004,7 @@ One line of typed input. Its label is read aloud by screen readers.
 - **Web element:** `<ir-text-field>`, exported as `IrTextField`
 - **Other names:** `input`, `text-input`, `textbox`
 - **Drawn by:** web
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/text-field.json`
 
@@ -1980,6 +2046,7 @@ A field for a time. It uses the browser's own time control.
 - **Web element:** `<ir-time-field>`, exported as `IrTimeField`
 - **Other names:** `time-picker`, `timepicker`
 - **Drawn by:** web
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/time-field.json`
 
@@ -2016,6 +2083,7 @@ A button that stays pressed or not pressed.
 - **Web element:** `<ir-toggle-button>`, exported as `IrToggleButton`
 - **Other names:** none
 - **Drawn by:** web
+- **Control:** `<button>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/toggle-button.json`
 
@@ -2057,6 +2125,7 @@ A video, with captions.
 - **Web element:** `<ir-video>`, exported as `IrVideo`
 - **Other names:** `video-player`
 - **Drawn by:** web
+- **Control:** `<video>`, made once and kept
 - **Defined in:** `definition/blocks/video.json`
 
 **Settings**

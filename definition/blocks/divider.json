@@ -5,6 +5,7 @@
   "purpose": "A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title.",
   "aliases": ["separator", "rule", "hr"],
   "targets": { "web": "../../packages/web/src/blocks/divider.ts" },
+  "control": "hr",
   "props": {
     "length?": "scale:space",
     "tone?": "scale:tone",

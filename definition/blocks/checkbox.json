@@ -5,6 +5,7 @@
   "purpose": "One yes or no.",
   "aliases": ["tickbox"],
   "targets": { "web": "../../packages/web/src/blocks/checkbox.ts" },
+  "control": "input",
   "props": {
     "name": { "type": "string", "description": "The name the value is sent under." },
     "value?": { "type": "string", "description": "What is sent when it is ticked." },

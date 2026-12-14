@@ -5,6 +5,7 @@
   "purpose": "Several lines of typed input. It grows with what is typed.",
   "aliases": ["textarea", "multiline-field"],
   "targets": { "web": "../../packages/web/src/blocks/text-area.ts" },
+  "control": "textarea",
   "props": {
     "field": {
       "type": "string",

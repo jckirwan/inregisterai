@@ -5,6 +5,7 @@
   "purpose": "A set of fields that belong together, with a title.",
   "aliases": ["fieldset"],
   "targets": { "web": "../../packages/web/src/blocks/field-group.ts" },
+  "control": "fieldset",
   "text": {
     "legend": {
       "shape": "plain",

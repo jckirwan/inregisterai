@@ -111,6 +111,28 @@ describe('the registry: a coded block above atom level', () => {
     expect(codes(checkRegistered(PLAIN, { builtOn: 'div' }))).toEqual(['IR705']);
   });
 
+  test('IR714 when an atom does not name its control', () => {
+    const problems = checkRegistered(PLAIN, { level: 'atom' });
+    expect(codes(problems)).toEqual(['IR714']);
+    expect(problems[0]?.message).toBe('"notice" is an atom, but its card does not name the control it makes.');
+  });
+
+  test('IR714 when the control is not an element name, or remakes names no setting', () => {
+    expect(codes(checkRegistered(PLAIN, { level: 'atom', control: 'div.box' }))).toEqual(['IR714']);
+    const problems = checkRegistered(PLAIN, { level: 'atom', control: 'div', remakes: ['rank'] });
+    expect(codes(problems)).toEqual(['IR714']);
+    expect(problems[0]?.where).toBe('../company/notice.json.remakes');
+  });
+
+  test('IR714 when a block above atom level names a control', () => {
+    expect(codes(checkRegistered(PLAIN, { control: 'div' }))).toEqual(['IR714']);
+  });
+
+  test('an atom that names its control, or itself, passes', () => {
+    expect(checkRegistered(PLAIN, { level: 'atom', control: 'div' })).toEqual([]);
+    expect(checkRegistered(PLAIN, { level: 'atom', control: 'self', props: { type: 'object', properties: { kind: { enum: ['a', 'b'] } } }, remakes: ['kind'] })).toEqual([]);
+  });
+
   test('its builtOn element is allowed', () => {
     expect(checkRegistered(`    const box = this.inner('dialog');\n    box.append(document.createElement('span'));`, { builtOn: 'dialog' })).toEqual([]);
   });

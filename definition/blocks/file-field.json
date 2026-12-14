@@ -5,6 +5,7 @@
   "purpose": "Choose a file to send. It uses the browser's own file control.",
   "aliases": ["file-upload", "upload"],
   "targets": { "web": "../../packages/web/src/blocks/file-field.ts" },
+  "control": "input",
   "props": {
     "field": {
       "type": "string",

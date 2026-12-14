@@ -5,6 +5,8 @@
   "purpose": "A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step.",
   "aliases": ["title", "header"],
   "targets": { "web": "../../packages/web/src/blocks/heading.ts" },
+  "control": "h2",
+  "remakes": ["rank"],
   "props": {
     "rank?": "1 | 2 | 3 | 4",
     "size?": "scale:size per screen",

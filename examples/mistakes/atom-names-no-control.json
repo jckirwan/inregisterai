@@ -1,0 +1,19 @@
+{
+  "story": "An AI tool registered a small coded atom, a rating made of stars, and did not say which element it makes once and keeps. A behaviour attached to it later would not know where to write, and the redraw test would have nothing to hold it to.",
+  "entries": [
+    {
+      "name": "star-rating",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "A rating out of five, drawn as stars.",
+      "targets": { "web": "star-rating.ts" },
+      "props": { "value": { "type": "number", "description": "The rating, from 0 to 5." } },
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "What a screen reader says the rating is." } }
+    }
+  ],
+  "sources": {
+    "star-rating": {
+      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrStarRating extends IrBlock {\n  static readonly observedAttributes = ['value', 'label'] as const;\n\n  protected override update(): void {\n    const box = this.inner('span');\n    box.setAttribute('role', 'img');\n    box.setAttribute('aria-label', this.getAttribute('label') ?? '');\n  }\n}\n\nreflect(IrStarRating);\n"
+    }
+  }
+}

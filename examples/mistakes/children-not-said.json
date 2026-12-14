@@ -4,6 +4,7 @@
     {
       "name": "note-box",
       "level": "atom",
+      "control": "self",
       "kind": "coded",
       "purpose": "A quiet box that holds a note and its follow-up links.",
       "targets": { "web": "note-box.ts" },

@@ -4,6 +4,7 @@
   "kind": "coded",
   "purpose": "A button that stays pressed or not pressed.",
   "targets": { "web": "../../packages/web/src/blocks/toggle-button.ts" },
+  "control": "button",
   "props": {
     "pressed?": { "type": "boolean", "description": "Whether it starts pressed." },
     "density?": "scale:density",

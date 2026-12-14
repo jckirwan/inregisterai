@@ -5,6 +5,7 @@
   "purpose": "A number or a sum of money, written the way the page's language writes it.",
   "aliases": ["money", "price", "currency"],
   "targets": { "web": "../../packages/web/src/blocks/amount.ts" },
+  "control": "data",
   "props": {
     "value": "number",
     "kind?": "number | money | percent",

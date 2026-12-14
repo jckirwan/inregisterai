@@ -5,6 +5,7 @@
   "purpose": "Lays blocks out in columns: equal ones, a set number at each of Tailwind's breakpoints or as many as the space allows, or two side by side in a set proportion from a screen size it names, one of which may stay in view while the other scrolls. Its widest and its space may be steps that change with the screen.",
   "aliases": ["grid"],
   "targets": { "web": "../../packages/web/src/blocks/columns.ts" },
+  "control": "self",
   "props": {
     "min?": {
       "enum": ["regular", "wide", "full"],

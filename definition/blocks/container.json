@@ -5,6 +5,7 @@
   "purpose": "Holds what is inside to a set width, centred: stepping up at Tailwind's breakpoints like Tailwind's container, or to a step of the brand's frame scale, the width a design measures. Its padding may change with the screen.",
   "aliases": ["wrapper", "page-width", "max-width"],
   "targets": { "web": "../../packages/web/src/blocks/container.ts" },
+  "control": "self",
   "props": {
     "max?": {
       "enum": ["sm", "md", "lg", "xl", "2xl", "full"],

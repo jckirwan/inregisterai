@@ -35,6 +35,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
   'children-not-said.json': ['IR134'],
+  // An atom does not say which element it makes once and keeps (0053).
+  'atom-names-no-control.json': ['IR714'],
   'misspelled-manifest-key.json': ['IR135'],
   'state-in-a-composite.json': ['IR303'],
   'unknown-helper.json': ['IR310'],

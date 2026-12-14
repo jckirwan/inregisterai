@@ -5,6 +5,7 @@
   "purpose": "A small symbol.",
   "aliases": ["glyph", "svg"],
   "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
+  "control": "span",
   "props": {
     "name": "string:icon",
     "framed?": {

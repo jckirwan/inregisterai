@@ -5,6 +5,7 @@
   "purpose": "Puts everything inside it in a named brand, so one page can show more than one brand.",
   "aliases": ["theme-section"],
   "targets": { "web": "../../packages/web/src/blocks/brand-section.ts" },
+  "control": "self",
   "props": {
     "brand": {
       "type": "string",
