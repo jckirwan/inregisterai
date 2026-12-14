@@ -221,6 +221,7 @@
         "accordion": {
           "code": "string",
           "body": "string",
+          "more": "string",
           "sections": [{ "key": "string", "summary": "string", "body": "string" }]
         },
         "breadcrumb": {
@@ -2179,7 +2180,20 @@
                                     "name": "@content.molecules.accordion.code",
                                     "what": "@content.molecules.accordion.body",
                                     "children": [
-                                      { "accordion": { "sections": "@content.molecules.accordion.sections" } }
+                                      {
+                                        "accordion": {
+                                          "sections": "@content.molecules.accordion.sections",
+                                          "children": [
+                                            {
+                                              "link": {
+                                                "to": "/how-it-works",
+                                                "label": "@content.molecules.accordion.more",
+                                                "key": "first"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
                                     ]
                                   }
                                 },
@@ -2827,20 +2841,39 @@
                                           "label": "@content.organisms.sidebar.label",
                                           "togglelabel": "@content.organisms.sidebar.toggle",
                                           "children": [
-                                            { "heading": { "rank": 3, "text": "@content.organisms.sidebar.groupOne" } },
-                                            { "link": { "to": "/", "label": "@content.organisms.sidebar.one" } },
-                                            { "link": { "to": "/atoms", "label": "@content.organisms.sidebar.two" } },
-                                            { "heading": { "rank": 3, "text": "@content.organisms.sidebar.groupTwo" } },
                                             {
-                                              "link": {
-                                                "to": "/demo/pricing",
-                                                "label": "@content.organisms.sidebar.three"
+                                              "sidebar-group": {
+                                                "rank": 3,
+                                                "heading": "@content.organisms.sidebar.groupOne",
+                                                "children": [
+                                                  { "link": { "to": "/", "label": "@content.organisms.sidebar.one" } },
+                                                  {
+                                                    "link": {
+                                                      "to": "/atoms",
+                                                      "label": "@content.organisms.sidebar.two"
+                                                    }
+                                                  }
+                                                ]
                                               }
                                             },
                                             {
-                                              "link": {
-                                                "to": "/demo/signup",
-                                                "label": "@content.organisms.sidebar.four"
+                                              "sidebar-group": {
+                                                "rank": 3,
+                                                "heading": "@content.organisms.sidebar.groupTwo",
+                                                "children": [
+                                                  {
+                                                    "link": {
+                                                      "to": "/demo/pricing",
+                                                      "label": "@content.organisms.sidebar.three"
+                                                    }
+                                                  },
+                                                  {
+                                                    "link": {
+                                                      "to": "/demo/signup",
+                                                      "label": "@content.organisms.sidebar.four"
+                                                    }
+                                                  }
+                                                ]
                                               }
                                             }
                                           ]

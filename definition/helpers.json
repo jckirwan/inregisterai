@@ -43,5 +43,57 @@
       { "value": 0, "args": { "else": 3 }, "gives": 0 },
       { "value": false, "args": { "else": true }, "gives": false }
     ]
+  },
+  "match": {
+    "purpose": "One value when the value is the same as another, and a second value when it is not, so a composition can turn one of its settings into a setting of a part without a formula.",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "to": { "description": "The value to compare with." },
+        "then": { "description": "What to give when the two are the same." },
+        "else": { "description": "What to give when they are not." }
+      },
+      "required": ["to", "then", "else"]
+    },
+    "returns": {},
+    "cases": [
+      { "value": "rail", "args": { "to": "rail", "then": "rail", "else": "side" }, "gives": "rail" },
+      { "value": "hide", "args": { "to": "rail", "then": "rail", "else": "side" }, "gives": "side" },
+      { "value": null, "args": { "to": "rail", "then": "rail", "else": "side" }, "gives": "side" },
+      { "value": 2, "args": { "to": "2", "then": true, "else": false }, "gives": false }
+    ]
+  },
+  "join": {
+    "purpose": "Words put together with a space between them, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed.",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "with": { "description": "What comes after the value." },
+        "then": { "description": "What comes after that." },
+        "last": { "description": "What comes last." }
+      },
+      "required": ["with"]
+    },
+    "returns": "string",
+    "cases": [
+      { "value": "Move up", "args": { "with": "Milk" }, "gives": "Move up Milk" },
+      { "value": "Position", "args": { "with": 2, "then": "of", "last": 5 }, "gives": "Position 2 of 5" },
+      { "value": "", "args": { "with": "Milk" }, "gives": "Milk" },
+      { "value": null, "args": { "with": "Milk", "then": "" }, "gives": "Milk" }
+    ]
+  },
+  "moved": {
+    "purpose": "A list with one item moved from one place to another, both counted from 1, as a person puts a list in a new order. A place outside the list gives the list as it was.",
+    "takes": {
+      "from": { "type": "integer", "description": "The place the item was at, from 1." },
+      "to": { "type": "integer", "description": "The place it goes to, from 1." }
+    },
+    "returns": "array",
+    "cases": [
+      { "value": ["a", "b", "c"], "args": { "from": 1, "to": 3 }, "gives": ["b", "c", "a"] },
+      { "value": ["a", "b", "c"], "args": { "from": 3, "to": 2 }, "gives": ["a", "c", "b"] },
+      { "value": ["a", "b", "c"], "args": { "from": 2, "to": 9 }, "gives": ["a", "b", "c"] },
+      { "value": null, "args": { "from": 1, "to": 2 }, "gives": [] }
+    ]
   }
 }

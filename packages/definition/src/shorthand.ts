@@ -15,6 +15,7 @@
  *   "children"                                            the one slot of a block; a block with several names each slot
  *   "each": "@content.shows as show", "when": "@show.link", "otherwise": [ ... ], "on press": "plans.choose",
  *   "on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }, { "outlet": "body" }
+ *   { "outlet": "panels", "pick": "@tab.key" }           inside an each: only the blocks the page keyed to that item (0057)
  *   "on press": { "set": { "local.editing": true } }      sets a value the composition holds itself (0053)
  *   "on press": { "raise": "saved" }                      raises the composition's own event, listed on its card
  *   "on press": { "open": "edit" }, { "close": "edit" }   asks the overlay stack to open or close the overlay with that handle
@@ -37,7 +38,7 @@
  * The long form is still accepted everywhere, and the two can be mixed in one file. `shorten` only writes the short
  * form where turning it back gives exactly what it started from. Anything else it leaves long.
  */
-import type { ActionRef, BehaviourUse, BlockCard, CompositionNode, EnterOn, MotionStep, OnRef, OnSteps, Schema } from './types.ts';
+import type { ActionRef, BehaviourUse, Bind, BlockCard, CompositionNode, EnterOn, MotionStep, OnRef, OnSteps, Schema } from './types.ts';
 import { ENTER_ONS, MOTION_STEPS, isActionRef, isBind, isWordRef } from './types.ts';
 import { NAMED_SHAPES, namedShape } from './shapes.ts';
 
@@ -340,6 +341,8 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     return long as CompositionNode;
   }
   const keys = Object.keys(node);
+  // An outlet that picks the page's blocks for one item of a list (0057): `{ "outlet": "panels", "pick": "@tab.key" }`.
+  if (typeof node['outlet'] === 'string' && keys.length === 2 && keys.includes('pick')) return { outlet: node['outlet'], pick: expandValue(node['pick']) as Bind };
   const use = keys[0];
   if (use === undefined || keys.length !== 1) {
     problems.push(`${where}: a placed block has one name, as { "name": { ... } }. This one has ${keys.length === 0 ? 'none' : keys.join(', ')}`);
@@ -507,6 +510,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
  * Where the short form would not turn back into the same block, the block stays long and only its children are shortened.
  */
 export function shortenNode(node: CompositionNode, cards: CardIndex): Json {
+  if (node.outlet !== undefined && node.pick !== undefined && node.use === undefined) return { outlet: node.outlet, pick: shortenValue(node.pick) };
   if (node.outlet !== undefined || node.use === undefined) return node;
   const clash =
     Object.keys(node.props ?? {}).some(key => key in (node.text ?? {}) || key in (node.slots ?? {}) || isReserved(key)) ||

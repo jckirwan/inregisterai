@@ -546,7 +546,8 @@
           "summary": "What is the check?",
           "body": "A set of rules that turns away a change that adds a problem."
         }
-      ]
+      ],
+      "more": "See how a page is made"
     },
     "breadcrumb": {
       "code": "breadcrumb",

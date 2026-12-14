@@ -546,7 +546,8 @@
           "summary": "¿Qué es la comprobación?",
           "body": "Un conjunto de reglas que rechaza un cambio que añade un problema."
         }
-      ]
+      ],
+      "more": "Ver cómo se hace una página"
     },
     "breadcrumb": {
       "code": "breadcrumb",

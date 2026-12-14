@@ -40,7 +40,7 @@ const SEPARATOR = 'irSeparator';
 
 /**
  * `ir-list`: a list of items: bulleted, numbered, bare or inline. Props: `kind`, `size` (a step of the brand's size scale,
- * body when left out), `separatortone` (a step of the brand's tones, for the separator of an inline list) and `look`. Text slot: `separator`, shown between the items of an inline list. Slot: `items` (its children).
+ * body when left out), `separatortone` (a step of the brand's tones, for the separator of an inline list) and `look`. `labelledby` (a part that names it, as `@handle.name`). Text slot: `separator`, shown between the items of an inline list. Slot: `items` (its children).
  * Children: `free`.
  *
  * The block is the list. It carries `role="list"` and gives each block it was given `role="listitem"` where it already stands,
@@ -54,7 +54,7 @@ const SEPARATOR = 'irSeparator';
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'tap'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'tap', 'labelledby'] as const;
 
   declare kind: string;
   declare size: string;
@@ -62,6 +62,7 @@ export class IrList extends IrBlock {
   declare separatortone: string;
   declare look: string;
   declare tap: string;
+  declare labelledby: string;
 
   /** The items the page gave, in order: every child but the list's own symbols. */
   #items(): HTMLElement[] {
@@ -151,6 +152,8 @@ export class IrList extends IrBlock {
     if (separator === '') this.style.removeProperty('--ir-separator');
     else this.style.setProperty('--ir-separator', `"${separator.replace(/[\\"]/g, '\\$&').replace(/\n/g, '\\A ')}" / ""`);
     this.setAttribute('role', 'list');
+    // Named by a part, such as the heading over a group of links, as @handle.name gives it.
+    this.pass(this, 'aria-labelledby', this.getAttribute('labelledby'));
     this.#keep();
     // A link draws itself a moment after it arrives, so the symbols are put right again then.
     queueMicrotask(() => this.#keep());

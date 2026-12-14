@@ -1,0 +1,20 @@
+{
+  "story": "An AI tool gave an accordion a block for one of its sections, but wrote no key on it. The accordion puts each block with the section of the same key, so this one is never drawn.",
+  "entries": [
+    {
+      "name": "faq-box",
+      "level": "organism",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "text": { "more": { "shape": "plain", "required": true, "purpose": "Words of a link." } },
+      "composition": [
+        {
+          "accordion": {
+            "sections": [{ "key": "first", "summary": "What is a block?" }],
+            "panels": [{ "link": { "to": "/how-it-works", "label": "@text.more" } }]
+          }
+        }
+      ]
+    }
+  ]
+}

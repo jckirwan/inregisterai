@@ -16,12 +16,18 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-const LOOKS = ['none', 'quiet'] as const;
+const LOOKS = ['none', 'quiet', 'side', 'rail'] as const;
 
-/** A look for the words placed in the stack (0055). With quiet they are in the muted colour, at normal line height, as a message's longer words are. */
+const SIDE = 'ir:h-full ir:w-full ir:max-w-(--sidebar-width) ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
+
+/** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   none: '',
   quiet: 'ir:[&_p]:leading-normal ir:[&_p]:text-ir-muted',
+  // A strip down the side of a page, as the sidebar draws it: the brand's sidebar width with a line down its end. While a part in
+  // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
+  side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
+  rail: SIDE,
 };
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children). */

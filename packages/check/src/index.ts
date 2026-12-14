@@ -7,6 +7,7 @@ import { checkBrands } from './brands.ts';
 import { checkContract } from './contract.ts';
 import { checkImages } from './images.ts';
 import { checkPictures } from './pictures.ts';
+import { checkPicks } from './picks.ts';
 import { checkReach } from './reach.ts';
 import { checkDuplicates } from './duplicates.ts';
 import { checkFields } from './fields.ts';
@@ -46,6 +47,7 @@ export function check(definition: Definition): Problem[] {
     ...checkStructure(definition),
     ...checkBehaviours(definition),
     ...checkOneOf(definition),
+    ...checkPicks(definition),
     ...checkOwn(definition),
     ...checkFields(definition),
     ...checkReach(definition),

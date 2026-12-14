@@ -546,7 +546,8 @@
           "summary": "Qu’est-ce que la vérification ?",
           "body": "Des règles qui refusent un changement qui ajoute un problème."
         }
-      ]
+      ],
+      "more": "Voir comment une page est faite"
     },
     "breadcrumb": {
       "code": "breadcrumb",

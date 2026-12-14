@@ -101,6 +101,7 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `"on press": { "open": "edit" }`, `{ "close": "edit" }` | Ask the overlay stack to open or close the overlay with that handle. See [the overlay stack](#the-overlay-stack) |
 | `"on press": ["team.save", { "close": "edit" }]` | Several steps for one event, run in order. Each is written as it would be alone. See [several steps for one event](#several-steps-for-one-event) |
 | `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes |
+| `{ "outlet": "panels", "pick": "@tab.key" }` | Inside an `each`: only the blocks the page placed in that slot with `"key": "<the item's key>"` ([0057](decisions/0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md)) |
 | `"string"`, `"number"`, `"integer"`, `"boolean"`, `"object"`, `"array"`, `"string:route"` | A shape |
 | `"scale:space"` | One step of a brand scale. The loader fills in the steps. See [brands](brands.md#scales) |
 | `"small \| regular \| large"` | One of these values |
@@ -311,7 +312,7 @@ A node places one entry inside a composite or a page.
 | `when` | Show the node only when the bound value is truthy |
 | `otherwise` | With `when`: a list of nodes drawn in the node's place while the value is not truthy, such as a placeholder icon for an entry with no logo. It sees the same loop names as the node. When `when` reads shared state, the two take turns as it changes. Without `when` it is refused (IR136, by the same rules as a card's `together`, written once for every node) |
 | `on` | For an event the entry raises, what it does: a named action to ask for, or a step a composition answers itself (`set`, `raise`, `open`, `close`). A list of them runs in order. See [several steps for one event](#several-steps-for-one-event) |
-| `outlet` | Used in place of `use`. Marks where the parent's own slot content goes |
+| `outlet` | Used in place of `use`. Marks where the parent's own slot content goes. With `pick`, inside an `each`, only the blocks the page keyed to that item (IR351) |
 | `container` | Makes what the node draws a size container, like Tailwind's `@container`. `true` for one with no name, or a name such as `"page"`, like `@container/page`. Blocks inside can follow its width |
 | `enter`, `leave` | How what the node draws arrives and goes when `when` turns on and off: `none`, `fade`, `rise` or `slide`. Time and pace are the brand's motion settings, and nothing moves for a person who asked for less motion. A block that is going is out of reach (`inert`) until it is gone |
 | `enterOn` | When `enter` plays. `draw`, the default, plays it each time the node is drawn: on the page's first paint, and each time `when` turns it on. `view` waits, unseen, until the node first comes into view. Nothing waits for a person who asked for less motion, on a page drawn on a server, or in print. Only with `enter` (IR136) |

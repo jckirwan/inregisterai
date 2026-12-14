@@ -5,6 +5,7 @@ import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
+import { picksFrom } from './picks.ts';
 import { closestNames } from './suggest.ts';
 import { checkTogetherRules, nodeTogetherProblems, togetherProblems } from './together.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
@@ -594,8 +595,11 @@ function checkArgs(scope: Scope, ref: ActionRef, takes: Schema | undefined, at: 
 }
 
 function checkEach(visit: Visit, out: Problem[]): void {
-  const { card, node, outer, where } = visit;
+  const { card, node, outer, where, definition, parent } = visit;
   if (node.each === undefined && node.as === undefined) {
+    // A block keyed to an item of the composition whose slot it sits in is that composition's to read (0057, IR352).
+    const used = parent?.node.use === undefined ? undefined : definition.entries[parent.node.use];
+    if (used !== undefined && parent !== undefined && picksFrom(used, parent.slot)) return;
     if (node.key !== undefined) out.push(error('IR144', `A node in "${card.name}" has a "key" but does not repeat.`, `${where}.key`, 'Remove "key", or add "each" and "as" for the list it repeats over.'));
     return;
   }

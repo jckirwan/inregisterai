@@ -1,5 +1,5 @@
 /**
- * The menu, drawer, tabs, combobox, sidebar and the mixed checkbox, drawn and used in a real DOM (happy-dom).
+ * The menu, drawer, tabs, combobox and the mixed checkbox, drawn and used in a real DOM (happy-dom).
  * Run in its own process by `interactive-blocks.test.ts`. It prints one JSON line with what it saw, so the test can check it.
  */
 import { join } from 'node:path';
@@ -260,37 +260,6 @@ const wasWorked = { upFromField: (() => {
 })() };
 press('Tab', field);
 
-// ---- sidebar ----
-const sidebar = document.createElement('ir-sidebar');
-for (const [name, value] of Object.entries({ label: 'Section', togglelabel: 'Menu', collapse: 'rail', collapsed: 'false' })) sidebar.setAttribute(name, value);
-sidebar.append(slotted('heading', { rank: '3', text: 'Start' }), slotted('link', { to: '/', label: 'Home' }), slotted('link', { to: '/elsewhere', label: 'Here' }), slotted('heading', { rank: '3', text: 'More' }), slotted('link', { to: '/atoms', label: 'Atoms' }));
-document.body.append(sidebar);
-const folded = block('sidebar', { label: 'Closed', togglelabel: 'Menu', collapse: 'rail', collapsed: 'true' });
-folded.append(slotted('link', { to: '/', label: 'Home' }));
-const wordless = block('sidebar', { label: 'No toggle' });
-await wait();
-const sideToggle = sidebar.querySelector('ir-icon-button > button') as HTMLButtonElement;
-const sideNav = sidebar.querySelector('nav') as HTMLElement;
-const sideNavBlock = sideNav.parentElement as HTMLElement;
-const sidebarShape = {
-  navLabel: attr(sideNav, 'aria-label'),
-  groups: sideNav.querySelectorAll(':scope > div').length,
-  headings: [...sideNavBlock.querySelectorAll('ir-heading')].map(heading => heading.getAttribute('text')),
-  listItems: [...sideNavBlock.querySelectorAll('ir-list')].map(list => list.querySelectorAll(':scope > [role=listitem]').length),
-  listNames: [...sideNavBlock.querySelectorAll('ir-list')].map(list => attr(list, 'aria-labelledby') !== null),
-  current: [...sideNavBlock.querySelectorAll('a')].map(link => link.getAttribute('aria-current')),
-  expanded: attr(sideToggle, 'aria-expanded'),
-  controls: attr(sideToggle, 'aria-controls') === sideNavBlock.id,
-  hidden: sideNavBlock.hidden,
-  toggleLabel: attr(sideToggle, 'aria-label'),
-};
-sideToggle.click();
-const sidebarFolded = { expanded: attr(sideToggle, 'aria-expanded'), hidden: sideNavBlock.hidden, rail: (sidebar.firstElementChild?.className ?? '').includes('ir:border-e') };
-sideToggle.click();
-const sidebarOpened = { expanded: attr(sideToggle, 'aria-expanded'), hidden: sideNavBlock.hidden };
-const startsFolded = { hidden: (folded.querySelector('nav')?.parentElement as HTMLElement).hidden, expanded: attr(folded.querySelector('ir-icon-button > button'), 'aria-expanded') };
-const sidebarWordless = { drawn: wordless.firstElementChild !== null, missing: wordless.dataset.irMissing };
-
 // ---- checkbox, mixed ----
 const mixed = block('checkbox', { label: 'Select all', mixed: 'true' });
 const plain = block('checkbox', { label: 'Plain' });
@@ -330,7 +299,6 @@ console.log(
     drawer: { ...drawerState, closed: drawerClosed, reopened },
     tabs: { start: tabsStart, static: tabsStatic, walk: tabsWalk, focusFollows: tabsFocusFollows, clicked: tabsClicked, rtlSelected, noItems: tabless.dataset.irMissing, noLabel: unlabelledTabs.dataset.irMissing },
     combobox: { static: comboStatic, filtered, allA, none, walk: comboWalk, selectedMarks, focusStays, enterPrevented, afterEnter, enterNothing, escOne, escTwo, clicked, tabbed, wasWorked },
-    sidebar: { shape: sidebarShape, folded: sidebarFolded, opened: sidebarOpened, startsFolded, wordless: sidebarWordless },
     mixed: { state: mixedState, kept: mixedKept, chosen: mixedChosen, again: mixedAgain },
   }),
 );

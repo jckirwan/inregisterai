@@ -83,10 +83,7 @@ const drawer = make('drawer', { title: 'Menu', closelabel: 'Close' });
 drawer.append(pageButton());
 await follow('drawer', drawer, 'closetap', () => drawer.querySelector('ir-close-button'));
 
-
-const sidebar = make('sidebar', { label: 'Section', togglelabel: 'Fold' });
-await follow('sidebar', sidebar, 'toggletap', () => sidebar.querySelector('ir-icon-button'));
-
+// The sidebar is a composition (0057): its button's tap is the composition's own (sidebar-composed.test.ts).
 const sortable = make('sortable-list', { label: 'Order', moveuplabel: 'Up', movedownlabel: 'Down', positionlabel: 'Position', oflabel: 'of' });
 for (const word of ['One', 'Two']) sortable.append(make('text', { text: word }, 'items'));
 await follow('sortable', sortable, 'movetap', () => sortable.querySelector('[data-ir-move=down]'));

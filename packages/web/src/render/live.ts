@@ -233,7 +233,10 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
 /** Where the enclosing composite's slot content goes. It is drawn, and kept up to date, in the scope it was written in. */
 function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const fill = (where: Scope): SlotFill => {
-    const given = where.slots[node.outlet ?? ''];
+    const slot = where.slots[node.outlet ?? ''];
+    // An outlet that picks draws only the blocks the page keyed to this item (0057).
+    const picked = node.pick === undefined ? undefined : resolveValue(node.pick, where);
+    const given = slot === undefined || node.pick === undefined ? slot : { ...slot, nodes: slot.nodes.filter(one => typeof one.key === 'string' && one.key === String(picked)) };
     if (given === undefined) return { nodes: [], scope: where };
     // An outlet a list of the composition repeats draws the slot once for each item. Each copy is its own part, so the
     // parts it names take the keys of those items into their address: one set of ids per item, kept when the list reorders.
