@@ -1,0 +1,29 @@
+{
+  "story": "An AI tool was asked for a page that lists the plans and repeated the plan card over them with no key, so a plan that moves or goes away would take another plan's place, focus and typing with it.",
+  "entries": [
+    {
+      "name": "plan-list-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/plan-list",
+      "purpose": "Lists the plans someone can choose from.",
+      "data": { "plans": { "call": "plans.list" } },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "plan-card",
+                "each": { "$bind": "data.plans" },
+                "as": "plan",
+                "props": { "plan": { "$bind": "plan" } },
+                "text": { "chooseLabel": { "$word": "plans.choose" } }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

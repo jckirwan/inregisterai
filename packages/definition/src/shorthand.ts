@@ -49,7 +49,7 @@ const PER_SCREEN = ' per screen';
 /** In a short shape, the key that stands for every other field name: `{ "[key]": "number" }` is a map from names to numbers. */
 const MAP_KEY = '[key]';
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'part', 'handle', 'children'] as const;
+const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'part', 'handle', 'children'] as const;
 
 const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
@@ -305,7 +305,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const text: Record<string, Json> = {};
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, ActionRef> = {};
-  const rest: { each?: Json; as?: string; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json; handle?: Json } = {};
+  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json; handle?: Json } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -315,6 +315,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
         rest.as = match[2] as string;
       }
     } else if (key === 'as' && typeof value === 'string') rest.as = value;
+    else if (key === 'key') rest.key = expandValue(value);
     else if (key === 'when') rest.when = expandValue(value);
     else if (key === 'otherwise') rest.otherwise = expandChildren(value, cards, problems, `${at}.otherwise`);
     else if (key === 'enterOn') {
@@ -371,6 +372,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
       if (node.as !== undefined) body['as'] = node.as;
     }
   } else if (node.as !== undefined) body['as'] = node.as;
+  if (node.key !== undefined) body['key'] = shortenValue(node.key);
   if (node.when !== undefined) body['when'] = shortenValue(node.when);
   if (node.otherwise !== undefined) body['otherwise'] = node.otherwise.map(child => shortenNode(child, cards));
   if (node.container !== undefined) body['container'] = node.container;

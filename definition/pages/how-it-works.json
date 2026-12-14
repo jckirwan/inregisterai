@@ -325,7 +325,8 @@
                                 "plan-card": {
                                   "plan": "@plan",
                                   "chooseLabel": "#plans.choose",
-                                  "each": "@data.plans as plan"
+                                  "each": "@data.plans as plan",
+                                  "key": "@plan.id"
                                 }
                               }
                             ]

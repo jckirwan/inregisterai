@@ -266,7 +266,8 @@ describe('formatting a whole definition', () => {
     expect(after.entries).toEqual(before.entries);
     expect(after.contract).toEqual(before.contract);
     expect(after.helpers).toEqual(before.helpers);
-    expect(sizeOf(root)).toBeLessThan(longFormLines * 0.67);
+    // Each repeated list's key (0053) is one more line in either form, so the short form is a little over two thirds.
+    expect(sizeOf(root)).toBeLessThan(longFormLines * 0.68);
     expect(longLines).toBeGreaterThan(0);
 
     expect(formatDefinition(root).changed).toEqual([]);

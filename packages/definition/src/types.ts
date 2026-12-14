@@ -116,6 +116,12 @@ export interface CompositionNode {
   readonly slots?: Readonly<Record<string, readonly CompositionNode[]>>;
   readonly each?: Bind;
   readonly as?: string;
+  /**
+   * With `each`: what tells one item from another, read in the item's own scope, such as `{ "$bind": "plan.id" }` (0053).
+   * The page drawer keeps each item's elements by it, so a list that reorders moves them, and one that loses an item keeps
+   * the rest, with their focus and what a person typed. The check refuses a repeated list without one (IR143).
+   */
+  readonly key?: Bind;
   readonly when?: Bind;
   readonly on?: Readonly<Record<string, ActionRef>>;
   /** Marks the spot where the parent's own slot content goes. A node has either `use` or `outlet`. */

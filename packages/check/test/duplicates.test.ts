@@ -15,7 +15,7 @@ const pageExtras = {
 function planCardsWith(picked: unknown): CompositionNode {
   return {
     use: 'columns',
-    slots: { items: [{ use: 'plan-card', each: { $bind: 'data.plans' }, as: 'plan', props: { plan: { $bind: 'plan' }, picked }, text: { chooseLabel: choose } }] },
+    slots: { items: [{ use: 'plan-card', each: { $bind: 'data.plans' }, as: 'plan', key: { $bind: 'plan.id' }, props: { plan: { $bind: 'plan' }, picked }, text: { chooseLabel: choose } }] },
   };
 }
 const planCards = planCardsWith({ $bind: 'plan.id', via: 'equals', args: { to: { $bind: 'state.session.chosenPlan' } } });

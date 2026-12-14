@@ -33,6 +33,7 @@ function body(card: BlockCard | PageCard): JsonSchema {
       ...Object.fromEntries(events.map(event => [`on ${event}`, { anyOf: [{ type: 'string' }, { type: 'object', minProperties: 1, maxProperties: 1 }] }])),
       each: { anyOf: [{ type: 'string', pattern: '^@\\S+( as \\S+)?$' }, WRITTEN_OUT] },
       as: { type: 'string' },
+      key: { anyOf: [BIND, WRITTEN_OUT] },
       when: { anyOf: [BIND, WRITTEN_OUT] },
       otherwise: CHILDREN,
       container: { anyOf: [{ type: 'string' }, { const: true }] },

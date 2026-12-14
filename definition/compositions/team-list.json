@@ -24,7 +24,7 @@
             "children": [
               { "heading": { "rank": "@props.rank", "text": "@text.title" } },
               { "text": { "tone": "muted", "text": { "#team.count": { "count": "@props.people.length" } } } },
-              { "person-row": { "person": "@person", "each": "@props.people as person" } },
+              { "person-row": { "person": "@person", "each": "@props.people as person", "key": "@person.id" } },
               {
                 "row": {
                   "grow": "first",

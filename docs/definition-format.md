@@ -135,7 +135,7 @@ In the shorthand, a placed block is an object with **one key**, the block's name
 
 ```json
 [
-  { "plan-card": { "plan": "@plan", "chooseLabel": "#plans.choose", "each": "@data.plans as plan" } },
+  { "plan-card": { "plan": "@plan", "chooseLabel": "#plans.choose", "each": "@data.plans as plan", "key": "@plan.id" } },
   { "button": { "label": "#plans.choose", "when": "@state.session.chosenPlan", "on press": { "session.choosePlan": { "plan": "@state.session.chosenPlan" } } } }
 ]
 ```
@@ -147,6 +147,7 @@ In the shorthand, a placed block is an object with **one key**, the block's name
 | `{ "heading": { "props": { "rank": 2 } } }` | `props`, `text` and `slots` are the long form. In the shorthand they read as a setting with that name | IR105 | Settings and words sit side by side: `{ "heading": { "rank": 2, "text": "#bio.title" } }` |
 | `"text": { "$bind": "@content.title" }` | `@` is the short form of `$bind`. Inside `$bind` it becomes part of the path | IR301 | `"@content.title"`, or `{ "$bind": "content.title" }` |
 | `"each": "@data.plans"` with no `as` | Each item needs a name to bind to | IR111 | `"each": "@data.plans as plan"` |
+| `"each": "@data.plans as plan"` with no `key` | The page drawer keeps each item by its key, so a list that reorders or loses an item keeps the others, with their focus and typing | IR143 | `"each": "@data.plans as plan", "key": "@plan.id"` |
 | `{ "use": "heading", "text": { "text": "#bio.title" }, "when": "@state.x" }` | With `use`, the node is the long form, and its values are read long too. `"#bio.title"` is then typed-in words, and `"@state.x"` plain text | IR201, IR112 | Write the whole node short, or every value long: `{ "$word": "bio.title" }`, `{ "$bind": "state.x" }` |
 
 `$bind` (or `@`) is always a value, never a key of a block. It goes where a value goes: a setting, a word, `each`, `when`, or the args of an action in `on`. What it may start with is in [where a `$bind` path can start](#where-a-bind-path-can-start).
@@ -287,6 +288,7 @@ A node places one entry inside a composite or a page.
   "use": "plan-card",
   "each": { "$bind": "props.plans" },
   "as": "plan",
+  "key": { "$bind": "plan.id" },
   "props": { "plan": { "$bind": "plan" } },
   "text": { "chooseLabel": { "$word": "plans.choose" } },
   "on": { "press": { "action": "session.choosePlan", "args": { "plan": { "$bind": "plan.id" } } } }

@@ -37,6 +37,7 @@
                                 {
                                   "use": "plan-card",
                                   "each": { "$bind": "data.plans" },
+                                  "key": { "$bind": "plan.id" },
                                   "as": "plan",
                                   "props": {
                                     "plan": { "$bind": "plan" },

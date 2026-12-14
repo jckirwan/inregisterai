@@ -39,6 +39,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'atom-names-no-control.json': ['IR714'],
   'misspelled-manifest-key.json': ['IR135'],
   'state-in-a-composite.json': ['IR303'],
+  // A repeated list with no key: an item could not keep its place when the list changes (0053).
+  'list-without-a-key.json': ['IR143'],
   'unknown-helper.json': ['IR310'],
   'link-to-nowhere.json': ['IR114'],
   'asks-for-a-toast.json': ['IR120'],
