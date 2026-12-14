@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -12,8 +12,14 @@ const GOLDEN = join(import.meta.dir, 'golden');
 const CLI = join('packages', 'scan', 'src', 'cli.ts');
 const DATE = /\d{1,2} [A-Z][a-z]+ \d{4}/g;
 
+/**
+ * The scan runs in a folder of its own, with the sample and the messy app linked in and its own generated files. The
+ * shared `generated/` is never written while another test, or another run, reads it.
+ */
+const HERE = mkdtempSync(join(tmpdir(), 'inregister-golden-run-'));
+
 function run(...extra: string[]): string {
-  const done = Bun.spawnSync(['bun', CLI, 'apps/messy-app', '--definition', 'definition', ...extra], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
+  const done = Bun.spawnSync(['bun', join(ROOT, CLI), 'apps/messy-app', '--definition', 'definition', ...extra], { cwd: HERE, stdout: 'pipe', stderr: 'pipe' });
   return done.stdout.toString();
 }
 
@@ -23,8 +29,13 @@ function golden(name: string): string {
 
 describe('golden: messy-app output is unchanged', () => {
   beforeAll(() => {
-    Bun.spawnSync(['bun', 'run', 'generate'], { cwd: ROOT, stdout: 'ignore', stderr: 'ignore' });
-  });
+    for (const name of ['definition', 'registered', 'packages']) symlinkSync(join(ROOT, name), join(HERE, name));
+    mkdirSync(join(HERE, 'apps'));
+    symlinkSync(join(ROOT, 'apps', 'messy-app'), join(HERE, 'apps', 'messy-app'));
+    const made = Bun.spawnSync(['bun', join(ROOT, 'packages', 'generate', 'src', 'cli.ts'), 'definition', 'generated'], { cwd: HERE, stdout: 'pipe', stderr: 'pipe' });
+    if (made.exitCode !== 0) throw new Error(made.stderr.toString());
+  }, 60_000);
+  afterAll(() => rmSync(HERE, { recursive: true, force: true }));
 
   test('text', () => {
     expect(run('--no-report')).toBe(golden('text.txt'));
