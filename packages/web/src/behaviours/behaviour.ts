@@ -34,6 +34,8 @@ export interface BehaviourContext {
   readonly element: HTMLElement;
   /** The control the atom's card names (0053): where the behaviour writes its ARIA. The atom's element for `self`. */
   control(): HTMLElement;
+  /** The control another atom's card names, such as the input of a field a read points at. The element itself for `self`. */
+  controlOf(element: HTMLElement): HTMLElement;
   /** The atom's items, in page order, for a behaviour whose card says `items`. */
   items(): readonly Item[];
   /** Raises an event on the atom. The node's `on` hears it, as it hears the atom's own. */

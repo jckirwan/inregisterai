@@ -16,8 +16,8 @@ describe('which blocks are on paper (0032)', () => {
   });
 
   test('a coded block that says nothing follows its atoms: made only from hidden blocks, it is hidden', () => {
-    // The menu and segmented are compositions now (0053), and say hidden on their cards, as the dialog does.
-    expect(SAMPLE.entries['combobox']?.print).toBeUndefined();
+    // The menu, segmented and combobox are compositions now (0053), and say hidden on their cards, as the dialog does.
+    expect(SAMPLE.entries['combobox']?.print).toBe('hidden');
     expect(printDefault(SAMPLE, 'combobox')).toBe('hidden');
     // Made from a picture and buttons: the picture prints, so the block does.
     expect(printDefault(SAMPLE, 'lightbox')).toBe('prints');

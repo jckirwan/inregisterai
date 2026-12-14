@@ -1,0 +1,16 @@
+{
+  "name": "live-value",
+  "kind": "behaviour",
+  "purpose": "Keeps a field's words and the composition in step. It raises value with the words in the field each time they change, as a person types or picks, so the composition can hold them while they are typed. When the page gives the field new words, they go in the field once, and typing is never overwritten by a value that did not change.",
+  "aliases": ["typed-value", "input-value", "as-you-type"],
+  "targets": { "web": "../../packages/web/src/behaviours/live-value.ts" },
+  "attachesTo": ["input", "textarea"],
+  "reads": {
+    "value": { "type": "string", "description": "Words the page gives the field. They go in the field when they change, and only then." }
+  },
+  "raises": { "value": { "value": "string" } },
+  "wcag": [
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The words in the field are the field's own value, which a screen reader reads, never a copy drawn beside it." },
+    { "criterion": "3.2.2", "name": "On Input", "how": "Typing only tells the composition what is typed. Nothing moves focus or changes the page around the field." }
+  ]
+}

@@ -42,7 +42,7 @@ describe('motion is a brand setting', () => {
 
   test('the blocks carry the motion they were planned with', () => {
     const wanted: Readonly<Record<string, readonly string[]>> = {
-      [join(BLOCKS, 'floating.ts')]: ['ir:ir-motion-overlay'],
+      [join(BLOCKS, 'stack.ts')]: ['ir:ir-motion-overlay'],
       [join(ROOT, 'registered', 'tooltip', 'web.ts')]: ['ir:ir-motion-overlay'],
       [join(BLOCKS, 'overlay.ts')]: ['ir:ir-motion-backdrop', 'ir:ir-motion-dialog', 'ir:ir-motion-drawer'],
       [join(BLOCKS, 'disclosure.ts')]: ['ir:ir-motion-disclosure', 'ir:ir-motion-turn'],
@@ -56,9 +56,9 @@ describe('motion is a brand setting', () => {
     expect(read(join(BLOCKS, 'overlay.ts'))).not.toMatch(/duration-\d|transition-transform/);
   });
 
-  test('the combobox takes the shared box look, which carries the overlay motion (the menu is a composition, 0053)', () => {
-    expect(read(join(BLOCKS, 'floating.ts'))).toMatch(/PANEL_LOOK =\s*'[^']*ir-motion-overlay/);
-    expect(read(join(BLOCKS, 'combobox.ts'))).toContain("from './floating.ts'");
+  test('the combobox list carries the overlay motion (the combobox and the menu are compositions, 0053)', () => {
+    // The combobox is a composition (0053): its list is a stack with the options look, which carries the same motion.
+    expect(read(join(BLOCKS, 'stack.ts'))).toMatch(/OPTION_ROWS = \[\s*'[^']*ir-motion-overlay/);
   });
 
   test('the brands set the motion, each in its own character, and the library gives a default for the rest', () => {
