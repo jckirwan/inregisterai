@@ -22,8 +22,11 @@ export interface PartAddress {
   readonly place: string;
   /** The handle, such as `title`. */
   readonly handle: string;
-  /** The part's place in each `each` that repeats it, outermost first. Left out for a part no list repeats. */
-  readonly repeat?: readonly number[];
+  /**
+   * The part's place in each `each` that repeats it, outermost first: the item's key where the list gives one (IR144), so an
+   * item keeps its ids when the list reorders, and its index where it does not. Left out for a part no list repeats.
+   */
+  readonly repeat?: readonly (number | string)[];
 }
 
 /** The address as one string, with nothing that could let two parts run into each other. */

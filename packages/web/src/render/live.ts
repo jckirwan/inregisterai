@@ -15,12 +15,13 @@
  */
 import type { ActionRef, CompositionNode, MotionStep } from '@inregister/definition';
 import { blockTag } from '../blocks/register.ts';
+import { claimId } from '../handles.ts';
 import { trackRun } from '../blocks/runs.ts';
 import type { WebDefinition } from '../definition.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
 import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { livePaths } from './bindings.ts';
-import { resolveText, resolveValue } from './resolve.ts';
+import { handleDepths, handleIdIn, isBind, resolveText, resolveValue } from './resolve.ts';
 import type { Language, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
@@ -33,6 +34,10 @@ export interface ActionRequest {
 
 /** What every piece of one drawn page reads as it is now. The page drawer changes it, and walks the tree again. */
 export interface Drawing {
+  /** The element the page is drawn into. */
+  readonly root: HTMLElement;
+  /** The id each named part of this page holds (0053), with the element that holds it. */
+  readonly claims: Map<string, Node>;
   source: WebDefinition;
   language: Language;
   onAction: ((request: ActionRequest) => void | Promise<unknown>) | undefined;
@@ -111,9 +116,11 @@ export interface Group {
 }
 
 export function group(nodes: readonly CompositionNode[], scope: Scope, drawing: Drawing): Group {
-  let pieces = nodes.map(node => make(node, scope, drawing));
+  // Each node's place in the page tree is the list's place and its index (0053).
+  const placed = (at: Scope, index: number): Scope => ({ ...at, place: `${at.place ?? ''}.${index}` });
+  let pieces = nodes.map((node, index) => make(node, placed(scope, index), drawing));
   const update = (next: readonly CompositionNode[], at: Scope): void => {
-    const kept = next.map((node, index) => reuse(pieces[index], node, at, drawing));
+    const kept = next.map((node, index) => reuse(pieces[index], node, placed(at, index), drawing));
     for (const gone of pieces.slice(next.length)) drop(gone.nodes());
     pieces = kept;
   };
@@ -155,8 +162,9 @@ function held(node: CompositionNode, scope: Scope, drawing: Drawing, stage: Stag
 
 /** What a node draws while its `when` is false. */
 function otherwise(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
-  const inside = group(node.otherwise ?? [], scope, drawing);
-  return { nodes: () => inside.nodes(), update: (next, at) => inside.update(next.otherwise ?? [], at) };
+  const placed = (at: Scope): Scope => ({ ...at, place: `${at.place ?? ''}.otherwise` });
+  const inside = group(node.otherwise ?? [], placed(scope), drawing);
+  return { nodes: () => inside.nodes(), update: (next, at) => inside.update(next.otherwise ?? [], placed(at)) };
 }
 
 const NOTHING: Body = { nodes: () => [], update: () => undefined };
@@ -173,13 +181,15 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     const next = new Map<string, Piece>();
     const counted = new Map<string, number>();
     (Array.isArray(list) ? list : []).forEach((item: unknown, index: number) => {
-      const inner: Scope = { ...where, vars: { ...where.vars, [name]: item } };
-      const found = key === undefined ? undefined : resolveValue(key, inner);
+      const named: Scope = { ...where, vars: { ...where.vars, [name]: item } };
+      const found = key === undefined ? undefined : resolveValue(key, named);
       const base = typeof found === 'string' || typeof found === 'number' ? String(found) : `#${index}`;
       // Two items with the same key are still two items: the second is known by its key and how many came before it.
       const seen = counted.get(base) ?? 0;
       counted.set(base, seen + 1);
       const id = seen === 0 ? base : `${base}~${seen}`;
+      // A part the list repeats is addressed by its item's key, so it keeps its ids when the list reorders (0053).
+      const inner: Scope = { ...named, repeat: [...(where.repeat ?? []), base.startsWith('#') ? index : id] };
       const old = items.get(id);
       let piece = old?.update(once, inner) === true ? old : undefined;
       if (piece === undefined) {
@@ -198,7 +208,15 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
 
 /** Where the enclosing composite's slot content goes. It is drawn, and kept up to date, in the scope it was written in. */
 function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
-  const fill = (where: Scope): SlotFill => where.slots[node.outlet ?? ''] ?? { nodes: [], scope: where };
+  const fill = (where: Scope): SlotFill => {
+    const given = where.slots[node.outlet ?? ''];
+    if (given === undefined) return { nodes: [], scope: where };
+    // An outlet a list of the composition repeats draws the slot once for each item. Each copy is its own part, so the
+    // parts it names take the keys of those items into their address: one set of ids per item, kept when the list reorders.
+    const handles = given.scope.handles;
+    const copy = (where.repeat ?? []).map(step => `[${step}]`).join('');
+    return copy === '' || handles === undefined ? given : { ...given, scope: { ...given.scope, handles: { ...handles, place: `${handles.place}@${where.place ?? ''}${copy}` } } };
+  };
   const first = fill(scope);
   const inside = group(first.nodes, first.scope, drawing);
   return {
@@ -304,9 +322,10 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     for (const [name, gone] of slots) if (!names.includes(name)) (drop(gone.nodes()), slots.delete(name));
     return names.flatMap(name => {
       const written = now.node.slots?.[name] ?? [];
+      const at: Scope = { ...now.scope, place: `${now.scope.place ?? ''}.${name}` };
       const held = slots.get(name);
-      if (held === undefined) slots.set(name, group(written, now.scope, drawing));
-      else held.update(written, now.scope);
+      if (held === undefined) slots.set(name, group(written, at, drawing));
+      else held.update(written, at);
       const nodes = slots.get(name)?.nodes() ?? [];
       if (names.length > 1) for (const one of nodes) if (one instanceof HTMLElement && one.dataset.irSlot !== name) one.dataset.irSlot = name;
       return nodes;
@@ -315,6 +334,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const hear = hearer(() => now, drawing, true);
   sync();
   element.append(...filled());
+  placeHandle(node, [element], scope, drawing);
   hear([element]);
   mark([element], now.node, true);
   markPrint([element], now.node.print);
@@ -343,10 +363,15 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
     for (const [name, value] of Object.entries(now.node.text ?? {})) text[name] = resolveText(value, now.scope, drawing.language);
     // Slot content belongs to the scope it was written in, so that scope goes with it.
     const slots: Record<string, SlotFill> = {};
-    for (const [name, children] of Object.entries(now.node.slots ?? {})) slots[name] = { nodes: children, scope: now.scope };
-    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots };
+    for (const [name, children] of Object.entries(now.node.slots ?? {})) slots[name] = { nodes: children, scope: { ...now.scope, place: `${now.scope.place ?? ''}.${name}` } };
+    // Its place in the page tree, with the key or place of each list outside it, makes the address of each part it names (0053).
+    const outer = now.scope;
+    const place = `${outer.place ?? ''}${(outer.repeat ?? []).map(step => `[${step}]`).join('')}>${card().name}`;
+    const handles = { registry: drawing.source.manifest.name, composition: card().name, place, depth: handleDepths(card().composition ?? []) };
+    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [] };
   };
   const inside = group(card().composition ?? [], inner(), drawing);
+  placeHandle(node, inside.nodes(), scope, drawing);
   const hear = hearer(() => now, drawing, false);
   const print = (): string | undefined => now.node.print ?? (card().print === 'hidden' ? 'hide' : undefined);
   hear(inside.nodes());
@@ -362,6 +387,40 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
       markPrint(inside.nodes(), print());
     },
   };
+}
+
+/**
+ * A node with a `handle` (0053): its id is made from its address and checked free before it is used, once, when its piece is
+ * made. The piece keeps it for its life. When the node hands its own id to one of its own settings, as a field's `field` is
+ * given `@handle.size`, the atom puts the id on its control. Otherwise the id goes on the one element the node drew.
+ */
+function placeHandle(node: CompositionNode, drawn: readonly Node[], scope: Scope, drawing: Drawing): void {
+  const handle = node.handle;
+  if (handle === undefined) return;
+  const id = handleIdIn(scope, handle);
+  if (id === undefined) return;
+  const elements = drawn.filter((one): one is Element => one instanceof Element);
+  claimId(id, taken => stillOn(drawing.claims.get(taken)) || takenOutside(drawing.root, taken));
+  drawing.claims.set(id, elements[0] ?? drawing.root);
+  const own = `handle.${handle}`;
+  if (Object.values({ ...node.props, ...node.text }).some(value => isBind(value) && value.$bind === own)) return;
+  if (elements.length === 1) elements[0]?.setAttribute('id', id);
+}
+
+/** Nodes a piece took off the page, or is taking off. An id one of them held is free again. */
+const gone = new WeakSet<Node>();
+
+/** Whether the element that holds an id is still part of the page: not taken off, and inside nothing taken off. */
+function stillOn(owner: Node | undefined): boolean {
+  for (let at: Node | null | undefined = owner; at !== null && at !== undefined; at = at.parentNode) if (gone.has(at)) return false;
+  return owner !== undefined;
+}
+
+/** Whether another element in the same document or shadow root already has the id, outside what this page draws. */
+function takenOutside(root: HTMLElement, id: string): boolean {
+  const tree = root.getRootNode();
+  const found = 'getElementById' in tree && typeof tree.getElementById === 'function' ? (tree as Document | ShadowRoot).getElementById(id) : null;
+  return found !== null && !root.contains(found);
 }
 
 /** True when two resolved values are the same: the same thing, or the same plain data. */
@@ -482,6 +541,7 @@ function lessMotion(): boolean {
 /** Takes a piece's nodes off the page. With a `leave` step, an element plays it first. */
 function drop(nodes: readonly Node[], leave?: MotionStep): void {
   for (const node of nodes) {
+    gone.add(node);
     if (leave !== undefined && leave !== 'none' && node instanceof Element && !lessMotion()) goOut(node, leave);
     else node.parentNode?.removeChild(node);
   }

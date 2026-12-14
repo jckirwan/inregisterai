@@ -5,7 +5,7 @@ import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage, isRightToLeft } from '../lookup.ts';
 import { initialState } from '../contract/store.ts';
 import type { ContractState } from '../contract/store.ts';
-import { isBind } from './resolve.ts';
+import { handleDepths, isBind } from './resolve.ts';
 import type { Language, Scope } from './resolve.ts';
 import type { CallStatus, Live } from './bindings.ts';
 import { arrange, group } from './live.ts';
@@ -195,7 +195,9 @@ const mounted = new WeakMap<HTMLElement, Mounted>();
 
 /** The page's own scope: its content, its data, where each call is, and shared state. */
 function pageScope(held: Mounted): Scope {
-  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {} };
+  // A page is the top-level composition: the parts it names have the page's name and no place above them (0053).
+  const handles = { registry: held.drawing.source.manifest.name, composition: held.page, place: '', depth: handleDepths(held.composition ?? []) };
+  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [] };
 }
 
 /** Walks the page's tree again. Each piece touches only what is now different. */
@@ -251,7 +253,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     held.composition = page.composition;
     refresh(target, held);
   } else {
-    const drawing: Drawing = { source, language, onAction: options.onAction };
+    const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction };
     const fresh: Mounted = { page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition };
     held = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing)) };
     mounted.set(target, held);

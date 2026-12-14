@@ -32,8 +32,8 @@ export interface Scope {
   readonly handles?: Handles;
   /** The place in the page tree of what is being drawn, such as `.0.main.1`. */
   readonly place?: string;
-  /** The place in each list of the enclosing card that repeats what is being drawn, outermost first. */
-  readonly repeat?: readonly number[];
+  /** The key, or the index where a list gives no key, of each list of the enclosing card that repeats what is being drawn, outermost first. */
+  readonly repeat?: readonly (number | string)[];
 }
 
 /** One drawn copy of a card that names parts with `handle` (0053). */
