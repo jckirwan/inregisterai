@@ -1,0 +1,11 @@
+<%# A comment %>
+<section>
+  <div onclick="go()">Open</div>
+  <div onclick="go()" onkeydown="go()" tabindex="0">Press</div>
+  <% if open %>
+    <button>Save</button>
+  <% end %>
+  <% items.each do |item| %><li><%= item.name %></li><% end %>
+  <input type="text" aria-label="<%= label %>">
+  <input type="text" <%= tag_options %>>
+</section>

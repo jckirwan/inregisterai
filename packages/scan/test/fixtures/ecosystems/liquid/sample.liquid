@@ -1,0 +1,13 @@
+{%- comment -%} A comment {%- endcomment -%}
+<section>
+  <div onclick="go()">Open</div>
+  <div onclick="go()" onkeydown="go()" tabindex="0">Press</div>
+  {% if open %}
+    <button>Save</button>
+  {% else %}
+    {% render 'spare', a: 1 %}
+  {% endif %}
+  {% for item in items %}<li>{{ item.title | escape }}</li>{% endfor %}
+  <input type="text" aria-label="{{ label }}">
+  <input type="text">
+</section>

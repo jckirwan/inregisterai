@@ -1,0 +1,7 @@
+<section data-controller="menu">
+  <div data-action="click->menu#open">Open</div>
+  <div data-action="click->menu#open keydown.enter->menu#open" tabindex="0">Press</div>
+  <template data-menu-target="spare"><button>Save</button></template>
+  <input type="text" aria-label="Name" data-menu-target="field">
+  <input type="text" data-action="input->menu#filter">
+</section>

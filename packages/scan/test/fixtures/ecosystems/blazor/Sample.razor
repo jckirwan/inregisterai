@@ -1,0 +1,22 @@
+@page "/sample"
+
+<section>
+  <div @onclick="Go">Open</div>
+  <div @onclick="Go" @onkeydown="Go" tabindex="0">Press</div>
+  @if (Open)
+  {
+      <button>Save</button>
+  }
+  @foreach (var n in Numbers)
+  {
+      <li>@n</li>
+  }
+  <input type="text" aria-label="@Label" />
+  <input type="text" />
+</section>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string Label { get; set; } = "Name";
+    private void Go() { }
+}
