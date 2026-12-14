@@ -85,33 +85,34 @@ describe('scales', () => {
     type Entry = Mutable<NonNullable<Definition['entries'][string]>>;
     const withPasses = (passes: unknown, props?: Record<string, Schema>): ReturnType<typeof checkWith> =>
       checkWith(d => {
-        const card = d.entries['dialog'] as Entry;
+        const card = d.entries['sortable-list'] as Entry;
         if (props !== undefined) card.props = { ...card.props, properties: { ...card.props?.properties, ...props } } as Mutable<Schema>;
         // The file is plain JSON, so a card may hold a `passes` of any shape. The check says when it is wrong.
         Reflect.set(card, 'passes', passes);
       });
 
-    test('the sample dialog passes closetap to its close button, and that holds', () => {
-      expect(SAMPLE.entries['dialog']?.passes).toEqual({ closetap: 'close-button.tap' });
-      expect(codes(withPasses({ closetap: 'close-button.tap' }))).toEqual([]);
+    // The dialog that first used it is a composition now (0056), and binds closetap to its close button in its own composition.
+    test('the sample sortable list passes movetap to its move buttons, and that holds', () => {
+      expect(SAMPLE.entries['sortable-list']?.passes).toEqual({ movetap: 'icon-button.tap' });
+      expect(codes(withPasses({ movetap: 'icon-button.tap' }))).toEqual([]);
     });
 
     test('a setting the card does not have', () => {
-      expect(codes(withPasses({ opentap: 'close-button.tap' }))).toEqual(['IR142']);
+      expect(codes(withPasses({ opentap: 'icon-button.tap' }))).toEqual(['IR142']);
     });
 
     test('a block the card is not made from', () => {
-      expect(codes(withPasses({ closetap: 'icon-button.tap' }))).toEqual(['IR142']);
+      expect(codes(withPasses({ movetap: 'close-button.tap' }))).toEqual(['IR142']);
     });
 
     test('a setting the block does not take, or not written as block.setting', () => {
-      expect(codes(withPasses({ closetap: 'close-button.size' }))).toEqual(['IR142']);
-      expect(codes(withPasses({ closetap: 'close-button' }))).toEqual(['IR142']);
-      expect(codes(withPasses(['closetap']))).toEqual(['IR142']);
+      expect(codes(withPasses({ movetap: 'icon-button.label' }))).toEqual(['IR142']);
+      expect(codes(withPasses({ movetap: 'icon-button' }))).toEqual(['IR142']);
+      expect(codes(withPasses(['movetap']))).toEqual(['IR142']);
     });
 
     test('a setting of another scale, so a step would not be a step of the control', () => {
-      const problems = withPasses({ round: 'close-button.tap' });
+      const problems = withPasses({ round: 'icon-button.tap' }, { round: (SAMPLE.entries['dialog']?.props?.properties as Record<string, Schema>)['round'] as Schema });
       expect(codes(problems)).toEqual(['IR142']);
       expect(problems[0]?.fix).toContain('scale:tap');
     });

@@ -1,12 +1,10 @@
 {
   "name": "menu",
   "level": "molecule",
-  "kind": "coded",
-  "purpose": "A button that opens a list of actions, such as \"Edit\", \"Duplicate\" and \"Delete\". Each item is a button with its own action, the same as any button. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The arrow keys, Home, End and typing a letter move between items, Escape closes it, and Tab carries on.",
+  "kind": "composition",
+  "purpose": "A button that opens a list of actions, such as \"Edit\", \"Duplicate\" and \"Delete\". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, roving-focus, type-ahead and menu-role behaviours. Its button may take its own tap size, a step of the tap scale.",
   "aliases": ["action-menu", "dropdown-menu", "context-menu", "kebab-menu"],
-  "targets": { "web": "../../packages/web/src/blocks/menu.ts" },
   "props": { "tap?": "scale:tap" },
-  "madeFrom": ["button"],
   "text": {
     "label": {
       "shape": "plain",
@@ -15,5 +13,50 @@
     }
   },
   "slots": ["items"],
-  "children": "stable"
+  "print": "hidden",
+  "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether the list is shown." } },
+  "composition": [
+    {
+      "button": {
+        "tap": "@props.tap",
+        "expands": true,
+        "label": "@text.label",
+        "handle": "trigger",
+        "behaviours": [
+          { "disclose": { "open": "@local.open", "panel": "@handle.panel" } },
+          { "open-at-last": { "open": "@local.open", "panel": "@handle.list" } }
+        ],
+        "on expand": { "set": { "local.open": "@event.open" } }
+      }
+    },
+    {
+      "card": {
+        "emphasis": "overlay",
+        "padding": 1,
+        "handle": "panel",
+        "behaviours": [
+          { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open" } },
+          { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
+          { "focus-restore": { "active": "@local.open" } }
+        ],
+        "on dismiss": { "set": { "local.open": false } },
+        "children": [
+          {
+            "stack": {
+              "look": "menu",
+              "gap": 0,
+              "handle": "list",
+              "behaviours": [
+                { "roving-focus": { "orientation": "vertical" } },
+                "type-ahead",
+                { "menu-role": { "by": "@handle.trigger" } }
+              ],
+              "on done": { "set": { "local.open": false } },
+              "children": [{ "outlet": "items" }]
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

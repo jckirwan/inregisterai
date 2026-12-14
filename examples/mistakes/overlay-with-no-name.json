@@ -11,7 +11,7 @@
         {
           "overlay": {
             "handle": "window",
-            "children": [
+            "body": [
               { "heading": { "rank": 2, "text": "@text.title", "handle": "title" } },
               { "button": { "label": "@text.title", "on press": { "close": "window" } } }
             ]

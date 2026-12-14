@@ -1,0 +1,31 @@
+{
+  "name": "swipe-dismiss",
+  "kind": "behaviour",
+  "purpose": "Lets a person put away a panel by pulling it back toward the edge it came in from, as a drawer or a sheet is. Once it has gone more than a third of its own size that way, it raises dismiss; letting go sooner puts it back. It follows the pointer while it is pulled. It closes nothing itself: an overlay on the stack is closed by the stack. It is only a second way, so a close button and Escape must do the same.",
+  "aliases": ["swipe-to-close", "pull-to-close", "drag-to-dismiss"],
+  "targets": { "web": "../../packages/web/src/behaviours/swipe-dismiss.ts" },
+  "reads": {
+    "active": { "type": "boolean", "required": true, "description": "Whether there is anything to put away." },
+    "toward": {
+      "type": "string",
+      "enum": ["end", "start", "bottom", "top"],
+      "description": "The edge the panel came in from, which it is pulled back toward. End and start follow the reading direction. Left out, end."
+    }
+  },
+  "raises": { "dismiss": { "reason": "string" } },
+  "gestures": ["drag"],
+  "needs": [
+    {
+      "behaviour": "dismiss",
+      "why": "A pull is never the only way to put a panel away: Escape must do the same, for a person who cannot drag."
+    }
+  ],
+  "wcag": [
+    {
+      "criterion": "2.5.7",
+      "name": "Dragging Movements",
+      "how": "A pull only does what Escape and a close button already do.",
+      "alternative": "A close button in the panel, and the dismiss behaviour beside it for Escape."
+    }
+  ]
+}

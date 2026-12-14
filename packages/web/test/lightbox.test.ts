@@ -48,7 +48,9 @@ describe('the lightbox, a composition of atoms and behaviours (0053)', () => {
     expect(view?.['open']).toBe(false);
     expect(view?.['labelledBy']).toBe(true);
     expect(view?.['name']).toBe('A hill under a pale sun.');
-    has(view?.['classes'], 'ir-backdropblur-soft', 'ir:bg-ir-overlay', 'ir-padding-3');
+    has(view?.['classes'], 'ir-backdropblur-soft', 'ir:bg-ir-overlay');
+    // The padding is the body's, the one part it holds: a top and a footer with nothing in them take no room.
+    has(view?.['body'], 'ir-padding-3');
     expect(before['closeLabel']).toBe('Close' as never);
   });
 

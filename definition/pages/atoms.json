@@ -1792,7 +1792,7 @@
                                               "width": "small",
                                               "label": "@content.samples.overlayLabel",
                                               "handle": "note",
-                                              "children": [
+                                              "body": [
                                                 {
                                                   "stack": {
                                                     "gap": 3,
@@ -2110,12 +2110,11 @@
                                           {
                                             "button": {
                                               "label": "@content.molecules.dialog.open",
-                                              "on press": "atoms.openDialog"
+                                              "on press": { "open": "dialog" }
                                             }
                                           },
                                           {
                                             "dialog": {
-                                              "open": "@state.atoms.dialogOpen",
                                               "height": "half",
                                               "backdropblur": "soft",
                                               "titlecase": "upper",
@@ -2128,7 +2127,7 @@
                                               "resettabs": true,
                                               "title": "@content.molecules.dialog.heading",
                                               "closelabel": "#dialog.close",
-                                              "on close": "atoms.closeDialog",
+                                              "handle": "dialog",
                                               "head": [
                                                 {
                                                   "text": { "tone": "muted", "text": "@content.molecules.dialog.lead" }
@@ -2139,7 +2138,7 @@
                                                 {
                                                   "button": {
                                                     "label": "@content.molecules.dialog.done",
-                                                    "on press": "atoms.closeDialog"
+                                                    "on press": { "close": "dialog" }
                                                   }
                                                 }
                                               ]
@@ -2402,12 +2401,11 @@
                                           {
                                             "button": {
                                               "label": "@content.molecules.drawer.open",
-                                              "on press": "atoms.openDrawer"
+                                              "on press": { "open": "drawer" }
                                             }
                                           },
                                           {
                                             "drawer": {
-                                              "open": "@state.atoms.drawerOpen",
                                               "side": "end",
                                               "motion": "spring",
                                               "surface": "inverse",
@@ -2420,7 +2418,7 @@
                                               "title": "@content.molecules.drawer.heading",
                                               "closelabel": "#dialog.close",
                                               "print": "show",
-                                              "on close": "atoms.closeDrawer",
+                                              "handle": "drawer",
                                               "children": [
                                                 { "text": { "text": "@content.molecules.drawer.message" } },
                                                 { "divider": { "tone": "accent" } },
@@ -2428,7 +2426,7 @@
                                                 {
                                                   "button": {
                                                     "label": "@content.molecules.drawer.done",
-                                                    "on press": "atoms.closeDrawer"
+                                                    "on press": { "close": "drawer" }
                                                   }
                                                 }
                                               ]

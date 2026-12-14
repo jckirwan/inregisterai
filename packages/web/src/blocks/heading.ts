@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { drawIcon } from './icons.ts';
 
 const RANKS = ['1', '2', '3', '4'] as const;
 
@@ -32,14 +33,16 @@ const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
 };
 
 /**
- * `ir-heading`: a heading. Props: `rank` (1, 2, 3 or 4), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case` and `align`. Text slot: `text`.
+ * `ir-heading`: a heading. Props: `rank` (1, 2, 3 or 4), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case`, `align` and `icon`. Text slot: `text`.
+ * With `icon`, a symbol from the brand's set stands before the words, in the heading's tone, so the two read as one, as a drawer's
+ * title does. It is decoration: a screen reader says the words alone.
  * `size` and `leading` take a step, or a step per screen such as `"title lg:heading"`.
  *
  * Rank 1 is the page's own title. A page has exactly one. With no rank it is a rank 2 heading, for a section.
  * The rank is structure only: a step of `size` or `leading` sets the look, so a rank 1 heading may be drawn at body size and still be the real `h1`.
  */
 export class IrHeading extends IrBlock {
-  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align'] as const;
+  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align', 'icon'] as const;
 
   declare text: string;
   declare rank: string;
@@ -51,6 +54,7 @@ export class IrHeading extends IrBlock {
   declare tracking: string;
   declare case: string;
   declare align: string;
+  declare icon: string;
 
   protected override update(): void {
     this.paint('ir:block');
@@ -71,8 +75,17 @@ export class IrHeading extends IrBlock {
     // A word at display size may be wider than a narrow screen. It breaks, so the page never scrolls sideways (WCAG 1.4.10).
     // That holds at any screen size where a step per screen reaches display too.
     const wide = display || /(^|:)ir-size-display(\s|$)/.test(perScreen);
-    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wide ? 'ir:text-balance ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()}`;
-    this.setText(heading, this.getAttribute('text') ?? '');
+    const icon = this.getAttribute('icon') ?? '';
+    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wide ? 'ir:text-balance ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()} ${icon === '' ? '' : 'ir:flex ir:items-center ir:gap-ir-2'}`;
+    const words = this.getAttribute('text') ?? '';
+    // The symbol takes the colour of the words, so it is in the heading's tone, and is hidden from a screen reader (0020).
+    if (icon === '') this.setText(heading, words);
+    else {
+      // Kept as it is when it already holds this icon and these words, so a page the server drew is adopted, not drawn again.
+      const [first, second, more] = [...heading.childNodes];
+      const same = first instanceof Element && first.getAttribute('data-ir-icon') === icon && second?.nodeType === 3 && second.textContent === words && more === undefined;
+      if (!same) heading.replaceChildren(drawIcon(icon), document.createTextNode(words));
+    }
   }
 }
 

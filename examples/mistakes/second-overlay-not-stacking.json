@@ -15,14 +15,14 @@
           "overlay": {
             "handle": "edit",
             "label": "@text.title",
-            "children": [
+            "body": [
               { "button": { "label": "@text.help", "on press": { "open": "help" } } },
               { "button": { "label": "@text.title", "on press": { "close": "edit" } } },
               {
                 "overlay": {
                   "handle": "help",
                   "label": "@text.help",
-                  "children": [{ "button": { "label": "@text.help", "on press": { "close": "help" } } }]
+                  "body": [{ "button": { "label": "@text.help", "on press": { "close": "help" } } }]
                 }
               }
             ]

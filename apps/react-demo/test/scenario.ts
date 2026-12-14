@@ -230,13 +230,14 @@ export async function run(): Promise<Report> {
     await s.end();
   }
 
-  // ---- a dialog with resettabs opens on the first tab each time, not the one chosen last (#142) ----
+  // ---- a window with resettabs opens on the first tab each time, not the one chosen last (#142). The dialog is a composition
+  // (0056) a framework draws through a page; its overlay atom, which React may own, sends the reset. ----
   {
     const s = stage();
     const dialog = (open: boolean): ReactElement =>
       h(
-        'ir-dialog',
-        { title: 'Plan', closelabel: 'Close', open: open ? 'true' : 'false', resettabs: 'true' },
+        'ir-overlay',
+        { label: 'Plan', open: open ? 'true' : 'false', resettabs: 'true' },
         h('ir-tabs', { label: 'Parts' }, ...['a', 'b', 'c'].map(key => h('ir-disclosure', { key, summary: `Part ${key}` }, h('div', null, text(`d${key}`, `Part ${key} in full`))))),
       );
     await s.draw(dialog(true));
@@ -254,9 +255,7 @@ export async function run(): Promise<Report> {
   // ---- stable: one wrapper child, whose own children the page changes freely ----
   const stable: readonly [string, Record<string, string>][] = [
     ['ir-disclosure', { summary: 'More' }],
-    ['ir-dialog', { title: 'Hello', closelabel: 'Close' }],
-    ['ir-drawer', { title: 'Hello', closelabel: 'Close' }],
-    ['ir-menu', { label: 'Actions' }],
+    ['ir-overlay', { label: 'Hello' }],
     ['ir-form', { label: 'Sign up' }],
     ['ir-field-group', { legend: 'Details' }],
     ['ir-figure', {}],

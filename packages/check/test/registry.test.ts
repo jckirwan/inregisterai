@@ -359,7 +359,8 @@ describe('which targets can draw an entry', () => {
     expect(problems.every(problem => problem.severity === 'warning')).toBe(true);
     const dialog = problems.find(problem => problem.message.includes('"dialog"'));
     expect(dialog?.message).toBe('"atoms-page" uses "dialog", which the "swift" target cannot draw yet.');
-    expect(dialog?.fix).toContain('"dialog", "heading" and "close-button"');
+    // The dialog is a composition (0056): the code a target needs is its atoms'.
+    expect(dialog?.fix).toContain('"overlay", "row", "stack", "heading" and "close-button"');
   });
 
   test('a composite can be drawn only where everything it uses can', () => {

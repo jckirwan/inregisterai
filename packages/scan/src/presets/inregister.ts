@@ -218,7 +218,8 @@ export function readPieces(definition: string | null, cwd: string): Record<strin
   for (const [name, handles] of Object.entries(readHandles(definition, cwd))) {
     const own: Record<string, readonly string[]> = { ...pieces[name] };
     for (const [handle, part] of Object.entries(handles)) {
-      for (const [setting, steps] of Object.entries(pieces[part.block] ?? {})) if (!part.tied.includes(setting)) own[`${handle}.${setting}`] = steps;
+      // A setting the composition hands on from one of its own (`"tap": "@props.closetap"`) is set by that one, already listed.
+      for (const [setting, steps] of Object.entries(pieces[part.block] ?? {})) if (!part.tied.includes(setting) && part.fromProps[setting] === undefined) own[`${handle}.${setting}`] = steps;
     }
     pieces[name] = own;
   }
@@ -229,6 +230,15 @@ export function readPieces(definition: string | null, cwd: string): Record<strin
 interface HandledPart {
   readonly block: string;
   readonly tied: readonly string[];
+  /** The part's settings the composition hands on from one of its own, by the part's setting: `{ tap: 'closetap' }`. */
+  readonly fromProps: Readonly<Record<string, string>>;
+}
+
+/** The composition's own setting a value hands on: `"@props.closetap"` in the shorthand, `{ "$bind": "props.closetap" }` in the long form. */
+function ownSetting(value: unknown): string | undefined {
+  const path = typeof value === 'string' ? (value.startsWith('@props.') ? value.slice(1) : undefined) : isRecord(value) && typeof value['$bind'] === 'string' ? value['$bind'] : undefined;
+  const name = path?.startsWith('props.') ? path.slice('props.'.length) : undefined;
+  return name !== undefined && /^[a-z][a-z0-9]*$/.test(name) ? name : undefined;
 }
 
 /** A value that points at a part's id: `"@handle.choice"` in the shorthand, `{ "$bind": "handle.choice" }` in the long form. */
@@ -262,7 +272,12 @@ function handlesIn(nodes: unknown, found: Record<string, HandledPart>): void {
     }
     const handle = body['handle'];
     if (typeof handle === 'string' && typeof block === 'string' && block !== 'outlet' && found[handle] === undefined) {
-      found[handle] = { block, tied: Object.entries(settings).filter(([, value]) => pointsAtAHandle(value)).map(([key]) => key) };
+      const fromProps: Record<string, string> = {};
+      for (const [key, value] of Object.entries(settings)) {
+        const own = ownSetting(value);
+        if (own !== undefined) fromProps[key] = own;
+      }
+      found[handle] = { block, tied: Object.entries(settings).filter(([, value]) => pointsAtAHandle(value)).map(([key]) => key), fromProps };
     }
     for (const list of children) handlesIn(list, found);
   }
@@ -338,6 +353,13 @@ export function readParts(definition: string | null, cwd: string): Record<string
       for (const setting of Object.keys(pieces[part.block] ?? {})) {
         if (part.tied.includes(setting)) continue;
         const key = `${part.block}.${setting}`;
+        // Handed on from the composition's own setting, such as the dialog's closetap (0056): that setting is the way, and it wins.
+        const handedOn = part.fromProps[setting];
+        if (handedOn !== undefined) {
+          own[part.block] = { ...own[part.block], [setting]: handedOn };
+          fromHandle.add(key);
+          continue;
+        }
         const named = own[part.block]?.[setting];
         const lockedNow = named !== undefined && locks[name]?.[named] !== undefined;
         if (fromHandle.has(key) && !(lockedNow && locks[name]?.[`${handle}.${setting}`] === undefined)) continue;
