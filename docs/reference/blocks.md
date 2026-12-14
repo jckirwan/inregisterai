@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 93 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 92 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -86,7 +86,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 
 | Name | Level | Purpose |
 |---|---|---|
-| [accordion](#accordion) | molecule | A stack of disclosures where only one is open at a time. The browser closes the open one when another opens. |
 | [alert](#alert) | molecule | A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty. |
 | [band](#band) | molecule | A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
 | [breadcrumb](#breadcrumb) | molecule | The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown. |
@@ -2222,27 +2221,6 @@ A video, with captions.
 | `captionslabel` | plain | no | The name of the captions in the player. |
 
 ## Molecules in detail
-
-### accordion
-
-A stack of disclosures where only one is open at a time. The browser closes the open one when another opens.
-
-- **Level:** molecule
-- **Web element:** `<ir-accordion>`, exported as `IrAccordion`
-- **Other names:** `accordion-group`, `stacked-disclosures`
-- **Drawn by:** web
-- **Made from:** [disclosure](#disclosure)
-- **Defined in:** `definition/blocks/accordion.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `many` | boolean |  | no | Lets any number be open at once. |
-
-**Slots:** `items`
-
-**Children:** `free`: the page may do anything to the children
 
 ### alert
 

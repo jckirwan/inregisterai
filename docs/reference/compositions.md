@@ -2,12 +2,13 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 20 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 21 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
 | Name | Level | Purpose |
 |---|---|---|
+| [accordion](#accordion) | molecule | A stack of disclosures where only one is open at a time, made of disclosure atoms. Each disclosure gets one group name, made from the stack's handle, so the browser closes the open one when another opens, with no script. With many, any number can be open at once. |
 | [anchored-note](#anchored-note) | molecule | A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open. |
 | [atom-example](#atom-example) | molecule | Shows one atom: its name, what it is for, and a live example of it. |
 | [confirm-overlay](#confirm-overlay) | molecule | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
@@ -42,6 +43,24 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [team-page](#team-page) | `/demo/team` | The demo app's team screen: the people in the team, with how many of the plan's seats they use. |
 
 ## Compositions in detail
+
+### accordion
+
+A stack of disclosures where only one is open at a time, made of disclosure atoms. Each disclosure gets one group name, made from the stack's handle, so the browser closes the open one when another opens, with no script. With many, any number can be open at once.
+
+- **Level:** molecule
+- **Other names:** `accordion-group`, `stacked-disclosures`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [disclosure](blocks.md#disclosure), [text](blocks.md#text)
+- **Parts a use can set:** `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `list.gap`
+- **Defined in:** `definition/compositions/accordion.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `sections` | list of { key: string, summary: string, body: string } |  | yes | The sections, in order, each with a key, the words that open it and what it says when open. |
+| `many` | boolean |  | no | Lets any number be open at once. |
 
 ### anchored-note
 
@@ -504,7 +523,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [hidden-text](blocks.md#hidden-text), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](blocks.md#dialog), [tooltip](blocks.md#tooltip), [accordion](blocks.md#accordion), [breadcrumb](blocks.md#breadcrumb), [pagination](blocks.md#pagination), [alert](blocks.md#alert), [empty-state](#empty-state), [popover](blocks.md#popover), [menu](blocks.md#menu), [drawer](blocks.md#drawer), [lightbox](blocks.md#lightbox), [sortable-list](blocks.md#sortable-list), [tabs](blocks.md#tabs), [combobox](blocks.md#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](blocks.md#navbar), [sidebar](blocks.md#sidebar)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [hidden-text](blocks.md#hidden-text), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](blocks.md#dialog), [tooltip](blocks.md#tooltip), [accordion](#accordion), [breadcrumb](blocks.md#breadcrumb), [pagination](blocks.md#pagination), [alert](blocks.md#alert), [empty-state](#empty-state), [popover](blocks.md#popover), [menu](blocks.md#menu), [drawer](blocks.md#drawer), [lightbox](blocks.md#lightbox), [sortable-list](blocks.md#sortable-list), [tabs](blocks.md#tabs), [combobox](blocks.md#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](blocks.md#navbar), [sidebar](blocks.md#sidebar)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`
@@ -558,7 +577,7 @@ The demo app's plans screen: the plans to choose from, then answers to the usual
 - **Route:** `/demo/pricing`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [demo-shell](#demo-shell), [pricing-table](#pricing-table), [stack](blocks.md#stack), [heading](blocks.md#heading), [accordion](blocks.md#accordion), [disclosure](blocks.md#disclosure), [text](blocks.md#text)
+- **Made from:** [demo-shell](#demo-shell), [pricing-table](#pricing-table), [stack](blocks.md#stack), [heading](blocks.md#heading), [accordion](#accordion)
 - **Defined in:** `definition/pages/pricing.json`
 
 - **Content key:** `pricing`

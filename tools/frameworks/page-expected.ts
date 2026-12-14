@@ -17,4 +17,7 @@ export const PAGE_EXPECTED: Readonly<Record<string, unknown>> = {
   dialogTitle: 'grace',
   dialogOpen: true,
   storedItem: 'grace',
+  // The accordion, a composition (#174): every section shares one native group, made from its handle, so one is open at a time.
+  accordionJoins: true,
+  accordionOpensOne: 'b',
 };

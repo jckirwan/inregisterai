@@ -55,6 +55,16 @@ const PAGE = {
           { use: 'text', when: equals('status.notes', 'error'), text: { text: 'The notes could not be loaded.' } },
           { use: 'text', each: { $bind: 'data.notes' }, as: 'note', text: { text: { $bind: 'note' } } },
           {
+            use: 'accordion',
+            props: {
+              sections: [
+                { key: 'a', summary: 'Question a', body: 'Answer a' },
+                { key: 'b', summary: 'Question b', body: 'Answer b' },
+                { key: 'c', summary: 'Question c', body: 'Answer c' },
+              ],
+            },
+          },
+          {
             use: 'dialog',
             props: { open: { $bind: 'state.view.open' } },
             text: { title: { $bind: 'state.view.item' }, closelabel: 'Close' },
@@ -146,6 +156,15 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     checks['dialogTitle'] = dialog?.getAttribute('title') ?? '';
     checks['dialogOpen'] = dialog?.querySelector('dialog')?.open === true;
     checks['storedItem'] = (layer.state.get()['view'] as { item?: unknown } | undefined)?.item;
+
+    const sections = [...host.querySelectorAll('details')];
+    const groups = sections.map(item => item.getAttribute('name') ?? '');
+    checks['accordionJoins'] = groups.length === 3 && new Set(groups).size === 1 && groups[0] !== '';
+    // Opening one closes the other: the browser's own exclusive details, with no script.
+    sections[0]?.setAttribute('open', '');
+    sections[1]?.setAttribute('open', '');
+    await settle();
+    checks['accordionOpensOne'] = sections.filter(item => item.open).map(item => item.querySelector('summary')?.textContent?.trim().slice(-1)).join(',');
 
     if (statuses.join(',') !== 'notes:error,people:ready') errors.push(`ir-data said ${statuses.join(',')}`);
     if (!said.some(line => line.includes('"notes.list"') && line.includes('The notes service is down.'))) errors.push(`the failed call was not said on the console: ${said.join(' | ')}`);

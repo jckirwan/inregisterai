@@ -25,7 +25,6 @@ interface Seen {
     headlessMissing: string;
   };
   disclosure: { tags: string[]; summary: string; name: string; open: boolean; body: boolean; namelessDrawn: boolean; namelessMissing: string };
-  accordion: { groups: string[]; sameGroup: boolean; manyGroups: (string | null)[] };
   breadcrumb: { nav: string; listTag: string; items: number; current: (string | null)[]; unlabelledDrawn: boolean; separators: number[] };
   pagination: { nav: string; listTag: string; links: number; buttons: number; current: (string | null)[]; chevrons: number[] };
   alert: {
@@ -63,8 +62,9 @@ describe('the cards of the new blocks', () => {
       ['table', 'atom', 'coded'],
       ['disclosure', 'atom', 'coded'],
     ]);
+    // The accordion is a composition now (#174): its test is composed-selection.test.ts.
     expect(['accordion', 'breadcrumb', 'pagination', 'alert'].map(name => [name, card(name)?.level, card(name)?.kind])).toEqual([
-      ['accordion', 'molecule', 'coded'],
+      ['accordion', 'molecule', 'composition'],
       ['breadcrumb', 'molecule', 'coded'],
       ['pagination', 'molecule', 'coded'],
       ['alert', 'molecule', 'coded'],
@@ -85,7 +85,6 @@ describe('the cards of the new blocks', () => {
   });
 
   test('the molecules say what they are made from', () => {
-    expect(card('accordion')?.madeFrom).toEqual(['disclosure']);
     expect(card('breadcrumb')?.madeFrom).toEqual(['link']);
     expect(card('pagination')?.madeFrom).toEqual(['link']);
     expect(card('alert')?.madeFrom).toEqual(['icon', 'hidden-text', 'text', 'announce']);
@@ -161,16 +160,6 @@ describe('disclosure', () => {
 
   test('is not drawn without a summary', () => {
     expect([seen.disclosure.namelessDrawn, seen.disclosure.namelessMissing]).toEqual([false, 'summary']);
-  });
-});
-
-describe('accordion', () => {
-  test('gives every disclosure the same native name, so one is open at a time', () => {
-    expect(seen.accordion.sameGroup).toBe(true);
-  });
-
-  test('takes the name away with many, so any number can be open', () => {
-    expect(seen.accordion.manyGroups).toEqual([null, null, null]);
   });
 });
 

@@ -1,5 +1,5 @@
 /**
- * The blocks added for tables, disclosures, accordions, trails, pages, alerts and typed fields, drawn in a real DOM (happy-dom).
+ * The blocks added for tables, disclosures, trails, pages, alerts and typed fields, drawn in a real DOM (happy-dom).
  * Run in its own process by `more-blocks.test.ts`. It prints one JSON line with what it saw, so the test can check it.
  */
 import { join } from 'node:path';
@@ -60,14 +60,6 @@ disclosure.append(slotted('text', { text: 'Hidden words' }));
 document.body.append(disclosure);
 const details = disclosure.querySelector('details');
 const nameless = block('disclosure');
-
-// An accordion of three, then the same with many.
-const accordion = document.createElement('ir-accordion');
-for (const summary of ['One', 'Two', 'Three']) accordion.append(slotted('disclosure', { summary }));
-document.body.append(accordion);
-const groups = [...accordion.querySelectorAll('details')].map(item => item.getAttribute('name') ?? '');
-accordion.setAttribute('many', 'true');
-const manyGroups = [...accordion.querySelectorAll('details')].map(item => item.getAttribute('name'));
 
 // A trail of three links.
 const trail = document.createElement('ir-breadcrumb');
@@ -139,11 +131,6 @@ console.log(
       body: details?.textContent?.includes('Hidden words'),
       namelessDrawn: nameless.querySelector('details') !== null,
       namelessMissing: nameless.dataset.irMissing,
-    },
-    accordion: {
-      groups,
-      sameGroup: new Set(groups).size === 1 && groups[0] !== '',
-      manyGroups,
     },
     breadcrumb: {
       nav: trail.getAttribute('aria-label'),
