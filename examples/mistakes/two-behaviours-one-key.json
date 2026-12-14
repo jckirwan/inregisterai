@@ -1,0 +1,24 @@
+{
+  "story": "An AI tool put dismiss on an overlay twice, once for Escape and once for a press outside. Both took the Escape key, so it would close twice for one press.",
+  "entries": [
+    {
+      "name": "twice-dismissed",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A window that closes.",
+      "props": { "open?": "boolean" },
+      "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the window." } },
+      "events": { "dismiss": { "reason": "escape | outside" } },
+      "composition": [
+        {
+          "overlay": {
+            "open": "@props.open",
+            "label": "@text.title",
+            "behaviours": [{ "dismiss": { "active": "@props.open", "outside": false } }, { "dismiss": { "active": "@props.open" } }],
+            "children": [{ "text": { "text": "@text.title" } }]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "story": "A company registered a behaviour of its own with no purpose, a motion setting no brand sets, and no WCAG criterion, so nobody could tell what it is for or whether it is accessible.",
+  "behaviours": {
+    "wobble": {
+      "name": "wobble",
+      "kind": "behaviour",
+      "purpose": "",
+      "reads": { "active": { "type": "boolean", "description": "Whether it wobbles." } },
+      "motion": ["motion-wobble"],
+      "wcag": []
+    }
+  }
+}

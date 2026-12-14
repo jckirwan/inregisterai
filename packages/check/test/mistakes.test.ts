@@ -156,6 +156,16 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'handle-used-twice.json': ['IR143'],
   // The field and its label both still point at the handle's old name.
   'points-at-a-missing-handle.json': ['IR304', 'IR304'],
+  // Behaviours (0053): a card with no purpose, a motion setting no brand sets, no criterion and no web code.
+  'unsound-behaviour-card.json': ['IR150', 'IR150', 'IR150', 'IR150'],
+  // A behaviour from another library's name, and disclose on a card where it needs a button.
+  'unknown-behaviour.json': ['IR151', 'IR151'],
+  'two-behaviours-one-key.json': ['IR152'],
+  'trap-with-no-way-out.json': ['IR153'],
+  'behaviour-on-a-remade-control.json': ['IR154'],
+  // A value disclose does not read, and an event nothing in the composition raises.
+  'behaviour-value-no-one-reads.json': ['IR155', 'IR155'],
+  'tabs-without-a-panel-each.json': ['IR156'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

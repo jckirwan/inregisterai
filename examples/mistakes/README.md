@@ -111,6 +111,13 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `contract.actions` | `{ "<name>": { ... } }`. Adds or replaces actions |
 | `contract.state` | `{ "<name>": { ... } }`. Adds or replaces shared state |
 | `contract.backend` | `{ "<path>": { "<method>": { "takes": ..., "returns": ... } } }`. Replaces what the backend says about one method of one path |
+| `unsound-behaviour-card.json` | A company's behaviour has no purpose, a motion setting no brand sets, no WCAG criterion and no code | IR150 |
+| `unknown-behaviour.json` | A composition asks for a behaviour that is not registered, and puts disclose on a card | IR151 |
+| `two-behaviours-one-key.json` | Two behaviours on one overlay both take the Escape key | IR152 |
+| `trap-with-no-way-out.json` | trap-focus on an overlay with nothing to set it back to false | IR153 |
+| `behaviour-on-a-remade-control.json` | A behaviour on a heading whose rank is bound, so its element is made again | IR154 |
+| `behaviour-value-no-one-reads.json` | disclose is given a speed it does not read, and a composition says it raises an event nothing raises | IR155 |
+| `tabs-without-a-panel-each.json` | Tabs with one panel for all of them instead of one per tab | IR156 |
 
 Example:
 

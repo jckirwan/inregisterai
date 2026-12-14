@@ -88,9 +88,10 @@ function checkCard(definition: Definition, card: BehaviourCard, out: Problem[]):
     const missing = definition.manifest.brands.filter(brand => definition.brands[brand]?.[named] === undefined && definition.sharedTokens[named] === undefined);
     if (missing.length > 0) fail(`"${card.name}" reads the motion setting "${setting}", which ${missing.length === definition.manifest.brands.length ? 'no brand sets' : `brand ${quoteList(missing)} does not set`}.`, `${at}: motion`, 'Name a motion setting every brand sets, such as "motion-quick" or "motion-steady", or add it to every brand first.');
   }
-  for (const target of definition.manifest.targets ?? []) {
-    if (card.targets?.[target] === undefined) fail(`The behaviour "${card.name}" has no code for the target "${target}".`, `${at}: targets`, `Add "targets": { "${target}": "<file>" }, with the path relative to the card.`);
-    else if (definition.behaviourSources?.[card.name]?.[target] === undefined) fail(`The behaviour "${card.name}" names its ${target} code as "${card.targets[target]}", which is missing.`, `${at}: targets.${target}`, 'Put the file there, or point "targets" at the file that holds it.');
+  // The web is the one target behaviours run on today; a card for another target is welcome once it has code there.
+  if ((definition.manifest.targets ?? ['web']).includes('web') && card.targets?.['web'] === undefined) fail(`The behaviour "${card.name}" has no code for the web.`, `${at}: targets`, 'Add "targets": { "web": "<file>" }, with the path relative to the card.');
+  for (const [target, path] of Object.entries(card.targets ?? {})) {
+    if (definition.behaviourSources?.[card.name]?.[target] === undefined) fail(`The behaviour "${card.name}" names its ${target} code as "${path}", which is missing.`, `${at}: targets.${target}`, 'Put the file there, or point "targets" at the file that holds it.');
   }
 }
 

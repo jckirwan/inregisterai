@@ -770,6 +770,18 @@ export function sharedList(definition: Definition): SharedList {
       events: Object.keys(card.events ?? {}),
     })),
     leftOut: definition.leftOut.map(item => ({ name: item.name, aliases: [...(item.aliases ?? [])], reason: item.reason, instead: item.instead, use: [...(item.use ?? [])] })),
+    behaviours: Object.values(definition.behaviours ?? {})
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(card => ({
+        name: card.name,
+        aliases: [...(card.aliases ?? [])],
+        purpose: card.purpose,
+        reads: Object.keys(card.reads ?? {}),
+        raises: Object.keys(card.raises ?? {}),
+        keys: [...(card.keys ?? [])],
+        aria: Object.entries(card.aria ?? {}).flatMap(([place, attributes]) => attributes.map(attribute => `${place}: ${attribute}`)),
+        wcag: (card.wcag ?? []).map(met => `${met.criterion} ${met.name}`),
+      })),
   };
 }
 

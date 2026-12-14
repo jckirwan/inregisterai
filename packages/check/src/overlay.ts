@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
-import type { Owner, OwnerFile, ScaleFile, WrittenCard } from '@inregister/definition';
+import type { BehaviourCard, Owner, OwnerFile, ScaleFile, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
@@ -35,6 +35,10 @@ export interface Overlay {
   readonly helpers?: Readonly<Record<string, Helper | null>>;
   /** sources[entry name][target]: the code that draws a coded entry, as text. */
   readonly sources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** behaviours[name]: a behaviour's card (0053). A card with the name of an existing one replaces it. */
+  readonly behaviours?: Readonly<Record<string, Omit<BehaviourCard, 'file'> | null>>;
+  /** behaviourSources[name][target]: a behaviour's code, as text. */
+  readonly behaviourSources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** ownerSources[owner name][target]: the code of an owner of state, as text. */
   readonly ownerSources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** What `app-words.json` holds: word keys the app's own code reads. Replaces the definition's list. `null` takes the file away. */
@@ -191,6 +195,11 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     helpers: merged(definition.helpers, overlay.helpers),
     sources: mergedDeep(definition.sources, overlay.sources),
     ownerSources: mergedDeep(definition.ownerSources ?? {}, overlay.ownerSources),
+    behaviours: merged(
+      definition.behaviours ?? {},
+      overlay.behaviours === undefined ? undefined : Object.fromEntries(Object.entries(overlay.behaviours).map(([name, card]) => [name, card === null ? null : ({ ...(expandCardShapes(card as unknown as WrittenCard) as unknown as BehaviourCard), file })])),
+    ),
+    behaviourSources: mergedDeep(definition.behaviourSources ?? {}, overlay.behaviourSources),
     leftOut: [...definition.leftOut, ...(overlay.leftOut ?? [])],
     ...(overlay.appWords === undefined ? {} : { appWords: overlay.appWords ?? [] }),
     iconSets: overlayIconSets(definition, overlay, file),
