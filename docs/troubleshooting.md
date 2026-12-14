@@ -224,15 +224,15 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 ### The door (IR901)
 
-`IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS` as `login:id` (a bare login matches no one), cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in.
+`IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS` as `login:id` (a bare login matches no one), cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in. On a project (`/p/<name>`), the project's key is refused too: ask one of the project's owners, signed in (record [0058](decisions/0058-a-project-has-owners-who-sign-in.md)).
 
 ### The door (IR902)
 
-`IR902: Only the maintainer may change the code of the owner "signup", which runs on every site that activates it.` Adding `code` to an owner, pointing it at another file, taking it away, or removing an owner that has code needs the maintainer's sign-in, as for the tiers file (record [0034](decisions/0034-owner-code-changes-need-the-maintainer.md)). A change that keeps `code` as it is goes on as before. Leave `code` as it is, and ask the maintainer to make the code change while signed in.
+`IR902: Only the maintainer may change the code of the owner "signup", which runs on every site that activates it.` Adding `code` to an owner, pointing it at another file, taking it away, or removing an owner that has code needs the maintainer's sign-in, as for the tiers file (record [0034](decisions/0034-owner-code-changes-need-the-maintainer.md)). A change that keeps `code` as it is goes on as before. Leave `code` as it is, and ask the maintainer to make the code change while signed in. On a project, ask one of its owners ([0058](decisions/0058-a-project-has-owners-who-sign-in.md)).
 
 ### The door (IR903)
 
-`IR903: Only the maintainer may name or change the code of the behaviour "dismiss", which runs on every site that uses it.` A behaviour card sent through MCP `register` may change its purpose, other names, reads or ARIA, but `targets` must stay as the stored card has them. A new behaviour that names code needs the maintainer's sign-in too, as an owner's code does (IR902). Leave `targets` as they are, and ask the maintainer to make the code change while signed in. See [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md).
+`IR903: Only the maintainer may name or change the code of the behaviour "dismiss", which runs on every site that uses it.` A behaviour card sent through MCP `register` may change its purpose, other names, reads or ARIA, but `targets` must stay as the stored card has them. A new behaviour that names code needs the maintainer's sign-in too, as an owner's code does (IR902). Leave `targets` as they are, and ask the maintainer to make the code change while signed in. On a project, ask one of its owners ([0058](decisions/0058-a-project-has-owners-who-sign-in.md)). See [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md).
 
 ### The door (IR904)
 
@@ -240,7 +240,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 ### The door (IR905)
 
-`IR905: Only the maintainer may change locks.json, the locks the owner of this registry puts on compositions.` A lock binds every writer of the registry, people and AI tools alike, so a lock any writer could lift would hold no one. The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS`, cannot set, change or lift one. A registry on your own machine has one user, who is the maintainer. Leave `locks` out of the change, and ask the maintainer to make the lock change while signed in. A lock the maintainer sends is held to IR307, and every page is checked again: a lock that a use already breaks is refused with IR308, `Locking "choice.tap" on "select-field" would break "size-row", which sets it.` Take the setting off those uses first, in the same change or an earlier one. See [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 6.
+`IR905: Only the maintainer may change locks.json, the locks the owner of this registry puts on compositions.` A lock binds every writer of the registry, people and AI tools alike, so a lock any writer could lift would hold no one. The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS`, cannot set, change or lift one. A registry on your own machine has one user, who is the maintainer. On a project (`/p/<name>`), the project's key cannot either: a signed-in owner of the project can, on that project only ([0058](decisions/0058-a-project-has-owners-who-sign-in.md)). Leave `locks` out of the change, and ask the maintainer to make the lock change while signed in. A lock the maintainer sends is held to IR307, and every page is checked again: a lock that a use already breaks is refused with IR308, `Locking "choice.tap" on "select-field" would break "size-row", which sets it.` Take the setting off those uses first, in the same change or an earlier one. See [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 6.
 
 ### The registry (IR7xx)
 

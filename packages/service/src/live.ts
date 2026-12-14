@@ -78,6 +78,11 @@ export interface LiveOptions {
     readonly maintainers?: () => readonly string[];
     /** The backend's own key, from `INREGISTER_BACKEND_KEY`. It can do one thing: say a call's data changed at `POST /changed`. */
     readonly backendKey?: string;
+    /**
+     * Only for a project: which of its named owners the front door let this request in as (record 0058). It is read from
+     * the request object, never from a header, so a caller cannot claim it. An owner passes the owner rules here.
+     */
+    readonly owner?: (request: IncomingMessage) => { readonly login: string; readonly id: number } | undefined;
   };
   /** Do not listen. The caller routes requests to `handle` and upgrades to `upgrade`, as the projects of a hosted registry are. */
   readonly attach?: boolean;
@@ -271,8 +276,11 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
    * Who is this request? Locally: a writer. Hosted: a writer with the write key or a sign-in token, anonymous with no
    * Authorization header, and `bad` for a bearer that is neither (or a header that is not a bearer at all).
    */
-  const identify = (request: IncomingMessage): { kind: 'anonymous' | 'bad' } | { kind: 'writer'; who: string; id?: number } => {
+  const identify = (request: IncomingMessage): { kind: 'anonymous' | 'bad' } | { kind: 'writer'; who: string; id?: number; owner?: true } => {
     if (hosted === undefined) return { kind: 'writer', who: 'local' };
+    // A project's named owner, as its front door let them in. Asked first: the front door also puts the project's inner key in the header.
+    const owner = hosted.owner?.(request);
+    if (owner !== undefined) return { kind: 'writer', who: owner.login, id: owner.id, owner: true };
     const header = request.headers.authorization;
     if (header === undefined) return { kind: 'anonymous' };
     const shown = /^Bearer (.+)$/.exec(header)?.[1];
@@ -886,7 +894,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
         if (who.kind === 'anonymous' && canWrite && callsRegister(body)) return challenge(response, false);
       }
       // Who may write is settled here, before the request is handed over. The MCP library checks nothing itself.
-      if (who.kind === 'writer') Object.assign(request, { auth: { token: '', clientId: who.who, scopes: ['write'], expiresAt: Math.floor(Date.now() / 1000) + 3600, ...(who.id === undefined ? {} : { extra: { githubId: who.id } }) } });
+      if (who.kind === 'writer') Object.assign(request, { auth: { token: '', clientId: who.who, scopes: ['write'], expiresAt: Math.floor(Date.now() / 1000) + 3600, ...(who.id === undefined ? {} : { extra: { githubId: who.id, ...(who.owner === true ? { projectOwner: true } : {}) } }) } });
       return nodeMcp(request as unknown as Parameters<typeof nodeMcp>[0], response as unknown as Parameters<typeof nodeMcp>[1], body);
     }
 
@@ -1050,7 +1058,9 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
   const publicUrl = `${hosts[0] === undefined ? `http://127.0.0.1:${port}` : `https://${hosts[0]}`}${options.urlPrefix ?? ''}`;
   if (options.mcp !== undefined) {
     const build = options.mcp;
-    mcpHandler = createMcpHandler(context => build({ write: context.authInfo !== undefined, signIn: canWrite, url: publicUrl, ...(context.authInfo === undefined ? {} : { who: context.authInfo.clientId, maintainer: isMaintainer(context.authInfo.clientId, typeof context.authInfo.extra?.['githubId'] === 'number' ? context.authInfo.extra['githubId'] : undefined) }) }), { onerror: problem => log(`live: mcp: ${problem.message}`) });
+    // A project's owner is the maintainer of that project only: `projectOwner` is set above from `hosted.owner`, which only a project's live side has.
+    const ownerHere = (extra: Record<string, unknown> | undefined): boolean => hosted?.owner !== undefined && extra?.['projectOwner'] === true;
+    mcpHandler = createMcpHandler(context => build({ write: context.authInfo !== undefined, signIn: canWrite, url: publicUrl, ...(context.authInfo === undefined ? {} : { who: context.authInfo.clientId, maintainer: ownerHere(context.authInfo.extra) || isMaintainer(context.authInfo.clientId, typeof context.authInfo.extra?.['githubId'] === 'number' ? context.authInfo.extra['githubId'] : undefined) }) }), { onerror: problem => log(`live: mcp: ${problem.message}`) });
     nodeMcp = toNodeHandler(mcpHandler, { onerror: problem => log(`live: mcp: ${problem.message}`) });
   }
 

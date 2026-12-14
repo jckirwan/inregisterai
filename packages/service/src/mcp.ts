@@ -105,14 +105,14 @@ const changeShape = {
     .optional()
     .describe('Font (WOFF2) and image (PNG, JPEG, WebP, AVIF, SVG) files to store, each named by the sha256 of its bytes, which the answer gives. They are stored before the rest of the change is checked, so an entry in the same call may name them. A file that is not a font or an image, an SVG that could run script, or a file over the size limit is refused'),
   owners: z.record(z.string(), z.unknown()).optional().describe('Owners of state, by name, each written to state/<owner>.json: { purpose, slices, actions, code?, wait? }. Every slice and action name starts with the owner name, such as cart, cart.draft, cart.add. null removes an owner'),
-  tiers: z.unknown().optional().describe('What state/tiers.json holds, such as { "always": ["session"] }. Only the maintainer may send this. null removes the file'),
+  tiers: z.unknown().optional().describe('What state/tiers.json holds, such as { "always": ["session"] }. Only the maintainer (on a project, one of its owners) may send this. null removes the file'),
   state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
   actions: items.optional().describe('Actions by name, in the old central file. Prefer owners'),
   calls: items.optional().describe('Calls by name'),
   locks: z
     .record(z.string(), z.union([z.record(z.string(), z.string()), z.null()]))
     .optional()
-    .describe('The owner\'s locks, written to locks.json: locks[composition]["<handle>.<setting>"] = why it is locked, such as { "select-field": { "choice.tap": "Our forms keep one control height." } }. Each composition given replaces its locks; null lifts them. Only the maintainer may send this. A lock a page already breaks is refused'),
+    .describe('The owner\'s locks, written to locks.json: locks[composition]["<handle>.<setting>"] = why it is locked, such as { "select-field": { "choice.tap": "Our forms keep one control height." } }. Each composition given replaces its locks; null lifts them. Only the maintainer (on a project, one of its owners) may send this. A lock a page already breaks is refused'),
 };
 
 /** Builds the MCP server for one registry. */

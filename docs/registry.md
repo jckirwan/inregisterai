@@ -51,7 +51,7 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`.
 | `MONGODB_URI` | A MongoDB address, as before. Setting both this and `DATABASE_URL` is an error and the service will not start |
 | `INREGISTER_STORE_MODULE` | A module of your own that opens the stores, for any other database. `DATABASE_URL` is handed to it with any scheme. See [storage](#storage) |
 | `INREGISTER_MAX_ASSET_BYTES` | The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2097152 (2 MB). A value that is not a whole number above zero is said in the log and the default is used |
-| `INREGISTER_MAINTAINERS` | Who may change `state/tiers.json` and `locks.json`, as `login:id` entries separated by commas, such as `alice:12345` (the number is the GitHub account number). Both must match, so a renamed or reused login gets nothing, and an entry with no number matches no one. Each is also a writer. Read at each change |
+| `INREGISTER_MAINTAINERS` | Who may change `state/tiers.json` and `locks.json`, and name a project's owners, as `login:id` entries separated by commas, such as `alice:12345` (the number is the GitHub account number). Both must match, so a renamed or reused login gets nothing, and an entry with no number matches no one. Each is also a writer. Read at each change |
 | `INREGISTER_BEHIND_PROXY` | `1` when a proxy sits in front of the service and adds the caller's address as the last `X-Forwarded-For` entry, which projects then use to count a caller's tries. It also tells sockets of one client from another. Off by default: with no proxy, that header is written by the caller and is not trusted. Render and the `deploy/` Caddy setup both put a proxy in front |
 | `INREGISTER_PROJECTS` | `1` turns on projects: a registry of its own for each team, on this service. See [projects](#projects) |
 | `INREGISTER_MAX_PROJECTS` | The most projects. Default 20 |
@@ -76,8 +76,9 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/assets/files/<sha256>.<type>` | GET, HEAD | A stored font or image file, as bytes. The type is `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. `404` for a hash that is not stored, for a type the file was not stored as, and for any name that is not 64 lower case hex letters and a type |
 | `/projects` | GET, POST | Only with projects on. `GET` lists project names, for any writer of the shared registry. `POST {"name":"acme"}` is for the write key or a signed-in maintainer (`INREGISTER_MAINTAINERS`) only: any other writer gets `403`, and the log says who made it. It makes one and answers `201` with its `key` (shown once), `url` and `mcp` address. A name is 3 to 40 lower case letters, digits and hyphens. `422` for a bad name, `409` for a taken one, `429` over the limit |
 | `/projects/<name>/key` | POST | The write key or a signed-in maintainer gives a project a new key. The old key stops working at once |
-| `/p/<name>/live-ticket` | POST | A ticket for the project's `/live` socket, for a caller who shows the key. See [projects](#projects) |
-| `/p/<name>/...` | any | One project: every route on this page, under its own address. Every request needs the project's key as `Authorization: Bearer <key>`, even to read. `401` for a wrong key and for a project that does not exist. See [projects](#projects) |
+| `/projects/<name>/owners` | GET, PUT | A project's owners. `GET` shows them to the write key or a signed-in maintainer. `PUT {"owners":["alice:12345"]}` sets the whole list, and `[]` takes every owner off: for a signed-in maintainer only. The write key gets `403`. Each owner is a GitHub login and account number; `422` for one with no number. See [a project's owners](#a-projects-owners) |
+| `/p/<name>/live-ticket` | POST | A ticket for the project's `/live` socket, for a caller who shows the key or signs in as one of its owners. See [projects](#projects) |
+| `/p/<name>/...` | any | One project: every route on this page, under its own address. Every request needs the project's key as `Authorization: Bearer <key>`, or the sign-in of one of its owners, even to read. `401` for a wrong key, a sign-in that is not an owner, and a project that does not exist, all alike. See [projects](#projects) |
 | `/mcp` | POST and the rest | The MCP server over streamable HTTP |
 | `/live` | WebSocket | Subscribers. See below |
 | `/backend/<path>` | any | The stand-in backend: each call's canned answer from `contract/mock/<call>.json`, matched by the call's own method and path. `404` when there is none. Nothing sent to it is kept |
@@ -150,6 +151,22 @@ What to know:
 - A project holds at most `INREGISTER_PROJECT_MAX_BYTES` (default 8 MB) and `INREGISTER_PROJECT_MAX_FILES` (default 1000). A change past either is refused and writes nothing.
 - Projects are saved in the same database as the shared registry, under their own paths. With no database they are lost at a restart.
 - The service needs the release's library. With none, projects stay off and the log says where it looked.
+
+### A project's owners
+
+[Decision 0058](decisions/0058-a-project-has-owners-who-sign-in.md). Some changes need the owner of a registry, not just a writer: the tiers file (IR901), an owner's code (IR902), a behaviour's code (IR903) and locks (IR905). A project's key is a writer and never its owner. A project's owners are GitHub accounts named on it.
+
+```sh
+curl -X PUT https://registry.example/projects/acme/owners -H "Authorization: Bearer <a maintainer's sign-in>" -d '{"owners":["alice:12345"]}'
+# { "name": "acme", "owners": ["alice:12345"] }
+```
+
+- Only a maintainer of the registry (`INREGISTER_MAINTAINERS`), signed in, names a project's owners. The write key cannot, so a key holder cannot make anyone an owner. The log says who changed the list, never a key.
+- An owner signs in with GitHub as on the shared registry, and must be on `INREGISTER_WRITERS` too. Point an AI tool at `/p/<name>/mcp` with no key: the `401` names `/.well-known/oauth-protected-resource/p/<name>/mcp`, and the tool signs in from there. The sign-in opens the project in place of its key.
+- On their project, an owner passes IR901, IR902, IR903 and IR905. Every other rule holds, and a refused change writes nothing. The project's key is refused at those four rules, whoever holds it.
+- Owning a project gives nothing anywhere else: not on the shared registry, where the owner is still a login on `INREGISTER_MAINTAINERS`, and not on another project. A maintainer of the shared registry is not a project's owner unless the project names them.
+- The list is read on every request, so taking an owner off, or taking them off `INREGISTER_WRITERS`, stops them at once. It is saved with the project.
+- A hosted registry with no GitHub sign-in set has no project owners, and one with no `INREGISTER_MAINTAINERS` cannot name any.
 
 On the shared registry, `find` and `get` mark a coded block that is registered there and not in the release as `registered here, not in the release`.
 

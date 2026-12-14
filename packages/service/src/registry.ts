@@ -376,7 +376,7 @@ export class Registry {
     const behaviourCards = new Map<string, WrittenCard>();
     // The tiers file decides what loads on every page, so only the maintainer may change it. It is the door's first rule about which file.
     if (change.tiers !== undefined && options.maintainer !== true) {
-      refused.push({ code: 'IR901', severity: 'error', message: `Only the maintainer may change ${TIERS_FILE}, which decides what loads on every page.`, where: TIERS_FILE, fix: `Leave ${TIERS_FILE} out of this change, and ask the maintainer to make the tier change while signed in.` });
+      refused.push({ code: 'IR901', severity: 'error', message: `Only the maintainer may change ${TIERS_FILE}, which decides what loads on every page.`, where: TIERS_FILE, fix: `Leave ${TIERS_FILE} out of this change, and ask the maintainer (on a project, one of its owners) to make the tier change while signed in.` });
     }
     // An owner's code runs on every site that activates it, so only the maintainer may add it, point it elsewhere or take it away (record 0034).
     if (options.maintainer !== true) {
@@ -384,13 +384,13 @@ export class Registry {
         const had = before.owners[name]?.code;
         const wants = isObject(value) ? (value as Record<string, unknown>)['code'] : undefined;
         if (stableJson(had) !== stableJson(wants)) {
-          refused.push({ code: 'IR902', severity: 'error', message: `Only the maintainer may change the code of the owner "${name}", which runs on every site that activates it.`, where: `state/${name}.json: code`, fix: `Leave "code" as it is in this change, and ask the maintainer to make the code change while signed in.` });
+          refused.push({ code: 'IR902', severity: 'error', message: `Only the maintainer may change the code of the owner "${name}", which runs on every site that activates it.`, where: `state/${name}.json: code`, fix: `Leave "code" as it is in this change, and ask the maintainer (on a project, one of its owners) to make the code change while signed in.` });
         }
       }
     }
     // The owner's locks bind every writer of this registry, people and AI tools alike, so only the maintainer may set or lift one (0053).
     if (change.locks !== undefined && options.maintainer !== true) {
-      refused.push({ code: 'IR905', severity: 'error', message: `Only the maintainer may change ${LOCKS_FILE}, the locks the owner of this registry puts on compositions.`, where: LOCKS_FILE, fix: `Leave ${LOCKS_FILE} out of this change, and ask the maintainer to make the lock change while signed in.` });
+      refused.push({ code: 'IR905', severity: 'error', message: `Only the maintainer may change ${LOCKS_FILE}, the locks the owner of this registry puts on compositions.`, where: LOCKS_FILE, fix: `Leave ${LOCKS_FILE} out of this change, and ask the maintainer (on a project, one of its owners) to make the lock change while signed in.` });
     } else if (change.locks !== undefined && !isObject(change.locks as Json)) {
       refused.push(refusal(`${LOCKS_FILE} must be a map of compositions.`, LOCKS_FILE, 'Send locks as { "<composition>": { "<handle>.<setting>": "<why it is locked>" } }, or a composition with null to lift its locks.'));
     }
@@ -416,7 +416,7 @@ export class Registry {
         const targets = isObject(given['targets']) ? (given['targets'] as Record<string, unknown>) : {};
         // A behaviour's code runs on every site that uses it, so only the maintainer may name it or point it elsewhere, as with an owner's code (IR902).
         if (options.maintainer !== true && stableJson(had?.targets ?? {}) !== stableJson(targets)) {
-          refused.push({ code: 'IR903', severity: 'error', message: `Only the maintainer may name or change the code of the behaviour "${name}", which runs on every site that uses it.`, where: `${file}: targets`, fix: 'Leave "targets" as the stored card has them, and ask the maintainer to make the code change while signed in.' });
+          refused.push({ code: 'IR903', severity: 'error', message: `Only the maintainer may name or change the code of the behaviour "${name}", which runs on every site that uses it.`, where: `${file}: targets`, fix: 'Leave "targets" as the stored card has them, and ask the maintainer (on a project, one of its owners) to make the code change while signed in.' });
           continue;
         }
         // Its code sits beside its card or in a folder named in "registerFrom", never anywhere else on the machine.
