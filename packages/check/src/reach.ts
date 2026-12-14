@@ -1,4 +1,4 @@
-import { childLists, isBind } from '@inregister/definition';
+import { handledParts, isBind, tiedToAnId } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -30,20 +30,13 @@ export function checkReach(definition: Definition): Problem[] {
 
 const isMap = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The parts a composition names with `handle`, by handle: the first node that carries each one (IR143 refuses a repeat). */
+/** The parts a composition names with `handle`, by handle, read once per card. */
 const partCache = new WeakMap<Card, ReadonlyMap<string, CompositionNode>>();
 
 export function partsOf(card: Card): ReadonlyMap<string, CompositionNode> {
   const known = partCache.get(card);
   if (known !== undefined) return known;
-  const found = new Map<string, CompositionNode>();
-  const walk = (nodes: readonly CompositionNode[]): void => {
-    for (const node of nodes) {
-      if (typeof node.handle === 'string' && typeof node.use === 'string' && !found.has(node.handle)) found.set(node.handle, node);
-      for (const [, children] of childLists(node)) walk(children);
-    }
-  };
-  walk(card.composition ?? []);
+  const found = handledParts(card.composition);
   partCache.set(card, found);
   return found;
 }
@@ -64,12 +57,6 @@ export function settingsThatReach(card: Card, part: CompositionNode, setting: st
   }
   found.delete('');
   return [...found];
-}
-
-/** A setting the composition ties to the id of one of its parts (`"field": "@handle.choice"`): setting it would part what the id links. */
-function tiedToAnId(part: CompositionNode, setting: string): string | undefined {
-  const given = part.props?.[setting];
-  return isBind(given) && given.$bind.startsWith('handle.') ? given.$bind : undefined;
 }
 
 function checkUse(visit: Visit, out: Problem[]): void {

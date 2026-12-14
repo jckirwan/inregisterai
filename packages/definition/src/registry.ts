@@ -9,6 +9,30 @@ export function elementExport(name: string): string {
     .join('')}`;
 }
 
+/**
+ * The parts a composition names with `handle`, by handle: the first placed block that carries each one (0053; IR143 refuses a
+ * repeat). A use of the composition may set any setting of these parts as `<handle>.<setting>`.
+ */
+export function handledParts(nodes: readonly CompositionNode[] | undefined): Map<string, CompositionNode> {
+  const found = new Map<string, CompositionNode>();
+  const visit = (list: readonly CompositionNode[]): void => {
+    for (const node of list) {
+      if (typeof node.handle === 'string' && typeof node.use === 'string' && !found.has(node.handle)) found.set(node.handle, node);
+      for (const [, children] of childLists(node)) visit(children);
+    }
+  };
+  visit(nodes ?? []);
+  return found;
+}
+
+/** Whether a composition ties a setting of one of its parts to a part's id (`"field": "@handle.choice"`), so a use may not set it (IR305). */
+export function tiedToAnId(part: CompositionNode, setting: string): string | undefined {
+  const given: unknown = part.props?.[setting];
+  if (typeof given !== 'object' || given === null || !('$bind' in given)) return undefined;
+  const path = (given as { $bind: unknown }).$bind;
+  return typeof path === 'string' && path.startsWith('handle.') ? path : undefined;
+}
+
 /** Every name a node in this list uses, at any depth. */
 export function usedNames(nodes: readonly CompositionNode[] | undefined): string[] {
   const found = new Set<string>();

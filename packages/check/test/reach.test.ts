@@ -43,7 +43,7 @@ function addPicker(definition: Mutable<Definition>, extra: Partial<BlockCard> = 
   });
 }
 
-function lock(definition: Mutable<Definition>, locks: Readonly<Record<string, unknown>>): void {
+function lock(definition: Mutable<Definition>, locks: unknown): void {
   (definition as { locks?: unknown }).locks = locks;
 }
 

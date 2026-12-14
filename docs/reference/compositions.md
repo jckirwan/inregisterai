@@ -212,6 +212,7 @@ A select with its label, tied together by a handle, so it can be used more than 
 - **Other names:** `labelled-select`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [field-label](blocks.md#field-label), [select](blocks.md#select)
+- **Parts a use can set:** `choice` ([select](blocks.md#select)). Write `<handle>.<setting>` on the use, such as `choice.name`
 - **Defined in:** `definition/compositions/select-field.json`
 
 **Settings**

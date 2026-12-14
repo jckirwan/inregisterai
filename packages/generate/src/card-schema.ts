@@ -1,4 +1,4 @@
-import { PRINT_USES } from '@inregister/definition';
+import { PRINT_USES, handledParts, tiedToAnId } from '@inregister/definition';
 import type { BlockCard, Definition, PageCard, Schema } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 
@@ -18,7 +18,23 @@ function setting(shape: Schema): JsonSchema {
   return { anyOf: [shape, ...(shape.responsive === true ? [PER_SCREEN] : []), BIND, WRITTEN_OUT] };
 }
 
-function body(card: BlockCard | PageCard): JsonSchema {
+/**
+ * The settings a use may set on the handled parts of a composition (0053), as `<handle>.<setting>`, each with the shape of that
+ * part's setting. A setting the composition ties to a part's id is left out: the check refuses it (IR305).
+ */
+function reachable(card: BlockCard | PageCard, definition: Definition): Record<string, JsonSchema> {
+  if (card.kind === 'coded') return {};
+  const found: Record<string, JsonSchema> = {};
+  for (const [handle, part] of handledParts(card.composition)) {
+    const block = part.use === undefined ? undefined : definition.entries[part.use];
+    for (const [name, shape] of Object.entries(block?.props?.properties ?? {})) {
+      if (tiedToAnId(part, name) === undefined) found[`${handle}.${name}`] = setting(shape);
+    }
+  }
+  return found;
+}
+
+function body(card: BlockCard | PageCard, definition: Definition): JsonSchema {
   const slots = card.slots ?? [];
   const words = Object.entries(card.text ?? {});
   const events = Object.keys(card.events ?? {});
@@ -27,6 +43,7 @@ function body(card: BlockCard | PageCard): JsonSchema {
     additionalProperties: false,
     properties: {
       ...Object.fromEntries(Object.entries(card.props?.properties ?? {}).map(([name, shape]) => [name, setting(shape)])),
+      ...reachable(card, definition),
       ...Object.fromEntries(words.map(([name]) => [name, { anyOf: [BIND, WORD, WRITTEN_OUT] }])),
       ...(slots.length === 1 ? { children: CHILDREN } : {}),
       ...Object.fromEntries(slots.map(slot => [slot, CHILDREN])),
@@ -57,7 +74,7 @@ function body(card: BlockCard | PageCard): JsonSchema {
 export function cardSchema(definition: Definition): JsonSchema {
   const cards = Object.values(definition.entries).filter(card => card.level !== 'page').sort((a, b) => a.name.localeCompare(b.name));
   const placed = cards.map(card => {
-    const written = body(card);
+    const written = body(card, definition);
     const one = (card.slots ?? []).length === 1;
     return {
       type: 'object',
