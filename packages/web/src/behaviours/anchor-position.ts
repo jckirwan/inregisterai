@@ -28,14 +28,35 @@ export const behaviour: Behaviour = {
     let anchorId: unknown;
     let side: Side = 'below';
     let active = true;
+    /**
+     * While placed, the atom is in the browser's top layer where the browser has one (`popover="manual"`), so nothing on the
+     * page clips it or draws over it, whatever it sits inside. Putting it away stays with the behaviours beside it.
+     */
+    let lifted = false;
+    const layer = (on: boolean): void => {
+      if (typeof element.showPopover !== 'function' || on === lifted || (on && !element.isConnected)) return;
+      if (on && !element.hasAttribute('popover')) element.setAttribute('popover', 'manual');
+      try {
+        if (on) element.showPopover();
+        else element.hidePopover();
+        lifted = on;
+      } catch {
+        // Already shown or hidden by the browser: nothing to change.
+        lifted = on;
+      }
+    };
     const place = (): void => {
       const anchor = partAt(element, anchorId);
       if (!active || anchor === null || view === null) {
-        for (const name of ['position', 'top', 'left', 'margin']) element.style.removeProperty(name);
+        layer(false);
+        for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin']) element.style.removeProperty(name);
         return;
       }
+      layer(!element.hidden);
       element.style.position = 'fixed';
       element.style.margin = '0';
+      element.style.right = 'auto';
+      element.style.bottom = 'auto';
       const room = { width: view.innerWidth, height: view.innerHeight };
       const at = anchor.getBoundingClientRect();
       const own = element.getBoundingClientRect();
@@ -71,6 +92,7 @@ export const behaviour: Behaviour = {
         place();
       },
       detach() {
+        layer(false);
         view?.removeEventListener('scroll', follow, { capture: true });
         view?.removeEventListener('resize', follow);
       },

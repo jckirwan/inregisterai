@@ -6,6 +6,8 @@ type JsonSchema = Readonly<Record<string, unknown>>;
 
 const BIND: JsonSchema = { type: 'string', pattern: '^@' };
 const WORD: JsonSchema = { type: 'string', pattern: '^#' };
+/** One step of an event: an action by name, or one object (an action with its args, set, raise, open or close). */
+const ON_STEP: JsonSchema[] = [{ type: 'string' }, { type: 'object', minProperties: 1, maxProperties: 1 }];
 /** A bind through a helper, a word with blanks, or either in the long form. */
 const WRITTEN_OUT: JsonSchema = { type: 'object' };
 const CHILDREN: JsonSchema = { type: 'array', items: { $ref: '#/$defs/placed' } };
@@ -58,7 +60,7 @@ function body(card: BlockCard | PageCard, definition: Definition, behaviours: re
       ...Object.fromEntries(words.map(([name]) => [name, { anyOf: [BIND, WORD, WRITTEN_OUT] }])),
       ...(slots.length === 1 ? { children: CHILDREN } : {}),
       ...Object.fromEntries(slots.map(slot => [slot, CHILDREN])),
-      ...Object.fromEntries(events.map(event => [`on ${event}`, { anyOf: [{ type: 'string' }, { type: 'object', minProperties: 1, maxProperties: 1 }] }])),
+      ...Object.fromEntries(events.map(event => [`on ${event}`, { anyOf: [...ON_STEP, { type: 'array', minItems: 1, items: { anyOf: ON_STEP } }] }])),
       each: { anyOf: [{ type: 'string', pattern: '^@\\S+( as \\S+)?$' }, WRITTEN_OUT] },
       as: { type: 'string' },
       key: { anyOf: [BIND, WRITTEN_OUT] },

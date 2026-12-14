@@ -18,6 +18,7 @@
  *   "on press": { "set": { "local.editing": true } }      sets a value the composition holds itself (0053)
  *   "on press": { "raise": "saved" }                      raises the composition's own event, listed on its card
  *   "on press": { "open": "edit" }, { "close": "edit" }   asks the overlay stack to open or close the overlay with that handle
+ *   "on press": ["team.save", { "close": "edit" }]         several steps, run in order
  *   "handle": "title"                                     names the part, so "@handle.title" gives its id (0053)
  *   "close.tap": "roomy"                                  sets "tap" on the part of the used composition named "close" (0053)
  *   "behaviours": ["dismiss", { "trap-focus": { "active": "@props.open" } }]
@@ -36,7 +37,7 @@
  * The long form is still accepted everywhere, and the two can be mixed in one file. `shorten` only writes the short
  * form where turning it back gives exactly what it started from. Anything else it leaves long.
  */
-import type { ActionRef, BehaviourUse, BlockCard, CompositionNode, EnterOn, MotionStep, OnRef, Schema } from './types.ts';
+import type { ActionRef, BehaviourUse, BlockCard, CompositionNode, EnterOn, MotionStep, OnRef, OnSteps, Schema } from './types.ts';
 import { ENTER_ONS, MOTION_STEPS, isActionRef, isBind, isWordRef } from './types.ts';
 import { NAMED_SHAPES, namedShape } from './shapes.ts';
 
@@ -272,6 +273,20 @@ const ON_WORDS = ['set', 'raise', 'open', 'close'] as const;
 const expandArgs = (args: JsonObject): Record<string, Json> => Object.fromEntries(Object.entries(args).map(([name, arg]) => [name, expandValue(arg)]));
 
 /**
+ * What one event does, in the long form: one step, or a list of steps run in order, each read as one `on` entry. An empty list
+ * and a list inside a list are said, and the check refuses them too when they are written long (IR160).
+ */
+function expandSteps(value: Json, problems: string[], where: string): OnSteps {
+  if (!Array.isArray(value)) return expandOn(value, problems, where);
+  if (value.length === 0) problems.push(`${where}: a list of steps has at least one step, as ["plans.choose", { "close": "edit" }]`);
+  return value.map((step, index) => {
+    if (!Array.isArray(step)) return expandOn(step, problems, `${where}[${index}]`);
+    problems.push(`${where}[${index}]: a step is one action, set, raise, open or close, never a list`);
+    return { action: '' };
+  });
+}
+
+/**
  * One `on` entry in the long form (0053): `{ "set": { "local.x": "@event.value" } }` sets local values, `{ "raise": "saved" }`
  * or `{ "raise": { "saved": { "name": "@local.name" } } }` raises the composition's event, `{ "open": "edit" }` and
  * `{ "close": "edit" }` ask the overlay stack. Anything else names an action, as before.
@@ -343,7 +358,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const props: Record<string, Json> = {};
   const text: Record<string, Json> = {};
   const slots: Record<string, readonly CompositionNode[]> = {};
-  const on: Record<string, OnRef> = {};
+  const on: Record<string, OnSteps> = {};
   const reach: Record<string, Record<string, Json>> = {};
   const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
   for (const [key, value] of Object.entries(body)) {
@@ -378,7 +393,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       if (typeof value === 'string' && (MOTION_STEPS as readonly string[]).includes(value)) rest[key] = value as MotionStep;
       else problems.push(`${at}: "${key}" is one of ${MOTION_STEPS.join(', ')}`);
     }
-    else if (key.startsWith('on ')) on[key.slice(3)] = expandOn(value, problems, `${at}.${key}`);
+    else if (key.startsWith('on ')) on[key.slice(3)] = expandSteps(value, problems, `${at}.${key}`);
     // `"close.tap": "roomy"` sets "tap" on the part of the composition named "close" (0053). The check says when it reaches nothing (IR305).
     else if (REACH.test(key)) {
       const [handle = '', setting = ''] = key.split('.');
@@ -438,6 +453,11 @@ function shortenBehaviours(uses: readonly BehaviourUse[]): Json {
 
 const shortArgs = (args: Readonly<Record<string, unknown>>): JsonObject => Object.fromEntries(Object.entries(args).map(([name, arg]) => [name, shortenValue(arg)]));
 
+/** What one event does, in the short form: one step, or the list of them. */
+function shortSteps(steps: OnSteps): Json {
+  return Array.isArray(steps) ? (steps as readonly OnRef[]).map(shortOn) : shortOn(steps as OnRef);
+}
+
 /** One `on` entry in the short form. */
 function shortOn(ref: OnRef): Json {
   if (isActionRef(ref)) return ref.args === undefined ? ref.action : { [ref.action]: shortArgs(ref.args) };
@@ -474,7 +494,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
     for (const [setting, value] of Object.entries(isObject(settings as Json) ? settings : {})) body[`${handle}.${setting}`] = shortenValue(value);
   }
   if (node.behaviours !== undefined) body['behaviours'] = shortenBehaviours(node.behaviours);
-  for (const [event, ref] of Object.entries(node.on ?? {})) body[`on ${event}`] = shortOn(ref);
+  for (const [event, steps] of Object.entries(node.on ?? {})) body[`on ${event}`] = shortSteps(steps);
   for (const [slot, children] of Object.entries(node.slots ?? {})) {
     body[known.slots.length === 1 && known.slots[0] === slot ? 'children' : slot] = children.map(child => shortenNode(child, cards));
   }

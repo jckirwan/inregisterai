@@ -2,12 +2,15 @@
   "name": "card",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A framed surface that holds other blocks. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus.",
+  "purpose": "A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus.",
   "aliases": ["panel", "surface", "tile"],
   "targets": { "web": "../../packages/web/src/blocks/card.ts" },
   "control": "self",
   "props": {
-    "emphasis?": "normal | picked | plain | dashed",
+    "emphasis?": {
+      "enum": ["normal", "picked", "plain", "dashed", "overlay"],
+      "description": "How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as a popover's panel and no wider than the brand's --overlay-width-max, for a panel that opens over the page. The default is normal."
+    },
     "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." },
     "react?": {
       "enum": ["none", "lift"],
@@ -17,6 +20,13 @@
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the card as a group a screen reader says, such as the panel a popover opens. Leave it out for a card that is only a framed surface."
+    }
   },
   "slots": ["body"],
   "children": "free"

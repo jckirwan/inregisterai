@@ -555,7 +555,7 @@ if (mode === 'layout' || mode === 'all') {
       host.innerHTML = `
         <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-icon-button label="Find" icon="search" tap="roomy"></ir-icon-button></div>
         <div style="--tap-roomy: 72px; --tap-compact: 40px"><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button></div>
-        <div><ir-dialog title="Edit" closelabel="Close" closetap="roomy"><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-dialog><ir-drawer title="Menu" closelabel="Close" closetap="roomy"></ir-drawer><ir-popover label="More" buttontap="roomy"></ir-popover><ir-navbar label="Main" togglelabel="Menu" toggletap="roomy"></ir-navbar><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag><ir-lightbox name="landscape" openlabel="Open" closelabel="Close" tap="roomy"></ir-lightbox></div>`;
+        <div><ir-dialog title="Edit" closelabel="Close" closetap="roomy"><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-dialog><ir-drawer title="Menu" closelabel="Close" closetap="roomy"></ir-drawer><ir-navbar label="Main" togglelabel="Menu" toggletap="roomy"></ir-navbar><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag><ir-lightbox name="landscape" openlabel="Open" closelabel="Close" tap="roomy"></ir-lightbox></div>`;
       document.querySelector('[data-ir-page]').prepend(host);
       const px = (value) => Math.round(parseFloat(value));
       const control = (e) => e.querySelector('button');
@@ -575,7 +575,6 @@ if (mode === 'layout' || mode === 'all') {
         dialogClose: own('ir-dialog ir-close-button button'),
         dialogPage: own('ir-dialog ir-button[data-ir-slot=footer] button, ir-dialog ir-button button:not(ir-close-button button)'),
         drawerClose: own('ir-drawer ir-close-button button'),
-        popoverButton: own('ir-popover > ir-button button'),
         navbarToggle: own('ir-navbar ir-icon-button button'),
         tagRemove: own('ir-tag button'),
         lightboxOpen: own('ir-lightbox > ir-icon-button button'),
@@ -592,7 +591,7 @@ if (mode === 'layout' || mode === 'all') {
     want('a roomy icon button, least height', seen.icon.height, seen.brand.roomy);
     want('a roomy button where the step is 72px, least height', seen.otherRoomy.height, 72);
     want('a compact button where the step is 40px, least height', seen.otherCompact.height, 40);
-    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['a popover button with buttontap roomy', seen.popoverButton], ['a navbar menu button with toggletap roomy', seen.navbarToggle], ['a tag remove button with tap roomy', seen.tagRemove], ['a lightbox open button with tap roomy', seen.lightboxOpen], ['a lightbox close button with tap roomy', seen.lightboxClose]]) {
+    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['a navbar menu button with toggletap roomy', seen.navbarToggle], ['a tag remove button with tap roomy', seen.tagRemove], ['a lightbox open button with tap roomy', seen.lightboxOpen], ['a lightbox close button with tap roomy', seen.lightboxClose]]) {
       want(`${what}, least height`, got.height, seen.brand.roomy);
     }
     want('a button the page put in a dialog with closetap, least height', seen.dialogPage.height, seen.brand.tap);
@@ -965,6 +964,54 @@ if (mode === 'panels' || mode === 'all') {
     await page.mouse.click(2, 2);
     await settle(page);
     if (await page.evaluate(() => document.querySelector('ir-lightbox dialog[open]') !== null)) fail('panels', `${where}: a press outside the lightbox's full view did not close it`);
+
+    // The second Escape (0053, answer 7). The confirm window is on the overlay stack, and dismiss holds the browser's own close.
+    // Chromium will not let a page hold a second Escape with no press between, so two in a row must leave the window, the stack
+    // and the page agreeing: closed, focus back on its button, and one press opens it again, one Escape closes it again.
+    const confirmer = page.locator('button:has-text("Open the confirm window")').first();
+    const openWindows = () => page.evaluate(() => document.querySelectorAll('dialog[open]').length);
+    await confirmer.scrollIntoViewIfNeeded();
+    await confirmer.click();
+    await settle(page);
+    const firstOpen = await openWindows();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const twice = { open: await openWindows(), back: await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '') };
+    await confirmer.click();
+    await settle(page);
+    const reopened = await openWindows();
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const closedAgain = await openWindows();
+    if (firstOpen !== 1 || twice.open !== 0 || twice.back !== 'Open the confirm window' || reopened !== 1 || closedAgain !== 0) {
+      fail('panels', `${where}: two Escapes on the confirm window left it ${JSON.stringify({ firstOpen, ...twice, reopened, closedAgain })}; it must close, give focus back, and open and close again with one press each`);
+    }
+
+    // The popover, a composition (0053): its panel opens in the top layer beside its button, Escape closes it and focus comes
+    // back, and a press away closes it.
+    const popper = page.locator('button:has-text("Open the panel")').first();
+    await popper.scrollIntoViewIfNeeded();
+    await popper.click();
+    await settle(page);
+    const pop = await page.evaluate(() => {
+      const button = [...document.querySelectorAll('button')].find((one) => one.textContent?.trim() === 'Open the panel');
+      const panel = button ? document.getElementById(button.getAttribute('aria-controls') ?? '') : null;
+      if (!button || !panel) return undefined;
+      const at = button.getBoundingClientRect();
+      const box = panel.getBoundingClientRect();
+      return { top: panel.matches(':popover-open'), shown: panel.checkVisibility(), below: box.top >= at.bottom - 1, expanded: button.getAttribute('aria-expanded'), named: panel.getAttribute('role') === 'group' && panel.getAttribute('aria-label') === 'Open the panel', inside: box.left >= 0 && box.right <= window.innerWidth + 1 };
+    });
+    if (pop === undefined || !pop.top || !pop.shown || !pop.below || pop.expanded !== 'true' || !pop.named || !pop.inside) fail('panels', `${where}: the popover's panel did not open named, in the top layer, under its button and on the screen (${JSON.stringify(pop)})`);
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const popBack = await page.evaluate(() => ({ focus: document.activeElement?.textContent?.trim() ?? '', open: document.querySelectorAll(':popover-open').length }));
+    if (popBack.focus !== 'Open the panel' || popBack.open !== 0) fail('panels', `${where}: Escape did not close the popover and give focus back to its button (${JSON.stringify(popBack)})`);
+    await popper.click();
+    await settle(page);
+    await page.mouse.click(2, 2);
+    await settle(page);
+    if ((await page.evaluate(() => document.querySelectorAll(':popover-open').length)) !== 0) fail('panels', `${where}: a press away did not close the popover`);
     await ctx.close();
   }
   // #143: on a 390px phone the three numbered tabs, with their room set by steps per screen, fit on one line with nothing to scroll.

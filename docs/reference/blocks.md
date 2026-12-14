@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 92 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 91 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -19,7 +19,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show more than one brand. |
 | [busy](#busy) | atom | Shows that something is loading. |
 | [button](#button) | atom | Starts an action when pressed. |
-| [card](#card) | atom | A framed surface that holds other blocks. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
+| [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
 | [checkbox](#checkbox) | atom | One yes or no. |
 | [close-button](#close-button) | atom | Closes the dialog or panel it sits in. Its spoken label is required. It is drawn like a button with a close symbol. With the text emphasis it is the bare symbol, and its tone may be a step of the brand's tones. |
 | [code-sample](#code-sample) | atom | Shows a piece of code or a file's contents exactly as written. |
@@ -99,7 +99,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [menu](#menu) | molecule | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The arrow keys, Home, End and typing a letter move between items, Escape closes it, and Tab carries on. |
 | [mosaic](#mosaic) | molecule | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
 | [pagination](#pagination) | molecule | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. |
-| [popover](#popover) | molecule | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a click away closes it, and focus goes back to the button. Use a tooltip for a short note, and a dialog for something that must be dealt with first. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds. |
 | [segmented](#segmented) | molecule | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. |
 | [sortable-list](#sortable-list) | molecule | A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block never moves or wraps the blocks it is given: it draws the order it shows with CSS, keeps its own buttons in the shown order so Tab and a screen reader follow it, and raises reorder with where the item came from and went to and the new order of the children. The page keeps its own list in step and draws the children in that order. Items should hold words, not controls. Its move buttons are drawn compact, or at their own tap size, a step of the tap scale. |
 | [tabs](#tabs) | molecule | A row of tabs that chooses one panel to show out of several. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together. |
@@ -346,6 +345,7 @@ Starts an action when pressed.
 | `reach` | any | `tap`, `words` | no | How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -374,7 +374,7 @@ Starts an action when pressed.
 
 ### card
 
-A framed surface that holds other blocks. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus.
+A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus.
 
 - **Level:** atom
 - **Web element:** `<ir-card>`, exported as `IrCard`
@@ -387,13 +387,19 @@ A framed surface that holds other blocks. It is the group its parts react to: a 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `emphasis` | any | `normal`, `picked`, `plain`, `dashed` | no |  |
+| `emphasis` | any | `normal`, `picked`, `plain`, `dashed`, `overlay` | no | How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as a popover's panel and no wider than the brand's --overlay-width-max, for a panel that opens over the page. The default is normal. |
 | `picked` | boolean |  | no | Marks the card as the one the person chose. |
 | `react` | any | `none`, `lift` | no | How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none. |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | no | Names the card as a group a screen reader says, such as the panel a popover opens. Leave it out for a card that is only a framed surface. |
 
 **Slots:** `body`
 
@@ -2626,35 +2632,6 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 **Slots:** `items`
 
 **Children:** `free`: the page may do anything to the children
-
-### popover
-
-A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a click away closes it, and focus goes back to the button. Use a tooltip for a short note, and a dialog for something that must be dealt with first. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds.
-
-- **Level:** molecule
-- **Web element:** `<ir-popover>`, exported as `IrPopover`
-- **Other names:** `flyout`, `popout`, `disclosure-panel`
-- **Drawn by:** web
-- **Made from:** [button](#button)
-- **Settings it hands to the blocks it draws:** `buttontap` sets `button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `popover` is a composition
-- **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/popover.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `buttontap` | any | `compact`, `roomy` | no |  |
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What the button says. It also names the panel to a screen reader. Required, because the button must have a name. |
-
-**Slots:** `body`
-
-**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 ### segmented
 

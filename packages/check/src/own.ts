@@ -1,4 +1,4 @@
-import { childLists, isBind, isPage, provides, validate } from '@inregister/definition';
+import { childLists, isBind, isPage, provides, stepsOf, validate } from '@inregister/definition';
 import type { ActionRef, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -131,19 +131,19 @@ function checkOverlays(definition: Definition, card: Card, out: Problem[]): void
       const used = node.use === undefined ? undefined : definition.entries[node.use];
       const isOverlay = isOverlayCard(used);
       if (isOverlay) checkOverlayNode(card, node, at, out);
-      for (const [event, ref] of Object.entries(node.on ?? {})) {
-        if (inside === undefined || !('open' in ref)) continue;
+      for (const [event, written] of Object.entries(node.on ?? {})) stepsOf(written).forEach((ref, index) => {
+        if (inside === undefined || typeof ref !== 'object' || ref === null || !('open' in ref)) return;
         const target = overlays.get(ref.open);
-        if (target === undefined || target.overlay.props?.['stacking'] === true || isBind(target.overlay.props?.['stacking'])) continue;
+        if (target === undefined || target.overlay.props?.['stacking'] === true || isBind(target.overlay.props?.['stacking'])) return;
         out.push(
           error(
             'IR148',
             `"${card.name}" opens "${ref.open}" from inside the overlay "${inside}", but "${ref.open}" is not marked stacking, so the overlay stack would refuse it while "${inside}" is open.`,
-            `${at}.on.${event}`,
+            `${at}.on.${event}${Array.isArray(written) ? `[${index}]` : ''}`,
             `Give the overlay of "${ref.open}" "stacking": true if it belongs on top, such as a confirm, or close "${inside}" first.`,
           ),
         );
-      }
+      });
       const within = isOverlay ? (node.handle ?? 'an overlay') : inside;
       for (const [slot, children] of childLists(node)) walk(children, children === node.otherwise ? `${at}.otherwise` : `${at}.slots.${slot}`, within);
     });
