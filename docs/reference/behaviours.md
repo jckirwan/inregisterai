@@ -11,7 +11,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | Name | Purpose |
 |---|---|
 | [anchor-position](#anchor-position) | Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it. |
-| [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. |
+| [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. |
 | [dismiss](#dismiss) | Lets a person put away what the atom shows, with Escape or a press outside it. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. |
 | [focus-restore](#focus-restore) | Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were. |
 | [fold-when-narrow](#fold-when-narrow) | Folds the atom away behind a button when the screen, or the container around it, is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When wide, the atom is always shown and the button is hidden. Folding by a container is drawn by CSS, so a page a server drew is folded before any script runs. |
@@ -45,11 +45,13 @@ Places the atom beside another part of the page, such as a list of choices under
 
 ## disclose
 
-Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less.
+Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button.
 
 - **Other names:** `expand-collapse`, `show-hide`, `toggle-section`
 - **Defined in:** `definition/behaviours/disclose.json`
 - **Sits on:** an atom whose control is `button`
+- **Keys:** `Escape`
+- **Focus:** Back to the button when Escape folds the part.
 - **Motion:** `motion-steady`, none for a person who asked for less
 
 **Reads**
@@ -58,6 +60,9 @@ Makes a button show and hide one part of the page. A press raises expand with th
 |---|---|---|---|
 | `open` | boolean | yes | Whether the part is shown. |
 | `panel` | handle | yes | The part it shows and hides, as @handle.name. |
+| `wide` | `sm`, `md`, `lg`, `xl`, `2xl` | no | A screen step. When first drawn, it asks to be open at or above it and folded under it, then follows open. Where the screen cannot be measured, as on a server, it starts open. |
+| `startfolded` | boolean | no | When given, how it starts instead of by the screen: when first drawn, it asks to be folded or open, then follows open. |
+| `escape` | boolean | no | Escape in the open part, or on the button, asks to fold it and puts focus back on the button. |
 
 **Raises**
 

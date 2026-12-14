@@ -5,12 +5,14 @@ import { FindingsError, parseFindings } from './findings.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions } from './fix.ts';
 import { ProjectError } from './project.ts';
+import { groupSidebars } from './sidebar-groups.ts';
 
 const USAGE = [
   'Usage:',
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate verify <before.json> <after.json> --keys <file>',
+  '  migrate sidebar-groups <definition folder> [--write]',
   '  migrate capture <url> [--routes / /about ...] [--widths 390,1440 ...] [--out <folder>] [--library-release <folder>] [--base <definition>] [--name <text>]',
 ].join('\n');
 
@@ -123,8 +125,28 @@ function runVerify(): void {
   }
 }
 
+/** Groups every flat sidebar in a definition's cards into sidebar-group uses (0057). Writes only with --write. */
+function runSidebarGroups(): void {
+  const folder = positional[0];
+  if (folder === undefined) fail(USAGE);
+  let total = 0;
+  for (const file of new Bun.Glob('**/*.json').scanSync({ cwd: folder })) {
+    const path = resolve(folder, file);
+    const text = readFileSync(path, 'utf8');
+    if (!text.includes('"sidebar"')) continue;
+    const result = groupSidebars(JSON.parse(text) as unknown, file);
+    for (const place of result.skipped) console.log(`  Left alone, not plain headings and links: ${place}`);
+    if (result.changed === 0) continue;
+    total += result.changed;
+    console.log(`  ${file}: ${result.changed} sidebar${result.changed === 1 ? '' : 's'} grouped`);
+    if (on.has('--write')) writeFileSync(path, `${JSON.stringify(result.card, null, 2)}\n`);
+  }
+  console.log(`${total} sidebar${total === 1 ? '' : 's'} ${on.has('--write') ? 'grouped' : 'to group; run again with --write'}. Then run bun run format definition.`);
+}
+
 try {
   if (command === 'draft') runDraft();
+  else if (command === 'sidebar-groups') runSidebarGroups();
   else if (command === 'fix') runFix();
   else if (command === 'verify') runVerify();
   else fail(USAGE);

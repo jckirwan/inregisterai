@@ -63,7 +63,8 @@ function body(card: BlockCard | PageCard, definition: Definition, behaviours: re
       ...Object.fromEntries(events.map(event => [`on ${event}`, { anyOf: [...ON_STEP, { type: 'array', minItems: 1, items: { anyOf: ON_STEP } }] }])),
       each: { anyOf: [{ type: 'string', pattern: '^@\\S+( as \\S+)?$' }, WRITTEN_OUT] },
       as: { type: 'string' },
-      key: { anyOf: [BIND, WRITTEN_OUT] },
+      // A bind with each; plain words for a block keyed to an item of the composition it sits in (0057).
+      key: { anyOf: [BIND, WRITTEN_OUT, { type: 'string', pattern: '^[^@#\\\\]' }] },
       when: { anyOf: [BIND, WRITTEN_OUT] },
       otherwise: CHILDREN,
       container: { anyOf: [{ type: 'string' }, { const: true }] },
@@ -109,7 +110,7 @@ export function cardSchema(definition: Definition): JsonSchema {
       placed: {
         anyOf: [
           ...placed,
-          { type: 'object', additionalProperties: false, required: ['outlet'], properties: { outlet: { type: 'string' }, pick: { type: 'string' } } },
+          { type: 'object', additionalProperties: false, required: ['outlet'], properties: { outlet: { type: 'string' }, pick: { anyOf: [BIND, WRITTEN_OUT] } } },
           // The long form is still allowed.
           { type: 'object', required: ['use'], properties: { use: { type: 'string' } } },
         ],

@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 85 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 84 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -99,12 +99,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [tabs](#tabs) | molecule | A row of tabs that chooses one panel to show out of several. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together. |
 | [tooltip](#tooltip) | molecule | A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press. |
 | [wordmark](#wordmark) | molecule | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
-
-## Organisms
-
-| Name | Level | Purpose |
-|---|---|---|
-| [sidebar](#sidebar) | organism | A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it heading and link blocks in order: a heading starts a group and the links after it belong to that group. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it. |
 
 ## Atoms in detail
 
@@ -1197,6 +1191,7 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 | `separatortone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `look` | any | `none`, `trail`, `pages` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. Every value is a brand setting. The default is none. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `labelledby` | string |  | no | A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1621,7 +1616,7 @@ A named part of a page: header, navigation, main, side, footer or search.
 |---|---|---|---|---|
 | `kind` | any | `header`, `navigation`, `main`, `side`, `footer`, `search` | yes |  |
 | `anchor` | string |  | no | A name a skip-link can jump to. |
-| `look` | any | `none`, `bar` | no | A look for the blocks placed in it, from a closed list (0055). With bar, links are quiet pills in one line that grows to fill the line, the page being shown marked by a bar under it, and a divider among them splits them into groups. Narrower than the 2xl container size, the region takes a line of its own and its links are full rows, the page being shown marked down the start edge. Every value is a brand setting. The default is none. |
+| `look` | any | `none`, `bar`, `side` | no | A look for the blocks placed in it, from a closed list (0055). With bar, links are quiet pills in one line that grows to fill the line, the page being shown marked by a bar under it, and a divider among them splits them into groups. Narrower than the 2xl container size, the region takes a line of its own and its links are full rows, the page being shown marked down the start edge. With side, as a navigation down the side of a page draws them: headings small and quiet, links full rows, the page being shown filled with the highlight surface, semibold and marked down its start edge. Every value is a brand setting. The default is none. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -1860,7 +1855,7 @@ Places blocks one under another.
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center` | no |  |
-| `look` | any | `none`, `quiet` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. The default is none. |
+| `look` | any | `none`, `quiet`, `side`, `rail` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden. Every value is a brand setting. The default is none. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -2678,37 +2673,3 @@ The product's name drawn as a mark: a small register mark, the name in the headi
 | `name` | plain | yes | The first part of the name, such as InRegister. |
 | `stress` | plain | no | The last part of the name, drawn straight after the first in the highlight colour, such as Ai. |
 | `line` | plain | no | The tagline, set small under the name. |
-
-## Organisms in detail
-
-### sidebar
-
-A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it heading and link blocks in order: a heading starts a group and the links after it belong to that group. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it.
-
-- **Level:** organism
-- **Web element:** `<ir-sidebar>`, exported as `IrSidebar`
-- **Other names:** `side-nav`, `side-navigation`, `nav-rail`, `left-nav`
-- **Drawn by:** web
-- **Made from:** [region](#region), [list](#list), [icon-button](#icon-button), [heading](#heading), [link](#link)
-- **Settings it hands to the blocks it draws:** `toggletap` sets `icon-button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `sidebar` is a composition
-- **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/sidebar.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `collapse` | any | `hide`, `rail` | no | What is left when it is folded. With hide, only the button. With rail, a narrow strip with a line beside it. The default is hide. |
-| `collapsed` | boolean |  | no | Whether it starts folded. Left out, it starts open on a wide screen and folded on a narrow one. |
-| `toggletap` | any | `compact`, `roomy` | no |  |
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What a screen reader calls the navigation, such as "Section". Required, because a page can hold more than one navigation. |
-| `togglelabel` | plain | yes | What a screen reader says for the button that folds and opens the sidebar, such as "Menu". |
-
-**Slots:** `groups`
-
-**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)

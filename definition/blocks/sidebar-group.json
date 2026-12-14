@@ -1,0 +1,47 @@
+{
+  "name": "sidebar-group",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "One group of links in a sidebar: a list named by the heading over it. Give it its heading words and its links. Without a heading it is a plain list of links. A sidebar gives its groups their look.",
+  "aliases": ["nav-group", "link-group", "side-nav-section"],
+  "props": {
+    "rank?": {
+      "enum": [2, 3, 4],
+      "description": "Where the heading sits in the page's outline. The default is 2. It is drawn small and quiet in a sidebar whatever its rank."
+    }
+  },
+  "text": {
+    "heading": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The words over the group, such as \"Start\". The list is named by them."
+    }
+  },
+  "slots": ["links"],
+  "composition": [
+    {
+      "stack": {
+        "gap": 0,
+        "children": [
+          {
+            "heading": {
+              "rank": { "@props.rank": "or", "else": 2 },
+              "text": "@text.heading",
+              "when": "@text.heading",
+              "handle": "title"
+            }
+          },
+          {
+            "list": {
+              "kind": "bare",
+              "labelledby": "@handle.title",
+              "when": "@text.heading",
+              "otherwise": [{ "list": { "kind": "bare", "children": [{ "outlet": "links" }] } }],
+              "children": [{ "outlet": "links" }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

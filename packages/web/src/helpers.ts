@@ -14,6 +14,9 @@ function same(a: unknown, b: unknown): boolean {
   return keys.length === Object.keys(right).length && keys.every(key => Object.hasOwn(right, key) && same(left[key], right[key]));
 }
 
+/** A part of `join`: words as they are, a number as its digits, anything else as nothing. */
+const words = (value: unknown): string => (typeof value === 'string' ? value.trim() : typeof value === 'number' && Number.isFinite(value) ? String(value) : '');
+
 /**
  * The web's code for every helper the definition names.
  *
@@ -30,6 +33,20 @@ export const HELPERS = {
   },
   // Left out (nothing, or no value at all) or empty words give the other value; any other value, even 0 or false, is kept.
   or: (value, args) => (value === undefined || value === null || value === '' ? args['else'] : value),
+  // The same as `equals`, then one of two values.
+  match: (value, args) => (same(value, args['to']) ? args['then'] : args['else']),
+  // Words and numbers with a space between them; a part left out or empty is skipped.
+  join: (value, args) => [value, args['with'], args['then'], args['last']].map(words).filter(part => part !== '').join(' '),
+  // Places count from 1. A place outside the list leaves it as it was.
+  moved: (value, args) => {
+    const list = Array.isArray(value) ? [...(value as unknown[])] : [];
+    const from = Number(args['from']) - 1;
+    const to = Number(args['to']) - 1;
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
+    const [item] = list.splice(from, 1);
+    list.splice(to, 0, item);
+    return list;
+  },
 } as const satisfies Readonly<Record<HelperName, HelperCode>>;
 
 /** Passes a value through a named helper. A name with no code is a mistake the check should have caught. */

@@ -30,7 +30,7 @@ describe('the cards of the interactive blocks', () => {
       ['tabs', 'molecule', 'coded'],
       ['combobox', 'molecule', 'coded'],
       ['navbar', 'organism', 'composition'],
-      ['sidebar', 'organism', 'coded'],
+      ['sidebar', 'organism', 'composition'],
     ]);
   });
 
@@ -55,7 +55,6 @@ describe('the cards of the interactive blocks', () => {
     expect(card('drawer')?.builtOn).toBe('dialog');
     expect(card('tabs')?.madeFrom).toEqual(['button', 'disclosure']);
     expect(card('combobox')?.madeFrom).toEqual(['text-field', 'option']);
-    expect(card('sidebar')?.madeFrom).toEqual(['region', 'list', 'icon-button', 'heading', 'link']);
   });
 
   test('the slots are the ones the blocks read', () => {
@@ -248,35 +247,7 @@ describe('combobox', () => {
   });
 });
 
-describe('sidebar', () => {
-  test('groups the links under their headings, as lists named by them, with the current page marked', () => {
-    expect(seen['sidebar']?.['shape']).toEqual({
-      navLabel: 'Section',
-      groups: 2,
-      headings: ['Start', 'More'],
-      listItems: [2, 1],
-      listNames: [true, true],
-      current: [null, 'page', null],
-      expanded: 'true',
-      controls: true,
-      hidden: false,
-      toggleLabel: 'Menu',
-    });
-  });
-
-  test('the toggle folds it to a rail, and opens it again', () => {
-    expect(seen['sidebar']?.['folded']).toEqual({ expanded: 'false', hidden: true, rail: true });
-    expect(seen['sidebar']?.['opened']).toEqual({ expanded: 'true', hidden: false });
-  });
-
-  test('collapsed starts it folded', () => {
-    expect(seen['sidebar']?.['startsFolded']).toEqual({ hidden: true, expanded: 'false' });
-  });
-
-  test('with no toggle label nothing is drawn', () => {
-    expect(seen['sidebar']?.['wordless']).toEqual({ drawn: false, missing: 'togglelabel' });
-  });
-});
+// The sidebar is a composition now (0057); `sidebar-composed.test.ts` holds it to everything the coded one did.
 
 describe('checkbox, mixed', () => {
   test('sets the input indeterminate property, and no aria-checked on a native input', () => {
