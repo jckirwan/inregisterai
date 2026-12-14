@@ -7,7 +7,17 @@ import type { Mutable } from './helpers.ts';
 const title = { $bind: 'content.title' } as const;
 const choose = { $word: 'plans.choose' } as const;
 const pageExtras = {
-  content: { key: 'pricing', shape: { type: 'object', properties: { title: { type: 'string' }, intro: { type: 'string' } } } },
+  content: {
+    key: 'pricing',
+    shape: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        intro: { type: 'string' },
+        faq: { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, summary: { type: 'string' }, body: { type: 'string' } } } },
+      },
+    },
+  },
   data: { plans: { call: 'plans.list' } },
 } as const;
 

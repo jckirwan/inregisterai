@@ -221,12 +221,7 @@
         "accordion": {
           "code": "string",
           "body": "string",
-          "first": "string",
-          "firstBody": "string",
-          "second": "string",
-          "secondBody": "string",
-          "third": "string",
-          "thirdBody": "string"
+          "sections": [{ "key": "string", "summary": "string", "body": "string" }]
         },
         "breadcrumb": {
           "code": "string",
@@ -2184,34 +2179,7 @@
                                     "name": "@content.molecules.accordion.code",
                                     "what": "@content.molecules.accordion.body",
                                     "children": [
-                                      {
-                                        "accordion": [
-                                          {
-                                            "disclosure": {
-                                              "summary": "@content.molecules.accordion.first",
-                                              "children": [
-                                                { "text": { "text": "@content.molecules.accordion.firstBody" } }
-                                              ]
-                                            }
-                                          },
-                                          {
-                                            "disclosure": {
-                                              "summary": "@content.molecules.accordion.second",
-                                              "children": [
-                                                { "text": { "text": "@content.molecules.accordion.secondBody" } }
-                                              ]
-                                            }
-                                          },
-                                          {
-                                            "disclosure": {
-                                              "summary": "@content.molecules.accordion.third",
-                                              "children": [
-                                                { "text": { "text": "@content.molecules.accordion.thirdBody" } }
-                                              ]
-                                            }
-                                          }
-                                        ]
-                                      }
+                                      { "accordion": { "sections": "@content.molecules.accordion.sections" } }
                                     ]
                                   }
                                 },

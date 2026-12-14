@@ -530,12 +530,23 @@
     "accordion": {
       "code": "accordion",
       "body": "Desplegables que comparten un grupo, así que solo uno está abierto a la vez. El navegador cierra el otro. Añade many para dejar abiertos todos los que quieras. Se hace con el átomo disclosure.",
-      "first": "¿Qué es un bloque?",
-      "firstBody": "Una pieza de la página, con una ficha que dice para qué sirve.",
-      "second": "¿Qué es una marca?",
-      "secondBody": "Un archivo de ajustes que lee cada bloque.",
-      "third": "¿Qué es la comprobación?",
-      "thirdBody": "Un conjunto de reglas que rechaza un cambio que añade un problema."
+      "sections": [
+        {
+          "key": "first",
+          "summary": "¿Qué es un bloque?",
+          "body": "Una pieza de la página, con una ficha que dice para qué sirve."
+        },
+        {
+          "key": "second",
+          "summary": "¿Qué es una marca?",
+          "body": "Un archivo de ajustes que lee cada bloque."
+        },
+        {
+          "key": "third",
+          "summary": "¿Qué es la comprobación?",
+          "body": "Un conjunto de reglas que rechaza un cambio que añade un problema."
+        }
+      ]
     },
     "breadcrumb": {
       "code": "breadcrumb",

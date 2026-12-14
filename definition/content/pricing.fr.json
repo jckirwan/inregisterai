@@ -1,4 +1,21 @@
 {
   "title": "Choisissez une offre",
-  "intro": "Changez ou annulez quand vous voulez."
+  "intro": "Changez ou annulez quand vous voulez.",
+  "faq": [
+    {
+      "key": "q1",
+      "summary": "Puis-je changer de formule plus tard ?",
+      "body": "Oui. Passez à une formule supérieure ou inférieure quand vous voulez. Le changement s'applique à votre prochaine facture."
+    },
+    {
+      "key": "q2",
+      "summary": "Qui compte comme une personne ?",
+      "body": "Toute personne invitée dans votre équipe, quel que soit son rôle."
+    },
+    {
+      "key": "q3",
+      "summary": "Y a-t-il un essai gratuit ?",
+      "body": "Oui. Chaque formule commence par 14 jours gratuits, sans carte bancaire."
+    }
+  ]
 }

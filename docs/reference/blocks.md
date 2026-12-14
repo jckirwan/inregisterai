@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 89 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 88 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -86,7 +86,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 
 | Name | Level | Purpose |
 |---|---|---|
-| [accordion](#accordion) | molecule | A stack of disclosures where only one is open at a time. The browser closes the open one when another opens. |
 | [band](#band) | molecule | A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
 | [change-story](#change-story) | molecule | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [combobox](#combobox) | molecule | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. |
@@ -2241,27 +2240,6 @@ A video, with captions.
 | `captionslabel` | plain | no | The name of the captions in the player. |
 
 ## Molecules in detail
-
-### accordion
-
-A stack of disclosures where only one is open at a time. The browser closes the open one when another opens.
-
-- **Level:** molecule
-- **Web element:** `<ir-accordion>`, exported as `IrAccordion`
-- **Other names:** `accordion-group`, `stacked-disclosures`
-- **Drawn by:** web
-- **Made from:** [disclosure](#disclosure)
-- **Defined in:** `definition/blocks/accordion.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `many` | boolean |  | no | Lets any number be open at once. |
-
-**Slots:** `items`
-
-**Children:** `free`: the page may do anything to the children
 
 ### band
 

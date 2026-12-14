@@ -1,12 +1,47 @@
 {
   "name": "accordion",
   "level": "molecule",
-  "kind": "coded",
-  "purpose": "A stack of disclosures where only one is open at a time. The browser closes the open one when another opens.",
+  "kind": "composition",
+  "purpose": "A stack of disclosures where only one is open at a time, made of disclosure atoms. Each disclosure gets one group name, made from the stack's handle, so the browser closes the open one when another opens, with no script. With many, any number can be open at once.",
   "aliases": ["accordion-group", "stacked-disclosures"],
-  "targets": { "web": "../../packages/web/src/blocks/accordion.ts" },
-  "madeFrom": ["disclosure"],
-  "props": { "many?": { "type": "boolean", "description": "Lets any number be open at once." } },
-  "slots": ["items"],
-  "children": "free"
+  "props": {
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "summary": { "type": "string" }, "body": { "type": "string" } },
+        "required": ["key", "summary", "body"]
+      },
+      "description": "The sections, in order, each with a key, the words that open it and what it says when open."
+    },
+    "many?": { "type": "boolean", "description": "Lets any number be open at once." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 0,
+        "handle": "list",
+        "children": [
+          {
+            "disclosure": {
+              "summary": "@section.summary",
+              "each": "@props.sections as section",
+              "key": "@section.key",
+              "when": "@props.many",
+              "otherwise": [
+                {
+                  "disclosure": {
+                    "group": "@handle.list",
+                    "summary": "@section.summary",
+                    "children": [{ "text": { "text": "@section.body" } }]
+                  }
+                }
+              ],
+              "children": [{ "text": { "text": "@section.body" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

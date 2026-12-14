@@ -1,4 +1,21 @@
 {
   "title": "Elige un plan",
-  "intro": "Cambia o cancela cuando quieras."
+  "intro": "Cambia o cancela cuando quieras.",
+  "faq": [
+    {
+      "key": "q1",
+      "summary": "¿Puedo cambiar de plan más adelante?",
+      "body": "Sí. Sube o baja de plan cuando quieras. El cambio empieza con tu próxima factura."
+    },
+    {
+      "key": "q2",
+      "summary": "¿Quién cuenta como persona?",
+      "body": "Cualquiera a quien invites a tu equipo, sea cual sea su rol."
+    },
+    {
+      "key": "q3",
+      "summary": "¿Hay una prueba gratis?",
+      "body": "Sí. Todos los planes empiezan con 14 días gratis, y no hace falta tarjeta."
+    }
+  ]
 }

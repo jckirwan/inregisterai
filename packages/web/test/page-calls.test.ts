@@ -21,4 +21,8 @@ describe('a page and its calls, in a fake DOM (#147, #137)', () => {
   test('a button in a list opens a dialog through an action whose sets reads "@args.id"', () => {
     for (const name of ['dialogTitle', 'dialogOpen', 'storedItem']) expect([name, report.checks?.[name]]).toEqual([name, PAGE_EXPECTED[name]]);
   });
+
+  test('the composed accordion gives every section one group (#174); the browser closing the other is checked in Chromium', () => {
+    expect(report.checks?.['accordionJoins']).toBe(PAGE_EXPECTED['accordionJoins']);
+  });
 });

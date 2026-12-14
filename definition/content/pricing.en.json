@@ -1,4 +1,21 @@
 {
   "title": "Pick a plan",
-  "intro": "Change or cancel whenever you like."
+  "intro": "Change or cancel whenever you like.",
+  "faq": [
+    {
+      "key": "q1",
+      "summary": "Can I change plans later?",
+      "body": "Yes. Move up or down at any time. The change starts with your next bill."
+    },
+    {
+      "key": "q2",
+      "summary": "Who counts as a person?",
+      "body": "Anyone you invite to your team, whatever their role."
+    },
+    {
+      "key": "q3",
+      "summary": "Is there a free trial?",
+      "body": "Yes. Every plan starts with 14 days free, and no card is needed."
+    }
+  ]
 }

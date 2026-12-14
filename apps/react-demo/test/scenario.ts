@@ -175,16 +175,7 @@ export async function run(): Promise<Report> {
     checks['paginationCurrent'] = [...nav.querySelectorAll('ir-link')].map(link => link.querySelector('a')?.getAttribute('aria-current') ?? '-').join(',');
     await s.end();
   }
-  {
-    const s = stage();
-    const stack = (keys: string[]): ReactElement => h('ir-accordion', null, ...keys.map(key => h('ir-disclosure', { key, summary: key }, h('div', null, text(`t${key}`)))));
-    await s.draw(stack(['a', 'b']));
-    const accordion = s.host.firstElementChild as HTMLElement;
-    await s.draw(stack(['b', 'c', 'a']));
-    const groups = [...accordion.querySelectorAll(':scope > ir-disclosure')].map(item => item.getAttribute('group') ?? '');
-    checks['accordionJoins'] = groups.length === 3 && new Set(groups).size === 1 && groups[0] !== '';
-    await s.end();
-  }
+  // The accordion is a composition now (#174), drawn by `ir-page`: its check is in tools/frameworks/page-scenario.ts.
   for (const tag of ['ir-row', 'ir-stack', 'ir-card', 'ir-columns', 'ir-masonry', 'ir-container']) {
     const s = stage();
     const body = (keys: string[]): ReactElement => h(tag, null, ...keys.map(key => text(key)));

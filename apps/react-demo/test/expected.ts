@@ -23,7 +23,6 @@ export const EXPECTED: Readonly<Record<string, unknown>> = {
   trailSeparators: '1,1,1,0',
   trailRoles: true,
   paginationCurrent: '-,-,-,page',
-  accordionJoins: true,
   'free:ir-row': same,
   'free:ir-stack': same,
   'free:ir-card': same,
