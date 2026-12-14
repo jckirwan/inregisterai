@@ -109,6 +109,10 @@ const changeShape = {
   state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
   actions: items.optional().describe('Actions by name, in the old central file. Prefer owners'),
   calls: items.optional().describe('Calls by name'),
+  locks: z
+    .record(z.string(), z.union([z.record(z.string(), z.string()), z.null()]))
+    .optional()
+    .describe('The owner\'s locks, written to locks.json: locks[composition]["<handle>.<setting>"] = why it is locked, such as { "select-field": { "choice.tap": "Our forms keep one control height." } }. Each composition given replaces its locks; null lifts them. Only the maintainer may send this. A lock a page already breaks is refused'),
 };
 
 /** Builds the MCP server for one registry. */
