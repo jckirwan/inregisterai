@@ -1,4 +1,4 @@
-import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind } from '@inregister/definition';
+import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind, stepsOf } from '@inregister/definition';
 import type { BehaviourCard, BehaviourUse, BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -116,7 +116,8 @@ const handleIn = (value: unknown): string | undefined => (isBind(value) && value
 function falseSetters(definition: Definition, card: Card): Set<string> {
   const found = new Set<string>();
   for (const node of nodesOf(card.composition ?? [])) {
-    for (const ref of Object.values(node.on ?? {})) {
+    for (const ref of Object.values(node.on ?? {}).flatMap(stepsOf)) {
+      if (typeof ref !== 'object' || ref === null) continue;
       if ('set' in ref) for (const [path, value] of Object.entries(ref.set)) if (value === false) found.add(path);
       if ('close' in ref) found.add(`open.${ref.close}`);
       if (!isActionRef(ref)) continue;
@@ -280,7 +281,7 @@ function checkRaisedEvents(definition: Definition, card: Card, registry: Readonl
     for (const name of Object.keys(usedBy(definition, node)?.events ?? {})) raised.add(name);
     for (const use of node.behaviours ?? []) for (const name of Object.keys(registry[use.use]?.raises ?? {})) raised.add(name);
     // A composition raises its own events with { "raise": "<event>" } (0053).
-    for (const ref of Object.values(node.on ?? {})) if ('raise' in ref) raised.add(ref.raise);
+    for (const ref of Object.values(node.on ?? {}).flatMap(stepsOf)) if (typeof ref === 'object' && ref !== null && 'raise' in ref) raised.add(ref.raise);
   }
   for (const name of Object.keys(card.events)) {
     if (raised.has(name)) continue;

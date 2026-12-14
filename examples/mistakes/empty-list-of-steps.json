@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool meant a button to save and then close a window, wrote the list of steps for its press, and left it empty. The button would do nothing.",
+  "entries": [
+    {
+      "name": "save-bar",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A button that saves what is being edited.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "The words on the button." } },
+      "composition": [{ "use": "button", "text": { "label": { "$bind": "text.label" } }, "on": { "press": [] } }]
+    }
+  ]
+}

@@ -154,6 +154,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'part-splits-a-form.json': ['IR141', 'IR141'],
   // Two parts of one composition carry one handle (0053).
   'handle-used-twice.json': ['IR143'],
+  'empty-list-of-steps.json': ['IR160'],
   // The field and its label both still point at the handle's old name.
   'points-at-a-missing-handle.json': ['IR304', 'IR304'],
   // A handle setting with a misspelled handle reaches nothing (0053).

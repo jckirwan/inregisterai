@@ -13,7 +13,7 @@
  *
  * No framework, no signals: a walk over a small tree is cheaper than the bookkeeping, and the same code draws on a server.
  */
-import type { ActionRef, CompositionNode, MotionStep, OnRef } from '@inregister/definition';
+import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
 import { blockTag } from '../blocks/register.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { answerOwn, localFrame, onStack, raisedBy, rootOverlay, stackKey } from './local.ts';
@@ -285,31 +285,53 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
         names.add(eventName);
         element.addEventListener(eventName, event => {
           const { node, scope } = current();
-          const ref: OnRef | undefined = node.on?.[eventName];
+          const written = node.on?.[eventName];
           // A coded block answers only its own event, not one that bubbled up from a block inside it.
-          if (ref === undefined || (own && event.target !== element)) return;
+          if (written === undefined || (own && event.target !== element)) return;
           // An event a composition raised is heard only by the page that placed that copy of it.
           const raiser = raisedBy.get(event);
           if (raiser !== undefined && (own || raiser !== self?.())) return;
           const withEvent: Scope = { ...scope, event: event instanceof CustomEvent ? (event.detail as unknown) : undefined };
-          // Setting a local value, raising the composition's event and asking the overlay stack stay in the page (0053).
-          if (!isAction(ref)) {
-            answerOwn(ref, withEvent, drawing.overlays);
-            return;
-          }
-          const args: Record<string, unknown> = {};
-          for (const [name, value] of Object.entries(ref.args ?? {})) args[name] = resolveValue(value, withEvent);
           const origin = event.target instanceof Element ? event.target : element;
           // An action that runs for a while hands back its run, so a button can show that it is working until it ends.
-          const run = drawing.onAction?.({ action: ref.action, args, origin });
-          if (run instanceof Promise) trackRun(event, run);
+          const run = runSteps(stepsOf(written), withEvent, origin, drawing);
+          if (run !== undefined) trackRun(event, run);
         });
       }
     }
   };
 }
 
+/** The steps of one event, in order. Written here, not imported, so the page drawer pulls in nothing that reads files. */
+const stepsOf = (written: OnSteps): readonly OnRef[] => (Array.isArray(written) ? written : [written as OnRef]);
+
 const isAction = (ref: OnRef): ref is ActionRef => typeof (ref as Partial<ActionRef>).action === 'string';
+
+/**
+ * Runs the steps of one event in the order written. Setting a local value, raising the composition's event and asking the
+ * overlay stack stay in the page (0053) and happen at once. An action that hands back a run is waited for: the steps after it
+ * run once it has worked, and not at all if it fails, so `["team.save", { "close": "edit" }]` closes only what was saved.
+ * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back.
+ */
+function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing): Promise<unknown> | undefined {
+  for (const [index, ref] of steps.entries()) {
+    if (!isAction(ref)) {
+      answerOwn(ref, scope, drawing.overlays);
+      continue;
+    }
+    const args: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(ref.args ?? {})) args[name] = resolveValue(value, scope);
+    const run = drawing.onAction?.({ action: ref.action, args, origin });
+    if (!(run instanceof Promise)) continue;
+    const rest = steps.slice(index + 1);
+    if (rest.length === 0) return run;
+    const after = run.then(() => runSteps(rest, scope, origin, drawing));
+    // A failed action already says so where it runs; the steps after it are simply not taken.
+    after.catch(() => undefined);
+    return after;
+  }
+  return undefined;
+}
 
 /** A coded block: one element, made once. Its settings and words are set again when they change, and its slots kept up to date. */
 function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
