@@ -142,12 +142,19 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
  * It draws a real `<p>` and ties itself to the field, so a screen reader reads it out with the field.
  */
 export abstract class IrNote extends IrBlock {
+  // It ties itself to its field by the field's id, which it can find only on the page, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   protected abstract readonly kind: NoteKind;
   protected abstract readonly look: string;
   #field = '';
 
   /** Lets a note add a symbol to its words. */
   protected decorate(_note: HTMLParagraphElement): void {}
+
+  /** Whether the note already shows what `decorate` adds. */
+  protected decorated(_note: HTMLParagraphElement): boolean {
+    return true;
+  }
 
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
@@ -156,8 +163,12 @@ export abstract class IrNote extends IrBlock {
     if (field === '') note.removeAttribute('id');
     else note.id = noteId(field, this.kind);
     note.className = this.look;
-    note.textContent = this.getAttribute('text') ?? '';
-    this.decorate(note);
+    // The words are written again only when they changed, so drawing the note again on the page takes nothing out (issue 184).
+    const text = this.getAttribute('text') ?? '';
+    if (note.textContent !== text || !this.decorated(note)) {
+      note.textContent = text;
+      this.decorate(note);
+    }
     if (this.#field !== field) rewire(this, this.#field);
     this.#field = field;
     rewire(this, field);

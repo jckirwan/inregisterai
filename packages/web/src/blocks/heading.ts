@@ -72,7 +72,7 @@ export class IrHeading extends IrBlock {
     // That holds at any screen size where a step per screen reaches display too.
     const wide = display || /(^|:)ir-size-display(\s|$)/.test(perScreen);
     heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wide ? 'ir:text-balance ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()}`;
-    heading.textContent = this.getAttribute('text') ?? '';
+    this.setText(heading, this.getAttribute('text') ?? '');
   }
 }
 

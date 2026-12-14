@@ -8,7 +8,8 @@ import type { ContractState } from '../contract/store.ts';
 import { handleDepths, isBind } from './resolve.ts';
 import type { Language, Scope } from './resolve.ts';
 import type { CallStatus, Live } from './bindings.ts';
-import { arrange, group, pruneOverlays } from './live.ts';
+import { arrange, group, letGo, pruneOverlays } from './live.ts';
+import { adoption } from './adopt.ts';
 import { overlayStack } from '../contract/overlays.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { detachBehaviours, settleBehaviours } from './behave.ts';
@@ -127,7 +128,8 @@ function leftOutIn(value: unknown, at: string): { at: string; what: string }[] {
 
 /**
  * What a person typed into a page the runtime did not draw, such as the HTML a server sent first (0016), and where the cursor is.
- * The runtime takes such a page over by drawing it once; this puts back what the person did on it meanwhile.
+ * The runtime adopts such a page's elements (issue 184); when it cannot, it draws the page once, and this puts back what the
+ * person did on it meanwhile.
  */
 interface Typed {
   readonly values: ReadonlyMap<string, { readonly value: string; readonly checked: boolean | undefined }>;
@@ -289,13 +291,34 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
       detachBehaviours(held.drawing.behaving);
       following.get(held.drawing)?.();
     }
-    const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack() };
-    follow(target, drawing);
-    const fresh: Mounted = { page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition };
-    held = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing)) };
+    const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
+      const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt };
+      follow(target, drawing);
+      const fresh: Mounted = { page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition };
+      const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing)) };
+      drawing.adoption = undefined;
+      return made;
+    };
+    // A page a server drew is adopted: each piece takes the element the server made for it, so nothing is drawn again (issue 184).
+    const adopt = foreign === undefined ? undefined : adoption(target);
+    held = mount(adopt);
+    if (adopt?.done() === true) {
+      // The server's columns, written as CSS until the browser could measure them, give way to the blocks' own.
+      for (const block of target.querySelectorAll('[data-ir-server]')) block.removeAttribute('data-ir-server');
+      arrange(target, held.root.nodes());
+    } else {
+      if (adopt !== undefined) {
+        // The server drew something else, such as an older definition: the page is drawn fresh, as before.
+        detachBehaviours(held.drawing.behaving);
+        following.get(held.drawing)?.();
+        letGo(held.root.nodes());
+        held = mount(undefined);
+      }
+      target.replaceChildren(...held.root.nodes());
+    }
     mounted.set(target, held);
-    target.replaceChildren(...held.root.nodes());
     if (foreign !== undefined) restoreTyped(target, foreign);
+    const drawing = held.drawing;
     markWaiting(target, live.status);
     settleBehaviours(drawing.behaving);
     pruneOverlays(drawing);

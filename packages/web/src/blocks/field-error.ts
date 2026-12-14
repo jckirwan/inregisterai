@@ -20,6 +20,10 @@ export class IrFieldError extends IrNote {
     note.setAttribute('role', 'alert');
     note.prepend(drawIcon('warning'));
   }
+
+  protected override decorated(note: HTMLParagraphElement): boolean {
+    return note.getAttribute('role') === 'alert' && note.firstElementChild !== null;
+  }
 }
 
 reflect(IrFieldError);

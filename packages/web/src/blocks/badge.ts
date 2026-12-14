@@ -50,7 +50,7 @@ export class IrBadge extends IrBlock {
     const badge = this.inner('span');
     const inline = this.scaleStep('paddinginline', '') === '' ? 'ir:px-ir-2' : '';
     badge.className = `${BADGE_LOOK} ${badgeSteps(name => this.scaleStep(name, ''), 'ir:h-(--badge-height)')} ir:inline-flex ir:items-center ir:whitespace-nowrap ${inline} ${this.looks(['fill'])}`.replace(/\s+/g, ' ').trim();
-    badge.textContent = this.getAttribute('label') ?? '';
+    this.setText(badge, this.getAttribute('label') ?? '');
   }
 }
 

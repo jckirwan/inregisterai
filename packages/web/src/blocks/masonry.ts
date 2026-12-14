@@ -19,6 +19,8 @@ const FILLS = ['shortest', 'in-turn'] as const;
  * column along, starting again at the first, the way most masonry libraries do.
  */
 export class IrMasonry extends IrBlock {
+  // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   static readonly observedAttributes = ['columns', 'gap', 'fill', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare columns: string;

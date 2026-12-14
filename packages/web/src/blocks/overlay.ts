@@ -36,6 +36,8 @@ const FULL = 'ir:m-0 ir:h-dvh ir:max-h-none ir:w-full ir:max-w-none';
  * An `id` or `aria-*` set on the block, such as `aria-labelledby` pointing at a heading inside it, goes to the `<dialog>`.
  */
 export class IrOverlay extends IrBlock {
+  // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
   static readonly observedAttributes = ['open', 'width', 'padding', 'round', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug'] as const;
