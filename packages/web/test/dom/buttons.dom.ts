@@ -64,8 +64,9 @@ const onSeen = {
 const field = make('text-field', { label: 'Who', name: 'who', field: 'who', disabled: 'true', reason: 'Locked for now.' });
 const fieldInput = field.querySelector('input');
 
-const group = document.createElement('ir-segmented');
-group.setAttribute('label', 'Billing');
+// The segments look of a row (segmented's, 0055): radios as joined segments, each drawn at the row's density step.
+const group = document.createElement('ir-row');
+group.setAttribute('look', 'segments');
 group.setAttribute('density', 'compact');
 for (const value of ['month', 'year']) {
   const radio = document.createElement('ir-radio');
@@ -121,6 +122,11 @@ console.log(
     offSeen,
     onSeen,
     field: { readonly: fieldInput?.readOnly, ariaDisabled: fieldInput?.getAttribute('aria-disabled'), described: fieldInput?.getAttribute('aria-describedby') },
-    group: { role: group.querySelector('[role=radiogroup]')?.getAttribute('aria-label'), radios: group.querySelectorAll('input[type=radio]').length, strays: group.querySelectorAll('p').length },
+    group: {
+      segments: group.classList.contains('ir:ir-segments'),
+      radios: group.querySelectorAll('input[type=radio]').length,
+      dense: group.querySelectorAll('input[type=radio].ir-density-compact').length,
+      straysHidden: group.classList.contains('ir:[&>:not(ir-radio)]:hidden!'),
+    },
   }),
 );

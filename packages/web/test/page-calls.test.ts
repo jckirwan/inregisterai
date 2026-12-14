@@ -25,4 +25,8 @@ describe('a page and its calls, in a fake DOM (#147, #137)', () => {
   test('the composed accordion gives every section one group (#174); the browser closing the other is checked in Chromium', () => {
     expect(report.checks?.['accordionJoins']).toBe(PAGE_EXPECTED['accordionJoins']);
   });
+
+  test('the composed pagination and segmented, drawn through a page (#174)', () => {
+    for (const name of ['pagination', 'segmented', 'breadcrumb']) expect([name, report.checks?.[name]]).toEqual([name, PAGE_EXPECTED[name]]);
+  });
 });

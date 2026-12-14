@@ -46,6 +46,18 @@ const PAGE = {
             text: { label: 'Trail' },
             slots: { items: ['/', '/atoms', '/calls'].map((to, index) => ({ use: 'link', props: { to }, text: { label: `Step ${index + 1}` } })) },
           },
+          // The composed pagination and segmented (#174): mark-current marks the place, pick-one names the radio group.
+          {
+            use: 'pagination',
+            props: { current: 2 },
+            text: { label: 'Pages' },
+            slots: { items: ['/a', '/b', '/c', '/d'].map((to, index) => ({ use: 'link', props: { to }, text: { label: ['Previous', '1', '2', 'Next'][index] ?? '' } })) },
+          },
+          {
+            use: 'segmented',
+            text: { label: 'Billing' },
+            slots: { items: ['month', 'year'].map(value => ({ use: 'radio', props: { name: 'billing', value }, text: { label: value } })) },
+          },
           {
             use: 'navbar',
             text: { label: 'Main', togglelabel: 'Menu' },
@@ -143,6 +155,13 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     checks['waitingFirst'] = host.dataset['irWaiting'] ?? '';
     const trail = host.querySelector('nav[aria-label="Trail"]');
     const trailLinks = [...(trail?.querySelectorAll('ir-link') ?? [])];
+    const pageLinks = [...(host.querySelector('nav[aria-label="Pages"]')?.querySelectorAll('a') ?? [])];
+    checks['pagination'] = {
+      current: pageLinks.map(anchor => anchor.getAttribute('aria-current') ?? '-').join(','),
+      chevrons: pageLinks.map(anchor => anchor.querySelector('[data-ir-chevron]')?.getAttribute('data-ir-chevron') ?? '-').join(','),
+    };
+    const segments = host.querySelector('[role="radiogroup"]');
+    checks['segmented'] = { label: segments?.getAttribute('aria-label') ?? '', radios: segments?.querySelectorAll('input[type="radio"]').length ?? 0 };
     checks['breadcrumb'] = {
       list: trail?.querySelector('[role="list"]') !== null,
       current: trailLinks.map(link => link.querySelector('a')?.getAttribute('aria-current') ?? '-').join(','),

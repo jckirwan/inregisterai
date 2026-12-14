@@ -12,7 +12,8 @@ import type { Problem } from './problem.ts';
  * has no value, so `{ "look": "button" }` is not met by a use that leaves `look` to its default.
  *
  * A bound value cannot be judged before the page runs, so a rule that needs to know it is passed over. A rule that only
- * needs to know a setting is given still holds.
+ * needs to know a setting is given still holds, unless the value is bound to a setting of the composition the page may leave
+ * out: then whether it is given is the page's, and the composition's own card holds the rule for that use.
  *
  * The same code is raised for a card whose rule names a setting the card does not have, or a value the setting does not take,
  * so a rule can never quietly hold nothing.
@@ -47,10 +48,14 @@ function saidAsGiven(given: SettingGiven, read: Read): string {
   return `"${name}: ${String(value)}"`;
 }
 
-/** Whether a use meets the setting: yes, no, or unknown when the value is bound and the rule needs to know it. */
-function meets(read: Read, given: SettingGiven): boolean | undefined {
+/**
+ * Whether a use meets the setting: yes, no, or unknown when the value is bound and the rule needs to know it, or bound to a
+ * setting of the composition that the page may leave out, so it is not known to be given at all.
+ */
+function meets(read: Read, given: SettingGiven, maybe: (value: unknown) => boolean = () => false): boolean | undefined {
   const { name, values } = parts(given);
   const set = read(name);
+  if (maybe(set)) return undefined;
   // A setting given false is a yes or no setting switched off, the same as leaving it out.
   if (set === undefined || set === false) return false;
   if (values === undefined) return true;
@@ -64,24 +69,24 @@ interface Broken {
   readonly kind: 'needs' | 'refuses';
 }
 
-function broken(rules: readonly Together[], read: Read): Broken[] {
+function broken(rules: readonly Together[], read: Read, maybe?: (value: unknown) => boolean): Broken[] {
   const out: Broken[] = [];
   for (const rule of rules) {
-    if (meets(read, rule.if) !== true) continue;
-    if (rule.needs !== undefined && meets(read, rule.needs) === false) out.push({ rule, kind: 'needs' });
-    if (rule.refuses !== undefined && meets(read, rule.refuses) === true) out.push({ rule, kind: 'refuses' });
+    if (meets(read, rule.if, maybe) !== true) continue;
+    if (rule.needs !== undefined && meets(read, rule.needs, maybe) === false) out.push({ rule, kind: 'needs' });
+    if (rule.refuses !== undefined && meets(read, rule.refuses, maybe) === true) out.push({ rule, kind: 'refuses' });
   }
   return out;
 }
 
 /** IR136 where a page or a composition uses a block. */
-export function togetherProblems(used: BlockCard, node: CompositionNode, where: string, card: string): Problem[] {
+export function togetherProblems(used: BlockCard, node: CompositionNode, where: string, card: string, maybe?: (value: unknown) => boolean): Problem[] {
   const props: Readonly<Record<string, unknown>> = node.props ?? {};
   const text: Readonly<Record<string, unknown>> = node.text ?? {};
   const read: Read = name => (name in props ? props[name] : text[name]);
   // The file is plain JSON, so a card may hold something other than a list. checkTogetherRules says so.
   const rules: unknown = used.together;
-  return broken(Array.isArray(rules) ? (rules as Together[]) : [], read).map(({ rule, kind }) => {
+  return broken(Array.isArray(rules) ? (rules as Together[]) : [], read, maybe).map(({ rule, kind }) => {
     const name = parts(rule.if).name;
     const at = `${where}.${name in props || used.text?.[name] === undefined ? 'props' : 'text'}.${name}`;
     const first = saidAsGiven(rule.if, read);

@@ -23,7 +23,7 @@ interface Seen {
   offSeen: { ariaDisabled: string; describedBy: string; noteId: string; note: string; focusable: boolean; pressed: number };
   onSeen: { ariaDisabled: string | null; note: boolean };
   field: { readonly: boolean; ariaDisabled: string; described: string };
-  group: { role: string; radios: number; strays: number };
+  group: { segments: boolean; radios: number; dense: number; straysHidden: boolean };
 }
 let seen: Seen;
 
@@ -151,10 +151,9 @@ describe('a disabled control says why and ignores presses', () => {
   });
 });
 
-describe('segmented', () => {
-  test('is a named radio group of real radios, and leaves strays out', () => {
-    expect(seen.group.role).toBe('Billing');
-    expect(seen.group.radios).toBe(2);
-    expect(seen.group.strays).toBe(0);
+// Segmented is a composition now (#174): its group and name are held in selection-rest.test.ts.
+describe('the segments look of a row', () => {
+  test('draws real radios as joined segments, each at the density step of the row, and shows nothing else', () => {
+    expect(seen.group).toEqual({ segments: true, radios: 2, dense: 2, straysHidden: true });
   });
 });

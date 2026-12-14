@@ -22,7 +22,7 @@ export const EXPECTED: Readonly<Record<string, unknown>> = {
   trailLinks: 'home,x,y,z',
   trailSeparators: '1,1,1,0',
   trailRoles: true,
-  paginationCurrent: '-,-,-,page',
+  pagesChevrons: 'back,-,-,-,next',
   'free:ir-row': same,
   'free:ir-stack': same,
   'free:ir-card': same,

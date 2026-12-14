@@ -61,7 +61,7 @@ describe('what a composition owns itself, and the overlay stack (0053, answer 4)
   });
 
   test('IR350 a local value written as state is (type and initial) is refused, and the check does not stop', () => {
-    const wrong = { marked: { type: 'boolean', initial: false } } as unknown as BlockCard['local'];
+    const wrong = { marked: { type: 'boolean', initial: false } } as unknown as NonNullable<BlockCard['local']>;
     const problems = checkWith(d => addComposite(d, counter({ local: wrong, events: {}, composition: [{ use: 'button', text: { label: words }, on: { press: { set: { 'local.marked': 'yes' } } } }] })));
     expect(codes(problems)).toEqual(['IR350']);
     expect(problems[0]?.message).toContain('"type" and "initial" and no "shape"');
