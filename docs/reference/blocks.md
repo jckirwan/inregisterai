@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 91 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 93 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -52,7 +52,9 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
 | [number-field](#number-field) | atom | A field for a number. |
 | [option](#option) | atom | One choice inside a select or a list of suggestions. |
+| [option-group](#option-group) | atom | A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus. |
 | [outside-link](#outside-link) | atom | Goes to an address on another site, or gets a file. It can look like a link or like a button. |
+| [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with a slot for what it holds. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: open sets whether it is shown, and when the browser closes it the overlay raises close, so the page or a behaviour sets open back. It has no title or close button of its own: put them in it, and name it with a label or by pointing aria-labelledby at a heading inside it. Its width is a step of the panel scale, its padding a step of the space scale, its corners a step of the radius scale, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. |
 | [placeholder](#placeholder) | atom | A grey shape that stands in for content still loading. |
 | [progress](#progress) | atom | How far along a task is. |
 | [quote](#quote) | atom | A quotation, with its source. |
@@ -1097,7 +1099,7 @@ Draws blocks on top of each other in one place, such as a badge over a picture. 
 
 - **Level:** atom
 - **Web element:** `<ir-layer>`, exported as `IrLayer`
-- **Other names:** `overlay`, `zstack`, `stack-on-top`
+- **Other names:** `zstack`, `stack-on-top`, `stack-over`
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/layer.json`
@@ -1308,6 +1310,34 @@ One choice inside a select or a list of suggestions.
 |---|---|---|---|
 | `label` | plain | yes | What the choice says. |
 
+### option-group
+
+A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus.
+
+- **Level:** atom
+- **Web element:** `<ir-option-group>`, exported as `IrOptionGroup`
+- **Other names:** `choice-group`, `options`, `listbox-base`
+- **Drawn by:** web
+- **Control:** the block itself, made once and kept
+- **Defined in:** `definition/blocks/option-group.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `direction` | any | `column`, `row` | no | Whether the options stand one under another (column) or side by side, wrapping when there is no room (row). The default is column. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | The name of the group. A screen reader says it when focus first enters the group. |
+
+**Slots:** `options`
+
+**Children:** `free`: the page may do anything to the children
+
 ### outside-link
 
 Goes to an address on another site, or gets a file. It can look like a link or like a button.
@@ -1366,6 +1396,48 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 
 - [link](#link): link goes to a page of this site, and the check proves the page exists. outside-link goes to an address the check cannot know, so it is kept apart.
 - [button](#button): A button starts an action on this page. outside-link goes somewhere, even when it looks like a button.
+
+### overlay
+
+The browser's own modal window, drawn once and kept, with a slot for what it holds. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: open sets whether it is shown, and when the browser closes it the overlay raises close, so the page or a behaviour sets open back. It has no title or close button of its own: put them in it, and name it with a label or by pointing aria-labelledby at a heading inside it. Its width is a step of the panel scale, its padding a step of the space scale, its corners a step of the radius scale, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less.
+
+- **Level:** atom
+- **Web element:** `<ir-overlay>`, exported as `IrOverlay`
+- **Other names:** `modal-surface`, `top-layer`, `dialog-element`
+- **Drawn by:** web
+- **Control:** `<dialog>`, made once and kept
+- **On paper:** hidden in print, unless a use says `print: show` or `only`
+- **Defined in:** `definition/blocks/overlay.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `open` | boolean |  | no | Whether it is shown. Changing it to true opens it as the browser's modal window, and changing it to false closes it. It is read only when it changes, so after the browser closes the overlay, set it to false before opening it again. |
+| `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
+| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `backdropblur` | any | `none`, `soft`, `strong` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `width: full` cannot go with `round`. An overlay at the full width fills the whole screen edge to edge, so rounded corners would only cut its corners off the screen.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | no | The name a screen reader gives the overlay. Leave it out only when the overlay is named by a heading inside it, through aria-labelledby. |
+
+**Slots:** `body`
+
+**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `close` | nothing |
 
 ### placeholder
 

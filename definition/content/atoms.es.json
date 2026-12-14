@@ -293,6 +293,14 @@
     "disclosure": {
       "name": "disclosure",
       "what": "Palabras que se abren para mostrar más."
+    },
+    "overlay": {
+      "name": "overlay",
+      "what": "La ventana modal propia del navegador, con un hueco para lo que contiene. Solo hace lo que hace el navegador."
+    },
+    "option-group": {
+      "name": "option-group",
+      "what": "Un grupo de opciones con nombre, sobre el que puede ir una lista, un menú o un comportamiento de elegir una."
     }
   },
   "samples": {
@@ -476,7 +484,11 @@
     "disclosureBody": "Una marca es un archivo de ajustes. Cámbiala y cada bloque la sigue.",
     "selectAll": "Seleccionar todo",
     "selectOne": "Primer elemento",
-    "selectTwo": "Segundo elemento"
+    "selectTwo": "Segundo elemento",
+    "overlayOpen": "Abrir la capa",
+    "overlayLabel": "Una nota sobre la página",
+    "overlayBody": "La página de detrás no se alcanza hasta que esto se cierra. Escape lo cierra.",
+    "overlayDone": "Hecho"
   },
   "lines": [
     "Línea 1",
