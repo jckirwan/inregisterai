@@ -8,6 +8,7 @@ interface Seen {
   accordionMany: (string | null)[];
   accordionBack: boolean;
   accordionPanels: { drawn: string[][]; linkKept: boolean };
+  tabSet: Record<string, unknown>;
   errors: string[];
 }
 
@@ -38,6 +39,23 @@ describe('the accordion, a composition of disclosure atoms (#174)', () => {
   });
 
   test('says nothing on the console', () => {
+    expect(seen.errors).toEqual([]);
+  });
+});
+
+describe('the tab set: one owner for the chosen tab, panels that hold any blocks, a reset (0057)', () => {
+  test('with no selected given, the set keeps its own choice', () => {
+    expect(seen.tabSet['start']).toEqual({ shown: 'x-', selected: 'true,false', held: true });
+    expect(seen.tabSet['chosen']).toEqual({ shown: '-x', selected: 'false,true', stops: '-1,0', held: false, words: '' });
+  });
+
+  test('ir-first chooses the first tab, and says so with choose', () => {
+    expect(seen.tabSet['reset']).toEqual({ shown: 'x-', stops: '0,-1', heard: ['one'] });
+  });
+});
+
+describe('the console', () => {
+  test('says nothing', () => {
     expect(seen.errors).toEqual([]);
   });
 });

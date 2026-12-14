@@ -36,7 +36,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [signup-form](#signup-form) | molecule | Asks for a name, a company and an email, and starts a sign-up. |
 | [signup-panel](#signup-panel) | organism | Invites someone to start a free trial. |
 | [step-list](#step-list) | molecule | The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour. |
-| [tab-set](#tab-set) | molecule | One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. The page owns which tab is chosen. |
+| [tab-set](#tab-set) | molecule | One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. A page that gives selected owns which tab is chosen, and sets it from choose; left out, the set keeps its own choice. A panel says its body words, and holds any blocks the page places in panels with that tab's key. |
 | [team-list](#team-list) | organism | Lists the people in a team and lets someone invite another. |
 
 ## Pages
@@ -724,7 +724,7 @@ The steps of a task in order, with the one a person is at marked as current for 
 
 ### tab-set
 
-One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. The page owns which tab is chosen.
+One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. A page that gives selected owns which tab is chosen, and sets it from choose; left out, the set keeps its own choice. A panel says its body words, and holds any blocks the page places in panels with that tab's key.
 
 - **Level:** molecule
 - **Other names:** none
@@ -737,8 +737,8 @@ One panel of several shown at a time, chosen by a row of tabs, made of atoms and
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `tabs` | list of { key: string, label: string, body: string } |  | yes | The tabs, each with a key, its words and what its panel says. |
-| `selected` | string |  | yes | The key of the chosen tab. The page sets it from choose and move. |
+| `tabs` | list of { key: string, label: string, body?: string } |  | yes | The tabs, each with a key, its words and, if it has any, what its panel says. Blocks placed in panels with a tab's key are drawn in that panel, after its words. |
+| `selected` | string |  | no | The key of the chosen tab. Given, the page owns it and sets it from choose and move. Left out, the set keeps its own choice, starting at the first tab. |
 
 **Words**
 
@@ -746,12 +746,20 @@ One panel of several shown at a time, chosen by a row of tabs, made of atoms and
 |---|---|---|---|
 | `title` | plain | yes | Names the set of tabs. |
 
+**Slots:** `panels`
+
 **Events**
 
 | Name | Carries |
 |---|---|
 | `choose` | `key`: string, `index`: number |
 | `move` | `key`: string, `index`: number |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `chosen` | string | `""` | The tab a person chose, read only while the page gives no selected (0057). |
 
 ### team-list
 

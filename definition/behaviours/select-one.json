@@ -1,7 +1,7 @@
 {
   "name": "select-one",
   "kind": "behaviour",
-  "purpose": "Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader.",
+  "purpose": "Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. A window that resets its tabs each time it opens asks the tab list with an ir-first event, and the first tab is chosen and raised as choose (0057). A lazy picture in a hidden panel waits until its panel is shown.",
   "aliases": ["tabs", "tablist", "single-select"],
   "targets": { "web": "../../packages/web/src/behaviours/select-one.ts" },
   "items": true,

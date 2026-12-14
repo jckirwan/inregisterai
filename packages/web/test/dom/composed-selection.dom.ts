@@ -47,6 +47,13 @@ const page = {
         ],
       },
     },
+    {
+      // No selected given: the set keeps its own choice (0057). A panel holds any blocks the page keys to its tab.
+      use: 'tab-set',
+      props: { tabs: [{ key: 'one', label: 'One', body: 'Body one' }, { key: 'two', label: 'Two' }] },
+      text: { title: 'Own' },
+      slots: { panels: [{ use: 'image', key: 'two', props: { name: 'landscape' } }] },
+    },
   ],
 };
 const definition = { ...bundle, entries: { ...bundle.entries, [page.name]: page } };
@@ -110,6 +117,25 @@ const seen: Record<string, unknown> = {};
   set({ sections: [section('b'), section('a'), { key: 'e', summary: 'Question e' } as never] });
   await tick();
   seen['accordionPanels'] = { drawn: words(), linkKept: third?.querySelector('ir-link') === link };
+}
+
+{
+  const row = target.querySelector('[role=tablist]') as HTMLElement;
+  const tabs = (): HTMLElement[] => [...row.querySelectorAll<HTMLElement>('[role=tab]')];
+  const panels = (): HTMLElement[] => [...target.querySelectorAll<HTMLElement>('[role=tabpanel]')];
+  const shown = (): string => panels().map(panel => (panel.hidden ? '-' : 'x')).join('');
+  const picture = (): HTMLImageElement | null => panels()[1]?.querySelector('img') ?? null;
+  const held = (): boolean => picture()?.hasAttribute('data-ir-src') === true && !picture()?.hasAttribute('src');
+  const start = { shown: shown(), selected: tabs().map(tab => tab.getAttribute('aria-selected')).join(','), held: held() };
+  tabs()[1]?.click();
+  await tick();
+  const chosen = { shown: shown(), selected: tabs().map(tab => tab.getAttribute('aria-selected')).join(','), stops: tabs().map(tab => tab.getAttribute('tabindex')).join(','), held: held(), words: panels()[1]?.textContent?.trim() ?? '' };
+  // A window that resets its tabs on opening asks the tab list for its first tab.
+  const heard: string[] = [];
+  row.addEventListener('choose', event => heard.push(String((event as CustomEvent<{ key: string }>).detail.key)));
+  row.dispatchEvent(new Event('ir-first'));
+  await tick();
+  seen['tabSet'] = { start, chosen, reset: { shown: shown(), stops: tabs().map(tab => tab.getAttribute('tabindex')).join(','), heard } };
 }
 
 seen['errors'] = errors;

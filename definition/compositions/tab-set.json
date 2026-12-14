@@ -2,21 +2,32 @@
   "name": "tab-set",
   "level": "molecule",
   "kind": "composition",
-  "purpose": "One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. The page owns which tab is chosen.",
+  "purpose": "One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. A page that gives selected owns which tab is chosen, and sets it from choose; left out, the set keeps its own choice. A panel says its body words, and holds any blocks the page places in panels with that tab's key.",
   "props": {
     "tabs": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": { "key": { "type": "string" }, "label": { "type": "string" }, "body": { "type": "string" } },
-        "required": ["key", "label", "body"]
+        "required": ["key", "label"]
       },
-      "description": "The tabs, each with a key, its words and what its panel says."
+      "description": "The tabs, each with a key, its words and, if it has any, what its panel says. Blocks placed in panels with a tab's key are drawn in that panel, after its words."
     },
-    "selected": { "type": "string", "description": "The key of the chosen tab. The page sets it from choose and move." }
+    "selected?": {
+      "type": "string",
+      "description": "The key of the chosen tab. Given, the page owns it and sets it from choose and move. Left out, the set keeps its own choice, starting at the first tab."
+    }
+  },
+  "local": {
+    "chosen": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The tab a person chose, read only while the page gives no selected (0057)."
+    }
   },
   "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the set of tabs." } },
   "events": { "choose": { "key": "string", "index": "number" }, "move": { "key": "string", "index": "number" } },
+  "slots": ["panels"],
   "composition": [
     {
       "stack": {
@@ -30,13 +41,15 @@
               "behaviours": [
                 {
                   "select-one": {
-                    "selected": "@props.selected",
+                    "selected": { "@props.selected": "or", "else": "@local.chosen" },
                     "panels": "@handle.panel",
                     "labelledby": "@handle.title"
                   }
                 },
-                { "roving-focus": { "current": "@props.selected" } }
+                { "roving-focus": { "current": { "@props.selected": "or", "else": "@local.chosen" } } }
               ],
+              "on choose": { "set": { "local.chosen": "@event.key" } },
+              "on move": { "set": { "local.chosen": "@event.key" } },
               "children": [
                 {
                   "button": {
@@ -54,7 +67,10 @@
               "each": "@props.tabs as tab",
               "key": "@tab.key",
               "handle": "panel",
-              "children": [{ "text": { "text": "@tab.body" } }]
+              "children": [
+                { "text": { "text": "@tab.body", "when": "@tab.body" } },
+                { "outlet": "panels", "pick": "@tab.key" }
+              ]
             }
           }
         ]
