@@ -1,0 +1,13 @@
+{# A comment with <b>markup</b> #}
+<section>
+  <div onclick="go()">Open</div>
+  <div onclick="go()" onkeydown="go()" tabindex="0">Press</div>
+  {% if open %}
+    <button>Save</button>
+  {% else %}
+    {% include 'spare.html.twig' with { a: 1 } %}
+  {% endif %}
+  {% for item in items %}<li>{{ item.name|e }}</li>{% endfor %}
+  <input type="text" aria-label="{{ label }}">
+  <input type="text">
+</section>

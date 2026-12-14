@@ -176,6 +176,7 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
 | `formatVersion` | The version of this shape. It is 1 |
 | `folder` | The folder that was scanned, as given |
 | `filesRead` | How many source files were read |
+| `coverage` | What the scan understood: `read` (files by ecosystem), `lowConfidence[]` and `skipped[]`, each with `file`, `ecosystem` and `reason`. A zero in a listed file is not a clean result |
 | `findings[]` | Every finding: `kind`, `file` (from the scanned folder), `line` (from 1), `what` happened and what to do `instead`, a stable `key`, and the `folder` it counts under |
 | `counts` | The number of findings of each kind. Every kind is present, at 0 when there are none |
 | `fromSharedList` | Of the controls and sections on screen, the share that come from your shared components, from 0 to 1 |
@@ -183,6 +184,10 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
 | `allowedOverrides[]` | Host rules your settings keep on purpose: `file`, `line`, `selector` and `reason`. Left out when there are none |
 
 The kinds are `hand-rolled-control`, `typed-in-colour`, `typed-in-words`, `hand-written-call`, `likely-copy`, `accessibility-gap` and `overrides`.
+
+## Ecosystems
+
+The scan reads the same controls the same way in React, Vue, Svelte, Astro, Angular (files and inline templates), Lit, plain HTML, htmx, Stimulus, Alpine, Livewire, Blade, PHP, Twig, Jinja, Nunjucks, Liquid, ERB, EJS, JSP, Handlebars, Go templates, Razor, Blazor and Phoenix HEEx. Template syntax is read as opaque holes in HTML. Files it has no reader for (Pug, Haml, Slim, FreeMarker, Velocity, MDX, Marko) and files it read with doubt are listed under `coverage` in `findings.json`, in `findings.md`, in the report and in the summary, so a zero is never silent.
 
 ## Licence
 

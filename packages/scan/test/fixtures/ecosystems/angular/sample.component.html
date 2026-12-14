@@ -1,0 +1,21 @@
+<section>
+  <div (click)="go()">Open</div>
+  <div (click)="go()" (keydown.enter)="go()" tabindex="0">Press</div>
+  @if (open) {
+    <button mat-raised-button (click)="save()">Save</button>
+  } @else {
+    <ng-container *ngIf="other"></ng-container>
+  }
+  <ng-template #spare><span [class.on]="open"></span></ng-template>
+  <ng-container *ngFor="let n of numbers">
+    <li>{{ n }}</li>
+  </ng-container>
+  @for (n of numbers; track n) {
+    <li>{{ n }}</li>
+  } @empty {
+    <li *ngIf="none"></li>
+  }
+  <input matInput [(ngModel)]="name" [attr.aria-label]="label" />
+  <input type="text" />
+  <ng-content></ng-content>
+</section>

@@ -25,6 +25,8 @@ export interface MarkupHandlers {
   readonly tag: (tag: Tag) => void;
   /** Called with the raw source between two tags. */
   readonly text: (raw: string, offset: number) => void;
+  /** Called at a `<` and a name that could not be read as a tag. Left out where a `<` may be a comparison. */
+  readonly unreadable?: (offset: number) => void;
 }
 
 const MAX_TAG_LENGTH = 6000;
@@ -97,7 +99,9 @@ function matchAt(pattern: RegExp, source: string, at: number): string | null {
 }
 
 const TAG_NAME = /[A-Za-z][\w.:-]*/y;
-const ATTR_NAME = /[@:#A-Za-z_][\w:.@-]*/y;
+const ATTR_NAME = /[@:#A-Za-z_][\w:.@|-]*/y;
+/** In a template, an attribute name is anything up to a space, an `=` or the end of the tag: `(click)`, `[attr.x]`, `*ngIf`. */
+const TEMPLATE_ATTR_NAME = /[^\s"'<>\/={}`][^\s"'<>\/={}`]*/y;
 const SPACE = /\s*/y;
 const BARE_VALUE = /[^\s>"'=`]+/y;
 
@@ -133,7 +137,7 @@ export function readTag(source: string, start: number, jsx: boolean): Tag | null
       i = end;
       continue;
     }
-    const attrName = matchAt(ATTR_NAME, source, i);
+    const attrName = matchAt(jsx ? ATTR_NAME : TEMPLATE_ATTR_NAME, source, i);
     if (attrName === null) return null;
     i += attrName.length;
     const afterName = i + (matchAt(SPACE, source, i) ?? '').length;
@@ -182,7 +186,10 @@ export function walkMarkup(source: string, jsx: boolean, handlers: MarkupHandler
     position = open + 1;
     if (jsx && source.charAt(open + 1) !== '/' && /[\w$.)\]]/.test(source.charAt(open - 1))) continue;
     const tag = readTag(source, open, jsx);
-    if (tag === null) continue;
+    if (tag === null) {
+      if (handlers.unreadable !== undefined && /[A-Za-z]/.test(source.charAt(open + 1))) handlers.unreadable(open);
+      continue;
+    }
     if (textStart !== -1 && open > textStart) handlers.text(source.slice(textStart, open), textStart);
     handlers.tag(tag);
     position = tag.end;

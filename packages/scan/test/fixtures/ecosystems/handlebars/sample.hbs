@@ -1,0 +1,13 @@
+{{!-- A comment --}}
+<section>
+  <div {{on "click" this.go}}>Open</div>
+  <div onclick="go()" onkeydown="go()" tabindex="0">Press</div>
+  {{#if open}}
+    <button>Save</button>
+  {{else}}
+    {{> spare}}
+  {{/if}}
+  {{#each items}}<li>{{this}}</li>{{/each}}
+  <input type="text" aria-label="{{label}}">
+  <input type="text" {{attrs}}>
+</section>

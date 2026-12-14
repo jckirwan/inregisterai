@@ -2,6 +2,16 @@
   "formatVersion": 1,
   "folder": "apps/messy-app",
   "filesRead": 17,
+  "coverage": {
+    "read": [
+      {
+        "ecosystem": "React (JSX)",
+        "files": 14
+      }
+    ],
+    "lowConfidence": [],
+    "skipped": []
+  },
   "findings": [
     {
       "kind": "typed-in-colour",

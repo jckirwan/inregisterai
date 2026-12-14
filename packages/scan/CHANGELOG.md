@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- The scan reads any frontend ecosystem the same way. Angular templates (`.html` files and inline `template:`), Svelte, Astro, Lit's `html` tag, Blade (with Alpine and Livewire), PHP, Twig, Jinja, Nunjucks, Liquid, ERB, EJS, JSP, Handlebars, Go templates, Razor, Blazor and Phoenix HEEx are read, and htmx and Stimulus attributes count as event handlers. Template syntax (`{{ }}`, `{% %}`, `{# #}`, `<?php ?>`, `<% %>`, `${ }`, `@if (...) { }`) is treated as opaque and the HTML around it is read.
+- A table of file endings, event spellings, bound attributes and structural names, in `ecosystems.ts`. A new ecosystem is new rows.
+- `coverage` in `findings.json` (a new field, so `formatVersion` stays 1), a "What was read" section in `findings.md`, a coverage panel in the report, and a note in the summary: files read by ecosystem, files read with low confidence, and files skipped (Pug, Haml, Slim, FreeMarker, Velocity, MDX, Marko, and files that say they are generated), each with a reason. A scan no longer reports a bare zero for files it did not understand.
+
+### Fixed
+
+- A tag with an attribute such as `(click)`, `[attr.x]` or `*ngIf` was not read at all, so an Angular template scored 0 controls. Every attribute name a template can have is now read.
+- A bound attribute counts as the attribute it binds. `:aria-label`, `[attr.aria-label]` and `x-bind:aria-label` label a field, and `routerLink` gives a link an address.
+- `<ng-container>`, `<ng-template>`, `<ng-content>`, `<template>` and `<slot>` are never counted as controls.
+
 ### Changed
 
 - A host rule that reaches a component through the one that draws it, such as `ir-dialog ir-close-button`, now names the setting of the outer component that sets the inner one, when the preset knows it (`overrides.parts`). The `inregister` preset reads it from each block's `passes`, so the fix for `ir-dialog ir-close-button { --tap-min: 44px }` is to set `closetap` on the dialog use. Without it the fix is as before.

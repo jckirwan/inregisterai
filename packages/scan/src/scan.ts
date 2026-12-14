@@ -8,6 +8,9 @@ import type { Unit } from './copies.ts';
 import { isAllowedCall, isApiLayer, matchCall, readRtkEndpoints } from './contract.ts';
 import { matchesAny } from './glob.ts';
 import { blankComments, walkMarkup } from './markup.ts';
+import { SNIFFS, ATTR_ALIASES, canonicalAttr, ecosystemById, ecosystemOfFile, hasEvent, isBound, isWrapperTag, unreadableOfFile } from './ecosystems.ts';
+import type { Ecosystem } from './ecosystems.ts';
+import { blankFrontmatter, findEmbedded, maskHoles, templatesOnly, withoutTemplates } from './tolerant.ts';
 import { hostMatcher, parseHostRules, styleElements, styleProperties, templateStyles } from './overrides.ts';
 import type { HostRule } from './overrides.ts';
 import type { Attr, Tag } from './markup.ts';
@@ -17,9 +20,10 @@ import { inregisterDefaults } from './presets/inregister.ts';
 import { readTokenFiles } from './tokens.ts';
 import { isSharedSource, readImports, resolveRole, sharedEntries, sharedSources } from './shared.ts';
 import { FINDING_KINDS } from './types.ts';
-import type { AllowedOverride, ButtonSeen, Finding, FindingKind, KnownCall, ScanDetail, ScanOptions, ScanResult, SharedEntry } from './types.ts';
+import type { AllowedOverride, ButtonSeen, CoverageNote, Finding, FindingKind, KnownCall, ScanDetail, ScanOptions, ScanResult, SharedEntry } from './types.ts';
 
-const EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js', '.html', '.vue', '.css', '.scss']);
+/** Stylesheets. Every other file the scanner reads is an ecosystem in `ecosystems.ts`. */
+const STYLE_EXTENSIONS = new Set(['.css', '.scss']);
 const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'coverage', 'generated', '__tests__', '__mocks__', '__fixtures__']);
 /** Tests, stories, generated files and type declarations are never app code on screen. */
 const SKIPPED_FILE = /\.(?:test|spec|stories|generated)\.[^.]+$|\.d\.ts$/;
@@ -35,23 +39,24 @@ const BUTTON_INPUT_TYPES =new Set(['submit', 'button', 'reset', 'image']);
 const NO_BLOCK_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'file', 'color', 'date', 'time', 'datetime-local', 'month', 'week']);
 
 
-function listFiles(folder: string, include: readonly string[], exclude: readonly string[]): string[] {
+function listFiles(folder: string, include: readonly string[], exclude: readonly string[]): { files: string[]; unreadable: string[] } {
   const found: string[] = [];
+  const unreadable: string[] = [];
   const visit = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       if (entry.isDirectory()) {
         const path = join(dir, entry.name);
         const local = relative(folder, path).split(sep).join('/');
         if (!SKIPPED_FOLDERS.has(entry.name) && !entry.name.startsWith('.') && !VENDORED_RELEASE.test(local)) visit(path);
-      } else if (EXTENSIONS.has(extname(entry.name).toLowerCase()) && !SKIPPED_FILE.test(entry.name)) {
+      } else if ((STYLE_EXTENSIONS.has(extname(entry.name).toLowerCase()) || ecosystemOfFile(entry.name) !== null || unreadableOfFile(entry.name) !== null) && !SKIPPED_FILE.test(entry.name)) {
         const path = join(dir, entry.name);
         const local = relative(folder, path).split(sep).join('/');
-        if ((include.length === 0 || matchesAny(local, include)) && !matchesAny(local, exclude)) found.push(path);
+        if ((include.length === 0 || matchesAny(local, include)) && !matchesAny(local, exclude)) (ecosystemOfFile(entry.name) === null && !STYLE_EXTENSIONS.has(extname(entry.name).toLowerCase()) ? unreadable : found).push(path);
       }
     }
   };
   visit(folder);
-  return found;
+  return { files: found, unreadable };
 }
 
 /** Tailwind-style utility classes, with any variants such as `hover:`. They say how something looks, not what it is. */
@@ -224,12 +229,21 @@ function readText(raw: string, offset: number, jsx: boolean, translated: RegExp 
   return { plain: cleaned, plainOffset, literals, hadCode };
 }
 
+/**
+ * The attribute with one of these names. A bound spelling of the same name counts too, so `aria-label` finds
+ * `[attr.aria-label]`, `:aria-label` and `x-bind:aria-label`, and `href` finds Angular's `routerLink`.
+ */
 function attr(tag: Tag, ...names: readonly string[]): Attr | undefined {
-  return tag.attrs.find(candidate => names.includes(candidate.name) || names.includes(candidate.name.toLowerCase()));
+  const exact = tag.attrs.find(candidate => names.includes(candidate.name) || names.includes(candidate.name.toLowerCase()));
+  if (exact !== undefined) return exact;
+  const wanted = new Set(names.flatMap(name => [name.toLowerCase(), ...(ATTR_ALIASES[name.toLowerCase()] ?? [])]));
+  return tag.attrs.find(candidate => wanted.has(canonicalAttr(candidate.name)));
 }
 
+/** The written value of an attribute. A bound attribute holds code, not text, so it gives none. */
 function attrText(tag: Tag, ...names: readonly string[]): string {
-  return attr(tag, ...names)?.value ?? '';
+  const found = attr(tag, ...names);
+  return found === undefined || isBound(found.name) ? '' : (found.value ?? '');
 }
 
 /** The class names on an element. For a class worked out in code, every quoted name in that code. */
@@ -464,12 +478,24 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
   // Read every file first, so a call written by hand can be matched to an endpoint in a file read after it.
   const files: { path: string; original: string; apiLayer: boolean }[] = [];
   const calls: KnownCall[] = [...config.contract.calls];
-  for (const path of listFiles(folder, config.include, config.exclude)) {
+  const listed = listFiles(folder, config.include, config.exclude);
+  const readByEcosystem = new Map<string, number>();
+  const lowConfidence: CoverageNote[] = [];
+  const skipped: CoverageNote[] = listed.unreadable.map(path => ({
+    file: relative(folder, path).split(sep).join('/'),
+    ecosystem: unreadableOfFile(path)?.label ?? 'Unknown',
+    reason: `The scanner has no reader for ${unreadableOfFile(path)?.label ?? 'this'} files, so nothing in this file was checked.`,
+  }));
+  for (const path of listed.files) {
     const original = readFileSync(path, 'utf8');
     const head = original.slice(0, 200);
-    if (config.skipMarks.some(mark => head.includes(mark))) continue;
+    if (config.skipMarks.some(mark => head.includes(mark))) {
+      skipped.push({ file: relative(folder, path).split(sep).join('/'), ecosystem: ecosystemOfFile(path)?.label ?? 'Stylesheet', reason: 'The file says it is generated, so it was left out.' });
+      continue;
+    }
     const ext = extname(path).toLowerCase();
-    const apiLayer = config.contract.markers.length > 0 && ext !== '.css' && isApiLayer(blankComments(original, ext === '.html' || ext === '.vue' ? 'html' : 'script'), config.contract.markers);
+    const found = ecosystemOfFile(path);
+    const apiLayer = config.contract.markers.length > 0 && ext !== '.css' && isApiLayer(blankComments(original, found !== null && found.scriptFile !== true ? 'html' : 'script'), config.contract.markers);
     if (apiLayer) calls.push(...readRtkEndpoints(original));
     files.push({ path, original, apiLayer });
   }
@@ -479,7 +505,8 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     const file = relative(folder, path).split(sep).join('/');
     const extension = extname(path).toLowerCase();
     const isCss = extension === '.css' || extension === '.scss';
-    const isTemplate = extension === '.html' || extension === '.vue';
+    const reader = isCss ? null : ecosystemOfFile(path);
+    const isTemplate = reader !== null && reader.scriptFile !== true;
     // Sass has line comments, which read like script comments.
     const source = blankComments(original, extension === '.scss' ? 'script' : isCss ? 'css' : isTemplate ? 'html' : 'script');
     const lineAt = lineFinder(source);
@@ -584,13 +611,16 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       while (rendererCall.exec(source) !== null) sharedUses += 1;
     }
 
-    if (extension === '.ts') continue;
+    if (reader === null) continue;
 
-    const jsx = !isTemplate;
+    /** Reads one stretch of markup, and says how many tags it found and how many it could not read. */
+    const readPass = (markupText: string, jsx: boolean, strict: boolean): { tags: number; unreadable: number } => {
+    let tagCount = 0;
+    let unreadableCount = 0;
     const imports = sources.length === 0 || !jsx ? new Map<string, { specifier: string; imported: string }>() : readImports(source);
     const labelledIds = new Set<string>();
     const labelFor = /\b(?:htmlFor|for)\s*=\s*(?:["']([^"']+)["']|\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\})/g;
-    for (let match = labelFor.exec(source); match !== null; match = labelFor.exec(source)) {
+    for (let match = labelFor.exec(markupText); match !== null; match = labelFor.exec(markupText)) {
       labelledIds.add(match[1] ?? labelKey(`{${match[2] ?? ''}}`));
     }
 
@@ -648,12 +678,14 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
         return null;
       }
       if (name === '' || (jsx && name !== lower) || name.includes('.')) return null;
+      // Wrappers such as <ng-container> and <template> only group things, and are never a control.
+      if (isWrapperTag(name)) return null;
 
       const classes = classesOf(tag);
-      const hasClick = tag.attrs.some(candidate => /^(?:onclick|@click|v-on:click)/i.test(candidate.name));
+      const hasClick = hasEvent(tag, 'click');
       const role = attrText(tag, 'role');
       const type = attrText(tag, 'type').toLowerCase();
-      const hasKeys = tag.attrs.some(candidate => /^(?:onkey|@key|v-on:key)/i.test(candidate.name));
+      const hasKeys = hasEvent(tag, 'key');
       const focusable = attr(tag, 'tabindex') !== undefined;
       const fallbackLabel = attrText(tag, 'aria-label') || attrText(tag, 'value') || attrText(tag, 'title');
       const context = (): string[] => [...classes.flatMap(wordsOf), ...wordsOf(componentAt(lineAt(tag.start))), ...wordsOf(file.split('/').pop() ?? '')];
@@ -703,7 +735,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
 
       if (isField && !unseen) {
         const idAttr = attr(tag, 'id');
-        const id = idAttr === undefined || idAttr.value === null ? '' : idAttr.kind === 'code' ? labelKey(`{${idAttr.value}}`) : idAttr.value;
+        const id = idAttr === undefined || idAttr.value === null ? '' : idAttr.kind === 'code' || isBound(idAttr.name) ? labelKey(`{${idAttr.value}}`) : idAttr.value;
         const labelled =
           attr(tag, 'aria-label', 'aria-labelledby') !== undefined ||
           (id !== '' && labelledIds.has(id)) ||
@@ -729,8 +761,10 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       return made;
     };
 
-    walkMarkup(source, jsx, {
+    walkMarkup(markupText, jsx, {
+      ...(strict ? { unreadable: () => { unreadableCount += 1; } } : {}),
       tag: tag => {
+        tagCount += 1;
         if (tag.closing) {
           for (let i = stack.length - 1; i >= 0; i--) {
             if (stack[i]?.name === tag.name) {
@@ -778,6 +812,49 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
         }
       },
     });
+    return { tags: tagCount, unreadable: unreadableCount };
+    };
+
+    // Which ecosystem a file is, and how its markup is read.
+    let ecosystem: Ecosystem = reader;
+    if (reader.id === 'html') {
+      const sniffed = SNIFFS.find(row => row.test.test(source));
+      if (sniffed !== undefined) ecosystem = ecosystemById(sniffed.ecosystem) ?? reader;
+    }
+    let tags = 0;
+    let unreadable = 0;
+    let unterminated = 0;
+    let looksLikeMarkup = false;
+    if (reader.mode === 'embedded' || reader.id === 'javascript') {
+      const embedded = findEmbedded(source);
+      if (reader.id === 'javascript') {
+        const pass = readPass(withoutTemplates(source, embedded), true, false);
+        tags += pass.tags;
+      }
+      if (embedded.length > 0) {
+        const masked = templatesOnly(source, embedded);
+        const pass = readPass(masked.text, false, true);
+        tags += pass.tags;
+        unreadable += pass.unreadable;
+        unterminated += masked.unterminated;
+        looksLikeMarkup = true;
+        ecosystem = ecosystemById(embedded[0]?.ecosystem ?? '') ?? ecosystem;
+      }
+    } else {
+      const jsx = reader.mode === 'jsx';
+      const masked = maskHoles(reader.frontmatter === true ? blankFrontmatter(source) : source, ecosystem.holes);
+      const pass = readPass(masked.text, jsx, reader.scriptFile !== true);
+      tags += pass.tags;
+      unreadable += pass.unreadable;
+      unterminated += masked.unterminated;
+      looksLikeMarkup = reader.scriptFile !== true && /<[A-Za-z]/.test(masked.text);
+    }
+    readByEcosystem.set(ecosystem.label, (readByEcosystem.get(ecosystem.label) ?? 0) + 1);
+    const doubts: string[] = [];
+    if (unreadable > 0) doubts.push(`${unreadable} ${unreadable === 1 ? 'tag' : 'tags'} could not be read`);
+    if (unterminated > 0) doubts.push(`${unterminated} ${unterminated === 1 ? 'piece of template syntax is' : 'pieces of template syntax are'} never closed`);
+    if (looksLikeMarkup && tags === 0) doubts.push('it has markup but no tag could be read');
+    if (doubts.length > 0) lowConfidence.push({ file, ecosystem: ecosystem.label, reason: `Read with low confidence: ${doubts.join(', and ')}.` });
   }
 
   const copies = findCopies(units, config.copies.sameFolderOnly ? { ...config.copies, folderOf: file => folderOf(file, config.groupBy) } : config.copies);
@@ -831,6 +908,11 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
   return {
     folder,
     filesRead,
+    coverage: {
+      read: [...readByEcosystem.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([ecosystem, files]) => ({ ecosystem, files })),
+      lowConfidence,
+      skipped,
+    },
     findings,
     counts,
     // With nothing on screen, nothing has drifted.
@@ -857,6 +939,7 @@ export function scan(folder: string, sharedList: readonly SharedEntry[], options
   return {
     folder: detail.folder,
     filesRead: detail.filesRead,
+    coverage: detail.coverage,
     findings: detail.findings,
     counts: detail.counts,
     fromSharedList: detail.fromSharedList,

@@ -1,0 +1,11 @@
+<section>
+  <div phx-click="go">Open</div>
+  <div phx-click="go" phx-keydown="go" tabindex="0">Press</div>
+  <%= if @open do %>
+    <button>Save</button>
+  <% end %>
+  <.icon name="spare" />
+  <li :for={n <- @numbers}>{n}</li>
+  <input type="text" aria-label={@label} />
+  <input type="text" />
+</section>

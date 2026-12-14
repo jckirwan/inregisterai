@@ -1,0 +1,23 @@
+@model SampleModel
+@* A comment *@
+@{
+    var spare = Model.Items.Count > 0 ? "a" : "b";
+}
+<section>
+  <div onclick="go()">Open</div>
+  <div onclick="go()" onkeydown="go()" tabindex="0">Press</div>
+  @if (Model.Open)
+  {
+      <button>Save</button>
+  }
+  else
+  {
+      @Html.Partial("Spare")
+  }
+  @foreach (var item in Model.Items)
+  {
+      <li>@item.Name</li>
+  }
+  <input type="text" aria-label="@Model.Label" />
+  <input type="text" />
+</section>

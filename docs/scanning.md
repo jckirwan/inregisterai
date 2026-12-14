@@ -4,7 +4,7 @@ The check reads a definition. The scanner reads **ordinary app code** and finds 
 
 The code is in `packages/scan`. The scanner reads source files as text, with patterns. It is not a full parser, so it can miss things, and it reports what it can read.
 
-It works on **any** React codebase, not only InRegisterAi ones. A settings file says what "shared" means in your codebase: your component package, your API layer and your colour tokens. See [Scan a codebase that is not InRegisterAi](#scan-a-codebase-that-is-not-inregisterai).
+It works on **any** codebase, not only InRegisterAi ones, and in any frontend ecosystem: see [What it reads](#what-it-reads). A settings file says what "shared" means in your codebase: your component package, your API layer and your colour tokens. See [Scan a codebase that is not InRegisterAi](#scan-a-codebase-that-is-not-inregisterai).
 
 [See a sample report](https://www.inregisterai.dev/scan/sample/): what `npx @inregisterai/scan` writes for a made-up app, with the kinds of finding a generic app shows in it (not host overrides, which need a design system's element or setting names). The site build makes it again on every deploy, from `apps/messy-app` and the settings in `packages/scan/test/fixtures/sample-settings/`.
 
@@ -247,6 +247,7 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
 | `formatVersion` | The version of this shape. It is 1 |
 | `folder` | The folder that was scanned, as given |
 | `filesRead` | How many source files were read |
+| `coverage` | What the scan understood: `read` (files by ecosystem), `lowConfidence[]` and `skipped[]`, each with `file`, `ecosystem` and `reason`. A new field, so `formatVersion` stays 1 |
 | `findings[]` | Every finding: `kind`, `file` (from the scanned folder), `line` (from 1), `what`, `instead`, `key` (stable when code moves) and `folder` (what `--group-by` says) |
 | `counts` | The number of findings of each kind. Every kind is present, at 0 when there are none |
 | `fromSharedList` | Of the controls and sections on screen, the share that come from the shared list, from 0 to 1 |
@@ -254,6 +255,31 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
 | `allowedOverrides[]` | Host rules the settings file keeps on purpose: `file`, `line`, `selector` and `reason`. Left out when there are none |
 
 See also [accessibility](accessibility.md) for the gate that measures the blocks themselves.
+
+## What it reads
+
+The scanner reads markup in any frontend ecosystem the same way, so the same controls give the same answer. Template syntax is HTML with holes in it (`{{ }}`, `{% %}`, `{# #}`, `<?php ?>`, `<% %>`, `${ }`, `@if (...) { }`, `@Model.Value`). The reader treats each hole as opaque and reads the HTML around it.
+
+| Ecosystem | File endings |
+|---|---|
+| React, JavaScript, TypeScript | `.tsx`, `.jsx`, `.js`, `.ts` |
+| Vue, Svelte, Astro | `.vue`, `.svelte`, `.astro` |
+| HTML, and what it is written in: Angular, htmx, Stimulus, Alpine | `.html`, `.htm` |
+| Templates held in script: Angular `template:`, Lit's `html` tag | inside `.ts` and `.js` |
+| Blade, PHP | `.blade.php`, `.php`, `.phtml` |
+| Twig, Jinja and Django, Nunjucks, Liquid | `.twig`, `.jinja`, `.jinja2`, `.j2`, `.njk`, `.liquid` |
+| ERB, EJS, JSP | `.erb`, `.ejs`, `.jsp` |
+| Handlebars, Mustache, Go templates | `.hbs`, `.handlebars`, `.mustache`, `.gohtml`, `.tmpl` |
+| Razor, Blazor | `.cshtml`, `.razor` |
+| Phoenix HEEx | `.heex`, `.leex`, `.eex` |
+
+What an event or a bound attribute looks like is a table in `packages/scan/src/ecosystems.ts`, one row for each spelling: `onclick`, `@click`, `v-on:click`, `(click)`, `on:click`, `x-on:click`, `wire:click`, `phx-click`, `@onclick`, `hx-get` and its relatives, Stimulus `data-action="click->menu#open"`, the same for key events, and bound names such as `[attr.aria-label]`, `:aria-label` and `x-bind:aria-label`. Adding an ecosystem is adding rows. Structure is never a control: `*ngIf`, `v-if`, `x-show`, `ng-container`, `ng-template` and `<template>` add no finding.
+
+A file ending the scanner has no reader for (Pug, Haml and Slim, FreeMarker and Velocity, MDX, Marko) is listed as skipped. A scan never reports a bare zero for files it did not understand.
+
+### Coverage
+
+`findings.json` has a `coverage` object, `findings.md` has a "What was read" section, and the report and the text output say the same. It lists the files read by ecosystem, the files read with low confidence (a tag that could not be read, template syntax that was never closed, markup with no readable tag), and the files not read at all, each with a reason. A count of zero in a listed file is not a clean result.
 
 ## Scan a codebase that is not InRegisterAi
 

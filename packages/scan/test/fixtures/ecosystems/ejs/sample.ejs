@@ -1,0 +1,10 @@
+<section>
+  <div onclick="go()">Open</div>
+  <div onclick="go()" onkeydown="go()" tabindex="0">Press</div>
+  <% if (open) { %>
+    <button>Save</button>
+  <% } %>
+  <% items.forEach(function (item) { %><li><%= item %></li><% }) %>
+  <input type="text" aria-label="<%= label %>">
+  <input type="text">
+</section>

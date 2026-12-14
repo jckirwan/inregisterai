@@ -1,0 +1,8 @@
+<section>
+  <div hx-get="/open" hx-target="#out">Open</div>
+  <div hx-get="/press" hx-trigger="click, keyup[key=='Enter']" tabindex="0">Press</div>
+  <div hx-get="/list" hx-trigger="load" hx-swap="outerHTML"></div>
+  <button hx-post="/save">Save</button>
+  <input type="text" aria-labelledby="field-name" hx-get="/search" hx-trigger="keyup changed delay:500ms">
+  <input type="text">
+</section>

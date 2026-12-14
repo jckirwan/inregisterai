@@ -1,0 +1,11 @@
+{% extends "layout.njk" %}
+{% block content %}
+<section>
+  <div onclick="go()">Open</div>
+  <div onclick="go()" onkeydown="go()" tabindex="0">Press</div>
+  {% if open %}<button>Save</button>{% endif %}
+  {% for item in items %}<li>{{ item }}</li>{% endfor %}
+  <input type="text" aria-label="{{ label }}">
+  <input type="text">
+</section>
+{% endblock %}
