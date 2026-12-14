@@ -1,5 +1,6 @@
 /**
- * An open disclosure stays open when part of a page, or the whole page, is drawn again. Run in a real DOM (happy-dom),
+ * An open disclosure stays open when what its part reads changes, and when the whole page is drawn again. Neither draws it
+ * again: the runtime keeps the element (0053). Run in a real DOM (happy-dom),
  * in its own process, by `bindings.test.ts`. It prints one JSON line with what it saw, so the test can check it.
  */
 import { join } from 'node:path';
@@ -53,14 +54,15 @@ const start = openFlags();
 for (const each of details()) each.open = true;
 const inside = details()[1];
 
-// Shared state the part reads changes, from one truthy value to another. The part is drawn again.
+// Shared state the part reads changes, from one truthy value to another. The part stays as it is.
 drawn.update({ flag: { on: 'still yes' } });
 const afterRegion = openFlags();
-const regionRedrawn = details()[1] !== inside;
+const regionKept = details()[1] === inside;
 
 // The same page is drawn again from the top.
 drawPage(host as never, { ...options, state: { flag: { on: 'yes' } } });
 const afterPage = openFlags();
+const pageKept = details()[1] === inside;
 
-console.log(JSON.stringify({ start, afterRegion, regionRedrawn, afterPage }));
+console.log(JSON.stringify({ start, afterRegion, regionKept, afterPage, pageKept }));
 await window.happyDOM.close();

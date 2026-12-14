@@ -390,7 +390,7 @@ Library blocks and composites take what they need as props. They never read shar
 { "use": "pricing-table", "props": { "plans": { "$bind": "data.plans" }, "chosenPlan": { "$bind": "state.session.chosenPlan" } } }
 ```
 
-A `state.` path inside a composite is an error (IR303). The fix is to give the composite a prop for the value and let the page pass it in. The shape of a `state.` bind comes from `contract/state.json`, and it must fit the prop it feeds. When shared state a page reads changes, the page is drawn again. What a person has typed into fields is kept.
+A `state.` path inside a composite is an error (IR303). The fix is to give the composite a prop for the value and let the page pass it in. The shape of a `state.` bind comes from `contract/state.json`, and it must fit the prop it feeds. When shared state a page reads changes, only the places that read it are brought up to date. Nothing is drawn again, so a field keeps its focus and what a person typed.
 
 ### Helpers and `via`
 

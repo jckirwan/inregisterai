@@ -2,8 +2,11 @@ import type { Bind, CompositionNode, PluralForms, TextValue, WordRef, Words } fr
 import { handleId } from '../handles.ts';
 import { runHelper } from '../helpers.ts';
 
-/** Slot content a parent handed down. It is drawn in the parent's scope, not the child's. */
-export type SlotFill = () => Node[];
+/** Slot content a parent handed down: the nodes as written, and the parent's scope, where they are drawn and kept up to date. */
+export interface SlotFill {
+  readonly nodes: readonly CompositionNode[];
+  readonly scope: Scope;
+}
 
 /** Everything a `$bind` path can start from at one point in the tree. */
 export interface Scope {

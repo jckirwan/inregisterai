@@ -35,14 +35,15 @@ describe('a drawn page and shared state, in a real DOM', () => {
     expect(seen.focusKept).toBe(true);
   });
 
-  test('a disclosure a person opened stays open when its part, or the whole page, is drawn again', () => {
+  test('a disclosure a person opened stays open, and the same element, when its part changes or the whole page is drawn again', () => {
     const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'disclosure.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
     const lines = run.stdout.toString().trim().split('\n');
-    const seen = JSON.parse(lines[lines.length - 1] ?? '{}') as { start: boolean[]; afterRegion: boolean[]; regionRedrawn: boolean; afterPage: boolean[] };
+    const seen = JSON.parse(lines[lines.length - 1] ?? '{}') as { start: boolean[]; afterRegion: boolean[]; regionKept: boolean; afterPage: boolean[]; pageKept: boolean };
     expect(seen.start).toEqual([false, false]);
-    // The part that reads state was really drawn again, and still both are open.
-    expect(seen.regionRedrawn).toBe(true);
+    // Nothing was drawn again: the part that reads state kept its element, and both are still open.
+    expect(seen.regionKept).toBe(true);
     expect(seen.afterRegion).toEqual([true, true]);
+    expect(seen.pageKept).toBe(true);
     expect(seen.afterPage).toEqual([true, true]);
   });
 });
