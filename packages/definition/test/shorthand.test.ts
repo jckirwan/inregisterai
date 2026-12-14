@@ -178,6 +178,11 @@ describe('placed blocks', () => {
       { use: 'stack', when: { $bind: 'state.flag.on' }, enter: 'rise', leave: 'fade', slots: { items: [] } },
     ],
     [
+      'a handle and a pointer at it (0053)',
+      { stack: [{ heading: { handle: 'title', text: '#a' } }, { stack: { gap: '@handle.title', children: [] } }] },
+      { use: 'stack', slots: { items: [{ use: 'heading', text: { text: { $word: 'a' } }, handle: 'title' }, { use: 'stack', props: { gap: { $bind: 'handle.title' } }, slots: { items: [] } }] } },
+    ],
+    [
       'events',
       { button: { label: '#go', 'on press': 'signup.start', 'on hold': { 'plans.choose': { plan: '@plan.id' } } } },
       { use: 'button', text: { label: { $word: 'go' } }, on: { press: { action: 'signup.start' }, hold: { action: 'plans.choose', args: { plan: { $bind: 'plan.id' } } } } },

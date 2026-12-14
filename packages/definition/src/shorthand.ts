@@ -7,7 +7,7 @@
  *   "#bio.title"                                    { "$word": "bio.title" }
  *   { "@plan.id": "equals", "to": "@props.chosen" }   a bind passed through the helper "equals", with its args
  *   { "#team.count": { "count": "@people.length" } }  a word with its blanks filled; "select" sits beside it
- *   "\@handle"                                      the plain text "@handle". The same for "#" and "\".
+ *   "\@name"                                        the plain text "@name". The same for "#" and "\".
  *
  * Placed blocks
  *   { "heading": { "rank": 2, "text": "#bio.title" } }    settings and words side by side: the card says which is which
@@ -15,6 +15,7 @@
  *   "children"                                            the one slot of a block; a block with several names each slot
  *   "each": "@content.shows as show", "when": "@show.link", "otherwise": [ ... ], "on press": "plans.choose",
  *   "on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }, { "outlet": "body" }
+ *   "handle": "title"                                     names the part, so "@handle.title" gives its id (0053)
  *
  * Shapes
  *   "string", "number", "integer", "boolean", "object", "array", "string:route"
@@ -48,7 +49,7 @@ const PER_SCREEN = ' per screen';
 /** In a short shape, the key that stands for every other field name: `{ "[key]": "number" }` is a map from names to numbers. */
 const MAP_KEY = '[key]';
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'part', 'children'] as const;
+const RESERVED = ['each', 'as', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'part', 'handle', 'children'] as const;
 
 const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
@@ -304,7 +305,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const text: Record<string, Json> = {};
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, ActionRef> = {};
-  const rest: { each?: Json; as?: string; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json } = {};
+  const rest: { each?: Json; as?: string; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json; handle?: Json } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -329,6 +330,8 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     else if (key === 'print') rest.print = value;
     // Kept as written: the check says when it is not true, or sits where a part may not (IR141).
     else if (key === 'part') rest.part = value;
+    // Kept as written: the check says when it is not a name, or is used twice in one composition (IR143).
+    else if (key === 'handle') rest.handle = value;
     else if (key === 'enter' || key === 'leave') {
       if (typeof value === 'string' && (MOTION_STEPS as readonly string[]).includes(value)) rest[key] = value as MotionStep;
       else problems.push(`${at}: "${key}" is one of ${MOTION_STEPS.join(', ')}`);
@@ -377,6 +380,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.leave !== undefined) body['leave'] = node.leave;
   if (node.print !== undefined) body['print'] = node.print;
   if (node.part !== undefined) body['part'] = node.part;
+  if (node.handle !== undefined) body['handle'] = node.handle;
   for (const [event, ref] of Object.entries(node.on ?? {})) {
     const args = Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, arg]) => [name, shortenValue(arg)]));
     body[`on ${event}`] = ref.args === undefined ? ref.action : { [ref.action]: args };

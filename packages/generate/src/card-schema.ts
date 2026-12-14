@@ -42,6 +42,7 @@ function body(card: BlockCard | PageCard): JsonSchema {
       leave: { enum: ['none', 'fade', 'rise', 'slide'] },
       print: { enum: [...PRINT_USES] },
       part: { const: true },
+      handle: { type: 'string', pattern: '^[a-z][a-z0-9-]*$' },
     },
     required: [...(card.props?.required ?? []), ...words.filter(([, slot]) => slot.required).map(([name]) => name)],
   };
