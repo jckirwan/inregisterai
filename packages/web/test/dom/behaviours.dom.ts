@@ -168,8 +168,8 @@ await tick();
   (answer[answer.length - 1] as HTMLElement).click();
   await tick();
   // Its button raises the composition's own event, which the page answers with an action.
-  const done = last();
-  seen['confirm'] = { modal, wrapped, wrappedBack, escape, outside, done, stillOpen: dialog.open };
+  const answered = last();
+  seen['confirm'] = { modal, wrapped, wrappedBack, escape, outside, done: answered, stillOpen: dialog.open };
   const dismissCancel = new Event('cancel', { cancelable: true });
   dialog.dispatchEvent(dismissCancel);
   await tick();
