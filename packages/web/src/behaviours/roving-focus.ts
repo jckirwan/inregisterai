@@ -1,0 +1,92 @@
+import { text, type Behaviour, type Item } from './behaviour.ts';
+
+/**
+ * `roving-focus`: the atom's items are one stop for the Tab key. The item whose key is `current` holds the stop (the first
+ * when none is); the arrow keys move it, and focus with it, Home and End go to the ends, and the ends wrap unless `wrap` is
+ * false. Left and Right turn round in a language read right to left. Each move raises `move` with the key and place.
+ *
+ * When the item holding the stop goes from the list, the one now in its place takes it, and focus follows if it was there.
+ */
+export const behaviour: Behaviour = {
+  name: 'roving-focus',
+  attach(context) {
+    const { element } = context;
+    let current = '';
+    let orientation = 'horizontal';
+    let wrap = true;
+    /** The stop the behaviour moved itself, until the page's `current` catches up. */
+    let moved: string | undefined;
+    const holder = (items: readonly Item[]): number => {
+      const found = items.findIndex(item => item.key === (moved ?? current));
+      return found < 0 ? 0 : found;
+    };
+    const apply = (items: readonly Item[]): void => {
+      const at = holder(items);
+      items.forEach((item, index) => {
+        const value = index === at ? 0 : -1;
+        if (item.control.tabIndex !== value || !item.control.hasAttribute('tabindex')) item.control.tabIndex = value;
+      });
+    };
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const items = context.items();
+      const from = items.findIndex(item => item.control === event.target);
+      if (from < 0) return;
+      const last = items.length - 1;
+      const backwards = context.rightToLeft();
+      const across = orientation !== 'vertical';
+      const down = orientation !== 'horizontal';
+      const steps: Readonly<Record<string, number | undefined>> = {
+        ArrowRight: across ? from + (backwards ? -1 : 1) : undefined,
+        ArrowLeft: across ? from + (backwards ? 1 : -1) : undefined,
+        ArrowDown: down ? from + 1 : undefined,
+        ArrowUp: down ? from - 1 : undefined,
+        Home: 0,
+        End: last,
+      };
+      const wanted = steps[event.key];
+      if (wanted === undefined) return;
+      event.preventDefault();
+      const next = wanted < 0 ? (wrap ? last : 0) : wanted > last ? (wrap ? 0 : last) : wanted;
+      const item = items[next];
+      if (item === undefined) return;
+      moved = item.key;
+      apply(items);
+      item.control.focus();
+      context.raise('move', { key: item.key, index: next + 1 });
+    };
+    element.addEventListener('keydown', onKey);
+    /** The key of the item that last had focus, so focus can follow when that item goes. */
+    let focusedKey: string | undefined;
+    const onFocus = (event: FocusEvent): void => {
+      focusedKey = context.items().find(item => item.control === event.target)?.key;
+    };
+    element.addEventListener('focusin', onFocus);
+    return {
+      itemsChanged(change) {
+        const gone = change.removed.find(one => one.key === (moved ?? current));
+        if (gone === undefined) return;
+        const items = context.items();
+        const next = items[Math.min(gone.index, items.length - 1)];
+        if (next === undefined) return;
+        const active = element.ownerDocument.activeElement;
+        const hadFocus = focusedKey === gone.key && (active === null || active === element.ownerDocument.body || !active.isConnected);
+        moved = next.key;
+        apply(items);
+        if (hadFocus && element.isConnected) next.control.focus();
+        context.raise('move', { key: next.key, index: items.indexOf(next) + 1 });
+      },
+      update(reads) {
+        current = text(reads['current']);
+        if (moved === current) moved = undefined;
+        orientation = text(reads['orientation']) || 'horizontal';
+        wrap = reads['wrap'] !== false;
+        apply(context.items());
+      },
+      detach() {
+        element.removeEventListener('keydown', onKey);
+        element.removeEventListener('focusin', onFocus);
+      },
+    };
+  },
+};

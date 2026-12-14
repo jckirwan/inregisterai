@@ -1,0 +1,79 @@
+import { partAt, text, type Behaviour } from './behaviour.ts';
+
+const SIDES = ['below', 'above', 'start', 'end'] as const;
+type Side = (typeof SIDES)[number];
+
+/** The other side, for when the side asked for has no room. */
+const OTHER: Readonly<Record<Side, Side>> = { below: 'above', above: 'below', start: 'end', end: 'start' };
+
+/** A length the brand sets, such as `0.5rem`, in pixels. */
+function pixels(element: Element, setting: string): number {
+  const value = getComputedStyle(element).getPropertyValue(setting).trim();
+  const amount = Number.parseFloat(value);
+  if (!Number.isFinite(amount)) return 0;
+  if (value.endsWith('rem')) return amount * (Number.parseFloat(getComputedStyle(element.ownerDocument.documentElement).fontSize) || 16);
+  return amount;
+}
+
+/**
+ * `anchor-position`: places the atom beside the part `anchor` points at, on `side` (below unless said), and keeps it on the
+ * screen: with no room on that side it takes the other, and along the edge it slides back in. The gap between them is the
+ * brand's `space-2`. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
+ */
+export const behaviour: Behaviour = {
+  name: 'anchor-position',
+  attach(context) {
+    const { element } = context;
+    const view = element.ownerDocument.defaultView;
+    let anchorId: unknown;
+    let side: Side = 'below';
+    let active = true;
+    const place = (): void => {
+      const anchor = partAt(element, anchorId);
+      if (!active || anchor === null || view === null) {
+        for (const name of ['position', 'top', 'left', 'margin']) element.style.removeProperty(name);
+        return;
+      }
+      element.style.position = 'fixed';
+      element.style.margin = '0';
+      const room = { width: view.innerWidth, height: view.innerHeight };
+      const at = anchor.getBoundingClientRect();
+      const own = element.getBoundingClientRect();
+      const gap = pixels(element, '--space-2');
+      const backwards = context.rightToLeft();
+      // Start and end are the reading sides: in a language read right to left, start is on the right.
+      const physical = (wanted: Side): Side => (wanted === 'start' || wanted === 'end') && backwards ? OTHER[wanted] : wanted;
+      const spot = (wanted: Side): { top: number; left: number } => {
+        const on = physical(wanted);
+        if (on === 'below') return { top: at.bottom + gap, left: backwards ? at.right - own.width : at.left };
+        if (on === 'above') return { top: at.top - gap - own.height, left: backwards ? at.right - own.width : at.left };
+        if (on === 'start') return { top: at.top, left: at.left - gap - own.width };
+        return { top: at.top, left: at.right + gap };
+      };
+      const fits = (where: { top: number; left: number }): boolean => where.top >= 0 && where.left >= 0 && where.top + own.height <= room.height && where.left + own.width <= room.width;
+      let where = spot(side);
+      if (!fits(where) && fits(spot(OTHER[side]))) where = spot(OTHER[side]);
+      // Never off an edge: slid back inside, the top and the start edge winning on a screen too small for it.
+      const left = Math.max(0, Math.min(where.left, room.width - own.width));
+      const top = Math.max(0, Math.min(where.top, room.height - own.height));
+      element.style.left = `${Math.round(left)}px`;
+      element.style.top = `${Math.round(top)}px`;
+    };
+    const follow = (): void => place();
+    view?.addEventListener('scroll', follow, { capture: true, passive: true });
+    view?.addEventListener('resize', follow, { passive: true });
+    return {
+      update(reads) {
+        anchorId = reads['anchor'];
+        const wanted = text(reads['side']);
+        side = (SIDES as readonly string[]).includes(wanted) ? (wanted as Side) : 'below';
+        active = reads['active'] !== false;
+        place();
+      },
+      detach() {
+        view?.removeEventListener('scroll', follow, { capture: true });
+        view?.removeEventListener('resize', follow);
+      },
+    };
+  },
+};

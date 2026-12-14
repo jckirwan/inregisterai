@@ -1,0 +1,19 @@
+{
+  "name": "disclose",
+  "kind": "behaviour",
+  "purpose": "Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less.",
+  "aliases": ["expand-collapse", "show-hide", "toggle-section"],
+  "targets": { "web": "../../packages/web/src/behaviours/disclose.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "open": { "type": "boolean", "required": true, "description": "Whether the part is shown." },
+    "panel": { "type": "handle", "required": true, "description": "The part it shows and hides, as @handle.name." }
+  },
+  "raises": { "expand": { "open": "boolean" } },
+  "aria": { "control": ["aria-expanded", "aria-controls"], "panel": ["hidden"] },
+  "motion": ["motion-steady"],
+  "wcag": [
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The button says whether its part is open, and which part it opens." },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "It works from the button, so Enter and Space open and close the part." }
+  ]
+}

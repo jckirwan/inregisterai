@@ -1,0 +1,23 @@
+{
+  "name": "reorder",
+  "kind": "behaviour",
+  "purpose": "Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes; the page changes the list. Focus stays on the moved item, and it slides into place with the brand's motion, at once for a person who asked for less.",
+  "aliases": ["sortable", "drag-and-drop", "rearrange"],
+  "targets": { "web": "../../packages/web/src/behaviours/reorder.ts" },
+  "items": true,
+  "reads": { "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "description": "Which way the items run. Left out, vertical." } },
+  "raises": { "reorder": { "key": "string", "from": "number", "to": "number" } },
+  "keys": ["Alt+ArrowUp", "Alt+ArrowDown", "Alt+ArrowLeft", "Alt+ArrowRight"],
+  "gestures": ["drag"],
+  "focus": "Stays on the item that moved.",
+  "motion": ["motion-quick"],
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Alt with an arrow key moves the item that has focus." },
+    {
+      "criterion": "2.5.7",
+      "name": "Dragging Movements",
+      "how": "A drag is never the only way: the keys move an item, and a single press can too.",
+      "alternative": "A control in each item that moves it with one press, such as a move-up button whose press raises the same change."
+    }
+  ]
+}

@@ -8,7 +8,7 @@ import { mergeScales, resolveScales } from './scales.ts';
 import { PAGE_FRAMES } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
+import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -102,21 +102,59 @@ export function loadDefinition(root: string): Definition {
   // Every card is read the same way, whether it sits in the definition or in a folder named in `registerFrom`.
   const entries: Record<string, BlockCard | PageCard> = {};
   const sources: Record<string, Record<string, string>> = {};
+  // Behaviours (0053) come in through the same folders: a card whose kind is "behaviour" joins the behaviour registry, not the shared list.
+  const behaviours: Record<string, BehaviourCard> = {};
+  const behaviourSources: Record<string, Record<string, string>> = {};
   const ownerSources: Record<string, Record<string, string>> = {};
   const locked: string[] = [];
   const libraryBlocks = libraryRoot === undefined ? undefined : join(libraryRoot, 'blocks');
+  const libraryBehaviours = libraryRoot === undefined ? undefined : join(libraryRoot, 'behaviours');
+  /** Reads one behaviour's card, and the code it names on each target. A library's behaviours are locked, as its blocks are. */
+  const readBehaviour = (file: string, fromLibrary: boolean, given?: WrittenCard): void => {
+    const card = { ...expandCardShapes(given ?? readJson<WrittenCard>(file), loadProblems), file: relative(root, file) } as unknown as BehaviourCard;
+    if (typeof card.name !== 'string' || card.name === '') {
+      loadProblems.push(`${card.file}: a behaviour needs a "name"`);
+      return;
+    }
+    const earlier = behaviours[card.name];
+    if (earlier !== undefined) {
+      loadProblems.push(`the behaviour "${card.name}" is registered twice: ${earlier.file} and ${card.file}`);
+      return;
+    }
+    behaviours[card.name] = card;
+    if (fromLibrary) locked.push(card.name);
+    for (const [target, path] of Object.entries(card.targets ?? {})) {
+      if (fromLibrary) {
+        (behaviourSources[card.name] ??= {})[target] = '';
+        continue;
+      }
+      const source = join(dirname(file), path);
+      if (existsSync(source)) (behaviourSources[card.name] ??= {})[target] = readFileSync(source, 'utf8');
+    }
+  };
   const folders = [
     ...(libraryBlocks === undefined ? [] : [libraryBlocks]),
-    ...['blocks', 'compositions', 'pages'].map(folder => join(root, folder)),
+    ...(libraryBehaviours === undefined ? [] : [libraryBehaviours]),
+    ...['blocks', 'behaviours', 'compositions', 'pages'].map(folder => join(root, folder)),
     ...(manifest.registerFrom ?? []).map(folder => resolve(root, folder)),
   ];
   for (const folder of folders) {
     // A definition built on a library may have no coded blocks, composites or pages of its own yet.
+    // A definition need not have behaviours of its own: the folder is read when it is there.
+    if (folder === join(root, 'behaviours') || folder === libraryBehaviours) {
+      for (const file of jsonFiles(folder)) readBehaviour(file, folder === libraryBehaviours);
+      continue;
+    }
     const named = folder === libraryBlocks || (manifest.registerFrom ?? []).some(other => resolve(root, other) === folder);
     if (!existsSync(folder) && (named || libraryRoot === undefined)) loadProblems.push(`the folder ${relative(root, folder)} is named in inregister.json but is missing`);
     for (const file of jsonFiles(folder)) {
       // A card may be written in the shorthand. Its shapes are turned into the long form here, its placed blocks below.
-      const card = { ...expandCardShapes(readJson<WrittenCard>(file), loadProblems), file: relative(root, file) } as unknown as BlockCard | PageCard;
+      const written = readJson<WrittenCard>(file);
+      if (written['kind'] === 'behaviour') {
+        readBehaviour(file, false, written);
+        continue;
+      }
+      const card = { ...expandCardShapes(written, loadProblems), file: relative(root, file) } as unknown as BlockCard | PageCard;
       const earlier = entries[card.name];
       if (earlier !== undefined) {
         loadProblems.push(`"${card.name}" is in the shared list twice: ${earlier.file} and ${card.file}`);
@@ -238,6 +276,8 @@ export function loadDefinition(root: string): Definition {
     brands,
     floors,
     entries,
+    behaviours,
+    behaviourSources,
     words,
     content,
     contract: {

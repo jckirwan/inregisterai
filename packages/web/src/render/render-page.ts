@@ -9,6 +9,7 @@ import { handleDepths, isBind } from './resolve.ts';
 import type { Language, Scope } from './resolve.ts';
 import type { CallStatus, Live } from './bindings.ts';
 import { arrange, group } from './live.ts';
+import { detachBehaviours, settleBehaviours } from './behave.ts';
 import type { ActionRequest, Drawing, Group } from './live.ts';
 import { focusedIn } from '../blocks/root.ts';
 
@@ -206,6 +207,8 @@ function refresh(target: HTMLElement, held: Mounted): void {
     held.root.update(held.composition ?? [], pageScope(held));
     arrange(target, held.root.nodes());
   });
+  // Behaviours run once the page is in place, so each one sees its atom, its items and its parts as they are now (0053).
+  settleBehaviours(held.drawing.behaving);
   markWaiting(target, held.live.status);
 }
 
@@ -253,6 +256,8 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     held.composition = page.composition;
     refresh(target, held);
   } else {
+    // The behaviours of a page drawn here before let go of the page they were on.
+    if (held !== undefined) detachBehaviours(held.drawing.behaving);
     const drawing: Drawing = { root: target, claims: new Map(), source, language, onAction: options.onAction };
     const fresh: Mounted = { page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition };
     held = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing)) };
@@ -260,6 +265,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     target.replaceChildren(...held.root.nodes());
     if (foreign !== undefined) restoreTyped(target, foreign);
     markWaiting(target, live.status);
+    settleBehaviours(drawing.behaving);
   }
 
   const now = held;

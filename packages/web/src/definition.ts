@@ -1,4 +1,4 @@
-import type { Action, AnswerMap, BlockCard, Call, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
+import type { Action, AnswerMap, BehaviourCard, BlockCard, Call, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
 import type { Plan } from '@inregister/definition/plan';
 import bundle from '../../../generated/web/definition.json';
 import { useDefinition } from './defaults.ts';
@@ -89,6 +89,8 @@ export interface WebDefinition {
   readonly fonts?: WebFonts;
   /** The registered images, by name. Missing from a bundle written before images. */
   readonly images?: WebImages;
+  /** Every behaviour's card, by name (0053): what each reads, so the runtime knows which reads are parts. Missing from a bundle written before behaviours. */
+  readonly behaviours?: Readonly<Record<string, Omit<BehaviourCard, 'file'>>>;
 }
 
 /**
