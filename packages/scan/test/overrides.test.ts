@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { ConfigError, EMPTY_CONFIG, loadConfig } from '../src/config.ts';
 import type { ResolvedConfig } from '../src/config.ts';
 import { parseHostRules } from '../src/overrides.ts';
-import { inregisterDefaults, readParts, readPieces } from '../src/presets/inregister.ts';
+import { inregisterDefaults, readLocks, readParts, readPieces } from '../src/presets/inregister.ts';
 import { scanInDetail } from '../src/scan.ts';
 
 /** Host CSS that restyles a block, or sets a brand setting, from outside the definition (issue 157). */
@@ -83,6 +83,43 @@ describe('host CSS that restyles a block', () => {
     expect(parts['navbar']).toEqual({ 'icon-button': { tap: 'toggletap' } });
     expect(parts['lightbox']).toEqual({ 'icon-button': { tap: 'tap' }, 'close-button': { tap: 'tap' } });
     expect(readPieces('definition', ROOT)['dialog']?.['closetap']).toEqual(TAP);
+  });
+
+  test('a part a composition names with a handle is sent to the handle setting that reaches it (0053)', () => {
+    const config = inregister({
+      pieces: { ...PIECES, 'size-picker': { 'choice.tap': TAP } },
+      parts: { 'size-picker': { 'close-button': { tap: 'choice.tap' } } },
+    });
+    const { found } = overrides({ 'a.css': 'ir-size-picker ir-close-button { --tap-min: 44px; }\n' }, config);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.instead).toBe(
+      'The close-button here is drawn by the size-picker block. To change --tap-min for it alone, set choice.tap on the size-picker use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.',
+    );
+  });
+
+  test('a setting the owner locked is flagged with the reason, not offered as the way (0053)', () => {
+    const config = inregister({
+      pieces: { ...PIECES, 'size-picker': { 'choice.tap': TAP } },
+      parts: { 'size-picker': { 'close-button': { tap: 'choice.tap' } } },
+      locked: { 'size-picker': { 'choice.tap': 'Our forms keep one control height.' } },
+    });
+    const { found } = overrides({ 'a.css': 'ir-size-picker ir-close-button { --tap-min: 44px; }\n' }, config);
+    expect(found).toHaveLength(1);
+    expect(found[0]?.instead).toBe(
+      'The close-button here is drawn by the size-picker block, whose owner locked choice.tap: Our forms keep one control height. Keep the look the size-picker gives it, or ask the owner to lift the lock. Or set --tap-min in the brand file, to change it for every block.',
+    );
+  });
+
+  test('the preset reads handles from the compositions of the sample, and locks from the owner\'s locks.json', () => {
+    const parts = readParts('definition', ROOT);
+    expect(parts['select-field']?.['select']?.['tap']).toBe('choice.tap');
+    // A setting the composition ties to a part's id is not offered: setting it would part the label from its field.
+    expect(parts['select-field']?.['select']?.['field']).toBeUndefined();
+    expect(readPieces('definition', ROOT)['select-field']?.['choice.tap']).toEqual(TAP);
+    // The sample ships open.
+    expect(readLocks('definition', ROOT)).toEqual({});
+    const folder = folderWith({ 'def/inregister.json': '{}', 'def/locks.json': JSON.stringify({ 'select-field': { 'choice.tap': 'One height.', odd: 3 } }) });
+    expect(readLocks('def', folder)).toEqual({ 'select-field': { 'choice.tap': 'One height.' } });
   });
 
   test('a property a use can set names that setting, and one it cannot says to use the brand', () => {
