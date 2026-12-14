@@ -422,7 +422,10 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   if ('disabled' in given && given['disabled'] !== false && used.text?.['reason'] !== undefined && node.text?.['reason'] === undefined) {
     out.push(error('IR215', `"${card.name}" uses "${used.name}" as disabled but gives no reason. A person who cannot press it must be told why.`, `${where}.props.disabled`, `Give "${used.name}" a "reason" text, such as the step that has to come first.`));
   }
-  out.push(...togetherProblems(used, node, where, card.name));
+  // A value bound to a setting of the composition the page may leave out is not known to be given (IR136).
+  const optional = isPage(card) ? new Set<string>() : new Set(Object.keys(card.props?.properties ?? {}).filter(name => !(card.props?.required ?? []).includes(name)));
+  const mayBeLeftOut = (value: unknown): boolean => isBind(value) && value.via === undefined && value.$bind.startsWith('props.') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
+  out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut));
   for (const name of used.props?.required ?? []) {
     if (name in given) continue;
     out.push(error('IR106', `"${card.name}" uses "${used.name}" without "${name}", which it needs.`, where, `Give "${used.name}" a value for "${name}".`));

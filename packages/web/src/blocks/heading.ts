@@ -79,7 +79,7 @@ export class IrHeading extends IrBlock {
     heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wide ? 'ir:text-balance ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()} ${icon === '' ? '' : 'ir:flex ir:items-center ir:gap-ir-2'}`;
     const words = this.getAttribute('text') ?? '';
     // The symbol takes the colour of the words, so it is in the heading's tone, and is hidden from a screen reader (0020).
-    if (icon === '') heading.textContent = words;
+    if (icon === '') this.setText(heading, words);
     else heading.replaceChildren(drawIcon(icon), document.createTextNode(words));
   }
 }

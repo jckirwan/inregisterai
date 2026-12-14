@@ -22,7 +22,7 @@ export class IrFieldLabel extends IrBlock {
     const label = this.inner('label');
     label.htmlFor = this.getAttribute('for') ?? '';
     label.className = `ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-small' : ''} ${this.scaleStep('weight', '') === '' ? 'ir:font-medium' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks()} ${this.behave()}`;
-    label.textContent = this.getAttribute('text') ?? '';
+    this.setText(label, this.getAttribute('text') ?? '');
   }
 }
 

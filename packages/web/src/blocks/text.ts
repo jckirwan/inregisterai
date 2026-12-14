@@ -40,7 +40,7 @@ export class IrText extends IrBlock {
     const own = `${sized === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? `${this.space(['leading']) === '' ? 'ir:leading-snug' : ''} ir:text-pretty` : ''}`;
     const looks = [sized, this.looks(['weight', 'face', 'leading', 'tracking']), this.letterCase(), named === '' ? '' : `ir-tone-${named}`].join(' ');
     paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks} ${this.behave()}`;
-    paragraph.textContent = this.getAttribute('text') ?? '';
+    this.setText(paragraph, this.getAttribute('text') ?? '');
   }
 }
 

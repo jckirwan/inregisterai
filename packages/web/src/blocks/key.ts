@@ -10,7 +10,7 @@ export class IrKey extends IrBlock {
     this.paint('ir:inline-block');
     const key = this.inner('kbd');
     key.className = 'ir:ir-frame-key ir:inline-block ir:rounded-ir-control ir:bg-ir-surface ir:px-ir-2 ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink';
-    key.textContent = this.getAttribute('label') ?? '';
+    this.setText(key, this.getAttribute('label') ?? '');
   }
 }
 

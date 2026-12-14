@@ -25,7 +25,7 @@ export class IrCodeSample extends IrBlock {
       frame.replaceChildren(code);
     }
     code.className = 'ir:font-ir-code';
-    code.textContent = this.getAttribute('code') ?? '';
+    this.setText(code, this.getAttribute('code') ?? '');
   }
 }
 

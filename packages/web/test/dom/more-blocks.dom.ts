@@ -62,12 +62,7 @@ const details = disclosure.querySelector('details');
 const nameless = block('disclosure');
 
 
-// A row of page links, the second shown.
-const pages = document.createElement('ir-pagination');
-pages.setAttribute('label', 'Pages');
-pages.setAttribute('current', '2');
-for (const [to, label] of [['/one', 'Previous'], ['/atoms', '1'], ['/three', '2']] as const) pages.append(slotted('link', { to, label }));
-document.body.append(pages);
+// Pagination is a composition now (#174): its test is selection-rest.test.ts.
 
 // Typed fields.
 const fields: Record<string, Record<string, string | null>> = {};
@@ -110,14 +105,6 @@ console.log(
       body: details?.textContent?.includes('Hidden words'),
       namelessDrawn: nameless.querySelector('details') !== null,
       namelessMissing: nameless.dataset.irMissing,
-    },
-    pagination: {
-      nav: pages.getAttribute('aria-label'),
-      listTag: pages.getAttribute('role'),
-      links: pages.querySelectorAll('a').length,
-      buttons: pages.querySelectorAll('button').length,
-      current: [...pages.querySelectorAll('a')].map(anchor => anchor.getAttribute('aria-current')),
-      chevrons: [...pages.querySelectorAll('a')].map(anchor => anchor.querySelectorAll('[data-ir-icon][aria-hidden=true]').length),
     },
     fields,
   }),

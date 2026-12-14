@@ -168,11 +168,14 @@ export async function run(): Promise<Report> {
   }
   {
     const s = stage();
-    const pages = (keys: string[], current: number): ReactElement => h('ir-pagination', { label: 'Pages', current }, ...keys.map(key => h('ir-link', { key, to: `/${key}`, label: key })));
-    await s.draw(pages(['1', '2', '3'], 2));
+    // A list with the pages look (0055), whose links React owns: previous and next keep their symbols as React adds, removes and
+    // reorders the links. The composed pagination is a composition, drawn through a page; the ir-page scenario proves it.
+    const pages = (keys: string[]): ReactElement => h('ir-list', { look: 'pages' }, ...keys.map(key => h('ir-link', { key, to: `/${key}`, label: key })));
+    await s.draw(pages(['Previous', '1', '2', 'Next']));
     const nav = s.host.firstElementChild as HTMLElement;
-    await s.draw(pages(['3', '1', '2', '4'], 4));
-    checks['paginationCurrent'] = [...nav.querySelectorAll('ir-link')].map(link => link.querySelector('a')?.getAttribute('aria-current') ?? '-').join(',');
+    await s.draw(pages(['3', '1', '2', 'Next']));
+    await s.draw(pages(['Previous', '2', '1', '3', 'Next']));
+    checks['pagesChevrons'] = [...nav.querySelectorAll('ir-link a')].map(anchor => anchor.querySelector('[data-ir-chevron]')?.getAttribute('data-ir-chevron') ?? '-').join(',');
     await s.end();
   }
   // The accordion is a composition now (#174), drawn by `ir-page`: its check is in tools/frameworks/page-scenario.ts.

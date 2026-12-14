@@ -160,6 +160,8 @@ type Part = (typeof PARTS)[number];
  * An `id` or `aria-*` set on the block, such as `aria-labelledby` pointing at a heading inside it, goes to the `<dialog>`.
  */
 export class IrOverlay extends IrBlock {
+  // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
   static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface'] as const;

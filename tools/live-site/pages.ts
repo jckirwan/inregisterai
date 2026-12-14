@@ -79,8 +79,19 @@ interface Watch {
  * A blank that lasts longer than BLANK_FOR is written down with the address it happened on.
  */
 const blankWatch = (blankFor: number): void => {
-  const seen = { painted: false, hadMain: false, blankSince: 0, blanks: [] as string[] };
+  const seen = { painted: false, hadMain: false, blankSince: 0, blanks: [] as string[], removed: 0, removedAt: [] as string[] };
   Reflect.set(window, '__liveSite', seen);
+  // Every node taken out of the app's root while the page loads (issue 184). A page drawn once takes none out: one taken out
+  // and put back is a page drawn twice. A part that waits for a call and gives way to its data takes its busy part out.
+  new MutationObserver(records => {
+    const root = document.getElementById('root');
+    for (const record of records) {
+      if (root === null || record.removedNodes.length === 0 || !root.contains(record.target)) continue;
+      seen.removed += record.removedNodes.length;
+      const name = (node: Node): string => (node instanceof Element ? node.localName : node.nodeName.toLowerCase());
+      for (const node of record.removedNodes) if (seen.removedAt.length < 8) seen.removedAt.push(`${name(record.target)} < ${name(node)}`);
+    }
+  }).observe(document, { childList: true, subtree: true });
   const look = (): void => {
     const root = document.getElementById('root');
     const main = root?.querySelector('main');
@@ -256,6 +267,8 @@ export async function checkSite(browser: Browser, options: SiteOptions): Promise
     try {
       await page.goto(new URL(route, options.base).href, { waitUntil: 'load', timeout: FIRST_WAIT });
       await settle(page, watch, options, label);
+      const loaded = await page.evaluate(() => Reflect.get(window, '__liveSite') as { removed: number; removedAt: string[] } | undefined);
+      options.log(`${label}: ${loaded?.removed ?? 0} nodes taken out of the page while it loaded${(loaded?.removed ?? 0) > 0 ? ` (${loaded?.removedAt.join(', ')})` : ''}`);
       const socket = toPage();
       if (socket !== undefined) {
         socket.send(stateMessage(UNKNOWN_KEY, '0'));

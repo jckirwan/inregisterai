@@ -41,6 +41,8 @@ const ROOM = 'ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
  * enough to need filtering that every person's browser does the same way, or when the choices need a look of their own.
  */
 export class IrCombobox extends IrBlock {
+  // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   static readonly observedAttributes = ['label', 'name', 'field', 'value', 'required', 'tap'] as const;
 
   declare label: string;
