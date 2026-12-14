@@ -1,6 +1,6 @@
 import { isSafeAddress } from '../address.ts';
 import { IrBlock } from './base.ts';
-import { contentPicture, registeredPictures } from './pictures.ts';
+import { contentPicture, followBrand, holdOtherBrands, registeredPictures } from './pictures.ts';
 import type { ContentPicture } from './pictures.ts';
 
 /**
@@ -163,6 +163,25 @@ export class IrRichText extends IrBlock {
     }
     // The same text drawn again, or over the server's, takes nothing out.
     this.fillWith(this, drawn);
+    this.#holdOtherBrands();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A block drawn off the page could not tell which brand is in force; now it can (#134).
+    this.#holdOtherBrands();
+  }
+
+  disconnectedCallback(): void {
+    followBrand(this, undefined);
+  }
+
+  /** A picture with one picture per brand keeps the ones the brand in force does not show held, and follows the brand (#134). */
+  #holdOtherBrands(): void {
+    const branded = this.querySelector('img[class*="ir-img-"]') !== null;
+    const again = (): void => holdOtherBrands(this, false);
+    if (branded && this.isConnected) again();
+    followBrand(this, branded ? again : undefined);
   }
 
   /**

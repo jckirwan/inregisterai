@@ -1,6 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { markOpens, newWindowWords, opensNew } from './opens.ts';
-import { HELD_SRC, contentPicture, holdPictures, registeredPictures } from './pictures.ts';
+import { HELD_SRC, contentPicture, followBrand, holdOtherBrands, holdPictures, registeredPictures } from './pictures.ts';
 
 export type { ContentPicture } from './pictures.ts';
 
@@ -138,6 +138,28 @@ export class IrImage extends IrBlock {
     }
     // `loads` false holds the file back. Once it has loaded it stays, so closing the window again changes nothing.
     if (this.hasAttribute('loads')) holdPictures(this, !this.flag('loads'), this.#loaded);
+    this.#holdOtherBrands();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A block drawn off the page could not tell which brand is in force; now it can (#134).
+    this.#holdOtherBrands();
+  }
+
+  disconnectedCallback(): void {
+    followBrand(this, undefined);
+  }
+
+  /**
+   * With a picture for each brand, the pictures the brand in force does not show keep their address back, and follow the brand,
+   * so a newly chosen brand's picture loads then (#134).
+   */
+  #holdOtherBrands(): void {
+    const branded = this.#pictures.length > 1;
+    const again = (): void => holdOtherBrands(this, this.hasAttribute('loads') && !this.flag('loads'));
+    if (branded && this.isConnected) again();
+    followBrand(this, branded ? again : undefined);
   }
 
   /** Whether the press listener is on. */

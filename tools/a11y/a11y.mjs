@@ -807,6 +807,28 @@ if (mode === 'panels' || mode === 'all') {
     const outOfSight = await page.evaluate((sel) => document.querySelectorAll(sel).length, OUT_OF_SIGHT);
     if (outOfSight === 0) fail('panels', `${where}: the atoms page has no picture in a hidden tab panel or a shut full view, so nothing here is proved`);
 
+    // #134: every picture of an image that the brand in force does not show is complete: the brand's stylesheet hides it, so a lazy
+    // one would never load and a page that waits for every picture would wait for ever. The page opened in brand a and then chose
+    // this one, so the logo's picture for this brand in the top bar appeared after the brand was chosen, and it has loaded.
+    // The pictures of other brands, still incomplete: a picture's brand class is on it, or on its link when it is one.
+    const otherBrands = () => page.evaluate(() => {
+      const hidden = [...document.querySelectorAll('img[class*="ir-img-"]')].filter((img) => getComputedStyle(img.parentElement?.matches('a[class*="ir-img-"]') ? img.parentElement : img).display === 'none');
+      return { count: hidden.length, incomplete: hidden.filter((img) => !img.complete).map((img) => img.className.split(' ')[0]) };
+    });
+    if ((await otherBrands()).count === 0) fail('panels', `${where}: the atoms page has no picture of another brand, so nothing here is proved`);
+    const complete = await page
+      .waitForFunction(() => [...document.querySelectorAll('img[class*="ir-img-"]')].filter((img) => getComputedStyle(img.parentElement?.matches('a[class*="ir-img-"]') ? img.parentElement : img).display === 'none').every((img) => img.complete), null, { timeout: 15_000 })
+      .then(() => true, () => false);
+    if (!complete) fail('panels', `${where}: a picture of a brand not shown never completes: ${(await otherBrands()).incomplete.join(', ')}`);
+    const logo = await page
+      .waitForFunction(() => {
+        // The first logo on the page is the one in the top bar.
+        const first = [...document.querySelectorAll('img[class*="ir-img-logo-"]')].find((img) => getComputedStyle(img).display !== 'none');
+        return first !== undefined && first.complete && first.naturalWidth > 0;
+      }, null, { timeout: 15_000 })
+      .then(() => true, () => false);
+    if (!logo) fail('panels', `${where}: the top bar's logo picture for this brand did not load once the brand was chosen`);
+
     // A picture in a tab panel loads when its panel opens.
     const tab = page.locator('[role=tablist]:has([role=tab]) [role=tab]').nth(1);
     await tab.scrollIntoViewIfNeeded();
