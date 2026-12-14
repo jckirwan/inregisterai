@@ -102,6 +102,57 @@ export interface ActionRef {
   readonly args?: Readonly<Record<string, unknown>>;
 }
 
+/**
+ * Sets local values of the composition the node is written in (0053, answer 4): `{ "set": { "local.editing": true } }`. Each
+ * key is `local.<name>`, a value the card declares under `local`; each value is a plain value or a bind. Nothing leaves the
+ * composition: local values are not in the state registry, and only what reads them is drawn again.
+ */
+export interface SetRef {
+  readonly set: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * Raises one of the composition's own events, as its card lists it under `events` (0053, answer 4): `{ "raise": "saved" }`.
+ * The page that placed the composition answers it with `on`, as it answers an atom's event. `args` is what the event carries.
+ */
+export interface RaiseRef {
+  readonly raise: string;
+  readonly args?: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * Asks the overlay stack to open the overlay with this handle (0053, answer 4): `{ "open": "edit" }`. The handle names an
+ * `overlay` in the same composition or page, or a composition placed there whose root is one overlay. A second overlay is
+ * refused while one is open, unless it is marked `stacking`.
+ */
+export interface OpenRef {
+  readonly open: string;
+}
+
+/** Asks the overlay stack to close the overlay with this handle, and any stacked on top of it: `{ "close": "edit" }`. */
+export interface CloseRef {
+  readonly close: string;
+}
+
+/** What an event of a placed block does: asks for an action, sets local values, raises the composition's event, or opens or closes an overlay. */
+export type OnRef = ActionRef | SetRef | RaiseRef | OpenRef | CloseRef;
+
+/** Whether an `on` entry asks for a named action, the only kind that reaches shared state or the backend. */
+export function isActionRef(ref: OnRef): ref is ActionRef {
+  return typeof (ref as Partial<ActionRef>).action === 'string';
+}
+
+/**
+ * One value a composition holds itself (0053, answer 4): its shape and the value it starts with. Read as `@local.<name>`, set
+ * with `{ "set": { "local.<name>": ... } }`. Each drawn copy of the composition has its own. A value is either passed in by the
+ * page (a setting) or local, never both (IR145).
+ */
+export interface LocalValue {
+  readonly shape: Schema;
+  readonly start: unknown;
+  readonly purpose?: string;
+}
+
 /** With a written reason, says "this is not a copy of that". */
 export interface DistinctFrom {
   readonly name: string;
@@ -123,7 +174,7 @@ export interface CompositionNode {
    */
   readonly key?: Bind;
   readonly when?: Bind;
-  readonly on?: Readonly<Record<string, ActionRef>>;
+  readonly on?: Readonly<Record<string, OnRef>>;
   /** Marks the spot where the parent's own slot content goes. A node has either `use` or `outlet`. */
   readonly outlet?: string;
   /**
@@ -302,8 +353,10 @@ export interface BlockCard {
    * `free`: the block never moves or wraps its children, so the page may do anything.
    */
   readonly children?: 'stable' | 'keyed' | 'free';
-  /** Events the block can raise, each with the shape of what it carries. */
+  /** Events the block can raise, each with the shape of what it carries. A composition raises its own with `{ "raise": "<event>" }`. */
   readonly events?: Readonly<Record<string, Schema>>;
+  /** For a composition: the values it holds itself, by name (0053). Not in the state registry; each drawn copy has its own. */
+  readonly local?: Readonly<Record<string, LocalValue>>;
   /** Present when kind is "composition". */
   readonly composition?: readonly CompositionNode[];
   readonly distinctFrom?: readonly DistinctFrom[];
