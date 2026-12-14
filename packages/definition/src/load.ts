@@ -1,14 +1,14 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts';
 import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { ASSET_FILE } from './images.ts';
 import { addedSteps, mergeScales, resolveScales } from './scales.ts';
-import { PAGE_FRAMES } from './types.ts';
+import { PAGE_FRAMES, PROVIDER_FIELDS } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
+import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ProviderCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -132,6 +132,30 @@ export function loadDefinition(root: string): Definition {
       if (existsSync(source)) (behaviourSources[card.name] ??= {})[target] = readFileSync(source, 'utf8');
     }
   };
+  // Sign-in adapters (0060) come in through the same folders: a card whose kind is "provider". Their code runs only in a gateway.
+  const providers: Record<string, ProviderCard> = {};
+  const providerSources: Record<string, Record<string, string>> = {};
+  const readProvider = (file: string, given?: WrittenCard): void => {
+    const written = given ?? readJson<WrittenCard>(file);
+    const card = { ...written, file: relative(root, file), extra: Object.keys(written).filter(key => !(PROVIDER_FIELDS as readonly string[]).includes(key)) } as unknown as ProviderCard;
+    if (typeof card.name !== 'string' || card.name === '') {
+      loadProblems.push(`${card.file}: a provider needs a "name"`);
+      return;
+    }
+    const earlier = providers[card.name];
+    if (earlier !== undefined) {
+      loadProblems.push(`the provider "${card.name}" is registered twice: ${earlier.file} and ${card.file}`);
+      return;
+    }
+    providers[card.name] = card;
+    const targets = typeof card.targets === 'object' && card.targets !== null ? card.targets : {};
+    for (const [target, path] of Object.entries(targets)) {
+      if (typeof path !== 'string' || path === '' || isAbsolute(path) || path.split(/[\\/]/).includes('..')) continue;
+      const source = join(dirname(file), path);
+      if (existsSync(source)) (providerSources[card.name] ??= {})[target] = readFileSync(source, 'utf8');
+    }
+  };
+  for (const file of existsSync(join(root, 'providers')) ? jsonFiles(join(root, 'providers')) : []) readProvider(file);
   const folders = [
     ...(libraryBlocks === undefined ? [] : [libraryBlocks]),
     ...(libraryBehaviours === undefined ? [] : [libraryBehaviours]),
@@ -152,6 +176,10 @@ export function loadDefinition(root: string): Definition {
       const written = readJson<WrittenCard>(file);
       if (written['kind'] === 'behaviour') {
         readBehaviour(file, false, written);
+        continue;
+      }
+      if (written['kind'] === 'provider') {
+        readProvider(file, written);
         continue;
       }
       const card = { ...expandCardShapes(written, loadProblems), file: relative(root, file) } as unknown as BlockCard | PageCard;
@@ -278,6 +306,7 @@ export function loadDefinition(root: string): Definition {
     entries,
     behaviours,
     behaviourSources,
+    ...(Object.keys(providers).length === 0 ? {} : { providers, providerSources }),
     words,
     content,
     contract: {

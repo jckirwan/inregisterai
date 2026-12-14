@@ -484,6 +484,11 @@ export interface PageCard extends BlockCard {
   /** The most owners that may be active right after entering this page. */
   readonly budget?: { readonly activates: number };
   /**
+   * `signed-in`: the page is for a signed-in visitor only (0060). The page drawer draws the sign-in step named in
+   * `inregister.json` instead, and the gateway refuses the page's calls with no session.
+   */
+  readonly needs?: PageNeed;
+  /**
    * How the drawn page is framed. `full` (the default) gives it the brand's page padding, the whole screen's height and the
    * surface fill. `plain` draws none of them, for a site that draws one page inside its own layout.
    */
@@ -517,6 +522,8 @@ export interface Manifest {
    * The blocks in it are locked: their code was checked when the release was made, and is not read again.
    */
   readonly library?: string;
+  /** The page drawn as the sign-in step, in place of a page that `needs: signed-in` while no visitor is signed in (0060). */
+  readonly signIn?: string;
   /** How state activates. `budget` is the most owners that may be active right after entering a page unless the page says its own. Default 6. */
   readonly state?: { readonly budget?: number };
   /** No longer used. The Redux Toolkit client is not written any more, and the check warns (IR629) while this is set. */
@@ -537,7 +544,7 @@ export interface Manifest {
  * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
  * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
  */
-export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'library', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
 /** Every key `state` in `inregister.json` may have. */
 export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
 // A key added to Manifest and not to the lists above fails the typecheck here, so the check never refuses a key the product reads.
@@ -666,7 +673,56 @@ export interface Api {
   readonly base: { readonly $setting: string };
   /** Headers every call to this API sends. */
   readonly headers?: Readonly<Record<string, HeaderValue>>;
+  /** Where the token on each call comes from (0060). Left out, it is `none`: calls go as they always did, with no gateway. */
+  readonly session?: ApiSession;
 }
+
+/**
+ * Where an API's token comes from (0060). Fixed by the product.
+ * `none`: a public API, called straight from the page. `site-token`: one token for the whole site, held by a gateway.
+ * `visitor-session`: the visitor's own session, read from the request by the gateway. `provider`: the visitor's session
+ * from a sign-in provider, through an adapter registered by name.
+ */
+export const SESSION_SOURCES = ['none', 'site-token', 'visitor-session', 'provider'] as const;
+export type SessionSource = (typeof SESSION_SOURCES)[number];
+
+/** An API's session source and what it needs. No token is ever written here: only the name of a secret the gateway holds. */
+export interface ApiSession {
+  readonly source: SessionSource;
+  /** `site-token` only: the secret the gateway holds, by name. */
+  readonly token?: { readonly $secret: string };
+  /** `provider` only: the sign-in adapter, registered by name in `providers/`. */
+  readonly provider?: string;
+  /** The header the gateway puts the token in. Default `authorization`. */
+  readonly header?: string;
+  /** Text before the token. Default `Bearer `. */
+  readonly prefix?: string;
+}
+
+/** What a page may need before it is drawn (0060). Fixed by the product. */
+export const PAGE_NEEDS = ['signed-in'] as const;
+export type PageNeed = (typeof PAGE_NEEDS)[number];
+
+/**
+ * A sign-in provider's adapter (0060): a card in `providers/<name>.json`, its code beside it or in a `registerFrom` folder.
+ * The code runs only in the gateway, on the site's server, and exports exactly `token`, `refresh` and `signOut`.
+ */
+export interface ProviderCard {
+  readonly name: string;
+  readonly kind: 'provider';
+  readonly purpose: string;
+  /** The code, on the one target an adapter has: `server`. A path relative to the card. */
+  readonly targets: Readonly<Record<string, string>>;
+  /** The file it was read from, relative to the definition folder. */
+  readonly file: string;
+  /** Fields the card has that a provider may not set, kept so the check can name them. */
+  readonly extra: readonly string[];
+}
+
+/** The fields a provider card may have. */
+export const PROVIDER_FIELDS = ['name', 'kind', 'purpose', 'targets'] as const;
+/** What a provider's code must export, and nothing it must not. */
+export const PROVIDER_EXPORTS = ['token', 'refresh', 'signOut'] as const;
 
 /**
  * A registered step that turns a call's answer into the shape a block draws, such as linked entries or a rich text
@@ -690,6 +746,11 @@ export interface Call {
   readonly fixed?: Readonly<Record<string, unknown>>;
   readonly takes?: Schema;
   readonly returns: Schema;
+  /**
+   * The answer is this visitor's own (0060), so sign-out clears it. Calls to an API whose session is `visitor-session` or
+   * `provider` are the visitor's without saying so.
+   */
+  readonly visitor?: boolean;
   /** Seconds an answer counts as new. After that it is still shown, and fetched again in the background when someone asks. Default 30. */
   readonly fresh?: number;
   /** The most, in milliseconds, the call may take before it is given up. Default 10000. */
@@ -737,6 +798,8 @@ export interface StateSlice {
   readonly keep?: 'page' | 'tab' | 'browser';
   /** When true, a change in one browser tab reaches the same site's other open tabs. */
   readonly shareAcrossTabs?: boolean;
+  /** The value is this visitor's own (0060): sign-out puts it back to `initial` and takes it out of storage. */
+  readonly visitor?: boolean;
 }
 
 /** How long each kind of slice keeps its value. */
@@ -815,6 +878,10 @@ export interface Definition {
    * named in `registerFrom`. Left out where a definition was made by hand with none.
    */
   readonly behaviours?: Readonly<Record<string, BehaviourCard>>;
+  /** Sign-in adapters, by name (0060), from `providers/` and any `registerFrom` folder. Left out where there are none. */
+  readonly providers?: Readonly<Record<string, ProviderCard>>;
+  /** The code of each adapter: providerSources[name][target] is the text of the file. A file that is missing has no item. */
+  readonly providerSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** The code of each behaviour: behaviourSources[name][target] is the text of the file. A file that is missing has no item. */
   readonly behaviourSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly words: Readonly<Record<string, Words>>;

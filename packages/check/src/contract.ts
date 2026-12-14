@@ -4,6 +4,7 @@ import { error, plainIssues, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 import { checkOwners } from './owners.ts';
+import { checkSession } from './session.ts';
 import { allCards, follow, walkCard } from './walk.ts';
 
 /**
@@ -32,6 +33,7 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR633 a call names an API that contract/apis.json does not have, or an API's base is not a setting
  * IR634 a fixed value is a secret, is not a plain value or a setting, or is also something the call takes
  * IR635 a page's data names a map that does not exist or is not for its call, or a map names a call that does not exist
+ * IR640 to IR652 the signed-in visitor and the gateway (session.ts, record 0060)
  */
 export function checkContract(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -43,6 +45,7 @@ export function checkContract(definition: Definition): Problem[] {
   checkSlices(definition, out);
   checkOwners(definition, out);
   checkCache(definition, out);
+  checkSession(definition, out);
   for (const card of allCards(definition)) {
     if (isPage(card)) checkPageAgainstBackend(definition, card, out);
   }
