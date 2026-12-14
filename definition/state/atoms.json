@@ -8,9 +8,27 @@
         "dialogOpen": "boolean",
         "drawerOpen": "boolean",
         "menuPicked": "string",
-        "overlayOpen": "boolean"
+        "overlayOpen": "boolean",
+        "confirmOpen": "boolean",
+        "moreOpen": "boolean",
+        "noteOpen": "boolean",
+        "tab": "string",
+        "foldOpen": "boolean",
+        "moved": "string"
       },
-      "initial": { "sent": false, "dialogOpen": false, "drawerOpen": false, "menuPicked": "", "overlayOpen": false }
+      "initial": {
+        "sent": false,
+        "dialogOpen": false,
+        "drawerOpen": false,
+        "menuPicked": "",
+        "overlayOpen": false,
+        "confirmOpen": false,
+        "moreOpen": false,
+        "noteOpen": false,
+        "tab": "plan",
+        "foldOpen": false,
+        "moved": ""
+      }
     }
   },
   "actions": {
@@ -43,6 +61,39 @@
     "atoms.closeOverlay": {
       "purpose": "Closes the sample overlay on the atoms page.",
       "sets": { "atoms.overlayOpen": false }
+    },
+    "atoms.openConfirm": {
+      "purpose": "Opens the sample confirm window in the behaviours part of the atoms page.",
+      "sets": { "atoms.confirmOpen": true }
+    },
+    "atoms.closeConfirm": {
+      "purpose": "Closes the sample confirm window in the behaviours part of the atoms page.",
+      "sets": { "atoms.confirmOpen": false }
+    },
+    "atoms.showMore": {
+      "purpose": "Shows or hides the sample words of the disclose behaviour on the atoms page.",
+      "takes": { "open": "boolean" },
+      "sets": { "atoms.moreOpen": "@args.open" }
+    },
+    "atoms.showNote": {
+      "purpose": "Shows or hides the sample note of the anchor-position behaviour on the atoms page.",
+      "takes": { "open": "boolean" },
+      "sets": { "atoms.noteOpen": "@args.open" }
+    },
+    "atoms.chooseTab": {
+      "purpose": "Chooses a tab of the sample tabs of the select-one behaviour on the atoms page.",
+      "takes": { "tab": "string" },
+      "sets": { "atoms.tab": "@args.tab" }
+    },
+    "atoms.showFolded": {
+      "purpose": "Shows or hides the sample folded links of the fold-when-narrow behaviour on the atoms page.",
+      "takes": { "open": "boolean" },
+      "sets": { "atoms.foldOpen": "@args.open" }
+    },
+    "atoms.noteMove": {
+      "purpose": "Remembers which item of the sample list of the reorder behaviour on the atoms page a person asked to move.",
+      "takes": { "item": "string" },
+      "sets": { "atoms.moved": "@args.item" }
     }
   }
 }

@@ -22,7 +22,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR106 a setting the block needs is missing
  * IR107 a node fills a slot the block does not have
  * IR108 `outlet` names a slot the enclosing card does not declare
- * IR109 `on` names an event the block does not raise
+ * IR109 `on` names an event the block, or a behaviour on it, does not raise
  * IR110 `on` asks for an action that does not exist
  * IR111 `each` does not bind to a list, or has no `as`
  * IR112 `when` is not a binding
@@ -517,7 +517,9 @@ function checkSlots(visit: Visit, used: Card, out: Problem[]): void {
 
 function checkEvents(visit: Visit, used: Card, out: Problem[]): void {
   const { definition, card, node, where } = visit;
-  const events = used.events ?? {};
+  // The events the behaviours on the node raise are heard the same way as the atom's own (0053).
+  const raised = Object.assign({}, ...(node.behaviours ?? []).map(use => definition.behaviours?.[use.use]?.raises ?? {})) as Record<string, Schema>;
+  const events = { ...raised, ...used.events };
   for (const [name, ref] of Object.entries(node.on ?? {})) {
     const at = `${where}.on.${name}`;
     const carries = events[name];

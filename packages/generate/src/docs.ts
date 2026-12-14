@@ -202,6 +202,54 @@ function compositionsPage(definition: Definition, base: string): OutputFile {
   return { path: 'compositions.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
 }
 
+/**
+ * The behaviours (0053): the base and a company's own, each card in full, so a person or an AI tool sees what one reads, what
+ * it raises, the ARIA it keeps true and where, its keys and gestures, the WCAG criteria it meets, and what it needs beside it.
+ */
+function behavioursPage(definition: Definition, base: string): OutputFile {
+  const all = Object.values(definition.behaviours ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+  const lines: string[] = [
+    '# Behaviours',
+    '',
+    NOTE,
+    '',
+    `A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a \`behaviours\` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has ${all.length} behaviours.`,
+    '',
+    '```json',
+    '{ "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }',
+    '```',
+    '',
+    ...table(['Name', 'Purpose'], all.map(card => [`[${card.name}](#${card.name})`, cell(card.purpose)])),
+    '',
+  ];
+  for (const card of all) {
+    lines.push(`## ${card.name}`, '', card.purpose, '');
+    if ((card.aliases ?? []).length > 0) lines.push(`- **Other names:** ${(card.aliases ?? []).map(code).join(', ')}`);
+    lines.push(`- **Defined in:** ${code(relative(base, resolve(definition.root, card.file)).split('\\').join('/'))}`);
+    if (card.attachesTo !== undefined) lines.push(`- **Sits on:** an atom whose control is ${card.attachesTo.map(code).join(' or ')}`);
+    if (card.items === true) lines.push('- **Works over:** the blocks in its atom\'s slots, each known by its key');
+    if ((card.keys ?? []).length > 0) lines.push(`- **Keys:** ${(card.keys ?? []).map(code).join(', ')}`);
+    if ((card.gestures ?? []).length > 0) lines.push(`- **Gestures:** ${(card.gestures ?? []).join(', ')}`);
+    if (card.focus !== undefined) lines.push(`- **Focus:** ${card.focus}`);
+    if ((card.motion ?? []).length > 0) lines.push(`- **Motion:** ${(card.motion ?? []).map(code).join(', ')}, none for a person who asked for less`);
+    lines.push('');
+    const reads = Object.entries(card.reads ?? {});
+    if (reads.length > 0) lines.push('**Reads**', '', ...table(['Name', 'Kind', 'Needed', 'What it is'], reads.map(([name, read]) => [code(name), read.enum === undefined ? read.type : read.enum.map(code).join(', '), read.required === true ? 'yes' : 'no', cell(read.description)])), '');
+    const raises = Object.entries(card.raises ?? {});
+    if (raises.length > 0) lines.push('**Raises**', '', ...table(['Event', 'Carries'], raises.map(([name, shape]) => [code(name), cell(typeText(shape))])), '');
+    const aria = Object.entries(card.aria ?? {});
+    if (aria.length > 0) lines.push('**ARIA it keeps true**', '', ...table(['Where', 'Attributes'], aria.map(([place, attributes]) => [place, attributes.map(code).join(', ')])), '');
+    lines.push('**WCAG 2.2**', '', ...table(['Criterion', 'How', 'Needs beside it'], (card.wcag ?? []).map(met => [`${met.criterion} ${met.name}`, cell(met.how), cell(met.alternative ?? '')])), '');
+    const needs = card.needs ?? [];
+    if (needs.length > 0) {
+      lines.push('**Needs beside it**', '');
+      for (const need of needs) lines.push(`- ${'behaviour' in need ? `the behaviour ${code(need.behaviour)} on the same atom` : 'onePerItem' in need ? `one ${code(need.onePerItem)} part per item (IR156)` : `a way to set ${code(need.wayOut)} back to false (IR153)`}: ${need.why}`);
+      lines.push('');
+    }
+  }
+  return { path: 'behaviours.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
+}
+
 /** Which group a setting belongs to, by the start of its name. The first match wins. */
 const GROUPS: readonly (readonly [string, RegExp])[] = [
   ['Palette: each brand\'s own raw values', /^--palette-/],
@@ -328,5 +376,5 @@ function leftOutPage(definition: Definition): OutputFile {
  * `base` is the top of the repository, so a card's file is written the way a reader finds it.
  */
 export function referenceFiles(definition: Definition, base: string = dirname(definition.root)): OutputFile[] {
-  return [blocksPage(definition, base), compositionsPage(definition, base), brandSettingsPage(definition), leftOutPage(definition)];
+  return [blocksPage(definition, base), behavioursPage(definition, base), compositionsPage(definition, base), brandSettingsPage(definition), leftOutPage(definition)];
 }

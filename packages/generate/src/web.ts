@@ -465,6 +465,8 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
     icons: webIcons(definition),
     fonts: { base: cleanFontBase(options.fontBase), preload: fontPreload(definition, options) },
     images: webImages(definition, cleanFontBase(options.fontBase)),
+    // What each behaviour reads, so the runtime knows which reads are parts (0053).
+    behaviours: Object.fromEntries(Object.entries(definition.behaviours ?? {}).map(([name, { file: _file, ...card }]) => [name, card])),
   };
 }
 
@@ -489,6 +491,16 @@ export function resolvedTokens(definition: Definition): Record<string, Record<st
  */
 function webRegister(): string {
   return join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'src', 'blocks', 'register.ts');
+}
+
+/** Where the web target keeps `registerBehaviour`, inside the product. */
+function webBehaviours(): string {
+  return join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'src', 'behaviours', 'behaviour.ts');
+}
+
+/** The local name a behaviour's code is imported under: `trap-focus` is `trapFocusBehaviour`. */
+function behaviourExport(name: string): string {
+  return `${name.replace(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase())}Behaviour`;
 }
 
 /** A path written into a generated file: always with forward slashes, always starting with a dot. */
@@ -518,15 +530,25 @@ export function webRegistrations(definition: Definition, outDir: string): string
     .sort((a, b) => a.name.localeCompare(b.name));
   // A library is reached through `release.ts`, written beside this file, so one place says where the release is found.
   const registerFrom = definition.library === undefined ? importSpecifier(from, webRegister()) : './release';
+  // Behaviours (0053) are registered the same way, from their cards: the product's base and a company's own.
+  const behaviours = Object.values(definition.behaviours ?? {})
+    .filter(card => !definition.locked.includes(card.name) && definition.behaviourSources?.[card.name]?.['web'] !== undefined)
+    .sort((a, b) => a.name.localeCompare(b.name));
   const lines = [`// ${GENERATED_NOTE}`];
-  if (coded.length === 0) return `${lines.join('\n')}\n// This definition has no coded blocks of its own.\nexport function registerOwnBlocks(): void {}\n`;
-  lines.push(`import { register } from '${registerFrom}';`);
+  if (coded.length === 0 && behaviours.length === 0) return `${lines.join('\n')}\n// This definition has no coded blocks or behaviours of its own.\nexport function registerOwnBlocks(): void {}\n`;
+  if (coded.length > 0) lines.push(`import { register } from '${registerFrom}';`);
+  if (behaviours.length > 0) lines.push(`import { registerBehaviour } from '${definition.library === undefined ? importSpecifier(from, webBehaviours()) : './release'}';`);
   for (const card of coded) {
     const source = resolve(definition.root, dirname(card.file), card.targets?.['web'] ?? '');
     lines.push(`import { ${elementExport(card.name)} } from '${importSpecifier(from, source)}';`);
   }
-  lines.push('', '/** Registers every coded block of this definition. Call it once, before the blocks are defined. Safe to call again. */', 'export function registerOwnBlocks(): void {');
+  for (const card of behaviours) {
+    const source = resolve(definition.root, dirname(card.file), card.targets?.['web'] ?? '');
+    lines.push(`import { behaviour as ${behaviourExport(card.name)} } from '${importSpecifier(from, source)}';`);
+  }
+  lines.push('', '/** Registers every coded block and behaviour of this definition. Call it once, before the blocks are defined. Safe to call again. */', 'export function registerOwnBlocks(): void {');
   for (const card of coded) lines.push(`  register({ name: '${card.name}', element: ${elementExport(card.name)} });`);
+  for (const card of behaviours) lines.push(`  registerBehaviour(${behaviourExport(card.name)});`);
   lines.push('}', '');
   return lines.join('\n');
 }
@@ -748,6 +770,18 @@ export function sharedList(definition: Definition): SharedList {
       events: Object.keys(card.events ?? {}),
     })),
     leftOut: definition.leftOut.map(item => ({ name: item.name, aliases: [...(item.aliases ?? [])], reason: item.reason, instead: item.instead, use: [...(item.use ?? [])] })),
+    behaviours: Object.values(definition.behaviours ?? {})
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(card => ({
+        name: card.name,
+        aliases: [...(card.aliases ?? [])],
+        purpose: card.purpose,
+        reads: Object.keys(card.reads ?? {}),
+        raises: Object.keys(card.raises ?? {}),
+        keys: [...(card.keys ?? [])],
+        aria: Object.entries(card.aria ?? {}).flatMap(([place, attributes]) => attributes.map(attribute => `${place}: ${attribute}`)),
+        wcag: (card.wcag ?? []).map(met => `${met.criterion} ${met.name}`),
+      })),
   };
 }
 

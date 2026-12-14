@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool built a modal window from an overlay and trap-focus, and forgot dismiss. Nothing could set open back to false, so a keyboard user would be held inside.",
+  "entries": [
+    {
+      "name": "held-window",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A window that asks one thing.",
+      "props": { "open?": "boolean" },
+      "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the window." } },
+      "composition": [
+        {
+          "overlay": {
+            "open": "@props.open",
+            "label": "@text.title",
+            "behaviours": [{ "trap-focus": { "active": "@props.open" } }],
+            "children": [{ "text": { "text": "@text.title" } }]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -21,6 +21,8 @@ import type { WebDefinition } from '../definition.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
 import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { livePaths } from './bindings.ts';
+import { behaving, host, itemKeys, notePart } from './behave.ts';
+import type { Behaving, Host } from './behave.ts';
 import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf } from './resolve.ts';
 import type { Language, Scope, SlotFill } from './resolve.ts';
 
@@ -41,6 +43,8 @@ export interface Drawing {
   source: WebDefinition;
   language: Language;
   onAction: ((request: ActionRequest) => void | Promise<unknown>) | undefined;
+  /** The behaviours on this page's atoms (0053), made when the first one is attached. */
+  behaving?: Behaving;
 }
 
 /** One drawn node: the nodes it has on the page now, in order, and how to bring them up to date. */
@@ -198,6 +202,8 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
         if (stagger !== undefined && STEP.test(stagger)) for (const one of piece.nodes()) if (one instanceof HTMLElement) staggerOne(one, stagger, index);
       }
       next.set(id, piece);
+      // A behaviour over the list knows each item by its key, so it can keep its ARIA true when the list changes (0053).
+      if (key !== undefined) for (const one of piece.nodes()) itemKeys.set(one, id);
     });
     for (const [id, piece] of items) if (!next.has(id)) drop(piece.nodes(), at.leave);
     items = next;
@@ -331,21 +337,35 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     });
   };
   const hear = hearer(() => now, drawing, true);
+  /** What the atom's slots hold now, for a behaviour that works over its items. */
+  let held: readonly Node[] = [];
+  /** The behaviours on the atom (0053), made when the node first lists one, and kept for the piece's life. */
+  let behaviours: Host | undefined;
+  const behave = (): void => {
+    if (behaviours === undefined && (now.node.behaviours ?? []).length === 0) return;
+    const state = (drawing.behaving ??= behaving());
+    behaviours ??= host(element, now.node, now.scope, { state, source: () => drawing.source, root: drawing.root, items: () => held, still: stillOn });
+    behaviours.sync(now.node, now.scope);
+  };
   sync();
-  element.append(...filled());
+  held = filled();
+  element.append(...held);
   placeHandle(node, [element], scope, drawing);
   hear([element]);
   mark([element], now.node, true);
   markPrint([element], now.node.print);
+  behave();
   return {
     nodes: () => [element],
     update(next, at) {
       now = { node: next, scope: at };
       sync();
-      arrange(element, filled());
+      held = filled();
+      arrange(element, held);
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);
+      behave();
     },
   };
 }
@@ -401,6 +421,9 @@ function placeHandle(node: CompositionNode, drawn: readonly Node[], scope: Scope
   const elements = drawn.filter((one): one is Element => one instanceof Element);
   claimId(id, taken => stillOn(drawing.claims.get(taken)) || takenOutside(drawing.root, taken));
   drawing.claims.set(id, elements[0] ?? drawing.root);
+  // A behaviour that reads every copy of a part, such as one panel per tab, finds them by their handle (0053).
+  const first = elements[0];
+  if (first !== undefined) notePart((drawing.behaving ??= behaving()), scope, handle, first);
   const own = `handle.${handle}`;
   if (Object.values({ ...node.props, ...node.text }).some(value => isBind(value) && value.$bind === own)) return;
   if (elements.length === 1) elements[0]?.setAttribute('id', id);

@@ -31,6 +31,22 @@ export interface SharedListLeftOut {
   readonly use: readonly string[];
 }
 
+/** One behaviour (0053), as the shared list carries it, so `find` answers a search for one. */
+export interface SharedListBehaviour {
+  readonly name: string;
+  readonly aliases: readonly string[];
+  readonly purpose: string;
+  /** What a use hands it. */
+  readonly reads: readonly string[];
+  /** The events it raises on its atom. */
+  readonly raises: readonly string[];
+  readonly keys: readonly string[];
+  /** The ARIA it keeps true, as `place: attribute`. */
+  readonly aria: readonly string[];
+  /** The WCAG 2.2 criteria it meets, as `2.1.1 Keyboard`. */
+  readonly wcag: readonly string[];
+}
+
 /** Everything in `generated/registry/shared-list.json`. */
 export interface SharedList {
   readonly note: string;
@@ -38,6 +54,8 @@ export interface SharedList {
   readonly targets: readonly string[];
   readonly entries: readonly SharedListEntry[];
   readonly leftOut: readonly SharedListLeftOut[];
+  /** The behaviour registry. Left out of a list written before behaviours. */
+  readonly behaviours?: readonly SharedListBehaviour[];
 }
 
 /** One answer to a question put to the list. */
@@ -45,9 +63,11 @@ export interface Found {
   readonly name: string;
   readonly level: string;
   readonly purpose: string;
-  readonly kind: 'coded' | 'composition';
+  readonly kind: 'coded' | 'composition' | 'behaviour';
   readonly targets: readonly string[];
   readonly aliases: readonly string[];
+  /** For a behaviour: the keys it takes, the ARIA it keeps true and the WCAG criteria it meets. */
+  readonly behaviour?: Pick<SharedListBehaviour, 'keys' | 'aria' | 'wcag'>;
   /** The names a person writes when placing it, so nobody needs to open a generated file to learn them. */
   readonly props: readonly string[];
   readonly text: readonly string[];
@@ -101,12 +121,32 @@ export function find(list: SharedList, query: string): FindResult {
   const wanted = words(query);
   const joined = wanted.join('-');
   if (wanted.length === 0) return { query, found: [], leftOut: [] };
-  const found = list.entries
+  // A behaviour is searched as an entry is: its reads stand for settings and its events for events.
+  const behaviours = new Map((list.behaviours ?? []).map(one => [one.name, one]));
+  const asEntries: SharedListEntry[] = [...behaviours.values()].map(one => ({ name: one.name, aliases: one.aliases, level: 'behaviour', purpose: one.purpose, kind: 'coded', targets: list.targets, text: [], props: one.reads, slots: [], events: one.raises, print: 'hidden' }));
+  const found = [...list.entries, ...asEntries]
     .map(entry => ({ entry, ...scoreEntry(wanted, entry) }))
     .filter(candidate => candidate.score > 0)
     .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
     .slice(0, MAX_FOUND)
-    .map(({ entry, matched }) => ({ name: entry.name, level: entry.level, purpose: entry.purpose, kind: entry.kind, targets: entry.targets, aliases: entry.aliases, props: entry.props, text: entry.text, slots: entry.slots, events: entry.events, print: entry.print ?? 'prints', matched }));
+    .map(({ entry, matched }): Found => {
+      const behaviour = entry.level === 'behaviour' ? behaviours.get(entry.name) : undefined;
+      return {
+        name: entry.name,
+        level: entry.level,
+        purpose: entry.purpose,
+        kind: behaviour === undefined ? entry.kind : 'behaviour',
+        targets: entry.targets,
+        aliases: entry.aliases,
+        ...(behaviour === undefined ? {} : { behaviour: { keys: behaviour.keys, aria: behaviour.aria, wcag: behaviour.wcag } }),
+        props: entry.props,
+        text: entry.text,
+        slots: entry.slots,
+        events: entry.events,
+        print: entry.print ?? 'prints',
+        matched,
+      };
+    });
   const leftOut = list.leftOut.filter(item => [item.name, ...item.aliases].some(name => name === joined || wanted.includes(name)));
   return { query, found, leftOut };
 }
@@ -125,6 +165,18 @@ export function formatFound(result: FindResult): string {
     return lines.join('\n');
   }
   for (const item of result.found) {
+    if (item.behaviour !== undefined) {
+      lines.push(`${item.name}  (behaviour)`);
+      lines.push(`  ${item.purpose}`);
+      if (item.aliases.length > 0) lines.push(`  also called: ${item.aliases.join(', ')}`);
+      lines.push(`  attach:      "behaviours": [{ "${item.name}": { ... } }] on an atom`);
+      if (item.props.length > 0) lines.push(`  reads:       ${item.props.join(', ')}`);
+      if (item.events.length > 0) lines.push(`  raises:      ${item.events.join(', ')}`);
+      if (item.behaviour.keys.length > 0) lines.push(`  keys:        ${item.behaviour.keys.join(', ')}`);
+      if (item.behaviour.aria.length > 0) lines.push(`  keeps true:  ${item.behaviour.aria.join(', ')}`);
+      lines.push(`  meets:       ${item.behaviour.wcag.join('; ')}`);
+      continue;
+    }
     const drawnBy = item.targets.length > 0 ? item.targets.join(', ') : 'no target yet';
     lines.push(`${item.name}  (${item.level}, ${item.kind})`);
     lines.push(`  ${item.purpose}`);

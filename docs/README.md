@@ -29,12 +29,13 @@ InRegisterAi keeps a design system as plain files, checks every change against r
 | [The definition format](definition-format.md) | Every file in `definition/`, the shorthand, nodes, binds, words, contract |
 | [How it works](how-it-works.md) | One page followed from its files to the pixels on screen |
 | [Blocks](reference/blocks.md) | Every coded block: settings, words, slots, events, other names, who can draw it |
+| [Behaviours](reference/behaviours.md) | Every behaviour: what it reads and raises, the ARIA it keeps true, its keys and the WCAG criteria it meets |
 | [Compositions and pages](reference/compositions.md) | Every composition and page, and what each is made from |
 | [Brand settings](reference/brand-settings.md) | Every brand setting with each sample brand's value, and the readability floors |
 | [Left out on purpose](reference/left-out.md) | What the list does not have, why, and what to use instead |
 | [Decision records](decisions/README.md) | Every decision that shapes the product, why it was made, and the box of the architecture it serves |
 
-The four pages under `reference/` are written by `bun run docs` from the definition. Do not edit them by hand. A test fails when they are out of date.
+The five pages under `reference/` are written by `bun run docs` from the definition. Do not edit them by hand. A test fails when they are out of date.
 
 ## Where to start
 

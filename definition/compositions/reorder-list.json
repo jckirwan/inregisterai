@@ -1,0 +1,36 @@
+{
+  "name": "reorder-list",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order.",
+  "props": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+        "required": ["key", "label"]
+      },
+      "description": "The items, in order, each with a key and its words."
+    }
+  },
+  "events": { "reorder": { "key": "string", "from": "number", "to": "number" } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "behaviours": ["reorder"],
+        "children": [
+          {
+            "button": {
+              "emphasis": "secondary",
+              "label": "@item.label",
+              "each": "@props.entries as item",
+              "key": "@item.key"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

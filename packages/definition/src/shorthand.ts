@@ -17,6 +17,8 @@
  *   "on change": { "pressKit.pickPhoto": { "photo": "@event.value" } }, { "outlet": "body" }
  *   "handle": "title"                                     names the part, so "@handle.title" gives its id (0053)
  *   "close.tap": "roomy"                                  sets "tap" on the part of the used composition named "close" (0053)
+ *   "behaviours": ["dismiss", { "trap-focus": { "active": "@props.open" } }]
+ *                                                         behaviours on the atom, in the order they run (0053)
  *
  * Shapes
  *   "string", "number", "integer", "boolean", "object", "array", "string:route"
@@ -31,7 +33,7 @@
  * The long form is still accepted everywhere, and the two can be mixed in one file. `shorten` only writes the short
  * form where turning it back gives exactly what it started from. Anything else it leaves long.
  */
-import type { ActionRef, BlockCard, CompositionNode, EnterOn, MotionStep, Schema } from './types.ts';
+import type { ActionRef, BehaviourUse, BlockCard, CompositionNode, EnterOn, MotionStep, Schema } from './types.ts';
 import { ENTER_ONS, MOTION_STEPS, isBind, isWordRef } from './types.ts';
 import { NAMED_SHAPES, namedShape } from './shapes.ts';
 
@@ -52,7 +54,7 @@ const MAP_KEY = '[key]';
 /** A key that sets a setting on a handled part of the composition a node uses: `<handle>.<setting>`, such as `close.tap` (0053). */
 const REACH = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'part', 'handle', 'children'] as const;
+const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'part', 'handle', 'behaviours', 'children'] as const;
 
 const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
@@ -286,6 +288,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     const long = { ...(node as CompositionNode) } as Record<string, unknown>;
     if (isObject(node['slots'])) long['slots'] = Object.fromEntries(Object.entries(node['slots']).map(([slot, children]) => [slot, expandChildren(children, cards, problems, `${where}.${slot}`)]));
     if (node['otherwise'] !== undefined) long['otherwise'] = expandChildren(node['otherwise'], cards, problems, `${where}.otherwise`);
+    if (node['behaviours'] !== undefined) long['behaviours'] = expandBehaviours(node['behaviours'], problems, `${where}.behaviours`);
     return long as CompositionNode;
   }
   const keys = Object.keys(node);
@@ -309,7 +312,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, ActionRef> = {};
   const reach: Record<string, Record<string, Json>> = {};
-  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json; handle?: Json } = {};
+  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -337,6 +340,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     else if (key === 'part') rest.part = value;
     // Kept as written: the check says when it is not a name, or is used twice in one composition (IR143).
     else if (key === 'handle') rest.handle = value;
+    else if (key === 'behaviours') rest.behaviours = expandBehaviours(value, problems, `${at}.behaviours`);
     else if (key === 'enter' || key === 'leave') {
       if (typeof value === 'string' && (MOTION_STEPS as readonly string[]).includes(value)) rest[key] = value as MotionStep;
       else problems.push(`${at}: "${key}" is one of ${MOTION_STEPS.join(', ')}`);
@@ -369,6 +373,36 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   } as CompositionNode;
 }
 
+/**
+ * A node's behaviours in the long form (0053): `"dismiss"` is `{ "use": "dismiss" }`, and `{ "trap-focus": { "active":
+ * "@props.open" } }` is `{ "use": "trap-focus", "with": { "active": { "$bind": "props.open" } } }`. The long form is kept.
+ */
+function expandBehaviours(value: Json, problems: string[], where: string): readonly BehaviourUse[] {
+  if (!Array.isArray(value)) {
+    problems.push(`${where}: "behaviours" is a list, such as ["dismiss", { "trap-focus": { "active": "@props.open" } }]`);
+    return [];
+  }
+  return value.flatMap((one, index): BehaviourUse[] => {
+    if (typeof one === 'string') return [{ use: one }];
+    if (isObject(one) && typeof one['use'] === 'string') {
+      const given = isObject(one['with']) ? Object.fromEntries(Object.entries(one['with']).map(([name, read]) => [name, expandValue(read)])) : undefined;
+      return [{ use: one['use'], ...(given === undefined ? {} : { with: given }) }];
+    }
+    const [name, reads] = isObject(one) ? (Object.entries(one)[0] ?? []) : [];
+    if (name === undefined || !isObject(reads) || !isObject(one) || Object.keys(one).length !== 1) {
+      problems.push(`${where}[${index}]: a behaviour is its name, as "dismiss", or its name and what it reads, as { "trap-focus": { "active": "@props.open" } }`);
+      return [];
+    }
+    const given = Object.fromEntries(Object.entries(reads).map(([read, bound]) => [read, expandValue(bound)]));
+    return [{ use: name, ...(Object.keys(given).length === 0 ? {} : { with: given }) }];
+  });
+}
+
+/** A node's behaviours in the short form: a name alone when it reads nothing, else its name and what it reads. */
+function shortenBehaviours(uses: readonly BehaviourUse[]): Json {
+  return uses.map(one => (one.with === undefined || Object.keys(one.with).length === 0 ? one.use : { [one.use]: Object.fromEntries(Object.entries(one.with).map(([name, read]) => [name, shortenValue(read)])) }));
+}
+
 function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.use === undefined) return node;
   const known = names(cards[node.use]);
@@ -396,6 +430,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   for (const [handle, settings] of Object.entries(node.reach ?? {})) {
     for (const [setting, value] of Object.entries(isObject(settings as Json) ? settings : {})) body[`${handle}.${setting}`] = shortenValue(value);
   }
+  if (node.behaviours !== undefined) body['behaviours'] = shortenBehaviours(node.behaviours);
   for (const [event, ref] of Object.entries(node.on ?? {})) {
     const args = Object.fromEntries(Object.entries(ref.args ?? {}).map(([name, arg]) => [name, shortenValue(arg)]));
     body[`on ${event}`] = ref.args === undefined ? ref.action : { [ref.action]: args };
@@ -445,6 +480,10 @@ export function expandCardShapes(card: WrittenCard, problems: string[] = []): Wr
   if (isObject(card['content']) && 'shape' in card['content']) {
     result['content'] = { ...card['content'], shape: expandSchema(card['content']['shape'], problems, `${at}: content.shape`) };
   }
+  // A behaviour's events are shapes too (0053).
+  if (isObject(card['raises'])) {
+    result['raises'] = Object.fromEntries(Object.entries(card['raises']).map(([event, shape]) => [event, expandSchema(shape, problems, `${at}: raises.${event}`)]));
+  }
   return result;
 }
 
@@ -460,6 +499,7 @@ export function shortenCard(card: WrittenCard, cards: CardIndex): WrittenCard {
   const result: WrittenCard = { ...card };
   if (isObject(card['props'])) result['props'] = shortenSchema(card['props'] as Schema);
   if (isObject(card['events'])) result['events'] = Object.fromEntries(Object.entries(card['events']).map(([event, shape]) => [event, shortenSchema(shape as Schema)]));
+  if (isObject(card['raises'])) result['raises'] = Object.fromEntries(Object.entries(card['raises']).map(([event, shape]) => [event, shortenSchema(shape as Schema)]));
   if (isObject(card['content']) && isObject(card['content']['shape'])) result['content'] = { ...card['content'], shape: shortenSchema(card['content']['shape'] as Schema) };
   if (Array.isArray(card['composition'])) result['composition'] = card['composition'].map(node => shortenNode(node as CompositionNode, cards));
   return result;

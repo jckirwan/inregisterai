@@ -1,0 +1,27 @@
+{
+  "name": "select-one",
+  "kind": "behaviour",
+  "purpose": "Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader.",
+  "aliases": ["tabs", "tablist", "single-select"],
+  "targets": { "web": "../../packages/web/src/behaviours/select-one.ts" },
+  "items": true,
+  "reads": {
+    "selected": { "type": "string", "required": true, "description": "The key of the chosen item, as its list gives it. Left empty, the first." },
+    "panels": { "type": "parts", "required": true, "description": "One panel per item, in the same order, as @handle.name of a part repeated over the same list." },
+    "labelledby": { "type": "handle", "description": "The part that names the set, such as a heading, as @handle.name." }
+  },
+  "raises": { "choose": { "key": "string", "index": "number" } },
+  "aria": {
+    "element": ["role", "aria-labelledby"],
+    "items": ["role", "aria-selected", "aria-controls", "id"],
+    "panels": ["role", "aria-labelledby", "hidden", "tabindex"]
+  },
+  "needs": [
+    { "onePerItem": "panels", "why": "A tab with no panel would choose nothing, and a screen reader would point at a part that is not there." },
+    { "behaviour": "roving-focus", "why": "Tabs are one stop for the Tab key, and the arrow keys move between them." }
+  ],
+  "wcag": [
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "Each tab says it is a tab, whether it is chosen, and which panel it shows." },
+    { "criterion": "1.3.1", "name": "Info and Relationships", "how": "Each panel is named by its tab." }
+  ]
+}

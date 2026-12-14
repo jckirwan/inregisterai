@@ -1,0 +1,337 @@
+# Behaviours
+
+This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
+
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 10 behaviours.
+
+```json
+{ "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
+```
+
+| Name | Purpose |
+|---|---|
+| [anchor-position](#anchor-position) | Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It follows the part as the page scrolls or the screen changes size. |
+| [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. |
+| [dismiss](#dismiss) | Lets a person put away what the atom shows, with Escape or a press outside it. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. |
+| [focus-restore](#focus-restore) | Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were. |
+| [fold-when-narrow](#fold-when-narrow) | Folds the atom away behind a button when the screen is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When the screen is wide, the atom is always shown and the button is hidden. |
+| [mark-current](#mark-current) | Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked. |
+| [reorder](#reorder) | Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes; the page changes the list. Focus stays on the moved item, and it slides into place with the brand's motion, at once for a person who asked for less. |
+| [roving-focus](#roving-focus) | Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. |
+| [select-one](#select-one) | Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. |
+| [trap-focus](#trap-focus) | While active, keeps the keyboard inside the atom and puts the rest of the page out of reach. On the browser's own modal window the browser does most of it; Tab and Shift+Tab then go round inside instead of leaving for the browser's own controls. Elsewhere it marks the rest of the page inert and the atom modal. It needs a way out beside it. |
+
+## anchor-position
+
+Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It follows the part as the page scrolls or the screen changes size.
+
+- **Other names:** `floating`, `popper`, `position-beside`, `tether`
+- **Defined in:** `definition/behaviours/anchor-position.json`
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `anchor` | handle | yes | The part it sits beside, as @handle.name. |
+| `active` | boolean | no | Whether it is placed now. Left out, always. |
+| `side` | `below`, `above`, `start`, `end` | no | The side of the part it sits on first. Left out, below. Start and end turn round in a language read right to left. |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 1.4.10 Reflow | It stays inside the screen at 320 pixels wide, going to the other side or along an edge instead of off it. |  |
+
+## disclose
+
+Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less.
+
+- **Other names:** `expand-collapse`, `show-hide`, `toggle-section`
+- **Defined in:** `definition/behaviours/disclose.json`
+- **Sits on:** an atom whose control is `button`
+- **Motion:** `motion-steady`, none for a person who asked for less
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `open` | boolean | yes | Whether the part is shown. |
+| `panel` | handle | yes | The part it shows and hides, as @handle.name. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `expand` | { open: boolean } |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| control | `aria-expanded`, `aria-controls` |
+| panel | `hidden` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 4.1.2 Name, Role, Value | The button says whether its part is open, and which part it opens. |  |
+| 2.1.1 Keyboard | It works from the button, so Enter and Space open and close the part. |  |
+
+## dismiss
+
+Lets a person put away what the atom shows, with Escape or a press outside it. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open.
+
+- **Other names:** `light-dismiss`, `escape-to-close`, `close-on-outside`
+- **Defined in:** `definition/behaviours/dismiss.json`
+- **Keys:** `Escape`
+- **Gestures:** press outside
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `active` | boolean | yes | Whether there is anything to put away. |
+| `outside` | boolean | no | Whether a press outside the atom puts it away. Left out, it does. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `dismiss` | { reason: any } |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.1 Keyboard | Escape puts it away, so a person who cannot press outside it can still close it. |  |
+| 1.4.13 Content on Hover or Focus | What it shows can be put away without moving the pointer or focus. |  |
+
+## focus-restore
+
+Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were.
+
+- **Other names:** `return-focus`, `restore-focus`
+- **Defined in:** `definition/behaviours/focus-restore.json`
+- **Focus:** Back to the control that had it before active turned true, when active turns false.
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `active` | boolean | yes | Whether the atom has taken a person somewhere else. |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.4.3 Focus Order | Focus returns to the control that opened the atom, so the order a person moves in stays the order of the page. |  |
+
+## fold-when-narrow
+
+Folds the atom away behind a button when the screen is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When the screen is wide, the atom is always shown and the button is hidden.
+
+- **Other names:** `collapse-on-mobile`, `responsive-menu`, `hamburger`
+- **Defined in:** `definition/behaviours/fold-when-narrow.json`
+- **Keys:** `Escape`
+- **Focus:** Back to the button when Escape hides the folded atom.
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `toggle` | handle | yes | The button that shows the atom while it is folded, as @handle.name. |
+| `open` | boolean | yes | Whether the folded atom is shown. |
+| `below` | `sm`, `md`, `lg` | no | The screen size under which it folds. Left out, md. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `expand` | { open: boolean } |
+| `fold` | { folded: boolean } |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| element | `hidden` |
+| toggle | `aria-expanded`, `aria-controls`, `hidden` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 1.4.10 Reflow | On a narrow screen what would not fit is folded behind one button, so nothing scrolls sideways. |  |
+| 4.1.2 Name, Role, Value | The button says whether the folded atom is shown, and which part it shows. |  |
+
+## mark-current
+
+Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked.
+
+- **Other names:** `aria-current`, `active-link`, `current-page`, `current-step`
+- **Defined in:** `definition/behaviours/mark-current.json`
+- **Works over:** the blocks in its atom's slots, each known by its key
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `current` | string | yes | The key of the current item, as its list gives it. |
+| `kind` | `page`, `step`, `location`, `true` | no | What current means here. Left out, page. |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| items | `aria-current` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 1.3.1 Info and Relationships | Which item is current is in the page's structure, not shown by its look alone. |  |
+| 4.1.2 Name, Role, Value | The current item says so to a screen reader. |  |
+
+## reorder
+
+Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes; the page changes the list. Focus stays on the moved item, and it slides into place with the brand's motion, at once for a person who asked for less.
+
+- **Other names:** `sortable`, `drag-and-drop`, `rearrange`
+- **Defined in:** `definition/behaviours/reorder.json`
+- **Works over:** the blocks in its atom's slots, each known by its key
+- **Keys:** `Alt+ArrowUp`, `Alt+ArrowDown`, `Alt+ArrowLeft`, `Alt+ArrowRight`
+- **Gestures:** drag
+- **Focus:** Stays on the item that moved.
+- **Motion:** `motion-quick`, none for a person who asked for less
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `orientation` | `vertical`, `horizontal` | no | Which way the items run. Left out, vertical. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `reorder` | { key: string, from: number, to: number } |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.1 Keyboard | Alt with an arrow key moves the item that has focus. |  |
+| 2.5.7 Dragging Movements | A drag is never the only way: the keys move an item, and a single press can too. | A control in each item that moves it with one press, such as a move-up button whose press raises the same change. |
+
+## roving-focus
+
+Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it.
+
+- **Other names:** `arrow-keys`, `roving-tabindex`, `keyboard-navigation`
+- **Defined in:** `definition/behaviours/roving-focus.json`
+- **Works over:** the blocks in its atom's slots, each known by its key
+- **Keys:** `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `Home`, `End`
+- **Focus:** To the item the arrow key, Home or End points at.
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `current` | string | no | The key of the item that holds the stop. Left out or not found, the first. |
+| `orientation` | `horizontal`, `vertical`, `both` | no | Which arrow keys move. Left out, horizontal. |
+| `wrap` | boolean | no | Whether moving past an end goes round to the other. Left out, it does. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `move` | { key: string, index: number } |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| items | `tabindex` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.1 Keyboard | Every item is reached with the arrow keys, Home and End. |  |
+| 2.4.3 Focus Order | The set is one stop in the Tab key's path, so a person passes it with one press. |  |
+
+## select-one
+
+Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader.
+
+- **Other names:** `tabs`, `tablist`, `single-select`
+- **Defined in:** `definition/behaviours/select-one.json`
+- **Works over:** the blocks in its atom's slots, each known by its key
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `selected` | string | yes | The key of the chosen item, as its list gives it. Left empty, the first. |
+| `panels` | parts | yes | One panel per item, in the same order, as @handle.name of a part repeated over the same list. |
+| `labelledby` | handle | no | The part that names the set, such as a heading, as @handle.name. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `choose` | { key: string, index: number } |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| element | `role`, `aria-labelledby` |
+| items | `role`, `aria-selected`, `aria-controls`, `id` |
+| panels | `role`, `aria-labelledby`, `hidden`, `tabindex` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 4.1.2 Name, Role, Value | Each tab says it is a tab, whether it is chosen, and which panel it shows. |  |
+| 1.3.1 Info and Relationships | Each panel is named by its tab. |  |
+
+**Needs beside it**
+
+- one `panels` part per item (IR156): A tab with no panel would choose nothing, and a screen reader would point at a part that is not there.
+- the behaviour `roving-focus` on the same atom: Tabs are one stop for the Tab key, and the arrow keys move between them.
+
+## trap-focus
+
+While active, keeps the keyboard inside the atom and puts the rest of the page out of reach. On the browser's own modal window the browser does most of it; Tab and Shift+Tab then go round inside instead of leaving for the browser's own controls. Elsewhere it marks the rest of the page inert and the atom modal. It needs a way out beside it.
+
+- **Other names:** `focus-trap`, `modal-focus`, `keep-focus-inside`
+- **Defined in:** `definition/behaviours/trap-focus.json`
+- **Keys:** `Tab`, `Shift+Tab`
+- **Focus:** Into the atom, to its first control, when active turns true. Tab and Shift+Tab go round inside while it holds.
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `active` | boolean | yes | Whether the atom holds the keyboard. |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| control | `aria-modal` |
+| outside | `inert` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.2 No Keyboard Trap | Focus is held only while active, and the check refuses a use with no way to set active back to false. | A way out beside it: dismiss on the same atom, or a control inside whose press sets active to false. |
+| 2.4.3 Focus Order | Focus moves into the atom when it opens, and stays in its order while it holds. |  |
+
+**Needs beside it**
+
+- a way to set `active` back to false (IR153): A person held inside must be able to leave: dismiss beside it, or a press inside that sets active back to false.

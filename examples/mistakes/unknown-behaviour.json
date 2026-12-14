@@ -1,0 +1,22 @@
+{
+  "story": "An AI tool asked for a behaviour called focus-trap, the name another library uses, and put disclose on a card instead of a button.",
+  "entries": [
+    {
+      "name": "wrong-behaviours",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A card that opens.",
+      "props": { "open?": "boolean" },
+      "text": { "title": { "shape": "plain", "required": true, "purpose": "What the card says." } },
+      "composition": [
+        {
+          "card": {
+            "handle": "body",
+            "behaviours": [{ "focus-trap": { "active": "@props.open" } }, { "disclose": { "open": "@props.open", "panel": "@handle.body" } }],
+            "children": [{ "text": { "text": "@text.title" } }]
+          }
+        }
+      ]
+    }
+  ]
+}

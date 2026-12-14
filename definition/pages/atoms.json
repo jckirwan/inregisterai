@@ -333,6 +333,39 @@
           "three": "string",
           "four": "string"
         }
+      },
+      "behaviours": {
+        "title": "string",
+        "intro": "string",
+        "confirm": {
+          "name": "string",
+          "what": "string",
+          "open": "string",
+          "title": "string",
+          "message": "string",
+          "done": "string"
+        },
+        "more": { "name": "string", "what": "string", "label": "string", "more": "string" },
+        "note": { "name": "string", "what": "string", "label": "string", "note": "string" },
+        "steps": {
+          "name": "string",
+          "what": "string",
+          "current": "string",
+          "list": [{ "key": "string", "label": "string" }]
+        },
+        "tabs": {
+          "name": "string",
+          "what": "string",
+          "title": "string",
+          "list": [{ "key": "string", "label": "string", "body": "string" }]
+        },
+        "fold": {
+          "name": "string",
+          "what": "string",
+          "menu": "string",
+          "links": [{ "key": "string", "label": "string", "to": "string" }]
+        },
+        "reorder": { "name": "string", "what": "string", "list": [{ "key": "string", "label": "string" }] }
       }
     }
   },
@@ -2596,6 +2629,159 @@
                                               }
                                             }
                                           ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "behaviours",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": 5,
+                        "children": [
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.behaviours.title" } },
+                          { "text": { "size": "lede", "text": "@content.behaviours.intro" } },
+                          {
+                            "columns": {
+                              "columns": "1 lg:2",
+                              "children": [
+                                {
+                                  "atom-example": {
+                                    "name": "@content.behaviours.confirm.name",
+                                    "what": "@content.behaviours.confirm.what",
+                                    "children": [
+                                      {
+                                        "row": [
+                                          {
+                                            "button": {
+                                              "label": "@content.behaviours.confirm.open",
+                                              "on press": "atoms.openConfirm"
+                                            }
+                                          },
+                                          {
+                                            "confirm-overlay": {
+                                              "open": "@state.atoms.confirmOpen",
+                                              "title": "@content.behaviours.confirm.title",
+                                              "message": "@content.behaviours.confirm.message",
+                                              "done": "@content.behaviours.confirm.done",
+                                              "on dismiss": "atoms.closeConfirm",
+                                              "on close": "atoms.closeConfirm",
+                                              "on press": "atoms.closeConfirm"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.behaviours.more.name",
+                                    "what": "@content.behaviours.more.what",
+                                    "children": [
+                                      {
+                                        "show-more": {
+                                          "open": "@state.atoms.moreOpen",
+                                          "label": "@content.behaviours.more.label",
+                                          "more": "@content.behaviours.more.more",
+                                          "on expand": { "atoms.showMore": { "open": "@event.open" } }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.behaviours.note.name",
+                                    "what": "@content.behaviours.note.what",
+                                    "children": [
+                                      {
+                                        "anchored-note": {
+                                          "open": "@state.atoms.noteOpen",
+                                          "label": "@content.behaviours.note.label",
+                                          "note": "@content.behaviours.note.note",
+                                          "on expand": { "atoms.showNote": { "open": "@event.open" } }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.behaviours.steps.name",
+                                    "what": "@content.behaviours.steps.what",
+                                    "children": [
+                                      {
+                                        "step-list": {
+                                          "steps": "@content.behaviours.steps.list",
+                                          "current": "@content.behaviours.steps.current"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.behaviours.tabs.name",
+                                    "what": "@content.behaviours.tabs.what",
+                                    "children": [
+                                      {
+                                        "tab-set": {
+                                          "tabs": "@content.behaviours.tabs.list",
+                                          "selected": "@state.atoms.tab",
+                                          "title": "@content.behaviours.tabs.title",
+                                          "on choose": { "atoms.chooseTab": { "tab": "@event.key" } },
+                                          "on move": { "atoms.chooseTab": { "tab": "@event.key" } }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.behaviours.fold.name",
+                                    "what": "@content.behaviours.fold.what",
+                                    "children": [
+                                      {
+                                        "fold-links": {
+                                          "open": "@state.atoms.foldOpen",
+                                          "links": "@content.behaviours.fold.links",
+                                          "menu": "@content.behaviours.fold.menu",
+                                          "on expand": { "atoms.showFolded": { "open": "@event.open" } }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.behaviours.reorder.name",
+                                    "what": "@content.behaviours.reorder.what",
+                                    "children": [
+                                      {
+                                        "reorder-list": {
+                                          "entries": "@content.behaviours.reorder.list",
+                                          "on reorder": { "atoms.noteMove": { "item": "@event.key" } }
                                         }
                                       }
                                     ]

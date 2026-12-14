@@ -76,5 +76,11 @@ export function libraryFiles(definition: Definition, styles: string): OutputFile
     const { file: _file, ...rest } = card;
     files.push({ path: `library/blocks/${card.name}.json`, content: json({ ...rest, targets: Object.fromEntries(Object.keys(card.targets ?? {}).map(target => [target, WEB_CODE])) }) });
   }
+  // The behaviours base (0053): its cards, locked, so a definition built on the release checks a use of one. Their code is in
+  // the release's web core, which registers them whenever the runtime is.
+  for (const card of Object.values(definition.behaviours ?? {}).filter(one => one.file.startsWith('behaviours/'))) {
+    const { file: _file, ...rest } = card;
+    files.push({ path: `library/behaviours/${card.name}.json`, content: json({ ...rest, targets: Object.fromEntries(Object.keys(card.targets ?? {}).map(target => [target, WEB_CODE])) }) });
+  }
   return files;
 }

@@ -1,0 +1,20 @@
+{
+  "name": "fold-when-narrow",
+  "kind": "behaviour",
+  "purpose": "Folds the atom away behind a button when the screen is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When the screen is wide, the atom is always shown and the button is hidden.",
+  "aliases": ["collapse-on-mobile", "responsive-menu", "hamburger"],
+  "targets": { "web": "../../packages/web/src/behaviours/fold-when-narrow.ts" },
+  "reads": {
+    "toggle": { "type": "handle", "required": true, "description": "The button that shows the atom while it is folded, as @handle.name." },
+    "open": { "type": "boolean", "required": true, "description": "Whether the folded atom is shown." },
+    "below": { "type": "string", "enum": ["sm", "md", "lg"], "description": "The screen size under which it folds. Left out, md." }
+  },
+  "raises": { "expand": { "open": "boolean" }, "fold": { "folded": "boolean" } },
+  "aria": { "element": ["hidden"], "toggle": ["aria-expanded", "aria-controls", "hidden"] },
+  "keys": ["Escape"],
+  "focus": "Back to the button when Escape hides the folded atom.",
+  "wcag": [
+    { "criterion": "1.4.10", "name": "Reflow", "how": "On a narrow screen what would not fit is folded behind one button, so nothing scrolls sideways." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The button says whether the folded atom is shown, and which part it shows." }
+  ]
+}
