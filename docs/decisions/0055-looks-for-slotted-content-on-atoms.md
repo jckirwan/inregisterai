@@ -32,6 +32,8 @@ The smaller ones:
 | `list` | `trail` | The items run on in one line, small and muted, the page being shown darker, with the brand's `next` symbol between two items. A screen reader does not say the symbol |
 | `stack` | `quiet` | Words are in the muted colour, at normal line height |
 | `row` | `brand` | Words are in the heading face, semibold, and a link is not underlined |
+| `list` | `pages` | Square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold. A first link whose words are not a number gets the brand's `back` symbol before them, a last one the `next` symbol after them, hidden from a screen reader. So pagination types no icon name |
+| `row` | `segments` | Radios as joined segments in one line as wide as what it holds, the picked one with a thick inside edge and heavier words. Anything else placed in it is not shown, and the row's own layout settings do nothing |
 
 - A look styles the elements the blocks placed in it already draw. It never moves, wraps or makes a block, so a framework that owns those blocks keeps them.
 
@@ -40,6 +42,14 @@ The smaller ones:
 - An ARIA attribute on one control has one owner, as 0053 already says for two behaviours. When a behaviour keeps an attribute true on an atom's control, **the atom yields it**.
 - `link` marks itself `aria-current="page"` when it points at the page being shown. When `mark-current` works over the link, it tells the link so, and the link stops setting `aria-current`. The behaviour alone sets it.
 - `mark-current` takes `last`: the last item is the current one, as in a breadcrumb trail. It takes `current` or `last`, never both, and the check refuses a use with neither or both (IR171).
+
+### A step for every control inside
+
+- `list` and `row` take `tap`, and `row` takes `density`: a step for every control placed in them, as a coded block's own `tap` and `density` were. So a composition passes its `tap` on to the atom that holds the page's controls. A setting bound to one the page may leave out is not known to be given, so IR136 leaves that use to the composition's own card, which holds the same rule.
+
+### A group of radios
+
+- A behaviour, `pick-one`, makes an atom a named `radiogroup`, named by `label` or `labelledby`. It draws nothing and takes no key: the radios keep their real inputs, so the browser keeps one picked and the arrow keys move between them.
 
 ### Folding by the width around it
 

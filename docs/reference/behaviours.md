@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 10 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 11 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -16,6 +16,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [focus-restore](#focus-restore) | Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were. |
 | [fold-when-narrow](#fold-when-narrow) | Folds the atom away behind a button when the screen, or the container around it, is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When wide, the atom is always shown and the button is hidden. Folding by a container is drawn by CSS, so a page a server drew is folded before any script runs. |
 | [mark-current](#mark-current) | Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked. It owns the mark on every item it works over, so a link that would mark itself leaves it to the behaviour. |
+| [pick-one](#pick-one) | Makes the atom a named group of radios a person picks one of, such as month or year. The atom is the radio group, named by its label. The radios keep their real inputs, so the browser keeps one picked, the arrow keys move between them, and the Tab key stops once on the group. Use select-one for tabs that show a panel. |
 | [reorder](#reorder) | Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes; the page changes the list. Focus stays on the moved item, and it slides into place with the brand's motion, at once for a person who asked for less. |
 | [roving-focus](#roving-focus) | Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. |
 | [select-one](#select-one) | Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. |
@@ -195,6 +196,34 @@ Marks which item of a set is the current one, such as the page a person is on in
 |---|---|---|
 | 1.3.1 Info and Relationships | Which item is current is in the page's structure, not shown by its look alone. |  |
 | 4.1.2 Name, Role, Value | The current item says so to a screen reader. |  |
+
+## pick-one
+
+Makes the atom a named group of radios a person picks one of, such as month or year. The atom is the radio group, named by its label. The radios keep their real inputs, so the browser keeps one picked, the arrow keys move between them, and the Tab key stops once on the group. Use select-one for tabs that show a panel.
+
+- **Other names:** `radiogroup`, `radio-group`, `single-choice`
+- **Defined in:** `definition/behaviours/pick-one.json`
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `label` | string | no | What a screen reader calls the group, such as "Billing". Give label or labelledby. |
+| `labelledby` | handle | no | The part that names the group, such as a heading, as @handle.name. Give label or labelledby. |
+
+**ARIA it keeps true**
+
+| Where | Attributes |
+|---|---|
+| element | `role`, `aria-label`, `aria-labelledby` |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 1.3.1 Info and Relationships | The radios are one group in the page's structure, with one name. |  |
+| 4.1.2 Name, Role, Value | The group says it is a radio group and its name; each radio says whether it is picked. |  |
+| 2.1.1 Keyboard | The radios' own inputs move with the arrow keys and keep one picked, so the behaviour takes no key of its own. |  |
 
 ## reorder
 
