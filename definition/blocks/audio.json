@@ -5,6 +5,7 @@
   "purpose": "A sound recording.",
   "aliases": ["audio-player"],
   "targets": { "web": "../../packages/web/src/blocks/audio.ts" },
+  "control": "audio",
   "props": { "src": { "type": "string", "description": "The address of the recording." } },
   "text": {
     "label": {

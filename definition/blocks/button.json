@@ -5,6 +5,7 @@
   "purpose": "Starts an action when pressed.",
   "aliases": ["btn"],
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
+  "control": "button",
   "props": {
     "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
     "density?": "scale:density",

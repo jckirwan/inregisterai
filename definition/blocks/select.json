@@ -5,6 +5,7 @@
   "purpose": "Pick one from a list.",
   "aliases": ["dropdown", "picker"],
   "targets": { "web": "../../packages/web/src/blocks/select.ts" },
+  "control": "select",
   "props": {
     "field": {
       "type": "string",

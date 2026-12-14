@@ -5,6 +5,7 @@
   "purpose": "A framed surface that holds other blocks. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus.",
   "aliases": ["panel", "surface", "tile"],
   "targets": { "web": "../../packages/web/src/blocks/card.ts" },
+  "control": "self",
   "props": {
     "emphasis?": "normal | picked | plain | dashed",
     "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." },

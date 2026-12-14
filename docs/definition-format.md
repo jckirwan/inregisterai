@@ -171,6 +171,8 @@ Every block, composite and page has a card. All the cards together are the share
 | `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "tooltip/web.ts" }`. The path is read from the folder the card is in |
 | `madeFrom` | For a coded entry above atom level: the names of the entries its code uses. Use `[]` when it uses none |
 | `builtOn` | For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `"dialog"` |
+| `control` | For an atom: the one element it makes once and keeps, by tag, such as `"button"`, or `"self"` when it draws on its own element. A redraw never replaces it, so a behaviour can write to it (IR714, [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
+| `remakes` | Optional, for an atom: the settings that choose which element its control is, such as `["rank"]` on `heading`. A change to one makes the control again |
 | `together` | Optional. Settings that only make sense together, or that fight, on one use. A list of `{ "if", "needs", "refuses", "why" }`: when `if` is given, `needs` must be given too and `refuses` must not be. Each names a setting (`"icon"`, given any value), one setting and its value (`{ "look": "button" }`), or one setting and a list of values, any of which meets it (`{ "grow": ["first", "last"] }`). A word of the card counts as a setting, named alone. A setting left out has no value, and a yes or no setting given `false` counts as left out. A bound value the rule must know is passed over. The check refuses a use that breaks a rule, and a rule that names a setting or value the card does not have (IR136). It is the one way to say this: the check holds no other list ([0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
 
 A page also has `route`, `content` (`{ key, shape }`) and `data` (each item names a call).
@@ -242,6 +244,7 @@ A coded group must be made from the blocks on the list. The check reads its card
 | IR710 | The code uses a block that is not in `madeFrom` |
 | IR711 | `madeFrom` names a block the code never uses |
 | IR712 | A warning. A page uses an entry that a target named in `inregister.json` cannot draw |
+| IR714 | An atom whose card names no `control`, or one that is not an element name or `self`, or a `remakes` naming no setting of the card; or a block above atom level that names a control |
 
 So the code of a coded group may make its `builtOn` element, plain wrappers (`div` and `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`.
 

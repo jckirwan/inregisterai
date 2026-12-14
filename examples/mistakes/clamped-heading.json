@@ -4,6 +4,7 @@
     {
       "name": "heading",
       "level": "atom",
+      "control": "h2",
       "kind": "coded",
       "purpose": "A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections.",
       "aliases": [

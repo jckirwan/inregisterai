@@ -5,6 +5,7 @@
   "purpose": "Pick a colour. It uses the browser's own colour control.",
   "aliases": ["color-field", "color-picker", "colour-picker"],
   "targets": { "web": "../../packages/web/src/blocks/colour-field.ts" },
+  "control": "input",
   "props": {
     "field": {
       "type": "string",

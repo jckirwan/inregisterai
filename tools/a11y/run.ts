@@ -7,8 +7,10 @@
  *
  * Every process it starts (the server, the audit and its browser) is stopped when it finishes, on success, on failure and on Ctrl-C.
  *
- * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout`, `motion`, `panels`, `brand`, `print`, `part` or `all`
+ * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout`, `motion`, `panels`, `brand`, `print`, `part`, `redraw` or `all`
  * (the default). `part` audits every sample page drawn inside a shadow-root part (record 0051), from the page `partPage` builds.
+ * `redraw` draws every atom, changes each thing it watches, and fails if the control its card names is ever replaced (0053),
+ * from the list `atomList` writes.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -84,6 +86,39 @@ async function partPage(dist: string): Promise<void> {
   writeFileSync(join(at, 'index.html'), '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A page in a shadow-root part</title></head><body><div id="part"></div><script type="module" src="part.js"></script></body></html>\n');
 }
 
+/** A few values to try for one setting or word of a card: each choice of a list, yes and no, a number, or some words. */
+function tries(schema: unknown, images: readonly string[]): string[] {
+  const one = (schema ?? {}) as { enum?: readonly unknown[]; type?: string; format?: string };
+  if (one.format === 'image' && images.length > 0) return images.slice(0, 2);
+  if (Array.isArray(one.enum)) return one.enum.map(String);
+  if (one.type === 'boolean') return ['true', 'false'];
+  if (one.type === 'number' || one.type === 'integer') return ['1', '3', '40'];
+  if (one.format === 'icon') return ['close', 'down'];
+  return ['Words', 'Other words'];
+}
+
+/**
+ * The list the `redraw` section reads (0053): every atom, the control its card names, and for each thing it watches the
+ * values to try. What the card requires is set first, and one child goes in each slot, so the atom has drawn its control
+ * before anything changes.
+ */
+function atomList(out: string): void {
+  const definition = loadDefinition(join(root, 'definition'));
+  const images = Object.keys(definition.images);
+  const atoms = Object.values(definition.entries)
+    .filter(card => card.level === 'atom' && card.kind === 'coded')
+    .map(card => {
+      const props = (card.props?.properties ?? {}) as Readonly<Record<string, unknown>>;
+      const needed = new Set<string>([...((card.props?.required ?? []) as readonly string[]), ...Object.entries(card.text ?? {}).filter(([, slot]) => slot.required === true).map(([name]) => name)]);
+      const values: Record<string, string[]> = {};
+      for (const [name, schema] of Object.entries(props)) values[name] = tries(schema, images);
+      for (const name of Object.keys(card.text ?? {})) values[name] = tries(undefined, images);
+      return { name: card.name, control: card.control ?? null, values, needed: [...needed], slots: card.slots ?? [], remakes: card.remakes ?? [] };
+    });
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'atoms.json'), JSON.stringify(atoms, null, 1));
+}
+
 async function main(): Promise<number> {
   if (!skipBuild) {
     const build = Bun.spawn(['bun', 'run', '--cwd', 'apps/react-demo', 'build'], { cwd: root, stdout: 'ignore', stderr: 'inherit' });
@@ -94,6 +129,7 @@ async function main(): Promise<number> {
     }
   }
   await partPage(resolve(root, 'apps/react-demo/dist'));
+  atomList(resolve(root, 'tools/a11y/out'));
   const port = await freePort();
   const server = Bun.spawn(['bun', 'packages/web/mock/serve.ts', 'apps/react-demo/dist', String(port)], { cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'inherit' });
   started.push(server);

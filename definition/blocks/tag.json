@@ -5,6 +5,7 @@
   "purpose": "A label, which may be removed. Without a remove action it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. Its remove button is at least 24px each way, or at least a step of the tap scale.",
   "aliases": ["chip"],
   "targets": { "web": "../../packages/web/src/blocks/tag.ts" },
+  "control": "span",
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the tag says." },
     "removelabel": {

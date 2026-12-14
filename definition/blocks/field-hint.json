@@ -5,6 +5,7 @@
   "purpose": "A line of help under a field. It is read out with the field.",
   "aliases": ["help-text", "helper-text"],
   "targets": { "web": "../../packages/web/src/blocks/field-hint.ts" },
+  "control": "p",
   "props": {
     "for": { "type": "string", "format": "field", "description": "The \"field\" setting of the field this belongs to." }
   },

@@ -5,6 +5,7 @@
   "purpose": "A field for a time. It uses the browser's own time control.",
   "aliases": ["time-picker", "timepicker"],
   "targets": { "web": "../../packages/web/src/blocks/time-field.ts" },
+  "control": "input",
   "props": {
     "field": {
       "type": "string",

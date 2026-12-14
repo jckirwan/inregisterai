@@ -5,6 +5,7 @@
   "purpose": "Places blocks one under another.",
   "aliases": ["vstack", "column"],
   "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
+  "control": "self",
   "props": {
     "gap?": "scale:space",
     "push?": "none | last-down",

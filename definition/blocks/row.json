@@ -5,6 +5,7 @@
   "purpose": "Places blocks side by side when there is room, and stacks them when there is not.",
   "aliases": ["hstack", "inline"],
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
+  "control": "self",
   "props": {
     "spread?": {
       "enum": ["start", "center", "end", "apart", "around", "evenly"],

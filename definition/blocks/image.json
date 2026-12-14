@@ -5,6 +5,7 @@
   "purpose": "A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab.",
   "aliases": ["img", "picture", "photo"],
   "targets": { "web": "../../packages/web/src/blocks/image.ts" },
+  "control": "img",
   "props": {
     "name?": "string:image",
     "picture?": {

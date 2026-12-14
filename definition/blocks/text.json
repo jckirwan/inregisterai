@@ -5,6 +5,7 @@
   "purpose": "A line or paragraph of text.",
   "aliases": ["paragraph", "body-text"],
   "targets": { "web": "../../packages/web/src/blocks/text.ts" },
+  "control": "p",
   "props": {
     "size?": "scale:size per screen",
     "weight?": "scale:weight",

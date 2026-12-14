@@ -11,6 +11,7 @@
     }
   ],
   "targets": { "web": "../../packages/web/src/blocks/masonry.ts" },
+  "control": "self",
   "props": {
     "columns": {
       "type": "string",

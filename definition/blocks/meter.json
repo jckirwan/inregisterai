@@ -5,6 +5,7 @@
   "purpose": "A reading within a known range, such as storage used.",
   "aliases": ["gauge"],
   "targets": { "web": "../../packages/web/src/blocks/meter.ts" },
+  "control": "meter",
   "props": {
     "value": "number",
     "min?": "number",

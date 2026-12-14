@@ -36,14 +36,14 @@ export abstract class IrTick extends IrBlock {
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
-      this.#input = undefined;
-      this.#words = undefined;
       this.dataset.irMissing = 'label';
       return;
     }
     delete this.dataset.irMissing;
 
-    if (this.#input === undefined || this.#words === undefined || !this.contains(this.#input)) {
+    // The input is made once and kept: when the words come back, the same one goes back (0053).
+    if (this.#label !== undefined && this.#label.parentElement !== this) this.replaceChildren(this.#label);
+    if (this.#input === undefined || this.#words === undefined) {
       const label = document.createElement('label');
       label.className = 'ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-ir-2 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
       const input = document.createElement('input');

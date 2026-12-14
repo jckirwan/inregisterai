@@ -4,6 +4,7 @@
   "kind": "coded",
   "purpose": "A button that shows only an icon. Its spoken label is required.",
   "targets": { "web": "../../packages/web/src/blocks/icon-button.ts" },
+  "control": "button",
   "props": {
     "icon": "string:icon",
     "density?": "scale:density",

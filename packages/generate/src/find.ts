@@ -10,6 +10,10 @@ export interface SharedListEntry {
   readonly targets: readonly string[];
   readonly madeFrom?: readonly string[];
   readonly builtOn?: string;
+  /** For an atom: the element it makes once and keeps, by tag, or `self` (0053). A behaviour writes to it. */
+  readonly control?: string;
+  /** For an atom: the settings that choose which element its control is, and so make it again when they change. */
+  readonly remakes?: readonly string[];
   /** Whether it is on paper when a use says nothing: `prints` or `hidden` (0032). Every use may say `print: show`, `hide` or `only`. */
   readonly print?: 'prints' | 'hidden';
   readonly text: readonly string[];

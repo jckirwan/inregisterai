@@ -5,6 +5,7 @@
   "purpose": "A date or time, written the way the page's language writes it.",
   "aliases": ["timestamp", "time"],
   "targets": { "web": "../../packages/web/src/blocks/date-time.ts" },
+  "control": "time",
   "props": {
     "value": {
       "type": "string",

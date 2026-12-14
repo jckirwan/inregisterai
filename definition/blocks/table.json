@@ -5,6 +5,7 @@
   "purpose": "Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen.",
   "aliases": ["data-table", "grid-table"],
   "targets": { "web": "../../packages/web/src/blocks/table.ts" },
+  "control": "table",
   "props": {
     "numeric?": {
       "type": "string",

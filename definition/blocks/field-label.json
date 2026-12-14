@@ -5,6 +5,7 @@
   "purpose": "Names a field. Read aloud by screen readers.",
   "aliases": ["label"],
   "targets": { "web": "../../packages/web/src/blocks/field-label.ts" },
+  "control": "label",
   "props": {
     "for": { "type": "string", "format": "field", "description": "The \"field\" setting of the field this belongs to." },
     "size?": "scale:size",

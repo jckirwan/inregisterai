@@ -739,6 +739,8 @@ export function sharedList(definition: Definition): SharedList {
       targets: able[card.name] ?? [],
       ...(card.madeFrom === undefined ? {} : { madeFrom: [...card.madeFrom] }),
       ...(card.builtOn === undefined ? {} : { builtOn: card.builtOn }),
+      ...(card.control === undefined ? {} : { control: card.control }),
+      ...(card.remakes === undefined ? {} : { remakes: [...card.remakes] }),
       print: printDefault(definition, card.name),
       text: Object.keys(card.text ?? {}),
       props: card.props?.properties === undefined ? [] : Object.keys(card.props.properties),

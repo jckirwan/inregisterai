@@ -5,6 +5,8 @@
   "purpose": "A named part of a page: header, navigation, main, side, footer or search.",
   "aliases": ["landmark", "section"],
   "targets": { "web": "../../packages/web/src/blocks/region.ts" },
+  "control": "main",
+  "remakes": ["kind"],
   "props": {
     "kind": "header | navigation | main | side | footer | search",
     "anchor?": { "type": "string", "description": "A name a skip-link can jump to." },

@@ -29,6 +29,7 @@ import type { Card } from './walk.ts';
  * IR711 `madeFrom` names a block the code never uses
  * IR713 the code of a coded block sits beside a file with the same name (its card), so an import without an extension can reach the wrong one
  * IR712 a page uses something that a target named in inregister.json cannot draw (a warning)
+ * IR714 an atom does not name the control it makes once and keeps, or names it badly, or a block above atom level names one (0053)
  *
  * IR101 and IR120 (a name that is another name, and a name left out on purpose) are raised in structure.ts.
  */
@@ -40,6 +41,7 @@ export function checkRegistry(definition: Definition): Problem[] {
     // A block from a released library is locked: its code was checked when the release was made.
     if (card.kind !== 'coded' || definition.locked.includes(card.name)) continue;
     checkCode(definition, card, out);
+    checkControl(card, out);
     if (card.level !== 'atom') checkMadeFrom(definition, card, out);
   }
   checkTargets(definition, out);
@@ -323,6 +325,33 @@ function checkCode(definition: Definition, card: Card, out: Problem[]): void {
         ),
       );
     }
+  }
+}
+
+/**
+ * An atom names the element it makes once and keeps (0053), so a behaviour knows where to write. `remakes` lists the
+ * settings that choose which element that is, such as a heading's `rank`, and so make it again when they change.
+ */
+function checkControl(card: Card, out: Problem[]): void {
+  // The file is plain JSON, so the values can be anything, whatever the type says.
+  const control: unknown = card.control;
+  const remakes: unknown = card.remakes;
+  const at = `${card.file}.control`;
+  if (card.level !== 'atom') {
+    if (control !== undefined || remakes !== undefined) {
+      out.push(error('IR714', `"${card.name}" is a ${card.level}, but its card names a control.`, at, 'Take "control" and "remakes" off the card. Only an atom names its control: a block above it is made from atoms, which name theirs.'));
+    }
+    return;
+  }
+  if (typeof control !== 'string' || !/^(self|[a-z][a-z0-9]*)$/.test(control)) {
+    const message = control === undefined ? `"${card.name}" is an atom, but its card does not name the control it makes.` : `"${card.name}" names its control as ${JSON.stringify(control)}, which is not an element name or "self".`;
+    out.push(error('IR714', message, at, 'Add "control" to the card: the tag of the one element the atom makes once and keeps, such as "button" or "input", or "self" when the atom draws on its own element.'));
+  }
+  if (remakes === undefined) return;
+  const settings = Object.keys(card.props?.properties ?? {});
+  const wrong = Array.isArray(remakes) ? remakes.filter(name => typeof name !== 'string' || !settings.includes(name)) : [remakes];
+  if (wrong.length > 0) {
+    out.push(error('IR714', `"${card.name}" says ${quoteList(wrong.map(String))} make${wrong.length === 1 ? 's' : ''} its control again, but the card has no such setting.`, `${card.file}.remakes`, `List only settings of "${card.name}" that choose which element its control is.${settings.length === 0 ? '' : ` It has ${quoteList(settings)}.`}`));
   }
 }
 

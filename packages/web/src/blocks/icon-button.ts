@@ -48,12 +48,13 @@ export class IrIconButton extends IrBlock {
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
       this.replaceChildren();
-      this.#button = undefined;
       this.dataset.irMissing = 'label';
       return;
     }
     delete this.dataset.irMissing;
-    if (this.#button === undefined || this.#button.parentElement !== this) {
+    // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
+    if (this.#button !== undefined && this.#button.parentElement !== this) this.inner('button');
+    if (this.#button === undefined) {
       const button = this.inner('button');
       button.type = 'button';
       button.addEventListener('click', event => {

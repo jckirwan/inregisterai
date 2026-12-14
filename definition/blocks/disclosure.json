@@ -5,6 +5,7 @@
   "purpose": "Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script.",
   "aliases": ["details", "collapse", "collapsible", "spoiler"],
   "targets": { "web": "../../packages/web/src/blocks/disclosure.ts" },
+  "control": "details",
   "props": {
     "open?": {
       "type": "boolean",

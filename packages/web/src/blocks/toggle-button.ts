@@ -32,7 +32,9 @@ export class IrToggleButton extends IrBlock {
   protected override update(): void {
     this.paint('ir:inline-block');
     this.#extras ??= this.#given();
-    if (this.#button === undefined || this.#button.parentElement !== this) {
+    // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
+    if (this.#button !== undefined && this.#button.parentElement !== this) this.inner('button');
+    if (this.#button === undefined) {
       const button = this.inner('button');
       button.type = 'button';
       button.addEventListener('click', () => {

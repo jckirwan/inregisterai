@@ -5,6 +5,7 @@
   "purpose": "A field for a date. It uses the browser's own date control.",
   "aliases": ["date-picker", "datepicker"],
   "targets": { "web": "../../packages/web/src/blocks/date-field.ts" },
+  "control": "input",
   "props": {
     "field": {
       "type": "string",

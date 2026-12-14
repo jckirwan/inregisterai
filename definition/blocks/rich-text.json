@@ -11,6 +11,7 @@
     }
   ],
   "targets": { "web": "../../packages/web/src/blocks/rich-text.ts" },
+  "control": "self",
   "props": {
     "size?": "scale:size",
     "value": {

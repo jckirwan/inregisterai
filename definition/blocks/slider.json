@@ -5,6 +5,7 @@
   "purpose": "A value picked along a line.",
   "aliases": ["range"],
   "targets": { "web": "../../packages/web/src/blocks/slider.ts" },
+  "control": "input",
   "props": {
     "field": {
       "type": "string",

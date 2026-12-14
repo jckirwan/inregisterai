@@ -5,5 +5,6 @@
   "purpose": "Words read aloud by a screen reader and not shown.",
   "aliases": ["visually-hidden", "sr-only"],
   "targets": { "web": "../../packages/web/src/blocks/hidden-text.ts" },
+  "control": "span",
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The words to read aloud." } }
 }

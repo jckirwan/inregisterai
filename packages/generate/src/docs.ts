@@ -92,6 +92,7 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
     if (card.level !== 'atom') facts.push(`- **Made from:** ${nameList(definition, card.madeFrom ?? [], from)}`);
     if (card.drag !== undefined) facts.push(`- **Can be dragged to:** ${card.drag.does}. Without dragging: ${code(card.drag.instead)}`);
     if (card.builtOn !== undefined) facts.push(`- **Built on the browser's:** ${code(`<${card.builtOn}>`)}`);
+    if (card.control !== undefined) facts.push(`- **Control:** ${card.control === 'self' ? 'the block itself' : code(`<${card.control}>`)}, made once and kept${(card.remakes ?? []).length === 0 ? '' : `; made again when ${card.remakes?.map(code).join(' or ')} changes`}`);
     const passes = Object.entries(card.passes ?? {});
     if (passes.length > 0) {
       const reaches = passes.map(([name, to]) => `${code(name)} sets ${(Array.isArray(to) ? to : [to]).map(one => code(one)).join(' and ')}`);

@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -1248,6 +1248,66 @@ if (mode === 'part' || mode === 'all') {
   if (!planted) fail('part', 'the image with no text planted inside a shadow-root part was not found: the gate is not looking inside parts');
   await ctx.close();
   console.log('part done', Object.keys(store).length, planted ? 'planted fault found' : 'planted fault MISSED');
+}
+// ---------- 13. every atom keeps its control through a redraw (record 0053) ----------
+// Each atom is drawn with what its card requires, then every attribute it watches is set to each value worth trying and
+// taken off again, but for the settings its card says choose which element the control is (`remakes`). The control its card names (by tag, or `self`) must be the same element the whole time, so a behaviour
+// that writes to it is never writing to an element that has gone. The list comes from `atoms.json`, written by run.ts.
+if (mode === 'redraw' || mode === 'all') {
+  const atoms = JSON.parse(fs.readFileSync(`${OUT}/atoms.json`, 'utf8'));
+  const { ctx, page } = await open('/atoms', 1440);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const found = await page.evaluate(async (atoms) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
+    // The control is the first element of its tag the atom drew itself, not one inside a block it holds.
+    const owner = (node, block) => { for (let at = node.parentElement; at !== null; at = at.parentElement) { if (at === block) return true; if (at.localName.startsWith('ir-')) return false; } return false; };
+    const controlOf = (block, tag) => tag === 'self' ? block : [...block.querySelectorAll(tag)].find((node) => owner(node, block)) ?? null;
+    // While words it needs are missing an atom draws nothing (`data-ir-missing`), so its control may be out. It must be the same one when it comes back.
+    const kept = (block, tag, first) => { const now = controlOf(block, tag); return now === first || (now === null && block.dataset.irMissing !== undefined); };
+    const box = document.createElement('div');
+    box.dataset.irRedraw = '';
+    document.body.append(box);
+    const out = [];
+    for (const atom of atoms) {
+      const tag = `ir-${atom.name}`;
+      const made = customElements.get(tag);
+      if (made === undefined) { out.push(`${atom.name}: <${tag}> is not defined on the page`); continue; }
+      if (atom.control === null) { out.push(`${atom.name}: its card names no control`); continue; }
+      const block = document.createElement(tag);
+      for (const name of atom.needed) block.setAttribute(name, (atom.values[name] ?? ['Words'])[0]);
+      for (const slot of atom.slots) { const child = document.createElement('span'); child.dataset.irSlot = slot; child.textContent = 'Words'; block.append(child); }
+      box.append(block);
+      await frame();
+      // An atom that needs one of its settings to draw (an image needs a picture name) is given each in turn until it draws.
+      for (const name of Object.keys(atom.values)) { if (controlOf(block, atom.control) !== null) break; if (block.hasAttribute(name)) continue; block.setAttribute(name, atom.values[name][0]); if (controlOf(block, atom.control) === null) block.removeAttribute(name); }
+      // A setting that chooses which element the control is (`remakes`, such as a heading's rank) is set to the value that draws the named one, and left alone after.
+      for (const name of atom.remakes) for (const value of atom.values[name] ?? []) { if (controlOf(block, atom.control) !== null) break; block.setAttribute(name, value); }
+      const first = controlOf(block, atom.control);
+      if (first === null) { out.push(`${atom.name}: drew no <${atom.control}>`); block.remove(); continue; }
+      const watched = made.observedAttributes ?? [];
+      const broke = new Set();
+      for (const name of watched.filter((one) => !atom.remakes.includes(one))) {
+        const values = [...(atom.values[name] ?? ['true', 'false', 'compact', 'roomy', 'Words']), ''];
+        const was = block.getAttribute(name);
+        for (const value of [...values, null]) {
+          if (value === null) block.removeAttribute(name); else block.setAttribute(name, value);
+          if (!kept(block, atom.control, first)) broke.add(`${name}=${JSON.stringify(value)}`);
+        }
+        if (was !== null) block.setAttribute(name, was);
+        await frame();
+        if (controlOf(block, atom.control) !== first) broke.add(`${name} (a frame later)`);
+      }
+      if (broke.size > 0) out.push(`${atom.name}: its <${atom.control}> was replaced on ${[...broke].slice(0, 6).join(', ')}`);
+      block.remove();
+    }
+    box.remove();
+    return out;
+  }, atoms);
+  for (const text of found) fail('redraw', text);
+  for (const error of errors) fail('redraw', `a page error while redrawing: ${error}`);
+  await ctx.close();
+  console.log('redraw done', atoms.length, 'atoms', found.length, 'replaced a control or named none');
 }
 } finally {
   await browser.close();

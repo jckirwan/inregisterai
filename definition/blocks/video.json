@@ -5,6 +5,7 @@
   "purpose": "A video, with captions.",
   "aliases": ["video-player"],
   "targets": { "web": "../../packages/web/src/blocks/video.ts" },
+  "control": "video",
   "props": {
     "src": { "type": "string", "description": "The address of the video." },
     "poster?": { "type": "string", "description": "The address of a picture to show before it plays." },

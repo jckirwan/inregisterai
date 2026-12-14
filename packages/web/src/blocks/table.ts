@@ -28,6 +28,8 @@ export class IrTable extends IrBlock {
   declare rowheader: string;
 
   #box: HTMLElement | undefined;
+  /** The table, made once and kept (0053). A redraw changes its caption and rows, never the table. */
+  #table: HTMLTableElement | undefined;
   #heads: HTMLElement[] = [];
   #cells: HTMLElement[] = [];
   #own = '';
@@ -70,7 +72,8 @@ export class IrTable extends IrBlock {
     const box = this.#box;
     if (box.parentElement !== this) this.append(box);
 
-    const table = document.createElement('table');
+    const table = this.#table ?? document.createElement('table');
+    this.#table = table;
     table.className = 'ir:w-full ir:border-collapse';
     const title = document.createElement('caption');
     title.id = `${this.#own}-caption`;
@@ -104,8 +107,8 @@ export class IrTable extends IrBlock {
       }
       body.append(row);
     }
-    table.append(title, header, body);
-    box.replaceChildren(table);
+    table.replaceChildren(title, header, body);
+    if (table.parentElement !== box) box.replaceChildren(table);
   }
 }
 

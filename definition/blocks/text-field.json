@@ -5,6 +5,7 @@
   "purpose": "One line of typed input. Its label is read aloud by screen readers.",
   "aliases": ["input", "text-input", "textbox"],
   "targets": { "web": "../../packages/web/src/blocks/text-field.ts" },
+  "control": "input",
   "props": {
     "name": "string",
     "kind?": "text | email | search | tel | url | password",

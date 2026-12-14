@@ -5,6 +5,7 @@
   "purpose": "Tells a screen reader about a change it cannot see.",
   "aliases": ["live-region", "status-message"],
   "targets": { "web": "../../packages/web/src/blocks/announce.ts" },
+  "control": "output",
   "props": {
     "urgency?": {
       "enum": ["polite", "now"],
