@@ -4,7 +4,7 @@ import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts
 import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { ASSET_FILE } from './images.ts';
-import { mergeScales, resolveScales } from './scales.ts';
+import { addedSteps, mergeScales, resolveScales } from './scales.ts';
 import { PAGE_FRAMES } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
@@ -87,11 +87,11 @@ export function loadDefinition(root: string): Definition {
     ...fromLibrary<Record<string, OptionalSetting>>(join('brands', 'optional.json'), {}),
     ...optionalJson<Record<string, OptionalSetting>>(join(root, 'brands', 'optional.json'), {}),
   };
-  const scaleFile = mergeScales(
-    fromLibrary<ScaleFile>(join('brands', 'scales.json'), { scales: {} }),
-    optionalJson<ScaleFile>(join(root, 'brands', 'scales.json'), { scales: {} }),
-    loadProblems,
-  );
+  const libraryScales = fromLibrary<ScaleFile>(join('brands', 'scales.json'), { scales: {} });
+  const ownScales = optionalJson<ScaleFile>(join(root, 'brands', 'scales.json'), { scales: {} });
+  const scaleFile = mergeScales(libraryScales, ownScales, loadProblems);
+  // With a library, the steps the definition's own file adds are the site's. With none, the definition is the product's own.
+  const siteSteps = libraryRoot === undefined ? {} : addedSteps(libraryScales, ownScales);
   const defaults = Object.fromEntries(Object.entries(optionalSettings).map(([name, setting]) => [name, setting.default]));
   const brands: Record<string, Tokens> = {};
   // A brand that leaves an optional setting out is given its default, so every brand ends up with the same list.
@@ -298,6 +298,7 @@ export function loadDefinition(root: string): Definition {
     ownerSources,
     optionalSettings,
     scales: scaleFile.scales,
+    siteSteps,
     renames: scaleFile.renames ?? [],
     requiredSettings,
     locked,

@@ -24,6 +24,7 @@ import type { Card } from './walk.ts';
  * IR513 a data colour used as words where it is not readable
  * IR511 a step of a scale has no floor in floors.json that the scale asks for
  * IR142 a card still writes `passes`, which handles and locks replaced (0053)
+ * IR530 (warning) a step a site added in its own brands/scales.json that no page, composition, block or brand setting uses (#152)
  */
 
 /** Setting names that would let a typed-in look back in. */
@@ -56,6 +57,73 @@ export function checkScales(definition: Definition): Problem[] {
   out.push(...checkLooks(definition));
   out.push(...checkDataText(definition));
   out.push(...checkBars(definition));
+  out.push(...checkUnusedSiteSteps(definition));
+  return out;
+}
+
+/** Records every step `value` gives a setting of shape `wanted`, inside objects and lists too, as `scale` to step names. */
+function stepsIn(wanted: Schema | undefined, value: unknown, used: Map<string, Set<string>>): void {
+  if (wanted === undefined || value === undefined || value === null || isBind(value)) return;
+  if (wanted.scale !== undefined && (typeof value === 'string' || typeof value === 'number')) {
+    const seen = used.get(wanted.scale) ?? new Set<string>();
+    // A step per screen, such as "small lg:lede", uses every step it names.
+    for (const part of String(value).trim().split(/\s+/)) seen.add(part.replace(/^[a-z0-9]+:/, ''));
+    used.set(wanted.scale, seen);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) stepsIn(wanted.items, item, used);
+    return;
+  }
+  if (typeof value !== 'object') return;
+  for (const [name, inner] of Object.entries(value as Record<string, unknown>)) stepsIn(wanted.properties?.[name] ?? wanted.values, inner, used);
+}
+
+/**
+ * IR530 (warning, #152): a step a site added in its own `brands/scales.json` that nothing uses. A person who changes its
+ * setting sees nothing happen. A step is used when a page, composition or block gives it to a setting (a step per screen
+ * counts each step it names), when a block's code names its class or setting, or when a brand
+ * setting reads its setting. The product's own steps are never warned about.
+ */
+function checkUnusedSiteSteps(definition: Definition): Problem[] {
+  const site = Object.entries(definition.siteSteps ?? {}).filter(([name, steps]) => steps.length > 0 && definition.scales[name] !== undefined);
+  if (site.length === 0) return [];
+  const used = new Map<string, Set<string>>();
+  for (const card of allCards(definition)) {
+    walkCard(definition, card, visit => {
+      const block = visit.node.use === undefined ? undefined : definition.entries[visit.node.use];
+      stepsIn(block?.props, visit.node.props, used);
+      if (block !== undefined && block.kind !== 'coded' && typeof visit.node.reach === 'object' && visit.node.reach !== null) {
+        const parts = handledParts(block.composition);
+        for (const [handle, settings] of Object.entries(visit.node.reach)) {
+          const part = parts.get(handle);
+          if (part?.use !== undefined) stepsIn(definition.entries[part.use]?.props, settings, used);
+        }
+      }
+    });
+  }
+  const code = [...Object.values(definition.sources), ...Object.values(definition.behaviourSources ?? {})].flatMap(targets => Object.values(targets)).join('\n');
+  const values = [...Object.values(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.values(tokens))].join('\n');
+  const out: Problem[] = [];
+  for (const [name, steps] of site) {
+    const scale = definition.scales[name] as Scale;
+    for (const step of steps) {
+      if (used.get(name)?.has(String(step)) === true) continue;
+      const setting = stepSetting(scale, step);
+      const escaped = setting.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&');
+      const read = new RegExp(`var\\(\\s*${escaped}\\s*[,)]`);
+      if (read.test(values) || read.test(code)) continue;
+      if (Object.keys(scale.css ?? {}).some(key => code.includes(`ir-${key}-${String(step)}`))) continue;
+      out.push(
+        warning(
+          'IR530',
+          `The site's step "${String(step)}" of the scale "${name}" is used by no page, composition or block, so changing ${setting} changes nothing on the page.`,
+          `brands/scales.json: scales.${name}.steps`,
+          `Give the step to a block where it is wanted (a setting that takes the scale "${name}"), or take "${String(step)}" out of brands/scales.json and ${setting} out of every brand.`,
+        ),
+      );
+    }
+  }
   return out;
 }
 

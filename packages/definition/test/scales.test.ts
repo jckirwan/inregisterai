@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { expandSchema, mergeScales, renameSteps, resolveScales, shortenSchema } from '../src/index.ts';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { addedSteps, expandSchema, loadDefinition, mergeScales, renameSteps, resolveScales, shortenSchema } from '../src/index.ts';
 import type { ScaleFile } from '../src/index.ts';
 
 const BASE: ScaleFile = { scales: { space: { purpose: 'Room.', steps: [0, 1, 2], reads: '--space-{step}', ramp: true, css: { gap: 'gap' } } } };
@@ -76,5 +79,35 @@ describe('renaming old steps', () => {
     expect(top.props.gap).toBe(2);
     expect(top.slots.items[0]?.props.gap).toBe(2);
     expect(top.slots.items[1]?.props.gap).toBe('small');
+  });
+});
+
+describe('a site\'s own steps (#152)', () => {
+  test('the steps a customer adds over the base, and every step of a scale only the customer has', () => {
+    const own: ScaleFile = { scales: { space: { purpose: '', reads: '', steps: [1, '1-half'] }, corner: { purpose: 'Corners.', reads: '--corner-{step}', steps: ['soft'] } } };
+    expect(addedSteps(BASE, own)).toEqual({ space: ['1-half'], corner: ['soft'] });
+    expect(addedSteps(BASE, { scales: {} })).toEqual({});
+  });
+
+  test('the loader says which steps are the site\'s only when there is a library; without one the definition is the product', () => {
+    const at = mkdtempSync(join(tmpdir(), 'site-steps-'));
+    try {
+      const put = (path: string, value: unknown): void => {
+        mkdirSync(join(at, path, '..'), { recursive: true });
+        writeFileSync(join(at, path), typeof value === 'string' ? value : JSON.stringify(value));
+      };
+      put('library/library.json', { version: '0.0.0' });
+      put('library/brands/scales.json', BASE);
+      put('site/inregister.json', { name: 'A site', brands: ['site'], defaultBrand: 'site', brandNames: { site: 'Site' }, languages: ['en'], defaultLanguage: 'en', rightToLeft: [], targets: ['web'], library: '../library' });
+      put('site/brands/site.css', '--space-0: 0;\n--space-1: 4px;\n--space-1-half: 6px;\n--space-2: 8px;\n');
+      put('site/brands/scales.json', { scales: { space: { purpose: '', reads: '', steps: ['1-half'], after: { '1-half': 1 } } } });
+      const site = loadDefinition(join(at, 'site'));
+      expect(site.scales['space']?.steps).toEqual([0, 1, '1-half', 2]);
+      expect(site.siteSteps).toEqual({ space: ['1-half'] });
+      put('site/inregister.json', { name: 'A site', brands: ['site'], defaultBrand: 'site', brandNames: { site: 'Site' }, languages: ['en'], defaultLanguage: 'en', rightToLeft: [], targets: ['web'] });
+      expect(loadDefinition(join(at, 'site')).siteSteps).toEqual({});
+    } finally {
+      rmSync(at, { recursive: true, force: true });
+    }
   });
 });
