@@ -168,7 +168,7 @@ export class IrRichText extends IrBlock {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    // A block drawn off the page could not tell which brand is in force; now it can (#134).
+    // A block drawn off the page could not tell which brand is in force; now it can (issue 134).
     this.#holdOtherBrands();
   }
 
@@ -176,7 +176,7 @@ export class IrRichText extends IrBlock {
     followBrand(this, undefined);
   }
 
-  /** A picture with one picture per brand keeps the ones the brand in force does not show held, and follows the brand (#134). */
+  /** A picture with one picture per brand keeps the ones the brand in force does not show held, and follows the brand (issue 134). */
   #holdOtherBrands(): void {
     const branded = this.querySelector('img[class*="ir-img-"]') !== null;
     const again = (): void => holdOtherBrands(this, false);

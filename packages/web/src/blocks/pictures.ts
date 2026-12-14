@@ -106,7 +106,7 @@ export const HELD_SRC = 'data-ir-src';
  * page (a test, a print, a screenshot) would wait for ever. So while it is hidden it keeps its address in `data-ir-src`, not `src`:
  * with no address a picture is complete at once. When `root` is shown, each picture gets its address back and loads. A picture
  * that has been shown once is kept in `shown` and never held again, because it has loaded, or is loading. A picture of an image
- * that the brand in force does not show stays held when `root` is shown: `holdOtherBrands` gives it its address (#134).
+ * that the brand in force does not show stays held when `root` is shown: `holdOtherBrands` gives it its address (issue 134).
  */
 export function holdPictures(root: ParentNode, hidden: boolean, shown: WeakSet<Element>): void {
   for (const picture of root.querySelectorAll('img')) {
@@ -150,7 +150,7 @@ function inSight(picture: Element): boolean {
 
 /**
  * Holds the address of every picture under `root` that the brand in force does not show, and gives it back to the one it shows
- * (#134). An image with a picture for each brand draws them all, and the brand's stylesheet hides all but one. A hidden lazy
+ * (issue 134). An image with a picture for each brand draws them all, and the brand's stylesheet hides all but one. A hidden lazy
  * picture never comes into view, so it would never load, and anything that waits for every picture would wait for ever.
  *
  * With `held` (the block holds all its pictures back, as `loads: false` does), or while something round it hides it, the picture

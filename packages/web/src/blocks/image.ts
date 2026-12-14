@@ -143,7 +143,7 @@ export class IrImage extends IrBlock {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    // A block drawn off the page could not tell which brand is in force; now it can (#134).
+    // A block drawn off the page could not tell which brand is in force; now it can (issue 134).
     this.#holdOtherBrands();
   }
 
@@ -153,7 +153,7 @@ export class IrImage extends IrBlock {
 
   /**
    * With a picture for each brand, the pictures the brand in force does not show keep their address back, and follow the brand,
-   * so a newly chosen brand's picture loads then (#134).
+   * so a newly chosen brand's picture loads then (issue 134).
    */
   #holdOtherBrands(): void {
     const branded = this.#pictures.length > 1;
