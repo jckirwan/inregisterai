@@ -82,14 +82,14 @@ export class IrTextField extends IrBlock {
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
-      this.#label = undefined;
-      this.#input = undefined;
       this.dataset.irMissing = 'label';
       return;
     }
     delete this.dataset.irMissing;
 
-    if (this.#label === undefined || this.#input === undefined || this.#input.parentElement !== this) {
+    // The input is made once and kept: when the words come back, the same one goes back (0053).
+    if (this.#label !== undefined && this.#input !== undefined && this.#input.parentElement !== this) this.replaceChildren(this.#label, this.#input);
+    if (this.#label === undefined || this.#input === undefined) {
       this.#own = nextId('ir-text-field');
       const label = document.createElement('label');
       label.className = 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink';

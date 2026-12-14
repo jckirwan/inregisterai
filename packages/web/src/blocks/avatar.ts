@@ -25,15 +25,15 @@ export class IrAvatar extends IrBlock {
     return `${FRAME} ${this.hasAttribute('width') ? `ir:aspect-square ${this.looks(['width'])}` : 'ir:size-ir-avatar'} ${this.hasAttribute('round') ? this.looks(['round']) : 'ir:rounded-ir-avatar'}`;
   }
 
-  #standIn(name: string): void {
-    const box = document.createElement('span');
-    box.setAttribute('role', 'img');
-    box.setAttribute('aria-label', name);
+  /** The one element that is the avatar to a screen reader, made once and kept (0053). A picture or the initials go inside it. */
+  #box: HTMLSpanElement | undefined;
+
+  /** Fills the box with the initials, or a person symbol when there are none, on the brand's avatar colours. */
+  #standIn(box: HTMLSpanElement): void {
     box.className = `${this.#frame()} ir:inline-flex ir:items-center ir:justify-center ir:select-none ir:bg-ir-avatar-surface ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:leading-none ir:text-ir-avatar-ink ${this.looks(['fill'])}`;
     const initials = this.getAttribute('initials') ?? '';
-    if (initials === '') box.append(drawIcon('person'));
+    if (initials === '') box.replaceChildren(drawIcon('person'));
     else box.textContent = initials;
-    this.replaceChildren(box);
   }
 
   protected override update(): void {
@@ -45,17 +45,26 @@ export class IrAvatar extends IrBlock {
     }
     delete this.dataset.irMissing;
     this.paint('ir:inline-block ir:align-middle');
+    const box = this.#box ?? document.createElement('span');
+    this.#box = box;
+    if (box.parentElement !== this) this.replaceChildren(box);
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', name);
     const src = this.getAttribute('src') ?? '';
     if (src === '') {
-      this.#standIn(name);
+      this.#standIn(box);
       return;
     }
+    // The box carries the name, so the picture inside it says nothing of its own.
+    box.className = `${this.#frame()} ir:inline-flex ir:overflow-hidden`;
     const picture = document.createElement('img');
-    picture.alt = name;
+    picture.alt = '';
     picture.className = `${this.#frame()} ir:block ir:object-cover`;
-    picture.addEventListener('error', () => this.#standIn(name));
+    picture.addEventListener('error', () => {
+      if (picture.parentElement === box) this.#standIn(box);
+    });
     picture.src = src;
-    this.replaceChildren(picture);
+    box.replaceChildren(picture);
   }
 }
 

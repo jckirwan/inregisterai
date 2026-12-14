@@ -138,6 +138,8 @@ export class IrTabs extends IrBlock {
   /** Makes a tab and a panel for a disclosure the block has not seen. The disclosure stays, out of sight. */
   #adopt(source: HTMLElement): Tab {
     const button = document.createElement(blockTag('button'));
+    // The tabs tell the button it is a row of their list, before it first draws. A button never looks round to guess (0053).
+    button.dataset.irRow = '';
     this.#hand(button);
     const panel = document.createElement('div');
     panel.id = nextId('ir-tab-panel');

@@ -76,7 +76,9 @@ export abstract class IrField<C extends Control> extends IrBlock {
   /** The real control, made once and kept in step with the shared settings. */
   protected control(): C {
     let control = this.#control;
-    if (control === undefined || !this.contains(control)) {
+    // Made once and kept: if something took it out, the same one goes back (0053).
+    if (control !== undefined && !this.contains(control)) this.place(control);
+    if (control === undefined) {
       const made = this.make();
       made.addEventListener('change', event => {
         // The browser's own change event carries no value. Stop it here and raise the declared one.

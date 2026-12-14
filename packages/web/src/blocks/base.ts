@@ -336,18 +336,27 @@ export abstract class IrBlock extends HTMLElement {
     this.classList.add(...this.#painted);
   }
 
-  /** Makes sure the block holds exactly one child of the given tag, and returns it. */
+  /**
+   * Makes sure the block holds exactly one child of the given tag, and returns it. The element is made once and kept: if
+   * something took it out (the block emptied itself while words were missing, or a framework cleared it), the same element
+   * goes back, so a behaviour that writes to it never writes to one that has gone (0053).
+   */
   protected inner<K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] {
     const current = this.firstElementChild;
     if (current !== null && current.localName === tag && this.childElementCount === 1) {
       this.#target = current;
+      this.#made = current;
       return current as HTMLElementTagNameMap[K];
     }
-    const made = document.createElement(tag);
+    const made = this.#made?.localName === tag ? this.#made : document.createElement(tag);
     this.replaceChildren(made);
     this.#target = made;
-    return made;
+    this.#made = made;
+    return made as HTMLElementTagNameMap[K];
   }
+
+  /** The one element `inner` made, kept for the life of the block. */
+  #made: Element | undefined;
 
   /** Raises one of the block's declared events as a DOM event that bubbles. */
   protected raise(name: string, detail: Readonly<Record<string, unknown>>): void {

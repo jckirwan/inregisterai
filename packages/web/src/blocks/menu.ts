@@ -102,6 +102,12 @@ export class IrMenu extends IrBlock {
     panel.id = nextId('ir-menu');
     panel.setAttribute('role', 'menu');
     panel.className = ITEMS;
+    // The menu tells each button it holds that it is a row of the list, before it is moved in and draws again. A button
+    // never looks round to guess (0053).
+    for (const node of this.childNodes) {
+      if (!(node instanceof Element)) continue;
+      for (const item of [node, ...node.querySelectorAll('*')]) if (item instanceof HTMLElement && item.localName === blockTag('button')) item.dataset.irRow = '';
+    }
     panel.append(...this.childNodes);
     panel.addEventListener('keydown', event => this.#onPanelKey(event));
     // Pressing an item does its action, and then the menu closes.

@@ -1,6 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { markOpens, newWindowWords, opensNew } from './opens.ts';
-import { contentPicture, registeredPictures } from './pictures.ts';
+import { HELD_SRC, contentPicture, registeredPictures } from './pictures.ts';
 
 export type { ContentPicture } from './pictures.ts';
 
@@ -115,7 +115,33 @@ export class IrImage extends IrBlock {
     }
     delete this.dataset.irMissing;
     this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])}`);
-    this.replaceChildren(...this.#linked(drawn.pictures));
+    this.replaceChildren(...this.#linked(this.#keep(drawn.pictures)));
+  }
+
+  /** The pictures drawn last time, kept so a redraw changes them and never replaces them (0053). */
+  #pictures: HTMLImageElement[] = [];
+
+  /**
+   * Gives each kept picture what the fresh one in its place has, and hands back the kept ones. When there are more fresh ones
+   * (another picture name, with more brand pictures) the extra fresh ones are added; when fewer, the extra kept ones go. A
+   * picture a hidden part is holding (its address in `data-ir-src`) keeps holding it.
+   */
+  #keep(fresh: HTMLImageElement[]): HTMLImageElement[] {
+    const kept = [...this.#pictures.slice(0, fresh.length), ...fresh.slice(this.#pictures.length)];
+    this.#pictures = kept;
+    kept.forEach((picture, index) => {
+      const next = fresh[index];
+      if (next === undefined || next === picture) return;
+      const held = picture.getAttribute(HELD_SRC);
+      for (const name of new Set([...picture.getAttributeNames(), ...next.getAttributeNames()])) {
+        if (name === HELD_SRC || (name === 'src' && held !== null && held === next.getAttribute('src'))) continue;
+        const value = next.getAttribute(name);
+        if (value === null) picture.removeAttribute(name);
+        else if (picture.getAttribute(name) !== value) picture.setAttribute(name, value);
+      }
+      if (held !== null && held !== next.getAttribute('src')) picture.removeAttribute(HELD_SRC);
+    });
+    return kept;
   }
 
   /**
