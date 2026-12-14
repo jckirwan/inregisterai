@@ -138,7 +138,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-size-too-small.json': ['IR512', 'IR512', 'IR512'],
   // Per-use tap steps (0029): a step under 24px, a step a brand leaves out (said once as a brand setting, once as a step), a step not on the scale.
   'tap-step-too-small.json': ['IR512'],
-  // A brand made for one part: a near copy of brand a, put round a badge with brand-section (0058).
+  // A brand made for one part: a near copy of brand a, put round a badge with brand-section (0059).
   'brand-per-part.json': ['IR240'],
   'tap-step-not-set.json': ['IR501', 'IR501'],
   'tap-step-not-on-scale.json': ['IR105'],
