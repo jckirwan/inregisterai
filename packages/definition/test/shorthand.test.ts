@@ -192,6 +192,15 @@ describe('placed blocks', () => {
       { button: { label: '#go', 'on press': 'signup.start', 'on hold': { 'plans.choose': { plan: '@plan.id' } } } },
       { use: 'button', text: { label: { $word: 'go' } }, on: { press: { action: 'signup.start' }, hold: { action: 'plans.choose', args: { plan: { $bind: 'plan.id' } } } } },
     ],
+    [
+      'several steps for one event',
+      { button: { label: '#go', 'on press': ['signup.start', { set: { 'local.saved': true } }, { raise: { saved: { plan: '@plan.id' } } }, { close: 'edit' }] } },
+      {
+        use: 'button',
+        text: { label: { $word: 'go' } },
+        on: { press: [{ action: 'signup.start' }, { set: { 'local.saved': true } }, { raise: 'saved', args: { plan: { $bind: 'plan.id' } } }, { close: 'edit' }] },
+      },
+    ],
   ];
   for (const [name, short, long] of pairs) {
     test(`${name} are read`, () => expect(expandNode(short, CARDS)).toEqual(long));
@@ -227,6 +236,16 @@ describe('placed blocks', () => {
       'home: composition[0].layout: "children" is for a block with one slot. "layout" has header, main. Name the slot',
       'home: composition[1]: a placed block has one name, as { "name": { ... } }. This one has heading, stack',
       'home: composition[2]: after "heading" comes its settings as an object, or its children as a list',
+    ]);
+  });
+
+  test('a list of steps that is empty, or holds a list, is said', () => {
+    const problems: string[] = [];
+    expandNode({ button: { label: '#go', 'on press': [] } }, CARDS, problems, 'home: composition[0]');
+    expandNode({ button: { label: '#go', 'on press': ['signup.start', ['plans.choose']] } }, CARDS, problems, 'home: composition[1]');
+    expect(problems).toEqual([
+      'home: composition[0].button.on press: a list of steps has at least one step, as ["plans.choose", { "close": "edit" }]',
+      'home: composition[1].button.on press[1]: a step is one action, set, raise, open or close, never a list',
     ]);
   });
 });

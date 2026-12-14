@@ -1,6 +1,6 @@
-import { LEVELS, MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, leftOutFor, provides, validate } from '@inregister/definition';
+import { LEVELS, MANIFEST_KEYS, PRINT_DEFAULTS, PRINT_USES, MANIFEST_STATE_KEYS, aliasOwner, childLists, isActionRef, isBind, isContainerName, isPage, leftOutFor, provides, stepsOf, validate } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
-import type { ActionRef, Bind, CompositionNode, Definition, Schema } from '@inregister/definition';
+import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
 import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -526,28 +526,47 @@ function checkEvents(visit: Visit, used: Card, out: Problem[]): void {
   // The events the behaviours on the node raise are heard the same way as the atom's own (0053).
   const raised = Object.assign({}, ...(node.behaviours ?? []).map(use => definition.behaviours?.[use.use]?.raises ?? {})) as Record<string, Schema>;
   const events = { ...raised, ...used.events };
-  for (const [name, ref] of Object.entries(node.on ?? {})) {
-    const at = `${where}.on.${name}`;
+  for (const [name, written] of Object.entries(node.on ?? {})) {
+    const on = `${where}.on.${name}`;
     const carries = events[name];
     if (carries === undefined) {
       const names = Object.keys(events);
       const fix = names.length > 0 ? `"${used.name}" raises ${quoteList(names)}.` : `"${used.name}" raises no events. Remove this.`;
-      out.push(error('IR109', `"${card.name}" listens for "${name}" on "${used.name}", which does not raise it.`, at, fix));
+      out.push(error('IR109', `"${card.name}" listens for "${name}" on "${used.name}", which does not raise it.`, on, fix));
     }
-    // Setting a local value, raising the composition's own event and asking the overlay stack are not actions (0053).
-    if (!isActionRef(ref)) {
-      checkOwnRef({ ...visit.scope, ...(carries === undefined ? {} : { event: carries }) }, ref, at, out);
+    // Several steps run in order; each is held to the rules it would meet on its own, and named by its place in the list.
+    const list = Array.isArray(written);
+    if (list && written.length === 0) {
+      out.push(error('IR160', `"${card.name}" gives "${name}" on "${used.name}" an empty list of steps, so the event does nothing.`, on, `Give it at least one step, such as ["atoms.send", { "close": "edit" }], or take "on ${name}" away.`));
       continue;
     }
-    const action = definition.contract.actions[ref.action];
-    if (action === undefined) {
-      const close = closestNames(String(ref.action), Object.keys(definition.contract.actions));
-      const fix = close.length > 0 ? `Use an action that exists. The closest are ${quoteList(close)}.` : 'Add the action to an owner in state/<owner>.json first.';
-      out.push(error('IR110', `"${card.name}" asks for an action called "${String(ref.action)}", which does not exist.`, at, fix));
-      continue;
-    }
-    checkArgs({ ...visit.scope, ...(carries === undefined ? {} : { event: carries }) }, ref, action.takes, at, out);
+    stepsOf(written).forEach((ref: unknown, index) => {
+      const at = list ? `${on}[${index}]` : on;
+      if (Array.isArray(ref) || typeof ref !== 'object' || ref === null) {
+        out.push(error('IR160', `"${card.name}" writes step ${index + 1} of "${name}" on "${used.name}" as ${Array.isArray(ref) ? 'a list' : JSON.stringify(ref)}, which is not a step.`, at, 'Each step is one action, set, raise, open or close, such as { "action": "atoms.send" } or { "close": "edit" }. Put the steps of one list side by side.'));
+        return;
+      }
+      checkStep(visit, ref as OnRef, carries, at, out);
+    });
   }
+}
+
+/** One step of an event: an action, or a step a composition answers itself (0053). */
+function checkStep(visit: Visit, ref: OnRef, carries: Schema | undefined, at: string, out: Problem[]): void {
+  const { definition, card } = visit;
+  // Setting a local value, raising the composition's own event and asking the overlay stack are not actions (0053).
+  if (!isActionRef(ref)) {
+    checkOwnRef({ ...visit.scope, ...(carries === undefined ? {} : { event: carries }) }, ref, at, out);
+    return;
+  }
+  const action = definition.contract.actions[ref.action];
+  if (action === undefined) {
+    const close = closestNames(String(ref.action), Object.keys(definition.contract.actions));
+    const fix = close.length > 0 ? `Use an action that exists. The closest are ${quoteList(close)}.` : 'Add the action to an owner in state/<owner>.json first.';
+    out.push(error('IR110', `"${card.name}" asks for an action called "${String(ref.action)}", which does not exist.`, at, fix));
+    return;
+  }
+  checkArgs({ ...visit.scope, ...(carries === undefined ? {} : { event: carries }) }, ref, action.takes, at, out);
 }
 
 function checkArgs(scope: Scope, ref: ActionRef, takes: Schema | undefined, at: string, out: Problem[]): void {

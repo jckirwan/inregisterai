@@ -1,12 +1,15 @@
 import { IrBlock, reflect } from './base.ts';
 
-const EMPHASES = ['normal', 'picked', 'plain', 'dashed'] as const;
+const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay'] as const;
 
 const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   normal: 'ir:ir-frame-card ir:bg-ir-raised',
   picked: 'ir:ir-frame-pick ir:bg-ir-pick-surface',
   plain: 'ir:ir-frame-tier ir:bg-ir-surface',
   dashed: 'ir:ir-frame-dashed ir:bg-ir-surface',
+  // A panel that opens over the page, such as a popover's: the overlay's edge and surface, its motion in the top layer, and the
+  // brand's overlay width, never wider than the screen less room on each side.
+  overlay: 'ir:ir-frame-overlay ir:ir-motion-overlay ir:bg-ir-overlay ir:w-72 ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]',
 };
 
 const REACTS = ['none', 'lift'] as const;
@@ -49,9 +52,13 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
  * With `tone` it is a message in the page, with an edge down its start side in the tone's colour, in place of its emphasis (0055).
  * The tone is never shown by colour alone: what is inside says it, such as an icon with the same tone and the tone in words.
  * With `labelledby`, the id of a part inside it (`@handle.name`), it is a named group, so a screen reader finds it as one thing.
+ * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'label'] as const;
+
+  /** Whether the card named itself last time, so the group goes when the name does. */
+  #named = false;
 
   declare emphasis: string;
   declare picked: string;
@@ -67,10 +74,16 @@ export class IrCard extends IrBlock {
     const tone = this.choice('tone', TONES, 'none');
     const frame = tone === 'none' ? `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}` : `${TONE_FRAME} ${TONE_EDGES[tone]}`;
     this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || 'ir:gap-ir-3'} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ir:rounded-ir-card ir:text-ir-ink ${frame} ${REACT_CLASSES[react]}`);
-    // Named by a part inside it, it is a group a screen reader finds as one thing.
-    const named = this.getAttribute('labelledby') ?? '';
-    this.pass(this, 'role', named === '' ? null : 'group');
-    this.pass(this, 'aria-labelledby', named);
+    // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
+    const label = this.getAttribute('label') ?? '';
+    const labelledby = this.getAttribute('labelledby') ?? '';
+    const named = label !== '' || labelledby !== '';
+    if (named || this.#named) {
+      this.pass(this, 'role', named ? 'group' : null);
+      this.pass(this, 'aria-label', label);
+      this.pass(this, 'aria-labelledby', labelledby);
+    }
+    this.#named = named;
   }
 }
 

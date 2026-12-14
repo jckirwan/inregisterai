@@ -6,7 +6,11 @@
   "targets": { "web": "../../packages/web/src/behaviours/dismiss.ts" },
   "reads": {
     "active": { "type": "boolean", "required": true, "description": "Whether there is anything to put away." },
-    "outside": { "type": "boolean", "description": "Whether a press outside the atom puts it away. Left out, it does." }
+    "outside": { "type": "boolean", "description": "Whether a press outside the atom puts it away. Left out, it does." },
+    "besides": {
+      "type": "handle",
+      "description": "A part that counts as inside too, as @handle.name, such as the button that opened it: a press on it is not a press outside, and Escape on it puts the atom away."
+    }
   },
   "raises": { "dismiss": { "reason": "escape | outside" } },
   "keys": ["Escape"],

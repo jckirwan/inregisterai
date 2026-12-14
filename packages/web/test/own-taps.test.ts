@@ -24,7 +24,8 @@ const steps = (name: string): (string | null)[] => (seen[name] ?? []).map(one =>
 const classes = (name: string): string[][] => (seen[name] ?? []).map(one => one.classes);
 
 describe('a control a block draws itself takes its own tap step (#163)', () => {
-  for (const name of ['dialog', 'drawer', 'popover']) {
+  // The popover is a composition: its button's tap is the composition's own (popover.test.ts).
+  for (const name of ['dialog', 'drawer']) {
     test(`${name}: the setting reaches its own button as tap, follows a change, and goes when taken off`, () => {
       expect(steps(name)).toEqual([null, 'roomy', 'compact', null]);
       expect(classes(name)).toEqual([[], ['ir-tap-roomy'], ['ir-tap-compact'], []]);

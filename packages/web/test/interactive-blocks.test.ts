@@ -24,7 +24,7 @@ describe('the cards of the interactive blocks', () => {
   test('each is on the shared list at the level it was planned for', () => {
     const levels = ['popover', 'menu', 'drawer', 'tabs', 'combobox', 'navbar', 'sidebar'].map(name => [name, card(name)?.level, card(name)?.kind]);
     expect(levels).toEqual([
-      ['popover', 'molecule', 'coded'],
+      ['popover', 'molecule', 'composition'],
       ['menu', 'molecule', 'coded'],
       ['drawer', 'molecule', 'coded'],
       ['tabs', 'molecule', 'coded'],
@@ -50,7 +50,6 @@ describe('the cards of the interactive blocks', () => {
   });
 
   test('they say what they are made from', () => {
-    expect(card('popover')?.madeFrom).toEqual(['button']);
     expect(card('menu')?.madeFrom).toEqual(['button']);
     expect(card('drawer')?.madeFrom).toEqual(['heading', 'close-button', 'icon']);
     expect(card('drawer')?.builtOn).toBe('dialog');
@@ -103,37 +102,7 @@ describe('the cards of the interactive blocks', () => {
   });
 });
 
-describe('popover', () => {
-  test('is a button and a closed panel, tied to each other', () => {
-    expect(seen['popover']?.['before']).toEqual({ hidden: true, expanded: 'false', controls: true });
-    expect(seen['popover']?.['trigger']).toBe('Open panel');
-    expect(seen['popover']?.['role']).toBe('group');
-    expect(seen['popover']?.['name']).toBe('Open panel');
-  });
-
-  test('opens when the button is pressed, and may hold things to press', () => {
-    expect(seen['popover']?.['open']).toEqual({ hidden: false, expanded: 'true' });
-    expect(seen['popover']?.['body']).toBe('Inside wordsInside button');
-    expect(seen['popover']?.['inner']).toBe(1);
-  });
-
-  test('closes on Escape and puts focus back on the button', () => {
-    expect(seen['popover']?.['closed']).toEqual({ hidden: true, expanded: 'false', focusBack: true });
-  });
-
-  test('closes on a click away', () => {
-    expect(seen['popover']?.['away']).toEqual({ hidden: true });
-  });
-
-  test('with the browser popover, the panel is an auto popover and the button points at it', () => {
-    expect(seen['popover']?.['native']).toEqual({ popover: 'auto', target: true, hidden: false });
-  });
-
-  test('with no label nothing is drawn', () => {
-    expect(seen['popover']?.['drawn']).toBe(false);
-    expect(seen['popover']?.['missing']).toBe('label');
-  });
-});
+// The popover is a composition now; `popover.test.ts` holds it to everything the coded one did.
 
 describe('menu', () => {
   test('is a button that has a menu, closed to start', () => {
@@ -332,7 +301,7 @@ describe('the look of the floating boxes', () => {
   test('menu items are drawn as rows, and the buttons that open a box are as wide as their words', () => {
     const looks = seen['looks'] ?? {};
     expect(looks['menuItemIsARow']).toBe(true);
-    expect(looks['triggerIsNatural']).toEqual([true, true]);
+    expect(looks['triggerIsNatural']).toEqual([true]);
   });
 
   test('a choice draws what was typed heavier, and the chosen one shows a tick, without changing its words', () => {

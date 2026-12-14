@@ -16,7 +16,7 @@ definition/
   brands/<id>.css          one brand's settings
   brands/floors.json       limits no brand may break
   brands/optional.json     settings a brand may leave out, each with a purpose and a default (optional)
-  blocks/*.json            cards for coded blocks
+  blocks/*.json            cards for the product's own blocks: coded atoms, and the blocks composed of them (0053), which a release ships
   compositions/*.json      cards for composites described as data
   pages/*.json             cards for pages, always described as data
   words/<language>.json    shared words, in one file, or split by area:
@@ -99,6 +99,7 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `"on press": { "set": { "local.marked": true } }` | In a composition: set a value it holds itself, declared under `local` ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
 | `"on press": { "raise": "saved" }` | In a composition: raise one of its own `events`. With what it carries: `{ "raise": { "saved": { "marked": "@local.marked" } } }` |
 | `"on press": { "open": "edit" }`, `{ "close": "edit" }` | Ask the overlay stack to open or close the overlay with that handle. See [the overlay stack](#the-overlay-stack) |
+| `"on press": ["team.save", { "close": "edit" }]` | Several steps for one event, run in order. Each is written as it would be alone. See [several steps for one event](#several-steps-for-one-event) |
 | `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes |
 | `"string"`, `"number"`, `"integer"`, `"boolean"`, `"object"`, `"array"`, `"string:route"` | A shape |
 | `"scale:space"` | One step of a brand scale. The loader fills in the steps. See [brands](brands.md#scales) |
@@ -309,7 +310,7 @@ A node places one entry inside a composite or a page.
 | `each`, `as` | Repeat the node once per item of a list, calling each item `as` |
 | `when` | Show the node only when the bound value is truthy |
 | `otherwise` | With `when`: a list of nodes drawn in the node's place while the value is not truthy, such as a placeholder icon for an entry with no logo. It sees the same loop names as the node. When `when` reads shared state, the two take turns as it changes. Without `when` it is refused (IR136, by the same rules as a card's `together`, written once for every node) |
-| `on` | For an event the entry raises, the named action to ask for |
+| `on` | For an event the entry raises, what it does: a named action to ask for, or a step a composition answers itself (`set`, `raise`, `open`, `close`). A list of them runs in order. See [several steps for one event](#several-steps-for-one-event) |
 | `outlet` | Used in place of `use`. Marks where the parent's own slot content goes |
 | `container` | Makes what the node draws a size container, like Tailwind's `@container`. `true` for one with no name, or a name such as `"page"`, like `@container/page`. Blocks inside can follow its width |
 | `enter`, `leave` | How what the node draws arrives and goes when `when` turns on and off: `none`, `fade`, `rise` or `slide`. Time and pace are the brand's motion settings, and nothing moves for a person who asked for less motion. A block that is going is out of reach (`inert`) until it is gone |
@@ -395,7 +396,7 @@ In the long form it is `"reach": { "choice": { "tap": "roomy" } }`. [Composition
 - **Only the composition's own parts.** A part the page puts in one of the composition's slots is the page's, and is set on its own use. A composition inside the composition keeps its own handles.
 - **Refused** (IR305): a handle the composition does not have, a setting the part does not take, a block with code (it has no handles), and a setting the composition ties to a part's id, such as a select's `"field": "@handle.choice"`, which keeps its label tied to it.
 - **One way to one setting** (IR306). When the composition also offers a setting of its own that reaches the same setting of the same part, by binding it (`"tap": "@props.size"`) or through `passes`, a use that sets both is refused, so the two never both apply in silence. Set one.
-- **`passes` is replaced.** A coded card's `passes` ([0052](decisions/0052-a-block-passes-a-setting-to-a-control-it-draws.md)) listed what a use may reach; a handle reaches any setting, and a lock lists only what it may not. `passes` and IR142 stay until the coded blocks that use them are compositions.
+- **`passes` is replaced.** A coded card's `passes` ([0052](decisions/0052-a-block-passes-a-setting-to-a-control-it-draws.md)) listed what a use may reach; a handle reaches any setting, and a lock lists only what it may not. `passes` and IR142 stay until the coded blocks that use them are compositions. The popover is one already: its `buttontap` is a setting of the composition, bound to its button's `tap`.
 
 ### The owner locks a setting
 
@@ -460,6 +461,22 @@ Every value has one owner ([0053](decisions/0053-only-atoms-are-coded-behaviours
 - Setting one brings up to date only what reads it, so a focused field elsewhere keeps its focus and what was typed.
 - A name is a setting or local, never both (IR145). A read or a set of a value the card does not declare is refused (IR309).
 - `{ "raise": "<event>" }` raises an event the card lists (IR146). The page answers it with `on`, as it answers an atom's.
+
+### Several steps for one event
+
+An event may do more than one thing. Write a list, and the steps run in the order written:
+
+```json
+{ "button": { "label": "@text.save", "on press": ["team.save", { "set": { "local.saved": true } }, { "raise": "saved" }, { "close": "edit" }] } }
+```
+
+In the long form it is `"on": { "press": [{ "action": "team.save" }, { "set": { "local.saved": true } }, { "raise": "saved" }, { "close": "edit" }] }`.
+
+- **Each step is held to its own rules**, the ones it meets alone: an action that exists and what it takes (IR110, IR113), a local value the card declares (IR309), an event the card lists (IR146), an overlay by its handle (IR147, IR304), and a second overlay that is not stacking (IR148). A problem names the step's place, such as `on.press[1]`.
+- **An action is waited for.** When an action runs for a while, the steps after it run once it has worked, and not at all if it fails. So `["team.save", { "close": "edit" }]` closes the window only once what was in it is saved. A button shows it is working until the whole list has run.
+- **Each step reads the page as it is when it runs.** A `raise` after a `set` carries the new value.
+- A `close` or a `set` to false in a list counts as the way out of a `trap-focus` (IR153), and a `raise` in a list counts as raising the event (IR155).
+- An empty list, or a list inside a list, is refused (IR160).
 
 ### The overlay stack
 

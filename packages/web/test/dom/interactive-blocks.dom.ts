@@ -1,5 +1,5 @@
 /**
- * The popover, menu, drawer, tabs, combobox, sidebar and the mixed checkbox, drawn and used in a real DOM (happy-dom).
+ * The menu, drawer, tabs, combobox, sidebar and the mixed checkbox, drawn and used in a real DOM (happy-dom).
  * Run in its own process by `interactive-blocks.test.ts`. It prints one JSON line with what it saw, so the test can check it.
  */
 import { join } from 'node:path';
@@ -41,45 +41,6 @@ function press(key: string, on: Element | null = document.activeElement): boolea
 
 const focused = (): string => document.activeElement?.textContent ?? '';
 const attr = (element: Element | null | undefined, name: string): string | null => element?.getAttribute(name) ?? null;
-
-// ---- popover, without the browser's popover API: the script does the opening ----
-const popover = document.createElement('ir-popover');
-popover.setAttribute('label', 'Open panel');
-popover.append(slotted('text', { text: 'Inside words' }), slotted('button', { label: 'Inside button' }));
-document.body.append(popover);
-const nolabel = block('popover');
-await wait();
-const popButton = popover.querySelector('ir-button > button') as HTMLButtonElement;
-const popPanel = popover.querySelector('[role=group]') as HTMLElement;
-const popBefore = { hidden: popPanel.hidden, expanded: attr(popButton, 'aria-expanded'), controls: attr(popButton, 'aria-controls') === popPanel.id };
-popButton.click();
-const popOpen = { hidden: popPanel.hidden, expanded: attr(popButton, 'aria-expanded') };
-press('Escape', popButton);
-const popClosed = { hidden: popPanel.hidden, expanded: attr(popButton, 'aria-expanded'), focusBack: document.activeElement === popButton };
-popButton.click();
-document.body.dispatchEvent(new window.Event('pointerdown', { bubbles: true }) as unknown as Event);
-const popAway = { hidden: popPanel.hidden };
-
-// ---- popover, with the browser's popover API (stood in for here) ----
-const proto: object = Reflect.get(window.HTMLElement, 'prototype');
-let shown = 0;
-Reflect.set(proto, 'showPopover', function (this: HTMLElement) {
-  shown += 1;
-  this.setAttribute('data-shown', '');
-});
-Reflect.set(proto, 'hidePopover', function (this: HTMLElement) {
-  this.removeAttribute('data-shown');
-});
-const native = document.createElement('ir-popover');
-native.setAttribute('label', 'Native');
-native.append(slotted('text', { text: 'Words' }));
-document.body.append(native);
-await wait();
-const nativeButton = native.querySelector('ir-button > button');
-const nativePanel = native.querySelector('[role=group]') as HTMLElement;
-const nativeState = { popover: attr(nativePanel, 'popover'), target: attr(nativeButton, 'popovertarget') === nativePanel.id, hidden: nativePanel.hidden };
-Reflect.deleteProperty(proto, 'showPopover');
-Reflect.deleteProperty(proto, 'hidePopover');
 
 // ---- menu ----
 const menu = document.createElement('ir-menu');
@@ -355,9 +316,9 @@ const chosenTick = { text: chosenOption.textContent, ticks: chosenOption.querySe
 const looks = {
   menuKeepsItsClasses: menuPanel.classList.contains('ir:text-start') && menuPanel.classList.contains('ir:ir-frame-overlay'),
   listKeepsItsClasses: listbox.classList.contains('ir:text-start') && listbox.classList.contains('ir:ir-frame-overlay'),
-  noCardBar: [popPanel, menuPanel, listbox].every(panel => !panel.classList.contains('ir:ir-frame-card')),
+  noCardBar: [menuPanel, listbox].every(panel => !panel.classList.contains('ir:ir-frame-card')),
   menuItemIsARow: items.every(item => item.className.includes('ir:hover:bg-ir-highlight') && !item.className.includes('ir:ir-frame-button')),
-  triggerIsNatural: [popButton, menuButton].map(button => !button.className.includes('ir:w-full')),
+  triggerIsNatural: [menuButton].map(button => !button.className.includes('ir:w-full')),
   marked,
   chosenTick,
 };
@@ -365,7 +326,6 @@ const looks = {
 console.log(
   JSON.stringify({
     looks,
-    popover: { before: popBefore, open: popOpen, closed: popClosed, away: popAway, missing: nolabel.dataset.irMissing, drawn: nolabel.querySelector('ir-button') !== null, role: attr(popPanel, 'role'), name: attr(popPanel, 'aria-label'), body: popPanel.textContent, inner: popPanel.querySelectorAll('ir-button').length, trigger: popButton.textContent, native: nativeState, shown },
     menu: { closed: menuClosed, open: menuOpen, walk, esc: menuEsc, downOpens, tabCloses, upOpens, afterPress, missing: nameless.dataset.irMissing, drawn: nameless.querySelector('ir-button') !== null },
     drawer: { ...drawerState, closed: drawerClosed, reopened },
     tabs: { start: tabsStart, static: tabsStatic, walk: tabsWalk, focusFollows: tabsFocusFollows, clicked: tabsClicked, rtlSelected, noItems: tabless.dataset.irMissing, noLabel: unlabelledTabs.dataset.irMissing },

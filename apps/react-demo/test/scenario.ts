@@ -262,7 +262,6 @@ export async function run(): Promise<Report> {
     ['ir-disclosure', { summary: 'More' }],
     ['ir-dialog', { title: 'Hello', closelabel: 'Close' }],
     ['ir-drawer', { title: 'Hello', closelabel: 'Close' }],
-    ['ir-popover', { label: 'Open' }],
     ['ir-menu', { label: 'Actions' }],
     ['ir-form', { label: 'Sign up' }],
     ['ir-field-group', { legend: 'Details' }],
