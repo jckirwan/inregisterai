@@ -9,7 +9,11 @@ export type FindingKind =
   | 'hand-written-call'
   | 'likely-copy'
   | 'accessibility-gap'
-  | 'overrides';
+  | 'overrides'
+  | 'hand-rolled-overlay'
+  | 'hand-rolled-behaviour'
+  | 'local-ui-state'
+  | 'hand-formatted-value';
 
 export const FINDING_KINDS: readonly FindingKind[] = [
   'hand-rolled-control',
@@ -19,6 +23,10 @@ export const FINDING_KINDS: readonly FindingKind[] = [
   'likely-copy',
   'accessibility-gap',
   'overrides',
+  'hand-rolled-overlay',
+  'hand-rolled-behaviour',
+  'local-ui-state',
+  'hand-formatted-value',
 ];
 
 /** A host rule that restyles a shared piece or sets a brand setting, kept on purpose and written down. */

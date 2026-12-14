@@ -1,3 +1,4 @@
+import { findHandMade } from './behaviours.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, extname, join, relative, resolve, sep } from 'node:path';
 import { colourDistance, findColours, groupColours, parseColour } from './colour.ts';
@@ -615,6 +616,25 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       while (rendererCall.exec(source) !== null) sharedUses += 1;
     }
 
+    // Overlays, keys, local state and formatting done by hand. One finding of each kind for each line.
+    if (!apiLayer) {
+      const done = new Set<string>();
+      for (const made of findHandMade(source).sort((a, b) => a.offset - b.offset)) {
+        const mark = `${made.kind}:${lineAt(made.offset)}`;
+        if (done.has(mark)) continue;
+        done.add(mark);
+        const instead =
+          made.kind === 'hand-rolled-overlay'
+            ? say.overlay
+            : made.kind === 'hand-rolled-behaviour'
+              ? say.behaviour(made.job)
+              : made.kind === 'local-ui-state'
+                ? say.localState
+                : say.format;
+        add(made.kind, made.offset, made.what, instead);
+      }
+    }
+
     if (reader === null) continue;
 
     /** Reads one stretch of markup, and says how many tags it found and how many it could not read. */
@@ -902,6 +922,10 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     'likely-copy': 0,
     'accessibility-gap': 0,
     overrides: 0,
+    'hand-rolled-overlay': 0,
+    'hand-rolled-behaviour': 0,
+    'local-ui-state': 0,
+    'hand-formatted-value': 0,
   };
   for (const finding of findings) counts[finding.kind] += 1;
 

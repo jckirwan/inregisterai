@@ -43,6 +43,14 @@ export interface Advice {
   readonly overrideBrand: (name: string) => string;
   /** Names with no setting of a use and no brand setting of their own. */
   readonly overrideOther: (names: readonly string[]) => string;
+  /** A dialog, drawer or sheet put on screen by hand. */
+  readonly overlay: string;
+  /** A key or focus job a behaviour does. `job` is the behaviour's name. */
+  readonly behaviour: (job: 'dismiss' | 'roving-focus' | 'trap-focus') => string;
+  /** State for what is open, shown or chosen, held by the code itself. */
+  readonly localState: string;
+  /** Money, numbers, dates or lists shaped in code. */
+  readonly format: string;
 }
 
 /** `a`, `a and b`, `a, b and c`. */
@@ -83,6 +91,15 @@ const INREGISTER: Advice = {
   overrideBrandToo: name => `Or set ${name} in the brand file, to change it for every block.`,
   overrideBrand: name => `Set ${name} in the brand file.`,
   overrideOther: names => `For ${sayList(names)}, set it in the one brand, or change the block's card in the definition.`,
+  overlay: 'Use a composition that registers with the overlay stack, such as confirm-overlay. The stack owns whether it is open, Escape, focus and the page behind.',
+  behaviour: job =>
+    job === 'dismiss'
+      ? 'Use the dismiss behaviour on the atom. It raises dismiss for Escape and a press outside, and the page sets the value that closes it.'
+      : job === 'roving-focus'
+        ? 'Use the roving-focus behaviour on the atom. It moves focus with the arrow keys and keeps one tab stop.'
+        : 'Use the trap-focus behaviour on the atom, or put the atom in the overlay stack. It keeps focus inside and gives it back.',
+  localState: 'Declare it under local in the composition, read it as @local.name, and change it with set. It does not belong in the state registry.',
+  format: 'Use a formatter from the content layer, so the reader\'s language and region decide how it shows. Do not shape it in code.',
 };
 
 /** `Button from @acme/ui`, or `Button from your component library` when the import path is not known. */
@@ -113,6 +130,15 @@ const GENERIC: Advice = {
   overrideBrandToo: name => `Or set ${name} in your token files, to change it everywhere.`,
   overrideBrand: name => `Set ${name} in your token files.`,
   overrideOther: names => `For ${sayList(names)}, set it in your token files, or change the component in your component library.`,
+  overlay: 'Use the dialog or overlay component from your component library, so one place owns layering, focus and the page behind.',
+  behaviour: job =>
+    job === 'dismiss'
+      ? 'Use the shared hook or component that closes on Escape and on a press outside, so every overlay does it the same way.'
+      : job === 'roving-focus'
+        ? 'Use the shared menu, tabs or list component that moves focus with the arrow keys.'
+        : 'Use the shared dialog component, which keeps focus inside and gives it back.',
+  localState: 'Keep it in the one shared place your codebase uses for state that belongs to a single component, not in each component by hand.',
+  format: 'Use your shared formatting helpers or your translation library, so one place decides how money, numbers and dates show for each language and region.',
 };
 
 export function adviceFor(messages: Messages): Advice {
