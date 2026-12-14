@@ -93,7 +93,7 @@ function bodyFor(kind: string, node: CompositionNode, scope: Scope, drawing: Dra
     return gate(node, scope, (at, where) => (resolveValue(at.when, where) ? 'yes' : 'no'), (shown, at, where) => (shown === 'yes' ? held(at, where, drawing, 4) : otherwise(at, where, drawing)));
   }
   if (kind === 'outlet') return outlet(node, scope, drawing);
-  if (kind === 'none') return { nodes: () => [], update: () => undefined };
+  if (kind === 'none') return NOTHING;
   return kind.startsWith('coded:') ? coded(node, scope, drawing) : composite(node, scope, drawing);
 }
 
