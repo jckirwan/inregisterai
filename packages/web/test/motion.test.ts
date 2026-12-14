@@ -56,9 +56,9 @@ describe('motion is a brand setting', () => {
     expect(read(join(BLOCKS, 'overlay.ts'))).not.toMatch(/duration-\d|transition-transform/);
   });
 
-  test('the menu and combobox share one box look, which carries the overlay motion', () => {
+  test('the combobox takes the shared box look, which carries the overlay motion (the menu is a composition, 0053)', () => {
     expect(read(join(BLOCKS, 'floating.ts'))).toMatch(/PANEL_LOOK =\s*'[^']*ir-motion-overlay/);
-    for (const file of ['menu.ts', 'combobox.ts']) expect(read(join(BLOCKS, file))).toContain("from './floating.ts'");
+    expect(read(join(BLOCKS, 'combobox.ts'))).toContain("from './floating.ts'");
   });
 
   test('the brands set the motion, each in its own character, and the library gives a default for the rest', () => {
