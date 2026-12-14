@@ -1,6 +1,7 @@
 import { nextId } from './ids.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
+import { EARLY } from './early.ts';
 
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
@@ -25,8 +26,13 @@ export abstract class IrBlock extends HTMLElement {
   #warned = false;
 
   connectedCallback(): void {
+    // A block the page drawer drew off the page is up to date when it first goes on: each change since was drawn as it came.
+    // Drawing it again would only take out and put back what it holds (issue 184). It draws again only when it says it must
+    // on the page (`drawsOnConnect`), or when the language around it is not the one it drew in. Any later move draws it again.
+    const early = this.#early;
+    this.#early = false;
     this.#ready = true;
-    this.update();
+    if (!early || this.drawsOnConnect || this.#languageMoved()) this.update();
     this.#settle();
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
@@ -78,7 +84,51 @@ export abstract class IrBlock extends HTMLElement {
     this.#guard.observe(this, { childList: true });
   }
 
-  attributeChangedCallback(): void {
+  /**
+   * Draws the block before it is on the page (issue 184). The page drawer calls it, through `drawEarly`, once it has given the
+   * block its settings, words and children, so what the block makes, and anything it moves into an element of its own, is made
+   * off the page, in the language the drawer names. Going on the page then changes nothing, and no node is taken out and put back
+   * as the page first appears.
+   */
+  [EARLY](language: string | undefined): void {
+    if (this.#ready || this.isConnected) return;
+    this.#given = language;
+    this.#ready = true;
+    this.#early = true;
+    this.update();
+    this.#settle();
+    this.#hand();
+    // A block this one made for itself, such as a navbar's region, draws off the page too, outer ones first.
+    for (const inner of this.querySelectorAll('*')) if (inner instanceof IrBlock) inner[EARLY](language);
+  }
+
+  /** The language the page drawer said the block is drawn in, for a block drawn before it is on the page. */
+  #given: string | undefined;
+
+  /** Drawn off the page, and not on the page yet. */
+  #early = false;
+
+  /**
+   * True for a block that must draw again when it goes on the page, because what it draws depends on being there, such as a
+   * dialog that opens as a modal only on the page. Most blocks draw the same wherever they are, and leave it false.
+   */
+  protected readonly drawsOnConnect: boolean = false;
+
+  /** The language the block last drew in, when it read one (`language()`). */
+  #language: string | undefined;
+
+  /** Whether the language around the block is not the one it last drew in, as when it was drawn off the page. */
+  #languageMoved(): boolean {
+    return this.#language !== undefined && this.#language !== this.#languageHere();
+  }
+
+  #languageHere(): string {
+    return this.closest('[lang]')?.getAttribute('lang') || (this.isConnected ? undefined : this.#given) || navigator.language;
+  }
+
+  attributeChangedCallback(_name: string, before: string | null, after: string | null): void {
+    // A setting given again with the value it has is no change, so nothing is drawn again (issue 184).
+    if (before === after) return;
     if (this.#ready) {
       this.update();
       this.#settle();
@@ -295,7 +345,8 @@ export abstract class IrBlock extends HTMLElement {
 
   /** The language of the page around the block, for the browser's own `Intl` formatting. */
   protected language(): string {
-    return this.closest('[lang]')?.getAttribute('lang') || navigator.language;
+    this.#language = this.#languageHere();
+    return this.#language;
   }
 
   /** Sets an attribute when there is a value for it, and takes it away when there is not. */

@@ -14,6 +14,7 @@
  * No framework, no signals: a walk over a small tree is cheaper than the bookkeeping, and the same code draws on a server.
  */
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
+import { drawEarly } from '../blocks/early.ts';
 import { blockTag } from '../blocks/register.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { answerOwn, localFrame, onStack, raisedBy, rootOverlay, stackKey } from './local.ts';
@@ -405,6 +406,8 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   held = filled();
   element.append(...held);
   placeHandle(node, [element], scope, drawing);
+  // The block draws now, off the page, with its settings, words and children (issue 184). Going on the page changes nothing.
+  drawEarly(element, drawing.language.id);
   hear([element]);
   mark([element], now.node, true);
   markPrint([element], now.node.print);
