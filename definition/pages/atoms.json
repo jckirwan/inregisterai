@@ -1100,8 +1100,19 @@
                                     "name": "@content.atoms.field-label.name",
                                     "what": "@content.atoms.field-label.what",
                                     "children": [
-                                      { "field-label": { "for": "atoms-label", "text": "@content.samples.quantity" } },
-                                      { "number-field": { "field": "atoms-label", "name": "labelled-quantity" } }
+                                      { "field-label": { "for": "@handle.labelled", "text": "@content.samples.size" } },
+                                      {
+                                        "select": {
+                                          "field": "@handle.labelled",
+                                          "name": "labelled-size",
+                                          "handle": "labelled",
+                                          "children": [
+                                            { "option": { "value": "s", "label": "@content.samples.small" } },
+                                            { "option": { "value": "m", "label": "@content.samples.medium" } },
+                                            { "option": { "value": "l", "label": "@content.samples.large" } }
+                                          ]
+                                        }
+                                      }
                                     ]
                                   }
                                 },
