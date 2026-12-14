@@ -80,7 +80,12 @@ export class IrHeading extends IrBlock {
     const words = this.getAttribute('text') ?? '';
     // The symbol takes the colour of the words, so it is in the heading's tone, and is hidden from a screen reader (0020).
     if (icon === '') this.setText(heading, words);
-    else heading.replaceChildren(drawIcon(icon), document.createTextNode(words));
+    else {
+      // Kept as it is when it already holds this icon and these words, so a page the server drew is adopted, not drawn again.
+      const [first, second, more] = [...heading.childNodes];
+      const same = first instanceof Element && first.getAttribute('data-ir-icon') === icon && second?.nodeType === 3 && second.textContent === words && more === undefined;
+      if (!same) heading.replaceChildren(drawIcon(icon), document.createTextNode(words));
+    }
   }
 }
 
