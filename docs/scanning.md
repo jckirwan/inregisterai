@@ -98,6 +98,10 @@ Do not copy anything from `apps/messy-app`. It is written to drift on purpose.
 | `likely-copy` | A component that is mostly the same as another, with the percentage. The advice names the composition on the shared list that does that job |
 | `accessibility-gap` | Things such as an image with no description, or a click handler on an element a keyboard cannot reach |
 | `overrides` | The site's own code restyles a shared block, or sets a brand setting, from outside the definition. See [Host overrides](#host-overrides) |
+| `hand-rolled-overlay` | A dialog or modal put on screen by hand: a portal, `aria-modal`, the `dialog` role, a `<dialog>` element or `showModal`. The advice: use a composition on the overlay stack, which owns whether it is open, Escape, focus and the page behind |
+| `hand-rolled-behaviour` | The Escape key, the arrow keys or the Tab key handled in code. The advice names the behaviour that does the job: `dismiss`, `roving-focus` or `trap-focus` |
+| `local-ui-state` | State for what is open, shown, selected or current, held in a state hook or a Vue ref. The advice: declare it under `local` in a composition |
+| `hand-formatted-value` | Money, numbers, dates or lists formatted in code with `Intl` or `toLocaleString` and its kin. The advice: a formatter from the content layer (record 0054) |
 
 The line "From the shared list" is the share of controls and sections on screen that come from the shared list, out of those it found.
 

@@ -31,6 +31,22 @@ const BY_KIND: Readonly<Record<string, { ask: string; how: string }>> = {
     ask: 'the element involved, such as "icon button"',
     how: 'Use the shared block that already carries its label and focus rules, in place of the bare element.',
   },
+  'hand-rolled-overlay': {
+    ask: 'the dialog, drawer or sheet, such as "confirm window"',
+    how: 'Replace the hand-built overlay with a composition that is on the overlay stack, such as confirm-overlay. Give it a handle and open it with { "open": "<handle>" }. Take out the code that held its open value, Escape and focus by hand.',
+  },
+  'hand-rolled-behaviour': {
+    ask: 'the behaviour named in the finding, such as "dismiss"',
+    how: 'Put the behaviour the finding names on the atom, in a composition, and remove the key handling written by hand. A behaviour raises an event, and the page decides what it does.',
+  },
+  'local-ui-state': {
+    ask: 'the composition that would hold the value, such as "tab set"',
+    how: 'Declare the value under local in a composition, read it as @local.name and change it with set. A value the page decides is a setting, not local.',
+  },
+  'hand-formatted-value': {
+    ask: 'the formatter for the value, such as "money"',
+    how: 'The content layer owns formatters (record 0054) and they are not built yet. If one is registered, use it. If not, stop and leave the finding for a person.',
+  },
   overrides: {
     ask: 'the block named in the finding, to see which of its settings does the job',
     how: 'Take the host rule out. Set what it did on the block\'s use, with the setting the finding names, or in the brand file for every block. If neither can say it, stop: a new setting on a block is a design choice for a person.',
