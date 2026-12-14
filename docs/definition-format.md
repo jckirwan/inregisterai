@@ -16,7 +16,7 @@ definition/
   brands/<id>.css          one brand's settings
   brands/floors.json       limits no brand may break
   brands/optional.json     settings a brand may leave out, each with a purpose and a default (optional)
-  blocks/*.json            cards for coded blocks
+  blocks/*.json            cards for the product's own blocks: coded atoms, and the blocks composed of them (0053), which a release ships
   compositions/*.json      cards for composites described as data
   pages/*.json             cards for pages, always described as data
   words/<language>.json    shared words, in one file, or split by area:
@@ -395,7 +395,7 @@ In the long form it is `"reach": { "choice": { "tap": "roomy" } }`. [Composition
 - **Only the composition's own parts.** A part the page puts in one of the composition's slots is the page's, and is set on its own use. A composition inside the composition keeps its own handles.
 - **Refused** (IR305): a handle the composition does not have, a setting the part does not take, a block with code (it has no handles), and a setting the composition ties to a part's id, such as a select's `"field": "@handle.choice"`, which keeps its label tied to it.
 - **One way to one setting** (IR306). When the composition also offers a setting of its own that reaches the same setting of the same part, by binding it (`"tap": "@props.size"`) or through `passes`, a use that sets both is refused, so the two never both apply in silence. Set one.
-- **`passes` is replaced.** A coded card's `passes` ([0052](decisions/0052-a-block-passes-a-setting-to-a-control-it-draws.md)) listed what a use may reach; a handle reaches any setting, and a lock lists only what it may not. `passes` and IR142 stay until the coded blocks that use them are compositions.
+- **`passes` is replaced.** A coded card's `passes` ([0052](decisions/0052-a-block-passes-a-setting-to-a-control-it-draws.md)) listed what a use may reach; a handle reaches any setting, and a lock lists only what it may not. `passes` and IR142 stay until the coded blocks that use them are compositions. The popover is one already: its `buttontap` is a setting of the composition, bound to its button's `tap`.
 
 ### The owner locks a setting
 

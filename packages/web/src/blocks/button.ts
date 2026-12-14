@@ -32,11 +32,11 @@ export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
  *
  * Two blocks that open a box, `menu` and `popover`, use a button in two further ways. A button a menu or tabs hold as a
  * row of their list is told so with `data-ir-row`, and is drawn as a row, not as a brand button, and keeps everything else
- * a button does. The button never looks at what is round it to decide (0053). The button that opens a menu or a popover
- * has `data-ir-opens`, which adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
+ * a button does. The button never looks at what is round it to decide (0053). The button that opens a menu has
+ * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands'] as const;
 
   declare label: string;
   declare density: string;
@@ -73,7 +73,9 @@ export class IrButton extends IrBlock {
   protected override update(): void {
     // A button drawn as words alone is only as wide as its words, like a link in a line.
     const bare = this.scaleStep('emphasis', '') === 'text';
-    this.paint(this.hasAttribute('data-ir-opens') || bare ? 'ir:inline-block' : 'ir:block');
+    // A button that opens a box beside it says so with `expands` (a composition, 0053) or `data-ir-opens` (a coded block).
+    const opens = this.hasAttribute('data-ir-opens') || this.flag('expands');
+    this.paint(opens || bare ? 'ir:inline-block' : 'ir:block');
     // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
     if (this.#button !== undefined && this.#button.parentElement !== this) this.inner('button');
     if (this.#button === undefined) {
@@ -95,7 +97,6 @@ export class IrButton extends IrBlock {
     this.#button.type = this.flag('submits') ? 'submit' : 'button';
     // A block that holds the button as a row of its list (menu, tabs) says so with `data-ir-row` before the button draws.
     const row = this.hasAttribute('data-ir-row');
-    const opens = this.hasAttribute('data-ir-opens');
     // A text button has no padding to its sides, so its words line up with the words around it. It keeps the tap height,
     // but at the compact density it is only as tall as the brand's compact height (set by the density class) or its words.
     // With reach set to words it is only as tall as its words, held by the spacing exception the gate measures (0048).

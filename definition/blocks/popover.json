@@ -1,13 +1,10 @@
 {
   "name": "popover",
   "level": "molecule",
-  "kind": "coded",
-  "purpose": "A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a click away closes it, and focus goes back to the button. Use a tooltip for a short note, and a dialog for something that must be dealt with first. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds.",
+  "kind": "composition",
+  "purpose": "A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a press away closes it, and focus goes back to the button. It is made of a button and a card, with the disclose, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds.",
   "aliases": ["flyout", "popout", "disclosure-panel"],
-  "targets": { "web": "../../packages/web/src/blocks/popover.ts" },
-  "madeFrom": ["button"],
   "props": { "buttontap?": "scale:tap" },
-  "passes": { "buttontap": "button.tap" },
   "text": {
     "label": {
       "shape": "plain",
@@ -16,5 +13,32 @@
     }
   },
   "slots": ["body"],
-  "children": "stable"
+  "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether the panel is shown." } },
+  "composition": [
+    {
+      "button": {
+        "tap": "@props.buttontap",
+        "expands": true,
+        "label": "@text.label",
+        "handle": "trigger",
+        "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.panel" } }],
+        "on expand": { "set": { "local.open": "@event.open" } }
+      }
+    },
+    {
+      "card": {
+        "emphasis": "overlay",
+        "padding": 4,
+        "label": "@text.label",
+        "handle": "panel",
+        "behaviours": [
+          { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open" } },
+          { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
+          { "focus-restore": { "active": "@local.open" } }
+        ],
+        "on dismiss": { "set": { "local.open": false } },
+        "children": [{ "outlet": "body" }]
+      }
+    }
+  ]
 }
