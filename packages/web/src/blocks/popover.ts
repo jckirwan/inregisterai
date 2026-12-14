@@ -1,6 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
-import { Overlay } from './overlay.ts';
+import { Overlay } from './floating.ts';
 import { blockTag } from './register.ts';
 
 /**
