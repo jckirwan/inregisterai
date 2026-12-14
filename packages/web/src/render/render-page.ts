@@ -63,13 +63,20 @@ const BACKDROP_CLASSES = ['ir:bg-ir-surface', 'ir:ir-backdrop'] as const;
 function frame(target: HTMLElement, page: { readonly frame?: string; readonly backdrop?: boolean }): void {
   const full = page.frame !== 'plain';
   const backdrop = page.backdrop ?? full;
-  target.classList.remove(...FRAME_CLASSES, ...BACKDROP_CLASSES);
-  if (full) target.classList.add(...FRAME_CLASSES);
-  if (backdrop) target.classList.add(...BACKDROP_CLASSES);
+  const wanted = new Set<string>([...(full ? FRAME_CLASSES : []), ...(backdrop ? BACKDROP_CLASSES : [])]);
+  for (const name of [...FRAME_CLASSES, ...BACKDROP_CLASSES]) if (!wanted.has(name) && target.classList.contains(name)) target.classList.remove(name);
+  for (const name of wanted) if (!target.classList.contains(name)) target.classList.add(name);
   // A framed page, or one with its backdrop, paints the document behind it in its surface too, so nothing of another colour
   // shows past its edge or when the page is pulled past its end. The brand stylesheet reads this mark.
-  if (full || backdrop) target.dataset.irCanvas = '';
-  else delete target.dataset.irCanvas;
+  if (full || backdrop) setMark(target, 'data-ir-canvas', '');
+  else setMark(target, 'data-ir-canvas', undefined);
+}
+
+/** Sets or takes off one attribute of the page's root, only when that changes it, so drawing the same page again changes nothing. */
+function setMark(target: HTMLElement, name: string, value: string | undefined): void {
+  if (value === undefined) {
+    if (target.hasAttribute(name)) target.removeAttribute(name);
+  } else if (target.getAttribute(name) !== value) target.setAttribute(name, value);
 }
 
 /** Every `state.` path a page reads, without the `state.` start. An empty list means the page does not follow shared state. */
@@ -228,10 +235,10 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   // A page drawn into this element by someone else, such as a server, is known by its name, so what was typed on it is kept.
   const foreign = !ours && target.dataset.irPage === page.name ? keepTyped(target) : undefined;
 
-  target.lang = id;
-  target.dir = isRightToLeft(source, id) ? 'rtl' : 'ltr';
-  target.dataset.irPage = page.name;
-  target.classList.add(...PAGE_CLASSES);
+  setMark(target, 'lang', id);
+  setMark(target, 'dir', isRightToLeft(source, id) ? 'rtl' : 'ltr');
+  setMark(target, 'data-ir-page', page.name);
+  for (const name of PAGE_CLASSES) if (!target.classList.contains(name)) target.classList.add(name);
   // Drawn again as another page, the frame follows the page now shown.
   frame(target, page);
 
@@ -275,8 +282,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
  */
 function markWaiting(target: HTMLElement, status: Readonly<Record<string, CallStatus>>): void {
   const waiting = Object.keys(status).filter(name => status[name] === 'pending');
-  if (waiting.length > 0) target.dataset.irWaiting = waiting.join(' ');
-  else delete target.dataset.irWaiting;
+  setMark(target, 'data-ir-waiting', waiting.length > 0 ? waiting.join(' ') : undefined);
 }
 
 /** Where each call on a page's card is, when no one said: `ready` once its data is there, `pending` until then. */

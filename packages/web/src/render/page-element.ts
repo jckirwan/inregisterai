@@ -98,7 +98,9 @@ export class IrPage extends HTMLElement {
   }
 
   set definition(next: WebDefinition) {
-    const before = this.#fingerprint();
+    // With no definition of its own before, there may be no default to read either. Then there is nothing to compare with,
+    // and drawing again is safe: the runtime brings the page up to date in place.
+    const before = this.#definition === undefined ? undefined : this.#fingerprint();
     this.#definition = next;
     // A change to some other page, or to words this page does not use, is not a reason to draw this page again.
     const after = this.#fingerprint();
