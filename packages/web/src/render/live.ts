@@ -564,7 +564,7 @@ function markPrint(drawn: readonly Node[], print: string | undefined): void {
 }
 
 /**
- * The page's calls a node reads in its own values (`each`, `when`, its settings and words) that have not answered yet.
+ * The page's calls a node reads in its own values (`each`, `when`, its settings, words and handle settings) that have not answered yet.
  * Until they have, the node is not drawn, so a part is never drawn half filled, such as a count with no number in it.
  * Its slots and `otherwise` wait with it; a node inside a slot waits only for what it reads itself. A failed call keeps its part empty: the page reads
  * `status.<name>` to draw a message in its place, and a busy part while it waits.
@@ -573,7 +573,7 @@ function waitsFor(node: CompositionNode, scope: Scope): string[] {
   const status = scope.status;
   if (status === undefined) return [];
   const names = new Set<string>();
-  for (const path of livePaths([node.each, node.when, node.props, node.text])) {
+  for (const path of livePaths([node.each, node.when, node.props, node.text, node.reach])) {
     const [start, name = ''] = path.split('.');
     if (start === 'data' && Object.hasOwn(status, name) && status[name] !== 'ready') names.add(name);
   }
@@ -582,7 +582,7 @@ function waitsFor(node: CompositionNode, scope: Scope): string[] {
 
 /** Whether a node reads the page's data in its own values, so it may have to wait for a call. */
 function readsData(node: CompositionNode): boolean {
-  return livePaths([node.each, node.when, node.props, node.text]).some(path => path.startsWith('data.'));
+  return livePaths([node.each, node.when, node.props, node.text, node.reach]).some(path => path.startsWith('data.'));
 }
 
 /** A step name, the only thing that may go into a class name. */

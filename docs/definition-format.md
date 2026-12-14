@@ -11,7 +11,7 @@ definition/
   inregister.json          brands, languages, defaults, targets, and folders of registrations kept elsewhere
   left-out.json            things kept off the shared list on purpose (optional)
   app-words.json           word keys the app's own code reads, so the check counts them as used (optional)
-  locks.json               settings the application owner locked on compositions, each with a reason (optional; see The owner locks a setting)
+  locks.json               settings the application owner locked on compositions, each with a reason (optional; only the maintainer changes it through the door; see The owner locks a setting)
   brands/shared.css        settings every brand shares, such as spacing and the font for code
   brands/<id>.css          one brand's settings
   brands/floors.json       limits no brand may break
@@ -410,6 +410,8 @@ The product's compositions ship open. The **application owner** may lock a setti
 ```
 
 The check then refuses a use that sets it, and says the reason (IR308). That counts a setting of the composition that reaches it too, such as `size` bound to `choice.tap`. A lock that names nothing real is refused (IR307): each key names a composition, one of its handles and a setting that part takes. The file is never read from a released library, and the composition's card is never changed, so a lock is the owner's alone. The drift scanner reads it too: host CSS that reaches a locked setting is told it is locked, and why.
+
+Through the door, `locks` in MCP `register` writes the file. Only the maintainer may send it (IR905), because a lock any writer could lift would hold no one. A lock that a page or composition already breaks is refused, and the answer names each use to change first (IR308).
 
 ### A page draws before its calls answer
 

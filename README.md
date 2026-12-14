@@ -46,7 +46,7 @@ Everything is in [docs/](docs/README.md). The index has a reading order for a de
 |---|---|
 | [Getting started](docs/getting-started.md) | Clone to a live change |
 | [Concepts](docs/concepts.md) | The ideas, one short section each |
-| [Architecture](docs/architecture.md) | The packages and how data flows |
+| [Architecture](docs/architecture.md) | The four layers and what is built, the packages, and how data flows |
 | [Using it in a site](docs/using-in-a-site.md) | The release, plain HTML, React, pages, the backend client, following a registry |
 | [Brands](docs/brands.md) | Add a brand, the settings, the floors, motion |
 | [Blocks guide](docs/blocks-guide.md) | Add a block, register one from outside |
