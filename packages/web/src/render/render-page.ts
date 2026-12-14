@@ -230,7 +230,14 @@ function follow(target: HTMLElement, drawing: Drawing): void {
     const current = mounted.get(target);
     if (current?.drawing === drawing) refresh(target, current);
   };
-  if (drawing.overlays !== undefined) following.set(drawing, drawing.overlays.subscribe(() => drawing.refresh?.()));
+  const stack = drawing.overlays;
+  if (stack === undefined) return;
+  const stop = stack.subscribe(() => {
+    // A page whose element has left the document stops following, so a stack outlives no page.
+    if (!target.isConnected) stop();
+    else drawing.refresh?.();
+  });
+  following.set(drawing, stop);
 }
 
 /**

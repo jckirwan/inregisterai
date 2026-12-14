@@ -1,6 +1,7 @@
 import type { Responsive } from '@inregister/definition';
 import { resetIds } from '../blocks/ids.ts';
 import { drawPage } from '../render/render-page.ts';
+import { createOverlayStack } from '../contract/overlays.ts';
 import type { RenderPageOptions } from '../render/render-page.ts';
 import { readColumns } from '../responsive.ts';
 
@@ -85,7 +86,8 @@ export function renderPageToHtml(options: ServerPageOptions): string {
   try {
     // The same page must give the same HTML every time, or a redraw that changed nothing would look like a change.
     resetIds();
-    drawPage(host, options);
+    // Nothing opens on a server: a stack of its own for this one drawing, so no drawing stays subscribed to a shared one.
+    drawPage(host, { ...options, overlays: createOverlayStack() });
     const css = layoutCss(host);
     if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);
     if (css !== '') host.prepend(Object.assign(document.createElement('style'), { textContent: css }));
