@@ -293,6 +293,14 @@
     "disclosure": {
       "name": "disclosure",
       "what": "Des mots qui s’ouvrent pour en montrer plus."
+    },
+    "overlay": {
+      "name": "overlay",
+      "what": "La fenêtre modale propre au navigateur, avec un emplacement pour ce qu’elle contient. Elle ne fait que ce que fait le navigateur."
+    },
+    "option-group": {
+      "name": "option-group",
+      "what": "Un groupe d’options nommé, sur lequel peut se poser une liste, un menu ou un comportement de choix unique."
     }
   },
   "samples": {
@@ -476,7 +484,11 @@
     "disclosureBody": "Une marque est un fichier de réglages. Changez-la et chaque bloc la suit.",
     "selectAll": "Tout sélectionner",
     "selectOne": "Premier élément",
-    "selectTwo": "Deuxième élément"
+    "selectTwo": "Deuxième élément",
+    "overlayOpen": "Ouvrir la couche",
+    "overlayLabel": "Une note sur la page",
+    "overlayBody": "La page derrière est hors d’atteinte tant que ceci est ouvert. Échap la ferme.",
+    "overlayDone": "Terminé"
   },
   "lines": [
     "Ligne 1",

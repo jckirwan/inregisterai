@@ -2,7 +2,7 @@ import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
 import { OPTION_CHANGED } from './options.ts';
 import { drawIcon } from './icons.ts';
-import { LIST_PANEL, Overlay, ROW_LOOK } from './overlay.ts';
+import { LIST_PANEL, Overlay, ROW_LOOK } from './floating.ts';
 import { blockTag } from './register.ts';
 
 /** One choice, as the `option` block gave it. */

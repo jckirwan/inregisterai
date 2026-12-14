@@ -1,6 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
-import { LIST_PANEL, Overlay } from './overlay.ts';
+import { LIST_PANEL, Overlay } from './floating.ts';
 import { blockTag } from './register.ts';
 import { focusedIn } from './root.ts';
 

@@ -95,7 +95,9 @@
         "masonry": { "name": "string", "what": "string" },
         "container": { "name": "string", "what": "string" },
         "table": { "name": "string", "what": "string" },
-        "disclosure": { "name": "string", "what": "string" }
+        "disclosure": { "name": "string", "what": "string" },
+        "overlay": { "name": "string", "what": "string" },
+        "option-group": { "name": "string", "what": "string" }
       },
       "samples": {
         "heading": "string",
@@ -195,7 +197,11 @@
         "disclosureBody": "string",
         "selectAll": "string",
         "selectOne": "string",
-        "selectTwo": "string"
+        "selectTwo": "string",
+        "overlayOpen": "string",
+        "overlayLabel": "string",
+        "overlayBody": "string",
+        "overlayDone": "string"
       },
       "lines": ["string"],
       "molecules": {
@@ -1187,6 +1193,25 @@
                                 },
                                 {
                                   "atom-example": {
+                                    "name": "@content.atoms.option-group.name",
+                                    "what": "@content.atoms.option-group.what",
+                                    "children": [
+                                      {
+                                        "option-group": {
+                                          "direction": "row",
+                                          "label": "@content.samples.size",
+                                          "children": [
+                                            { "toggle-button": { "pressed": true, "label": "@content.samples.small" } },
+                                            { "toggle-button": { "label": "@content.samples.medium" } },
+                                            { "toggle-button": { "label": "@content.samples.large" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
                                     "name": "@content.atoms.form.name",
                                     "what": "@content.atoms.form.what",
                                     "children": [
@@ -1716,6 +1741,48 @@
                                           ],
                                           "bottom-end": [{ "badge": { "label": "@content.samples.one" } }]
                                         }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.overlay.name",
+                                    "what": "@content.atoms.overlay.what",
+                                    "children": [
+                                      {
+                                        "row": [
+                                          {
+                                            "button": {
+                                              "label": "@content.samples.overlayOpen",
+                                              "on press": "atoms.openOverlay"
+                                            }
+                                          },
+                                          {
+                                            "overlay": {
+                                              "open": "@state.atoms.overlayOpen",
+                                              "width": "small",
+                                              "label": "@content.samples.overlayLabel",
+                                              "on close": "atoms.closeOverlay",
+                                              "children": [
+                                                {
+                                                  "stack": {
+                                                    "gap": 3,
+                                                    "children": [
+                                                      { "text": { "text": "@content.samples.overlayBody" } },
+                                                      {
+                                                        "button": {
+                                                          "label": "@content.samples.overlayDone",
+                                                          "on press": "atoms.closeOverlay"
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
                                       }
                                     ]
                                   }
