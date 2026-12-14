@@ -29,8 +29,8 @@ describe('the lightbox, a composition of atoms and behaviours (0053)', () => {
 
   test('the picture is drawn like the image block, with its shape and width, and a named button on its corner', () => {
     const before = seen['before'] as Record<string, Record<string, unknown>>;
-    has(before['layer'], 'ir:relative', 'ir:w-fit', 'ir-inset-2');
-    has(before['thumbImage'], 'ir-width-card', 'ir:cursor-zoom-in');
+    has(before['layer'], 'ir:relative', 'ir-width-card', 'ir:max-w-full', 'ir-inset-2');
+    has(before['thumbImage'], 'ir-width-full', 'ir:cursor-zoom-in');
     expect(before['thumb']?.['src']).toMatch(/^\/assets\/files\//);
     has(before['thumb']?.['classes'], 'ir-ratio-wide', 'ir-backing-raised', 'ir:w-full');
     expect(before['opener']).toEqual({ label: 'Show the picture full size', icon: 'zoom-in', tap: true });

@@ -45,7 +45,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
-| [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. |
+| [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. |
 | [link](#link) | atom | Goes to another page. |
 | [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. |
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
@@ -1105,7 +1105,7 @@ A keyboard key, such as Enter.
 
 ### layer
 
-Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale.
+Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale.
 
 - **Level:** atom
 - **Web element:** `<ir-layer>`, exported as `IrLayer`
@@ -1118,7 +1118,8 @@ Draws blocks on top of each other in one place, such as a badge over a picture. 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `hug` | boolean |  | no | With true it is as wide as what it holds, not the whole width of its place, so what sits at a corner sits on the corner of what it holds, such as a button on a picture. |
+| `hug` | boolean |  | no | With true it is as wide as what it holds, not the whole width of its place, so what sits at a corner sits on the corner of what it holds, such as a button on a picture. A width step, when one is given, wins over it, so a composition may hand on a width that is sometimes left out. |
+| `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 | `inset` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Slots:** `fill`, `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, `bottom-end`

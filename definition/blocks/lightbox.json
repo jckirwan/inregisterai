@@ -42,6 +42,7 @@
     {
       "layer": {
         "hug": true,
+        "width": "@props.width",
         "inset": 2,
         "fill": [
           {
@@ -51,7 +52,7 @@
               "fit": "@props.fit",
               "ratio": "@props.ratio",
               "round": "@props.round",
-              "width": "@props.width",
+              "width": "full",
               "backing": "@props.backing",
               "padding": "@props.padding",
               "presses": true,
