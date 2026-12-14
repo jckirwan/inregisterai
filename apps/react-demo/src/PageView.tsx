@@ -77,7 +77,9 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
     document.documentElement.lang = language;
     document.documentElement.dir = isRightToLeft(definition, language) ? 'rtl' : 'ltr';
     const retitle = (): void => {
-      document.title = route === '/' ? HOME_TITLE : documentTitle(pageHeading(element), SITE);
+      const title = route === '/' ? HOME_TITLE : documentTitle(pageHeading(element), SITE);
+      // Setting the same title again still swaps the title's text node, so it is set only when it changes.
+      if (document.title !== title) document.title = title;
     };
     retitle();
     // A block draws its heading a moment after it arrives, so the title is read again once they have drawn.

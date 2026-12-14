@@ -657,13 +657,12 @@ function goOut(element: Element, step: MotionStep): void {
 export function arrange(container: ParentNode, desired: readonly Node[]): void {
   const rank = new Map<Node, number>();
   const placed = desired.filter(node => node.parentNode !== null);
-  if (placed.every(node => node.parentNode === container)) {
-    let index = 0;
-    for (let at = container.firstChild; at !== null; at = at.nextSibling) rank.set(at, (index += 1));
-  } else {
-    // A block may have moved what it holds into an inner element of its own. Then the order is the document's.
-    [...placed].sort((one, two) => (one.compareDocumentPosition(two) & 4 ? -1 : 1)).forEach((node, index) => rank.set(node, index));
+  if (!placed.every(node => node.parentNode === container)) {
+    spread(container, desired);
+    return;
   }
+  let index = 0;
+  for (let at = container.firstChild; at !== null; at = at.nextSibling) rank.set(at, (index += 1));
   const keep = longestRun(desired.map(node => (node.parentNode === null ? -1 : (rank.get(node) ?? -1))));
   const first = desired.findIndex((_, index) => keep.has(index));
   desired.forEach((node, index) => {
@@ -671,6 +670,30 @@ export function arrange(container: ParentNode, desired: readonly Node[]): void {
     const before = desired[index - 1];
     if (before !== undefined) (before as ChildNode).after(node);
     else if (first >= 0) (desired[first] as ChildNode).before(node);
+    else container.appendChild(node);
+  });
+}
+
+/**
+ * A block moved what it holds into elements of its own, such as a dialog that puts each slot in its own region (issue 184).
+ * Where each one goes is the block's to say, so a node already placed stays in the element it is in, and is only kept in
+ * order with the nodes beside it there. Taking it out to put it beside a node of another slot would move it out of its region,
+ * and take it out of the page and put it back on every walk. A new node goes after the one before it, as before.
+ */
+function spread(container: ParentNode, desired: readonly Node[]): void {
+  const by = new Map<ParentNode, Node[]>();
+  for (const node of desired) {
+    const parent = node.parentNode;
+    if (parent === null) continue;
+    by.set(parent, [...(by.get(parent) ?? []), node]);
+  }
+  for (const [parent, nodes] of by) arrange(parent, nodes);
+  desired.forEach((node, index) => {
+    if (node.parentNode !== null) return;
+    const before = desired[index - 1];
+    const after = desired.slice(index + 1).find(next => next.parentNode !== null);
+    if (before !== undefined && before.parentNode !== null) (before as ChildNode).after(node);
+    else if (after !== undefined) (after as ChildNode).before(node);
     else container.appendChild(node);
   });
 }
