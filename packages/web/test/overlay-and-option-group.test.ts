@@ -25,7 +25,9 @@ interface Seen {
     closedByPage: boolean | null;
     raisedAfterPage: number;
     fullLooks: string;
+    bodyLooks: string;
   };
+  parts: Record<string, any>;
   group: {
     start: { role: string | null; name: string | null; looks: string; childrenKept: boolean };
     told: { role: string | null; name: string | null; looks: string };
@@ -69,8 +71,59 @@ describe('overlay and option-group (#173, 0053)', () => {
   });
 
   test('every look is a brand step, with motion from the brand', () => {
-    for (const name of ['ir:ir-motion-dialog', 'ir:ir-motion-backdrop', 'ir-panel-small', 'ir-padding-5', 'ir-round-control', 'ir-backdropblur-soft']) expect(seen.overlay.looks.split(' ')).toContain(name);
+    for (const name of ['ir:ir-motion-dialog', 'ir:ir-motion-backdrop', 'ir-panel-small', 'ir-round-control', 'ir-backdropblur-soft']) expect(seen.overlay.looks.split(' ')).toContain(name);
+    // The padding step is on the part that holds what the page put in it.
+    expect(seen.overlay.bodyLooks.split(' ')).toContain('ir-padding-5');
     expect(seen.overlay.fullLooks).not.toMatch(/ir-round-|rounded/);
+  });
+
+  test('the overlay holds a top, a body and a footer, each with what its slot holds (0056)', () => {
+    const { partsAt, placedLater } = seen.parts;
+    expect(partsAt).toEqual({ order: ['top', 'body', 'footer'], head: true, words: true });
+    expect(placedLater).toEqual({ inFooter: true, footerHidden: false });
+  });
+
+  test('a part with nothing in it takes no room; an empty footer stays only to hold the fade', () => {
+    const { emptyFooter, bareParts } = seen.parts;
+    expect(emptyFooter.topHidden).toBe(false);
+    expect(emptyFooter.hidden).toBe(false);
+    for (const name of ['ir:h-0', 'ir:p-0!', 'ir:sticky']) expect(emptyFooter.classes.split(' ')).toContain(name);
+    expect(bareParts.topHidden).toBe(true);
+    // With no top above it, the body takes the padding all round.
+    expect(bareParts.body.split(' ')).toContain('ir:p-ir-4');
+    expect(bareParts.body).not.toContain('pt-0');
+  });
+
+  test('the parts share the padding step, with less where two meet, and stick while the window scrolls', () => {
+    const { shared } = seen.parts;
+    for (const name of ['ir-padding-5', 'ir:pb-ir-3!', 'ir:sticky', 'ir:top-0', 'ir:bg-inherit']) expect(shared.top.split(' ')).toContain(name);
+    for (const name of ['ir-padding-5', 'ir:pt-0!']) expect(shared.body.split(' ')).toContain(name);
+    for (const name of ['ir-padding-5', 'ir:pt-ir-3!', 'ir:sticky', 'ir:bottom-0', 'ir:data-ir-end:before:invisible']) expect(shared.footer.split(' ')).toContain(name);
+  });
+
+  test('with scrolling body only the body scrolls, as a named region the Tab key reaches, its fade tied to its own scroll', () => {
+    const { scrollsBody } = seen.parts;
+    expect(scrollsBody.dialog.split(' ')).toContain('ir:overflow-hidden');
+    expect([scrollsBody.role, scrollsBody.tab, scrollsBody.named]).toEqual(['region', 0, 'framed-title']);
+    for (const name of ['ir:overflow-auto', 'ir:data-ir-end:after:invisible', 'ir:ir-focus-inset']) expect(scrollsBody.classes.split(' ')).toContain(name);
+    expect(scrollsBody.footer).not.toContain('ir:sticky');
+  });
+
+  test('with resettabs it sends ir-first to every tab list inside each time it opens, without bubbling', () => {
+    expect(seen.parts.resets).toEqual([1, 1]);
+  });
+
+  test('against a side it fills that side, comes in by its motion, takes the surface step and rounds only the corners that face the page', () => {
+    const { side, bottom } = seen.parts;
+    for (const name of ['ir:ms-auto', 'ir:h-dvh', 'ir-panel-small', 'ir-corner-card', 'ir:rounded-s-(--ir-corner)', 'ir:ir-motion-drawer', 'ir:[--ir-pace:var(--motion-spring)]', 'ir:bg-ir-surface']) expect(side.classes.split(' ')).toContain(name);
+    expect(side.classes).not.toContain('ir:ir-motion-dialog');
+    expect([side.swapped, side.kept]).toEqual(['var(--inverse-panel)', 'var(--color-surface)']);
+    for (const name of ['ir:mt-auto', 'ir:max-h-(--sheet-max)', 'ir:rounded-t-(--ir-corner)']) expect(bottom.split(' ')).toContain(name);
+    expect(bottom).not.toContain('ir-motion-drawer');
+  });
+
+  test('centred, its edge, the size of its words and its height are steps', () => {
+    for (const name of ['ir:ir-frame-strong', 'ir-size-small', 'ir-height-half', 'ir:open:flex-col']) expect(seen.parts.centredLooks.split(' ')).toContain(name);
   });
 
   test('the option group is a named group until a behaviour tells it its role', () => {

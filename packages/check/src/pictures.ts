@@ -136,6 +136,10 @@ function checkUse(definition: Definition, use: Use, hosts: readonly string[], ou
   const picture = props['picture'];
   const at = `${use.where}.props`;
   const block = use.node.use ?? 'image';
+  // A composition that hands on both of its own settings, such as the lightbox's image, draws whichever one its page gave. The page's
+  // use of the composition is held to this same rule, so one is given and the other is not.
+  const forwarded = (value: unknown): boolean => isBind(value) && value.via === undefined && contentPath(value.$bind, use.loops).head === 'props';
+  if (forwarded(name) && forwarded(picture)) return;
   if ((name === undefined) === (picture === undefined)) {
     out.push(error('IR825', name === undefined ? `"${use.card.name}" uses "${block}" with neither "name" nor "picture", so there is nothing to draw.` : `"${use.card.name}" gives "${block}" both "name" and "picture". It draws one or the other.`, at, 'Give "name" for a registered image, or bind "picture" to a picture in content, such as { "$bind": "content.photo" }.'));
   }

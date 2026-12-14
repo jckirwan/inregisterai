@@ -25,12 +25,12 @@ describe('the cards of the interactive blocks', () => {
     const levels = ['popover', 'menu', 'drawer', 'tabs', 'combobox', 'navbar', 'sidebar'].map(name => [name, card(name)?.level, card(name)?.kind]);
     expect(levels).toEqual([
       ['popover', 'molecule', 'composition'],
-      ['menu', 'molecule', 'coded'],
-      ['drawer', 'molecule', 'coded'],
-      ['tabs', 'molecule', 'coded'],
-      ['combobox', 'molecule', 'coded'],
-      ['navbar', 'organism', 'coded'],
-      ['sidebar', 'organism', 'coded'],
+      ['menu', 'molecule', 'composition'],
+      ['drawer', 'molecule', 'composition'],
+      ['tabs', 'molecule', 'composition'],
+      ['combobox', 'molecule', 'composition'],
+      ['navbar', 'organism', 'composition'],
+      ['sidebar', 'organism', 'composition'],
     ]);
   });
 
@@ -40,7 +40,7 @@ describe('the cards of the interactive blocks', () => {
       menu: ['label'],
       drawer: ['title', 'closelabel'],
       tabs: ['label'],
-      combobox: ['label'],
+      combobox: ['label', 'result', 'results'],
       navbar: ['label', 'togglelabel'],
       sidebar: ['label', 'togglelabel'],
     };
@@ -49,20 +49,15 @@ describe('the cards of the interactive blocks', () => {
     }
   });
 
-  test('they say what they are made from', () => {
-    expect(card('menu')?.madeFrom).toEqual(['button']);
-    expect(card('drawer')?.madeFrom).toEqual(['heading', 'close-button', 'icon']);
-    expect(card('drawer')?.builtOn).toBe('dialog');
-    expect(card('tabs')?.madeFrom).toEqual(['button', 'disclosure']);
-    expect(card('combobox')?.madeFrom).toEqual(['text-field', 'option']);
-    expect(card('navbar')?.madeFrom).toEqual(['region', 'row', 'icon-button']);
-    expect(card('sidebar')?.madeFrom).toEqual(['region', 'list', 'icon-button', 'heading', 'link']);
+  // Every one of them is a composition now, so none lists what it is made from: a composition places its blocks itself.
+  test('none of them lists what it is made from', () => {
+    for (const name of ['popover', 'menu', 'drawer', 'tabs', 'combobox', 'navbar', 'sidebar']) expect({ name, madeFrom: card(name)?.madeFrom }).toEqual({ name, madeFrom: undefined });
   });
 
   test('the slots are the ones the blocks read', () => {
     expect(card('popover')?.slots).toEqual(['body']);
     expect(card('menu')?.slots).toEqual(['items']);
-    expect(card('tabs')?.slots).toEqual(['items']);
+    expect(card('tabs')?.slots).toEqual(['panels']);
     expect(card('combobox')?.slots).toEqual(['options']);
     expect(card('navbar')?.slots).toEqual(['brand', 'links', 'actions']);
     expect(card('sidebar')?.slots).toEqual(['groups']);
@@ -105,209 +100,12 @@ describe('the cards of the interactive blocks', () => {
 
 // The popover is a composition now; `popover.test.ts` holds it to everything the coded one did.
 
-describe('menu', () => {
-  test('is a button that has a menu, closed to start', () => {
-    expect(seen['menu']?.['closed']).toEqual({ hidden: true, haspopup: 'menu', expanded: 'false', labelled: true });
-  });
+// The tabs are a composition now (#174): their checks are in tabs-sortable.test.ts.
 
-  test('opens on press with the roles menu and menuitem, and focus on the first item', () => {
-    expect(seen['menu']?.['open']).toEqual({ hidden: false, expanded: 'true', roles: ['menuitem', 'menuitem', 'menuitem'], tabindex: [0, -1, -1], first: 'Edit' });
-  });
+// The combobox is a composition now (0053, 0055); `composed-combobox.test.ts` holds it to everything the coded one did,
+// including the look of its list and its choices.
 
-  test('the arrow keys, Home, End and typing move between items, and wrap round', () => {
-    expect(seen['menu']?.['walk']).toEqual(['Duplicate', 'Delete', 'Edit', 'Delete', 'Edit', 'Delete', 'Delete', 'Duplicate']);
-  });
-
-  test('Escape closes it and puts focus back on the button', () => {
-    expect(seen['menu']?.['esc']).toEqual({ hidden: true, focusBack: true });
-  });
-
-  test('Down on the button opens it at the first item, and Up at the last', () => {
-    expect(seen['menu']?.['downOpens']).toEqual({ hidden: false, at: 'Edit' });
-    expect(seen['menu']?.['upOpens']).toEqual({ hidden: false, at: 'Delete' });
-  });
-
-  test('Tab closes it', () => {
-    expect(seen['menu']?.['tabCloses']).toEqual({ hidden: true, focusBack: true });
-  });
-
-  test('pressing an item does its action and closes the menu', () => {
-    expect(seen['menu']?.['afterPress']).toEqual({ hidden: true, pressed: ['Duplicate'], focusBack: true });
-  });
-
-  test('with no label nothing is drawn', () => {
-    expect(seen['menu']?.['drawn']).toBe(false);
-    expect(seen['menu']?.['missing']).toBe('label');
-  });
-});
-
-describe('drawer', () => {
-  test('is the browser dialog, named by its heading, with a close button', () => {
-    expect(seen['drawer']).toMatchObject({ tag: 'dialog', open: true, labelled: true, heading: 'Filters', closeLabel: 'Close', body: true });
-  });
-
-  test('slides in from the end, or the start, and on the brand motion settings', () => {
-    expect(seen['drawer']).toMatchObject({ end: true, start: true, slides: true });
-  });
-
-  test('raises close when it is closed, and opens again', () => {
-    expect(seen['drawer']?.['closed']).toEqual({ open: false, heard: 1 });
-    expect(seen['drawer']?.['reopened']).toBe(true);
-  });
-
-  test('with no close label nothing is drawn', () => {
-    expect(seen['drawer']).toMatchObject({ nothingDrawn: true, nothingMissing: 'closelabel' });
-  });
-});
-
-describe('tabs', () => {
-  test('makes a tablist of tabs, each naming its panel, with the first chosen', () => {
-    expect(seen['tabs']?.['static']).toEqual({
-      listLabel: 'Plan',
-      roles: ['tab', 'tab', 'tab'],
-      words: ['Overview', 'Features', 'Pricing'],
-      panelNames: [true, true, true],
-      controls: [true, true, true],
-      panelWords: ['Overview words', 'Features words', 'Pricing words'],
-      disclosuresShown: 0,
-      panelTabindex: [0, 0, 0],
-    });
-    expect(seen['tabs']?.['start']).toMatchObject({ selected: ['true', 'false', 'false'], tabindex: [0, -1, -1], hidden: [false, true, true] });
-  });
-
-  test('the arrow keys move and choose at once, Home and End jump, and the ends wrap round', () => {
-    expect(seen['tabs']?.['walk']).toEqual(['["false","true","false"]', '["false","false","true"]', '["true","false","false"]', '["false","false","true"]', '["true","false","false"]']);
-    expect(seen['tabs']?.['focusFollows']).toBe('Overview');
-  });
-
-  test('pressing a tab chooses it and shows only its panel', () => {
-    expect(seen['tabs']?.['clicked']).toMatchObject({ selected: ['false', 'false', 'true'], tabindex: [-1, -1, 0], hidden: [true, true, false] });
-  });
-
-  test('in a language that reads the other way, Left goes forward', () => {
-    expect(seen['tabs']?.['rtlSelected']).toEqual(['false', 'true', 'false']);
-  });
-
-  test('with no label, or no items, nothing is drawn', () => {
-    expect(seen['tabs']).toMatchObject({ noItems: 'items', noLabel: 'label' });
-  });
-});
-
-describe('combobox', () => {
-  test('the input has the combobox role, points at its list, and is a field like any other', () => {
-    expect(seen['combobox']?.['static']).toEqual({
-      role: 'combobox',
-      autocompleteKind: 'list',
-      controls: true,
-      expanded: 'false',
-      hidden: true,
-      name: 'city',
-      id: 'city',
-      describedBy: 'city-hint',
-      required: true,
-      labelFor: 'city',
-      labelWords: 'City',
-      autocomplete: 'off',
-      listboxTag: 'div',
-      noLabelDrawn: false,
-    });
-  });
-
-  test('typing keeps the choices that contain what was typed, whatever the letter case', () => {
-    expect(seen['combobox']?.['filtered']).toEqual({ options: ['Amsterdam'], expanded: 'true', hidden: false, active: null });
-    expect(seen['combobox']?.['allA']).toEqual(['Auckland', 'Madrid', 'Paris', 'Amsterdam', 'Athens']);
-    expect(seen['combobox']?.['none']).toEqual({ options: [], hidden: true, expanded: 'false' });
-  });
-
-  test('the arrow keys move the active choice, wrap round, and leave focus in the field', () => {
-    expect(seen['combobox']?.['walk']).toEqual(['Auckland', 'Madrid', 'Auckland', 'Athens']);
-    expect(seen['combobox']?.['selectedMarks']).toBe(1);
-    expect(seen['combobox']?.['focusStays']).toBe(true);
-  });
-
-  test('Enter takes the active choice and says so, and only then', () => {
-    expect(seen['combobox']?.['enterPrevented']).toBe(true);
-    expect(seen['combobox']?.['afterEnter']).toEqual({ value: 'Auckland', hidden: true, expanded: 'false', heard: ['Auckland'] });
-    expect(seen['combobox']?.['enterNothing']).toBe(false);
-  });
-
-  test('Escape closes the list, and a second Escape clears the field', () => {
-    expect(seen['combobox']?.['escOne']).toEqual({ value: 'par', hidden: true });
-    expect(seen['combobox']?.['escTwo']).toEqual({ value: '', heard: ['Auckland', ''] });
-  });
-
-  test('pressing a choice takes it', () => {
-    expect(seen['combobox']?.['clicked']).toEqual({ value: 'Athens', hidden: true, heard: ['Auckland', '', 'Athens'] });
-  });
-
-  test('Tab closes the list and keeps what was typed', () => {
-    expect(seen['combobox']?.['tabbed']).toEqual({ value: 'ma', hidden: true });
-  });
-
-  test('Up from the field goes to the last choice', () => {
-    expect(seen['combobox']?.['wasWorked']).toEqual({ upFromField: 'Athens' });
-  });
-});
-
-describe('navbar', () => {
-  test('is a header holding the brand, a labelled navigation of links, and the actions', () => {
-    expect(seen['navbar']?.['shape']).toEqual({
-      header: true,
-      navLabel: 'Main',
-      controls: true,
-      toggleLabel: 'Menu',
-      toggleIcon: 'menu',
-      toggleHiddenWide: true,
-      links: ['Home', 'Atoms', 'Here'],
-      linksInNav: 3,
-      current: [null, null, 'page'],
-      brandInHeader: true,
-      action: 'Sign in',
-      container: true,
-      tooNarrowDrawn: false,
-      missing: 'togglelabel',
-    });
-  });
-
-  test('the links start folded, and the toggle says so and opens them', () => {
-    expect(seen['navbar']?.['closed']).toEqual({ expanded: 'false', folded: true });
-    expect(seen['navbar']?.['open']).toEqual({ expanded: 'true', folded: false });
-  });
-
-  test('Escape folds them and puts focus back on the toggle', () => {
-    expect(seen['navbar']?.['escape']).toEqual({ expanded: 'false', folded: true, focusBack: true });
-  });
-});
-
-describe('sidebar', () => {
-  test('groups the links under their headings, as lists named by them, with the current page marked', () => {
-    expect(seen['sidebar']?.['shape']).toEqual({
-      navLabel: 'Section',
-      groups: 2,
-      headings: ['Start', 'More'],
-      listItems: [2, 1],
-      listNames: [true, true],
-      current: [null, 'page', null],
-      expanded: 'true',
-      controls: true,
-      hidden: false,
-      toggleLabel: 'Menu',
-    });
-  });
-
-  test('the toggle folds it to a rail, and opens it again', () => {
-    expect(seen['sidebar']?.['folded']).toEqual({ expanded: 'false', hidden: true, rail: true });
-    expect(seen['sidebar']?.['opened']).toEqual({ expanded: 'true', hidden: false });
-  });
-
-  test('collapsed starts it folded', () => {
-    expect(seen['sidebar']?.['startsFolded']).toEqual({ hidden: true, expanded: 'false' });
-  });
-
-  test('with no toggle label nothing is drawn', () => {
-    expect(seen['sidebar']?.['wordless']).toEqual({ drawn: false, missing: 'togglelabel' });
-  });
-});
+// The sidebar is a composition now (0057); `sidebar-composed.test.ts` holds it to everything the coded one did.
 
 describe('checkbox, mixed', () => {
   test('sets the input indeterminate property, and no aria-checked on a native input', () => {
@@ -322,25 +120,6 @@ describe('checkbox, mixed', () => {
 });
 
 describe('the look of the floating boxes', () => {
-  test('the shared box keeps the classes a block gave it, and is not drawn as a card', () => {
-    const looks = seen['looks'] ?? {};
-    expect(looks['menuKeepsItsClasses']).toBe(true);
-    expect(looks['listKeepsItsClasses']).toBe(true);
-    expect(looks['noCardBar']).toBe(true);
-  });
-
-  test('menu items are drawn as rows, and the buttons that open a box are as wide as their words', () => {
-    const looks = seen['looks'] ?? {};
-    expect(looks['menuItemIsARow']).toBe(true);
-    expect(looks['triggerIsNatural']).toEqual([true]);
-  });
-
-  test('a choice draws what was typed heavier, and the chosen one shows a tick, without changing its words', () => {
-    const looks = seen['looks'] ?? {};
-    expect(looks['marked']).toEqual({ text: 'Madrid', heavy: 'dr', ticks: 0 });
-    expect(looks['chosenTick']).toEqual({ text: 'Paris', ticks: 1, aria: 'false' });
-  });
-
   test('every brand sets the shadow and the row fill, and the text on the row fill has a floor', () => {
     for (const id of Object.keys(SAMPLE.brands)) {
       expect({ id, shadow: SAMPLE.brands[id]?.['--overlay-shadow'] !== undefined, fill: SAMPLE.brands[id]?.['--highlight-surface'] !== undefined }).toEqual({ id, shadow: true, fill: true });

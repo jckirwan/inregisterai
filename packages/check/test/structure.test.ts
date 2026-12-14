@@ -243,9 +243,9 @@ describe('IR141 a part boundary sits only at the root of a whole part (0051)', (
     expect(problems[0]?.fix).toBe('Move "part": true up to a node that holds the whole "form", or take it off.');
   });
 
-  test('a part inside a list or tabs is refused', () => {
+  test('a part inside a list or a table is refused', () => {
     expect(codes(checkPage([{ use: 'list', slots: { items: [{ use: 'text', part: true, text: { text: word } }] } }]))).toEqual(['IR141']);
-    expect(codes(checkPage([{ use: 'tabs', slots: { items: [{ use: 'text', part: true, text: { text: word } }] } }]))).toContain('IR141');
+    expect(codes(checkPage([{ use: 'table', slots: { cells: [{ use: 'text', part: true, text: { text: word } }] } }]))).toContain('IR141');
   });
 
   test('a field reference that crosses a part edge is refused, whichever side the part is on', () => {

@@ -1,14 +1,10 @@
 {
   "name": "dialog",
   "level": "molecule",
-  "kind": "coded",
-  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it.",
+  "kind": "composition",
+  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. It is on the overlay stack: place it with a handle, open it with { \"open\": \"<handle>\" } and close it with { \"close\": \"<handle>\" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.",
   "aliases": ["modal", "modal-dialog", "popup"],
-  "targets": { "web": "../../packages/web/src/blocks/dialog.ts" },
-  "madeFrom": ["heading", "close-button"],
-  "builtOn": "dialog",
   "props": {
-    "open?": "boolean",
     "width?": "scale:panel",
     "size?": "scale:size",
     "height?": "scale:panelheight",
@@ -38,7 +34,6 @@
     },
     "closetap?": "scale:tap"
   },
-  "passes": { "closetap": "close-button.tap" },
   "together": [
     {
       "if": { "width": "full" },
@@ -60,7 +55,78 @@
     "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
   },
   "slots": ["body", "footer", "head"],
-  "children": "stable",
-  "events": { "close": { "type": "object", "properties": {}, "required": [] } },
-  "print": "hidden"
+  "print": "hidden",
+  "composition": [
+    {
+      "overlay": {
+        "width": "@props.width",
+        "height": "@props.height",
+        "size": "@props.size",
+        "backdropblur": "@props.backdropblur",
+        "padding": "@props.padding",
+        "round": "@props.round",
+        "edge": "@props.edge",
+        "scrolling": "@props.scrolling",
+        "resettabs": "@props.resettabs",
+        "labelledby": "@handle.title",
+        "handle": "window",
+        "behaviours": [{ "dismiss": { "active": "@open.window" } }, { "trap-focus": { "active": "@open.window" } }],
+        "top": [
+          {
+            "row": {
+              "grow": "first",
+              "align": "start",
+              "narrow": "keep",
+              "gap": 3,
+              "children": [
+                {
+                  "stack": {
+                    "gap": 2,
+                    "children": [
+                      {
+                        "heading": {
+                          "rank": 2,
+                          "size": "@props.titlesize",
+                          "leading": "@props.titleleading",
+                          "face": "@props.titleface",
+                          "case": "@props.titlecase",
+                          "tracking": "@props.titletracking",
+                          "tone": "@props.titletone",
+                          "text": "@text.title",
+                          "handle": "title"
+                        }
+                      },
+                      {
+                        "row": { "gap": 2, "narrow": "wrap", "when": "@slots.head", "children": [{ "outlet": "head" }] }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "close-button": {
+                    "tap": "@props.closetap",
+                    "label": "@text.closelabel",
+                    "handle": "close",
+                    "on press": { "close": "window" }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "body": [{ "stack": { "gap": 3, "children": [{ "outlet": "body" }] } }],
+        "footer": [
+          {
+            "row": {
+              "spread": "end",
+              "narrow": "wrap",
+              "gap": 3,
+              "when": "@slots.footer",
+              "children": [{ "outlet": "footer" }]
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

@@ -16,11 +16,13 @@ describe('the shared list as written out', () => {
     for (const entry of LIST.entries) expect({ name: entry.name, targets: entry.targets }).toEqual({ name: entry.name, targets: ['web'] });
   });
 
-  test('a coded group carries what it is made from and built on', () => {
-    const dialog = LIST.entries.find(entry => entry.name === 'dialog');
-    expect(dialog?.madeFrom).toEqual(['heading', 'close-button']);
-    expect(dialog?.builtOn).toBe('dialog');
-    expect(dialog?.aliases).toContain('modal');
+  test('a coded group carries what it is made from', () => {
+    // Every product group that drew others is a composition now (0053, #174), so the sample has no coded card with a
+    // madeFrom. A company's own coded block may still have one: give a coded card one and the list carries it.
+    const own = sharedList({ ...SAMPLE, entries: { ...SAMPLE.entries, select: { ...SAMPLE.entries['select']!, madeFrom: ['option'] } } });
+    expect(own.entries.find(entry => entry.name === 'select')?.madeFrom).toEqual(['option']);
+    const combobox = LIST.entries.find(entry => entry.name === 'combobox');
+    expect(combobox?.aliases).toContain('autocomplete-field');
   });
 
   test('the left-out list is written out too', () => {
@@ -43,11 +45,11 @@ describe('the one list of web registrations', () => {
       .sort();
     const calls = [...written.matchAll(/register\(\{ name: '([a-z-]+)'/g)].map(match => match[1]);
     expect(calls).toEqual(coded);
-    expect(coded.length).toBe(92);
+    expect(coded.length).toBe(78);
   });
 
   test('a block from outside the product is written the same way as one inside it', () => {
-    expect(written).toContain("import { IrDialog } from '../../packages/web/src/blocks/dialog';");
+    expect(written).toContain("import { IrOverlay } from '../../packages/web/src/blocks/overlay';");
     expect(written).toContain("import { IrTooltip } from '../../registered/tooltip/web';");
     expect(written).toContain("register({ name: 'tooltip', element: IrTooltip });");
   });
@@ -60,13 +62,13 @@ describe('asking the list a question', () => {
       name: 'dialog',
       level: 'molecule',
       purpose: SAMPLE.entries['dialog']?.purpose ?? '',
-      kind: 'coded',
+      kind: 'composition',
       targets: ['web'],
       aliases: ['modal', 'modal-dialog', 'popup'],
-      props: ['open', 'width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'closetap'],
+      props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'closetap'],
       text: ['title', 'closelabel'],
       slots: ['body', 'footer', 'head'],
-      events: ['close'],
+      events: [],
       print: 'hidden',
       matched: 'name',
     });
@@ -122,7 +124,7 @@ describe('asking the list a question', () => {
 
   test('the answer for a person names level, kind and targets', () => {
     const text = formatFound(find(LIST, 'tooltip'));
-    expect(text).toContain('tooltip  (molecule, coded)');
+    expect(text).toContain('tooltip  (atom, coded)');
     expect(text).toContain('drawn by:    web');
     expect(text).toContain('also called: tip, hover-text, hint-bubble');
   });

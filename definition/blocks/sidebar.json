@@ -1,11 +1,9 @@
 {
   "name": "sidebar",
   "level": "organism",
-  "kind": "coded",
-  "purpose": "A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it heading and link blocks in order: a heading starts a group and the links after it belong to that group. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it.",
+  "kind": "composition",
+  "purpose": "A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it.",
   "aliases": ["side-nav", "side-navigation", "nav-rail", "left-nav"],
-  "targets": { "web": "../../packages/web/src/blocks/sidebar.ts" },
-  "madeFrom": ["region", "list", "icon-button", "heading", "link"],
   "props": {
     "collapse?": {
       "enum": ["hide", "rail"],
@@ -13,11 +11,17 @@
     },
     "collapsed?": {
       "type": "boolean",
-      "description": "Whether it starts folded. Left out, it starts open on a wide screen and folded on a narrow one."
+      "description": "Whether it starts folded. Left out, it starts open on a wide screen and folded on a narrow one. After that, the person decides."
     },
     "toggletap?": "scale:tap"
   },
-  "passes": { "toggletap": "icon-button.tap" },
+  "local": {
+    "open": {
+      "shape": "boolean",
+      "start": true,
+      "purpose": "Whether the navigation shows. The sidebar's own: it starts by collapsed or the screen, then the person's button changes it."
+    }
+  },
   "text": {
     "label": {
       "shape": "plain",
@@ -31,6 +35,45 @@
     }
   },
   "slots": ["groups"],
-  "children": "stable",
-  "print": "hidden"
+  "print": "hidden",
+  "composition": [
+    {
+      "stack": {
+        "look": { "@props.collapse": "match", "to": "rail", "then": "rail", "else": "side" },
+        "gap": 1,
+        "children": [
+          {
+            "icon-button": {
+              "icon": "menu",
+              "emphasis": "text",
+              "tap": { "@props.toggletap": "or", "else": "compact" },
+              "label": "@text.togglelabel",
+              "handle": "toggle",
+              "behaviours": [
+                {
+                  "disclose": {
+                    "open": "@local.open",
+                    "panel": "@handle.nav",
+                    "wide": "md",
+                    "startfolded": "@props.collapsed",
+                    "escape": true
+                  }
+                }
+              ],
+              "on expand": { "set": { "local.open": "@event.open" } }
+            }
+          },
+          {
+            "region": {
+              "kind": "navigation",
+              "look": "side",
+              "label": "@text.label",
+              "handle": "nav",
+              "children": [{ "outlet": "groups" }]
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

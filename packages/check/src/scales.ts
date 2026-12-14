@@ -1,5 +1,5 @@
-import { handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting } from '@inregister/definition';
-import type { Definition, Scale, Schema } from '@inregister/definition';
+import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting } from '@inregister/definition';
+import type { CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
@@ -23,8 +23,7 @@ import type { Card } from './walk.ts';
  * IR132 a link that takes a tone but is not underlined
  * IR513 a data colour used as words where it is not readable
  * IR511 a step of a scale has no floor in floors.json that the scale asks for
- * IR142 a card's `passes` hands a setting to a block it is not made from, to a setting that block does not take, or across
- *       scales, so the step one use names would not be a step of the control it reaches (#163)
+ * IR142 a card still writes `passes`, which handles and locks replaced (0053)
  */
 
 /** Setting names that would let a typed-in look back in. */
@@ -52,7 +51,7 @@ export function checkScales(definition: Definition): Problem[] {
   for (const card of allCards(definition)) {
     for (const [name, wanted] of Object.entries(card.props?.properties ?? {})) checkSetting(definition, card.name, card.file, name, wanted, out);
   }
-  for (const card of allCards(definition)) checkPasses(definition, card, out);
+  for (const card of allCards(definition)) checkPasses(card, out);
   checkSteps(definition, out);
   out.push(...checkLooks(definition));
   out.push(...checkDataText(definition));
@@ -79,53 +78,19 @@ function checkSetting(definition: Definition, card: string, file: string, name: 
 }
 
 /**
- * IR142: a setting a block hands to a block it draws itself (`passes`). Each names a setting of the card, a block in its
- * `madeFrom`, and a setting of that block, and both settings take the same scale. So one use names a step, and the control
- * it reaches takes the same step, never a size.
+ * IR142: `passes` is retired (0053, answer 6). A card that still writes it is refused with the roads that replace it: a
+ * composition names its parts with `handle`, a use sets `<handle>.<setting>`, and the owner holds a setting fixed with a lock.
  */
-function checkPasses(definition: Definition, card: Card, out: Problem[]): void {
-  const passes: unknown = card.passes;
-  if (passes === undefined) return;
-  const at = `${card.file}: passes`;
-  if (typeof passes !== 'object' || passes === null || Array.isArray(passes)) {
-    out.push(error('IR142', `"${card.name}" has a "passes" that is not a list of settings.`, at, 'Write "passes" as { "<setting>": "<block>.<setting>" }, such as { "closetap": "close-button.tap" }.'));
-    return;
-  }
-  const own = card.props?.properties ?? {};
-  for (const [name, targets] of Object.entries(passes as Record<string, unknown>)) {
-    const where = `${at}.${name}`;
-    const mine = own[name];
-    if (mine === undefined) {
-      out.push(error('IR142', `"${card.name}" passes "${name}" on, but has no setting called "${name}".`, where, `Add "${name}?" to the props of "${card.name}", or take it out of "passes".`));
-      continue;
-    }
-    for (const target of Array.isArray(targets) ? (targets as unknown[]) : [targets]) {
-      const [block = '', setting = ''] = typeof target === 'string' ? target.split('.') : [];
-      if (block === '' || setting === '') {
-        out.push(error('IR142', `"${card.name}" passes "${name}" to ${JSON.stringify(target)}, which does not name a block and a setting.`, where, 'Write it as "<block>.<setting>", such as "close-button.tap".'));
-        continue;
-      }
-      if (!(card.madeFrom ?? []).includes(block)) {
-        out.push(error('IR142', `"${card.name}" passes "${name}" to "${block}", which it is not made from.`, where, `Pass it only to a block in "madeFrom" (${quoteList(card.madeFrom ?? [])}), or add "${block}" to "madeFrom" if the code draws it.`));
-        continue;
-      }
-      const theirs = definition.entries[block]?.props?.properties?.[setting];
-      if (theirs === undefined) {
-        out.push(error('IR142', `"${card.name}" passes "${name}" to "${block}.${setting}", but "${block}" has no setting called "${setting}".`, where, `Pass it to a setting "${block}" takes: ${quoteList(Object.keys(definition.entries[block]?.props?.properties ?? {}))}.`));
-        continue;
-      }
-      if (mine.scale === undefined || mine.scale !== theirs.scale) {
-        out.push(
-          error(
-            'IR142',
-            `"${card.name}" passes "${name}" to "${block}.${setting}", but the two do not take the same scale, so a step named on the use would not be a step of "${block}".`,
-            where,
-            theirs.scale === undefined ? `Pass "${name}" only to a setting that takes a scale.` : `Write "${name}" as "scale:${theirs.scale}", the scale "${block}.${setting}" takes.`,
-          ),
-        );
-      }
-    }
-  }
+function checkPasses(card: Card, out: Problem[]): void {
+  if (!('passes' in card)) return;
+  out.push(
+    error(
+      'IR142',
+      `"${card.name}" has "passes", which no longer exists. A setting reaches a part through the part's handle, and the owner holds one fixed with a lock.`,
+      `${card.file}: passes`,
+      'Take "passes" off the card. Make the block a composition that names the part with a "handle", so a use sets "<handle>.<setting>" (such as "close.tap"); to stop uses setting it, lock it in locks.json.',
+    ),
+  );
 }
 
 /** Every brand sets what every step reads, and a ramp does not shrink. */
@@ -329,7 +294,9 @@ function dragProblem(definition: Definition, card: Card): Problem | undefined {
     return error('IR130', `The web code for "${card.name}" can be dragged, but its card does not say so, so nothing proves a person who cannot drag can do the same.`, `${card.file}: drag`, `Add "drag": { "does": "what dragging does", "instead": "the block or setting that does it without dragging" } to the card.`);
   }
   if (declared === undefined) return undefined;
-  const ways = [...(card.kind === 'coded' ? (card.madeFrom ?? []) : []), ...Object.keys(card.props?.properties ?? {}), ...Object.keys(card.events ?? {})];
+  // A composition is made from the blocks it places (0053), such as the move buttons of a composed sortable list.
+  const placed = (nodes: readonly CompositionNode[]): string[] => nodes.flatMap(node => [...(node.use === undefined ? [] : [node.use]), ...childLists(node).flatMap(([, children]) => placed(children))]);
+  const ways = [...(card.kind === 'coded' ? (card.madeFrom ?? []) : placed(card.composition ?? [])), ...Object.keys(card.props?.properties ?? {}), ...Object.keys(card.events ?? {})];
   if (declared.instead === '' || declared.instead === undefined || !ways.includes(declared.instead)) {
     return error('IR130', `"${card.name}" can be dragged to ${declared.does ?? 'something'}, but "${String(declared.instead)}" is not a block it is made from, a setting or an event it has.`, `${card.file}: drag.instead`, `Name the block in "madeFrom", or the setting or event, that does the same without dragging, such as a close button or move up and move down buttons.`);
   }

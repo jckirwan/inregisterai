@@ -39,13 +39,31 @@
     "opens?": {
       "enum": ["here", "new"],
       "description": "Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel."
+    },
+    "presses?": {
+      "type": "boolean",
+      "description": "With true a press on the picture raises press, and the pointer shows it enlarges, as a picture that opens a full view does. A pointer alone can press it: put a button beside it that does the same, for the keyboard and a screen reader."
+    },
+    "loads?": {
+      "type": "boolean",
+      "description": "Whether the picture's file may load yet. Left out, it loads at once. False holds the file back, so a picture in a window that is shut neither loads nor keeps the page waiting; once true it loads, and stays loaded. Bind it to whether its part is shown, such as \"@open.view\"."
+    },
+    "fitscreen?": {
+      "type": "boolean",
+      "description": "With true the whole picture is drawn at its own size, never cropped, and never wider than its place, and never taller than the screen less the room a window leaves round it and one row of buttons above it, such as a picture in a full view."
     }
   },
   "events": {
+    "press": { "type": "object", "properties": {}, "required": [] },
     "load": { "type": "object", "properties": {}, "required": [] },
     "error": { "type": "object", "properties": {}, "required": [] }
   },
   "together": [
+    {
+      "if": "presses",
+      "refuses": "fullsize",
+      "why": "A picture that is a link already goes somewhere when pressed, so it cannot also raise press."
+    },
     {
       "if": { "opens": "new" },
       "needs": "newwindowlabel",

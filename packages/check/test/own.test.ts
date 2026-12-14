@@ -60,6 +60,14 @@ describe('what a composition owns itself, and the overlay stack (0053, answer 4)
     expect(codes(checkPage([{ use: 'button', text: { label: words }, on: { press: { set: { 'local.x': true } } } }]))).toEqual(['IR309']);
   });
 
+  test('IR350 a local value written as state is (type and initial) is refused, and the check does not stop', () => {
+    const wrong = { marked: { type: 'boolean', initial: false } } as unknown as NonNullable<BlockCard['local']>;
+    const problems = checkWith(d => addComposite(d, counter({ local: wrong, events: {}, composition: [{ use: 'button', text: { label: words }, on: { press: { set: { 'local.marked': 'yes' } } } }] })));
+    expect(codes(problems)).toEqual(['IR350']);
+    expect(problems[0]?.message).toContain('"type" and "initial" and no "shape"');
+    expect(problems[0]?.fix).toContain('"shape": "boolean", "start": false');
+  });
+
   test('IR303 says the second road: declare the value under local', () => {
     const problems = checkWith(d => addComposite(d, counter({ composition: [{ use: 'text', when: bind('state.atoms.sent'), text: { text: words } }], events: {} })));
     expect(codes(problems)).toEqual(['IR303']);

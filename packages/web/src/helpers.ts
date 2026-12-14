@@ -14,6 +14,9 @@ function same(a: unknown, b: unknown): boolean {
   return keys.length === Object.keys(right).length && keys.every(key => Object.hasOwn(right, key) && same(left[key], right[key]));
 }
 
+/** A part of `join`: words as they are, a number as its digits, anything else as nothing. */
+const words = (value: unknown): string => (typeof value === 'string' ? value.trim() : typeof value === 'number' && Number.isFinite(value) ? String(value) : '');
+
 /**
  * The web's code for every helper the definition names.
  *
@@ -27,6 +30,30 @@ export const HELPERS = {
     let hash = 0;
     for (const character of String(value)) hash = (Math.imul(hash, 31) + (character.codePointAt(0) ?? 0)) >>> 0;
     return `data-${(hash % 8) + 1}`;
+  },
+  // Left out (nothing, or no value at all) or empty words give the other value; any other value, even 0 or false, is kept.
+  or: (value, args) => (value === undefined || value === null || value === '' ? args['else'] : value),
+  // The same as `equals`, then one of two values.
+  match: (value, args) => (same(value, args['to']) ? args['then'] : args['else']),
+  // Words and numbers with a space between them; a part left out or empty is skipped.
+  join: (value, args) => [value, args['with'], args['then'], args['last']].map(words).filter(part => part !== '').join(' '),
+  // Places count from 1. A place outside the list leaves it as it was.
+  moved: (value, args) => {
+    const list = Array.isArray(value) ? [...(value as unknown[])] : [];
+    const from = Number(args['from']) - 1;
+    const to = Number(args['to']) - 1;
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
+    const [item] = list.splice(from, 1);
+    list.splice(to, 0, item);
+    return list;
+  },
+  // Items whose key is in `by`, in that order, then the rest in their own order.
+  ordered: (value, args) => {
+    const list = Array.isArray(value) ? (value as unknown[]) : [];
+    const by = Array.isArray(args['by']) ? (args['by'] as unknown[]).map(String) : [];
+    const keyOf = (item: unknown): string | undefined => (typeof item === 'object' && item !== null && 'key' in item ? String((item as { key: unknown }).key) : undefined);
+    const placed = [...new Set(by)].flatMap(key => list.filter(item => keyOf(item) === key).slice(0, 1));
+    return [...placed, ...list.filter(item => !placed.includes(item))];
   },
 } as const satisfies Readonly<Record<HelperName, HelperCode>>;
 

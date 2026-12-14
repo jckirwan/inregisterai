@@ -29,98 +29,44 @@ function make(tag: string, attributes: Readonly<Record<string, string>> = {}, sl
 const classes = (element: Element | null | undefined): string[] => (element?.getAttribute('class') ?? '').split(' ').filter(name => name !== '');
 const dialogOf = (block: HTMLElement): HTMLDialogElement => block.querySelector('dialog') as HTMLDialogElement;
 
-// ---- dialog: padding, corners, edge, a still head and a scrolling body, the fade, and tabs back to the first ----
-const plain = make('dialog', { title: 'Plain', closelabel: 'Close' });
-const dressed = make('dialog', { title: 'Dressed', closelabel: 'Close', padding: '5 md:6', round: 'control', edge: 'strong', scrolling: 'body', titletone: 'accent', resettabs: 'true' });
-dressed.append(make('text', { text: 'Under the title' }, 'head'), make('text', { text: 'The body' }, 'body'), make('button', { label: 'Done' }, 'footer'));
-const tabs = make('tabs', { label: 'Parts' }, 'body');
-for (const summary of ['One', 'Two', 'Three']) tabs.append(make('disclosure', { summary }));
+// ---- the overlay a dialog is made of (0056): tabs back to the first. Its parts, padding and looks are in
+// overlay-and-option-group.test.ts, and the composed dialog and drawer in composed-windows.test.ts. ----
+const dressed = make('overlay', { label: 'Dressed', resettabs: 'true' });
+// A tab list inside, as the composed tabs draw one (#174): the overlay asks it for its first tab with ir-first each time it opens.
+const tabs = make('stack', {}, 'body');
+const tabList = document.createElement('div');
+tabList.setAttribute('role', 'tablist');
+let asked = 0;
+tabList.addEventListener('ir-first', () => (asked += 1));
+tabs.append(tabList);
 dressed.append(tabs);
-const fullRound = make('dialog', { title: 'Full', closelabel: 'Close', width: 'full', round: 'card' });
-document.body.append(plain, dressed, fullRound);
+document.body.append(dressed);
 await wait();
-const partsOf = (block: HTMLElement): { top: string[]; body: string[]; footer: string[]; footerHidden: boolean } => {
-  const [top, body, footer] = [...dialogOf(block).children] as HTMLElement[];
-  return { top: classes(top), body: classes(body), footer: classes(footer), footerHidden: footer?.hidden ?? false };
-};
-const dressedBody = dialogOf(dressed).children[1] as HTMLElement;
-const dialogs = {
-  plain: { dialog: classes(dialogOf(plain)), parts: partsOf(plain) },
-  dressed: {
-    dialog: classes(dialogOf(dressed)),
-    parts: partsOf(dressed),
-    region: { role: dressedBody.getAttribute('role'), tabIndex: dressedBody.tabIndex, named: dressedBody.getAttribute('aria-labelledby') === dressed.querySelector('ir-heading')?.id },
-    head: [...(dressed.querySelector('dialog > div > div > div')?.children ?? [])].map(child => child.getAttribute('text')),
-    titleTone: dressed.querySelector('ir-heading')?.getAttribute('tone') ?? null,
-  },
-  fullRound: classes(dialogOf(fullRound)),
-};
 
-// Open it, choose the third tab, close it and open it again: it is back on the first.
-const chosen = (): string => [...tabs.querySelectorAll('[role=tab]')].map(tab => tab.getAttribute('aria-selected')).join(',');
+// Open it, close it and open it again: each time the tab list inside is asked for its first tab.
 dressed.setAttribute('open', 'true');
 await wait();
-(tabs.querySelectorAll('[role=tab]')[2] as HTMLElement | undefined)?.click();
-await wait();
-const picked = chosen();
 dressed.setAttribute('open', 'false');
 await wait();
 dressed.setAttribute('open', 'true');
 await wait();
-const reopened = { picked, after: chosen(), selected: tabs.getAttribute('selected') };
+const reopened = { asked };
 dressed.setAttribute('open', 'false');
-// Without resettabs the dialog opens on the tab chosen last.
+// Without resettabs the overlay asks nothing.
 dressed.removeAttribute('resettabs');
 dressed.setAttribute('open', 'true');
 await wait();
-(tabs.querySelectorAll('[role=tab]')[1] as HTMLElement | undefined)?.click();
-await wait();
 dressed.setAttribute('open', 'false');
 await wait();
-dressed.setAttribute('open', 'true');
-await wait();
-const kept = chosen();
-dressed.setAttribute('open', 'false');
-await wait();
+const kept = asked;
 
-// ---- drawer: padding, corners that face the page, a title tone and an icon beside the title ----
-const drawer = make('drawer', { title: 'About', closelabel: 'Close', surface: 'inverse', padding: '4 md:6', round: 'card', side: 'end', titletone: 'accent', titleicon: 'download' });
-const startDrawer = make('drawer', { title: 'Menu', closelabel: 'Close', side: 'start', round: 'card' });
-const plainDrawer = make('drawer', { title: 'Menu', closelabel: 'Close' });
-document.body.append(drawer, startDrawer, plainDrawer);
-await wait();
-const iconOf = (block: HTMLElement): Element | null => block.querySelector('dialog ir-icon');
-const drawerDialog = dialogOf(drawer);
-const drawers = {
-  dressed: classes(drawerDialog),
-  start: classes(dialogOf(startDrawer)),
-  plain: classes(dialogOf(plainDrawer)),
-  icon: { name: iconOf(drawer)?.getAttribute('name') ?? null, tone: classes(iconOf(drawer)).filter(name => name.startsWith('ir-tone-')), beforeTitle: iconOf(drawer)?.nextElementSibling?.localName ?? null },
-  plainIcon: iconOf(plainDrawer) === null,
-  swaps: {
-    accent: drawerDialog.style.getPropertyValue('--color-accent'),
-    raised: drawerDialog.style.getPropertyValue('--color-raised'),
-    line: drawerDialog.style.getPropertyValue('--color-line'),
-    surface: drawerDialog.style.getPropertyValue('--color-surface'),
-  },
-};
-drawer.removeAttribute('titleicon');
-await wait();
-const iconTakenOff = iconOf(drawer) === null;
-
-// ---- tabs: a tone for the number, room as steps per screen, and a size ----
-const roomy = make('tabs', { label: 'Plan', labels: 'numbered', numbertone: 'accent', numbergap: '1 sm:2', gap: '0 sm:1', tabpadding: '2 sm:3', size: 'small' });
-const plainTabs = make('tabs', { label: 'Plan' });
-const plainToned = make('tabs', { label: 'Plan', numbertone: 'accent' });
-for (const tabset of [roomy, plainTabs, plainToned]) for (const summary of ['One', 'Two', 'Three']) tabset.append(make('disclosure', { summary }));
+// ---- tabs: a tone for the number, room as steps per screen, on the row of the composed tabs (#174) ----
+const roomy = make('row', { look: 'tabs', numbers: 'true', numbertone: 'accent', numbergap: '1 sm:2', gap: '0 sm:1', tabpadding: '2 sm:3' });
+const plainTabs = make('row', { look: 'tabs' });
+const plainToned = make('row', { look: 'tabs', numbertone: 'accent' });
 document.body.append(roomy, plainTabs, plainToned);
 await wait();
-const tabLooks = {
-  roomy: classes(roomy.querySelector('[role=tablist]')),
-  plain: classes(plainTabs.querySelector('[role=tablist]')),
-  plainToned: classes(plainToned.querySelector('[role=tablist]')),
-  sizes: [...roomy.querySelectorAll('[role=tablist] > ir-button')].map(button => button.getAttribute('size')),
-};
+const tabLooks = { roomy: classes(roomy), plain: classes(plainTabs), plainToned: classes(plainToned) };
 
 // ---- list: a tone for the separator ----
 const toned = make('list', { kind: 'inline', separator: '/', separatortone: 'accent' });
@@ -129,4 +75,4 @@ document.body.append(toned, stacked);
 await wait();
 const lists = { toned: classes(toned), stacked: classes(stacked) };
 
-console.log(JSON.stringify({ dialogs, reopened, kept, drawers, iconTakenOff, tabLooks, lists }));
+console.log(JSON.stringify({ reopened, kept, tabLooks, lists }));

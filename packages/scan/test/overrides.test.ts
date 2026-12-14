@@ -78,10 +78,15 @@ describe('host CSS that restyles a block', () => {
 
   test('the preset reads parts from the cards of the sample definition', () => {
     const parts = readParts('definition', ROOT);
-    expect(parts['dialog']).toEqual({ 'close-button': { tap: 'closetap' } });
-    expect(parts['drawer']).toEqual({ 'close-button': { tap: 'closetap' } });
-    expect(parts['navbar']).toEqual({ 'icon-button': { tap: 'toggletap' } });
-    expect(parts['lightbox']).toEqual({ 'icon-button': { tap: 'tap' }, 'close-button': { tap: 'tap' } });
+    // The dialog and drawer are compositions (0056) that hand their own closetap on to their close button: that is the way.
+    expect(parts['dialog']?.['close-button']?.['tap']).toBe('closetap');
+    expect(parts['drawer']?.['close-button']?.['tap']).toBe('closetap');
+    expect(parts['dialog']?.['heading']?.['tone']).toBe('titletone');
+    expect(readPieces('definition', ROOT)['dialog']?.['close.tap']).toBeUndefined();
+    // The navbar is a composition (0055): its menu button's tap is reached through its handle, toggle.
+    expect(parts['navbar']?.['icon-button']?.['tap']).toBe('toggle.tap');
+    // The lightbox is a composition (0053) that hands its own tap on to both of its buttons, so its tap is the way.
+    expect([parts['lightbox']?.['icon-button']?.['tap'], parts['lightbox']?.['close-button']?.['tap']]).toEqual(['tap', 'tap']);
     expect(readPieces('definition', ROOT)['dialog']?.['closetap']).toEqual(TAP);
   });
 

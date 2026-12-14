@@ -1,12 +1,9 @@
 {
   "name": "lightbox",
   "level": "molecule",
-  "kind": "coded",
-  "purpose": "A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is a dialog: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to the button. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale.",
+  "kind": "composition",
+  "purpose": "A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is an overlay on the overlay stack: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to where it was. It is named by the picture's alt text, and its picture does not load until it first opens. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale. It is made of a layer, an image and an icon button, and an overlay holding a close button and the image, with the dismiss and trap-focus behaviours.",
   "aliases": ["zoomable-image", "image-viewer", "picture-viewer", "enlarge-image"],
-  "targets": { "web": "../../packages/web/src/blocks/lightbox.ts" },
-  "madeFrom": ["image", "icon-button", "close-button"],
-  "builtOn": "dialog",
   "props": {
     "name?": "string:image",
     "picture?": {
@@ -29,7 +26,6 @@
     "backdropblur?": "scale:blur",
     "tap?": "scale:tap"
   },
-  "passes": { "tap": ["icon-button.tap", "close-button.tap"] },
   "text": {
     "openlabel": {
       "shape": "plain",
@@ -41,5 +37,87 @@
       "required": true,
       "purpose": "What a screen reader says for the button that closes the full view."
     }
-  }
+  },
+  "composition": [
+    {
+      "layer": {
+        "hug": true,
+        "width": "@props.width",
+        "inset": 2,
+        "fill": [
+          {
+            "image": {
+              "name": "@props.name",
+              "picture": "@props.picture",
+              "fit": "@props.fit",
+              "ratio": "@props.ratio",
+              "round": "@props.round",
+              "width": "full",
+              "backing": "@props.backing",
+              "padding": "@props.padding",
+              "presses": true,
+              "on press": { "open": "view" }
+            }
+          }
+        ],
+        "top-end": [
+          {
+            "icon-button": {
+              "icon": "zoom-in",
+              "tap": "@props.tap",
+              "label": "@text.openlabel",
+              "handle": "opener",
+              "on press": { "open": "view" }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "overlay": {
+        "hug": true,
+        "padding": 3,
+        "labelledby": "@handle.full",
+        "backdropblur": "@props.backdropblur",
+        "label": "@text.openlabel",
+        "handle": "view",
+        "behaviours": [{ "dismiss": { "active": "@open.view" } }, { "trap-focus": { "active": "@open.view" } }],
+        "body": [
+          {
+            "stack": {
+              "gap": 3,
+              "children": [
+                {
+                  "row": {
+                    "spread": "end",
+                    "children": [
+                      {
+                        "close-button": {
+                          "tap": "@props.tap",
+                          "label": "@text.closelabel",
+                          "handle": "close",
+                          "on press": { "close": "view" }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "image": {
+                    "name": "@props.name",
+                    "picture": "@props.picture",
+                    "backing": "@props.backing",
+                    "padding": "@props.padding",
+                    "fitscreen": true,
+                    "loads": "@open.view",
+                    "handle": "full"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

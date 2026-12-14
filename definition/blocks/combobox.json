@@ -1,18 +1,19 @@
 {
   "name": "combobox",
   "level": "molecule",
-  "kind": "coded",
-  "purpose": "A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select.",
+  "kind": "composition",
+  "purpose": "A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count.",
   "aliases": ["typeahead", "autocomplete-field", "searchable-select"],
-  "targets": { "web": "../../packages/web/src/blocks/combobox.ts" },
-  "madeFrom": ["text-field", "option"],
   "props": {
     "name": { "type": "string", "description": "The name the typed words are sent under." },
     "field?": {
       "type": "string",
       "description": "The name of the field on the page. A field-hint or field-error with the same \"for\" is tied to it."
     },
-    "value?": { "type": "string", "description": "The words in the field to start with." },
+    "value?": {
+      "type": "string",
+      "description": "The words in the field to start with. New words given later go in the field when they change."
+    },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "tap?": "scale:tap"
   },
@@ -21,9 +22,91 @@
       "shape": "plain",
       "required": true,
       "purpose": "Names the field. Required, so a field can never be unlabelled."
+    },
+    "result": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said after the number when one choice fits what was typed, such as \"choice\". Required, so a screen reader hears how many choices fit."
+    },
+    "results": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said after the number when any other number of choices fits, such as \"choices\". Required, so a screen reader hears how many choices fit."
     }
   },
   "slots": ["options"],
-  "children": "free",
-  "events": { "change": { "value": "string" } }
+  "print": "hidden",
+  "events": { "change": { "value": "string" } },
+  "local": {
+    "open": {
+      "shape": "boolean",
+      "start": false,
+      "purpose": "Whether the list is asked to be shown. It is shown only while some choice fits."
+    },
+    "typed": { "shape": "string", "start": "", "purpose": "The words in the field, as they are typed." },
+    "count": { "shape": "number", "start": 0, "purpose": "How many choices fit what was typed." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 0,
+        "children": [
+          {
+            "text-field": {
+              "name": "@props.name",
+              "field": "@props.field",
+              "required": "@props.required",
+              "tap": "@props.tap",
+              "expands": true,
+              "label": "@text.label",
+              "handle": "field",
+              "behaviours": [{ "live-value": { "value": "@props.value" } }],
+              "on value": { "set": { "local.typed": "@event.value" } }
+            }
+          },
+          {
+            "stack": {
+              "look": "options",
+              "gap": 0,
+              "handle": "list",
+              "behaviours": [
+                { "filter": { "typed": "@local.typed" } },
+                {
+                  "active-descendant": {
+                    "field": "@handle.field",
+                    "open": { "@local.count": "match", "to": 0, "then": false, "else": "@local.open" }
+                  }
+                },
+                {
+                  "anchor-position": {
+                    "anchor": "@handle.field",
+                    "active": { "@local.count": "match", "to": 0, "then": false, "else": "@local.open" },
+                    "samewidth": true
+                  }
+                }
+              ],
+              "on filtered": { "set": { "local.count": "@event.count" } },
+              "on open": { "set": { "local.open": "@event.open" } },
+              "children": [{ "outlet": "options" }]
+            }
+          },
+          {
+            "announce": {
+              "text": {
+                "@local.open": "match",
+                "to": true,
+                "then": {
+                  "@local.count": "match",
+                  "to": 1,
+                  "then": { "@local.count": "join", "with": "@text.result" },
+                  "else": { "@local.count": "join", "with": "@text.results" }
+                },
+                "else": ""
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

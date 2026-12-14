@@ -131,6 +131,10 @@ const FOLDER_HEADS: Readonly<Record<FindingKind, string>> = {
   'likely-copy': 'Copies',
   'accessibility-gap': 'Access',
   overrides: 'Overrides',
+  'hand-rolled-overlay': 'Overlays',
+  'hand-rolled-behaviour': 'Keys',
+  'local-ui-state': 'Local',
+  'hand-formatted-value': 'Formats',
 };
 
 function folderSection(extras: ReportExtras): string {

@@ -75,28 +75,12 @@ const pageButton = (slot?: string): HTMLElement => {
   return button;
 };
 
-const dialog = make('dialog', { title: 'Edit', closelabel: 'Close' });
-dialog.append(pageButton('footer'));
-await follow('dialog', dialog, 'closetap', () => dialog.querySelector('ir-close-button'));
+// The dialog and the drawer are compositions that bind closetap to their close button's tap (composed-windows.test.ts).
+void pageButton;
 
-const drawer = make('drawer', { title: 'Menu', closelabel: 'Close' });
-drawer.append(pageButton());
-await follow('drawer', drawer, 'closetap', () => drawer.querySelector('ir-close-button'));
+// The sidebar is a composition (0057): its button's tap is the composition's own (sidebar-composed.test.ts).
+// The sortable list is a composition (#174): its move buttons take movetap, or compact, as tap (tabs-sortable.test.ts).
 
-const navbar = make('navbar', { label: 'Main', togglelabel: 'Menu' });
-navbar.append(pageButton('actions'));
-await follow('navbar', navbar, 'toggletap', () => navbar.querySelector('ir-icon-button'));
-
-const sidebar = make('sidebar', { label: 'Section', togglelabel: 'Fold' });
-await follow('sidebar', sidebar, 'toggletap', () => sidebar.querySelector('ir-icon-button'));
-
-const sortable = make('sortable-list', { label: 'Order', moveuplabel: 'Up', movedownlabel: 'Down', positionlabel: 'Position', oflabel: 'of' });
-for (const word of ['One', 'Two']) sortable.append(make('text', { text: word }, 'items'));
-await follow('sortable', sortable, 'movetap', () => sortable.querySelector('[data-ir-move=down]'));
-
-// A lightbox and a tag take `tap` themselves: its class on the block reaches every control they draw.
-const lightbox = make('lightbox', { name: 'landscape', openlabel: 'Open', closelabel: 'Close' });
-await follow('lightbox', lightbox, 'tap', () => lightbox);
 
 const tag = make('tag', { label: 'Red', removelabel: 'Remove red' });
 await follow('tag', tag, 'tap', () => tag);

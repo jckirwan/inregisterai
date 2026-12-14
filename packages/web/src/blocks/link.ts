@@ -19,7 +19,8 @@ import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
  * page without a full reload.
  *
  * A plain click first raises a cancelable `navigate` event with `detail.to`. A client router that takes the link calls `preventDefault()`,
- * and the block then leaves the click alone. Otherwise the browser follows the link. New tab, middle click and copy link are never touched. A link to the page being shown is marked with `aria-current="page"`.
+ * and the block then leaves the click alone. Otherwise the browser follows the link. New tab, middle click and copy link are never touched. A link to the page being shown is marked with `aria-current="page"`,
+ * unless a behaviour that marks the current item works over it and says so with `data-ir-current-by` (0055).
  */
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
@@ -45,8 +46,12 @@ export class IrLink extends IrBlock {
     const to = this.getAttribute('to');
     if (to === null || to === '') link.removeAttribute('href');
     else link.setAttribute('href', to);
-    if (to !== null && to !== '' && routeOf(to) === routeOf(this.ownerDocument.location.pathname)) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
+    // One owner per ARIA attribute (0055): a behaviour that marks the current item, such as mark-current, says so on the
+    // link with `data-ir-current-by`, and the link then leaves `aria-current` to it.
+    if (this.dataset.irCurrentBy === undefined) {
+      if (to !== null && to !== '' && routeOf(to) === routeOf(this.ownerDocument.location.pathname)) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
     // A link keeps its underline whatever its tone, so colour alone never marks it (WCAG 1.4.1).
     link.className = `ir:ir-focus ir:inline-flex ir:min-h-ir-tap ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking'])} ${this.letterCase()} ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--space-1) ir:aria-[current=page]:text-ir-muted ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
     // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.

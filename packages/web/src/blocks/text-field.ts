@@ -1,6 +1,10 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
 import { FIELD_CLASSES, wireControl } from './field.ts';
+import { drawIcon } from './icons.ts';
+
+/** Room at the end of a field that opens a list, so typed words never run under its arrow. */
+const ROOM = 'ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
 
 const KINDS = ['text', 'email', 'search', 'tel', 'url', 'password'] as const;
 
@@ -51,11 +55,14 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  *
  * `field` gives the field a name on the page, so a `field-hint` or `field-error` can be tied to it.
  * `suggestions` is the name of a `suggestions` block whose choices the field offers as you type.
+ * `required` says the field must be filled in. `expands` says it opens a list of choices, as a combobox's does: the brand's
+ * down symbol sits at the end of the input, in the same grid cell, hidden from a screen reader, and a press on it goes
+ * through to the input.
  *
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'density', 'disabled', 'reason', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap'] as const;
 
   declare label: string;
   declare name: string;
@@ -66,6 +73,7 @@ export class IrTextField extends IrBlock {
 
   #label: HTMLLabelElement | undefined;
   #input: HTMLInputElement | undefined;
+  #arrow: HTMLElement | undefined;
   #own = '';
 
   /** What is typed in the field right now. */
@@ -78,7 +86,10 @@ export class IrTextField extends IrBlock {
   }
 
   protected override update(): void {
-    this.paint('ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2');
+    const expands = this.flag('expands');
+    // A field that opens a list lays its input and its arrow in one grid cell, so the arrow is in the middle of the input
+    // whatever its height, with nothing measured.
+    this.paint(expands ? 'ir:grid ir:min-w-0 ir:gap-ir-2' : 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2');
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
@@ -88,7 +99,7 @@ export class IrTextField extends IrBlock {
     delete this.dataset.irMissing;
 
     // The input is made once and kept: when the words come back, the same one goes back (0053).
-    if (this.#label !== undefined && this.#input !== undefined && this.#input.parentElement !== this) this.replaceChildren(this.#label, this.#input);
+    if (this.#label !== undefined && this.#input !== undefined && this.#input.parentElement !== this) this.replaceChildren(this.#label, this.#input, ...(expands && this.#arrow !== undefined ? [this.#arrow] : []));
     if (this.#label === undefined || this.#input === undefined) {
       this.#own = nextId('ir-text-field');
       const label = document.createElement('label');
@@ -112,6 +123,16 @@ export class IrTextField extends IrBlock {
     this.#label.textContent = text;
     this.pass(this.#input, 'list', this.getAttribute('suggestions'));
     this.#input.name = this.getAttribute('name') ?? '';
+    this.#input.required = this.flag('required');
+    this.#input.classList.toggle('ir:row-start-2', expands);
+    this.#input.classList.toggle('ir:col-start-1', expands);
+    this.#input.classList.toggle(ROOM, expands);
+    if (expands && this.#arrow === undefined) {
+      this.#arrow = drawIcon('down');
+      this.#arrow.classList.add('ir:pointer-events-none', 'ir:row-start-2', 'ir:col-start-1', 'ir:self-center', 'ir:justify-self-end', 'ir:me-ir-3', 'ir:text-ir-ink');
+    }
+    if (expands && this.#arrow !== undefined && this.#arrow.parentElement !== this) this.#input.after(this.#arrow);
+    if (!expands) this.#arrow?.remove();
     const kind = this.choice('kind', KINDS, 'text');
     const hints = KIND_HINTS[kind];
     this.#input.type = kind;

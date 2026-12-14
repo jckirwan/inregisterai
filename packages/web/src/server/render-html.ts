@@ -1,6 +1,7 @@
 import type { Responsive } from '@inregister/definition';
 import { resetIds } from '../blocks/ids.ts';
 import { drawPage } from '../render/render-page.ts';
+import { markMade } from '../render/adopt.ts';
 import { createOverlayStack } from '../contract/overlays.ts';
 import type { RenderPageOptions } from '../render/render-page.ts';
 import { readColumns } from '../responsive.ts';
@@ -77,8 +78,8 @@ function partsAsShadowRoots(root: Element, stylesheets: readonly string[], layou
  * Draws a page on the server and gives its HTML: the page's own element with everything inside it, and a small
  * stylesheet for layout that only the browser can measure. Content is checked against the page's shape as in the browser.
  *
- * The HTML is the page as it first looks. Once the runtime is in the browser, it draws the page again and takes over:
- * actions, shared state and measuring all work from then on.
+ * The HTML is the page as it first looks. Once the runtime is in the browser, it adopts the page's elements as they are
+ * (issue 184) and takes over: actions, shared state and measuring all work from then on.
  */
 export function renderPageToHtml(options: ServerPageOptions): string {
   const host = document.createElement('div');
@@ -88,6 +89,8 @@ export function renderPageToHtml(options: ServerPageOptions): string {
     resetIds();
     // Nothing opens on a server: a stack of its own for this one drawing, so no drawing stays subscribed to a shared one.
     drawPage(host, { ...options, overlays: createOverlayStack() });
+    // Each element the runtime made is marked, so the browser's runtime adopts it instead of drawing it again (issue 184).
+    markMade(host);
     const css = layoutCss(host);
     if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);
     if (css !== '') host.prepend(Object.assign(document.createElement('style'), { textContent: css }));

@@ -1,12 +1,13 @@
 {
   "name": "mark-current",
   "kind": "behaviour",
-  "purpose": "Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked.",
+  "purpose": "Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked. It owns the mark on every item it works over, so a link that would mark itself leaves it to the behaviour.",
   "aliases": ["aria-current", "active-link", "current-page", "current-step"],
   "targets": { "web": "../../packages/web/src/behaviours/mark-current.ts" },
   "items": true,
   "reads": {
-    "current": { "type": "string", "required": true, "description": "The key of the current item, as its list gives it." },
+    "current": { "type": "string", "description": "The key of the current item, as its list gives it. Give current or last, never both (IR171)." },
+    "last": { "type": "boolean", "description": "The last item is the current one, as the page being shown ends a trail back up from it. Give current or last, never both (IR171)." },
     "kind": { "type": "string", "enum": ["page", "step", "location", "true"], "description": "What current means here. Left out, page." }
   },
   "aria": { "items": ["aria-current"] },

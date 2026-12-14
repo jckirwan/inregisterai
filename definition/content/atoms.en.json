@@ -530,12 +530,24 @@
     "accordion": {
       "code": "accordion",
       "body": "Disclosures that share a group, so only one is open at a time. The browser does the closing. Add many to let any number stay open. It is made from the disclosure atom.",
-      "first": "What is a block?",
-      "firstBody": "One piece of the page, with a card that says what it is for.",
-      "second": "What is a brand?",
-      "secondBody": "One file of settings that every block reads.",
-      "third": "What is the check?",
-      "thirdBody": "A set of rules that turns away a change that adds a problem."
+      "sections": [
+        {
+          "key": "first",
+          "summary": "What is a block?",
+          "body": "One piece of the page, with a card that says what it is for."
+        },
+        {
+          "key": "second",
+          "summary": "What is a brand?",
+          "body": "One file of settings that every block reads."
+        },
+        {
+          "key": "third",
+          "summary": "What is the check?",
+          "body": "A set of rules that turns away a change that adds a problem."
+        }
+      ],
+      "more": "See how a page is made"
     },
     "breadcrumb": {
       "code": "breadcrumb",
@@ -605,27 +617,51 @@
       "down": "Move down",
       "position": "Position",
       "of": "of",
-      "first": "Plan",
-      "second": "Build",
-      "third": "Ship"
+      "entries": [
+        {
+          "key": "first",
+          "label": "Plan"
+        },
+        {
+          "key": "second",
+          "label": "Build"
+        },
+        {
+          "key": "third",
+          "label": "Ship"
+        }
+      ]
     },
     "tabs": {
       "code": "tabs",
-      "body": "One panel at a time, chosen by a row of tabs. Use the Left and Right keys to move and choose, and Home and End to jump. Each tab is a disclosure: its summary is the tab and its body is the panel.",
+      "body": "One panel at a time, chosen by a row of tabs. Use the Left and Right keys to move and choose, and Home and End to jump. Each tab has a key, and the blocks placed with that key are its panel.",
       "label": "Plan details",
-      "first": "Overview",
       "firstBody": "A short summary of the plan.",
-      "second": "Features",
       "secondBody": "Everything the plan includes.",
-      "third": "Pricing",
-      "thirdBody": "What the plan costs each month."
+      "thirdBody": "What the plan costs each month.",
+      "entries": [
+        {
+          "key": "first",
+          "label": "Overview"
+        },
+        {
+          "key": "second",
+          "label": "Features"
+        },
+        {
+          "key": "third",
+          "label": "Pricing"
+        }
+      ]
     },
     "combobox": {
       "code": "combobox",
-      "body": "A field you type in, with a list that narrows as you type. Use the Down and Up keys to move, Enter to take a choice, and Escape to close the list, then to clear the field. For a short list with nothing to style, use suggestions instead. It is made from the text field and option atoms.",
+      "body": "A field you type in, with a list that narrows as you type. Use the Down and Up keys to move, Enter to take a choice, and Escape to close the list, then to clear the field. For a short list with nothing to style, use suggestions instead. It is made from the text field and option atoms, with the live-value, filter and active-descendant behaviours, and says how many choices fit.",
       "label": "City",
       "four": "Amsterdam",
-      "five": "Athens"
+      "five": "Athens",
+      "result": "choice",
+      "results": "choices"
     }
   },
   "organisms": {

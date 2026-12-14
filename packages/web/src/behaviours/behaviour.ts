@@ -34,6 +34,8 @@ export interface BehaviourContext {
   readonly element: HTMLElement;
   /** The control the atom's card names (0053): where the behaviour writes its ARIA. The atom's element for `self`. */
   control(): HTMLElement;
+  /** The control another atom's card names, such as the input of a field a read points at. The element itself for `self`. */
+  controlOf(element: HTMLElement): HTMLElement;
   /** The atom's items, in page order, for a behaviour whose card says `items`. */
   items(): readonly Item[];
   /** Raises an event on the atom. The node's `on` hears it, as it hears the atom's own. */
@@ -112,7 +114,8 @@ export const partsOf = (value: unknown): HTMLElement[] => (Array.isArray(value) 
 /** The element a `handle` read points at, in the atom's document or shadow root. */
 export function partAt(from: Element, id: unknown): HTMLElement | null {
   if (typeof id !== 'string' || id === '') return null;
-  const tree = from.getRootNode() as Document | ShadowRoot;
-  const found = typeof tree.getElementById === 'function' ? tree.getElementById(id) : null;
+  const tree = from.getRootNode() as Document | ShadowRoot | Element;
+  // A page drawn apart from any document, as a server draws one, is a tree of its own: its parts are found inside it.
+  const found = 'getElementById' in tree && typeof tree.getElementById === 'function' ? tree.getElementById(id) : 'querySelector' in tree ? tree.querySelector(`[id="${id.replace(/["\\]/g, '\\$&')}"]`) : null;
   return found instanceof HTMLElement ? found : null;
 }

@@ -124,7 +124,7 @@ if (mode === 'states' || mode === 'all') {
     ['dialog', 'button:has-text("Open the dialog")'],
     ['overlay', 'button:has-text("Open the overlay")'],
     ['drawer', 'button:has-text("Open the drawer")'],
-    ['lightbox', 'ir-lightbox > ir-icon-button button'],
+    ['lightbox', 'ir-layer > ir-icon-button[icon=zoom-in] button'],
   ];
   for (const width of WIDTHS) for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', width, brand);
@@ -555,14 +555,16 @@ if (mode === 'layout' || mode === 'all') {
       host.innerHTML = `
         <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-icon-button label="Find" icon="search" tap="roomy"></ir-icon-button></div>
         <div style="--tap-roomy: 72px; --tap-compact: 40px"><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button></div>
-        <div><ir-dialog title="Edit" closelabel="Close" closetap="roomy"><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-dialog><ir-drawer title="Menu" closelabel="Close" closetap="roomy"></ir-drawer><ir-navbar label="Main" togglelabel="Menu" toggletap="roomy"></ir-navbar><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag><ir-lightbox name="landscape" openlabel="Open" closelabel="Close" tap="roomy"></ir-lightbox></div>`;
+        <div><ir-overlay label="Edit"><ir-close-button label="Close" tap="roomy" data-ir-slot="top"></ir-close-button><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-overlay><ir-overlay label="Menu" side="end"><ir-close-button label="Close" tap="roomy" data-ir-slot="top"></ir-close-button></ir-overlay><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag></div>`;
       document.querySelector('[data-ir-page]').prepend(host);
       const px = (value) => Math.round(parseFloat(value));
       const control = (e) => e.querySelector('button');
       const least = (e) => ({ height: px(getComputedStyle(control(e)).minHeight), width: px(getComputedStyle(control(e)).minWidth), drawn: Math.round(control(e).getBoundingClientRect().height) });
       const brandValue = (name) => px(getComputedStyle(host).getPropertyValue(name));
       const [first, second, third] = host.children;
-      // A control a block draws itself, with its own step (#163), and a button the page put in the dialog, with none.
+      // A close button with its own step, as the composed dialog and drawer bind closetap to it (0056, composed-windows.test.ts),
+      // and a button the page put in the same window, with none. The
+      // composed navbar's menu button is an icon button given toggletap as tap (0055), so the roomy icon button above measures it.
       const own = (selector) => { const e = third.querySelector(selector); return e === null ? { height: -1, width: -1 } : { height: px(getComputedStyle(e).minHeight), width: px(getComputedStyle(e).minWidth) }; };
       const out = {
         brand: { tap: brandValue('--tap-min'), roomy: brandValue('--tap-roomy'), compact: brandValue('--tap-compact') },
@@ -572,13 +574,10 @@ if (mode === 'layout' || mode === 'all') {
         icon: least(first.children[3]),
         otherRoomy: least(second.children[0]),
         otherCompact: least(second.children[1]),
-        dialogClose: own('ir-dialog ir-close-button button'),
-        dialogPage: own('ir-dialog ir-button[data-ir-slot=footer] button, ir-dialog ir-button button:not(ir-close-button button)'),
-        drawerClose: own('ir-drawer ir-close-button button'),
-        navbarToggle: own('ir-navbar ir-icon-button button'),
+        dialogClose: own('ir-overlay:not([side]) ir-close-button button'),
+        dialogPage: own('ir-overlay:not([side]) ir-button[data-ir-slot=footer] button'),
+        drawerClose: own('ir-overlay[side] ir-close-button button'),
         tagRemove: own('ir-tag button'),
-        lightboxOpen: own('ir-lightbox > ir-icon-button button'),
-        lightboxClose: own('ir-lightbox ir-close-button button'),
       };
       host.remove();
       return out;
@@ -591,7 +590,7 @@ if (mode === 'layout' || mode === 'all') {
     want('a roomy icon button, least height', seen.icon.height, seen.brand.roomy);
     want('a roomy button where the step is 72px, least height', seen.otherRoomy.height, 72);
     want('a compact button where the step is 40px, least height', seen.otherCompact.height, 40);
-    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['a navbar menu button with toggletap roomy', seen.navbarToggle], ['a tag remove button with tap roomy', seen.tagRemove], ['a lightbox open button with tap roomy', seen.lightboxOpen], ['a lightbox close button with tap roomy', seen.lightboxClose]]) {
+    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['a tag remove button with tap roomy', seen.tagRemove]]) {
       want(`${what}, least height`, got.height, seen.brand.roomy);
     }
     want('a button the page put in a dialog with closetap, least height', seen.dialogPage.height, seen.brand.tap);
@@ -913,7 +912,8 @@ if (mode === 'panels' || mode === 'all') {
       const resolve = (property, value) => { const span = document.createElement('span'); span.style.setProperty(property, value); document.querySelector('[data-ir-page]')?.append(span); const seen = getComputedStyle(span).getPropertyValue(property); span.remove(); return seen; };
       const card = d.querySelector('ir-card');
       const rule = d.querySelector('ir-divider hr');
-      const icon = d.querySelector('ir-icon');
+      // The drawer's title draws its icon inside the heading, in the heading's tone (0056).
+      const icon = d.querySelector('h2 [data-ir-icon]');
       const title = d.querySelector('h2');
       const style = getComputedStyle(d);
       const rtl = style.direction === 'rtl';
@@ -927,7 +927,8 @@ if (mode === 'panels' || mode === 'all') {
         pageCorner: rtl ? style.borderTopRightRadius : style.borderTopLeftRadius,
         edgeCorner: rtl ? style.borderTopLeftRadius : style.borderTopRightRadius,
         radius: resolve('border-top-left-radius', 'var(--radius-card)'),
-        padding: style.paddingTop,
+        // The padding is on each part of the overlay; the top part takes the step all round.
+        padding: getComputedStyle(d.querySelector(':scope > [data-ir-part=top]') ?? d).paddingTop,
         step: resolve('padding-top', wide ? 'var(--space-6)' : 'var(--space-4)'),
       };
     }, width >= 768);
@@ -943,11 +944,11 @@ if (mode === 'panels' || mode === 'all') {
     await settle(page);
 
     // The lightbox: the button opens the full view, focus goes in, the picture loads, Escape closes, and focus comes back.
-    const opener = page.locator('ir-lightbox > ir-icon-button button').first();
+    const opener = page.locator('ir-layer > ir-icon-button[icon=zoom-in] button').first();
     await opener.scrollIntoViewIfNeeded();
     await opener.click();
     const view = await page
-      .waitForFunction(() => { const d = document.querySelector('ir-lightbox dialog[open]'); const img = d?.querySelector('img'); return d && img && img.complete && img.naturalWidth > 0 ? { focusInside: d.contains(document.activeElement), named: (d.getAttribute('aria-labelledby') ?? '') !== '' } : false; }, null, { timeout: 15_000 })
+      .waitForFunction(() => { const d = document.querySelector('ir-overlay dialog[open]:has(ir-image[fitscreen])'); const img = d?.querySelector('img'); return d && img && img.complete && img.naturalWidth > 0 ? { focusInside: d.contains(document.activeElement), named: (d.getAttribute('aria-labelledby') ?? '') !== '' } : false; }, null, { timeout: 15_000 })
       .then((handle) => handle.jsonValue(), () => undefined);
     if (view === undefined) fail('panels', `${where}: the lightbox's full view did not open with its picture loaded`);
     else {
@@ -956,14 +957,14 @@ if (mode === 'panels' || mode === 'all') {
     }
     await page.keyboard.press('Escape');
     await settle(page);
-    const back = await page.evaluate(() => document.activeElement?.closest('ir-lightbox > ir-icon-button') !== null && document.querySelector('ir-lightbox dialog[open]') === null);
+    const back = await page.evaluate(() => document.activeElement?.closest('ir-layer > ir-icon-button[icon=zoom-in]') !== null && document.querySelector('ir-overlay dialog[open]:has(ir-image[fitscreen])') === null);
     if (!back) fail('panels', `${where}: closing the lightbox did not put focus back on its button`);
     // A press on the dimmed page around the full view closes it.
     await opener.click();
     await settle(page);
     await page.mouse.click(2, 2);
     await settle(page);
-    if (await page.evaluate(() => document.querySelector('ir-lightbox dialog[open]') !== null)) fail('panels', `${where}: a press outside the lightbox's full view did not close it`);
+    if (await page.evaluate(() => document.querySelector('ir-overlay dialog[open]:has(ir-image[fitscreen])') !== null)) fail('panels', `${where}: a press outside the lightbox's full view did not close it`);
 
     // The second Escape (0053, answer 7). The confirm window is on the overlay stack, and dismiss holds the browser's own close.
     // Chromium will not let a page hold a second Escape with no press between, so two in a row must leave the window, the stack
@@ -1279,7 +1280,11 @@ if (mode === 'part' || mode === 'all') {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`${BASE}/part/?route=${encodeURIComponent(route)}&brand=${brand}&lang=${lang}${plant ? '&plant' : ''}`);
-    await page.waitForFunction(() => document.body.hasAttribute('data-part-drawn') && (document.getElementById('part')?.shadowRoot?.querySelector('[data-ir-page]')?.childElementCount ?? 0) > 0);
+    const drawn = await page
+      .waitForFunction(() => document.body.hasAttribute('data-part-drawn') && (document.getElementById('part')?.shadowRoot?.querySelector('[data-ir-page]')?.childElementCount ?? 0) > 0)
+      .then(() => true, () => false);
+    // A page that never draws in a part is a failure that names it, not a crash of the gate.
+    if (!drawn) fail('part', `${route}@${width}/${lang} brand ${brand}: the page was not drawn inside the part${errors.length > 0 ? `: ${errors.join('; ')}` : ''}`);
     await scrollAll(page);
     return { ctx, page, errors };
   };

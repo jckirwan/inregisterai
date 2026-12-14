@@ -20,7 +20,7 @@ interface Seen {
   divider: { plain: Classes; plainLine: Classes; short: Classes; shortLine: Classes };
   rows: Record<string, Classes>;
   columns: { split: Classes; template: string; stickTop: string; fill: Classes; stepped: Classes };
-  tabs: { list: Classes; plain: Classes; words: string[] };
+  tabs: { list: Classes; plain: Classes };
   dialog: { box: Classes; parts: { classes: Classes; hidden: boolean; text: string }[]; full: Classes; bare: Classes; bareFooterHidden: boolean | null };
   drawer: Record<'spring' | 'fade' | 'none' | 'full' | 'large', Classes>;
   page: { framed: Classes; bare: Classes };
@@ -100,14 +100,13 @@ describe('dialog width, type size and sticky parts (#68)', () => {
   });
 });
 
-describe('tabs look and numbers (#69)', () => {
-  test('the pill look has no rule, the underline look is the default, and numbers come from the stylesheet', () => {
+describe('tabs look and numbers (#69), on the row of the composed tabs (#174)', () => {
+  test('the pills look has no rule, the underline look is the default, and numbers come from the stylesheet', () => {
     expect(seen.tabs.list).toContain('ir:ir-tabs-numbered');
     expect(seen.tabs.list).toContain('ir:[&_button[aria-selected=true]]:bg-ir-highlight');
     expect(seen.tabs.list).not.toContain('ir:border-ir-line');
     expect(seen.tabs.plain).toContain('ir:border-ir-line');
     expect(seen.tabs.plain).not.toContain('ir:ir-tabs-numbered');
-    expect(seen.tabs.words).toEqual(['One', 'Two']);
     expect(utility('ir-tabs-numbered')).toContain('counter(ir-tab, decimal-leading-zero)');
   });
 });

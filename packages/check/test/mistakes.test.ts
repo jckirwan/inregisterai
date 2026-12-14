@@ -141,7 +141,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // scale, is refused like any tap step, and a tag's tap needs the remove button it sizes.
   'close-tap-not-a-step.json': ['IR105', 'IR125', 'IR136'],
   // A card hands a setting of another scale to its close button's tap, and another to a block it is not made from.
-  'passes-a-size.json': ['IR142', 'IR142'],
+  'still-writes-passes.json': ['IR142'],
   'body-text-too-small.json': ['IR512'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],
@@ -184,6 +184,17 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'overlay-with-no-name.json': ['IR149'],
   // Set and read, never declared.
   'local-not-declared.json': ['IR309', 'IR309'],
+  // Declared with type and initial, as state is: refused, not a crash.
+  'local-in-the-wrong-form.json': ['IR350'],
+  // One of two settings, and a fold within a container (0055).
+  'announce-with-nothing-to-say.json': ['IR170'],
+  'mark-current-twice.json': ['IR171'],
+  'fold-with-no-container.json': ['IR172'],
+  'icon-with-no-name-or-tone.json': ['IR173'],
+  'icon-button-with-no-symbol.json': ['IR222'],
+  // Outlets that pick the page's blocks for one item (0057).
+  'pick-outside-a-list.json': ['IR351'],
+  'panel-with-no-key.json': ['IR352'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

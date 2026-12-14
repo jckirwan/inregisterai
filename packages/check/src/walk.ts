@@ -30,10 +30,12 @@ export interface Visit {
   readonly scope: Scope;
   /** The scope outside the node. `each` is read here. */
   readonly outer: Scope;
+  /** The node whose slot this node sits in straight, and the slot's name. Not set for a node at the top or in `otherwise`. */
+  readonly parent?: { readonly node: CompositionNode; readonly slot: string };
 }
 
 function validStarts(scope: Scope): string[] {
-  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), 'handle', 'open', 'overlays'];
+  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), ...((scope.card.slots ?? []).length === 0 ? [] : ['slots']), 'handle', 'open', 'overlays'];
   if (scope.event !== undefined) starts.push('event');
   return [...starts, ...Object.keys(scope.loops)];
 }
@@ -227,6 +229,8 @@ function resolveLocal(scope: Scope, rest: readonly string[], path: string): Reso
   const card = scope.card;
   const name = rest[0];
   const local = isPage(card) || name === undefined ? undefined : card.local?.[name];
+  // A local value written in another form has no shape to follow. IR350 refuses the card itself, so a read of it is let by here.
+  if (local !== undefined && local.shape === undefined) return { ok: true, schema: undefined };
   if (local !== undefined) return follow(local.shape, rest.slice(1), path, `the local value "${name}"`);
   const declared = isPage(card) ? [] : Object.keys(card.local ?? {});
   return {
@@ -256,6 +260,19 @@ function resolveOpen(scope: Scope, rest: readonly string[], path: string): Resol
   };
 }
 
+/** `slots.<name>`: whether the use gave the composition's slot of that name anything (0055). */
+function resolveSlot(card: Card, rest: readonly string[], path: string): Resolved {
+  const slots = card.slots ?? [];
+  const name = rest[0];
+  if (name !== undefined && rest.length === 1 && slots.includes(name)) return { ok: true, schema: { type: 'boolean' } };
+  return {
+    ok: false,
+    code: 'IR302',
+    message: `"${path}" asks about a slot "${card.name}" does not have.`,
+    fix: `Use one of ${quoteList(slots.map(slot => `slots.${slot}`))}.`,
+  };
+}
+
 /** `overlays.open` and `overlays.count`: whether any overlay on the page is open, and how many (0053). */
 const OVERLAYS: Schema = { type: 'object', properties: { open: { type: 'boolean' }, count: { type: 'number' } } };
 
@@ -280,6 +297,7 @@ export function resolveBind(scope: Scope, path: string): Resolved {
   } else {
     if (head === 'props') return follow(card.props, rest, path, `the settings of "${card.name}"`);
     if (head === 'text') return resolveText(card, rest, path);
+    if (head === 'slots' && (card.slots ?? []).length > 0) return resolveSlot(card, rest, path);
   }
   return {
     ok: false,
@@ -358,12 +376,15 @@ function loopScope(outer: Scope, node: CompositionNode): Scope {
   return { ...outer, loops: { ...outer.loops, [node.as]: isOpen(item) ? undefined : item } };
 }
 
-function walkNodes(nodes: readonly CompositionNode[], where: string, outer: Scope, visit: (visit: Visit) => void): void {
+function walkNodes(nodes: readonly CompositionNode[], where: string, outer: Scope, visit: (visit: Visit) => void, parent?: Visit['parent']): void {
   nodes.forEach((node, index) => {
     const here = `${where}[${index}]`;
     const scope = loopScope(outer, node);
-    visit({ definition: outer.definition, card: outer.card, node, where: here, scope, outer });
-    for (const [slot, children] of childLists(node)) walkNodes(children, children === node.otherwise ? `${here}.otherwise` : `${here}.slots.${slot}`, scope, visit);
+    visit({ definition: outer.definition, card: outer.card, node, where: here, scope, outer, ...(parent === undefined ? {} : { parent }) });
+    for (const [slot, children] of childLists(node)) {
+      if (children === node.otherwise) walkNodes(children, `${here}.otherwise`, scope, visit);
+      else walkNodes(children, `${here}.slots.${slot}`, scope, visit, { node, slot });
+    }
   });
 }
 

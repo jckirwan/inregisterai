@@ -1,16 +1,22 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { draftDefinition, readFindingsFile } from './draft-definition.ts';
 import { FindingsError, parseFindings } from './findings.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions } from './fix.ts';
+import { openByHandle } from './open-by-handle.ts';
 import { ProjectError } from './project.ts';
+import { slotsToEntries } from './entries.ts';
+import { groupSidebars } from './sidebar-groups.ts';
 
 const USAGE = [
   'Usage:',
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate verify <before.json> <after.json> --keys <file>',
+  '  migrate sidebar-groups <definition folder> [--write]',
+  '  migrate entries <definition folder> [--write]',
+  '  migrate open-by-handle <definition> [--write]',
   '  migrate capture <url> [--routes / /about ...] [--widths 390,1440 ...] [--out <folder>] [--library-release <folder>] [--base <definition>] [--name <text>]',
 ].join('\n');
 
@@ -123,8 +129,78 @@ function runVerify(): void {
   }
 }
 
+/** Groups every flat sidebar in a definition's cards into sidebar-group uses (0057). Writes only with --write. */
+function runSidebarGroups(): void {
+  const folder = positional[0];
+  if (folder === undefined) fail(USAGE);
+  let total = 0;
+  for (const file of new Bun.Glob('**/*.json').scanSync({ cwd: folder })) {
+    const path = resolve(folder, file);
+    const text = readFileSync(path, 'utf8');
+    if (!text.includes('"sidebar"')) continue;
+    const result = groupSidebars(JSON.parse(text) as unknown, file);
+    for (const place of result.skipped) console.log(`  Left alone, not plain headings and links: ${place}`);
+    if (result.changed === 0) continue;
+    total += result.changed;
+    console.log(`  ${file}: ${result.changed} sidebar${result.changed === 1 ? '' : 's'} grouped`);
+    if (on.has('--write')) writeFileSync(path, `${JSON.stringify(result.card, null, 2)}\n`);
+  }
+  console.log(`${total} sidebar${total === 1 ? '' : 's'} ${on.has('--write') ? 'grouped' : 'to group; run again with --write'}. Then run bun run format definition.`);
+}
+
+/** Every sortable list and set of tabs that takes a slot of blocks takes a list of entries from its page's content (0057). */
+function runEntries(): void {
+  const folder = positional[0];
+  if (folder === undefined) fail(USAGE);
+  let total = 0;
+  for (const file of new Bun.Glob('pages/**/*.json').scanSync({ cwd: folder })) {
+    const path = resolve(folder, file);
+    const text = readFileSync(path, 'utf8');
+    if (!text.includes('"sortable-list"') && !text.includes('"tabs"')) continue;
+    const page = JSON.parse(text) as { content?: { key?: unknown } };
+    const key = typeof page.content?.key === 'string' ? page.content.key : undefined;
+    const content: Record<string, unknown> = {};
+    if (key !== undefined) for (const one of new Bun.Glob(`content/${key}.*.json`).scanSync({ cwd: folder })) content[one] = JSON.parse(readFileSync(resolve(folder, one), 'utf8')) as unknown;
+    const result = slotsToEntries(page, content, file);
+    for (const place of result.skipped) console.log(`  Left alone, not read with certainty: ${place}`);
+    if (result.changed === 0) continue;
+    total += result.changed;
+    console.log(`  ${file}: ${result.changed} use${result.changed === 1 ? '' : 's'} given entries`);
+    if (!on.has('--write')) continue;
+    writeFileSync(path, `${JSON.stringify(result.page, null, 2)}\n`);
+    for (const [one, words] of Object.entries(result.content)) writeFileSync(resolve(folder, one), `${JSON.stringify(words, null, 2)}\n`);
+  }
+  console.log(`${total} use${total === 1 ? '' : 's'} ${on.has('--write') ? 'given entries' : 'to change; run again with --write'}. Then run bun run format definition.`);
+}
+
+/** Every JSON file under a folder, by its path relative to the folder. */
+function jsonUnder(folder: string, base = folder): Map<string, unknown> {
+  const found = new Map<string, unknown>();
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) for (const [name, content] of jsonUnder(path, base)) found.set(name, content);
+    else if (entry.name.endsWith('.json')) found.set(relative(base, path), JSON.parse(readFileSync(path, 'utf8')) as unknown);
+  }
+  return found;
+}
+
+/** Record 0056: every dialog, drawer or other window given open in a definition is opened by its handle instead. */
+function runOpenByHandle(): void {
+  const folder = positional[0];
+  if (folder === undefined) fail(USAGE);
+  const write = on.has('--write');
+  const result = openByHandle(jsonUnder(resolve(folder)));
+  for (const line of result.moved) console.log(`  ${line}`);
+  for (const line of result.left) console.log(`  left: ${line}`);
+  if (write) for (const [file, content] of result.changed) writeFileSync(join(resolve(folder), file), `${JSON.stringify(content, null, 2)}\n`);
+  console.log(`${write ? 'Changed' : 'Would change'} ${result.changed.size} files, moving ${result.moved.length} windows to their handles.${write ? ' Run bun run format on the folder to write them in the shorthand.' : ' This was a dry run. Add --write to change the files.'}`);
+}
+
 try {
   if (command === 'draft') runDraft();
+  else if (command === 'entries') runEntries();
+  else if (command === 'sidebar-groups') runSidebarGroups();
+  else if (command === 'open-by-handle') runOpenByHandle();
   else if (command === 'fix') runFix();
   else if (command === 'verify') runVerify();
   else fail(USAGE);

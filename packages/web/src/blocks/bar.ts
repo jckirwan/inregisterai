@@ -17,6 +17,8 @@ const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
  * never hidden under it. A page may have one bar on each edge, and the check refuses two on the same edge.
  */
 export class IrBar extends IrBlock {
+  // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   static readonly observedAttributes = ['stick', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare stick: string;

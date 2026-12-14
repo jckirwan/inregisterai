@@ -68,7 +68,7 @@ describe('coded blocks on the web', () => {
 
   test('the image block takes a registered image by name, or a picture from content or an answer (0031, 0048), steps for its shape, and only the new tab hint as words', () => {
     expect(SAMPLE.entries['image']?.props?.properties?.['name']?.format).toBe('image');
-    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'fullsize', 'opens']);
+    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'fullsize', 'opens', 'presses', 'loads', 'fitscreen']);
     expect(SAMPLE.entries['image']?.props?.properties?.['picture']?.required).toEqual(['src', 'alt']);
     expect(SAMPLE.entries['image']?.props?.required ?? []).toEqual([]);
     expect(Object.keys(SAMPLE.entries['image']?.text ?? {})).toEqual(['newwindowlabel']);
@@ -80,8 +80,9 @@ describe('coded blocks on the web', () => {
     }
   });
 
-  test('the atoms page shows every atom, and has words for each in every language', () => {
-    const atoms = coded.filter(card => card.level === 'atom').map(card => card.name).sort();
+  test('the atoms page shows every atom of the product, and has words for each in every language', () => {
+    // The site's own atoms in registered/ (the pictures on the landing page, the wordmark) are a company's, not the product's.
+    const atoms = coded.filter(card => card.level === 'atom' && card.file?.startsWith('blocks/') === true).map(card => card.name).sort();
     const page = SAMPLE.entries['atoms-page'];
     const shown = new Set<string>();
     const visit = (value: unknown): void => {

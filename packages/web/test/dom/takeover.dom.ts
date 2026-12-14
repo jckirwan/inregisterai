@@ -68,6 +68,8 @@ try {
   report['hostedMessage'] = await watch(host, () => void drawPage(host, { definition: hosted, route: '/' }));
 
   // As `ir-page` takes it: the definition property set to an equal copy, then to the hosted registry's copy.
+  // The host's drawing leaves first: one page is drawn once, and its handles make ids unique to it (0053).
+  host.remove();
   definePage();
   const page = document.createElement('ir-page') as HTMLElement & { definition: unknown };
   page.definition = built;

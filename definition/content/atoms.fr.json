@@ -530,12 +530,24 @@
     "accordion": {
       "code": "accordion",
       "body": "Des volets qui partagent un groupe, donc un seul est ouvert à la fois. Le navigateur ferme l’autre. Ajoutez many pour en laisser plusieurs ouverts. Il est fait avec l’atome disclosure.",
-      "first": "Qu’est-ce qu’un bloc ?",
-      "firstBody": "Un morceau de la page, avec une fiche qui dit à quoi il sert.",
-      "second": "Qu’est-ce qu’une marque ?",
-      "secondBody": "Un fichier de réglages que lit chaque bloc.",
-      "third": "Qu’est-ce que la vérification ?",
-      "thirdBody": "Des règles qui refusent un changement qui ajoute un problème."
+      "sections": [
+        {
+          "key": "first",
+          "summary": "Qu’est-ce qu’un bloc ?",
+          "body": "Un morceau de la page, avec une fiche qui dit à quoi il sert."
+        },
+        {
+          "key": "second",
+          "summary": "Qu’est-ce qu’une marque ?",
+          "body": "Un fichier de réglages que lit chaque bloc."
+        },
+        {
+          "key": "third",
+          "summary": "Qu’est-ce que la vérification ?",
+          "body": "Des règles qui refusent un changement qui ajoute un problème."
+        }
+      ],
+      "more": "Voir comment une page est faite"
     },
     "breadcrumb": {
       "code": "breadcrumb",
@@ -605,27 +617,51 @@
       "down": "Descendre",
       "position": "Position",
       "of": "sur",
-      "first": "Planifier",
-      "second": "Construire",
-      "third": "Livrer"
+      "entries": [
+        {
+          "key": "first",
+          "label": "Planifier"
+        },
+        {
+          "key": "second",
+          "label": "Construire"
+        },
+        {
+          "key": "third",
+          "label": "Livrer"
+        }
+      ]
     },
     "tabs": {
       "code": "tabs",
-      "body": "Un panneau à la fois, choisi par une rangée d'onglets. Utilisez les flèches gauche et droite pour vous déplacer et choisir, et Début et Fin pour sauter. Chaque onglet est un volet : son résumé est l'onglet et son contenu est le panneau.",
+      "body": "Un panneau à la fois, choisi par une rangée d'onglets. Utilisez les flèches gauche et droite pour vous déplacer et choisir, et Début et Fin pour sauter. Chaque onglet a une clé, et les blocs placés avec cette clé forment son panneau.",
       "label": "Détails du forfait",
-      "first": "Aperçu",
       "firstBody": "Un court résumé du forfait.",
-      "second": "Fonctions",
       "secondBody": "Tout ce que comprend le forfait.",
-      "third": "Prix",
-      "thirdBody": "Ce que coûte le forfait chaque mois."
+      "thirdBody": "Ce que coûte le forfait chaque mois.",
+      "entries": [
+        {
+          "key": "first",
+          "label": "Aperçu"
+        },
+        {
+          "key": "second",
+          "label": "Fonctions"
+        },
+        {
+          "key": "third",
+          "label": "Prix"
+        }
+      ]
     },
     "combobox": {
       "code": "combobox",
-      "body": "Un champ où l'on tape, avec une liste qui se réduit au fil de la saisie. Utilisez les flèches bas et haut pour vous déplacer, Entrée pour prendre un choix, et Échap pour fermer la liste, puis pour vider le champ. Pour une liste courte sans style propre, utilisez les suggestions. Il est fait avec les atomes champ de texte et option.",
+      "body": "Un champ où l'on tape, avec une liste qui se réduit au fil de la saisie. Utilisez les flèches bas et haut pour vous déplacer, Entrée pour prendre un choix, et Échap pour fermer la liste, puis pour vider le champ. Pour une liste courte sans style propre, utilisez les suggestions. Il est fait avec les atomes champ de texte et option, avec les comportements live-value, filter et active-descendant, et dit combien de choix conviennent.",
       "label": "Ville",
       "four": "Amsterdam",
-      "five": "Athènes"
+      "five": "Athènes",
+      "result": "choix",
+      "results": "choix"
     }
   },
   "organisms": {

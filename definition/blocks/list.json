@@ -2,7 +2,7 @@
   "name": "list",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones.",
+  "purpose": "A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size.",
   "aliases": ["bullet-list"],
   "targets": { "web": "../../packages/web/src/blocks/list.ts" },
   "control": "self",
@@ -12,9 +12,28 @@
       "description": "How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets."
     },
     "size?": "scale:size",
-    "separatortone?": "scale:tone"
+    "separatortone?": "scale:tone",
+    "look?": {
+      "enum": ["none", "trail", "pages"],
+      "description": "A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. Every value is a brand setting. The default is none."
+    },
+    "tap?": "scale:tap",
+    "labelledby?": {
+      "type": "string",
+      "description": "A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list."
+    }
   },
   "together": [
+    {
+      "if": { "look": "trail" },
+      "refuses": "separator",
+      "why": "The trail look draws the brand's next symbol between its items, so a separator of words would be a second one."
+    },
+    {
+      "if": { "look": "pages" },
+      "refuses": "separator",
+      "why": "The pages look draws its links apart, each with its own edge, so a separator of words between them would be noise."
+    },
     {
       "if": "separator",
       "needs": { "kind": "inline" },

@@ -1,0 +1,21 @@
+{
+  "story": "An AI tool declared a local value the way another tool writes state, with type and initial, instead of shape and start. The check must refuse it with a fix, not stop with an error of its own.",
+  "entries": [
+    {
+      "name": "picker-row",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A row that marks one choice.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "Names the choice." } },
+      "local": { "picked": { "type": "boolean", "initial": false } },
+      "composition": [
+        {
+          "row": [
+            { "button": { "label": "@text.label", "on press": { "set": { "local.picked": "@text.label" } } } },
+            { "text": { "text": "@text.label", "when": "@local.picked" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

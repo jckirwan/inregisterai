@@ -8,7 +8,7 @@ import { libraryBlocksFile, usedBlocks, webRegistrations } from '../../generate/
 import { compile } from '@tailwindcss/node';
 import postcss from 'postcss';
 import { assertParses, blocksStylesheet, scopedToBlocks, splitPseudoElement, tailwindPreset, withoutLayers } from '../src/css.ts';
-import { libraryFiles, productBlocks, requiredSettings } from '../src/library.ts';
+import { libraryFiles, productBlocks, productCompositions, requiredSettings } from '../src/library.ts';
 import { RELEASE_VERSION } from '../../web/src/release.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -57,7 +57,8 @@ describe('a release library', () => {
     const names = productBlocks(SAMPLE).map(card => card.name);
     expect(names).toContain('rich-text');
     expect(names).toContain('outside-link');
-    expect(names).toContain('dialog');
+    // The dialog is a composition (0056), shipped as a card beside the coded blocks.
+    expect(productCompositions(SAMPLE).map(card => card.name)).toContain('dialog');
     expect(names).not.toContain('tooltip');
   });
 
@@ -99,14 +100,15 @@ describe('a release library', () => {
       name: 'more-page',
       route: '/more',
       content: { key: 'more', handedIn: true, shape: { type: 'object', properties: {}, required: [] } },
-      composition: [{ use: 'dialog', props: { open: false }, text: { title: { $word: 'dialog.title' }, closelabel: { $word: 'dialog.close' } }, slots: { body: [] } }],
+      composition: [{ use: 'dialog', handle: 'note', text: { title: { $word: 'dialog.title' }, closelabel: { $word: 'dialog.close' } }, slots: { body: [] } }],
     });
     put('site/words/en.json', { 'dialog.title': 'Title', 'dialog.close': 'Close' });
     const definition = loadDefinition(join(dir, 'site'));
-    expect(usedBlocks(definition)).toEqual(['close-button', 'dialog', 'heading']);
+    // The dialog is a composition (0056): the blocks it uses are the atoms it is made of.
+    expect(usedBlocks(definition)).toEqual(['close-button', 'heading', 'overlay', 'row', 'stack']);
     const file = libraryBlocksFile(definition, join(dir, 'out')) ?? '';
     expect(file).toContain("import '../../library/../web/blocks/heading.js';".replace('../../library/../web', '../../web'));
-    expect(file.match(/^import /gm)?.length).toBe(3);
+    expect(file.match(/^import /gm)?.length).toBe(5);
     rmSync(join(dir, 'site', 'pages', 'more.json'));
     put('site/words/en.json', {});
   });

@@ -1,6 +1,6 @@
 # 0053. Only atoms are coded: behaviours, and live compositions
 
-**Status:** Accepted, 2026-12-14, by the maintainer, point by point in discussion. Not built yet. Changes [0052](0052-a-block-passes-a-setting-to-a-control-it-draws.md) (`passes` and the per-control settings go once the composed blocks replace the coded ones), widens the fix for IR303 (a composition reads no shared state) and IR110 (`on` names an existing action), and adds to [0003](0003-three-layers-each-a-base-plus-an-empty-registry.md), [0016](0016-html-first-and-agnostic.md), [0022](0022-blocks-and-frameworks-that-own-the-dom.md) and [0051](0051-several-parts-on-one-page.md)
+**Status:** Accepted, 2026-12-14, by the maintainer, point by point in discussion. Built in #168 to #174 and #180. Changes [0052](0052-a-block-passes-a-setting-to-a-control-it-draws.md) (`passes` and the per-control settings go once the composed blocks replace the coded ones), widens the fix for IR303 (a composition reads no shared state) and IR110 (`on` names an existing action), and adds to [0003](0003-three-layers-each-a-base-plus-an-empty-registry.md), [0016](0016-html-first-and-agnostic.md), [0022](0022-blocks-and-frameworks-that-own-the-dom.md) and [0051](0051-several-parts-on-one-page.md)
 **Box:** Components: atoms, a new **behaviours** base and **behaviour registry**, the block registry, the page registry, the page drawer; State: UI only (local values and the overlay stack)
 
 ## Context

@@ -1147,6 +1147,69 @@ html {
 }
 
 /*
+ * fold-when-narrow within a container (0055). Narrower than its `below` step, measured on the nearest size container around
+ * it, the atom is folded until it is opened, and its button is shown; at that width or wider the atom is shown and the button
+ * is not. The behaviour writes the marks and these rules draw them, so a page a server drew is folded before any script runs.
+ * The steps are the container sizes, the same ones a container's width is measured in elsewhere.
+ */
+@container (width < 24rem) {
+  [data-ir-fold='sm']:not([data-ir-open]) {
+    display: none !important;
+  }
+}
+@container (width < 28rem) {
+  [data-ir-fold='md']:not([data-ir-open]) {
+    display: none !important;
+  }
+}
+@container (width < 32rem) {
+  [data-ir-fold='lg']:not([data-ir-open]) {
+    display: none !important;
+  }
+}
+@container (width < 36rem) {
+  [data-ir-fold='xl']:not([data-ir-open]) {
+    display: none !important;
+  }
+}
+@container (width < 42rem) {
+  [data-ir-fold='2xl']:not([data-ir-open]) {
+    display: none !important;
+  }
+}
+@container (width >= 24rem) {
+  [data-ir-fold-toggle='sm'] {
+    display: none !important;
+  }
+}
+@container (width >= 28rem) {
+  [data-ir-fold-toggle='md'] {
+    display: none !important;
+  }
+}
+@container (width >= 32rem) {
+  [data-ir-fold-toggle='lg'] {
+    display: none !important;
+  }
+}
+@container (width >= 36rem) {
+  [data-ir-fold-toggle='xl'] {
+    display: none !important;
+  }
+}
+@container (width >= 42rem) {
+  [data-ir-fold-toggle='2xl'] {
+    display: none !important;
+  }
+}
+/* Opened, the folded atom fades in and slides down a little, unless a person asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-ir-fold][data-ir-open] {
+    animation: ir-fade-down var(--motion-steady) var(--motion-ease);
+  }
+}
+
+/*
  * A drawer slides in from the side the block sets in --ir-from, and slides back out. The block may set the pace in --ir-pace
  * (the brand's spring) and a starting see-through in --ir-from-opacity (a fade). Both are brand settings or fixed by the product.
  */

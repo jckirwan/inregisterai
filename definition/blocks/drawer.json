@@ -1,14 +1,10 @@
 {
   "name": "drawer",
   "level": "molecule",
-  "kind": "coded",
-  "purpose": "A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, face, case, letter spacing and tone, with an icon beside it, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it.",
+  "kind": "composition",
+  "purpose": "A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, on the overlay stack the same way: place it with a handle, open it with { \"open\": \"<handle>\" } and close it with { \"close\": \"<handle>\" }; it has no open setting and no close event (0056). The page behind it cannot be reached, and Escape, its close button, a press outside or pulling it back the way it came in closes it, and focus goes back to where it was. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, the brand's drawer width when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, face, case, letter spacing and tone, with an icon beside it in the same tone, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. A use may say print: show to print what it holds as page content. It is made of an overlay on a side holding a heading, a close button and the page's blocks, with the dismiss, trap-focus and swipe-dismiss behaviours.",
   "aliases": ["side-sheet", "sheet", "slide-over", "offcanvas"],
-  "targets": { "web": "../../packages/web/src/blocks/drawer.ts" },
-  "madeFrom": ["heading", "close-button", "icon"],
-  "builtOn": "dialog",
   "props": {
-    "open?": "boolean",
     "side?": {
       "enum": ["end", "start", "bottom", "top"],
       "description": "Which edge it slides in from. End and start follow the reading direction: end is the right in English and the left in Arabic. Bottom is a sheet that rises from the bottom, and top comes down from the top. They may grow as tall as the brand's --sheet-max. The default is end."
@@ -34,7 +30,6 @@
     "round?": "scale:radius",
     "closetap?": "scale:tap"
   },
-  "passes": { "closetap": "close-button.tap" },
   "together": [
     {
       "if": { "width": "full" },
@@ -51,8 +46,60 @@
     "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
   },
   "slots": ["body"],
-  "children": "stable",
-  "events": { "close": { "type": "object", "properties": {}, "required": [] } },
-  "drag": { "does": "close the sheet, by pulling it back the way it came in", "instead": "close-button" },
-  "print": "hidden"
+  "print": "hidden",
+  "composition": [
+    {
+      "overlay": {
+        "side": { "@props.side": "or", "else": "end" },
+        "width": "@props.width",
+        "motion": "@props.motion",
+        "surface": "@props.surface",
+        "backdropblur": "@props.backdropblur",
+        "padding": "@props.padding",
+        "round": "@props.round",
+        "labelledby": "@handle.title",
+        "handle": "window",
+        "behaviours": [
+          { "dismiss": { "active": "@open.window" } },
+          { "trap-focus": { "active": "@open.window" } },
+          { "swipe-dismiss": { "active": "@open.window", "toward": { "@props.side": "or", "else": "end" } } }
+        ],
+        "top": [
+          {
+            "row": {
+              "grow": "first",
+              "align": "start",
+              "narrow": "keep",
+              "gap": 3,
+              "children": [
+                {
+                  "heading": {
+                    "rank": 2,
+                    "size": "@props.titlesize",
+                    "leading": "@props.titleleading",
+                    "face": "@props.titleface",
+                    "case": "@props.titlecase",
+                    "tracking": "@props.titletracking",
+                    "tone": "@props.titletone",
+                    "icon": "@props.titleicon",
+                    "text": "@text.title",
+                    "handle": "title"
+                  }
+                },
+                {
+                  "close-button": {
+                    "tap": "@props.closetap",
+                    "label": "@text.closelabel",
+                    "handle": "close",
+                    "on press": { "close": "window" }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "body": [{ "stack": { "gap": 3, "children": [{ "outlet": "body" }] } }]
+      }
+    }
+  ]
 }

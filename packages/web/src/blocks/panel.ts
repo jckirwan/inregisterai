@@ -1,21 +1,7 @@
 /**
- * What a dialog and a drawer share: the look of their title, the blur behind them, and the surface they are drawn on.
+ * What the overlay atom shares with any panel over the page: the blur behind it, and the surface it is drawn on.
  * Every value is a brand setting, chosen by a step of a scale. Left out, each draws the look the block always had.
  */
-
-/** The settings a dialog or a drawer hands to its heading, each under the heading's own name without `title`. */
-export const TITLE_SETTINGS = ['titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone'] as const;
-
-/** Hands the title settings of `block` to its heading. A setting left out is taken off, so the heading keeps the brand's look. */
-export function dressTitle(block: Element, heading: Element | undefined): void {
-  if (heading === undefined) return;
-  for (const name of TITLE_SETTINGS) {
-    const value = block.getAttribute(name);
-    const own = name.slice('title'.length);
-    if (value === null || value === '') heading.removeAttribute(own);
-    else heading.setAttribute(own, value);
-  }
-}
 
 /**
  * The classes that blur the page behind a dialog, for a step of the blur scale. `ir-backdropblur-<step>` sets `--ir-blur` from the

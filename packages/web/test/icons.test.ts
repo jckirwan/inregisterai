@@ -93,7 +93,7 @@ describe('drawing an icon from the brand sets', () => {
     expect(seen.labelIcons.bare).toEqual({ children: 0, text: 'Plain' });
   });
 
-  test('pagination removes its edge icon whole, with no box left behind', () => {
+  test('the pages look (pagination) removes its edge icon whole, with no box left behind', () => {
     expect(seen.pagination.before).toBe(1);
     expect(seen.pagination.after).toBe(0);
   });

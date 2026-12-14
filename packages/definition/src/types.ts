@@ -183,13 +183,22 @@ export interface CompositionNode {
    * With `each`: what tells one item from another, read in the item's own scope, such as `{ "$bind": "plan.id" }` (0053).
    * The page drawer keeps each item's elements by it, so a list that reorders moves them, and one that loses an item keeps
    * the rest, with their focus and what a person typed. The check refuses a repeated list without one (IR144).
+   *
+   * Without `each`, plain words: the item of the composition this node goes with, in a slot that composition picks from
+   * (0057), such as `"key": "billing"` on a panel given to tabs. Only a node placed straight in such a slot takes one (IR352).
    */
-  readonly key?: Bind;
+  readonly key?: Bind | string;
   readonly when?: Bind;
   /** For each event the entry raises, what it does: one step, or several run in order. */
   readonly on?: Readonly<Record<string, OnSteps>>;
   /** Marks the spot where the parent's own slot content goes. A node has either `use` or `outlet`. */
   readonly outlet?: string;
+  /**
+   * With `outlet`, inside an `each`: draws only what the page placed in the slot with this `key` (0057), such as
+   * `{ "outlet": "panels", "pick": "@tab.key" }`, so each item of the composition's list holds any blocks the page gives it.
+   * The page writes `"key": "<item key>"` on each block it places in that slot (IR351, IR352).
+   */
+  readonly pick?: Bind;
   /**
    * Makes what this node draws a size container, like Tailwind's `@container`. With a name, like `@container/page`.
    * Blocks inside can then follow its width, such as masonry's `"1 @3xl/page:2 @6xl/page:3"`. Put it on a block that
@@ -420,17 +429,6 @@ export interface BlockCard {
    * dragging (WCAG 2.5.7). The check refuses a card whose code drags and says nothing here (IR130).
    */
   readonly drag?: { readonly does: string; readonly instead: string };
-  /**
-   * Settings of this block that reach a block it draws itself, by name, each to one setting of that block, written
-   * `"block.setting"` (or a list of them): a dialog's `"closetap": "close-button.tap"`. So one use can set a control the
-   * block draws, which the page cannot reach, with no host CSS. The check holds each to a block in `madeFrom` and a setting
-   * of the same scale (IR142). The drift scanner reads it to name the setting when host CSS reaches inside the block.
-   *
-   * Replaced by handles (0053, answer 6): a composition names its parts with `handle`, and a use sets `<handle>.<setting>`.
-   * It stays until the coded blocks that use it are compositions (#174). A use that sets a `passes` setting and a handle
-   * setting that reach the same setting of the same part is refused (IR306), so the two never both apply in silence.
-   */
-  readonly passes?: Readonly<Record<string, string | readonly string[]>>;
   /**
    * Settings that only make sense together, or that fight, on one use of the block (0039). Each rule says: when `if` is given,
    * `needs` must be given too, and `refuses` must not be. The check refuses a use that breaks one (IR136). This is the one

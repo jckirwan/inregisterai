@@ -101,6 +101,7 @@ A card may be written in a shorter form. The loader turns it into the long form 
 | `"on press": { "open": "edit" }`, `{ "close": "edit" }` | Ask the overlay stack to open or close the overlay with that handle. See [the overlay stack](#the-overlay-stack) |
 | `"on press": ["team.save", { "close": "edit" }]` | Several steps for one event, run in order. Each is written as it would be alone. See [several steps for one event](#several-steps-for-one-event) |
 | `{ "outlet": "body" }` | In a composition, where the parent's own slot content goes |
+| `{ "outlet": "panels", "pick": "@tab.key" }` | Inside an `each`: only the blocks the page placed in that slot with `"key": "<the item's key>"` ([0057](decisions/0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md)) |
 | `"string"`, `"number"`, `"integer"`, `"boolean"`, `"object"`, `"array"`, `"string:route"` | A shape |
 | `"scale:space"` | One step of a brand scale. The loader fills in the steps. See [brands](brands.md#scales) |
 | `"small \| regular \| large"` | One of these values |
@@ -311,7 +312,7 @@ A node places one entry inside a composite or a page.
 | `when` | Show the node only when the bound value is truthy |
 | `otherwise` | With `when`: a list of nodes drawn in the node's place while the value is not truthy, such as a placeholder icon for an entry with no logo. It sees the same loop names as the node. When `when` reads shared state, the two take turns as it changes. Without `when` it is refused (IR136, by the same rules as a card's `together`, written once for every node) |
 | `on` | For an event the entry raises, what it does: a named action to ask for, or a step a composition answers itself (`set`, `raise`, `open`, `close`). A list of them runs in order. See [several steps for one event](#several-steps-for-one-event) |
-| `outlet` | Used in place of `use`. Marks where the parent's own slot content goes |
+| `outlet` | Used in place of `use`. Marks where the parent's own slot content goes. With `pick`, inside an `each`, only the blocks the page keyed to that item (IR351) |
 | `container` | Makes what the node draws a size container, like Tailwind's `@container`. `true` for one with no name, or a name such as `"page"`, like `@container/page`. Blocks inside can follow its width |
 | `enter`, `leave` | How what the node draws arrives and goes when `when` turns on and off: `none`, `fade`, `rise` or `slide`. Time and pace are the brand's motion settings, and nothing moves for a person who asked for less motion. A block that is going is out of reach (`inert`) until it is gone |
 | `enterOn` | When `enter` plays. `draw`, the default, plays it each time the node is drawn: on the page's first paint, and each time `when` turns it on. `view` waits, unseen, until the node first comes into view. Nothing waits for a person who asked for less motion, on a page drawn on a server, or in print. Only with `enter` (IR136) |
@@ -353,6 +354,7 @@ No block holds any words, and no structure may hold a literal string as text. A 
 | `<as>.` | Inside a repeated node and its children | The current item |
 | `handle.<name>` | Inside a page or a composite | The id of the part of the same card that carries `"handle": "<name>"`. A part an `each` repeats is pointed at from inside that `each` ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
 | `local.<name>` | Inside a composite that declares it under `local` | A value the composite holds itself, one per drawn copy. Not in the state registry (IR309) |
+| `slots.<name>` | Inside a composite with that slot | Whether the use gave the slot anything. With `when`, a box around an outlet is left out when its slot is empty ([0055](decisions/0055-looks-for-slotted-content-on-atoms.md)) |
 | `open.<handle>` | Inside a page or a composite | Whether the overlay with that handle is open on the overlay stack |
 | `overlays.open`, `overlays.count` | Anywhere | Whether any overlay on the page is open, and how many |
 | `event.` | Inside `on` args | What the event carried |
@@ -394,8 +396,8 @@ In the long form it is `"reach": { "choice": { "tap": "roomy" } }`. [Composition
 - **It takes the place of what the composition wrote** for that one setting of that part. Everything else the composition wrote stays. A bind is read where the use is written, so a page can pass its own content or state.
 - **Only the composition's own parts.** A part the page puts in one of the composition's slots is the page's, and is set on its own use. A composition inside the composition keeps its own handles.
 - **Refused** (IR305): a handle the composition does not have, a setting the part does not take, a block with code (it has no handles), and a setting the composition ties to a part's id, such as a select's `"field": "@handle.choice"`, which keeps its label tied to it.
-- **One way to one setting** (IR306). When the composition also offers a setting of its own that reaches the same setting of the same part, by binding it (`"tap": "@props.size"`) or through `passes`, a use that sets both is refused, so the two never both apply in silence. Set one.
-- **`passes` is replaced.** A coded card's `passes` ([0052](decisions/0052-a-block-passes-a-setting-to-a-control-it-draws.md)) listed what a use may reach; a handle reaches any setting, and a lock lists only what it may not. `passes` and IR142 stay until the coded blocks that use them are compositions. The popover is one already: its `buttontap` is a setting of the composition, bound to its button's `tap`.
+- **One way to one setting** (IR306). When the composition also offers a setting of its own that reaches the same setting of the same part, by binding it (`"tap": "@props.size"`), a use that sets both is refused, so the two never both apply in silence. Set one.
+- **`passes` is retired.** A coded card's `passes` ([0052](decisions/0052-a-block-passes-a-setting-to-a-control-it-draws.md)) listed what a use may reach; a handle reaches any setting, and a lock lists only what it may not. Every block that drew a control of its own is a composition now, so a card that still writes `passes` is refused (IR142), with the fix to name the part with a handle or lock the setting. A composition may still offer a setting of its own for one part, as the popover's `buttontap` is bound to its button's `tap`.
 
 ### The owner locks a setting
 

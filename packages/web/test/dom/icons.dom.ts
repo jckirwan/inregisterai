@@ -104,17 +104,15 @@ useDefinition(withIcons(undefined));
 seen.behind = describe(drawIcon('close'));
 useDefinition(sample);
 
-// Pagination removes its edge icon whole, so no empty box is left behind.
+// A list with the pages look (pagination's, 0055) removes its edge icon whole, so no empty box is left behind.
 const slotted = (to: string, label: string): HTMLElement => {
   const link = document.createElement('ir-link');
   link.setAttribute('to', to);
   link.setAttribute('label', label);
-  link.setAttribute('slot', 'links');
   return link;
 };
-const pages = document.createElement('ir-pagination');
-pages.setAttribute('label', 'Pages');
-pages.setAttribute('current', '2');
+const pages = document.createElement('ir-list');
+pages.setAttribute('look', 'pages');
 for (const [to, label] of [['/one', 'Previous'], ['/atoms', '1'], ['/three', '2']] as const) pages.append(slotted(to, label));
 document.body.append(pages);
 await new Promise(resolve => setTimeout(resolve, 30));

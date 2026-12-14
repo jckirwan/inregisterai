@@ -1,0 +1,34 @@
+{
+  "story": "An AI tool placed an icon beside a message and gave it neither a name nor a tone. Nothing says which symbol to draw.",
+  "entries": [
+    {
+      "name": "bare-symbol",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "text": {
+        "title": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Names the box."
+        }
+      },
+      "composition": [
+        {
+          "row": {
+            "children": [
+              {
+                "icon": {}
+              },
+              {
+                "text": {
+                  "text": "@text.title"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

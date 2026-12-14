@@ -530,12 +530,24 @@
     "accordion": {
       "code": "accordion",
       "body": "Desplegables que comparten un grupo, así que solo uno está abierto a la vez. El navegador cierra el otro. Añade many para dejar abiertos todos los que quieras. Se hace con el átomo disclosure.",
-      "first": "¿Qué es un bloque?",
-      "firstBody": "Una pieza de la página, con una ficha que dice para qué sirve.",
-      "second": "¿Qué es una marca?",
-      "secondBody": "Un archivo de ajustes que lee cada bloque.",
-      "third": "¿Qué es la comprobación?",
-      "thirdBody": "Un conjunto de reglas que rechaza un cambio que añade un problema."
+      "sections": [
+        {
+          "key": "first",
+          "summary": "¿Qué es un bloque?",
+          "body": "Una pieza de la página, con una ficha que dice para qué sirve."
+        },
+        {
+          "key": "second",
+          "summary": "¿Qué es una marca?",
+          "body": "Un archivo de ajustes que lee cada bloque."
+        },
+        {
+          "key": "third",
+          "summary": "¿Qué es la comprobación?",
+          "body": "Un conjunto de reglas que rechaza un cambio que añade un problema."
+        }
+      ],
+      "more": "Ver cómo se hace una página"
     },
     "breadcrumb": {
       "code": "breadcrumb",
@@ -605,27 +617,51 @@
       "down": "Bajar",
       "position": "Posición",
       "of": "de",
-      "first": "Planificar",
-      "second": "Construir",
-      "third": "Publicar"
+      "entries": [
+        {
+          "key": "first",
+          "label": "Planificar"
+        },
+        {
+          "key": "second",
+          "label": "Construir"
+        },
+        {
+          "key": "third",
+          "label": "Publicar"
+        }
+      ]
     },
     "tabs": {
       "code": "tabs",
-      "body": "Un panel cada vez, elegido con una fila de pestañas. Usa las flechas izquierda y derecha para moverte y elegir, e Inicio y Fin para saltar. Cada pestaña es un desplegable: su resumen es la pestaña y su contenido es el panel.",
+      "body": "Un panel cada vez, elegido con una fila de pestañas. Usa las flechas izquierda y derecha para moverte y elegir, e Inicio y Fin para saltar. Cada pestaña tiene una clave, y los bloques colocados con esa clave son su panel.",
       "label": "Detalles del plan",
-      "first": "Resumen",
       "firstBody": "Un resumen corto del plan.",
-      "second": "Funciones",
       "secondBody": "Todo lo que incluye el plan.",
-      "third": "Precio",
-      "thirdBody": "Lo que cuesta el plan cada mes."
+      "thirdBody": "Lo que cuesta el plan cada mes.",
+      "entries": [
+        {
+          "key": "first",
+          "label": "Resumen"
+        },
+        {
+          "key": "second",
+          "label": "Funciones"
+        },
+        {
+          "key": "third",
+          "label": "Precio"
+        }
+      ]
     },
     "combobox": {
       "code": "combobox",
-      "body": "Un campo en el que escribes, con una lista que se reduce a medida que escribes. Usa las flechas abajo y arriba para moverte, Intro para tomar una opción, y Escape para cerrar la lista y después para vaciar el campo. Para una lista corta sin estilo propio, usa sugerencias. Está hecho con los átomos campo de texto y opción.",
+      "body": "Un campo en el que escribes, con una lista que se reduce a medida que escribes. Usa las flechas abajo y arriba para moverte, Intro para tomar una opción, y Escape para cerrar la lista y después para vaciar el campo. Para una lista corta sin estilo propio, usa sugerencias. Está hecho con los átomos campo de texto y opción, con los comportamientos live-value, filter y active-descendant, y dice cuántas opciones encajan.",
       "label": "Ciudad",
       "four": "Ámsterdam",
-      "five": "Atenas"
+      "five": "Atenas",
+      "result": "opción",
+      "results": "opciones"
     }
   },
   "organisms": {

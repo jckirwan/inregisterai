@@ -1,0 +1,18 @@
+{
+  "name": "menu-role",
+  "kind": "behaviour",
+  "purpose": "Makes the atom a menu of actions and each block in it a menu item, so a screen reader says what they are. The atom is named by the button that opens it. Pressing an item, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; Tab then goes on to wherever it was going.",
+  "aliases": ["menu-semantics", "action-list-role"],
+  "targets": { "web": "../../packages/web/src/behaviours/menu-role.ts" },
+  "items": true,
+  "reads": {
+    "by": { "type": "handle", "description": "The part that names the menu, as @handle.name: the button that opens it." }
+  },
+  "raises": { "done": { "reason": "press | tab" } },
+  "aria": { "control": ["role", "aria-labelledby"], "items": ["role"] },
+  "keys": ["Tab"],
+  "wcag": [
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The list says it is a menu, named by its button, and each item says it is a menu item." },
+    { "criterion": "2.1.2", "name": "No Keyboard Trap", "how": "Tab leaves the menu and puts it away." }
+  ]
+}

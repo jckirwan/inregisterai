@@ -1,0 +1,47 @@
+{
+  "story": "An AI tool marked the current step of a trail both by its key and as the last item. Two settings would decide one aria-current.",
+  "entries": [
+    {
+      "name": "trail-marked-twice",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "text": {
+        "title": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Names the box."
+        }
+      },
+      "composition": [
+        {
+          "list": {
+            "look": "trail",
+            "behaviours": [
+              {
+                "mark-current": {
+                  "current": "b",
+                  "last": true
+                }
+              }
+            ],
+            "children": [
+              {
+                "link": {
+                  "to": "/",
+                  "label": "@text.title"
+                }
+              },
+              {
+                "link": {
+                  "to": "/atoms",
+                  "label": "@text.title"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

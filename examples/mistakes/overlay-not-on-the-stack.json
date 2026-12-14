@@ -8,7 +8,7 @@
       "purpose": "A window the page opens.",
       "props": { "open?": "boolean" },
       "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the window." } },
-      "composition": [{ "overlay": { "open": "@props.open", "label": "@text.title", "children": [{ "text": { "text": "@text.title" } }] } }]
+      "composition": [{ "overlay": { "open": "@props.open", "label": "@text.title", "body": [{ "text": { "text": "@text.title" } }] } }]
     }
   ]
 }

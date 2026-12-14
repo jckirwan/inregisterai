@@ -20,19 +20,70 @@
       "description": "Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none."
     },
     "narrow?": {
-      "enum": ["stack", "wrap"],
-      "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. Left out, a row with grow set to first stacks and any other row wraps."
+      "enum": ["stack", "wrap", "keep"],
+      "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps."
     },
-    "gap?": "scale:space",
+    "gap?": "scale:space per screen",
+    "fit?": {
+      "type": "boolean",
+      "description": "Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container."
+    },
+    "look?": {
+      "enum": ["none", "brand", "segments", "tabs", "pills"],
+      "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none."
+    },
+    "overflow?": {
+      "enum": ["wrap", "scroll"],
+      "description": "With a tabs look, what the row does when its tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways, and select-one brings the chosen tab into view. The default is wrap."
+    },
+    "numbers?": {
+      "type": "boolean",
+      "description": "With a tabs look, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown."
+    },
+    "tabpadding?": "scale:space per screen",
+    "numbergap?": "scale:space per screen",
+    "numbertone?": "scale:tone",
+    "tap?": "scale:tap",
+    "density?": "scale:density",
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
   },
   "together": [
     {
+      "if": "density",
+      "refuses": "tap",
+      "why": "Both set the least height of the same controls, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall a control is drawn."
+    },
+    {
       "if": "spread",
       "refuses": { "grow": ["first", "second", "third", "last"] },
       "why": "A growing item takes the room that spread would share out, so only one of them can say where the items sit."
+    },
+    {
+      "if": "overflow",
+      "needs": { "look": ["tabs", "pills"] },
+      "why": "Only a row of tabs scrolls sideways; any other row wraps or stacks by its narrow setting."
+    },
+    {
+      "if": "numbers",
+      "needs": { "look": ["tabs", "pills"] },
+      "why": "Numbers are drawn before the words of tabs, and only a row of tabs holds tabs."
+    },
+    {
+      "if": "tabpadding",
+      "needs": { "look": ["tabs", "pills"] },
+      "why": "The tab padding is the room to each side of a tab's words, and only a row of tabs holds tabs."
+    },
+    {
+      "if": "numbertone",
+      "needs": { "numbers": true },
+      "why": "The number tone colours the numbers before the tabs' words, and only numbered tabs show numbers."
+    },
+    {
+      "if": "numbergap",
+      "needs": { "numbers": true },
+      "why": "The number gap is the room after each tab's number, and only numbered tabs show numbers."
     }
   ],
   "slots": ["items"],

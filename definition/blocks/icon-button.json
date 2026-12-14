@@ -2,11 +2,15 @@
   "name": "icon-button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A button that shows only an icon. Its spoken label is required.",
+  "purpose": "A button that shows only an icon. Its spoken label is required. The icon is named from the brand's set, or, with move, is the product's own up or down symbol.",
   "targets": { "web": "../../packages/web/src/blocks/icon-button.ts" },
   "control": "button",
   "props": {
-    "icon": "string:icon",
+    "icon?": "string:icon",
+    "move?": {
+      "enum": ["up", "down"],
+      "description": "Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. Give icon or move, not both."
+    },
     "density?": "scale:density",
     "emphasis?": "scale:emphasis",
     "disabled?": {
@@ -20,6 +24,11 @@
       "if": "density",
       "refuses": "tap",
       "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
+    },
+    {
+      "if": "move",
+      "refuses": "icon",
+      "why": "Both say which symbol the button shows. Use move for the product's own up or down symbol, or icon for a symbol named from the brand's set."
     }
   ],
   "text": {

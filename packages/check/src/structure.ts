@@ -5,6 +5,7 @@ import { checkCardFormats, checkLiteralFormat } from './formats.ts';
 import { error, plainIssues, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
+import { picksFrom } from './picks.ts';
 import { closestNames } from './suggest.ts';
 import { checkTogetherRules, nodeTogetherProblems, togetherProblems } from './together.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
@@ -422,7 +423,10 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   if ('disabled' in given && given['disabled'] !== false && used.text?.['reason'] !== undefined && node.text?.['reason'] === undefined) {
     out.push(error('IR215', `"${card.name}" uses "${used.name}" as disabled but gives no reason. A person who cannot press it must be told why.`, `${where}.props.disabled`, `Give "${used.name}" a "reason" text, such as the step that has to come first.`));
   }
-  out.push(...togetherProblems(used, node, where, card.name));
+  // A value bound to a setting of the composition the page may leave out is not known to be given (IR136).
+  const optional = isPage(card) ? new Set<string>() : new Set(Object.keys(card.props?.properties ?? {}).filter(name => !(card.props?.required ?? []).includes(name)));
+  const mayBeLeftOut = (value: unknown): boolean => isBind(value) && value.via === undefined && value.$bind.startsWith('props.') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
+  out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut));
   for (const name of used.props?.required ?? []) {
     if (name in given) continue;
     out.push(error('IR106', `"${card.name}" uses "${used.name}" without "${name}", which it needs.`, where, `Give "${used.name}" a value for "${name}".`));
@@ -591,8 +595,11 @@ function checkArgs(scope: Scope, ref: ActionRef, takes: Schema | undefined, at: 
 }
 
 function checkEach(visit: Visit, out: Problem[]): void {
-  const { card, node, outer, where } = visit;
+  const { card, node, outer, where, definition, parent } = visit;
   if (node.each === undefined && node.as === undefined) {
+    // A block keyed to an item of the composition whose slot it sits in is that composition's to read (0057, IR352).
+    const used = parent?.node.use === undefined ? undefined : definition.entries[parent.node.use];
+    if (used !== undefined && parent !== undefined && picksFrom(used, parent.slot)) return;
     if (node.key !== undefined) out.push(error('IR144', `A node in "${card.name}" has a "key" but does not repeat.`, `${where}.key`, 'Remove "key", or add "each" and "as" for the list it repeats over.'));
     return;
   }

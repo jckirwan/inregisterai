@@ -1,5 +1,5 @@
 /**
- * Dialogs, drawers, tabs and pictures (#130, #131), drawn and used in a real DOM (happy-dom).
+ * Dialogs, drawers and pictures (#130, #131), drawn and used in a real DOM (happy-dom).
  * Run in its own process by `dialogs-pictures.test.ts`. It prints one JSON line with what it saw.
  */
 import { join } from 'node:path';
@@ -28,35 +28,28 @@ function make(tag: string, attributes: Readonly<Record<string, string>> = {}, sl
 
 const classes = (element: Element | null | undefined): string[] => (element?.getAttribute('class') ?? '').split(' ').filter(name => name !== '');
 
-// ---- pictures in a hidden tab panel ----
-const tabs = make('tabs', { label: 'Places' });
-for (const summary of ['First', 'Second']) {
-  const part = make('disclosure', { summary });
-  part.append(make('image', { name: 'landscape' }));
-  tabs.append(part);
+// Pictures in a hidden tab panel, and the looks of the tabs, are proved on the composed tabs (#174): tabs-sortable.dom.ts.
+
+// ---- the composed dialog and drawer (0056), drawn through a page as any composition is ----
+const { drawPage } = await import('../../src/render/render-page.ts');
+const uses = (name: string, list: readonly Record<string, string>[]): Record<string, unknown>[] => list.map(props => ({ use: name, props, text: { title: 'Menu', closelabel: 'Close' } }));
+/** Draws a page of uses, and gives back each one's overlay, in order. */
+function drawUses(page: string, composition: Record<string, unknown>[]): HTMLElement[] {
+  const target = document.createElement('div');
+  document.body.append(target);
+  const entry = { name: page, level: 'page', kind: 'composition', route: `/${page}`, purpose: 'Test page.', frame: 'plain', composition };
+  drawPage(target, { definition: { ...definition, entries: { ...definition.entries, [page]: entry } } as never, page });
+  return [...target.querySelectorAll<HTMLElement>('ir-overlay')];
 }
-document.body.append(tabs);
-await wait();
-const panels = (): HTMLElement[] => [...tabs.querySelectorAll<HTMLElement>('[role=tabpanel]')];
-const pictureIn = (panel: HTMLElement | undefined): { src: string | null; held: string | null; complete: boolean } => {
-  const img = panel?.querySelector('img');
-  return { src: img?.getAttribute('src') ?? null, held: img?.getAttribute('data-ir-src') ?? null, complete: img === null || img === undefined || !img.hasAttribute('src') };
-};
-const before = panels().map(pictureIn);
-// A picture drawn again while its panel is hidden is held too.
-panels()[1]?.querySelector('ir-image')?.setAttribute('fit', 'contain');
-await wait();
-const redrawn = pictureIn(panels()[1]);
-tabs.querySelectorAll<HTMLButtonElement>('[role=tab]')[1]?.click();
-await wait();
-const after = panels().map(pictureIn);
 
 // ---- dialog: height, blur and the look of its title ----
 const dialogOf = (block: HTMLElement): HTMLDialogElement => block.querySelector('dialog') as HTMLDialogElement;
-const plainDialog = make('dialog', { title: 'Plain', closelabel: 'Close' });
-const dressedDialog = make('dialog', { title: 'Dressed', closelabel: 'Close', height: 'tall', backdropblur: 'soft', titleface: 'code', titlecase: 'upper', titletracking: 'wide', titlesize: 'lede' });
-const fullDialog = make('dialog', { title: 'Full', closelabel: 'Close', width: 'full', height: 'tall' });
-document.body.append(plainDialog, dressedDialog, fullDialog);
+// One page holds every window, so each part's id, made from its place, is its own.
+const windows = drawUses('windows', [
+  ...uses('dialog', [{}, { height: 'tall', backdropblur: 'soft', titleface: 'code', titlecase: 'upper', titletracking: 'wide', titlesize: 'lede' }, { width: 'full', height: 'tall' }, { height: 'tall', titlecase: 'upper' }]),
+  ...uses('drawer', [{}, { surface: 'inverse', backdropblur: 'strong', titlecase: 'upper' }, { surface: 'raised' }, { surface: 'page' }]),
+]);
+const [plainDialog, dressedDialog, fullDialog, faceless, plainDrawer, inverseDrawer, raisedDrawer, pageDrawer] = windows as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
 await wait();
 const headingOf = (block: HTMLElement): Element | null => block.querySelector('ir-heading');
 const dialogs = {
@@ -64,40 +57,19 @@ const dialogs = {
   dressed: { classes: classes(dialogOf(dressedDialog)), heading: ['face', 'case', 'tracking', 'size'].map(name => headingOf(dressedDialog)?.getAttribute(name) ?? null), bodyGrows: classes(dialogOf(dressedDialog).children[1]).includes('ir:grow') },
   full: classes(dialogOf(fullDialog)),
 };
-dressedDialog.removeAttribute('titleface');
-await wait();
-const titleFaceTakenOff = headingOf(dressedDialog)?.getAttribute('face') ?? null;
+const titleFaceTakenOff = headingOf(faceless)?.getAttribute('face') ?? null;
 
 // ---- drawer: a surface for one drawer ----
-const plainDrawer = make('drawer', { title: 'Menu', closelabel: 'Close' });
-const inverseDrawer = make('drawer', { title: 'Menu', closelabel: 'Close', surface: 'inverse', backdropblur: 'strong', titlecase: 'upper' });
-const raisedDrawer = make('drawer', { title: 'Menu', closelabel: 'Close', surface: 'raised' });
-document.body.append(plainDrawer, inverseDrawer, raisedDrawer);
-await wait();
 const inverseDialog = dialogOf(inverseDrawer);
 const drawers = {
   plain: { classes: classes(dialogOf(plainDrawer)), swaps: dialogOf(plainDrawer).style.getPropertyValue('--color-text') },
   inverse: { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), surface: inverseDialog.style.getPropertyValue('--color-surface'), kept: inverseDrawer.style.getPropertyValue('--ir-page-surface'), titleCase: headingOf(inverseDrawer)?.getAttribute('case') ?? null },
   raised: classes(dialogOf(raisedDrawer)),
 };
+// An overlay changed from inverse to another surface takes the swaps away.
 inverseDrawer.setAttribute('surface', 'page');
 await wait();
-const drawerBackToPage = { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), kept: inverseDrawer.style.getPropertyValue('--ir-page-surface') };
-
-// ---- tabs: face, case, tracking and a row that scrolls ----
-const lookTabs = make('tabs', { label: 'Looks', face: 'code', case: 'upper', tracking: 'wider', overflow: 'scroll' });
-for (const summary of ['One', 'Two', 'Three']) lookTabs.append(make('disclosure', { summary }));
-const plainTabs = make('tabs', { label: 'Plain' });
-for (const summary of ['One', 'Two']) plainTabs.append(make('disclosure', { summary }));
-document.body.append(lookTabs, plainTabs);
-await wait();
-const tabLooks = {
-  list: classes(lookTabs.querySelector('[role=tablist]')),
-  plainList: classes(plainTabs.querySelector('[role=tablist]')),
-  buttons: [...lookTabs.querySelectorAll('[role=tablist] > ir-button')].map(button => [button.getAttribute('case'), button.getAttribute('tracking')]),
-  faces: [...lookTabs.querySelectorAll('[role=tab]')].map(control => classes(control).filter(name => name.startsWith('ir-face-'))),
-  plainFaces: [...plainTabs.querySelectorAll('[role=tab]')].flatMap(control => classes(control).filter(name => name.startsWith('ir-face-'))),
-};
+const drawerBackToPage = { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), kept: inverseDrawer.style.getPropertyValue('--ir-page-surface'), page: classes(dialogOf(pageDrawer)) };
 
 // ---- scroll box: a fade above its end ----
 const fadeBox = make('scroll-box', { label: 'Notes', fade: 'raised' });
@@ -122,42 +94,14 @@ document.body.append(rich, plainRich);
 await wait();
 const richPictures = { dressed: classes(rich.querySelector('img')), plain: classes(plainRich.querySelector('img')) };
 
-// ---- lightbox: a picture that opens full size ----
-const lightbox = make('lightbox', { name: 'landscape', openlabel: 'Show the picture full size', closelabel: 'Close', ratio: 'wide', width: 'card', backing: 'raised', backdropblur: 'soft' });
-const unlabelled = make('lightbox', { name: 'landscape' });
-document.body.append(lightbox, unlabelled);
-await wait();
-const view = lightbox.querySelector('dialog') as HTMLDialogElement;
-const full = view.querySelector('ir-image img') as HTMLImageElement | null;
-const thumb = lightbox.querySelector(':scope > ir-image img') as HTMLImageElement | null;
-const opener = lightbox.querySelector(':scope > ir-icon-button button') as HTMLButtonElement | null;
-const lightboxBefore = {
-  host: classes(lightbox),
-  thumb: { src: thumb?.getAttribute('src') ?? null, classes: classes(thumb) },
-  opener: { label: opener?.getAttribute('aria-label') ?? null, icon: lightbox.querySelector(':scope > ir-icon-button')?.getAttribute('icon') ?? null },
-  full: { src: full?.getAttribute('src') ?? null, held: full?.getAttribute('data-ir-src') ?? null, classes: classes(full) },
-  view: { open: view.open, labelledBy: view.getAttribute('aria-labelledby') === full?.id && full?.id !== '', name: full?.alt ?? null, classes: classes(view) },
-  closeLabel: view.querySelector('ir-close-button button')?.getAttribute('aria-label') ?? null,
-  missing: unlabelled.dataset['irMissing'] ?? null,
-};
-opener?.click();
-await wait();
-const lightboxOpen = { open: view.open, src: full?.getAttribute('src') ?? null, held: full?.getAttribute('data-ir-src') ?? null };
-(view.querySelector('ir-close-button button') as HTMLButtonElement | null)?.click();
-await wait();
-const lightboxClosed = { open: view.open, focus: document.activeElement === opener, src: full?.getAttribute('src') ?? null };
-
 console.log(
   JSON.stringify({
-    hiddenPanel: { before, redrawn, after },
     dialogs,
     titleFaceTakenOff,
     drawers,
     drawerBackToPage,
-    tabLooks,
     scrollBoxes,
     images,
     richPictures,
-    lightbox: { before: lightboxBefore, open: lightboxOpen, closed: lightboxClosed },
   }),
 );

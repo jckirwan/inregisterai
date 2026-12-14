@@ -16,20 +16,66 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children). */
+const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options'] as const;
+
+/**
+ * The menu look (0055): every button placed in the stack is drawn as a row of a list, as a menu's items are, not as a brand button.
+ * Full width, words at the start in the body face at the small size, a soft fill under it when hovered or focused, and the keyboard
+ * ring drawn inside it so a list that scrolls never clips it. Each rule is marked important, so it wins over the button's own look
+ * and its emphasis. The stack is at least as wide as the brand's --menu-width-min, and scrolls when longer than --list-height-max.
+ * Every value is a brand setting.
+ */
+const MENU_ROWS = [
+  'ir:min-w-(--menu-width-min) ir:max-h-(--list-height-max) ir:overflow-y-auto ir:text-start',
+  'ir:[&_ir-button]:block! ir:[&_button]:ir-focus-inset ir:[&_button]:flex! ir:[&_button]:min-h-(--row-height)! ir:[&_button]:w-full! ir:[&_button]:cursor-pointer! ir:[&_button]:items-center! ir:[&_button]:justify-start! ir:[&_button]:gap-ir-2!',
+  'ir:[&_button]:rounded-ir-control! ir:[&_button]:border-0! ir:[&_button]:bg-transparent! ir:[&_button]:px-ir-2! ir:[&_button]:py-ir-1! ir:[&_button]:text-start! ir:[&_button]:font-ir-body! ir:[&_button]:text-ir-size-small!',
+  'ir:[&_button]:font-normal! ir:[&_button]:normal-case! ir:[&_button]:tracking-normal! ir:[&_button]:text-ir-ink! ir:[&_button]:no-underline! ir:[&_button]:shadow-none!',
+  'ir:[&_button:hover]:bg-ir-highlight! ir:[&_button:focus-visible]:bg-ir-highlight!',
+].join(' ');
+
+/**
+ * The options look (0055): the stack is a list of choices that opens over the page, as a combobox's does, and every option placed
+ * in it is a row. The box has the overlay's edge, surface and motion, a little padding, and scrolls when longer than
+ * --list-height-max. Each shown row is full width, words at the start in the body face at the small size, with a soft fill under
+ * it when hovered or when it is the active choice. The option draws its own words, the typed part heavier and a tick on the
+ * chosen one. Every value is a brand setting.
+ */
+const OPTION_ROWS = [
+  'ir:ir-frame-overlay ir:ir-motion-overlay ir:m-0 ir:overflow-y-auto ir:rounded-ir-card ir:bg-ir-overlay ir:max-h-(--list-height-max) ir:p-ir-1 ir:text-start',
+  'ir:[&>ir-option:not([hidden])]:flex ir:[&>ir-option]:min-h-(--row-height) ir:[&>ir-option]:w-full ir:[&>ir-option]:cursor-pointer ir:[&>ir-option]:items-center ir:[&>ir-option]:gap-ir-2',
+  'ir:[&>ir-option]:rounded-ir-control ir:[&>ir-option]:px-ir-2 ir:[&>ir-option]:py-ir-1 ir:[&>ir-option]:font-ir-body ir:[&>ir-option]:text-ir-size-small ir:[&>ir-option]:text-ir-ink',
+  'ir:[&>ir-option:hover]:bg-ir-highlight ir:[&>ir-option[aria-selected=true]]:bg-ir-highlight',
+].join(' ');
+
+const SIDE = 'ir:h-full ir:w-full ir:max-w-(--sidebar-width) ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
+
+/** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
+const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
+  none: '',
+  quiet: 'ir:[&_p]:leading-normal ir:[&_p]:text-ir-muted',
+  // A strip down the side of a page, as the sidebar draws it: the brand's sidebar width with a line down its end. While a part in
+  // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
+  side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
+  rail: SIDE,
+  menu: MENU_ROWS,
+  options: OPTION_ROWS,
+};
+
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare gap: string;
   declare push: string;
   declare align: string;
+  declare look: string;
   declare padding: string;
 
   protected override update(): void {
     const named = this.scaleStep('gap', '3');
     const gap = OLD_GAPS[named] ?? named;
     const push = this.choice('push', PUSHES, 'none');
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[this.choice('look', LOOKS, 'none')]}`);
   }
 }
 

@@ -40,6 +40,29 @@ const PAGE = {
       slots: {
         items: [
           { use: 'text', text: { text: 'Always here' } },
+          // The composed breadcrumb and navbar (0055), drawn through the page as a framework draws any composition.
+          {
+            use: 'breadcrumb',
+            text: { label: 'Trail' },
+            slots: { items: ['/', '/atoms', '/calls'].map((to, index) => ({ use: 'link', props: { to }, text: { label: `Step ${index + 1}` } })) },
+          },
+          // The composed pagination and segmented (#174): mark-current marks the place, pick-one names the radio group.
+          {
+            use: 'pagination',
+            props: { current: 2 },
+            text: { label: 'Pages' },
+            slots: { items: ['/a', '/b', '/c', '/d'].map((to, index) => ({ use: 'link', props: { to }, text: { label: ['Previous', '1', '2', 'Next'][index] ?? '' } })) },
+          },
+          {
+            use: 'segmented',
+            text: { label: 'Billing' },
+            slots: { items: ['month', 'year'].map(value => ({ use: 'radio', props: { name: 'billing', value }, text: { label: value } })) },
+          },
+          {
+            use: 'navbar',
+            text: { label: 'Main', togglelabel: 'Menu' },
+            slots: { brand: [{ use: 'text', text: { text: 'Brand' } }], links: [{ use: 'link', props: { to: '/' }, text: { label: 'Home' } }] },
+          },
           { use: 'text-field', props: { name: 'note', field: 'note' }, text: { label: 'Note' } },
           { use: 'busy', when: equals('status.people', 'pending'), text: { label: 'Loading people' } },
           // Reads the call's data, so it is not drawn until the call answers: never a count with nothing in it.
@@ -49,17 +72,46 @@ const PAGE = {
             each: { $bind: 'data.people' },
             as: 'person',
             text: { label: { $bind: 'person.name' } },
-            on: { press: { action: 'view.open', args: { id: { $bind: 'person.id' } } } },
+            // The dialog is opened by its handle on the overlay stack (0056); the action only remembers the item.
+            on: { press: [{ action: 'view.open', args: { id: { $bind: 'person.id' } } }, { open: 'view' }] },
           },
           { use: 'busy', when: equals('status.notes', 'pending'), text: { label: 'Loading notes' } },
           { use: 'text', when: equals('status.notes', 'error'), text: { text: 'The notes could not be loaded.' } },
           { use: 'text', each: { $bind: 'data.notes' }, as: 'note', text: { text: { $bind: 'note' } } },
           {
+            use: 'accordion',
+            props: {
+              sections: [
+                { key: 'a', summary: 'Question a', body: 'Answer a' },
+                { key: 'b', summary: 'Question b', body: 'Answer b' },
+                { key: 'c', summary: 'Question c', body: 'Answer c' },
+              ],
+            },
+          },
+          // The composed tabs and sortable list (#174): select-one, roving-focus and reorder over atoms.
+          {
+            use: 'tabs',
+            props: { tabs: ['a', 'b', 'c'].map(key => ({ key, label: `Tab ${key}` })), look: 'pill', labels: 'numbered' },
+            text: { label: 'Plan' },
+            slots: { panels: ['a', 'b', 'c'].map(key => ({ use: 'text', key, text: { text: `Panel ${key}` } })) },
+          },
+          {
+            use: 'sortable-list',
+            props: { entries: ['a', 'b', 'c'].map(key => ({ key, label: key })) },
+            text: { label: 'Steps', moveuplabel: 'Move up', movedownlabel: 'Move down', positionlabel: 'Position', oflabel: 'of' },
+          },
+          {
             use: 'dialog',
-            props: { open: { $bind: 'state.view.open' } },
+            handle: 'view',
+            props: { resettabs: true },
             text: { title: { $bind: 'state.view.item' }, closelabel: 'Close' },
-            on: { close: { action: 'view.close' } },
-            slots: { body: [{ use: 'text', text: { text: { $bind: 'state.view.item' } } }] },
+            slots: {
+              body: [
+                { use: 'text', text: { text: { $bind: 'state.view.item' } } },
+                // A dialog that resets its tabs opens on the first tab each time.
+                { use: 'tabs', props: { tabs: ['x', 'y', 'z'].map(key => ({ key, label: `Part ${key}` })) }, text: { label: 'Parts' } },
+              ],
+            },
           },
         ],
       },
@@ -69,10 +121,9 @@ const PAGE = {
 
 /** The owner of the dialog's state, as its file is written: in the shorthand a page uses. */
 const VIEW = {
-  slices: { view: { purpose: 'Test.', shape: { type: 'object', properties: { item: { type: 'string' }, open: { type: 'boolean' } }, required: ['item', 'open'] }, initial: { item: '', open: false } } },
+  slices: { view: { purpose: 'Test.', shape: { type: 'object', properties: { item: { type: 'string' } }, required: ['item'] }, initial: { item: '' } } },
   actions: {
-    'view.open': { purpose: 'Opens one item.', takes: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }, sets: { 'view.item': '@args.id', 'view.open': true } },
-    'view.close': { purpose: 'Closes it.', sets: { 'view.open': false } },
+    'view.open': { purpose: 'Remembers the item to show.', takes: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }, sets: { 'view.item': '@args.id' } },
   },
 };
 
@@ -112,7 +163,9 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     await settle();
 
     const busy = (): string[] => [...host.querySelectorAll('ir-busy')].map(item => item.getAttribute('label') ?? '');
-    const names = (): string[] => [...host.querySelectorAll('ir-button')].map(item => item.getAttribute('label') ?? '');
+    // The people's buttons: not the buttons of a set of tabs.
+    const personButtons = (): Element[] => [...host.querySelectorAll('ir-button')].filter(item => item.closest('[role=tablist]') === null);
+    const names = (): string[] => personButtons().map(item => item.getAttribute('label') ?? '');
     const failed = (): boolean => [...host.querySelectorAll('ir-text')].some(item => item.getAttribute('text') === 'The notes could not be loaded.');
     const always = host.querySelector('ir-text[text="Always here"]');
     const counts = (): string[] => [...host.querySelectorAll('ir-text')].map(item => item.getAttribute('text') ?? '').filter(text => /^\d+$/.test(text));
@@ -120,6 +173,29 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
 
     checks['firstPaint'] = { always: always !== null, ...(look() as object) };
     checks['waitingFirst'] = host.dataset['irWaiting'] ?? '';
+    const trail = host.querySelector('nav[aria-label="Trail"]');
+    const trailLinks = [...(trail?.querySelectorAll('ir-link') ?? [])];
+    const pageLinks = [...(host.querySelector('nav[aria-label="Pages"]')?.querySelectorAll('a') ?? [])];
+    checks['pagination'] = {
+      current: pageLinks.map(anchor => anchor.getAttribute('aria-current') ?? '-').join(','),
+      chevrons: pageLinks.map(anchor => anchor.querySelector('[data-ir-chevron]')?.getAttribute('data-ir-chevron') ?? '-').join(','),
+    };
+    const segments = host.querySelector('[role="radiogroup"]');
+    checks['segmented'] = { label: segments?.getAttribute('aria-label') ?? '', radios: segments?.querySelectorAll('input[type="radio"]').length ?? 0 };
+    checks['breadcrumb'] = {
+      list: trail?.querySelector('[role="list"]') !== null,
+      current: trailLinks.map(link => link.querySelector('a')?.getAttribute('aria-current') ?? '-').join(','),
+      separators: trailLinks.map(link => (link.nextElementSibling?.matches('[data-ir-separator]') === true ? 1 : 0)).join(','),
+    };
+    const links = host.querySelector('ir-region[data-ir-fold]');
+    const toggle = host.querySelector('ir-icon-button[data-ir-fold-toggle] button') as HTMLButtonElement | null;
+    const fold = (): unknown => ({ fold: links?.getAttribute('data-ir-fold'), open: links?.hasAttribute('data-ir-open'), expanded: toggle?.getAttribute('aria-expanded'), controls: links !== null && toggle?.getAttribute('aria-controls') === links.id });
+    checks['navbarClosed'] = fold();
+    toggle?.click();
+    await settle();
+    checks['navbarOpened'] = fold();
+    toggle?.click();
+    await settle();
     checks['busyIsStatus'] = [...host.querySelectorAll('ir-busy')].every(item => item.querySelector('[role="status"]') !== null);
 
     const field = host.querySelector('input[name="note"]') as HTMLInputElement | null;
@@ -139,13 +215,73 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     checks['sameAlways'] = always !== null && host.querySelector('ir-text[text="Always here"]') === always;
     checks['focusKept'] = field !== null && document.activeElement === field;
 
-    const grace = host.querySelectorAll('ir-button')[1]?.querySelector('button');
+    const grace = personButtons()[1]?.querySelector('button');
     grace?.click();
     await settle();
-    const dialog = host.querySelector('ir-dialog');
-    checks['dialogTitle'] = dialog?.getAttribute('title') ?? '';
+    const dialog = host.querySelector('ir-overlay');
+    checks['dialogTitle'] = dialog?.querySelector('ir-heading')?.getAttribute('text') ?? '';
     checks['dialogOpen'] = dialog?.querySelector('dialog')?.open === true;
     checks['storedItem'] = (layer.state.get()['view'] as { item?: unknown } | undefined)?.item;
+
+    const parts = (): Element | null => dialog?.querySelector('[role=tablist]') ?? null;
+    const chosenIn = (list: Element | null | undefined): string => [...(list?.querySelectorAll('[role=tab]') ?? [])].map(tab => tab.getAttribute('aria-selected')).join(',');
+    (parts()?.querySelectorAll('[role=tab]')[2] as HTMLElement | undefined)?.click();
+    await settle();
+    const picked = chosenIn(parts());
+    (dialog?.querySelector('ir-close-button button') as HTMLElement | null)?.click();
+    await settle();
+    const closed = dialog?.querySelector('dialog')?.open === false;
+    grace?.click();
+    await settle();
+    checks['dialogTabsFirst'] = `${picked}|${closed}|${chosenIn(parts())}`;
+    // Close it again: a modal dialog leaves the page behind it inert, and the checks below move focus there.
+    (dialog?.querySelector('ir-close-button button') as HTMLElement | null)?.click();
+    await settle();
+
+    // The composed tabs: a named tab list, the arrow keys choose at once and focus follows, and the chosen panel alone shows.
+    const plan = [...host.querySelectorAll('[role=tablist]')].find(list => dialog === null || !dialog.contains(list));
+    const tabs = (): HTMLElement[] => [...(plan?.querySelectorAll<HTMLElement>('[role=tab]') ?? [])];
+    const panels = (): string => tabs().map(tab => (document.getElementById(tab.getAttribute('aria-controls') ?? '')?.hidden === false ? tab.textContent?.trim().slice(-1) : '-')).join('');
+    const heard: unknown[] = [];
+    plan?.closest('ir-stack')?.addEventListener('change', event => heard.push((event as CustomEvent).detail));
+    tabs()[0]?.focus();
+    tabs()[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    await settle();
+    checks['tabs'] = {
+      name: document.getElementById(plan?.getAttribute('aria-labelledby') ?? '')?.textContent?.trim(),
+      chosen: chosenIn(plan),
+      focus: tabs().indexOf(document.activeElement as HTMLElement),
+      panels: panels(),
+      heard,
+      numbered: plan?.className.includes('ir-tabs-numbered') === true,
+    };
+
+    // The composed sortable list: a move keeps focus on the button used, says the new place, and the list keeps its own order.
+    const steps = host.querySelector('ir-list[role=list][aria-labelledby]');
+    const items = (): string => [...(steps?.querySelectorAll(':scope > [role=listitem] ir-text') ?? [])].map(item => item.getAttribute('text')).join(',');
+    const moves = (): HTMLElement[] => [...(steps?.querySelectorAll<HTMLElement>('ir-icon-button[move]') ?? [])];
+    const moved: unknown[] = [];
+    steps?.addEventListener('reorder', event => moved.push((event as CustomEvent).detail));
+    const down = moves()[1]?.querySelector('button');
+    down?.focus();
+    down?.click();
+    await settle();
+    checks['sortable'] = {
+      items: items(),
+      inert: moves().map(one => (one.hasAttribute('inert') ? '-' : one.getAttribute('move')?.charAt(0))).join(''),
+      focus: (document.activeElement as HTMLElement | null)?.closest('ir-icon-button')?.getAttribute('label') ?? '',
+      spoken: steps?.closest('ir-stack')?.querySelector('ir-announce')?.getAttribute('text') ?? '',
+      moved,
+    };
+
+    const sections = [...host.querySelectorAll('details')];
+    const groups = sections.map(item => item.getAttribute('name') ?? '');
+    checks['accordionJoins'] = groups.length === 3 && new Set(groups).size === 1 && groups[0] !== '';
+    // Opening one closes the other: the browser's own exclusive details, with no script.
+    sections[0]?.setAttribute('open', '');
+    sections[1]?.setAttribute('open', '');
+    await settle();
+    checks['accordionOpensOne'] = sections.filter(item => item.open).map(item => item.querySelector('summary')?.textContent?.trim().slice(-1)).join(',');
 
     if (statuses.join(',') !== 'notes:error,people:ready') errors.push(`ir-data said ${statuses.join(',')}`);
     if (!said.some(line => line.includes('"notes.list"') && line.includes('The notes service is down.'))) errors.push(`the failed call was not said on the console: ${said.join(' | ')}`);

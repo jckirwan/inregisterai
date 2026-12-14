@@ -20,7 +20,7 @@ export class IrSkipLink extends IrBlock {
     else link.setAttribute('href', `#${to}`);
     link.className =
       'ir:ir-focus ir:sr-only ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:underline ir:focus:not-sr-only ir:focus:inline-flex ir:focus:min-h-ir-tap ir:focus:items-center ir:focus:bg-ir-surface ir:focus:px-ir-3';
-    link.textContent = this.getAttribute('label') ?? '';
+    this.setText(link, this.getAttribute('label') ?? '');
   }
 }
 

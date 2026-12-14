@@ -10,7 +10,7 @@ export class IrHiddenText extends IrBlock {
     this.paint('ir:contents');
     const span = this.inner('span');
     span.className = 'ir:sr-only';
-    span.textContent = this.getAttribute('text') ?? '';
+    this.setText(span, this.getAttribute('text') ?? '');
   }
 }
 

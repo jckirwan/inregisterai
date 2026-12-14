@@ -183,7 +183,7 @@ Two settings make that kind steadier for a ratchet. `copies.minWords` is the sma
 | `colours` | Distinct colours typed in, and how many groups of near-identical ones there are |
 | `allowedOverrides[]` | Host rules your settings keep on purpose: `file`, `line`, `selector` and `reason`. Left out when there are none |
 
-The kinds are `hand-rolled-control`, `typed-in-colour`, `typed-in-words`, `hand-written-call`, `likely-copy`, `accessibility-gap` and `overrides`.
+The kinds are `hand-rolled-control`, `typed-in-colour`, `typed-in-words`, `hand-written-call`, `likely-copy`, `accessibility-gap`, `overrides`, `hand-rolled-overlay` (a dialog put on screen by hand), `hand-rolled-behaviour` (Escape, arrow or Tab keys handled in code), `local-ui-state` (open, shown or selected state held by hand) and `hand-formatted-value` (money, numbers or dates formatted in code).
 
 ## Ecosystems
 

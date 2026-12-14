@@ -36,8 +36,6 @@ const headingPerScreen = block('heading', { text: 'Title', rank: '3', size: 'tit
 const headingDisplay = block('heading', { text: 'Big', rank: '1', size: 'heading lg:display' });
 const headingNone = block('heading', { text: 'Rank', rank: '2' });
 const headingBad = block('heading', { text: 'Bad', rank: '2', size: '18px lg:20px' });
-const dialog = block('dialog', { title: 'Terms', closelabel: 'Close', titlesize: 'lede sm:heading', titleleading: 'snug lg:normal' });
-const drawer = block('drawer', { title: 'Filters', closelabel: 'Close', titlesize: 'title lg:heading', titleleading: 'tight' });
 
 await wait();
 
@@ -62,8 +60,6 @@ console.log(
   JSON.stringify({
     text: { perScreen: classes(textPerScreen.querySelector('p')), lede: classes(textLede.querySelector('p')), plain: classes(textPlain.querySelector('p')), none: classes(textNone.querySelector('p')) },
     heading: { perScreen: classes(headingPerScreen.querySelector('h3')), display: classes(headingDisplay.querySelector('h1')), none: classes(headingNone.querySelector('h2')), bad: classes(headingBad.querySelector('h2')) },
-    dialogTitle: classes(dialog.querySelector('h2')),
-    drawerTitle: classes(drawer.querySelector('h2')),
     pages: drawn,
   }),
 );

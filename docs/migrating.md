@@ -90,6 +90,7 @@ The draft is built on the product's release, so `find` and `get` on it see the r
 | `inregister.json` | The manifest, naming the release's library as `library` |
 | `words/en.json` | Words typed into screens, with keys like `invite-modal.send-invite`. Words the scan cut short are read back in full from the source. Words that cannot be read back exactly, such as words with a value in the middle, are left out |
 | `blocks/` | Empty. The shared library's exports (`--library`, or the config's package entries) are matched with `find` against the release's shared list, or `--against` a definition. A match uses the shared block. Everything else goes on the to-do list, because a card that points at a React component can never pass the check |
+| `compositions/` | One composition for each file where the scan found an overlay, key handling or local state done by hand, never a new coded block. A hand-built overlay becomes an `overlay` with the handles `window` and `title` and the `dismiss` and `trap-focus` behaviours. State held by hand becomes a value under `local`. Behaviours the scan saw with no overlay to hold them, and values formatted in code (the content layer's formatters are not built yet), go on the to-do list as `behaviour` and `format` items |
 | `contract/calls.json` | RTK Query endpoints in the source, and calls the scan found written by hand |
 | `TODO.md`, `todo.json` | The check's refusals on the draft, and each library component with no shared block yet (code `component`, with the block it looks like), most findings first. Each item points at real findings |
 
@@ -114,6 +115,16 @@ It prints a diff and changes nothing. Add `--write` to change files. A change is
 - A raw `<button>` or `<input>` becomes the shared tag only when every attribute maps cleanly. A `className`, `style` or spread means it is left alone. Needs the tag.
 
 Everything else is listed as left alone, with the reason, and stays in the report.
+
+### Open a dialog or a drawer by its handle
+
+The dialog and the drawer are compositions on the overlay stack ([0056](decisions/0056-a-composed-window-is-opened-by-its-handle.md)). A use is opened by its handle, not by an `open` setting, and closes itself, so it raises no `close`. A definition written before this moves with one command:
+
+```sh
+bun packages/migrate/src/cli.ts open-by-handle definition
+```
+
+It reads only the definition. It takes `open` and `on close` off each dialog and drawer use and gives the use a handle, the one it has or one made from its open value's name. A button whose action only set that value now asks the stack: `{ "open": "<handle>" }` or `{ "close": "<handle>" }`. An action that set more keeps its other values and the step is added after it. State values and actions nothing uses any more are taken away. It prints what it would change; add `--write` to change the files.
 
 ### A `word()` for the app
 
@@ -175,6 +186,10 @@ Anything else is not done. The agent leaves the finding for a person and says wh
 | `likely-copy` | Fits when one shared block can replace both copies |
 | `typed-in-colour` | Fits when a brand setting matches. A new setting is a design choice for a person |
 | `accessibility-gap` | Fits when a shared block carries the label and focus rules |
+| `hand-rolled-overlay` | Fits when a composition on the overlay stack, such as `confirm-overlay`, does the job. Otherwise the draft's composition is the start |
+| `hand-rolled-behaviour` | Fits when the behaviour named in the finding goes on an atom of the composition |
+| `local-ui-state` | Fits. Declare it under `local` in the composition, and bind it as `@local.name` |
+| `hand-formatted-value` | Waits for the formatters of record 0054. Leave it and keep the list |
 | `overrides` | Fits when a setting of the block's use, such as `tap`, says it. Otherwise the brand file. A new setting on a block is a design choice for a person |
 
 ### Check the loop works

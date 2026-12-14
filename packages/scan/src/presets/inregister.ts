@@ -62,8 +62,8 @@ export interface OverrideKnowledge {
   /** For each block, composition and page, its settings, and the steps each one takes. */
   readonly pieces?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   /**
-   * For each block that draws another block itself, the setting that reaches each setting of it: from a composition's handles
-   * (`choice.tap`, 0053), and from a coded card's `passes` (0052, replaced by handles).
+   * For each composition, the setting that reaches each setting of a part it names with a handle (`choice.tap`, 0053), or
+   * the composition's own setting that it hands on to that part.
    */
   readonly parts?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
   /** The settings the application owner locked, by composition and `<handle>.<setting>`, with the reason, from `locks.json`. */
@@ -218,7 +218,8 @@ export function readPieces(definition: string | null, cwd: string): Record<strin
   for (const [name, handles] of Object.entries(readHandles(definition, cwd))) {
     const own: Record<string, readonly string[]> = { ...pieces[name] };
     for (const [handle, part] of Object.entries(handles)) {
-      for (const [setting, steps] of Object.entries(pieces[part.block] ?? {})) if (!part.tied.includes(setting)) own[`${handle}.${setting}`] = steps;
+      // A setting the composition hands on from one of its own (`"tap": "@props.closetap"`) is set by that one, already listed.
+      for (const [setting, steps] of Object.entries(pieces[part.block] ?? {})) if (!part.tied.includes(setting) && part.fromProps[setting] === undefined) own[`${handle}.${setting}`] = steps;
     }
     pieces[name] = own;
   }
@@ -229,6 +230,15 @@ export function readPieces(definition: string | null, cwd: string): Record<strin
 interface HandledPart {
   readonly block: string;
   readonly tied: readonly string[];
+  /** The part's settings the composition hands on from one of its own, by the part's setting: `{ tap: 'closetap' }`. */
+  readonly fromProps: Readonly<Record<string, string>>;
+}
+
+/** The composition's own setting a value hands on: `"@props.closetap"` in the shorthand, `{ "$bind": "props.closetap" }` in the long form. */
+function ownSetting(value: unknown): string | undefined {
+  const path = typeof value === 'string' ? (value.startsWith('@props.') ? value.slice(1) : undefined) : isRecord(value) && typeof value['$bind'] === 'string' ? value['$bind'] : undefined;
+  const name = path?.startsWith('props.') ? path.slice('props.'.length) : undefined;
+  return name !== undefined && /^[a-z][a-z0-9]*$/.test(name) ? name : undefined;
 }
 
 /** A value that points at a part's id: `"@handle.choice"` in the shorthand, `{ "$bind": "handle.choice" }` in the long form. */
@@ -262,7 +272,12 @@ function handlesIn(nodes: unknown, found: Record<string, HandledPart>): void {
     }
     const handle = body['handle'];
     if (typeof handle === 'string' && typeof block === 'string' && block !== 'outlet' && found[handle] === undefined) {
-      found[handle] = { block, tied: Object.entries(settings).filter(([, value]) => pointsAtAHandle(value)).map(([key]) => key) };
+      const fromProps: Record<string, string> = {};
+      for (const [key, value] of Object.entries(settings)) {
+        const own = ownSetting(value);
+        if (own !== undefined) fromProps[key] = own;
+      }
+      found[handle] = { block, tied: Object.entries(settings).filter(([, value]) => pointsAtAHandle(value)).map(([key]) => key), fromProps };
     }
     for (const list of children) handlesIn(list, found);
   }
@@ -304,40 +319,30 @@ export function readLocks(definition: string | null, cwd: string): Record<string
 }
 
 /**
- * For each card that hands a setting to a block it draws itself (its `passes`, such as a dialog's
- * `"closetap": "close-button.tap"`), the setting that reaches it, by block and setting: `{ dialog: { 'close-button': { tap: 'closetap' } } }`.
+ * For each composition that names a part with a handle, the setting that reaches each setting of that part, by block and
+ * setting: `{ 'select-field': { select: { tap: 'choice.tap' } } }` (0053). A setting the composition hands on to the part
+ * from one of its own, such as a dialog's `closetap`, wins over the handle.
  */
 export function readParts(definition: string | null, cwd: string): Record<string, Record<string, Record<string, string>>> {
-  const folders = definition === null ? null : cardFolders(definition, cwd);
-  if (folders === null) return {};
+  if (definition === null || cardFolders(definition, cwd) === null) return {};
   const parts: Record<string, Record<string, Record<string, string>>> = {};
-  for (const folder of folders) {
-    for (const file of jsonIn(folder)) {
-      const card = readJson(file);
-      if (!isRecord(card) || typeof card['name'] !== 'string' || parts[card['name']] !== undefined || !isRecord(card['passes'])) continue;
-      const own: Record<string, Record<string, string>> = {};
-      for (const [setting, targets] of Object.entries(card['passes'])) {
-        for (const target of Array.isArray(targets) ? (targets as readonly unknown[]) : [targets]) {
-          if (typeof target !== 'string') continue;
-          const [block, theirs] = target.split('.');
-          if (block === undefined || theirs === undefined || block === '' || theirs === '') continue;
-          own[block] = { ...own[block], [theirs]: setting };
-        }
-      }
-      parts[card['name']] = own;
-    }
-  }
-  // A part a composition names with a handle is reached by `<handle>.<setting>` (0053). It wins over `passes`, which it replaces.
   // Two handled parts of one block cannot be told apart by a selector, so an open one is named before a locked one.
   const pieces = readPieces(definition, cwd);
   const locks = readLocks(definition, cwd);
   for (const [name, handles] of Object.entries(readHandles(definition, cwd))) {
-    const own: Record<string, Record<string, string>> = { ...parts[name] };
+    const own: Record<string, Record<string, string>> = {};
     const fromHandle = new Set<string>();
     for (const [handle, part] of Object.entries(handles)) {
       for (const setting of Object.keys(pieces[part.block] ?? {})) {
         if (part.tied.includes(setting)) continue;
         const key = `${part.block}.${setting}`;
+        // Handed on from the composition's own setting, such as the dialog's closetap (0056): that setting is the way, and it wins.
+        const handedOn = part.fromProps[setting];
+        if (handedOn !== undefined) {
+          own[part.block] = { ...own[part.block], [setting]: handedOn };
+          fromHandle.add(key);
+          continue;
+        }
         const named = own[part.block]?.[setting];
         const lockedNow = named !== undefined && locks[name]?.[named] !== undefined;
         if (fromHandle.has(key) && !(lockedNow && locks[name]?.[`${handle}.${setting}`] === undefined)) continue;
