@@ -122,6 +122,7 @@ if (mode === 'states' || mode === 'all') {
     ['popover', 'button[aria-expanded=false]:not([aria-haspopup])'],
     ['menu', 'button[aria-haspopup=menu]'],
     ['dialog', 'button:has-text("Open the dialog")'],
+    ['overlay', 'button:has-text("Open the overlay")'],
     ['drawer', 'button:has-text("Open the drawer")'],
     ['lightbox', 'ir-lightbox > ir-icon-button button'],
   ];

@@ -3,8 +3,14 @@
   "slices": {
     "atoms": {
       "purpose": "What has happened on the atoms page.",
-      "shape": { "sent": "boolean", "dialogOpen": "boolean", "drawerOpen": "boolean", "menuPicked": "string" },
-      "initial": { "sent": false, "dialogOpen": false, "drawerOpen": false, "menuPicked": "" }
+      "shape": {
+        "sent": "boolean",
+        "dialogOpen": "boolean",
+        "drawerOpen": "boolean",
+        "menuPicked": "string",
+        "overlayOpen": "boolean"
+      },
+      "initial": { "sent": false, "dialogOpen": false, "drawerOpen": false, "menuPicked": "", "overlayOpen": false }
     }
   },
   "actions": {
@@ -29,6 +35,14 @@
       "purpose": "Remembers which item of the sample menu on the atoms page was pressed.",
       "takes": { "item": "string" },
       "sets": { "atoms.menuPicked": "@args.item" }
+    },
+    "atoms.openOverlay": {
+      "purpose": "Opens the sample overlay on the atoms page.",
+      "sets": { "atoms.overlayOpen": true }
+    },
+    "atoms.closeOverlay": {
+      "purpose": "Closes the sample overlay on the atoms page.",
+      "sets": { "atoms.overlayOpen": false }
     }
   }
 }

@@ -293,6 +293,14 @@
     "disclosure": {
       "name": "disclosure",
       "what": "Words that open to show more."
+    },
+    "overlay": {
+      "name": "overlay",
+      "what": "The browser's own modal window, with a slot for what it holds. It does only what the browser does."
+    },
+    "option-group": {
+      "name": "option-group",
+      "what": "A named group of options that a listbox, a menu or a pick-one behaviour can sit on."
     }
   },
   "samples": {
@@ -476,7 +484,11 @@
     "disclosureBody": "A brand is one file of settings. Switch it and every block follows.",
     "selectAll": "Select all",
     "selectOne": "First item",
-    "selectTwo": "Second item"
+    "selectTwo": "Second item",
+    "overlayOpen": "Open the overlay",
+    "overlayLabel": "A note over the page",
+    "overlayBody": "The page behind is out of reach until this closes. Escape closes it.",
+    "overlayDone": "Done"
   },
   "lines": [
     "Line 1",

@@ -42,7 +42,7 @@ describe('motion is a brand setting', () => {
 
   test('the blocks carry the motion they were planned with', () => {
     const wanted: Readonly<Record<string, readonly string[]>> = {
-      [join(BLOCKS, 'overlay.ts')]: ['ir:ir-motion-overlay'],
+      [join(BLOCKS, 'floating.ts')]: ['ir:ir-motion-overlay'],
       [join(ROOT, 'registered', 'tooltip', 'web.ts')]: ['ir:ir-motion-overlay'],
       [join(BLOCKS, 'dialog.ts')]: ['ir:ir-motion-backdrop', 'ir:ir-motion-dialog'],
       [join(BLOCKS, 'drawer.ts')]: ['ir:ir-motion-backdrop', 'ir:ir-motion-drawer'],
@@ -59,8 +59,8 @@ describe('motion is a brand setting', () => {
   });
 
   test('the popover, menu and combobox share one box look, which carries the overlay motion', () => {
-    expect(read(join(BLOCKS, 'overlay.ts'))).toMatch(/PANEL_LOOK =\s*'[^']*ir-motion-overlay/);
-    for (const file of ['popover.ts', 'menu.ts', 'combobox.ts']) expect(read(join(BLOCKS, file))).toContain("from './overlay.ts'");
+    expect(read(join(BLOCKS, 'floating.ts'))).toMatch(/PANEL_LOOK =\s*'[^']*ir-motion-overlay/);
+    for (const file of ['popover.ts', 'menu.ts', 'combobox.ts']) expect(read(join(BLOCKS, file))).toContain("from './floating.ts'");
   });
 
   test('the brands set the motion, each in its own character, and the library gives a default for the rest', () => {
