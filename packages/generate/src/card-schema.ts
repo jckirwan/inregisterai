@@ -77,6 +77,8 @@ function body(card: BlockCard | PageCard, definition: Definition, behaviours: re
       handle: { type: 'string', pattern: '^[a-z][a-z0-9-]*$' },
       ...(card.kind === 'coded' && behaviours.length > 0 ? { behaviours: behavioursList(behaviours) } : {}),
     },
+    // An atom that takes behaviours also hears the events they raise (0053), which its own card does not list.
+    ...(card.kind === 'coded' && behaviours.length > 0 ? { patternProperties: { '^on [a-z][a-z0-9-]*$': { anyOf: [...ON_STEP, { type: 'array', minItems: 1, items: { anyOf: ON_STEP } }] } } } : {}),
     required: [...(card.props?.required ?? []), ...words.filter(([, slot]) => slot.required).map(([name]) => name)],
   };
 }
