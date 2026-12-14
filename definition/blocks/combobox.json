@@ -51,21 +51,17 @@
         "gap": 0,
         "children": [
           {
-            "use": "text-field",
-            "props": {
-              "name": { "$bind": "props.name" },
-              "field": { "$bind": "props.field" },
-              "required": { "$bind": "props.required" },
-              "tap": { "$bind": "props.tap" },
-              "expands": true
-            },
-            "text": { "label": { "$bind": "text.label" } },
-            "on": {
-              "value": { "set": { "local.typed": { "$bind": "event.value" } } },
-              "change": { "raise": "change", "value": "@event.value" }
-            },
-            "handle": "field",
-            "behaviours": [{ "use": "live-value", "with": { "value": { "$bind": "props.value" } } }]
+            "text-field": {
+              "name": "@props.name",
+              "field": "@props.field",
+              "required": "@props.required",
+              "tap": "@props.tap",
+              "expands": true,
+              "label": "@text.label",
+              "handle": "field",
+              "behaviours": [{ "live-value": { "value": "@props.value" } }],
+              "on value": { "set": { "local.typed": "@event.value" } }
+            }
           },
           {
             "stack": {
