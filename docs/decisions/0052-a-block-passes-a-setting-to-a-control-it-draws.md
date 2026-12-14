@@ -1,6 +1,6 @@
 # 0052. A block passes a setting to a control it draws itself
 
-**Status:** Accepted, 2026-12-14, by the maintainer (built in #164, closing #163). Extends [0038](0038-a-tap-size-for-one-use.md) and [0024](0024-per-use-looks-are-named-steps.md)
+**Status:** Accepted, 2026-12-14, by the maintainer (built in #164, closing #163). Extends [0038](0038-a-tap-size-for-one-use.md) and [0024](0024-per-use-looks-are-named-steps.md). Its `passes` field is retired by [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md): every block that drew a control of its own is a composition, and IR142 now refuses a card that still writes `passes`
 **Box:** Components: atoms, block registry (cards, and the check's block rules); the drift scanner (its InRegisterAi preset)
 
 ## Context
