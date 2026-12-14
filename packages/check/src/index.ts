@@ -3,6 +3,7 @@ import { checkAssets, checkFonts } from './assets.ts';
 import { checkBehaviours } from './behaviours.ts';
 import { checkOwn } from './own.ts';
 import { checkOneOf } from './one-of.ts';
+import { checkBrandSections } from './brand-sections.ts';
 import { checkBrands } from './brands.ts';
 import { checkContract } from './contract.ts';
 import { checkImages } from './images.ts';
@@ -55,6 +56,7 @@ export function check(definition: Definition): Problem[] {
     ...checkHelpers(definition),
     ...checkDuplicates(definition),
     ...checkBrands(definition),
+    ...checkBrandSections(definition),
     ...checkScales(definition),
     ...checkContract(definition),
     ...checkRegistry(definition),

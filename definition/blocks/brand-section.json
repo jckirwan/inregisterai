@@ -2,7 +2,7 @@
   "name": "brand-section",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Puts everything inside it in a named brand, so one page can show more than one brand.",
+  "purpose": "Puts everything inside it in a named brand, so one page can show or switch more than one whole brand. It is never a way to restyle one part: a look for one use is a step on the block's own settings.",
   "aliases": ["theme-section"],
   "targets": { "web": "../../packages/web/src/blocks/brand-section.ts" },
   "control": "self",

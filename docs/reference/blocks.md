@@ -17,7 +17,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [badge](#badge) | atom | A short label that marks a status or a role. |
 | [band](#band) | atom | A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
 | [bar](#bar) | atom | A bar that stays fixed to the top or the bottom of the page while the rest scrolls, such as a header or a row of actions. It sits above the page and below badges, drawers, dialogs and toasts. It tells the page how much room it takes, so a focused control is never hidden under it. A page may have one bar on each edge. |
-| [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show more than one brand. |
+| [brand-section](#brand-section) | atom | Puts everything inside it in a named brand, so one page can show or switch more than one whole brand. It is never a way to restyle one part: a look for one use is a step on the block's own settings. |
 | [busy](#busy) | atom | Shows that something is loading. |
 | [button](#button) | atom | Starts an action when pressed. |
 | [card](#card) | atom | A framed surface that holds other blocks, named as a group when it has a label. It is the group its parts react to: a link or an icon in it set with cardhover reacts when the card is hovered or something in it has focus. |
@@ -268,7 +268,7 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 
 ### brand-section
 
-Puts everything inside it in a named brand, so one page can show more than one brand.
+Puts everything inside it in a named brand, so one page can show or switch more than one whole brand. It is never a way to restyle one part: a look for one use is a step on the block's own settings.
 
 - **Level:** atom
 - **Web element:** `<ir-brand-section>`, exported as `IrBrandSection`
