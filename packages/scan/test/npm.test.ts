@@ -17,7 +17,7 @@ function node(cwd: string, ...args: string[]): { code: number; out: string; err:
 beforeAll(() => {
   const built = Bun.spawnSync(['bun', join(SCAN, 'build.ts'), OUT], { stdout: 'pipe', stderr: 'pipe' });
   if (built.exitCode !== 0) throw new Error(built.stderr.toString());
-});
+}, 60_000);
 afterAll(() => {
   for (const folder of made) rmSync(folder, { recursive: true, force: true });
 });

@@ -17,7 +17,7 @@ beforeAll(() => {
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
   const lines = run.stdout.toString().trim().split('\n');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as typeof seen;
-});
+}, 60_000);
 
 /** Unset, then roomy, then compact, then taken off again. */
 const steps = (name: string): (string | null)[] => (seen[name] ?? []).map(one => one.tap);

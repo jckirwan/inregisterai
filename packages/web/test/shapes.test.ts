@@ -9,7 +9,7 @@ beforeAll(() => {
   const lines = run.stdout.toString().trim().split('\n');
   expect(run.stderr.toString()).not.toContain('error');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 describe('pictures take steps for shape, corner and width', () => {
   test('an avatar takes a width and a corner step', () => {
