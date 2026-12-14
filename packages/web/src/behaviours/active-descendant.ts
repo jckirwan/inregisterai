@@ -59,7 +59,8 @@ export const behaviour: Behaviour = {
       settle(wordsOf(item));
     };
 
-    const onKey = (event: KeyboardEvent): void => {
+    const onKey = (pressed: Event): void => {
+      const event = pressed as KeyboardEvent;
       if (field === null) return;
       const list = shownItems();
       const at = list.findIndex(item => item.control === active);
@@ -101,8 +102,8 @@ export const behaviour: Behaviour = {
     const onClick = (): void => {
       if (field?.value === '' && !shown()) ask(true);
     };
-    const onLeave = (event: FocusEvent): void => {
-      const to = event.relatedTarget;
+    const onLeave = (event: Event): void => {
+      const to = (event as FocusEvent).relatedTarget;
       if (to instanceof Node && element.contains(to)) return;
       activate(undefined);
       if (open) ask(false);
