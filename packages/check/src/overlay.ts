@@ -45,6 +45,8 @@ export interface Overlay {
   readonly appWords?: readonly string[] | null;
   /** Extra things left out on purpose, added to the existing ones. */
   readonly leftOut?: readonly LeftOut[];
+  /** locks[composition]: the owner's locks from `locks.json` (0053), laid over the existing ones. `null` takes a composition's locks away. */
+  readonly locks?: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
   /** iconSets[name]: icon sets to register. A set with the name of an existing set replaces it. */
   readonly iconSets?: Readonly<Record<string, Omit<IconSet, 'file'> | null>>;
   /** fonts[name]: fonts to register. A font with the name of an existing font replaces it. */
@@ -205,6 +207,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
       overlay.behaviourSources,
     ),
     leftOut: [...definition.leftOut, ...(overlay.leftOut ?? [])],
+    ...(overlay.locks === undefined ? {} : { locks: merged(definition.locks, overlay.locks) }),
     ...(overlay.appWords === undefined ? {} : { appWords: overlay.appWords ?? [] }),
     iconSets: overlayIconSets(definition, overlay, file),
     fonts: overlayFonts(definition, overlay, file),

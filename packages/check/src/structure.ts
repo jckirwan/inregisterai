@@ -429,6 +429,15 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   }
 }
 
+/**
+ * Holds one value to a setting of a block, by the same rules as a setting on a use of it (IR105, IR125, IR606 and the formats).
+ * A handle setting (0053) is checked here, so a setting set through a handle meets every rule a setting on the block meets.
+ */
+export function checkSettingValue(visit: Visit, used: Card, name: string, value: unknown, wanted: Schema, out: Problem[]): void {
+  if (isBind(value)) checkBoundProp(visit, used, name, value, wanted, out);
+  else checkLiteralProp(visit, used, name, value, wanted, out);
+}
+
 function checkLiteralProp(visit: Visit, used: Card, name: string, value: unknown, wanted: Schema, out: Problem[]): void {
   const step = stepProblem(visit.definition, used.name, name, value, wanted, `${visit.where}.props.${name}`, visit.card.name);
   if (step !== undefined) {

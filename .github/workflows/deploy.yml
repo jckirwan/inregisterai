@@ -103,7 +103,11 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Install the browser
-        run: bunx playwright install --with-deps chromium
+        run: |
+          # The runner lists Microsoft's package server, which Chromium does not need. When it refuses
+          # (403), apt fails and the browser never installs, so leave it out and try once more on failure.
+          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
+          bunx playwright install --with-deps chromium || { sleep 20; bunx playwright install --with-deps chromium; }
 
       # The live site in Chromium for about 30 seconds: every route, then a walk between them. A page error, a console
       # error or a page that goes blank fails the workflow, so a broken deploy is seen at once (tools/live-site/run.ts).

@@ -2391,7 +2391,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 - **Drawn by:** web
 - **Made from:** [heading](#heading), [close-button](#close-button)
 - **Built on the browser's:** `<dialog>`
-- **Settings it hands to the blocks it draws:** `closetap` sets `close-button.tap`
+- **Settings it hands to the blocks it draws:** `closetap` sets `close-button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `dialog` is a composition
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/dialog.json`
 
@@ -2450,7 +2450,7 @@ A panel that slides in from one edge of the screen and must be dealt with before
 - **Made from:** [heading](#heading), [close-button](#close-button), [icon](#icon)
 - **Can be dragged to:** close the sheet, by pulling it back the way it came in. Without dragging: `close-button`
 - **Built on the browser's:** `<dialog>`
-- **Settings it hands to the blocks it draws:** `closetap` sets `close-button.tap`
+- **Settings it hands to the blocks it draws:** `closetap` sets `close-button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `drawer` is a composition
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/drawer.json`
 
@@ -2550,7 +2550,7 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 - **Drawn by:** web
 - **Made from:** [image](#image), [icon-button](#icon-button), [close-button](#close-button)
 - **Built on the browser's:** `<dialog>`
-- **Settings it hands to the blocks it draws:** `tap` sets `icon-button.tap` and `close-button.tap`
+- **Settings it hands to the blocks it draws:** `tap` sets `icon-button.tap` and `close-button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `lightbox` is a composition
 - **Defined in:** `definition/blocks/lightbox.json`
 
 **Settings**
@@ -2658,7 +2658,7 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 - **Other names:** `flyout`, `popout`, `disclosure-panel`
 - **Drawn by:** web
 - **Made from:** [button](#button)
-- **Settings it hands to the blocks it draws:** `buttontap` sets `button.tap`
+- **Settings it hands to the blocks it draws:** `buttontap` sets `button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `popover` is a composition
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/popover.json`
 
@@ -2721,7 +2721,7 @@ A list a person can put in order. Give it one block for each item. Every item ha
 - **Drawn by:** web
 - **Made from:** [icon-button](#icon-button), [announce](#announce)
 - **Can be dragged to:** move an item to a new place in the list. Without dragging: `icon-button`
-- **Settings it hands to the blocks it draws:** `movetap` sets `icon-button.tap`
+- **Settings it hands to the blocks it draws:** `movetap` sets `icon-button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `sortable-list` is a composition
 - **Defined in:** `definition/blocks/sortable-list.json`
 
 **Settings**
@@ -2853,7 +2853,7 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 - **Other names:** `site-header`, `top-bar`, `app-bar`, `nav-bar`
 - **Drawn by:** web
 - **Made from:** [region](#region), [row](#row), [icon-button](#icon-button)
-- **Settings it hands to the blocks it draws:** `toggletap` sets `icon-button.tap`
+- **Settings it hands to the blocks it draws:** `toggletap` sets `icon-button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `navbar` is a composition
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/navbar.json`
 
@@ -2883,7 +2883,7 @@ A navigation down the side of a page, with its links in groups that have heading
 - **Other names:** `side-nav`, `side-navigation`, `nav-rail`, `left-nav`
 - **Drawn by:** web
 - **Made from:** [region](#region), [list](#list), [icon-button](#icon-button), [heading](#heading), [link](#link)
-- **Settings it hands to the blocks it draws:** `toggletap` sets `icon-button.tap`
+- **Settings it hands to the blocks it draws:** `toggletap` sets `icon-button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `sidebar` is a composition
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/blocks/sidebar.json`
 

@@ -11,6 +11,7 @@ definition/
   inregister.json          brands, languages, defaults, targets, and folders of registrations kept elsewhere
   left-out.json            things kept off the shared list on purpose (optional)
   app-words.json           word keys the app's own code reads, so the check counts them as used (optional)
+  locks.json               settings the application owner locked on compositions, each with a reason (optional; see The owner locks a setting)
   brands/shared.css        settings every brand shares, such as spacing and the font for code
   brands/<id>.css          one brand's settings
   brands/floors.json       limits no brand may break
@@ -317,6 +318,7 @@ A node places one entry inside a composite or a page.
 | `print` | Whether what the node draws is on paper, on any block: `hide` keeps it off paper, `only` shows it on paper and never on screen (a phone number for the printed page), `show` prints a block its card hides in print, such as a closed drawer, which then prints its panel as page content. Left out, the card decides: controls, navigation and overlays are hidden, content prints (IR140, [0032](decisions/0032-print-looks-are-brand-settings.md)) |
 | `part` | `true` draws what the node draws as a part of its own, inside a shadow root, apart from the page's CSS, with the page's one shared blocks stylesheet adopted there. Only at the root of a whole part: never inside a list, term list, table, form, field group, tabs or another block that owns what it holds, and no label, hint or error may point at a field across its edge (IR141, [0051](decisions/0051-several-parts-on-one-page.md)). With no shared sheet installed, as on a server, the part draws in the page |
 | `handle` | Names this part of the composition, such as `"title"`, so a bind in the same composition can point at it with `@handle.title`. The bind gives the part's id, for a field's label, hint or error and for ARIA links such as `aria-labelledby` and `aria-controls`. No one types an id: it is made from the part's address, so the same composition drawn twice on a page gets two ids, and a server and a browser make the same one. Lowercase letters, digits and hyphens, once per composition (IR143); a pointer at a handle the composition does not have is refused (IR304). See [handles](#handles-name-a-part) |
+| `reach` | On a use of a composition: settings for the parts it names with `handle`, by handle and setting, as `{ "choice": { "tap": "roomy" } }`. Written in the shorthand as `"choice.tap": "roomy"`. See [a use sets a setting on a handle](#a-use-sets-a-setting-on-a-handle) |
 
 ### Looks on one use
 
@@ -376,6 +378,37 @@ A field and its label are tied by an id. A typed-in id clashes the moment the co
 - **At run time.** The id is a short hash of that address, such as `ir-size-1x9k2m0b`, so a server and a browser make the same id with no counter. The runtime checks the id is free before using it: in development and in CI a taken id stops the drawing with a message; in production it is said once in the console and the page still draws, as for a second stylesheet ([0051](decisions/0051-several-parts-on-one-page.md)).
 
 Where the id goes: when the part's own setting is given its own handle, as a field's `field` is above, the atom puts the id on its control. Otherwise the id goes on the block's element, or on the one element a composition draws.
+
+### A use sets a setting on a handle
+
+A composition is an open arrangement ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 6). A use may set any setting on any part the composition names with a `handle`, written `<handle>.<setting>` beside the use's own settings:
+
+```json
+{ "select-field": { "name": "size", "label": "#samples.size", "choice.tap": "roomy" } }
+```
+
+In the long form it is `"reach": { "choice": { "tap": "roomy" } }`. [Compositions](reference/compositions.md) lists the parts each composition names.
+
+- **Held to the same rules.** The value meets every rule a setting on a use of that block meets: a step of the brand (IR105), never a typed-in size or colour (IR125), settings that fight (IR136, counting what the composition wrote on that part), and every floor, such as words that must be readable (IR513).
+- **It takes the place of what the composition wrote** for that one setting of that part. Everything else the composition wrote stays. A bind is read where the use is written, so a page can pass its own content or state.
+- **Only the composition's own parts.** A part the page puts in one of the composition's slots is the page's, and is set on its own use. A composition inside the composition keeps its own handles.
+- **Refused** (IR305): a handle the composition does not have, a setting the part does not take, a block with code (it has no handles), and a setting the composition ties to a part's id, such as a select's `"field": "@handle.choice"`, which keeps its label tied to it.
+- **One way to one setting** (IR306). When the composition also offers a setting of its own that reaches the same setting of the same part, by binding it (`"tap": "@props.size"`) or through `passes`, a use that sets both is refused, so the two never both apply in silence. Set one.
+- **`passes` is replaced.** A coded card's `passes` ([0052](decisions/0052-a-block-passes-a-setting-to-a-control-it-draws.md)) listed what a use may reach; a handle reaches any setting, and a lock lists only what it may not. `passes` and IR142 stay until the coded blocks that use them are compositions.
+
+### The owner locks a setting
+
+The product's compositions ship open. The **application owner** may lock a setting in their own registry, in `locks.json` at the root of their definition, with a reason in one plain sentence:
+
+```json
+{
+  "select-field": {
+    "choice.tap": "Our forms keep one control height, so rows line up."
+  }
+}
+```
+
+The check then refuses a use that sets it, and says the reason (IR308). That counts a setting of the composition that reaches it too, such as `size` bound to `choice.tap`. A lock that names nothing real is refused (IR307): each key names a composition, one of its handles and a setting that part takes. The file is never read from a released library, and the composition's card is never changed, so a lock is the owner's alone. The drift scanner reads it too: host CSS that reaches a locked setting is told it is locked, and why.
 
 ### A page draws before its calls answer
 

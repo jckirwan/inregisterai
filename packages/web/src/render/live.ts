@@ -25,7 +25,7 @@ import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { livePaths } from './bindings.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
-import { handleDepths, handleIdIn, isBind, resolveText, resolveValue } from './resolve.ts';
+import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf } from './resolve.ts';
 import type { Language, LocalFrame, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
@@ -322,11 +322,14 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   /** An overlay with a handle is on the overlay stack, which says whether it is open (0053). */
   let stacked: ReturnType<typeof onStack> | undefined;
   const sync = (): void => {
+    const props = settingsOf(now.node, now.scope);
+    // An overlay with a handle is on the overlay stack, which alone says whether it is open (0053).
     const key = stackKey(now.node, now.scope, drawing.source.entries[now.node.use ?? '']);
-    if (key !== undefined && drawing.overlays !== undefined) (stacked ??= onStack(element, drawing.overlays)).sync(key, resolveValue(now.node.props?.['stacking'], now.scope) === true);
-    const props = key === undefined ? (now.node.props ?? {}) : { ...now.node.props, open: drawing.overlays?.isOpen(key) === true };
-    for (const [name, value] of Object.entries(props)) {
-      const resolved = resolveValue(value, now.scope);
+    if (key !== undefined && drawing.overlays !== undefined) {
+      (stacked ??= onStack(element, drawing.overlays)).sync(key, props['stacking'] === true);
+      props['open'] = drawing.overlays.isOpen(key);
+    }
+    for (const [name, resolved] of Object.entries(props)) {
       if (settings.has(name) && same(settings.get(name), resolved)) continue;
       setProp(element, name, resolved);
       settings.set(name, resolved);
@@ -420,7 +423,7 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
     const root = now.node.handle === undefined ? undefined : rootOverlay(card(), drawing.source.entries);
     const id = root === undefined || now.node.handle === undefined ? undefined : handleIdIn(outer, now.node.handle);
     const own = { local: frame, ...(outer.overlays === undefined ? {} : { overlays: outer.overlays }), ...(root === undefined || id === undefined ? {} : { stackAs: { handle: root, id } }) };
-    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], ...own };
+    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], reach: reachOf(now.node, now.scope), ...own };
   };
   // This copy's own values (0053). Setting one walks the page again; each piece touches only what now reads differently.
   let drawn: Group | undefined;

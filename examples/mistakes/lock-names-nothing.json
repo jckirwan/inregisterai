@@ -1,0 +1,4 @@
+{
+  "story": "An application owner locked the colour of the select in select-field, but a select has no colour setting, so the lock would hold nothing.",
+  "locks": { "select-field": { "choice.colour": "Our forms keep one look." } }
+}

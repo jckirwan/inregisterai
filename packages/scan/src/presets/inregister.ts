@@ -61,8 +61,13 @@ export interface OverrideKnowledge {
   readonly brandSettings?: readonly string[];
   /** For each block, composition and page, its settings, and the steps each one takes. */
   readonly pieces?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
-  /** For each block that draws another block itself, the setting that reaches each setting of it, from the card's `passes`. */
+  /**
+   * For each block that draws another block itself, the setting that reaches each setting of it: from a composition's handles
+   * (`choice.tap`, 0053), and from a coded card's `passes` (0052, replaced by handles).
+   */
   readonly parts?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
+  /** The settings the application owner locked, by composition and `<handle>.<setting>`, with the reason, from `locks.json`. */
+  readonly locked?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 /** The rules for an InRegisterAi scan, given the shared list and what was read from the definition. */
@@ -102,6 +107,7 @@ export function inregisterDefaults(
       pieces: options.pieces ?? {},
       useSettings: INREGISTER_RULES.useSettings,
       parts: options.parts ?? {},
+      locked: options.locked ?? {},
     },
     // InRegisterAi apps do not use the generic API-layer markers. The written-out mark covers its contract files.
   };
@@ -208,7 +214,93 @@ export function readPieces(definition: string | null, cwd: string): Record<strin
       pieces[card['name']] = props;
     }
   }
+  // A use of a composition may set any setting of a part it names with a handle, as `<handle>.<setting>` (0053).
+  for (const [name, handles] of Object.entries(readHandles(definition, cwd))) {
+    const own: Record<string, readonly string[]> = { ...pieces[name] };
+    for (const [handle, part] of Object.entries(handles)) {
+      for (const [setting, steps] of Object.entries(pieces[part.block] ?? {})) if (!part.tied.includes(setting)) own[`${handle}.${setting}`] = steps;
+    }
+    pieces[name] = own;
+  }
   return pieces;
+}
+
+/** One part a composition names with a handle: the block it places, and the settings the composition ties to a part's id. */
+interface HandledPart {
+  readonly block: string;
+  readonly tied: readonly string[];
+}
+
+/** A value that points at a part's id: `"@handle.choice"` in the shorthand, `{ "$bind": "handle.choice" }` in the long form. */
+function pointsAtAHandle(value: unknown): boolean {
+  if (typeof value === 'string') return value.startsWith('@handle.');
+  return isRecord(value) && typeof value['$bind'] === 'string' && value['$bind'].startsWith('handle.');
+}
+
+/** The handled parts of a composition as written, in the shorthand or the long form, in the order they are met. */
+function handlesIn(nodes: unknown, found: Record<string, HandledPart>): void {
+  if (!Array.isArray(nodes)) return;
+  for (const node of nodes as readonly unknown[]) {
+    if (!isRecord(node)) continue;
+    let block: unknown;
+    let body: Record<string, unknown>;
+    let settings: Record<string, unknown>;
+    let children: unknown[];
+    if (typeof node['use'] === 'string') {
+      block = node['use'];
+      body = node;
+      settings = isRecord(node['props']) ? node['props'] : {};
+      children = [...(isRecord(node['slots']) ? Object.values(node['slots']) : []), node['otherwise']];
+    } else {
+      const keys = Object.keys(node);
+      if (keys.length !== 1) continue;
+      block = keys[0];
+      const written = node[keys[0] ?? ''];
+      body = isRecord(written) ? written : {};
+      settings = body;
+      children = Array.isArray(written) ? [written] : Object.values(body).filter(value => Array.isArray(value));
+    }
+    const handle = body['handle'];
+    if (typeof handle === 'string' && typeof block === 'string' && block !== 'outlet' && found[handle] === undefined) {
+      found[handle] = { block, tied: Object.entries(settings).filter(([, value]) => pointsAtAHandle(value)).map(([key]) => key) };
+    }
+    for (const list of children) handlesIn(list, found);
+  }
+}
+
+/** For each composition of a definition, the parts it names with `handle` (0053). */
+function readHandles(definition: string | null, cwd: string): Record<string, Record<string, HandledPart>> {
+  const folders = definition === null ? null : cardFolders(definition, cwd);
+  if (folders === null) return {};
+  const all: Record<string, Record<string, HandledPart>> = {};
+  for (const folder of folders) {
+    for (const file of jsonIn(folder)) {
+      const card = readJson(file);
+      if (!isRecord(card) || typeof card['name'] !== 'string' || all[card['name']] !== undefined || card['kind'] !== 'composition' || card['level'] === 'page') continue;
+      const found: Record<string, HandledPart> = {};
+      handlesIn(card['composition'], found);
+      if (Object.keys(found).length > 0) all[card['name']] = found;
+    }
+  }
+  return all;
+}
+
+/**
+ * The settings the application owner locked, from `locks.json` at the root of their definition (0053): by composition, then
+ * `<handle>.<setting>`, the reason. An entry that is not a reason in words is left out; the check refuses it (IR307).
+ */
+export function readLocks(definition: string | null, cwd: string): Record<string, Record<string, string>> {
+  const file = definition === null ? null : resolve(cwd, definition, 'locks.json');
+  if (file === null || !existsSync(file)) return {};
+  const read = readJson(file);
+  const locks: Record<string, Record<string, string>> = {};
+  if (!isRecord(read)) return locks;
+  for (const [name, settings] of Object.entries(read)) {
+    if (!isRecord(settings)) continue;
+    const own = Object.fromEntries(Object.entries(settings).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].trim() !== '' && entry[0].includes('.')));
+    if (Object.keys(own).length > 0) locks[name] = own;
+  }
+  return locks;
 }
 
 /**
@@ -234,6 +326,26 @@ export function readParts(definition: string | null, cwd: string): Record<string
       }
       parts[card['name']] = own;
     }
+  }
+  // A part a composition names with a handle is reached by `<handle>.<setting>` (0053). It wins over `passes`, which it replaces.
+  // Two handled parts of one block cannot be told apart by a selector, so an open one is named before a locked one.
+  const pieces = readPieces(definition, cwd);
+  const locks = readLocks(definition, cwd);
+  for (const [name, handles] of Object.entries(readHandles(definition, cwd))) {
+    const own: Record<string, Record<string, string>> = { ...parts[name] };
+    const fromHandle = new Set<string>();
+    for (const [handle, part] of Object.entries(handles)) {
+      for (const setting of Object.keys(pieces[part.block] ?? {})) {
+        if (part.tied.includes(setting)) continue;
+        const key = `${part.block}.${setting}`;
+        const named = own[part.block]?.[setting];
+        const lockedNow = named !== undefined && locks[name]?.[named] !== undefined;
+        if (fromHandle.has(key) && !(lockedNow && locks[name]?.[`${handle}.${setting}`] === undefined)) continue;
+        own[part.block] = { ...own[part.block], [setting]: `${handle}.${setting}` };
+        fromHandle.add(key);
+      }
+    }
+    parts[name] = own;
   }
   return parts;
 }
@@ -358,6 +470,7 @@ export function inregisterConfig(context: LoadContext): ResolvedConfig {
     brandSettings: readBrandSettings(context.definition, context.cwd),
     pieces: readPieces(context.definition, context.cwd),
     parts: readParts(context.definition, context.cwd),
+    locked: readLocks(context.definition, context.cwd),
     ...(context.definition !== null && existsSync(resolve(context.cwd, context.definition, 'inregister.json')) ? { definition: resolve(context.cwd, context.definition) } : {}),
   });
 }

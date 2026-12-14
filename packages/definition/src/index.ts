@@ -13,7 +13,7 @@ export { NAMED_SHAPES, namedShape } from './shapes.ts';
 export { contrast, parseHex } from './color.ts';
 export { composite, contrastOfColours, measureContrast, parseColour } from './measure.ts';
 export type { Colour, Measured } from './measure.ts';
-export { aliasOwner, drawableTargets, elementExport, knownTargets, leftOutFor, usedNames } from './registry.ts';
+export { aliasOwner, drawableTargets, elementExport, handledParts, knownTargets, leftOutFor, tiedToAnId, usedNames } from './registry.ts';
 export { parseTokens, referencesIn, resolveToken } from './brand.ts';
 export { BREAKPOINTS, BREAKPOINT_NAMES, CONTAINERS, isContainerName, parseResponsive, parseScreenSteps, valueAt } from './responsive.ts';
 export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep, ScreenStep, ScreenSteps } from './responsive.ts';

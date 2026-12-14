@@ -1,0 +1,37 @@
+{
+  "story": "An AI tool set the size picker's own \"size\" setting and also \"choice.tap\" on the same use. Both reach the tap step of the same select, so only one would show, and which one would be an accident.",
+  "entries": [
+    {
+      "name": "size-picker",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A select of sizes with its label, its tap step chosen on the use.",
+      "props": { "size?": "scale:tap" },
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the field." } },
+      "composition": [
+        {
+          "stack": [
+            { "field-label": { "for": "@handle.choice", "text": "@text.label" } },
+            {
+              "select": {
+                "handle": "choice",
+                "field": "@handle.choice",
+                "name": "size",
+                "tap": "@props.size",
+                "children": [{ "option": { "value": "m", "label": "@text.label" } }]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "size-row",
+      "level": "organism",
+      "kind": "composition",
+      "purpose": "A size picker on a row of its own.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the field." } },
+      "composition": [{ "stack": [{ "size-picker": { "label": "@text.label", "size": "compact", "choice.tap": "roomy" } }] }]
+    }
+  ]
+}

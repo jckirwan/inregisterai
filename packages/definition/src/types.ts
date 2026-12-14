@@ -225,6 +225,16 @@ export interface CompositionNode {
    */
   readonly handle?: string;
   /**
+   * Settings this use sets on the parts of the composition it uses, by handle and then setting (0053, answer 6), such as
+   * `{ "close": { "tap": "roomy" } }`. Written in the shorthand as `"close.tap": "roomy"`. A composition is an open arrangement:
+   * any setting of any handled part may be set, held to the same steps and rules as a setting on a use of that block (IR105,
+   * IR125, IR136). The value takes the place of what the composition wrote for that setting of that part; a bind is read where
+   * the use is written. Refused: a handle the composition does not have, a setting the part does not take, a setting the
+   * composition ties to a part's id (IR305); the same setting also reached by a setting of the use (IR306); a setting the
+   * application owner locked in `locks.json` (IR308).
+   */
+  readonly reach?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  /**
    * Behaviours attached to the atom this node draws (0053), run in the order written: `dismiss`, `trap-focus`, `select-one`
    * and the rest of the behaviour registry. Each draws nothing and does one thing, and writes its ARIA onto the atom's named
    * control. Only an atom takes them (IR151). Written `"behaviours": ["dismiss", { "trap-focus": { "active": "@props.open" } }]`.
@@ -321,6 +331,13 @@ export interface BehaviourCard {
   readonly file: string;
 }
 
+/**
+ * The application owner's locks, from `locks.json` at the root of their own definition (0053, answer 6): by composition, then
+ * `<handle>.<setting>`, the reason it is locked. The check refuses a use that sets a locked setting, with the reason (IR308).
+ * Never read from a released library, so the product's own compositions ship open.
+ */
+export type Locks = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
 /** What one use of any block may say about paper (0032). Fixed by the product. */
 export const PRINT_USES = ['show', 'hide', 'only'] as const;
 export type PrintUse = (typeof PRINT_USES)[number];
@@ -395,6 +412,10 @@ export interface BlockCard {
    * `"block.setting"` (or a list of them): a dialog's `"closetap": "close-button.tap"`. So one use can set a control the
    * block draws, which the page cannot reach, with no host CSS. The check holds each to a block in `madeFrom` and a setting
    * of the same scale (IR142). The drift scanner reads it to name the setting when host CSS reaches inside the block.
+   *
+   * Replaced by handles (0053, answer 6): a composition names its parts with `handle`, and a use sets `<handle>.<setting>`.
+   * It stays until the coded blocks that use it are compositions (#174). A use that sets a `passes` setting and a handle
+   * setting that reach the same setting of the same part is refused (IR306), so the two never both apply in silence.
    */
   readonly passes?: Readonly<Record<string, string | readonly string[]>>;
   /**
@@ -797,6 +818,11 @@ export interface Definition {
   readonly helpers: Readonly<Record<string, Helper>>;
   /** Things kept off the shared list on purpose, from `left-out.json`. */
   readonly leftOut: readonly LeftOut[];
+  /**
+   * Settings the application owner locked on compositions, from their own `locks.json` (0053). Absent when there is no file.
+   * Written as read: the check says when an entry names nothing real (IR307).
+   */
+  readonly locks?: Locks;
   /**
    * Word keys the app's own code reads, from `app-words.json`. A key, or a family such as `nav.*`. The check counts them as used,
    * like the words a page asks for. Absent when the file is not there.

@@ -183,6 +183,11 @@ describe('placed blocks', () => {
       { use: 'stack', slots: { items: [{ use: 'heading', text: { text: { $word: 'a' } }, handle: 'title' }, { use: 'stack', props: { gap: { $bind: 'handle.title' } }, slots: { items: [] } }] } },
     ],
     [
+      'settings on the handles of a composition (0053)',
+      { button: { label: '#go', 'close.tap': 'roomy', 'close.look': '@props.look', 'title.rank': 3 } },
+      { use: 'button', text: { label: { $word: 'go' } }, reach: { close: { tap: 'roomy', look: { $bind: 'props.look' } }, title: { rank: 3 } } },
+    ],
+    [
       'events',
       { button: { label: '#go', 'on press': 'signup.start', 'on hold': { 'plans.choose': { plan: '@plan.id' } } } },
       { use: 'button', text: { label: { $word: 'go' } }, on: { press: { action: 'signup.start' }, hold: { action: 'plans.choose', args: { plan: { $bind: 'plan.id' } } } } },
@@ -203,6 +208,10 @@ describe('placed blocks', () => {
     expect(shortenNode(clash, CARDS)).toEqual(clash);
     const twice: CompositionNode = { use: 'odd', props: { label: 'x' }, text: { label: { $word: 'a' } } };
     expect(shortenNode(twice, CARDS)).toEqual(twice);
+  });
+
+  test('a name with a dot that is not a handle and a setting stays a setting, so the check can name it', () => {
+    expect(expandNode({ button: { label: '#go', 'Close.tap': 'roomy', 'close.tap.more': 'x' } }, CARDS)).toEqual({ use: 'button', text: { label: { $word: 'go' } }, props: { 'Close.tap': 'roomy', 'close.tap.more': 'x' } });
   });
 
   test('a block with no card keeps every name as a setting, so the check can name it', () => {

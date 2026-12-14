@@ -19,6 +19,7 @@
  *   "on press": { "raise": "saved" }                      raises the composition's own event, listed on its card
  *   "on press": { "open": "edit" }, { "close": "edit" }   asks the overlay stack to open or close the overlay with that handle
  *   "handle": "title"                                     names the part, so "@handle.title" gives its id (0053)
+ *   "close.tap": "roomy"                                  sets "tap" on the part of the used composition named "close" (0053)
  *   "behaviours": ["dismiss", { "trap-focus": { "active": "@props.open" } }]
  *                                                         behaviours on the atom, in the order they run (0053)
  *
@@ -53,6 +54,8 @@ const STRUCTURAL = ['type', 'enum', 'properties', 'items', 'required'] as const;
 const PER_SCREEN = ' per screen';
 /** In a short shape, the key that stands for every other field name: `{ "[key]": "number" }` is a map from names to numbers. */
 const MAP_KEY = '[key]';
+/** A key that sets a setting on a handled part of the composition a node uses: `<handle>.<setting>`, such as `close.tap` (0053). */
+const REACH = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 /** Keys of a placed block that are never a setting, a word or a slot. */
 const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'part', 'handle', 'behaviours', 'children'] as const;
 
@@ -341,6 +344,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const text: Record<string, Json> = {};
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, OnRef> = {};
+  const reach: Record<string, Record<string, Json>> = {};
   const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
@@ -375,6 +379,11 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       else problems.push(`${at}: "${key}" is one of ${MOTION_STEPS.join(', ')}`);
     }
     else if (key.startsWith('on ')) on[key.slice(3)] = expandOn(value, problems, `${at}.${key}`);
+    // `"close.tap": "roomy"` sets "tap" on the part of the composition named "close" (0053). The check says when it reaches nothing (IR305).
+    else if (REACH.test(key)) {
+      const [handle = '', setting = ''] = key.split('.');
+      reach[handle] = { ...reach[handle], [setting]: expandValue(value) };
+    }
     else if (key === 'children') {
       const only = known.slots.length === 1 ? known.slots[0] : undefined;
       if (only === undefined && cards[use] !== undefined) {
@@ -392,6 +401,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     ...(Object.keys(text).length === 0 ? {} : { text }),
     ...(Object.keys(slots).length === 0 ? {} : { slots }),
     ...(Object.keys(on).length === 0 ? {} : { on }),
+    ...(Object.keys(reach).length === 0 ? {} : { reach }),
     ...rest,
   } as CompositionNode;
 }
@@ -460,6 +470,9 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.print !== undefined) body['print'] = node.print;
   if (node.part !== undefined) body['part'] = node.part;
   if (node.handle !== undefined) body['handle'] = node.handle;
+  for (const [handle, settings] of Object.entries(node.reach ?? {})) {
+    for (const [setting, value] of Object.entries(isObject(settings as Json) ? settings : {})) body[`${handle}.${setting}`] = shortenValue(value);
+  }
   if (node.behaviours !== undefined) body['behaviours'] = shortenBehaviours(node.behaviours);
   for (const [event, ref] of Object.entries(node.on ?? {})) body[`on ${event}`] = shortOn(ref);
   for (const [slot, children] of Object.entries(node.slots ?? {})) {
