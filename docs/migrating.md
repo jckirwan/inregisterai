@@ -39,6 +39,8 @@ The check is run on the draft as it is written. A measured value it refuses, suc
 
 A measured value can also land under a step before it on a scale whose steps must grow. A 24px tap size makes the regular control 24px, under the base's 32px compact control, for example. Then the step the site did not set moves to follow the one it did, so the compact control is 24px too. When the site set both, the later one gives way. `capture.md` lists each move under Moved to keep a scale in order, with what it was and why. The draft always passes the check.
 
+**A brand is never per part.** The site's look is one brand. A rebuild never makes a brand for one part of the site (a chip, a pill, the tabs, a dialog) and never wraps a part in `brand-section` to restyle it: a look that differs on one part is a step on that block's settings, or a gap. The check warns when `brand-section` names a near copy of another brand (IR240, [0058](decisions/0058-a-brand-is-a-whole-look-never-one-per-part.md)).
+
 **Values become steps, not a list.** A rebuild should never have a reason to type a value, or to make a brand for one part of the site to hold one. So each value the site uses that no setting holds, and that belongs to a scale ([brands](brands.md#scales)), becomes a step on that scale, written into the draft for real: the draft's own `brands/scales.json` adds the step and the brand sets its value. The check then passes the draft with it, and a rebuild writes `gap: 9`.
 
 | Kind of value | Scale |

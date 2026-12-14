@@ -38,6 +38,8 @@ The author never writes `[data-brand="a"]`. `generate` wraps each brand in the r
 
 The first brand is not special except for `defaultBrand`, which a page with no `data-brand` gets.
 
+**A brand is never per part.** A brand is a whole look that a site or a customer chooses. It is not a way to restyle one part of a page: never make a brand for a chip, a pill, the tabs or a dialog, and never wrap a part in `brand-section` to give it another look. A look for one use is a step on the block's own settings ([0024](decisions/0024-per-use-looks-are-named-steps.md)), and a look no step gives is a gap to record. `brand-section` is for showing or switching a whole brand. The check warns (IR240) when it names a brand that differs from another in fewer than one in ten of its settings ([0058](decisions/0058-a-brand-is-a-whole-look-never-one-per-part.md)).
+
 ## Change a brand
 
 Edit the file and run the check. Or hand the registry a change, which checks it first and writes the file for you (see [the registry service](registry.md#register)):

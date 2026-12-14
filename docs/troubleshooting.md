@@ -90,6 +90,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR220 | A page's content is missing for a language | Add `content/<key>.<language>.json` |
 | IR221 | A page's content does not fit the shape the page expects | Make the content match the shape on the page card |
 | IR222 | `An "icon-button" in "bare-mover" is given neither an "icon" nor a "move", so nothing says which symbol it shows.` | Give it an `icon` from the brand's icon set, or `move` (`up` or `down`), which draws the product's own symbol for moving an item. See [0057](decisions/0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md) |
+| IR240 | `"brand-section" puts a part in brand "chip", which differs from brand "a" in only 2 of its 253 settings. A brand is a whole look a site chooses, not a way to restyle one part.` (a warning) | Take the part out of `brand-section` and give it its look with the block's own settings, each a step from the brand's scales. If no step gives the look, record it as a gap. A brand is never one per part. See [0058](decisions/0058-a-brand-is-a-whole-look-never-one-per-part.md) |
 
 ### Binding and helpers (IR3xx)
 
