@@ -67,7 +67,7 @@ seen['before'] = {
   thumb: { src: thumb?.getAttribute('src') ?? null, classes: classes(thumb) },
   opener: { label: opener.getAttribute('aria-label'), icon: layer.querySelector('ir-icon-button')?.getAttribute('icon') ?? null, tap: classes(opener).some(name => name.includes('tap-roomy')) || classes(layer.querySelector('ir-icon-button')).some(name => name.includes('tap-roomy')) },
   full: { src: full?.getAttribute('src') ?? null, held: full?.getAttribute('data-ir-src') ?? null },
-  view: { open: view.open, labelledBy: (view.getAttribute('aria-labelledby') ?? '') !== '' && document.getElementById(view.getAttribute('aria-labelledby') ?? '')?.contains(full) === true, name: full?.alt ?? null, classes: classes(view) },
+  view: { open: view.open, labelledBy: (view.getAttribute('aria-labelledby') ?? '') !== '' && document.getElementById(view.getAttribute('aria-labelledby') ?? '')?.contains(full) === true, name: full?.alt ?? null, classes: classes(view), body: classes(view.querySelector('[data-ir-part=body]')) },
   closeLabel: closer.getAttribute('aria-label'),
 };
 

@@ -72,7 +72,8 @@ const PAGE = {
             each: { $bind: 'data.people' },
             as: 'person',
             text: { label: { $bind: 'person.name' } },
-            on: { press: { action: 'view.open', args: { id: { $bind: 'person.id' } } } },
+            // The dialog is opened by its handle on the overlay stack (0056); the action only remembers the item.
+            on: { press: [{ action: 'view.open', args: { id: { $bind: 'person.id' } } }, { open: 'view' }] },
           },
           { use: 'busy', when: equals('status.notes', 'pending'), text: { label: 'Loading notes' } },
           { use: 'text', when: equals('status.notes', 'error'), text: { text: 'The notes could not be loaded.' } },
@@ -101,9 +102,9 @@ const PAGE = {
           },
           {
             use: 'dialog',
-            props: { open: { $bind: 'state.view.open' }, resettabs: true },
+            handle: 'view',
+            props: { resettabs: true },
             text: { title: { $bind: 'state.view.item' }, closelabel: 'Close' },
-            on: { close: { action: 'view.close' } },
             slots: {
               body: [
                 { use: 'text', text: { text: { $bind: 'state.view.item' } } },
@@ -120,10 +121,9 @@ const PAGE = {
 
 /** The owner of the dialog's state, as its file is written: in the shorthand a page uses. */
 const VIEW = {
-  slices: { view: { purpose: 'Test.', shape: { type: 'object', properties: { item: { type: 'string' }, open: { type: 'boolean' } }, required: ['item', 'open'] }, initial: { item: '', open: false } } },
+  slices: { view: { purpose: 'Test.', shape: { type: 'object', properties: { item: { type: 'string' } }, required: ['item'] }, initial: { item: '' } } },
   actions: {
-    'view.open': { purpose: 'Opens one item.', takes: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }, sets: { 'view.item': '@args.id', 'view.open': true } },
-    'view.close': { purpose: 'Closes it.', sets: { 'view.open': false } },
+    'view.open': { purpose: 'Remembers the item to show.', takes: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }, sets: { 'view.item': '@args.id' } },
   },
 };
 
@@ -218,12 +218,12 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     const grace = personButtons()[1]?.querySelector('button');
     grace?.click();
     await settle();
-    const dialog = host.querySelector('ir-dialog');
-    checks['dialogTitle'] = dialog?.getAttribute('title') ?? '';
+    const dialog = host.querySelector('ir-overlay');
+    checks['dialogTitle'] = dialog?.querySelector('ir-heading')?.getAttribute('text') ?? '';
     checks['dialogOpen'] = dialog?.querySelector('dialog')?.open === true;
     checks['storedItem'] = (layer.state.get()['view'] as { item?: unknown } | undefined)?.item;
 
-    const parts = (): Element | null => host.querySelector('ir-dialog [role=tablist]');
+    const parts = (): Element | null => dialog?.querySelector('[role=tablist]') ?? null;
     const chosenIn = (list: Element | null | undefined): string => [...(list?.querySelectorAll('[role=tab]') ?? [])].map(tab => tab.getAttribute('aria-selected')).join(',');
     (parts()?.querySelectorAll('[role=tab]')[2] as HTMLElement | undefined)?.click();
     await settle();
@@ -236,7 +236,7 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     checks['dialogTabsFirst'] = `${picked}|${closed}|${chosenIn(parts())}`;
 
     // The composed tabs: a named tab list, the arrow keys choose at once and focus follows, and the chosen panel alone shows.
-    const plan = [...host.querySelectorAll('[role=tablist]')].find(list => list.closest('ir-dialog') === null);
+    const plan = [...host.querySelectorAll('[role=tablist]')].find(list => dialog === null || !dialog.contains(list));
     const tabs = (): HTMLElement[] => [...(plan?.querySelectorAll<HTMLElement>('[role=tab]') ?? [])];
     const panels = (): string => tabs().map(tab => (document.getElementById(tab.getAttribute('aria-controls') ?? '')?.hidden === false ? tab.textContent?.trim().slice(-1) : '-')).join('');
     const heard: unknown[] = [];

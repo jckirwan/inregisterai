@@ -27,10 +27,10 @@ describe('a dialog: height, blur and the look of its title (#130)', () => {
 
   test('left out, the dialog is drawn exactly as before: no height, no blur, and the brand title', () => {
     const plain = dialogs()['plain'];
-    expect(plain?.classes).toEqual([
+    expect([...(plain?.classes ?? [])].sort()).toEqual([
       'ir:ir-frame-card', 'ir:ir-motion-backdrop', 'ir:ir-motion-dialog', 'ir:overflow-auto', 'ir:bg-ir-overlay', 'ir:p-0', 'ir:font-ir-body', 'ir:text-ir-ink', 'ir:backdrop:bg-ir-backdrop',
       'ir:m-auto', 'ir:max-h-[calc(100dvh-var(--space-5)*2)]', 'ir:w-[calc(100%-var(--space-5)*2)]', 'ir:max-w-[var(--ir-panel,var(--panel-regular))]', 'ir:rounded-ir-card', 'ir:text-ir-size-body',
-    ]);
+    ].sort());
     expect(plain?.heading).toEqual([null, null, null, null]);
   });
 
@@ -78,6 +78,7 @@ describe('a drawer on a surface of its own (#130)', () => {
     has(drawers()['raised'], 'ir-surface-raised');
     const back = seen['drawerBackToPage'] as unknown as { classes: Classes; text: string; kept: string };
     has(back.classes, 'ir-surface-page');
+    has((seen['drawerBackToPage'] as unknown as { page: Classes }).page, 'ir-surface-page');
     expect([back.text, back.kept]).toEqual(['', '']);
   });
 });

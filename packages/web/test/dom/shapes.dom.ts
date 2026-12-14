@@ -40,7 +40,8 @@ const stray = document.createElement('span');
 layer.append(stray);
 const bar = make('bar', { stick: 'bottom' });
 const topBar = make('bar', {});
-const drawerBottom = make('drawer', { title: 'Filters', closelabel: 'Close', side: 'bottom' });
+// A drawer from the bottom is an overlay on that side (0056).
+const drawerBottom = make('overlay', { label: 'Filters', side: 'bottom' });
 
 // A watcher places blocks that arrive after the first draw, a moment later.
 await new Promise(done => setTimeout(done, 20));

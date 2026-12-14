@@ -53,9 +53,10 @@ const page = {
     // The plain look: underline, wrap, no numbers.
     { use: 'tabs', props: { tabs: bind('state.t.tabs') }, text: { label: 'Plain' } },
     {
-      use: 'dialog',
+      // The overlay a dialog is made of (0056) sends the reset; the composed dialog binds its resettabs to it.
+      use: 'overlay',
       props: { open: bind('state.t.open'), resettabs: true },
-      text: { title: 'Window', closelabel: 'Close' },
+      text: { label: 'Window' },
       slots: { body: [{ use: 'tabs', props: { tabs: bind('state.t.tabs') }, text: { label: 'Inside' } }] },
     },
     { use: 'sortable-list', props: { entries: bind('state.t.entries') }, text: words },
@@ -187,7 +188,7 @@ const seen: Record<string, unknown> = {};
   // A dialog that resets its tabs opens on the first tab each time.
   set({ open: true });
   await tick();
-  const inside = (): HTMLElement | undefined => target.querySelector('ir-dialog')?.querySelector<HTMLElement>('[role=tablist]') ?? undefined;
+  const inside = (): HTMLElement | undefined => target.querySelector('ir-overlay')?.querySelector<HTMLElement>('[role=tablist]') ?? undefined;
   tabsOf(inside())[2]?.click();
   await tick();
   const picked = chosen(inside());

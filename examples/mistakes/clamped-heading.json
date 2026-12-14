@@ -24,6 +24,7 @@
         "tracking?": "scale:tracking",
         "case?": "none | upper | lower | title",
         "align?": "start | center | end",
+        "icon?": "string:icon",
         "clamp?": "1 | 2 | 3"
       },
       "text": {

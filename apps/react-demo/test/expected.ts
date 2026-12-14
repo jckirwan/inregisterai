@@ -21,10 +21,10 @@ export const EXPECTED: Readonly<Record<string, unknown>> = {
   'free:ir-masonry': same,
   'free:ir-container': same,
   selectOptions: 'b,c,a',
+  // The overlay asks the tab list inside for its first tab each time it opens: twice.
+  dialogTabsFirst: 2,
   'stable:ir-disclosure': same,
-  'stable:ir-dialog': same,
-  'stable:ir-drawer': same,
-  'stable:ir-menu': same,
+  'stable:ir-overlay': same,
   'stable:ir-form': same,
   'stable:ir-field-group': same,
   'stable:ir-figure': same,

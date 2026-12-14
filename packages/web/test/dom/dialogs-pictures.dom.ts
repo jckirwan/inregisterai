@@ -30,12 +30,26 @@ const classes = (element: Element | null | undefined): string[] => (element?.get
 
 // Pictures in a hidden tab panel, and the looks of the tabs, are proved on the composed tabs (#174): tabs-sortable.dom.ts.
 
+// ---- the composed dialog and drawer (0056), drawn through a page as any composition is ----
+const { drawPage } = await import('../../src/render/render-page.ts');
+const uses = (name: string, list: readonly Record<string, string>[]): Record<string, unknown>[] => list.map(props => ({ use: name, props, text: { title: 'Menu', closelabel: 'Close' } }));
+/** Draws a page of uses, and gives back each one's overlay, in order. */
+function drawUses(page: string, composition: Record<string, unknown>[]): HTMLElement[] {
+  const target = document.createElement('div');
+  document.body.append(target);
+  const entry = { name: page, level: 'page', kind: 'composition', route: `/${page}`, purpose: 'Test page.', frame: 'plain', composition };
+  drawPage(target, { definition: { ...definition, entries: { ...definition.entries, [page]: entry } } as never, page });
+  return [...target.querySelectorAll<HTMLElement>('ir-overlay')];
+}
+
 // ---- dialog: height, blur and the look of its title ----
 const dialogOf = (block: HTMLElement): HTMLDialogElement => block.querySelector('dialog') as HTMLDialogElement;
-const plainDialog = make('dialog', { title: 'Plain', closelabel: 'Close' });
-const dressedDialog = make('dialog', { title: 'Dressed', closelabel: 'Close', height: 'tall', backdropblur: 'soft', titleface: 'code', titlecase: 'upper', titletracking: 'wide', titlesize: 'lede' });
-const fullDialog = make('dialog', { title: 'Full', closelabel: 'Close', width: 'full', height: 'tall' });
-document.body.append(plainDialog, dressedDialog, fullDialog);
+// One page holds every window, so each part's id, made from its place, is its own.
+const windows = drawUses('windows', [
+  ...uses('dialog', [{}, { height: 'tall', backdropblur: 'soft', titleface: 'code', titlecase: 'upper', titletracking: 'wide', titlesize: 'lede' }, { width: 'full', height: 'tall' }, { height: 'tall', titlecase: 'upper' }]),
+  ...uses('drawer', [{}, { surface: 'inverse', backdropblur: 'strong', titlecase: 'upper' }, { surface: 'raised' }, { surface: 'page' }]),
+]);
+const [plainDialog, dressedDialog, fullDialog, faceless, plainDrawer, inverseDrawer, raisedDrawer, pageDrawer] = windows as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
 await wait();
 const headingOf = (block: HTMLElement): Element | null => block.querySelector('ir-heading');
 const dialogs = {
@@ -43,25 +57,19 @@ const dialogs = {
   dressed: { classes: classes(dialogOf(dressedDialog)), heading: ['face', 'case', 'tracking', 'size'].map(name => headingOf(dressedDialog)?.getAttribute(name) ?? null), bodyGrows: classes(dialogOf(dressedDialog).children[1]).includes('ir:grow') },
   full: classes(dialogOf(fullDialog)),
 };
-dressedDialog.removeAttribute('titleface');
-await wait();
-const titleFaceTakenOff = headingOf(dressedDialog)?.getAttribute('face') ?? null;
+const titleFaceTakenOff = headingOf(faceless)?.getAttribute('face') ?? null;
 
 // ---- drawer: a surface for one drawer ----
-const plainDrawer = make('drawer', { title: 'Menu', closelabel: 'Close' });
-const inverseDrawer = make('drawer', { title: 'Menu', closelabel: 'Close', surface: 'inverse', backdropblur: 'strong', titlecase: 'upper' });
-const raisedDrawer = make('drawer', { title: 'Menu', closelabel: 'Close', surface: 'raised' });
-document.body.append(plainDrawer, inverseDrawer, raisedDrawer);
-await wait();
 const inverseDialog = dialogOf(inverseDrawer);
 const drawers = {
   plain: { classes: classes(dialogOf(plainDrawer)), swaps: dialogOf(plainDrawer).style.getPropertyValue('--color-text') },
   inverse: { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), surface: inverseDialog.style.getPropertyValue('--color-surface'), kept: inverseDrawer.style.getPropertyValue('--ir-page-surface'), titleCase: headingOf(inverseDrawer)?.getAttribute('case') ?? null },
   raised: classes(dialogOf(raisedDrawer)),
 };
+// An overlay changed from inverse to another surface takes the swaps away.
 inverseDrawer.setAttribute('surface', 'page');
 await wait();
-const drawerBackToPage = { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), kept: inverseDrawer.style.getPropertyValue('--ir-page-surface') };
+const drawerBackToPage = { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), kept: inverseDrawer.style.getPropertyValue('--ir-page-surface'), page: classes(dialogOf(pageDrawer)) };
 
 // ---- scroll box: a fade above its end ----
 const fadeBox = make('scroll-box', { label: 'Notes', fade: 'raised' });

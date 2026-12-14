@@ -63,7 +63,7 @@ function overlayCard(name: string, file: string, jobs: readonly string[]): Recor
           labelledby: '@handle.title',
           handle: 'window',
           behaviours,
-          children: [
+          body: [
             {
               stack: {
                 gap: 3,

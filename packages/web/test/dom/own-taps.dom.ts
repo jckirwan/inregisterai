@@ -75,13 +75,8 @@ const pageButton = (slot?: string): HTMLElement => {
   return button;
 };
 
-const dialog = make('dialog', { title: 'Edit', closelabel: 'Close' });
-dialog.append(pageButton('footer'));
-await follow('dialog', dialog, 'closetap', () => dialog.querySelector('ir-close-button'));
-
-const drawer = make('drawer', { title: 'Menu', closelabel: 'Close' });
-drawer.append(pageButton());
-await follow('drawer', drawer, 'closetap', () => drawer.querySelector('ir-close-button'));
+// The dialog and the drawer are compositions that bind closetap to their close button's tap (composed-windows.test.ts).
+void pageButton;
 
 // The sidebar is a composition (0057): its button's tap is the composition's own (sidebar-composed.test.ts).
 // The sortable list is a composition (#174): its move buttons take movetap, or compact, as tap (tabs-sortable.test.ts).

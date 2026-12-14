@@ -161,14 +161,34 @@ export async function run(): Promise<Report> {
 
   // The tabs are a composition now (#174), drawn by `ir-page`: their check is in tools/frameworks/page-scenario.ts.
 
-  // A dialog that resets the tabs it holds is proved with the composed tabs in tools/frameworks/page-scenario.ts.
+  // ---- a window with resettabs asks each tab list inside for its first tab every time it opens (#142). The dialog is a
+  // composition (0056) a framework draws through a page; its overlay atom, which React may own, sends the reset. The tab list
+  // here is React's own; the composed tabs that answer it are proved in tools/frameworks/page-scenario.ts. ----
+  {
+    const s = stage();
+    let asked = 0;
+    const listen = (node: HTMLElement | null): void => {
+      if (node !== null && node.dataset['heard'] === undefined) {
+        node.dataset['heard'] = '';
+        node.addEventListener('ir-first', () => (asked += 1));
+      }
+    };
+    const dialog = (open: boolean): ReactElement => h('ir-overlay', { label: 'Plan', open: open ? 'true' : 'false', resettabs: 'true' }, h('div', { role: 'tablist', 'aria-label': 'Parts', ref: listen }));
+    await s.draw(dialog(false));
+    await s.draw(dialog(true));
+    await settle();
+    await s.draw(dialog(false));
+    await s.draw(dialog(true));
+    await settle();
+    checks['dialogTabsFirst'] = asked;
+    await s.draw(dialog(false));
+    await s.end();
+  }
 
   // ---- stable: one wrapper child, whose own children the page changes freely ----
   const stable: readonly [string, Record<string, string>][] = [
     ['ir-disclosure', { summary: 'More' }],
-    ['ir-dialog', { title: 'Hello', closelabel: 'Close' }],
-    ['ir-drawer', { title: 'Hello', closelabel: 'Close' }],
-    ['ir-menu', { label: 'Actions' }],
+    ['ir-overlay', { label: 'Hello' }],
     ['ir-form', { label: 'Sign up' }],
     ['ir-field-group', { legend: 'Details' }],
     ['ir-figure', {}],

@@ -24,18 +24,8 @@ const steps = (name: string): (string | null)[] => (seen[name] ?? []).map(one =>
 const classes = (name: string): string[][] => (seen[name] ?? []).map(one => one.classes);
 
 describe('a control a block draws itself takes its own tap step (#163)', () => {
-  // The popover is a composition: its button's tap is the composition's own (popover.test.ts).
-  for (const name of ['dialog', 'drawer']) {
-    test(`${name}: the setting reaches its own button as tap, follows a change, and goes when taken off`, () => {
-      expect(steps(name)).toEqual([null, 'roomy', 'compact', null]);
-      expect(classes(name)).toEqual([[], ['ir-tap-roomy'], ['ir-tap-compact'], []]);
-      expect((seen[name] ?? []).every(one => one.readsTap)).toBe(true);
-    });
-
-    test(`${name}: the page's own buttons inside, and the block itself, are left alone`, () => {
-      expect((seen[name] ?? []).every(one => one.page.length === 0)).toBe(true);
-    });
-  }
+  // The popover, the dialog and the drawer are compositions: each binds its own setting to its button's tap (popover.test.ts,
+  // composed-windows.test.ts).
 
   test('a tag takes tap on the block, which reaches every control they draw', () => {
     expect(classes('tag')).toEqual([[], ['ir-tap-roomy'], ['ir-tap-compact'], []]);
