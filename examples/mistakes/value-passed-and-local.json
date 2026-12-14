@@ -1,0 +1,22 @@
+{
+  "story": "An AI tool let the page pass in whether a panel is open, and also kept it as a local value so the panel could open itself. Two owners would fight over one value.",
+  "entries": [
+    {
+      "name": "fold-panel",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A panel that folds open.",
+      "props": { "open?": "boolean" },
+      "local": { "open": { "shape": "boolean", "start": false } },
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "Names the panel." } },
+      "composition": [
+        {
+          "stack": [
+            { "button": { "label": "@text.label", "on press": { "set": { "local.open": true } } } },
+            { "text": { "text": "@text.label", "when": "@local.open" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

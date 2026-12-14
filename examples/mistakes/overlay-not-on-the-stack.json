@@ -1,0 +1,14 @@
+{
+  "story": "An AI tool kept a window's open state in a setting the page passes in, as coded dialogs used to, and gave the overlay no handle. The overlay stack could not own it, so Escape, focus and Back would not work in order.",
+  "entries": [
+    {
+      "name": "own-open-window",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A window the page opens.",
+      "props": { "open?": "boolean" },
+      "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the window." } },
+      "composition": [{ "overlay": { "open": "@props.open", "label": "@text.title", "children": [{ "text": { "text": "@text.title" } }] } }]
+    }
+  ]
+}

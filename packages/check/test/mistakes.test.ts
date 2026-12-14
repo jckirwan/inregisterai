@@ -174,6 +174,15 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A value disclose does not read, and an event nothing in the composition raises.
   'behaviour-value-no-one-reads.json': ['IR155', 'IR155'],
   'tabs-without-a-panel-each.json': ['IR156'],
+  // What a composition owns itself, and the overlay stack (0053, answer 4).
+  'value-passed-and-local.json': ['IR145'],
+  'raise-unlisted-event.json': ['IR146'],
+  // No handle to register by, and an open the stack owns.
+  'overlay-not-on-the-stack.json': ['IR147', 'IR147'],
+  'second-overlay-not-stacking.json': ['IR148'],
+  'overlay-with-no-name.json': ['IR149'],
+  // Set and read, never declared.
+  'local-not-declared.json': ['IR309', 'IR309'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

@@ -1,5 +1,6 @@
 import type { Bind, CompositionNode, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
 import { handleId } from '../handles.ts';
+import type { OverlayStack } from '../contract/overlays.ts';
 import { runHelper } from '../helpers.ts';
 
 /** Slot content a parent handed down: the nodes as written, and the parent's scope, where they are drawn and kept up to date. */
@@ -39,6 +40,28 @@ export interface Scope {
    * own scope (0053, answer 6). The part with that handle takes each in place of what the composition wrote.
    */
   readonly reach?: Readonly<Record<string, Readonly<Record<string, unknown>>>> | undefined;
+  /** The values the enclosing composition holds itself (0053), for this copy of it. Not in the state registry. */
+  readonly local?: LocalFrame;
+  /** The overlay stack (0053): which overlays are open. The same for a page and every composition in it. */
+  readonly overlays?: Pick<OverlayStack, 'isOpen' | 'opened'>;
+  /**
+   * The overlay at the root of this composition, when the page placed the composition with a handle: the overlay is on the
+   * stack by the page's handle, so the page can open it, and the composition reads and closes it by its own.
+   */
+  readonly stackAs?: { readonly handle: string; readonly id: string };
+}
+
+/** One drawn copy of a composition's local values, and the way to change them or raise the composition's events (0053). */
+export interface LocalFrame {
+  readonly values: Readonly<Record<string, unknown>>;
+  set(name: string, value: unknown): void;
+  raise(event: string, detail: Readonly<Record<string, unknown>>): void;
+}
+
+/** The id an overlay with this handle is on the stack by, from where the handle is written. */
+export function overlayKeyIn(scope: Scope, handle: string): string | undefined {
+  if (scope.stackAs?.handle === handle) return scope.stackAs.id;
+  return handleIdIn(scope, handle);
 }
 
 /** One drawn copy of a card that names parts with `handle` (0053). */
@@ -150,6 +173,28 @@ export function resolveBind(path: string, scope: Scope): unknown {
     case 'event':
       value = scope.event;
       break;
+    case 'local':
+      // A loop variable of the same name is the writer's own, and wins, as the check reads it.
+      value = Object.hasOwn(scope.vars, 'local') ? scope.vars['local'] : scope.local?.values;
+      break;
+    case 'open': {
+      // `open.<handle>`: whether the overlay with that handle is open on the overlay stack (0053).
+      if (Object.hasOwn(scope.vars, 'open')) {
+        value = scope.vars['open'];
+        break;
+      }
+      const key = rest.length === 1 && rest[0] !== undefined ? overlayKeyIn(scope, rest[0]) : undefined;
+      return key !== undefined && scope.overlays?.isOpen(key) === true;
+    }
+    case 'overlays': {
+      // `overlays.open` and `overlays.count`: whether any overlay is open, and how many, anywhere on the page.
+      if (Object.hasOwn(scope.vars, 'overlays')) value = scope.vars['overlays'];
+      else {
+        const count = scope.overlays?.opened().length ?? 0;
+        value = { open: count > 0, count };
+      }
+      break;
+    }
     case 'handle':
       // `handle.<name>` gives the id of the part with that handle (0053). A loop variable called `handle` wins, as the check reads it.
       if (Object.hasOwn(scope.vars, 'handle')) value = scope.vars['handle'];

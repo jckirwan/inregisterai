@@ -54,7 +54,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [option](#option) | atom | One choice inside a select or a list of suggestions. |
 | [option-group](#option-group) | atom | A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus. |
 | [outside-link](#outside-link) | atom | Goes to an address on another site, or gets a file. It can look like a link or like a button. |
-| [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with a slot for what it holds. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: open sets whether it is shown, and when the browser closes it the overlay raises close, so the page or a behaviour sets open back. It has no title or close button of its own: put them in it, and name it with a label or by pointing aria-labelledby at a heading inside it. Its width is a step of the panel scale, its padding a step of the space scale, its corners a step of the radius scale, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. |
+| [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with a slot for what it holds. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in it, and name it with a label, or with labelledby pointing at the handle of a heading inside it. Its width is a step of the panel scale, its padding a step of the space scale, its corners a step of the radius scale, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. |
 | [placeholder](#placeholder) | atom | A grey shape that stands in for content still loading. |
 | [progress](#progress) | atom | How far along a task is. |
 | [quote](#quote) | atom | A quotation, with its source. |
@@ -1399,7 +1399,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 
 ### overlay
 
-The browser's own modal window, drawn once and kept, with a slot for what it holds. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: open sets whether it is shown, and when the browser closes it the overlay raises close, so the page or a behaviour sets open back. It has no title or close button of its own: put them in it, and name it with a label or by pointing aria-labelledby at a heading inside it. Its width is a step of the panel scale, its padding a step of the space scale, its corners a step of the radius scale, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less.
+The browser's own modal window, drawn once and kept, with a slot for what it holds. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in it, and name it with a label, or with labelledby pointing at the handle of a heading inside it. Its width is a step of the panel scale, its padding a step of the space scale, its corners a step of the radius scale, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less.
 
 - **Level:** atom
 - **Web element:** `<ir-overlay>`, exported as `IrOverlay`
@@ -1413,11 +1413,13 @@ The browser's own modal window, drawn once and kept, with a slot for what it hol
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `open` | boolean |  | no | Whether it is shown. Changing it to true opens it as the browser's modal window, and changing it to false closes it. It is read only when it changes, so after the browser closes the overlay, set it to false before opening it again. |
+| `open` | boolean |  | no | Whether it is shown. The overlay stack sets it, and a page never does (IR147). Changing it to true opens it as the browser's modal window, and changing it to false closes it. |
 | `width` | any | `small`, `regular`, `large`, `half`, `full` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
+| `labelledby` | string |  | no | The id of the heading inside that names it, by that heading's handle: "@handle.title". Give this or a label (IR149). |
+| `stacking` | boolean |  | no | Whether it may open on top of another open overlay, such as a confirm on top of an edit dialog. Left out, the overlay stack refuses it while another is open. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1427,7 +1429,7 @@ The browser's own modal window, drawn once and kept, with a slot for what it hol
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `label` | plain | no | The name a screen reader gives the overlay. Leave it out only when the overlay is named by a heading inside it, through aria-labelledby. |
+| `label` | plain | no | The name a screen reader gives the overlay. Leave it out only when labelledby points at a heading inside it. |
 
 **Slots:** `body`
 

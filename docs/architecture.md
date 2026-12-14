@@ -41,7 +41,7 @@ InRegisterAi is three layers, with a fourth added by [0054](decisions/0054-a-fou
 | Content, language and region | Formatters | Missing | `definition/helpers.json` has two helpers | Money, numbers, dates, relative time, lists, units by region | |
 | Content, language and region | Messages | Missing | | Messages for constraints | |
 | Content, language and region | Content registry | Partial | Page content read by pages | Words, languages and regions registered as one box | |
-| State | Local state and overlay stack | Missing | | Composition-local values, one overlay stack ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) | |
+| State | Local state and overlay stack | Built (web) | A composition's `local` values and `{ "raise" }` events in the live runtime (`packages/web/src/render/local.ts`); one overlay stack in UI-only state (`packages/web/src/contract/overlays.ts`); rules IR145 to IR149 and IR309 ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) | Other targets | |
 | State | Derivations, effects and timing, constraints | Missing | | Closed lists for each ([0054](decisions/0054-a-fourth-layer-content-language-and-region.md)) | |
 | UI config and brand | Conditions | Partial | Settings per screen size; print brand values ([0032](decisions/0032-print-looks-are-brand-settings.md)) | Print for one use, dark, forced colours, reduced motion, orientation, pointer, container size | |
 | Components | Behaviours and behaviour registry | Missing | Behaviour lives inside 15 coded blocks today; spike on branch `spike/behaviours` | The behaviours base, the registry, and the composed blocks ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) | |

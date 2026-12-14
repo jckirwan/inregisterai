@@ -35,6 +35,8 @@ export { collectFields } from './contract/fields.ts';
 export { applySets, createStore, initialState, stateAt, withStateAt } from './contract/store.ts';
 export { createKeeper, keepAndShare, readKept } from './contract/keep.ts';
 export type { ContractState, SetSources, Store } from './contract/store.ts';
+export { OVERLAY_OPEN_ATTRIBUTE, createOverlayStack, overlayStack } from './contract/overlays.ts';
+export type { OpenAnswer, OverlayEntry, OverlayHost, OverlayReport, OverlayStack } from './contract/overlays.ts';
 
 export { clickedRoute, inSiteRoute, routeOf } from './routing.ts';
 
