@@ -11,7 +11,7 @@ export class IrInlineCode extends IrBlock {
     const code = this.inner('code');
     code.dir = 'ltr';
     code.className = 'ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink';
-    code.textContent = this.getAttribute('code') ?? '';
+    this.setText(code, this.getAttribute('code') ?? '');
   }
 }
 

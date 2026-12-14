@@ -51,7 +51,7 @@ export class IrTag extends IrBlock {
     const look = tone === '' ? `${frame} ${this.looks(['fill'])}` : `${TONE_LOOK} ${tone}`;
     tag.className = `${look} ${badgeSteps(name => this.scaleStep(name, ''), 'ir:min-h-(--badge-height)')} ir:inline-flex ir:items-center ir:gap-ir-1 ir:whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
     const words = document.createElement('span');
-    words.textContent = this.getAttribute('label') ?? '';
+    this.setText(words, this.getAttribute('label') ?? '');
     tag.replaceChildren(words);
     if (spoken === '') return;
     // The remove button is a control, so it is not on paper (0032); the tag's words are.

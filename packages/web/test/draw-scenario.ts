@@ -21,6 +21,12 @@ export { DRAW_EXPECTED, judgeDraw } from './draw-expected.ts';
 const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 30));
 const name = (node: Node): string => (node instanceof Element ? node.localName : node.nodeName.toLowerCase());
 
+/** The block a node is in: the nearest element, from the node up, whose name starts with `ir-`. */
+function blockOf(node: Node): string {
+  for (let at: Node | null = node; at !== null; at = at.parentNode) if (at instanceof Element && at.localName.startsWith('ir-')) return at.localName;
+  return name(node);
+}
+
 /** Watches `root` while `step` runs, and says what changed in it. */
 async function watch(root: Element, step: () => void): Promise<Seen> {
   const before = [...root.querySelectorAll('*')];
@@ -38,6 +44,8 @@ async function watch(root: Element, step: () => void): Promise<Seen> {
     added: records.reduce((sum, record) => sum + record.addedNodes.length, 0),
     removed: records.reduce((sum, record) => sum + record.removedNodes.length, 0),
     removedAt: [...new Set(records.flatMap(record => [...record.removedNodes].map(node => `${name(record.target)} < ${name(node)}`)))].sort(),
+    removedIn: [...new Set(records.flatMap(record => (record.removedNodes.length === 0 ? [] : [blockOf(record.target)])))].sort(),
+    addedAt: [...new Set(records.flatMap(record => [...record.addedNodes].map(node => `${name(record.target)} > ${name(node)}`)))].sort(),
     attributes: [...new Set(records.filter(record => record.type === 'attributes').map(record => `${name(record.target)}.${record.attributeName ?? ''}`))].sort(),
   };
 }

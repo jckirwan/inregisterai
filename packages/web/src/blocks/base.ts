@@ -380,6 +380,26 @@ export abstract class IrBlock extends HTMLElement {
     return made;
   }
 
+  /**
+   * Puts `nodes` in `container` in place of what it holds, unless it already holds the same: the same nodes, each equal to the
+   * one drawn now. So a block drawn again with nothing changed, or waking over HTML a server drew, takes nothing out (issue 184).
+   * Only for nodes the block does not keep a hold of: when it keeps the same, the nodes drawn now are not put on the page.
+   */
+  protected fillWith(container: ParentNode, nodes: readonly Node[]): void {
+    const now = container.childNodes;
+    if (now.length === nodes.length && nodes.every((node, index) => now[index]?.isEqualNode(node) === true)) return;
+    container.replaceChildren(...nodes);
+  }
+
+  /**
+   * Sets an element's words, unless it already holds just those words. So a block drawn again with nothing changed, or waking
+   * over HTML a server drew, takes no text out and puts none back (issue 184).
+   */
+  protected setText(element: Node, text: string): void {
+    if (element.textContent === text && [...element.childNodes].every(node => node.nodeType === 3)) return;
+    element.textContent = text;
+  }
+
   /** Sets the block's own utility classes, leaving any class the page author added. */
   protected paint(classes: string): void {
     this.classList.remove(...this.#painted);

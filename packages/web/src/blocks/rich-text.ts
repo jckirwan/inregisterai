@@ -118,6 +118,8 @@ export class IrRichText extends IrBlock {
   static readonly observedAttributes = ['value', 'size', 'picturebacking', 'picturepadding', 'pictureround', 'pictureedge'] as const;
 
   #value: unknown;
+  /** Whether the block has been given a value, and drawn it, at least once. */
+  #given = false;
 
   get value(): unknown {
     if (this.#value !== undefined) return this.#value;
@@ -137,6 +139,9 @@ export class IrRichText extends IrBlock {
   }
 
   protected override update(): void {
+    // Over HTML a server drew, the text is there before the page hands the block its value: it is kept until then (issue 184).
+    if (this.value === undefined && !this.#given && this.childNodes.length > 0) return;
+    this.#given = this.value !== undefined || this.#given;
     const size = this.scaleStep('size', '');
     this.paint(`ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-3 ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:text-ir-ink`);
     const said = new Set<string>();
@@ -156,7 +161,8 @@ export class IrRichText extends IrBlock {
       const node = this.#block(block, warn);
       if (node !== undefined) drawn.push(node);
     }
-    this.replaceChildren(...drawn);
+    // The same text drawn again, or over the server's, takes nothing out.
+    this.fillWith(this, drawn);
   }
 
   /**
