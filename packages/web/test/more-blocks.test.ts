@@ -26,22 +26,7 @@ interface Seen {
   };
   disclosure: { tags: string[]; summary: string; name: string; open: boolean; body: boolean; namelessDrawn: boolean; namelessMissing: string };
   accordion: { groups: string[]; sameGroup: boolean; manyGroups: (string | null)[] };
-  breadcrumb: { nav: string; listTag: string; items: number; current: (string | null)[]; unlabelledDrawn: boolean; separators: number[] };
   pagination: { nav: string; listTag: string; links: number; buttons: number; current: (string | null)[]; chevrons: number[] };
-  alert: {
-    word: string;
-    icon: string;
-    role: (string | null)[];
-    liveRegions: number;
-    headline: string;
-    body: number;
-    action: string;
-    frame: string;
-    spokenRegion: string;
-    spokenText: string;
-    wordlessDrawn: boolean;
-    wordlessMissing: string;
-  };
   fields: Record<string, Record<string, string | null>>;
 }
 
@@ -65,9 +50,9 @@ describe('the cards of the new blocks', () => {
     ]);
     expect(['accordion', 'breadcrumb', 'pagination', 'alert'].map(name => [name, card(name)?.level, card(name)?.kind])).toEqual([
       ['accordion', 'molecule', 'coded'],
-      ['breadcrumb', 'molecule', 'coded'],
+      ['breadcrumb', 'molecule', 'composition'],
       ['pagination', 'molecule', 'coded'],
-      ['alert', 'molecule', 'coded'],
+      ['alert', 'molecule', 'composition'],
     ]);
   });
 
@@ -86,9 +71,7 @@ describe('the cards of the new blocks', () => {
 
   test('the molecules say what they are made from', () => {
     expect(card('accordion')?.madeFrom).toEqual(['disclosure']);
-    expect(card('breadcrumb')?.madeFrom).toEqual(['link']);
     expect(card('pagination')?.madeFrom).toEqual(['link']);
-    expect(card('alert')?.madeFrom).toEqual(['icon', 'hidden-text', 'text', 'announce']);
   });
 
   test('pagination says why it uses links and not buttons', () => {
@@ -174,28 +157,6 @@ describe('accordion', () => {
   });
 });
 
-describe('breadcrumb', () => {
-  test('is itself a labelled navigation, and its links stay where they were put', () => {
-    expect(seen.breadcrumb.nav).toBe('Breadcrumb');
-    expect(seen.breadcrumb.listTag).toBe('navigation');
-    expect(seen.breadcrumb.items).toBe(3);
-  });
-
-  test('marks only the last link as the current page', () => {
-    expect(seen.breadcrumb.current).toEqual([null, null, 'page']);
-  });
-
-  test('is not drawn without a label', () => {
-    expect(seen.breadcrumb.unlabelledDrawn).toBe(false);
-  });
-});
-
-describe('breadcrumb separators', () => {
-  test('has a hidden chevron after every item but the last', () => {
-    expect(seen.breadcrumb.separators).toEqual([1, 1, 0]);
-  });
-});
-
 describe('pagination', () => {
   test('previous carries a hidden chevron and numbers do not', () => {
     expect(seen.pagination.chevrons).toEqual([1, 0, 0]);
@@ -210,34 +171,6 @@ describe('pagination', () => {
 
   test('marks the link in the current place as the current page', () => {
     expect(seen.pagination.current).toEqual([null, 'page', null]);
-  });
-});
-
-describe('alert', () => {
-  test('shows its tone as a symbol and a word, and its colour as well', () => {
-    expect(seen.alert.icon).toBe('close');
-    expect(seen.alert.word).toBe('Error');
-    expect(seen.alert.frame).toContain('ir:border-s-ir-danger');
-  });
-
-  test('holds a headline, a body and actions', () => {
-    expect(seen.alert.headline).toBe('Payment failed');
-    expect(seen.alert.body).toBe(2);
-    expect(seen.alert.action).toBe('Retry');
-  });
-
-  test('is a named group, with no live role of its own by default', () => {
-    expect(seen.alert.role).toEqual([null, 'group']);
-    expect(seen.alert.liveRegions).toBe(0);
-  });
-
-  test('with announce, adds an announce block and fills it a moment later', () => {
-    expect(seen.alert.spokenRegion).toBe('now');
-    expect(seen.alert.spokenText).toBe('Info Saved');
-  });
-
-  test('is not drawn without a tone word', () => {
-    expect([seen.alert.wordlessDrawn, seen.alert.wordlessMissing]).toEqual([false, 'toneword']);
   });
 });
 

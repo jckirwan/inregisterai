@@ -48,7 +48,6 @@ describe('motion is a brand setting', () => {
       [join(BLOCKS, 'drawer.ts')]: ['ir:ir-motion-backdrop', 'ir:ir-motion-drawer'],
       [join(BLOCKS, 'disclosure.ts')]: ['ir:ir-motion-disclosure', 'ir:ir-motion-turn'],
       [join(BLOCKS, 'tabs.ts')]: ['ir:ir-motion-panel'],
-      [join(BLOCKS, 'navbar.ts')]: ['ir:ir-motion-reveal'],
       [join(BLOCKS, 'sidebar.ts')]: ['ir:ir-motion-reveal'],
     };
     for (const [file, names] of Object.entries(wanted)) for (const name of names) expect(read(file)).toContain(name);

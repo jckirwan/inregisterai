@@ -1,13 +1,11 @@
 {
   "name": "navbar",
   "level": "organism",
-  "kind": "coded",
-  "purpose": "The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's. Its menu button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it.",
+  "kind": "composition",
+  "purpose": "The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it.",
   "aliases": ["site-header", "top-bar", "app-bar", "nav-bar"],
-  "targets": { "web": "../../packages/web/src/blocks/navbar.ts" },
-  "madeFrom": ["region", "row", "icon-button"],
   "props": { "toggletap?": "scale:tap" },
-  "passes": { "toggletap": "icon-button.tap" },
+  "local": { "open": { "shape": "boolean", "start": false } },
   "text": {
     "label": {
       "shape": "plain",
@@ -21,6 +19,73 @@
     }
   },
   "slots": ["brand", "links", "actions"],
-  "children": "stable",
-  "print": "hidden"
+  "print": "hidden",
+  "composition": [
+    {
+      "region": {
+        "kind": "header",
+        "container": true,
+        "children": [
+          {
+            "row": {
+              "spread": "apart",
+              "narrow": "wrap",
+              "gap": 2,
+              "paddingblock": 2,
+              "children": [
+                {
+                  "row": {
+                    "fit": true,
+                    "look": "brand",
+                    "narrow": "wrap",
+                    "gap": 2,
+                    "children": [{ "outlet": "brand" }]
+                  }
+                },
+                {
+                  "region": {
+                    "kind": "navigation",
+                    "look": "bar",
+                    "label": "@text.label",
+                    "handle": "links",
+                    "behaviours": [
+                      {
+                        "fold-when-narrow": {
+                          "toggle": "@handle.toggle",
+                          "open": "@local.open",
+                          "within": "container",
+                          "below": "2xl"
+                        }
+                      }
+                    ],
+                    "on expand": { "set": { "local.open": "@event.open" } },
+                    "children": [{ "row": { "narrow": "wrap", "children": [{ "outlet": "links" }] } }]
+                  }
+                },
+                {
+                  "row": {
+                    "fit": true,
+                    "narrow": "wrap",
+                    "gap": 2,
+                    "children": [
+                      { "outlet": "actions" },
+                      {
+                        "icon-button": {
+                          "icon": "menu",
+                          "emphasis": "text",
+                          "tap": { "@props.toggletap": "or", "else": "compact" },
+                          "label": "@text.togglelabel",
+                          "handle": "toggle"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
 }

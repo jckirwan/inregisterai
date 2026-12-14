@@ -10,6 +10,10 @@
     "gap?": "scale:space",
     "push?": "none | last-down",
     "align?": "start | center",
+    "look?": {
+      "enum": ["none", "quiet"],
+      "description": "A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. The default is none."
+    },
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"

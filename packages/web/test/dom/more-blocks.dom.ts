@@ -69,34 +69,12 @@ const groups = [...accordion.querySelectorAll('details')].map(item => item.getAt
 accordion.setAttribute('many', 'true');
 const manyGroups = [...accordion.querySelectorAll('details')].map(item => item.getAttribute('name'));
 
-// A trail of three links.
-const trail = document.createElement('ir-breadcrumb');
-trail.setAttribute('label', 'Breadcrumb');
-for (const [to, label] of [['/', 'Home'], ['/atoms', 'Atoms'], ['/atoms', 'Table']] as const) trail.append(slotted('link', { to, label }));
-document.body.append(trail);
-const unlabelled = block('breadcrumb');
-
 // A row of page links, the second shown.
 const pages = document.createElement('ir-pagination');
 pages.setAttribute('label', 'Pages');
 pages.setAttribute('current', '2');
 for (const [to, label] of [['/one', 'Previous'], ['/atoms', '1'], ['/three', '2']] as const) pages.append(slotted('link', { to, label }));
 document.body.append(pages);
-
-// Alerts: a static one, one that announces, and one with no tone word.
-const alert = document.createElement('ir-alert');
-alert.setAttribute('tone', 'danger');
-alert.setAttribute('headline', 'Payment failed');
-alert.setAttribute('toneword', 'Error');
-alert.append(slotted('text', { text: 'Try another card.' }, 'body'));
-alert.append(slotted('button', { label: 'Retry' }, 'actions'));
-document.body.append(alert);
-const spoken = document.createElement('ir-alert');
-spoken.setAttribute('headline', 'Saved');
-spoken.setAttribute('toneword', 'Info');
-spoken.setAttribute('announce', 'now');
-document.body.append(spoken);
-const wordless = block('alert', { headline: 'Saved' });
 
 // Typed fields.
 const fields: Record<string, Record<string, string | null>> = {};
@@ -145,14 +123,6 @@ console.log(
       sameGroup: new Set(groups).size === 1 && groups[0] !== '',
       manyGroups,
     },
-    breadcrumb: {
-      nav: trail.getAttribute('aria-label'),
-      listTag: trail.getAttribute('role'),
-      items: trail.querySelectorAll('ir-link').length,
-      current: [...trail.querySelectorAll('a')].map(anchor => anchor.getAttribute('aria-current')),
-      unlabelledDrawn: unlabelled.getAttribute('role') !== null,
-      separators: [...trail.querySelectorAll('ir-link')].map(item => (item.nextElementSibling?.matches('[data-ir-icon][aria-hidden=true]') ? 1 : 0)),
-    },
     pagination: {
       nav: pages.getAttribute('aria-label'),
       listTag: pages.getAttribute('role'),
@@ -160,20 +130,6 @@ console.log(
       buttons: pages.querySelectorAll('button').length,
       current: [...pages.querySelectorAll('a')].map(anchor => anchor.getAttribute('aria-current')),
       chevrons: [...pages.querySelectorAll('a')].map(anchor => anchor.querySelectorAll('[data-ir-icon][aria-hidden=true]').length),
-    },
-    alert: {
-      word: alert.querySelector('ir-hidden-text')?.getAttribute('text'),
-      icon: alert.querySelector('ir-icon')?.getAttribute('name'),
-      role: [alert.getAttribute('role'), ...[...alert.querySelectorAll('[role]')].map(item => item.getAttribute('role'))],
-      liveRegions: alert.querySelectorAll('ir-announce').length,
-      headline: alert.querySelector('ir-text')?.getAttribute('text'),
-      body: alert.querySelectorAll('ir-text').length,
-      action: alert.querySelector('ir-button')?.getAttribute('label'),
-      frame: classes(alert.firstElementChild),
-      spokenRegion: spoken.querySelector('ir-announce')?.getAttribute('urgency'),
-      spokenText: spoken.querySelector('ir-announce')?.getAttribute('text'),
-      wordlessDrawn: wordless.firstElementChild !== null,
-      wordlessMissing: wordless.dataset.irMissing,
     },
     fields,
   }),

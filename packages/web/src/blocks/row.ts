@@ -31,41 +31,59 @@ const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   stretch: 'ir:items-stretch',
 };
 
-const NARROWS = ['stack', 'wrap'] as const;
+const LOOKS = ['none', 'brand'] as const;
+
+/**
+ * A look for what is placed in the row (0055). With brand it holds a site's name and mark: the words in the heading face,
+ * semibold, in the ink colour, and a link in it is not underlined. Every value is a brand setting.
+ */
+const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
+  none: '',
+  brand: 'ir:font-ir-heading ir:text-ir-size-body ir:font-semibold ir:text-ir-ink ir:[&_a]:font-semibold ir:[&_a]:text-ir-ink ir:[&_a]:no-underline',
+};
+
+const NARROWS = ['stack', 'wrap', 'keep'] as const;
 
 // What a narrow row does: give every item its own line, or let short items such as links share lines.
 const NARROW_CLASSES: Readonly<Record<(typeof NARROWS)[number], string>> = {
-  stack: 'ir:*:basis-full ir:@sm:*:basis-auto',
-  wrap: 'ir:*:basis-auto',
+  stack: 'ir:*:basis-full ir:@sm:*:basis-auto ir:flex-wrap',
+  wrap: 'ir:*:basis-auto ir:flex-wrap',
+  // Keep: one line however narrow, as a symbol beside a message; the growing item shrinks to fit (0055).
+  keep: 'ir:*:basis-auto ir:flex-nowrap',
 };
 
 // The row's own spacing, used unless a page names a gap step.
 const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
   stack: 'ir:gap-ir-3',
   wrap: 'ir:gap-x-ir-4 ir:gap-y-ir-2',
+  keep: 'ir:gap-ir-3',
 };
 
 /**
  * `ir-row`: places blocks side by side when its own box is wide enough, and stacks them when it is not.
- * Props: `spread`, `align`, `grow`, `narrow`, `gap`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children).
+ * Props: `spread`, `align`, `grow`, `narrow`, `gap`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children).
  *
  * `spread` says where the items sit along the row and how the room left over is shared (start, center, end, apart, around,
  * evenly). `align` says how they line up across it; left out, it follows `grow`. `spread` and a growing item fight, because
  * the item takes the room spread would share out, so the check refuses the two together (IR136).
  *
  * The row is a size container, so it takes the width its parent gives it (`w-full`). Without that it would measure zero inside another row or a centred stack.
+ * With `fit` it is as wide as what it holds instead, and is no size container (0055): a group inside a row, such
+ * as a bar's actions beside its menu button. `look` gives a look to what is placed in it (0055): `brand`, a site's name and mark.
  * Below Tailwind's `sm` container size (24rem) a row with `narrow` set to `stack` gives every item a full line. With `wrap` the items keep
- * their own width and wrap onto as few lines as they fit. Left out, a row with `grow` set to `first` stacks and any other row wraps. At or above it the items sit on
+ * their own width and wrap onto as few lines as they fit. With `keep` they stay on one line, the growing one shrinking. Left out, a row with `grow` set to `first` stacks and any other row wraps. At or above it the items sit on
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'narrow', 'gap', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'narrow', 'gap', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare spread: string;
   declare align: string;
   declare grow: string;
   declare narrow: string;
   declare gap: string;
+  declare fit: string;
+  declare look: string;
 
   protected override update(): void {
     const spread = this.choice('spread', SPREADS, 'start');
@@ -75,8 +93,11 @@ export class IrRow extends IrBlock {
     const narrow = this.choice('narrow', NARROWS, grow === 'first' ? 'stack' : 'wrap');
     const gap = this.space(['gap']);
     const growing = GROW_CLASSES[grow];
+    const look = this.choice('look', LOOKS, 'none');
+    // A row that fits what it holds is no size container: one as wide as its content would measure nothing.
+    const box = this.flag('fit') ? 'ir:flex-none ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
     this.paint(
-      `ir:@container ir:flex ir:w-full ir:min-w-0 ir:max-w-full ir:flex-wrap ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`,
+      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]}`,
     );
   }
 }

@@ -29,7 +29,7 @@ describe('the cards of the interactive blocks', () => {
       ['drawer', 'molecule', 'coded'],
       ['tabs', 'molecule', 'coded'],
       ['combobox', 'molecule', 'coded'],
-      ['navbar', 'organism', 'coded'],
+      ['navbar', 'organism', 'composition'],
       ['sidebar', 'organism', 'coded'],
     ]);
   });
@@ -56,7 +56,6 @@ describe('the cards of the interactive blocks', () => {
     expect(card('drawer')?.builtOn).toBe('dialog');
     expect(card('tabs')?.madeFrom).toEqual(['button', 'disclosure']);
     expect(card('combobox')?.madeFrom).toEqual(['text-field', 'option']);
-    expect(card('navbar')?.madeFrom).toEqual(['region', 'row', 'icon-button']);
     expect(card('sidebar')?.madeFrom).toEqual(['region', 'list', 'icon-button', 'heading', 'link']);
   });
 
@@ -277,36 +276,6 @@ describe('combobox', () => {
 
   test('Up from the field goes to the last choice', () => {
     expect(seen['combobox']?.['wasWorked']).toEqual({ upFromField: 'Athens' });
-  });
-});
-
-describe('navbar', () => {
-  test('is a header holding the brand, a labelled navigation of links, and the actions', () => {
-    expect(seen['navbar']?.['shape']).toEqual({
-      header: true,
-      navLabel: 'Main',
-      controls: true,
-      toggleLabel: 'Menu',
-      toggleIcon: 'menu',
-      toggleHiddenWide: true,
-      links: ['Home', 'Atoms', 'Here'],
-      linksInNav: 3,
-      current: [null, null, 'page'],
-      brandInHeader: true,
-      action: 'Sign in',
-      container: true,
-      tooNarrowDrawn: false,
-      missing: 'togglelabel',
-    });
-  });
-
-  test('the links start folded, and the toggle says so and opens them', () => {
-    expect(seen['navbar']?.['closed']).toEqual({ expanded: 'false', folded: true });
-    expect(seen['navbar']?.['open']).toEqual({ expanded: 'true', folded: false });
-  });
-
-  test('Escape folds them and puts focus back on the toggle', () => {
-    expect(seen['navbar']?.['escape']).toEqual({ expanded: 'false', folded: true, focusBack: true });
   });
 });
 

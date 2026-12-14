@@ -40,6 +40,17 @@ const PAGE = {
       slots: {
         items: [
           { use: 'text', text: { text: 'Always here' } },
+          // The composed breadcrumb and navbar (0055), drawn through the page as a framework draws any composition.
+          {
+            use: 'breadcrumb',
+            text: { label: 'Trail' },
+            slots: { items: ['/', '/atoms', '/calls'].map((to, index) => ({ use: 'link', props: { to }, text: { label: `Step ${index + 1}` } })) },
+          },
+          {
+            use: 'navbar',
+            text: { label: 'Main', togglelabel: 'Menu' },
+            slots: { brand: [{ use: 'text', text: { text: 'Brand' } }], links: [{ use: 'link', props: { to: '/' }, text: { label: 'Home' } }] },
+          },
           { use: 'text-field', props: { name: 'note', field: 'note' }, text: { label: 'Note' } },
           { use: 'busy', when: equals('status.people', 'pending'), text: { label: 'Loading people' } },
           // Reads the call's data, so it is not drawn until the call answers: never a count with nothing in it.
@@ -120,6 +131,22 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
 
     checks['firstPaint'] = { always: always !== null, ...(look() as object) };
     checks['waitingFirst'] = host.dataset['irWaiting'] ?? '';
+    const trail = host.querySelector('nav[aria-label="Trail"]');
+    const trailLinks = [...(trail?.querySelectorAll('ir-link') ?? [])];
+    checks['breadcrumb'] = {
+      list: trail?.querySelector('[role="list"]') !== null,
+      current: trailLinks.map(link => link.querySelector('a')?.getAttribute('aria-current') ?? '-').join(','),
+      separators: trailLinks.map(link => (link.nextElementSibling?.matches('[data-ir-separator]') === true ? 1 : 0)).join(','),
+    };
+    const links = host.querySelector('ir-region[data-ir-fold]');
+    const toggle = host.querySelector('ir-icon-button[data-ir-fold-toggle] button') as HTMLButtonElement | null;
+    const fold = (): unknown => ({ fold: links?.getAttribute('data-ir-fold'), open: links?.hasAttribute('data-ir-open'), expanded: toggle?.getAttribute('aria-expanded'), controls: links !== null && toggle?.getAttribute('aria-controls') === links.id });
+    checks['navbarClosed'] = fold();
+    toggle?.click();
+    await settle();
+    checks['navbarOpened'] = fold();
+    toggle?.click();
+    await settle();
     checks['busyIsStatus'] = [...host.querySelectorAll('ir-busy')].every(item => item.querySelector('[role="status"]') !== null);
 
     const field = host.querySelector('input[name="note"]') as HTMLInputElement | null;

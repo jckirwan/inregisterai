@@ -83,9 +83,6 @@ const drawer = make('drawer', { title: 'Menu', closelabel: 'Close' });
 drawer.append(pageButton());
 await follow('drawer', drawer, 'closetap', () => drawer.querySelector('ir-close-button'));
 
-const navbar = make('navbar', { label: 'Main', togglelabel: 'Menu' });
-navbar.append(pageButton('actions'));
-await follow('navbar', navbar, 'toggletap', () => navbar.querySelector('ir-icon-button'));
 
 const sidebar = make('sidebar', { label: 'Section', togglelabel: 'Fold' });
 await follow('sidebar', sidebar, 'toggletap', () => sidebar.querySelector('ir-icon-button'));

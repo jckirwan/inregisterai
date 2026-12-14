@@ -112,7 +112,8 @@ export const partsOf = (value: unknown): HTMLElement[] => (Array.isArray(value) 
 /** The element a `handle` read points at, in the atom's document or shadow root. */
 export function partAt(from: Element, id: unknown): HTMLElement | null {
   if (typeof id !== 'string' || id === '') return null;
-  const tree = from.getRootNode() as Document | ShadowRoot;
-  const found = typeof tree.getElementById === 'function' ? tree.getElementById(id) : null;
+  const tree = from.getRootNode() as Document | ShadowRoot | Element;
+  // A page drawn apart from any document, as a server draws one, is a tree of its own: its parts are found inside it.
+  const found = 'getElementById' in tree && typeof tree.getElementById === 'function' ? tree.getElementById(id) : 'querySelector' in tree ? tree.querySelector(`[id="${id.replace(/["\\]/g, '\\$&')}"]`) : null;
   return found instanceof HTMLElement ? found : null;
 }

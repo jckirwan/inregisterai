@@ -28,6 +28,8 @@ export const HELPERS = {
     for (const character of String(value)) hash = (Math.imul(hash, 31) + (character.codePointAt(0) ?? 0)) >>> 0;
     return `data-${(hash % 8) + 1}`;
   },
+  // Left out (nothing, or no value at all) or empty words give the other value; any other value, even 0 or false, is kept.
+  or: (value, args) => (value === undefined || value === null || value === '' ? args['else'] : value),
 } as const satisfies Readonly<Record<HelperName, HelperCode>>;
 
 /** Passes a value through a named helper. A name with no code is a mistake the check should have caught. */

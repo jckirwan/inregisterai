@@ -13,11 +13,31 @@
       "enum": ["none", "lift"],
       "description": "How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none."
     },
+    "tone?": {
+      "enum": ["none", "info", "success", "warning", "danger"],
+      "description": "Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none."
+    },
+    "labelledby?": {
+      "type": "string",
+      "description": "A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing."
+    },
     "gap?": "scale:space",
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
   },
+  "together": [
+    {
+      "if": { "tone": ["info", "success", "warning", "danger"] },
+      "refuses": "emphasis",
+      "why": "A tone draws the card as a message, in place of its emphasis, so only one of them can say how it is framed."
+    },
+    {
+      "if": { "tone": ["info", "success", "warning", "danger"] },
+      "refuses": "picked",
+      "why": "A message in the page is not something a person picks, and the pick look would hide the tone's edge."
+    }
+  ],
   "slots": ["body"],
   "children": "free"
 }

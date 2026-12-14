@@ -36,7 +36,7 @@ describe('a control a block draws itself takes its own tap step (#163)', () => {
     });
   }
 
-  for (const name of ['navbar', 'sidebar', 'sortable']) {
+  for (const name of ['sidebar', 'sortable']) {
     test(`${name}: its button is compact until the setting is given, then reads the tap size at that step`, () => {
       expect(steps(name)).toEqual([null, 'roomy', 'compact', null]);
       expect(classes(name)).toEqual([[], ['ir-tap-roomy'], ['ir-tap-compact'], []]);
