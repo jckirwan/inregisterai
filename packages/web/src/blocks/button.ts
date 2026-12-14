@@ -2,7 +2,7 @@ import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVER_CLASSES } from './card-hover.ts';
 import { Hold } from './hold.ts';
 import { drawIcon, stepIcon } from './icons.ts';
-import { ROW_LOOK } from './overlay.ts';
+import { ROW_LOOK } from './floating.ts';
 
 /** The look every kind of button shares, but for the size of its words. Each value is a brand setting. */
 export const BUTTON_FRAME =

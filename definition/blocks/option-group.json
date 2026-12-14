@@ -1,0 +1,25 @@
+{
+  "name": "option-group",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus.",
+  "aliases": ["choice-group", "options", "listbox-base"],
+  "targets": { "web": "../../packages/web/src/blocks/option-group.ts" },
+  "control": "self",
+  "props": {
+    "direction?": {
+      "enum": ["column", "row"],
+      "description": "Whether the options stand one under another (column) or side by side, wrapping when there is no room (row). The default is column."
+    },
+    "gap?": "scale:space"
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The name of the group. A screen reader says it when focus first enters the group."
+    }
+  },
+  "slots": ["options"],
+  "children": "free"
+}

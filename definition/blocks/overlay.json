@@ -1,0 +1,37 @@
+{
+  "name": "overlay",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "The browser's own modal window, drawn once and kept, with a slot for what it holds. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: open sets whether it is shown, and when the browser closes it the overlay raises close, so the page or a behaviour sets open back. It has no title or close button of its own: put them in it, and name it with a label or by pointing aria-labelledby at a heading inside it. Its width is a step of the panel scale, its padding a step of the space scale, its corners a step of the radius scale, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less.",
+  "aliases": ["modal-surface", "top-layer", "dialog-element"],
+  "targets": { "web": "../../packages/web/src/blocks/overlay.ts" },
+  "control": "dialog",
+  "props": {
+    "open?": {
+      "type": "boolean",
+      "description": "Whether it is shown. Changing it to true opens it as the browser's modal window, and changing it to false closes it. It is read only when it changes, so after the browser closes the overlay, set it to false before opening it again."
+    },
+    "width?": "scale:panel",
+    "padding?": "scale:space per screen",
+    "round?": "scale:radius",
+    "backdropblur?": "scale:blur"
+  },
+  "together": [
+    {
+      "if": { "width": "full" },
+      "refuses": "round",
+      "why": "An overlay at the full width fills the whole screen edge to edge, so rounded corners would only cut its corners off the screen."
+    }
+  ],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The name a screen reader gives the overlay. Leave it out only when the overlay is named by a heading inside it, through aria-labelledby."
+    }
+  },
+  "slots": ["body"],
+  "children": "stable",
+  "events": { "close": { "type": "object", "properties": {}, "required": [] } },
+  "print": "hidden"
+}
