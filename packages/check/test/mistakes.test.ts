@@ -1,8 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyOverlay, check, readOverlay, summarize } from '../src/index.ts';
-import { ROOT, SAMPLE, codes } from './helpers.ts';
+import { ROOT, SAMPLE, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const MISTAKES = join(ROOT, 'examples', 'mistakes');
 const CLI = join(ROOT, 'packages', 'check', 'src', 'cli.ts');

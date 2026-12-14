@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { Definition, FontAsset } from '@inregister/definition';
-import { SAMPLE, checkWith, codes } from './helpers.ts';
+import { SAMPLE, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const figtree = SAMPLE.fonts['figtree'] as FontAsset;
 

@@ -1,11 +1,13 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Definition, ImageAsset } from '@inregister/definition';
-import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
+import { SAMPLE, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const folder = mkdtempSync(join(tmpdir(), 'inregister-images-'));
 afterAll(() => rmSync(folder, { recursive: true, force: true }));

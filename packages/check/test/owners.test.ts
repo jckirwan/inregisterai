@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { ownerOfName, planOf, sliceOfPath } from '@inregister/definition';
-import { SAMPLE, checkWith, codes } from './helpers.ts';
+import { SAMPLE, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import { codePathProblem, relativeImports, unservedImports } from '../src/owners.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 describe('the sample is moved to owners', () => {
   test('five owners, each name starting with its owner, and no old central files', () => {

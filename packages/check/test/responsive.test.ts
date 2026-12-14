@@ -1,10 +1,12 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BREAKPOINTS, CONTAINERS, parseResponsive, valueAt } from '@inregister/definition';
 import type { Responsive } from '@inregister/definition';
 import { gridColumnClasses, readColumns } from '../../web/src/responsive.ts';
-import { ROOT, checkWith, codes, entry } from './helpers.ts';
+import { ROOT, checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 function read(text: string): Responsive {
   const result = parseResponsive(text, 1, 6);

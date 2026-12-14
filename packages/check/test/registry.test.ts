@@ -1,12 +1,14 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { BlockCard, Definition } from '@inregister/definition';
 import { drawableTargets } from '@inregister/definition';
 import { madeBy, typedColours, typedWords, withoutComments } from '../src/registry.ts';
-import { SAMPLE, addPage, checkPage, checkWith, codes, entry } from './helpers.ts';
+import { SAMPLE, addPage, checkPage, checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 /** Web code for a coded block made by a test. `body` is what its `update` does. */
 function code(className: string, body: string): string {

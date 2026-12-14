@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
-import { SAMPLE, addComposite, addPage, checkPage as checkAnyPage, checkWith, codes } from './helpers.ts';
+import { SAMPLE, addComposite, addPage, checkPage as checkAnyPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Problem } from '../src/index.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 /** A test page that activates the owner of the sample overlay's state. */
 const checkPage = (nodes: readonly CompositionNode[]): Problem[] => checkAnyPage(nodes, { activates: ['atoms'] });

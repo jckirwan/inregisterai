@@ -1,8 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { NEAR_MATCH } from '../src/index.ts';
-import { SAMPLE, addComposite, addPage, checkWith, codes, entry } from './helpers.ts';
+import { SAMPLE, addComposite, addPage, checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const title = { $bind: 'content.title' } as const;
 const choose = { $word: 'plans.choose' } as const;

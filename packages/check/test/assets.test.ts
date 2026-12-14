@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode, IconSet } from '@inregister/definition';
-import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
+import { SAMPLE, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 function iconNode(name: unknown): CompositionNode {
   return { use: 'icon', props: { name } };

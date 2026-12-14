@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
 import { applyOverlay, check } from '../src/index.ts';
-import { SAMPLE, checkPage, codes } from './helpers.ts';
+import { SAMPLE, checkPage, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const OPENS = { enum: ['here', 'new'], description: 'Where the link opens.' };
 const WORDS = { shape: 'plain', required: false, purpose: 'Says a new window opens.' };

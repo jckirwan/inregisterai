@@ -1,8 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { applyOverlay, check } from '../src/index.ts';
 import type { Overlay } from '../src/index.ts';
 import { pictureAddressProblem } from '../src/pictures.ts';
-import { SAMPLE, codes } from './helpers.ts';
+import { SAMPLE, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const LANGUAGES = ['en', 'es', 'fr'] as const;
 

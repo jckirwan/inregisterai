@@ -1,8 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { BlockCard, CompositionNode } from '@inregister/definition';
-import { addComposite, addPage, checkPage, checkWith, codes } from './helpers.ts';
+import { addComposite, addPage, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 import type { Definition } from '@inregister/definition';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 /**
  * A composition is an open arrangement (0053, answer 6): a use may set any setting on any handle of the composition it uses,

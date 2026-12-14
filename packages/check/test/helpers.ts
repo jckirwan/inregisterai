@@ -6,6 +6,14 @@ import type { Problem } from '../src/index.ts';
 
 export const ROOT = join(import.meta.dir, '..', '..', '..');
 
+/**
+ * How long one test may run. Each test here runs the whole check over the whole sample, once or a few times. That is real
+ * work: about a fifth of a second on a quiet machine, and many times that on a busy one, so bun's five seconds are not
+ * enough there. Nothing here waits on a clock; the limit only ends a test that has stuck. Each file sets it for itself
+ * with `setDefaultTimeout(WHOLE_CHECK_LIMIT)`, as bun keeps the limit per file.
+ */
+export const WHOLE_CHECK_LIMIT = 60_000;
+
 /** The sample definition, read once. Tests clone it and never change it. */
 export const SAMPLE: Definition = loadDefinition(join(ROOT, 'definition'));
 

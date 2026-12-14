@@ -1,8 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { Action, CompositionNode, Definition, Helper } from '@inregister/definition';
 import { applyOverlay, check } from '../src/index.ts';
-import { SAMPLE, addComposite, checkPage, checkWith, codes, entry, nodeAt } from './helpers.ts';
+import { SAMPLE, addComposite, checkPage, checkWith, codes, entry, nodeAt, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 function action(d: Mutable<Definition>, name: string): Mutable<Action> {
   const found = d.contract.actions[name];
