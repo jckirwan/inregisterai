@@ -2,7 +2,7 @@
   "name": "lightbox",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is a dialog: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to the button. The page behind it is dimmed, and may be blurred by a step of the blur scale.",
+  "purpose": "A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is a dialog: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to the button. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale.",
   "aliases": ["zoomable-image", "image-viewer", "picture-viewer", "enlarge-image"],
   "targets": { "web": "../../packages/web/src/blocks/lightbox.ts" },
   "madeFrom": ["image", "icon-button", "close-button"],
@@ -26,8 +26,10 @@
     "width?": "scale:media",
     "backing?": "scale:surface",
     "padding?": "scale:space",
-    "backdropblur?": "scale:blur"
+    "backdropblur?": "scale:blur",
+    "tap?": "scale:tap"
   },
+  "passes": { "tap": ["icon-button.tap", "close-button.tap"] },
   "text": {
     "openlabel": {
       "shape": "plain",

@@ -2,7 +2,7 @@
   "name": "sidebar",
   "level": "organism",
   "kind": "coded",
-  "purpose": "A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it heading and link blocks in order: a heading starts a group and the links after it belong to that group.",
+  "purpose": "A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it heading and link blocks in order: a heading starts a group and the links after it belong to that group. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it.",
   "aliases": ["side-nav", "side-navigation", "nav-rail", "left-nav"],
   "targets": { "web": "../../packages/web/src/blocks/sidebar.ts" },
   "madeFrom": ["region", "list", "icon-button", "heading", "link"],
@@ -14,8 +14,10 @@
     "collapsed?": {
       "type": "boolean",
       "description": "Whether it starts folded. Left out, it starts open on a wide screen and folded on a narrow one."
-    }
+    },
+    "toggletap?": "scale:tap"
   },
+  "passes": { "toggletap": "icon-button.tap" },
   "text": {
     "label": {
       "shape": "plain",

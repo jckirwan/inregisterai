@@ -4,7 +4,8 @@ import { Overlay } from './overlay.ts';
 import { blockTag } from './register.ts';
 
 /**
- * `ir-popover`: a panel tied to a button, that opens beside it. Text slot: `label` (required). Slot: `body` (its children).
+ * `ir-popover`: a panel tied to a button, that opens beside it. Prop: `buttontap` (a step of the tap scale, handed to its button
+ * as its `tap`, for that button alone and not for what the panel holds). Text slot: `label` (required). Slot: `body` (its children).
  *
  * The button is the `button` block, and the panel is a box with the browser's own `popover` setting, opened by the button's
  * own `popovertarget`. So the browser closes it when a person clicks away or presses Escape, and puts focus back on the button.
@@ -13,9 +14,10 @@ import { blockTag } from './register.ts';
  * Use a tooltip for a short note about something, and a dialog for something that must be dealt with first.
  */
 export class IrPopover extends IrBlock {
-  static readonly observedAttributes = ['label'] as const;
+  static readonly observedAttributes = ['label', 'buttontap'] as const;
 
   declare label: string;
+  declare buttontap: string;
 
   #trigger: HTMLElement | undefined;
   #panel: HTMLElement | undefined;
@@ -68,6 +70,7 @@ export class IrPopover extends IrBlock {
     if (trigger === undefined || panel === undefined) return;
     if (trigger.parentElement !== this) this.append(trigger, panel);
     trigger.setAttribute('label', label);
+    this.passSetting(trigger, 'buttontap', 'tap');
     panel.setAttribute('aria-label', label);
     this.#overlay?.tie();
     // The button draws its real control a moment after it arrives, so it is tied again then.

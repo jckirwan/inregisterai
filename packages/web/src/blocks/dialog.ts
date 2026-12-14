@@ -83,7 +83,8 @@ const EMPTY_FOOTER = 'ir:h-0 ir:p-0!';
  * Props: `open`, `width` (a step of the panel scale), `height` (a step of the panel height scale), `size` (a step of the size scale,
  * for its words), `backdropblur` (a step of the blur scale, for the page behind it), the look of its title (`titlesize`, `titleleading`, `titleface`,
  * `titlecase`, `titletracking` and `titletone`, handed to its heading), `padding` (a step of the space scale, or one per screen), `round` (a step of
- * the radius scale), `edge` (`card`, `line`, `strong` or `none`), `scrolling` (`dialog` or `body`) and `resettabs`. Text slots: `title`
+ * the radius scale), `edge` (`card`, `line`, `strong` or `none`), `scrolling` (`dialog` or `body`), `resettabs` and `closetap` (a step of the tap scale, handed to its close button as
+ * its `tap`, for that button alone). Text slots: `title`
  * and `closelabel` (both required). Slots: `body`, `footer` and `head`. Event: `close`. Left out, each look setting draws the dialog as
  * it always was.
  *
@@ -100,7 +101,7 @@ const EMPTY_FOOTER = 'ir:h-0 ir:p-0!';
  * With `resettabs`, every set of tabs inside goes back to its first tab each time it opens. With no title or no close label nothing is drawn.
  */
 export class IrDialog extends IrBlock {
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'title', 'closelabel'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'closetap', 'title', 'closelabel'] as const;
 
   declare open: string;
   declare width: string;
@@ -118,6 +119,7 @@ export class IrDialog extends IrBlock {
   declare edge: string;
   declare scrolling: string;
   declare resettabs: string;
+  declare closetap: string;
   declare closelabel: string;
 
   #dialog: HTMLDialogElement | undefined;
@@ -270,6 +272,7 @@ export class IrDialog extends IrBlock {
     dressTitle(this, this.#heading);
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);
+    this.passSetting(this.#closer, 'closetap', 'tap');
 
     const wanted = this.flag('open');
     if (wanted && !dialog.open && this.isConnected) {

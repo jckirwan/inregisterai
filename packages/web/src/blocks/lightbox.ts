@@ -23,7 +23,7 @@ const FULL = 'ir:block ir:min-w-0 ir:[&_img]:mx-auto ir:[&_img]:max-h-[calc(100d
 /**
  * `ir-lightbox`: a picture that opens full size over the page when pressed.
  * Props: the image's `name` or `picture`, `fit`, `ratio`, `round`, `width`, `backing` and `padding`, and `backdropblur` (a step of the blur
- * scale, for the page behind the full view). Text slots: `openlabel` and `closelabel` (both required).
+ * scale, for the page behind the full view), and `tap` (a step of the tap scale, the least size of its open and close buttons). Text slots: `openlabel` and `closelabel` (both required).
  *
  * It is drawn from the blocks on the list: an `image`, an `icon-button` on its top corner that opens the full view, and a
  * `close-button` in the full view. Pressing the picture opens it too; the button is the way for the keyboard and a screen reader.
@@ -35,7 +35,7 @@ const FULL = 'ir:block ir:min-w-0 ir:[&_img]:mx-auto ir:[&_img]:max-h-[calc(100d
  * With no open label or no close label nothing is drawn.
  */
 export class IrLightbox extends IrBlock {
-  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'backing', 'padding', 'backdropblur', 'openlabel', 'closelabel'] as const;
+  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'backing', 'padding', 'backdropblur', 'tap', 'openlabel', 'closelabel'] as const;
 
   declare name: string;
   declare fit: string;
@@ -45,6 +45,7 @@ export class IrLightbox extends IrBlock {
   declare backing: string;
   declare padding: string;
   declare backdropblur: string;
+  declare tap: string;
   declare openlabel: string;
   declare closelabel: string;
 

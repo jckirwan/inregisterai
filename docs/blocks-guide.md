@@ -87,6 +87,7 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
 | `madeFrom` | For anything above atom: the blocks its code uses. `[]` when it uses none |
 | `builtOn` | For a block with a surface of its own: the one browser element it is built on, such as `dialog` |
 | `props` | Settings. In the shorthand: `{ "size?": "regular | small" }` |
+| `passes` | Settings that reach a block it draws itself, which the page cannot reach: `{ "closetap": "close-button.tap" }`, or a list of `block.setting` for one setting that reaches several. Name the setting for the control and the setting it sets (`closetap`, `toggletap`, `movetap`, `buttontap`). The check holds each to a block in `madeFrom` and a setting of the same scale (IR142), and the drift scanner names it when host CSS reaches inside the block. The code hands it on with `passSetting` |
 | `text` | Words. Each has `shape` (`plain` or `with-blanks`), `required`, `purpose` |
 | `slots` | Places other blocks can be put |
 | `events` | Events it raises, each with the shape of what it carries |

@@ -70,6 +70,53 @@ describe('scales', () => {
     expect(codes(problems)).toContain('IR126');
   });
 
+  test('IR126: a tap setting for a control a block draws itself takes the tap scale, not a list of sizes (#163)', () => {
+    for (const name of ['closetap', 'toggletap', 'movetap', 'buttontap']) {
+      const problems = checkWith(d => {
+        const card = d.entries['stack'] as Mutable<NonNullable<Definition['entries'][string]>>;
+        card.props = { type: 'object', properties: { ...card.props?.properties, [name]: { enum: ['small', 'big'] } }, required: [] };
+      });
+      expect(codes(problems)).toEqual(['IR126']);
+      expect(problems[0]?.fix).toContain('scale:tap');
+    }
+  });
+
+  describe('IR142: a setting a block hands to a control it draws itself (#163)', () => {
+    type Entry = Mutable<NonNullable<Definition['entries'][string]>>;
+    const withPasses = (passes: unknown, props?: Record<string, Schema>): ReturnType<typeof checkWith> =>
+      checkWith(d => {
+        const card = d.entries['dialog'] as Entry;
+        if (props !== undefined) card.props = { ...card.props, properties: { ...card.props?.properties, ...props } } as Mutable<Schema>;
+        // The file is plain JSON, so a card may hold a `passes` of any shape. The check says when it is wrong.
+        Reflect.set(card, 'passes', passes);
+      });
+
+    test('the sample dialog passes closetap to its close button, and that holds', () => {
+      expect(SAMPLE.entries['dialog']?.passes).toEqual({ closetap: 'close-button.tap' });
+      expect(codes(withPasses({ closetap: 'close-button.tap' }))).toEqual([]);
+    });
+
+    test('a setting the card does not have', () => {
+      expect(codes(withPasses({ opentap: 'close-button.tap' }))).toEqual(['IR142']);
+    });
+
+    test('a block the card is not made from', () => {
+      expect(codes(withPasses({ closetap: 'icon-button.tap' }))).toEqual(['IR142']);
+    });
+
+    test('a setting the block does not take, or not written as block.setting', () => {
+      expect(codes(withPasses({ closetap: 'close-button.size' }))).toEqual(['IR142']);
+      expect(codes(withPasses({ closetap: 'close-button' }))).toEqual(['IR142']);
+      expect(codes(withPasses(['closetap']))).toEqual(['IR142']);
+    });
+
+    test('a setting of another scale, so a step would not be a step of the control', () => {
+      const problems = withPasses({ round: 'close-button.tap' });
+      expect(codes(problems)).toEqual(['IR142']);
+      expect(problems[0]?.fix).toContain('scale:tap');
+    });
+  });
+
   test('IR127: style, class, css and margin are refused as settings', () => {
     for (const name of ['style', 'class', 'css', 'margin']) {
       const problems = checkWith(d => {

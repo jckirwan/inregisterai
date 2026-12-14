@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { ConfigError, EMPTY_CONFIG, loadConfig } from '../src/config.ts';
 import type { ResolvedConfig } from '../src/config.ts';
 import { parseHostRules } from '../src/overrides.ts';
-import { inregisterDefaults } from '../src/presets/inregister.ts';
+import { inregisterDefaults, readParts, readPieces } from '../src/presets/inregister.ts';
 import { scanInDetail } from '../src/scan.ts';
 
 /** Host CSS that restyles a block, or sets a brand setting, from outside the definition (issue 157). */
@@ -54,6 +54,35 @@ describe('host CSS that restyles a block', () => {
     expect(finding?.instead).toBe(
       'To change --tap-min for close-button, set tap on its use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.',
     );
+  });
+
+  test('a close button the dialog draws itself is sent to the dialog setting that reaches it (#163)', () => {
+    const config = inregister({
+      pieces: { ...PIECES, dialog: { ...PIECES.dialog, closetap: TAP } },
+      parts: { dialog: { 'close-button': { tap: 'closetap' } } },
+    });
+    const { found } = overrides({ 'globals.css': 'ir-dialog ir-close-button { --tap-min: 44px; }\nir-close-button { --tap-min: 44px; }\n' }, config);
+    expect(found).toHaveLength(2);
+    expect(found[0]?.instead).toBe(
+      'The close-button here is drawn by the dialog block. To change --tap-min for it alone, set closetap on the dialog use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.',
+    );
+    // A close button the page places itself is still set on its own use.
+    expect(found[1]?.instead).toContain('set tap on its use');
+  });
+
+  test('a setting named in parts that the holder does not take is not advised', () => {
+    const config = inregister({ parts: { dialog: { 'close-button': { tap: 'closetap' } } } });
+    const { found } = overrides({ 'a.css': 'ir-dialog ir-close-button { --tap-min: 44px; }\n' }, config);
+    expect(found[0]?.instead).toContain('To change --tap-min for close-button, set tap on its use');
+  });
+
+  test('the preset reads parts from the cards of the sample definition', () => {
+    const parts = readParts('definition', ROOT);
+    expect(parts['dialog']).toEqual({ 'close-button': { tap: 'closetap' } });
+    expect(parts['drawer']).toEqual({ 'close-button': { tap: 'closetap' } });
+    expect(parts['navbar']).toEqual({ 'icon-button': { tap: 'toggletap' } });
+    expect(parts['lightbox']).toEqual({ 'icon-button': { tap: 'tap' }, 'close-button': { tap: 'tap' } });
+    expect(readPieces('definition', ROOT)['dialog']?.['closetap']).toEqual(TAP);
   });
 
   test('a property a use can set names that setting, and one it cannot says to use the brand', () => {
@@ -286,7 +315,7 @@ describe('the command line', () => {
     expect(ratchet.stdout.toString()).toContain('b.css:1');
   });
 
-  test('the sample mistake in messy-app is found and its fix names tap', () => {
+  test('the sample mistake in messy-app is found and its fix names closetap on the dialog (#163)', () => {
     const done = run('apps/messy-app', '--definition', 'definition', '--format', 'json');
     expect(done.exitCode).toBe(0);
     const json = JSON.parse(done.stdout.toString()) as { findings: { kind: string; file: string; what: string; instead: string }[] };
@@ -294,6 +323,6 @@ describe('the command line', () => {
     expect(found).toHaveLength(1);
     expect(found[0]?.file).toBe('src/styles/globals.css');
     expect(found[0]?.what).toContain('ir-dialog ir-close-button sets --tap-min');
-    expect(found[0]?.instead).toContain('set tap on its use, to compact or roomy');
+    expect(found[0]?.instead).toContain('set closetap on the dialog use, to compact or roomy');
   });
 });

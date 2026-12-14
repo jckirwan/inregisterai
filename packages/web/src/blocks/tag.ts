@@ -6,7 +6,7 @@ import { drawIcon } from './icons.ts';
 const TONE_LOOK = 'ir:ir-frame-badge-tone ir:ir-type-badge ir:leading-none';
 
 /**
- * `ir-tag`: a label, which may be removed. Settings: `fill`, `tone`, `size`, `face`, `weight`, `round`, `edge`, `paddinginline`, `paddingblock`.
+ * `ir-tag`: a label, which may be removed. Settings: `fill`, `tone`, `size`, `face`, `weight`, `round`, `edge`, `paddinginline`, `paddingblock`, `tap`.
  * With `fill` it is filled with a data colour and its own words colour. With `tone` and no fill, its words and edge are drawn
  * in that step of the brand's tones on the surface behind it, where every tone is held readable.
  * With `edge: none` a filled tag has no edge: its data fill is held at 3:1 against the page, so the fill marks it. The check
@@ -18,10 +18,10 @@ const TONE_LOOK = 'ir:ir-frame-badge-tone ir:ir-type-badge ir:leading-none';
  * itself away: the page ties `remove` to a named action, and then the check asks for `removelabel` (IR216).
  *
  * The button is 1.5rem square, so a tag with one is a little taller than a badge. That keeps the target at the size
- * WCAG 2.5.8 asks for.
+ * WCAG 2.5.8 asks for. With `tap`, a step of the tap scale, the button is at least that step's size each way instead.
  */
 export class IrTag extends IrBlock {
-  static readonly observedAttributes = ['label', 'removelabel', 'fill', 'tone', 'size', 'face', 'weight', 'round', 'edge', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['label', 'removelabel', 'fill', 'tone', 'size', 'face', 'weight', 'round', 'edge', 'paddinginline', 'paddingblock', 'tap'] as const;
 
   declare label: string;
   declare removelabel: string;
@@ -34,6 +34,7 @@ export class IrTag extends IrBlock {
   declare edge: string;
   declare paddinginline: string;
   declare paddingblock: string;
+  declare tap: string;
 
   protected override update(): void {
     this.paint('ir:inline-block ir:align-middle');
@@ -57,7 +58,7 @@ export class IrTag extends IrBlock {
     const button = document.createElement('button');
     button.type = 'button';
     button.className =
-      `ir:ir-focus ir:ir-motion-colour ir:inline-flex ir:print:hidden ir:size-6 ir:shrink-0 ir:cursor-pointer ir:items-center ir:justify-center ir:rounded-ir-control ${tone === '' ? 'ir:text-ir-badge-ink' : 'ir:text-current'} ir:hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] ir:[&_[data-ir-icon]]:size-(--badge-icon-size)`;
+      `ir:ir-focus ir:ir-motion-colour ir:inline-flex ir:print:hidden ${this.scaleStep('tap', '') === '' ? 'ir:size-6' : 'ir:min-h-ir-tap ir:min-w-ir-tap'} ir:shrink-0 ir:cursor-pointer ir:items-center ir:justify-center ir:rounded-ir-control ${tone === '' ? 'ir:text-ir-badge-ink' : 'ir:text-current'} ir:hover:bg-[color-mix(in_oklab,currentColor_16%,transparent)] ir:[&_[data-ir-icon]]:size-(--badge-icon-size)`;
     button.setAttribute('aria-label', spoken);
     button.append(drawIcon('close'));
     button.addEventListener('click', () => this.raise('remove', {}));

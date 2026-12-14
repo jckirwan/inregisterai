@@ -61,6 +61,8 @@ export interface OverrideKnowledge {
   readonly brandSettings?: readonly string[];
   /** For each block, composition and page, its settings, and the steps each one takes. */
   readonly pieces?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /** For each block that draws another block itself, the setting that reaches each setting of it, from the card's `passes`. */
+  readonly parts?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
 }
 
 /** The rules for an InRegisterAi scan, given the shared list and what was read from the definition. */
@@ -99,6 +101,7 @@ export function inregisterDefaults(
       skip: INREGISTER_RULES.overrideSkip,
       pieces: options.pieces ?? {},
       useSettings: INREGISTER_RULES.useSettings,
+      parts: options.parts ?? {},
     },
     // InRegisterAi apps do not use the generic API-layer markers. The written-out mark covers its contract files.
   };
@@ -206,6 +209,33 @@ export function readPieces(definition: string | null, cwd: string): Record<strin
     }
   }
   return pieces;
+}
+
+/**
+ * For each card that hands a setting to a block it draws itself (its `passes`, such as a dialog's
+ * `"closetap": "close-button.tap"`), the setting that reaches it, by block and setting: `{ dialog: { 'close-button': { tap: 'closetap' } } }`.
+ */
+export function readParts(definition: string | null, cwd: string): Record<string, Record<string, Record<string, string>>> {
+  const folders = definition === null ? null : cardFolders(definition, cwd);
+  if (folders === null) return {};
+  const parts: Record<string, Record<string, Record<string, string>>> = {};
+  for (const folder of folders) {
+    for (const file of jsonIn(folder)) {
+      const card = readJson(file);
+      if (!isRecord(card) || typeof card['name'] !== 'string' || parts[card['name']] !== undefined || !isRecord(card['passes'])) continue;
+      const own: Record<string, Record<string, string>> = {};
+      for (const [setting, targets] of Object.entries(card['passes'])) {
+        for (const target of Array.isArray(targets) ? (targets as readonly unknown[]) : [targets]) {
+          if (typeof target !== 'string') continue;
+          const [block, theirs] = target.split('.');
+          if (block === undefined || theirs === undefined || block === '' || theirs === '') continue;
+          own[block] = { ...own[block], [theirs]: setting };
+        }
+      }
+      parts[card['name']] = own;
+    }
+  }
+  return parts;
 }
 
 /**
@@ -327,6 +357,7 @@ export function inregisterConfig(context: LoadContext): ResolvedConfig {
     calls: readCalls(context.definition, context.cwd),
     brandSettings: readBrandSettings(context.definition, context.cwd),
     pieces: readPieces(context.definition, context.cwd),
+    parts: readParts(context.definition, context.cwd),
     ...(context.definition !== null && existsSync(resolve(context.cwd, context.definition, 'inregister.json')) ? { definition: resolve(context.cwd, context.definition) } : {}),
   });
 }

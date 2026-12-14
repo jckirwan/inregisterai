@@ -133,6 +133,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-step-not-on-scale.json': ['IR105'],
   // One use sets both density and tap, which both set the least height of the control (0038).
   'tap-and-density-on-one-use.json': ['IR136'],
+  // A control a block draws itself takes its tap step from a setting named for it (#163): a size there, or a step not on the
+  // scale, is refused like any tap step, and a tag's tap needs the remove button it sizes.
+  'close-tap-not-a-step.json': ['IR105', 'IR125', 'IR136'],
+  // A card hands a setting of another scale to its close button's tap, and another to a block it is not made from.
+  'passes-a-size.json': ['IR142', 'IR142'],
   'body-text-too-small.json': ['IR512'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],

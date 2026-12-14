@@ -234,7 +234,7 @@
       }
     },
     "tap": {
-      "purpose": "How large the target of one use of a pressed block is, when it should differ from the brand's tap size (--tap-min). Compact is for a dense row of controls, roomy for a target that must be easy to hit. Unset, a block reads --tap-min. No step may be under 24px, the WCAG 2.2 AA floor (record 0029), and the steps must not shrink as they go up.",
+      "purpose": "How large the target of one use of a pressed block is, when it should differ from the brand's tap size (--tap-min). Compact is for a dense row of controls, roomy for a target that must be easy to hit. Unset, a block reads --tap-min. A block that draws a control of its own beside what the page puts in it names that control's setting by the control (closetap, toggletap, movetap, buttontap), so one use can size that control alone. No step may be under 24px, the WCAG 2.2 AA floor (record 0029), and the steps must not shrink as they go up.",
       "steps": [
         "compact",
         "roomy"
@@ -243,7 +243,11 @@
       "ramp": true,
       "minPixels": 24,
       "owns": [
-        "tap"
+        "tap",
+        "closetap",
+        "toggletap",
+        "movetap",
+        "buttontap"
       ],
       "css": {
         "tap": {

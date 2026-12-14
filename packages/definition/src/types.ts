@@ -215,6 +215,13 @@ export interface BlockCard {
    */
   readonly drag?: { readonly does: string; readonly instead: string };
   /**
+   * Settings of this block that reach a block it draws itself, by name, each to one setting of that block, written
+   * `"block.setting"` (or a list of them): a dialog's `"closetap": "close-button.tap"`. So one use can set a control the
+   * block draws, which the page cannot reach, with no host CSS. The check holds each to a block in `madeFrom` and a setting
+   * of the same scale (IR142). The drift scanner reads it to name the setting when host CSS reaches inside the block.
+   */
+  readonly passes?: Readonly<Record<string, string | readonly string[]>>;
+  /**
    * Settings that only make sense together, or that fight, on one use of the block (0039). Each rule says: when `if` is given,
    * `needs` must be given too, and `refuses` must not be. The check refuses a use that breaks one (IR136). This is the one
    * way a card says it; the check has no other list.

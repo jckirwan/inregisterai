@@ -69,8 +69,8 @@ function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[numbe
  * panel, a light panel on a dark page or a dark one on a light page, with the brand's inverse accent, cards and edges inside it),
  * `backdropblur` (a step of the blur scale, for the page behind it), the look of its title (`titlesize`, `titleleading`, `titleface`, `titlecase`,
  * `titletracking` and `titletone`, handed to its heading), `titleicon` (an icon beside the title, from the brand's set, drawn as
- * decoration), `padding` (a step of the space scale, or one per screen) and `round` (a step of the radius scale, for the corners
- * that face the page). Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
+ * decoration), `padding` (a step of the space scale, or one per screen) `round` (a step of the radius scale, for the corners
+ * that face the page) and `closetap` (a step of the tap scale, handed to its close button as its `tap`, for that button alone). Text slots: `title` and `closelabel` (both required). Slot: `body` (its children). Event: `close`.
  *
  * It is the side version of the dialog, and works the same way. It is the browser's own `<dialog>`, opened with `showModal()`,
  * so the browser keeps focus inside it, makes the page behind it out of reach, and closes it on Escape. Its heading and its
@@ -79,7 +79,7 @@ function motionLook(motion: (typeof MOTIONS)[number], side: (typeof SIDES)[numbe
  * With no title or no close label nothing is drawn.
  */
 export class IrDrawer extends IrBlock {
-  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'surface', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'titleicon', 'padding', 'round', 'title', 'closelabel'] as const;
+  static readonly observedAttributes = ['open', 'side', 'width', 'motion', 'surface', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'titleicon', 'padding', 'round', 'closetap', 'title', 'closelabel'] as const;
 
   declare surface: string;
   declare backdropblur: string;
@@ -98,6 +98,7 @@ export class IrDrawer extends IrBlock {
   declare width: string;
   declare motion: string;
   declare title: string;
+  declare closetap: string;
   declare closelabel: string;
 
   #dialog: HTMLDialogElement | undefined;
@@ -226,6 +227,7 @@ export class IrDrawer extends IrBlock {
     }
     this.#heading?.setAttribute('text', title);
     this.#closer?.setAttribute('label', closeLabel);
+    this.passSetting(this.#closer, 'closetap', 'tap');
 
     const wanted = this.flag('open');
     if (wanted && !dialog.open && this.isConnected) dialog.showModal();

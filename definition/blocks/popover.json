@@ -2,10 +2,12 @@
   "name": "popover",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a click away closes it, and focus goes back to the button. Use a tooltip for a short note, and a dialog for something that must be dealt with first.",
+  "purpose": "A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a click away closes it, and focus goes back to the button. Use a tooltip for a short note, and a dialog for something that must be dealt with first. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds.",
   "aliases": ["flyout", "popout", "disclosure-panel"],
   "targets": { "web": "../../packages/web/src/blocks/popover.ts" },
   "madeFrom": ["button"],
+  "props": { "buttontap?": "scale:tap" },
+  "passes": { "buttontap": "button.tap" },
   "text": {
     "label": {
       "shape": "plain",

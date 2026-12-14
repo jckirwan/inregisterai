@@ -2,11 +2,13 @@
   "name": "sortable-list",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block never moves or wraps the blocks it is given: it draws the order it shows with CSS, keeps its own buttons in the shown order so Tab and a screen reader follow it, and raises reorder with where the item came from and went to and the new order of the children. The page keeps its own list in step and draws the children in that order. Items should hold words, not controls.",
+  "purpose": "A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block never moves or wraps the blocks it is given: it draws the order it shows with CSS, keeps its own buttons in the shown order so Tab and a screen reader follow it, and raises reorder with where the item came from and went to and the new order of the children. The page keeps its own list in step and draws the children in that order. Items should hold words, not controls. Its move buttons are drawn compact, or at their own tap size, a step of the tap scale.",
   "aliases": ["reorderable-list", "drag-list", "sortable", "drag-and-drop-list"],
   "targets": { "web": "../../packages/web/src/blocks/sortable-list.ts" },
   "madeFrom": ["icon-button", "announce"],
   "drag": { "does": "move an item to a new place in the list", "instead": "icon-button" },
+  "props": { "movetap?": "scale:tap" },
+  "passes": { "movetap": "icon-button.tap" },
   "text": {
     "label": {
       "shape": "plain",
