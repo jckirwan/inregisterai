@@ -67,6 +67,10 @@ export function iconUses(definition: Definition): { readonly card: string; reado
         for (const [prop, schema] of Object.entries(used?.props?.properties ?? {})) {
           if (schema.format !== 'icon' || node.props?.[prop] === undefined) continue;
           const value = node.props[prop];
+          // A composition that hands one of its own icon settings on, such as a drawer's titleicon to its heading, is checked
+          // where it is placed, with the name typed in there.
+          const own = isBind(value) && value.$bind.startsWith('props.') ? card.props?.properties?.[value.$bind.slice('props.'.length)] : undefined;
+          if (own?.format === 'icon') continue;
           found.push({ card: card.name, file: card.file, name: typeof value === 'string' && !isBind(value) ? value : undefined, value });
         }
         for (const [, children] of childLists(node)) visit(children);

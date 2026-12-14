@@ -141,7 +141,7 @@ There is one way in, and it is the same for everyone.
 2. The check reads both halves. See below.
 3. The generator writes `generated/web/registered.ts`: `registerOwnBlocks()`, one `register` call for each coded card. The web target calls it and nothing else. No list is kept by hand.
 
-The atoms come in this way. So does `dialog`, which lives in the product (`definition/blocks/dialog.json` and `packages/web/src/blocks/dialog.ts`). So does `tooltip`, which lives in `registered/`, outside the product's packages, the way a company's own block would.
+The atoms come in this way. So does `combobox`, which lives in the product (`definition/blocks/combobox.json` and `packages/web/src/blocks/combobox.ts`). So does `tooltip`, which lives in `registered/`, outside the product's packages, the way a company's own block would.
 
 **What the check asks of a coded group.** An atom is built on a browser element. Anything bigger must be made from the blocks on the list. So a coded entry above atom level says what it is made from (`madeFrom`) and, if it has a surface of its own, the one browser element it is built on (`builtOn`). Its code may make that element, plain wrappers, and blocks from the list. If it makes its own `<button>`, the check refuses it (IR706) and names the `button` block. A registered dialog cannot hand-roll its own close button. The code may not hold words or colours either, and `madeFrom` must match what the code uses.
 

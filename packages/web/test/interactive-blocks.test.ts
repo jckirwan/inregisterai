@@ -25,8 +25,8 @@ describe('the cards of the interactive blocks', () => {
     const levels = ['popover', 'menu', 'drawer', 'tabs', 'combobox', 'navbar', 'sidebar'].map(name => [name, card(name)?.level, card(name)?.kind]);
     expect(levels).toEqual([
       ['popover', 'molecule', 'composition'],
-      ['menu', 'molecule', 'coded'],
-      ['drawer', 'molecule', 'coded'],
+      ['menu', 'molecule', 'composition'],
+      ['drawer', 'molecule', 'composition'],
       ['tabs', 'molecule', 'coded'],
       ['combobox', 'molecule', 'composition'],
       ['navbar', 'organism', 'composition'],
@@ -50,9 +50,6 @@ describe('the cards of the interactive blocks', () => {
   });
 
   test('they say what they are made from', () => {
-    expect(card('menu')?.madeFrom).toEqual(['button']);
-    expect(card('drawer')?.madeFrom).toEqual(['heading', 'close-button', 'icon']);
-    expect(card('drawer')?.builtOn).toBe('dialog');
     expect(card('tabs')?.madeFrom).toEqual(['button', 'disclosure']);
   });
 
@@ -102,61 +99,6 @@ describe('the cards of the interactive blocks', () => {
 
 // The popover is a composition now; `popover.test.ts` holds it to everything the coded one did.
 
-describe('menu', () => {
-  test('is a button that has a menu, closed to start', () => {
-    expect(seen['menu']?.['closed']).toEqual({ hidden: true, haspopup: 'menu', expanded: 'false', labelled: true });
-  });
-
-  test('opens on press with the roles menu and menuitem, and focus on the first item', () => {
-    expect(seen['menu']?.['open']).toEqual({ hidden: false, expanded: 'true', roles: ['menuitem', 'menuitem', 'menuitem'], tabindex: [0, -1, -1], first: 'Edit' });
-  });
-
-  test('the arrow keys, Home, End and typing move between items, and wrap round', () => {
-    expect(seen['menu']?.['walk']).toEqual(['Duplicate', 'Delete', 'Edit', 'Delete', 'Edit', 'Delete', 'Delete', 'Duplicate']);
-  });
-
-  test('Escape closes it and puts focus back on the button', () => {
-    expect(seen['menu']?.['esc']).toEqual({ hidden: true, focusBack: true });
-  });
-
-  test('Down on the button opens it at the first item, and Up at the last', () => {
-    expect(seen['menu']?.['downOpens']).toEqual({ hidden: false, at: 'Edit' });
-    expect(seen['menu']?.['upOpens']).toEqual({ hidden: false, at: 'Delete' });
-  });
-
-  test('Tab closes it', () => {
-    expect(seen['menu']?.['tabCloses']).toEqual({ hidden: true, focusBack: true });
-  });
-
-  test('pressing an item does its action and closes the menu', () => {
-    expect(seen['menu']?.['afterPress']).toEqual({ hidden: true, pressed: ['Duplicate'], focusBack: true });
-  });
-
-  test('with no label nothing is drawn', () => {
-    expect(seen['menu']?.['drawn']).toBe(false);
-    expect(seen['menu']?.['missing']).toBe('label');
-  });
-});
-
-describe('drawer', () => {
-  test('is the browser dialog, named by its heading, with a close button', () => {
-    expect(seen['drawer']).toMatchObject({ tag: 'dialog', open: true, labelled: true, heading: 'Filters', closeLabel: 'Close', body: true });
-  });
-
-  test('slides in from the end, or the start, and on the brand motion settings', () => {
-    expect(seen['drawer']).toMatchObject({ end: true, start: true, slides: true });
-  });
-
-  test('raises close when it is closed, and opens again', () => {
-    expect(seen['drawer']?.['closed']).toEqual({ open: false, heard: 1 });
-    expect(seen['drawer']?.['reopened']).toBe(true);
-  });
-
-  test('with no close label nothing is drawn', () => {
-    expect(seen['drawer']).toMatchObject({ nothingDrawn: true, nothingMissing: 'closelabel' });
-  });
-});
-
 describe('tabs', () => {
   test('makes a tablist of tabs, each naming its panel, with the first chosen', () => {
     expect(seen['tabs']?.['static']).toEqual({
@@ -190,7 +132,8 @@ describe('tabs', () => {
   });
 });
 
-// The combobox is a composition now (0053, 0055); `composed-combobox.test.ts` holds it to everything the coded one did.
+// The combobox is a composition now (0053, 0055); `composed-combobox.test.ts` holds it to everything the coded one did,
+// including the look of its list and its choices.
 
 // The sidebar is a composition now (0057); `sidebar-composed.test.ts` holds it to everything the coded one did.
 
@@ -207,18 +150,6 @@ describe('checkbox, mixed', () => {
 });
 
 describe('the look of the floating boxes', () => {
-  test('the shared box keeps the classes a block gave it, and is not drawn as a card', () => {
-    const looks = seen['looks'] ?? {};
-    expect(looks['menuKeepsItsClasses']).toBe(true);
-    expect(looks['noCardBar']).toBe(true);
-  });
-
-  test('menu items are drawn as rows, and the buttons that open a box are as wide as their words', () => {
-    const looks = seen['looks'] ?? {};
-    expect(looks['menuItemIsARow']).toBe(true);
-    expect(looks['triggerIsNatural']).toEqual([true]);
-  });
-
   test('every brand sets the shadow and the row fill, and the text on the row fill has a floor', () => {
     for (const id of Object.keys(SAMPLE.brands)) {
       expect({ id, shadow: SAMPLE.brands[id]?.['--overlay-shadow'] !== undefined, fill: SAMPLE.brands[id]?.['--highlight-surface'] !== undefined }).toEqual({ id, shadow: true, fill: true });

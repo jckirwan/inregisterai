@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
-import { SAMPLE, addComposite, checkPage as checkAnyPage, checkWith, codes } from './helpers.ts';
+import { SAMPLE, addComposite, addPage, checkPage as checkAnyPage, checkWith, codes } from './helpers.ts';
 import type { Problem } from '../src/index.ts';
 
 /** A test page that activates the owner of the sample overlay's state. */
@@ -19,7 +19,7 @@ const overlay = (behaviours: NonNullable<CompositionNode['behaviours']>, on: Non
   slots: { body: [{ use: 'button', text: { label: words } }] },
 });
 /** A panel that is not an overlay, shown by shared state, with these behaviours. */
-const shown = { $bind: 'state.atoms.drawerOpen' } as const;
+const shown = { $bind: 'state.atoms.moreOpen' } as const;
 const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNullable<CompositionNode['on']> = {}, inside: readonly CompositionNode[] = [{ use: 'button', text: { label: words } }]): CompositionNode => ({
   use: 'stack',
   behaviours,
@@ -28,8 +28,8 @@ const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNu
 });
 
 describe('behaviours (0053)', () => {
-  test('the sample has fourteen behaviours and its seven sample compositions pass', () => {
-    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'live-value', 'mark-current', 'pick-one', 'reorder', 'roving-focus', 'select-one', 'trap-focus']);
+  test('the sample has eighteen behaviours and its seven sample compositions pass', () => {
+    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'live-value', 'mark-current', 'menu-role', 'open-at-last', 'pick-one', 'reorder', 'roving-focus', 'select-one', 'swipe-dismiss', 'trap-focus', 'type-ahead']);
     expect(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }])])).toEqual([]);
   });
 
@@ -87,10 +87,18 @@ describe('behaviours (0053)', () => {
     expect(checkPage([closeOut])).toEqual([]);
     // Not an overlay: dismiss beside it, answered, and not answered.
     const held = [{ use: 'dismiss', with: { active: shown } }, { use: 'trap-focus', with: { active: shown } }];
-    expect(checkPage([panel(held, { dismiss: { action: 'atoms.closeDrawer' } })])).toEqual([]);
+    expect(checkPage([panel(held, { dismiss: { action: 'atoms.showMore', args: { open: false } } })])).toEqual([]);
     expect(codes(checkPage([panel(held)]))).toEqual(['IR153']);
     // A press inside whose action sets it to false.
-    expect(checkPage([panel([{ use: 'trap-focus', with: { active: shown } }], {}, [{ use: 'button', text: { label: words }, on: { press: { action: 'atoms.closeDrawer' } } }])])).toEqual([]);
+    // The sample's own close actions went with the dialog and drawer (0056), so the test gives the owner one that sets false.
+    const hiding = checkWith(definition => {
+      const owner = definition.owners['atoms'] as unknown as { actions: Record<string, unknown> };
+      owner.actions = { ...owner.actions, 'atoms.hideMore': { purpose: 'Hides it.', sets: { 'atoms.moreOpen': false } } };
+      const contract = definition.contract as unknown as { actions: Record<string, unknown> };
+      contract.actions = { ...contract.actions, 'atoms.hideMore': { purpose: 'Hides it.', sets: { 'atoms.moreOpen': false } } };
+      addPage(definition, [panel([{ use: 'trap-focus', with: { active: shown } }], {}, [{ use: 'button', text: { label: words }, on: { press: { action: 'atoms.hideMore' } } }])], { activates: ['atoms'] });
+    });
+    expect(hiding).toEqual([]);
   });
 
   test('IR154 a behaviour on an atom whose remakes setting is bound', () => {

@@ -13,7 +13,7 @@
             "handle": "window",
             "label": "@text.title",
             "behaviours": [{ "dismiss": { "active": "@open.window", "outside": false } }, { "dismiss": { "active": "@open.window" } }],
-            "children": [{ "text": { "text": "@text.title" } }]
+            "body": [{ "text": { "text": "@text.title" } }]
           }
         }
       ]

@@ -82,7 +82,7 @@
         "label": "@text.openlabel",
         "handle": "view",
         "behaviours": [{ "dismiss": { "active": "@open.view" } }, { "trap-focus": { "active": "@open.view" } }],
-        "children": [
+        "body": [
           {
             "stack": {
               "gap": 3,

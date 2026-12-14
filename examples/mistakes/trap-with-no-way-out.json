@@ -13,7 +13,7 @@
             "handle": "window",
             "label": "@text.title",
             "behaviours": [{ "trap-focus": { "active": "@open.window" } }],
-            "children": [{ "text": { "text": "@text.title" } }]
+            "body": [{ "text": { "text": "@text.title" } }]
           }
         }
       ]

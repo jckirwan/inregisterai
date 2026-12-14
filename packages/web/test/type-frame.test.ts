@@ -20,8 +20,6 @@ type Classes = string[];
 interface Seen {
   text: Record<'perScreen' | 'lede' | 'plain' | 'none', Classes>;
   heading: Record<'perScreen' | 'display' | 'none' | 'bad', Classes>;
-  dialogTitle: Classes;
-  drawerTitle: Classes;
   pages: Record<'full' | 'plain' | 'glows' | 'still', { classes: Classes; canvas: boolean }>;
 }
 let seen: Seen;
@@ -62,10 +60,7 @@ describe('text size and line height per screen size (#145)', () => {
     expect(seen.heading.bad.some(one => one.includes('px'))).toBe(false);
   });
 
-  test('a dialog and a drawer hand their title\'s size and line height, per screen, to its heading', () => {
-    expect(seen.dialogTitle).toEqual(expect.arrayContaining(['ir-size-lede', 'ir:sm:ir-size-heading', 'ir-leading-snug', 'ir:lg:ir-leading-normal']));
-    expect(seen.drawerTitle).toEqual(expect.arrayContaining(['ir-size-title', 'ir:lg:ir-size-heading', 'ir-leading-tight']));
-  });
+  // A dialog's and a drawer's title size and line height per screen reach their heading: composed-windows.test.ts.
 
   test('the brand stylesheet has a class for each size and leading step at each screen size, each reading the step\'s one brand setting', () => {
     const css = scaleRules(SAMPLE);

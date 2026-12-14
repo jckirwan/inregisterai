@@ -16,7 +16,22 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-const LOOKS = ['none', 'quiet', 'side', 'rail', 'options'] as const;
+const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options'] as const;
+
+/**
+ * The menu look (0055): every button placed in the stack is drawn as a row of a list, as a menu's items are, not as a brand button.
+ * Full width, words at the start in the body face at the small size, a soft fill under it when hovered or focused, and the keyboard
+ * ring drawn inside it so a list that scrolls never clips it. Each rule is marked important, so it wins over the button's own look
+ * and its emphasis. The stack is at least as wide as the brand's --menu-width-min, and scrolls when longer than --list-height-max.
+ * Every value is a brand setting.
+ */
+const MENU_ROWS = [
+  'ir:min-w-(--menu-width-min) ir:max-h-(--list-height-max) ir:overflow-y-auto ir:text-start',
+  'ir:[&_ir-button]:block! ir:[&_button]:ir-focus-inset ir:[&_button]:flex! ir:[&_button]:min-h-(--row-height)! ir:[&_button]:w-full! ir:[&_button]:cursor-pointer! ir:[&_button]:items-center! ir:[&_button]:justify-start! ir:[&_button]:gap-ir-2!',
+  'ir:[&_button]:rounded-ir-control! ir:[&_button]:border-0! ir:[&_button]:bg-transparent! ir:[&_button]:px-ir-2! ir:[&_button]:py-ir-1! ir:[&_button]:text-start! ir:[&_button]:font-ir-body! ir:[&_button]:text-ir-size-small!',
+  'ir:[&_button]:font-normal! ir:[&_button]:normal-case! ir:[&_button]:tracking-normal! ir:[&_button]:text-ir-ink! ir:[&_button]:no-underline! ir:[&_button]:shadow-none!',
+  'ir:[&_button:hover]:bg-ir-highlight! ir:[&_button:focus-visible]:bg-ir-highlight!',
+].join(' ');
 
 /**
  * The options look (0055): the stack is a list of choices that opens over the page, as a combobox's does, and every option placed
@@ -42,6 +57,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
   side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
   rail: SIDE,
+  menu: MENU_ROWS,
   options: OPTION_ROWS,
 };
 
