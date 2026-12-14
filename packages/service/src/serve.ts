@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { PageDrawer } from './drawer.ts';
 import { Projects, PROJECT_PREFIX, withoutPrefix } from './projects.ts';
+import type { ProjectsOptions } from './projects.ts';
 import { createAuth } from './auth.ts';
 import type { Auth } from './auth.ts';
 import type { AuthStore } from './store.ts';
@@ -116,6 +117,8 @@ export interface PublicOptions {
   readonly maintainers?: () => readonly string[];
   /** The backend's own key, from `INREGISTER_BACKEND_KEY`. */
   readonly backendKey?: string;
+  /** Only for a project: which of its named owners a request comes from, as its front door let them in (record 0058). */
+  readonly owner?: (request: IncomingMessage) => { readonly login: string; readonly id: number } | undefined;
   readonly github?: {
     readonly clientId: string;
     readonly clientSecret: string;
@@ -137,6 +140,38 @@ function assetLimit(env: NodeJS.ProcessEnv, log: (line: string) => void): number
   if (Number.isSafeInteger(most) && most > 0) return most;
   log(`INREGISTER_MAX_ASSET_BYTES is "${given}", which is not a whole number of bytes above zero, so the default of 2 MB is used.`);
   return undefined;
+}
+
+/**
+ * Who may do what with the projects of a hosted registry, from its write key, its sign-in and its maintainers list.
+ * The write key and any signed-in writer may list projects; the write key and a signed-in maintainer may make one and
+ * give it a new key (0028); a signed-in maintainer alone may name its owners, and a signed-in writer opens a project
+ * only when the project names them (0058).
+ */
+export function projectAccess(options: { readonly writeKey?: string; readonly auth: Auth | undefined; readonly maintainers: () => readonly string[] }): Pick<ProjectsOptions, 'isAdmin' | 'maintainer' | 'signedIn' | 'maintainers' | 'resourceMetadataUrl'> {
+  const { writeKey, auth } = options;
+  const bearer = (request: IncomingMessage): string | undefined => /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+  const isWriteKey = (shown: string): boolean => writeKey !== undefined && writeKey !== '' && sameKey(shown, writeKey);
+  return {
+    isAdmin: request => {
+      const shown = bearer(request);
+      return shown !== undefined && (isWriteKey(shown) || auth?.whoIs(shown) !== undefined);
+    },
+    maintainer: request => {
+      const shown = bearer(request);
+      if (shown === undefined) return undefined;
+      if (isWriteKey(shown)) return 'write-key';
+      const who = auth?.whoIsWithId(shown);
+      return who !== undefined && mayMaintain(options.maintainers(), who.login, who.id) ? who.login : undefined;
+    },
+    maintainers: options.maintainers,
+    ...(auth === undefined
+      ? {}
+      : {
+          signedIn: (token: string) => auth.whoIsWithId(token),
+          resourceMetadataUrl: (name: string) => auth.resourceMetadataUrl.replace(/\/mcp$/, `/p/${name}/mcp`),
+        }),
+  };
 }
 
 /** Starts the live side for a registry: the drawing process, the pages, the stylesheet and the web socket. */
@@ -262,20 +297,9 @@ export async function runServe(args: readonly string[], version: string, parts?:
                 ...(Number(env['INREGISTER_PROJECT_MAX_FILES']) > 0 ? { maxFiles: Number(env['INREGISTER_PROJECT_MAX_FILES']) } : {}),
                 ...(Number(env['INREGISTER_MAX_PROJECTS']) > 0 ? { max: Number(env['INREGISTER_MAX_PROJECTS']) } : {}),
                 log,
-                isAdmin: request => {
-                  const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
-                  if (shown === undefined) return false;
-                  return (writeKey !== undefined && writeKey !== '' && sameKey(shown, writeKey)) || auth?.whoIs(shown) !== undefined;
-                },
-                maintainer: request => {
-                  const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
-                  if (shown === undefined) return undefined;
-                  if (writeKey !== undefined && writeKey !== '' && sameKey(shown, writeKey)) return 'write-key';
-                  const who = auth?.whoIsWithId(shown);
-                  return who !== undefined && mayMaintain((process.env['INREGISTER_MAINTAINERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== ''), who.login, who.id) ? who.login : undefined;
-                },
+                ...projectAccess({ ...(writeKey === undefined ? {} : { writeKey }), auth, maintainers: () => (process.env['INREGISTER_MAINTAINERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== '') }),
                 start: (projectRegistry, project) =>
-                  startLiveFor(projectRegistry, parts, { attach: true, behindProxy, urlPrefix: `/p/${project.name}`, version, log, saved: store !== undefined, public: { hosts, writeKeyHash: project.keyHash } }),
+                  startLiveFor(projectRegistry, parts, { attach: true, behindProxy, urlPrefix: `/p/${project.name}`, version, log, saved: store !== undefined, public: { hosts, writeKeyHash: project.keyHash, owner: project.owner } }),
               });
               log(`projects: on, ${projects.names.length} running. They are made with POST /projects.`);
               return { before: (request, response) => projects.before(request, response), beforeUpgrade: (request, socket, head) => projects.beforeUpgrade(request, socket, head), close: () => projects.close() };

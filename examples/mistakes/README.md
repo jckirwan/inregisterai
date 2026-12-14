@@ -38,6 +38,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `link-to-nowhere.json` | A page links to a route no page has | IR114 |
 | `asks-for-a-toast.json` | A page asks for a toast, which is left out on purpose | IR120 |
 | `tap-step-too-small.json` | A brand's compact tap step is under 24px | IR512 |
+| `brand-per-part.json` | A brand made for one part: a copy of brand a with two settings changed, put round a badge with `brand-section` (a warning) | IR240 |
 | `tap-step-not-set.json` | A brand leaves out the roomy tap step | IR501 |
 | `handle-setting-reaches-nothing.json` | A use sets `chioce.tap` on select-field, misspelling the handle `choice` | IR305 |
 | `handle-and-setting-reach-one-part.json` | A use sets a composition's own `size` and `choice.tap`, which reach the same setting of one select | IR306 |

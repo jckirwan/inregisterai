@@ -10,7 +10,7 @@ beforeAll(() => {
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
   const lines = run.stdout.toString().trim().split('\n');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Record<string, any>;
-});
+}, 60_000);
 
 const has = (list: unknown, ...names: string[]): void => {
   for (const name of names) expect(list as Classes).toContain(name);

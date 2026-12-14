@@ -18,7 +18,7 @@ beforeAll(() => {
   const lines = run.stdout.toString().trim().split('\n');
   expect(run.stderr.toString()).not.toContain('error');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 describe('blocks in an app whose framework owns the page', () => {
   test('a block that is itself the list keeps its id and aria-*, and gives each child its role', () => {

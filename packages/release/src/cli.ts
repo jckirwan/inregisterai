@@ -14,7 +14,7 @@
  *
  * The sample definition must pass the check first. A release is never made from a definition that fails.
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
@@ -27,6 +27,41 @@ import { readme } from './readme.ts';
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const WEB_SOURCE = join(ROOT, 'packages', 'web', 'src');
 const out = resolve(ROOT, process.argv[2] ?? join('dist', 'release'));
+
+/** True while the process with this id is running. */
+function running(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/**
+ * Keeps `folder` for this build until the process ends. Making a folder is all-or-nothing, so of two builds only one makes
+ * the lock; the other waits until it is gone. A build that died leaves its lock behind, and the next takes it over once
+ * that build's process is no longer running.
+ */
+function holdFolder(folder: string): void {
+  const lock = `${folder}.lock`;
+  const owner = join(lock, 'pid');
+  mkdirSync(dirname(lock), { recursive: true });
+  for (;;) {
+    try {
+      mkdirSync(lock);
+      writeFileSync(owner, String(process.pid));
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
+    // The lock's owner may not have written its id yet: wait for it, never take the lock from a build still starting.
+    const pid = existsSync(owner) ? Number(readFileSync(owner, 'utf8')) : 0;
+    if (pid > 0 && !running(pid)) rmSync(lock, { recursive: true, force: true });
+    else Bun.sleepSync(50);
+  }
+  process.on('exit', () => rmSync(lock, { recursive: true, force: true }));
+}
 
 function write(path: string, content: string | Uint8Array): void {
   const target = join(out, path);
@@ -55,6 +90,9 @@ for (const file of libraryFiles(definition, styles)) write(file.path, file.conte
 //    web/index.js          the core and every block, for a site that does not use generate's list
 // They are built together, so they share one copy of the core and one list of registrations.
 const entryDir = join(ROOT, 'generated', 'release', 'entries');
+// The entries' place shows in the release (its types sit under it), so it is one fixed folder. Two builds at once, such as
+// two test runs, would write over each other there: a build waits until the one before it has finished with the folder.
+holdFolder(entryDir);
 rmSync(entryDir, { recursive: true, force: true });
 mkdirSync(join(entryDir, 'blocks'), { recursive: true });
 const from = (at: string, path: string): string => {

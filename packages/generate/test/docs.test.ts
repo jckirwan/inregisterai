@@ -45,6 +45,14 @@ describe('the generated reference in docs/reference', () => {
     for (const floor of SAMPLE.floors) expect(page).toContain(floor.why);
   });
 
+  test('the brand settings page says the name a page changes each font setting by, and which settings a page cannot change (#151)', () => {
+    const page = FILES.find(file => file.path === 'brand-settings.md')?.content ?? '';
+    expect(page).toContain('| `--font-heading` | `--ir-font-heading` |');
+    expect(page).toContain('| `--font-body` | `--ir-font-body` |');
+    expect(page).toContain('| `--icon-set` | Read when the stylesheet is written, so a page cannot change it |');
+    expect(page).not.toContain('| `--color-action` | `--color-action` |');
+  });
+
   test('every left-out name is on the left-out page', () => {
     const page = FILES.find(file => file.path === 'left-out.md')?.content ?? '';
     for (const item of SAMPLE.leftOut) expect(page).toContain(`\n## ${item.name}\n`);

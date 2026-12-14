@@ -1,9 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode, Definition, Schema } from '@inregister/definition';
 import { applyOverlay, check } from '../src/index.ts';
 import { isTypedInLook } from '../src/scales.ts';
-import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
+import { SAMPLE, addPage, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 /** Gives the stack card's gap setting a different shape and leaves its other settings alone. */
 function reshapeGap(d: Mutable<Definition>, shape: Mutable<Schema>): void {
@@ -137,25 +139,64 @@ describe('scales', () => {
       const definition = withStep({ a: '17px', b: '17px', c: '17px' });
       expect(definition.scales['size']?.steps).toEqual(['small', 'body', 'body-plus', 'lede', 'title', 'heading', 'display', 'figure']);
       expect(definition.entries['text']?.props?.properties?.['size']?.enum).toContain('body-plus');
-      expect(codes(check(definition))).toEqual([]);
+      // Until a page uses it, the new step is a warning (IR530).
+      expect(codes(check(definition))).toEqual(['IR530']);
+      const used = structuredClone(definition) as Mutable<Definition>;
+      addPage(used, [{ use: 'text', props: { size: 'body-plus' }, text: { text: { $word: 'plans.choose' } } } as unknown as CompositionNode]);
+      expect(codes(check(used))).toEqual([]);
     });
 
     test('IR510: it is held to the step before it', () => {
       const problems = check(withStep({ a: '14px', b: '17px', c: '17px' }));
-      expect(codes(problems)).toEqual(['IR510']);
+      expect(codes(problems)).toEqual(['IR510', 'IR530']);
       expect(problems[0]?.message).toContain('step body-plus of the scale "size" (14px) is smaller than step body');
     });
 
     test('IR510: and to the step after it', () => {
       const problems = check(withStep({ a: '17px', b: '17px', c: '40px' }));
-      expect(codes(problems)).toEqual(['IR510']);
+      expect(codes(problems)).toEqual(['IR510', 'IR530']);
       expect(problems[0]?.message).toContain('In brand "c", step lede');
     });
 
     test('IR100: a place after a step the scale does not have', () => {
       const problems = check(withStep({ a: '99px', b: '99px', c: '99px' }, { 'body-plus': 'bodyy' }));
-      expect(codes(problems)).toEqual(['IR100']);
+      expect(codes(problems)).toEqual(['IR100', 'IR530']);
       expect(problems[0]?.message).toContain('"bodyy", which is not a step of the scale');
+    });
+  });
+
+  describe('IR530: a step a site added that nothing uses (#152)', () => {
+    const softCorner = (more: Parameters<typeof applyOverlay>[1] = {}): Definition =>
+      applyOverlay(SAMPLE, { scales: { radius: { purpose: '', reads: '', steps: ['soft'] } }, brands: { a: { '--radius-soft': '12px' }, b: { '--radius-soft': '12px' }, c: { '--radius-soft': '12px' } }, ...more }, 'test.json');
+    const badge = (props: Record<string, unknown>): CompositionNode => ({ use: 'badge', props }) as unknown as CompositionNode;
+
+    test('warns, naming the step, its setting and the file', () => {
+      const problems = check(softCorner());
+      expect(codes(problems)).toEqual(['IR530']);
+      expect(problems[0]?.message).toContain('"soft" of the scale "radius"');
+      expect(problems[0]?.message).toContain('--radius-soft');
+      expect(problems[0]?.where).toContain('brands/scales.json');
+    });
+
+    test('the product\'s own steps are never warned about, used or not', () => {
+      expect(SAMPLE.siteSteps).toEqual({});
+      expect(codes(check(SAMPLE))).toEqual([]);
+    });
+
+    test('a step a page gives a block is used', () => {
+      const used = structuredClone(softCorner()) as Mutable<Definition>;
+      addPage(used, [badge({ round: 'soft' })]);
+      expect(codes(check(used)).filter(code => code === 'IR530')).toEqual([]);
+    });
+
+    test('a step named in a step per screen is used', () => {
+      const used = structuredClone(applyOverlay(SAMPLE, { scales: { size: { purpose: '', reads: '', steps: ['body-plus'], after: { 'body-plus': 'body' } } }, brands: { a: { '--text-body-plus': '17px' }, b: { '--text-body-plus': '17px' }, c: { '--text-body-plus': '17px' } } }, 'test.json')) as Mutable<Definition>;
+      addPage(used, [{ use: 'text', props: { size: 'small lg:body-plus' }, text: { text: { $word: 'plans.choose' } } } as unknown as CompositionNode]);
+      expect(codes(check(used))).toEqual([]);
+    });
+
+    test('a step a brand setting reads is used: changing it changes what reads it', () => {
+      expect(codes(check(softCorner({ brands: { a: { '--radius-soft': '12px', '--radius-card': 'var(--radius-soft)' }, b: { '--radius-soft': '12px' }, c: { '--radius-soft': '12px' } } })))).toEqual([]);
     });
   });
 

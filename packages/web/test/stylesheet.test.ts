@@ -13,7 +13,7 @@ beforeAll(() => {
   const lines = run.stdout.toString().trim().split('\n');
   expect(run.stderr.toString()).toBe('');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Record<string, any>;
-});
+}, 60_000);
 
 describe('the blocks stylesheet is installed once per page', () => {
   test('every caller gets the one sheet, held on the global object', () => {

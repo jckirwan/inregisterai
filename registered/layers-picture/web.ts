@@ -52,7 +52,7 @@ const SUBSCRIBERS: readonly Box[] = [
   [40, true],
   [41, true],
   [42, true],
-  [43, false],
+  [43, true],
 ];
 
 /** A short line with a dot that travels along it, left to right, at one point in the loop. */

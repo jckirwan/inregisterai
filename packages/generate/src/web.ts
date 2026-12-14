@@ -22,6 +22,13 @@ export function webSettingName(name: string): string {
   return name.startsWith('--font-') ? `--ir-${name.slice(2)}` : name;
 }
 
+/**
+ * Brand settings the registry reads when it writes the stylesheet, not the page while it runs (#151). Setting one on a page
+ * changes nothing: `--icon-set` picks which set's icons are shown, `--font-synthesis` is written as `font-synthesis`, and
+ * `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
+ */
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--print-margin'];
+
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
   return value.replace(/var\(\s*--font-/g, 'var(--ir-font-');

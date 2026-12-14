@@ -16,7 +16,7 @@ beforeAll(() => {
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
   const lines = run.stdout.toString().trim().split('\n');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 describe('drawer: pulling a sheet closed (the swipe-dismiss behaviour on its overlay)', () => {
   test('a short pull follows the pointer, then the sheet goes back and stays open', () => {

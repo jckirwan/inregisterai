@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|live|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -176,6 +176,9 @@ if (mode === 'states' || mode === 'all') {
       if ((await b.isVisible()) && (await b.getAttribute('aria-expanded')) === 'false') {
         await b.click(); await settle(page);
         collect(store, await axe(page), { route, width: 320, brand, lang: 'en', state: `navbar-fold${i}` });
+        // axe does not measure reflow (1.4.10), and the reflow check below sees the page only folded, so the open menu is measured here.
+        const wide = await page.evaluate(() => document.scrollingElement.scrollWidth);
+        if (wide > 320) fail('states', `1.4.10 ${route} brand ${brand} 320px, menu ${i} open: the page is ${wide}px wide`);
       }
     }
     await ctx.close();
@@ -307,10 +310,11 @@ if (mode === 'checks' || mode === 'all') {
       // And again with the tap size at the product floor (0029), so a brand that picks 24px is proved too. A target under
       // 24px passes only by the spacing exception.
       const floor = await page.addStyleTag({ content: `* { --tap-min: ${TAP_FLOOR}px !important; }` });
-      await page.waitForTimeout(100);
+      // The new size may move things (a transition, a wrap): measure once the page is still again.
+      await settle(page);
       for (const r of await page.evaluate(targetSize)) add({ sc: '2.5.8', ...where, what: `with the tap size at ${TAP_FLOOR}px: ${r.size}`, ...r });
       await floor.evaluate((tag) => tag.remove());
-      await page.waitForTimeout(100);
+      await settle(page);
 
       // Non-text contrast 1.4.11
       for (const r of await page.evaluate(nonText)) add({ sc: '1.4.11', ...where, ...r });
@@ -543,6 +547,54 @@ if (mode === 'layout' || mode === 'all') {
     if (seen.centredButtons.some((w) => !(w > 0))) fail('layout', `${where}: a button in a centred stack has no width (${seen.centredButtons})`);
     // Home and About are short, so they share a line even on a phone.
     if (seen.linkTops[0] !== seen.linkTops[1]) fail('layout', `${where}: short links in a row stack one per line (${seen.linkTops})`);
+    await ctx.close();
+  }
+  // The site's top bar on a phone (1.4.10, 2.1.1). Folded, its links are hidden behind the menu button and nothing reaches past
+  // the screen. Opened, every link is shown on its own line under the bar, inside the screen, reachable by a press and by Tab,
+  // and Escape folds it again with focus back on the button. axe cannot see any of this, so it is measured here.
+  for (const width of [390, 320]) for (const brand of BRANDS) {
+    const { ctx, page } = await open('/', width, brand);
+    const where = `site nav, brand ${brand}, ${width}px`;
+    const measure = () => page.evaluate((width) => {
+      const nav = document.querySelector('[data-ir-page] header [data-ir-fold]');
+      const toggle = document.querySelector('[data-ir-page] header [data-ir-fold-toggle] button');
+      if (!nav || !toggle) return { missing: true };
+      const bar = toggle.getBoundingClientRect();
+      const links = [...nav.querySelectorAll('a')].map((a) => {
+        a.scrollIntoView({ block: 'center' });
+        const r = a.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { text: a.textContent.trim(), left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), shown: a.checkVisibility(), hit: hit !== null && a.contains(hit) };
+      });
+      toggle.scrollIntoView({ block: 'center' });
+      const box = nav.getBoundingClientRect();
+      return { doc: document.scrollingElement.scrollWidth, shown: nav.checkVisibility(), toggleShown: toggle.checkVisibility(), expanded: toggle.getAttribute('aria-expanded'), under: box.top >= bar.bottom - 1, links, past: links.filter((l) => l.left < 0 || l.right > width + 1) };
+    }, width);
+    const folded = await measure();
+    if (folded.missing) { fail('layout', `${where}: no folding navigation and menu button in the page header`); await ctx.close(); continue; }
+    if (folded.shown) fail('layout', `${where}: the links are shown before the menu button is pressed`);
+    if (!folded.toggleShown || folded.expanded !== 'false') fail('layout', `${where}: the menu button is not shown folded (shown ${folded.toggleShown}, aria-expanded ${folded.expanded})`);
+    if (folded.doc > width) fail('layout', `${where}: folded, the page is ${folded.doc}px wide`);
+    const toggle = page.locator('[data-ir-page] header [data-ir-fold-toggle] button');
+    await toggle.click();
+    await settle(page);
+    const opened = await measure();
+    if (!opened.shown || opened.expanded !== 'true') fail('layout', `${where}: the menu button does not show the links (shown ${opened.shown}, aria-expanded ${opened.expanded})`);
+    if (opened.doc > width) fail('layout', `${where}: opened, the page is ${opened.doc}px wide`);
+    if (!opened.under) fail('layout', `${where}: opened, the links are not under the bar`);
+    if (opened.links.length === 0) fail('layout', `${where}: opened, there are no links`);
+    for (const link of opened.links) if (!link.shown || !(link.width > 0) || !link.hit) fail('layout', `${where}: opened, "${link.text}" cannot be pressed (${JSON.stringify(link)})`);
+    for (const link of opened.past) fail('layout', `${where}: opened, "${link.text}" reaches past the screen (${link.left} to ${link.right})`);
+    // Shift+Tab from the button reaches the last link: the links come before the button in the bar, as they always have.
+    await toggle.focus();
+    await page.keyboard.press('Shift+Tab');
+    const tabbed = await page.evaluate(() => { const links = document.querySelectorAll('[data-ir-page] header [data-ir-fold] a'); return links.length > 0 && document.activeElement === links[links.length - 1]; });
+    if (!tabbed) fail('layout', `${where}: opened, the keyboard does not reach the links from the menu button`);
+    await page.locator('[data-ir-page] header [data-ir-fold] a').first().focus();
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const closed = await page.evaluate(() => ({ shown: document.querySelector('[data-ir-page] header [data-ir-fold]')?.checkVisibility(), back: document.activeElement === document.querySelector('[data-ir-page] header [data-ir-fold-toggle] button') }));
+    if (closed.shown || !closed.back) fail('layout', `${where}: Escape does not fold the links with focus back on the button (${JSON.stringify(closed)})`);
     await ctx.close();
   }
   // A tap step on one use (0029): the control's least size is the brand's value for that step, and with no step it is the
@@ -806,6 +858,28 @@ if (mode === 'panels' || mode === 'all') {
     if (!settled) fail('panels', `${where}: a picture out of sight never completes: ${await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((img) => !img.complete).map((img) => img.src).join(', '), OUT_OF_SIGHT)}`);
     const outOfSight = await page.evaluate((sel) => document.querySelectorAll(sel).length, OUT_OF_SIGHT);
     if (outOfSight === 0) fail('panels', `${where}: the atoms page has no picture in a hidden tab panel or a shut full view, so nothing here is proved`);
+
+    // #134: every picture of an image that the brand in force does not show is complete: the brand's stylesheet hides it, so a lazy
+    // one would never load and a page that waits for every picture would wait for ever. The page opened in brand a and then chose
+    // this one, so the logo's picture for this brand in the top bar appeared after the brand was chosen, and it has loaded.
+    // The pictures of other brands, still incomplete: a picture's brand class is on it, or on its link when it is one.
+    const otherBrands = () => page.evaluate(() => {
+      const hidden = [...document.querySelectorAll('img[class*="ir-img-"]')].filter((img) => getComputedStyle(img.parentElement?.matches('a[class*="ir-img-"]') ? img.parentElement : img).display === 'none');
+      return { count: hidden.length, incomplete: hidden.filter((img) => !img.complete).map((img) => img.className.split(' ')[0]) };
+    });
+    if ((await otherBrands()).count === 0) fail('panels', `${where}: the atoms page has no picture of another brand, so nothing here is proved`);
+    const complete = await page
+      .waitForFunction(() => [...document.querySelectorAll('img[class*="ir-img-"]')].filter((img) => getComputedStyle(img.parentElement?.matches('a[class*="ir-img-"]') ? img.parentElement : img).display === 'none').every((img) => img.complete), null, { timeout: 15_000 })
+      .then(() => true, () => false);
+    if (!complete) fail('panels', `${where}: a picture of a brand not shown never completes: ${(await otherBrands()).incomplete.join(', ')}`);
+    const logo = await page
+      .waitForFunction(() => {
+        // The first logo on the page is the one in the top bar.
+        const first = [...document.querySelectorAll('img[class*="ir-img-logo-"]')].find((img) => getComputedStyle(img).display !== 'none');
+        return first !== undefined && first.complete && first.naturalWidth > 0;
+      }, null, { timeout: 15_000 })
+      .then(() => true, () => false);
+    if (!logo) fail('panels', `${where}: the top bar's logo picture for this brand did not load once the brand was chosen`);
 
     // A picture in a tab panel loads when its panel opens.
     const tab = page.locator('[role=tablist]:has([role=tab]) [role=tab]').nth(1);
@@ -1361,6 +1435,122 @@ if (mode === 'redraw' || mode === 'all') {
   for (const error of errors) fail('redraw', `a page error while redrawing: ${error}`);
   await ctx.close();
   console.log('redraw done', atoms.length, 'atoms', found.length, 'replaced a control or named none');
+}
+
+// ---------- 14. every brand setting changed live, under its live name (#151) ----------
+// In every brand, each setting the brand has is set to a new value on the element that carries the brand, under the name a
+// page changes it by (the brand file's own name, or --ir-font-* for a font, record 0036). Every setting the page reads at rest,
+// on screen or on paper, must change something it draws. One read only in a state the page is not in (under a pointer, open,
+// another screen size) is counted, and written to live-<brand>.json, not failed. The list comes from `live.json`, by run.ts.
+if (mode === 'live' || mode === 'all') {
+  const lists = JSON.parse(fs.readFileSync(`${OUT}/live.json`, 'utf8'));
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    await settle(page);
+    // Transitions end at once and animations hold still, so a change is read at its end and nothing moves on its own.
+    await page.addStyleTag({ content: '*,*::before,*::after{transition-delay:-10000s!important;animation-play-state:paused!important}' });
+    const sweep = (list) => page.evaluate(([brand, list]) => {
+      const PROPS = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-left-radius', 'border-bottom-right-radius', 'box-shadow', 'outline-color', 'outline-width', 'outline-offset', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'letter-spacing', 'line-height', 'text-transform', 'text-decoration-color', 'text-decoration-thickness', 'text-underline-offset', 'padding-top', 'padding-left', 'row-gap', 'column-gap', 'width', 'height', 'min-height', 'max-width', 'max-height', 'inset-block-start', 'transition-duration', 'transition-timing-function', 'animation-duration', 'animation-timing-function', 'color-scheme', 'accent-color', 'opacity', 'fill', 'stroke', 'backdrop-filter', 'filter', 'translate', 'scale', 'aspect-ratio', 'display', 'caret-color', 'scrollbar-color', 'mask-image', 'grid-template-columns', 'flex-basis', 'min-width', 'stroke-width', 'mask-size', '-webkit-mask-size', 'mask-position', 'border-image-source', 'background-size', 'background-position', '-webkit-text-fill-color', 'font-variant-numeric'];
+      const host = document.querySelector(`[data-brand="${brand}"]`);
+      const all = [host, ...host.querySelectorAll('*')];
+      const read = (e, pseudo) => { const s = getComputedStyle(e, pseudo); return PROPS.map((p) => s.getPropertyValue(p)).join('|'); };
+      // Which settings the page reads now: every var() in a property of a rule (or a style attribute) in force on an element
+      // of the brand, and every setting a setting read that way reads in turn. A setting read only under a pointer, while
+      // open or on another screen size is not among them.
+      const named = (text) => [...text.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
+      const direct = new Set();
+      const edges = new Map();
+      // For each setting a rule's property reads straight: the rule and the property, so a rule another one wins over can be told.
+      const readers = new Map();
+      const take = (cssText, rule) => {
+        for (const part of cssText.split(/;(?=\s*[-\w]+\s*:)/)) {
+          const at = part.indexOf(':');
+          if (at === -1) continue;
+          const prop = part.slice(0, at).trim();
+          const reads = named(part.slice(at + 1));
+          if (prop.startsWith('--')) { const known = edges.get(prop) ?? new Set(); for (const r of reads) known.add(r); edges.set(prop, known); } else for (const r of reads) { direct.add(r); if (rule !== undefined) readers.set(r, [...(readers.get(r) ?? []), { rule, prop }]); }
+        }
+      };
+      const inForce = (selector) => {
+        const plain = selector.replace(/::?(before|after)\b/g, '');
+        if (plain.includes('::')) return false;
+        try { return all.some((e) => e.matches(plain)); } catch { return false; }
+      };
+      const walk = (rules, parent) => {
+        for (const rule of rules) {
+          if (rule instanceof CSSMediaRule) { if (matchMedia(rule.conditionText).matches) walk(rule.cssRules, parent); continue; }
+          if (rule instanceof CSSStyleRule) {
+            const selector = parent === undefined ? rule.selectorText : rule.selectorText.includes('&') ? rule.selectorText.replaceAll('&', `:is(${parent})`) : `:is(${parent}) ${rule.selectorText}`;
+            if (inForce(selector)) take(rule.style.cssText, { rule, selector });
+            if (rule.cssRules?.length > 0) walk(rule.cssRules, selector);
+            continue;
+          }
+          if (typeof CSSStartingStyleRule !== 'undefined' && rule instanceof CSSStartingStyleRule) continue;
+          // A container query cannot be asked whether it holds, so what it reads is not counted as read now.
+          if (typeof CSSContainerRule !== 'undefined' && rule instanceof CSSContainerRule) continue;
+          if (rule.cssRules !== undefined) walk(rule.cssRules, parent);
+        }
+      };
+      for (const sheet of document.styleSheets) { try { walk(sheet.cssRules); } catch { /* a sheet from elsewhere */ } }
+      for (const e of all) if (e.getAttribute('style')) take(e.getAttribute('style'));
+      const readNow = new Set();
+      const queue = [...direct];
+      while (queue.length > 0) { const one = queue.pop(); if (readNow.has(one)) continue; readNow.add(one); for (const next of edges.get(one) ?? []) queue.push(next); }
+      const drawn = () => all.map((e) => read(e) + read(e, '::before') + read(e, '::after'));
+      const before = drawn();
+      const again = drawn();
+      if (again.some((v, i) => v !== before[i])) return { still: false };
+      const out = [];
+      for (const { name, live, tries } of list) {
+        let changed = false;
+        // A setting the page does not read now gets its first two values only: trying more could not show anything.
+        for (const to of readNow.has(live) ? tries : tries.slice(0, 2)) {
+          host.style.setProperty(live, to);
+          for (let i = 0; i < all.length && !changed; i += 1) {
+            const e = all[i];
+            if (read(e) + read(e, '::before') + read(e, '::after') !== before[i]) changed = true;
+          }
+          host.style.removeProperty(live);
+          if (changed) break;
+        }
+        // Read straight by rules that all lose to another rule (a heading given its own case wins over the rank's): not read now.
+        let isRead = readNow.has(live);
+        if (isRead && !changed && direct.has(live) && ![...edges.values()].some((reads) => reads.has(live))) {
+          isRead = (readers.get(live) ?? []).some(({ rule: { rule, selector }, prop }) => {
+            const plain = selector.replace(/::?(before|after)\b/g, '');
+            const hit = all.filter((e) => { try { return e.matches(plain); } catch { return false; } });
+            const was = hit.map((e) => getComputedStyle(e).getPropertyValue(prop));
+            const value = rule.style.getPropertyValue(prop);
+            const priority = rule.style.getPropertyPriority(prop);
+            rule.style.removeProperty(prop);
+            const wins = hit.some((e, i) => getComputedStyle(e).getPropertyValue(prop) !== was[i]);
+            rule.style.setProperty(prop, value, priority);
+            return wins;
+          });
+        }
+        out.push({ name, live, changed, read: isRead });
+      }
+      return { still: true, out, count: all.length };
+    }, [brand, list]);
+    const screen = await sweep(lists[brand]);
+    if (!screen.still) { fail('live', `brand ${brand}: /atoms does not hold still, so a change cannot be told apart`); await ctx.close(); continue; }
+    const unchanged = screen.out.filter((r) => !r.changed);
+    await page.emulateMedia({ media: 'print' });
+    const paper = await sweep(lists[brand].filter((s) => unchanged.some((r) => r.name === s.name)));
+    await page.emulateMedia({ media: 'screen' });
+    if (!paper.still) fail('live', `brand ${brand}: /atoms on paper does not hold still`);
+    const onPaper = new Map((paper.out ?? []).map((r) => [r.name, r]));
+    // A setting the page reads now, on screen or on paper, must change what it draws. One it does not read now is counted, not failed.
+    const dead = unchanged.filter((r) => !onPaper.get(r.name)?.changed && (r.read || onPaper.get(r.name)?.read));
+    const unread = unchanged.filter((r) => !onPaper.get(r.name)?.changed && !r.read && !onPaper.get(r.name)?.read);
+    const seen = lists[brand].length - dead.length - unread.length;
+    console.log(`live: brand ${brand}, ${screen.count} elements, ${lists[brand].length} settings: ${seen} change the page, ${dead.length} read but change nothing, ${unread.length} not read on /atoms at rest`);
+    if (seen < lists[brand].length / 2) fail('live', `brand ${brand}: only ${seen} of ${lists[brand].length} settings were seen to change the page`);
+    for (const r of dead) fail('live', `brand ${brand}: the page reads ${r.live}${r.live === r.name ? '' : ` (the brand file's ${r.name})`}, but setting it on the element that carries the brand changes nothing drawn on /atoms, whatever it is set to`);
+    fs.writeFileSync(`${OUT}/live-${brand}.json`, JSON.stringify({ dead: dead.map((r) => r.live), unread: unread.map((r) => r.live) }, null, 1));
+    await ctx.close();
+  }
+  console.log('live done');
 }
 } finally {
   await browser.close();

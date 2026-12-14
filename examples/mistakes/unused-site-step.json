@@ -1,0 +1,11 @@
+{
+  "story": "A capture added a softer corner to the site's radius scale, but the rebuilt cards read the brand's card radius, so no page uses the new step and changing it changes nothing.",
+  "scales": {
+    "radius": { "purpose": "", "reads": "", "steps": ["soft"], "after": { "soft": "card" } }
+  },
+  "brands": {
+    "a": { "--radius-soft": "12px" },
+    "b": { "--radius-soft": "12px" },
+    "c": { "--radius-soft": "12px" }
+  }
+}

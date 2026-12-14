@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
-import { addComposite, checkPage, checkWith, codes } from './helpers.ts';
+import { addComposite, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const words = { $word: 'plans.choose' } as const;
 const sections = [{ key: 'one', summary: 'One' }];

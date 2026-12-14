@@ -17,9 +17,14 @@ const LOOKS = ['none', 'bar', 'side'] as const;
  *   the start edge. A `divider` is the usual line across.
  *
  * Every value is a brand setting. It styles the elements the placed blocks draw, and never moves one.
+ *
+ * The region's own line is marked important. A row around it gives every child `basis-auto` from its `narrow` setting, a rule
+ * as strong as the region's own and later in the sheet, so without the mark the region would keep its first-line place. Its
+ * links sit in a size container, which counts as no width there, so the open links would be squeezed to nothing at the end of
+ * the bar and spill past the screen.
  */
 const BAR = [
-  'ir:order-last ir:basis-full ir:@2xl:order-none ir:@2xl:basis-auto ir:@2xl:grow',
+  'ir:order-last ir:basis-full! ir:@2xl:order-none ir:@2xl:basis-auto! ir:@2xl:grow',
   PILL_LINKS,
   "ir:@max-2xl:[&_ir-row]:flex-col ir:@max-2xl:[&_ir-row]:items-stretch ir:@max-2xl:[&_ir-row]:gap-y-ir-1 ir:@max-2xl:[&_ir-link]:block ir:@max-2xl:[&_a]:flex ir:@max-2xl:[&_a]:justify-start ir:@max-2xl:[&_a]:px-ir-2 ir:@max-2xl:[&_a[aria-current=page]]:after:hidden ir:@max-2xl:[&_a[aria-current=page]]:bg-ir-highlight ir:@max-2xl:[&_a[aria-current=page]]:shadow-[inset_3px_0_0_var(--color-action)] ir:@max-2xl:rtl:[&_a[aria-current=page]]:shadow-[inset_-3px_0_0_var(--color-action)]",
   'ir:@2xl:[&_ir-divider]:mx-ir-2 ir:@2xl:[&_ir-divider]:self-center ir:@2xl:[&_ir-divider_hr]:h-5 ir:@2xl:[&_ir-divider_hr]:w-px ir:@2xl:[&_ir-divider_hr]:border-0 ir:@2xl:[&_ir-divider_hr]:bg-ir-line ir:@max-2xl:[&_ir-divider]:my-ir-1',

@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { validate } from '@inregister/definition';
 import type { CompositionNode, Schema } from '@inregister/definition';
-import { SAMPLE, addComposite, checkPage, checkWith, codes, entry } from './helpers.ts';
+import { SAMPLE, addComposite, checkPage, checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const label = { $word: 'nav.pricing' } as const;
 

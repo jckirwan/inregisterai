@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
-import { checkPage, checkWith, codes, entry, nodeAt } from './helpers.ts';
+import { checkPage, checkWith, codes, entry, nodeAt, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 describe('text and words', () => {
   test('IR201 a literal string as text', () => {

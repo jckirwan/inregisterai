@@ -57,6 +57,23 @@ export function mergeScales(base: ScaleFile, own: ScaleFile, problems: string[] 
   return { scales, renames: [...(base.renames ?? []), ...(own.renames ?? [])] };
 }
 
+/**
+ * The steps a customer's own scale file adds to the base one, by scale: the new steps of a scale both have, and every step of
+ * a scale only the customer has. These are the site's own steps; the base's are the product's. `earlier` is laid in first,
+ * so steps added by an earlier file stay the site's.
+ */
+export function addedSteps(base: ScaleFile, own: ScaleFile, earlier: Readonly<Record<string, readonly (string | number)[]>> = {}): Record<string, (string | number)[]> {
+  const out: Record<string, (string | number)[]> = Object.fromEntries(Object.entries(earlier).map(([name, steps]) => [name, [...steps]]));
+  for (const [name, mine] of Object.entries(own.scales ?? {})) {
+    const known = (base.scales[name]?.steps ?? []).map(String);
+    const added = (mine.steps ?? []).filter(step => !known.includes(String(step)));
+    const list = out[name] ?? [];
+    for (const step of added) if (!list.some(have => String(have) === String(step))) list.push(step);
+    if (list.length > 0) out[name] = list;
+  }
+  return out;
+}
+
 /** Fills in the steps of every `scale` shape, wherever it sits in a card's shape. A scale that does not exist is left bare, for the check to say. */
 export function resolveScales(schema: Schema, scales: Readonly<Record<string, Scale>>): Schema {
   let result = schema;

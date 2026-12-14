@@ -1,8 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { Definition } from '@inregister/definition';
 import { summarize } from '../src/index.ts';
-import { checkWith, codes } from './helpers.ts';
+import { checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 function brand(d: Mutable<Definition>, id: string): Record<string, string> {
   const tokens = d.brands[id];

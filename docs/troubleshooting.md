@@ -90,6 +90,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR220 | A page's content is missing for a language | Add `content/<key>.<language>.json` |
 | IR221 | A page's content does not fit the shape the page expects | Make the content match the shape on the page card |
 | IR222 | `An "icon-button" in "bare-mover" is given neither an "icon" nor a "move", so nothing says which symbol it shows.` | Give it an `icon` from the brand's icon set, or `move` (`up` or `down`), which draws the product's own symbol for moving an item. See [0057](decisions/0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md) |
+| IR240 | `"brand-section" puts a part in brand "chip", which differs from brand "a" in only 2 of its 253 settings. A brand is a whole look a site chooses, not a way to restyle one part.` (a warning) | Take the part out of `brand-section` and give it its look with the block's own settings, each a step from the brand's scales. If no step gives the look, record it as a gap. A brand is never one per part. See [0059](decisions/0059-a-brand-is-a-whole-look-never-one-per-part.md) |
 
 ### Binding and helpers (IR3xx)
 
@@ -144,6 +145,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR505 | `In brand "a", "--color-accent" (#0E7C66) on the page where its backdrop grain is strongest (rgb(230 230 230), "--page-grain" over "--color-surface") has a contrast of 4.11. The least allowed is 4.5.` | Make the grain fainter (a smaller `--page-grain`) or its colour nearer the page colour, or the glows fainter |
 | IR505 (page backdrop) | `In brand "a", "--color-accent" (#0E7C66) on the page where its backdrop glows are strongest (rgb(221 232 244), "--page-backdrop-1" and "--page-backdrop-2" over "--color-surface") has a contrast of 4.13.` | Every floor that sits on the page is measured again where all the glows meet at full strength. Make the glows fainter, a smaller share in `color-mix`, or pick colours nearer the page colour |
 | IR506 | Warning. `The readability of "--button-text" on "--button-surface" cannot be measured, because "color-mix(in oklab, red, blue)" is not a colour the check can read.` | Write the setting as hex, `rgb()`, `hsl()`, `oklch()`, `oklab()`, `color-mix(in srgb, ...)` or a colour name, with no `var()` left in it (a `var(--x, fallback)` is not followed) |
+| IR530 | Warning. `The site's step "soft" of the scale "radius" is used by no page, composition or block, so changing --radius-soft changes nothing on the page.` A step a site added in its own `brands/scales.json` over the product's scales that no page, composition or block gives to a setting, no block's code names and no brand setting reads. The product's own steps are never warned about | Give the step to a block where it is wanted, such as `"round": "soft"` on a badge, or take it out of `brands/scales.json` and its setting out of every brand |
 | IR509 | Warning. `"--color-surface" (rgb(255 255 255 / 50%)) is see-through, and it is the page colour itself, so there is no solid colour behind it to measure against.` | Make the setting a solid colour with no alpha, or give `--color-surface` a solid colour |
 
 ### Assets (IR8xx)
@@ -224,15 +226,15 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 ### The door (IR901)
 
-`IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS` as `login:id` (a bare login matches no one), cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in.
+`IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS` as `login:id` (a bare login matches no one), cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in. On a project (`/p/<name>`), the project's key is refused too: ask one of the project's owners, signed in (record [0059](decisions/0058-a-project-has-owners-who-sign-in.md)).
 
 ### The door (IR902)
 
-`IR902: Only the maintainer may change the code of the owner "signup", which runs on every site that activates it.` Adding `code` to an owner, pointing it at another file, taking it away, or removing an owner that has code needs the maintainer's sign-in, as for the tiers file (record [0034](decisions/0034-owner-code-changes-need-the-maintainer.md)). A change that keeps `code` as it is goes on as before. Leave `code` as it is, and ask the maintainer to make the code change while signed in.
+`IR902: Only the maintainer may change the code of the owner "signup", which runs on every site that activates it.` Adding `code` to an owner, pointing it at another file, taking it away, or removing an owner that has code needs the maintainer's sign-in, as for the tiers file (record [0034](decisions/0034-owner-code-changes-need-the-maintainer.md)). A change that keeps `code` as it is goes on as before. Leave `code` as it is, and ask the maintainer to make the code change while signed in. On a project, ask one of its owners ([0059](decisions/0058-a-project-has-owners-who-sign-in.md)).
 
 ### The door (IR903)
 
-`IR903: Only the maintainer may name or change the code of the behaviour "dismiss", which runs on every site that uses it.` A behaviour card sent through MCP `register` may change its purpose, other names, reads or ARIA, but `targets` must stay as the stored card has them. A new behaviour that names code needs the maintainer's sign-in too, as an owner's code does (IR902). Leave `targets` as they are, and ask the maintainer to make the code change while signed in. See [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md).
+`IR903: Only the maintainer may name or change the code of the behaviour "dismiss", which runs on every site that uses it.` A behaviour card sent through MCP `register` may change its purpose, other names, reads or ARIA, but `targets` must stay as the stored card has them. A new behaviour that names code needs the maintainer's sign-in too, as an owner's code does (IR902). Leave `targets` as they are, and ask the maintainer to make the code change while signed in. On a project, ask one of its owners ([0059](decisions/0058-a-project-has-owners-who-sign-in.md)). See [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md).
 
 ### The door (IR904)
 
@@ -240,7 +242,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 ### The door (IR905)
 
-`IR905: Only the maintainer may change locks.json, the locks the owner of this registry puts on compositions.` A lock binds every writer of the registry, people and AI tools alike, so a lock any writer could lift would hold no one. The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS`, cannot set, change or lift one. A registry on your own machine has one user, who is the maintainer. Leave `locks` out of the change, and ask the maintainer to make the lock change while signed in. A lock the maintainer sends is held to IR307, and every page is checked again: a lock that a use already breaks is refused with IR308, `Locking "choice.tap" on "select-field" would break "size-row", which sets it.` Take the setting off those uses first, in the same change or an earlier one. See [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 6.
+`IR905: Only the maintainer may change locks.json, the locks the owner of this registry puts on compositions.` A lock binds every writer of the registry, people and AI tools alike, so a lock any writer could lift would hold no one. The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS`, cannot set, change or lift one. A registry on your own machine has one user, who is the maintainer. On a project (`/p/<name>`), the project's key cannot either: a signed-in owner of the project can, on that project only ([0059](decisions/0058-a-project-has-owners-who-sign-in.md)). Leave `locks` out of the change, and ask the maintainer to make the lock change while signed in. A lock the maintainer sends is held to IR307, and every page is checked again: a lock that a use already breaks is refused with IR308, `Locking "choice.tap" on "select-field" would break "size-row", which sets it.` Take the setting off those uses first, in the same change or an earlier one. See [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 6.
 
 ### The registry (IR7xx)
 

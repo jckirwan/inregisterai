@@ -1,8 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyOverlay, check, readOverlay, summarize } from '../src/index.ts';
-import { ROOT, SAMPLE, codes } from './helpers.ts';
+import { ROOT, SAMPLE, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const MISTAKES = join(ROOT, 'examples', 'mistakes');
 const CLI = join(ROOT, 'packages', 'check', 'src', 'cli.ts');
@@ -112,7 +114,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'space-per-screen-typed-in.json': ['IR125'],
   'ramp-out-of-order.json': ['IR510'],
   // A site's own step placed in the middle of a growing scale is held to the steps on both sides of it.
-  'middle-step-out-of-order.json': ['IR510'],
+  // No page uses the new step yet, so IR530 warns beside the error.
+  'middle-step-out-of-order.json': ['IR510', 'IR530'],
+  // A site's own step that no page, composition or block uses (#152).
+  'unused-site-step.json': ['IR530'],
   'look-setting-with-margin.json': ['IR126', 'IR127'],
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
@@ -133,6 +138,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tap-size-too-small.json': ['IR512', 'IR512', 'IR512'],
   // Per-use tap steps (0029): a step under 24px, a step a brand leaves out (said once as a brand setting, once as a step), a step not on the scale.
   'tap-step-too-small.json': ['IR512'],
+  // A brand made for one part: a near copy of brand a, put round a badge with brand-section (0059).
+  'brand-per-part.json': ['IR240'],
   'tap-step-not-set.json': ['IR501', 'IR501'],
   'tap-step-not-on-scale.json': ['IR105'],
   // One use sets both density and tap, which both set the least height of the control (0038).

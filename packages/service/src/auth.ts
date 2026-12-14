@@ -78,6 +78,8 @@ const MAX_BODY = 16 * 1024;
 const RATE = 40;
 const RATE_WINDOW = 60_000;
 const SCOPE = 'write';
+/** A project's MCP door, `/p/<name>/mcp`, with a name a project could have. Its owners sign in here as on the shared registry (record 0058). */
+const PROJECT_RESOURCE = /^\/p\/([a-z][a-z0-9-]{1,38}[a-z0-9])\/mcp$/;
 const COOKIE = 'ir_consent';
 /** A custom scheme a browser would run or show as a page is never a place to send a code. */
 const BAD_SCHEMES = new Set(['javascript:', 'data:', 'file:', 'vbscript:', 'about:', 'blob:', 'http:', 'https:']);
@@ -272,6 +274,12 @@ export async function createAuth(options: AuthOptions): Promise<Auth> {
       json(response, 200, { resource: `${base}/mcp`, authorization_servers: [base], bearer_methods_supported: ['header'], scopes_supported: [SCOPE], resource_name: 'InRegisterAi registry' });
       return true;
     }
+    // A project's MCP door (record 0058). Answered for any name a project could have, so it says nothing about which exist.
+    const project = PROJECT_RESOURCE.exec(path.slice('/.well-known/oauth-protected-resource'.length))?.[1];
+    if (path.startsWith('/.well-known/oauth-protected-resource/p/') && project !== undefined) {
+      json(response, 200, { resource: `${base}/p/${project}/mcp`, authorization_servers: [base], bearer_methods_supported: ['header'], scopes_supported: [SCOPE], resource_name: `InRegisterAi project ${project}` });
+      return true;
+    }
     if (path === '/.well-known/oauth-authorization-server') {
       json(response, 200, {
         issuer: base,
@@ -369,7 +377,8 @@ export async function createAuth(options: AuthOptions): Promise<Auth> {
     const challenge = query.get('code_challenge') ?? '';
     if (query.get('code_challenge_method') !== 'S256' || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) return fail('invalid_request', 'PKCE is required: send code_challenge and code_challenge_method=S256.');
     const resource = query.get('resource');
-    if (resource !== null && resource !== base && resource !== `${base}/mcp`) return fail('invalid_target', 'That is not this registry.');
+    const projectResource = resource !== null && resource.startsWith(`${base}/p/`) && PROJECT_RESOURCE.test(resource.slice(base.length));
+    if (resource !== null && resource !== base && resource !== `${base}/mcp` && !projectResource) return fail('invalid_target', 'That is not this registry.');
     if (consents.size + pending.size >= MAX_PENDING || waiting(client.clientId) >= PER_CLIENT) return fail('temporarily_unavailable', 'Too many sign-ins are waiting. Try again in a minute.');
     const key = random();
     const csrf = random();

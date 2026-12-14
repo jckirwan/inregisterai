@@ -8,6 +8,11 @@
  *
  * Making a project, listing them and changing a key belong to whoever may write the shared registry (its write key or a
  * sign-in). A project's key is shown once, when it is made or changed. Only its SHA-256 is kept.
+ *
+ * A project may also name owners (record 0058): GitHub accounts as `login:id`, named by a signed-in maintainer of the
+ * registry. An owner opens the project by signing in, in place of the key, and passes the owner rules (IR901, IR902,
+ * IR903, IR905) on that project only. The key is a writer and never the owner. Who the owner is crosses from this front
+ * door to the project through the request object itself, never through anything a caller can send.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -15,7 +20,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join, relative } from 'node:path';
 import type { Duplex } from 'node:stream';
 import { readLimited } from './body.ts';
-import { sameKey } from './live.ts';
+import { mayMaintain, sameKey } from './live.ts';
 import type { Live } from './live.ts';
 import { RateWindow, clientAddress } from './rate.ts';
 import { Registry } from './registry.ts';
@@ -55,7 +60,19 @@ interface Meta {
   readonly name: string;
   readonly keyHash: string;
   readonly created: string;
+  /** The project's owners, as `login:id`. Left out, or empty, it has none. */
+  readonly owners?: readonly string[];
 }
+
+/** A signed-in GitHub account. */
+export interface SignedIn {
+  readonly login: string;
+  readonly id: number;
+}
+
+/** An owner entry: a GitHub login and its account number. */
+const OWNER = /^[a-z0-9](?:[a-z0-9-]{0,38})?:[1-9][0-9]{0,15}$/;
+const goodOwners = (owners: unknown): owners is readonly string[] => Array.isArray(owners) && owners.length <= 50 && owners.every(owner => typeof owner === 'string' && OWNER.test(owner));
 
 export interface ProjectsOptions {
   /** A folder to keep the projects' working copies in. It is made again from the store at every start. */
@@ -73,8 +90,11 @@ export interface ProjectsOptions {
   readonly maxFiles?: number;
   /** Is this service behind a proxy that adds the caller's address? Only then is the last X-Forwarded-For entry trusted. */
   readonly behindProxy?: boolean;
-  /** Starts the live side of one project's registry, attached to this service. */
-  readonly start: (registry: Registry, project: { readonly name: string; readonly keyHash: string }) => Promise<Live>;
+  /**
+   * Starts the live side of one project's registry, attached to this service. `owner` says which named owner of this
+   * project a request comes from, when the front door let it in by their sign-in. Give it to the project's live side.
+   */
+  readonly start: (registry: Registry, project: { readonly name: string; readonly keyHash: string; readonly owner: (request: IncomingMessage) => SignedIn | undefined }) => Promise<Live>;
   /** Is this request from someone who may write the shared registry? */
   readonly isAdmin: (request: IncomingMessage) => boolean;
   /**
@@ -82,6 +102,12 @@ export interface ProjectsOptions {
    * `undefined` means this caller may not. When this is not given, anyone `isAdmin` accepts may, and is logged as "admin".
    */
   readonly maintainer?: (request: IncomingMessage) => string | undefined;
+  /** The signed-in account a bearer token belongs to, while it may still write. Left out, nobody can sign in to a project. */
+  readonly signedIn?: (token: string) => SignedIn | undefined;
+  /** The registry's maintainers, as `login:id`. Only a signed-in one of them may name a project's owners. Read on every request. */
+  readonly maintainers?: () => readonly string[];
+  /** Where an AI tool learns how to sign in to one project, for its `401`. Left out when nobody can sign in. */
+  readonly resourceMetadataUrl?: (name: string) => string;
   readonly log?: (line: string) => void;
 }
 
@@ -124,6 +150,11 @@ export class Projects {
   readonly #tickets = new Map<string, { name: string; until: number }>();
   /** Names that are stored but could not be started. They still count toward the most. */
   readonly #broken = new Set<string>();
+  /**
+   * Which owner the front door let a request in as, and for which project. Keyed by the request object, so only code in
+   * this process can set it: a caller cannot send it in a header or an address.
+   */
+  readonly #owners = new WeakMap<IncomingMessage, SignedIn & { readonly project: string }>();
   /** Making and changing projects happen one at a time. */
   #turn: Promise<unknown> = Promise.resolve();
   readonly #log: (line: string) => void;
@@ -159,13 +190,24 @@ export class Projects {
   async #start(meta: Meta, segment: string = meta.name): Promise<Running> {
     // A name from the store is checked before it is used for a path or a prefix.
     if (typeof meta.name !== 'string' || !NAME.test(meta.name) || RESERVED.has(meta.name) || meta.name !== segment || !/^[0-9a-f]{64}$/.test(String(meta.keyHash))) throw new Error(`the stored project "${String(segment)}" has a name or key that is not valid`);
+    // A stored list of owners that is not all `login:id` is not used: the project starts with none.
+    if (meta.owners !== undefined && !goodOwners(meta.owners)) {
+      this.#log(`projects: ${meta.name} has a stored list of owners that is not valid, so it starts with no owners`);
+      const { owners: _owners, ...rest } = meta;
+      meta = rest;
+    }
     const folder = join(this.#options.root, meta.name, 'definition');
     writeStarter(folder, this.#options.library, meta.name, this.#options.brand);
     const store = this.#options.store === undefined ? undefined : scopedStore(this.#options.store, `${PROJECT_PREFIX}${meta.name}/files/`);
     const kept = store === undefined ? undefined : await restore(folder, store, this.#log);
     const inner = randomBytes(32).toString('hex');
     const registry = new Registry(folder, { room: added => this.#room(folder, meta.name, added), log: this.#log });
-    const live = await this.#options.start(registry, { name: meta.name, keyHash: SHA(inner) });
+    const name = meta.name;
+    const owner = (request: IncomingMessage): SignedIn | undefined => {
+      const held = this.#owners.get(request);
+      return held === undefined || held.project !== name ? undefined : { login: held.login, id: held.id };
+    };
+    const live = await this.#options.start(registry, { name, keyHash: SHA(inner), owner });
     const running: Running = { meta, inner, registry, live, kept, stop: kept?.follow(registry) ?? ((): void => undefined) };
     this.#running.set(meta.name, running);
     this.#log(`projects: ${meta.name} is running at ${live.url}`);
@@ -250,12 +292,49 @@ export class Projects {
     this.#running.clear();
   }
 
-  /** Who is asking for a project: the key they show is the project's, or it is not. Counts a wrong try. */
-  #opens(request: IncomingMessage, project: Running | undefined): boolean {
+  /**
+   * Who is asking for a project: the holder of its key, one of its named owners signed in, or no one it opens to.
+   * Counts a wrong try.
+   */
+  #opens(request: IncomingMessage, project: Running | undefined): 'key' | SignedIn | undefined {
     const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
-    const open = project !== undefined && shown !== undefined && sameKey(SHA(shown), project.meta.keyHash);
-    if (!open && this.#failed.over(clientAddress(request, this.#options.behindProxy === true))) return false;
+    let open: 'key' | SignedIn | undefined;
+    if (project !== undefined && shown !== undefined) {
+      if (sameKey(SHA(shown), project.meta.keyHash)) open = 'key';
+      else {
+        const who = this.#options.signedIn?.(shown);
+        if (who !== undefined && mayMaintain(project.meta.owners ?? [], who.login, who.id)) open = who;
+      }
+    }
+    if (open === undefined) this.#failed.over(clientAddress(request, this.#options.behindProxy === true));
     return open;
+  }
+
+  /** The signed-in maintainer of the registry this request comes from. The write key is never one. */
+  #signedInMaintainer(request: IncomingMessage): SignedIn | undefined {
+    const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
+    const who = shown === undefined ? undefined : this.#options.signedIn?.(shown);
+    return who !== undefined && mayMaintain(this.#options.maintainers?.() ?? [], who.login, who.id) ? who : undefined;
+  }
+
+  /** A project's owners, as `login:id`. `undefined` when there is no such project. */
+  ownersOf(name: string): readonly string[] | undefined {
+    const running = this.#running.get(name);
+    return running === undefined ? undefined : (running.meta.owners ?? []);
+  }
+
+  /** Sets the whole list of a project's owners. `undefined` when there is no such project. */
+  setOwners(name: string, owners: readonly string[]): Promise<readonly string[] | undefined> {
+    return this.#inTurn(async () => {
+      const running = this.#running.get(name);
+      if (running === undefined) return undefined;
+      const list = [...new Set(owners.map(owner => owner.toLowerCase()))];
+      const { owners: _owners, ...rest } = running.meta;
+      const meta: Meta = list.length === 0 ? rest : { ...rest, owners: list };
+      await this.#save(meta);
+      running.meta = meta;
+      return list;
+    });
   }
 
   /** The address of a project, and the part after it. */
@@ -272,13 +351,21 @@ export class Projects {
       response.end(JSON.stringify(body));
       return true;
     };
-    const unauthorized = (): true => say(401, { error: 'unauthorized', error_description: 'Show the project key as Authorization: Bearer <key>.' }, { 'www-authenticate': 'Bearer' });
+    const unauthorized = (name?: string): true => {
+      // Where a tool learns to sign in is said for any name a project could have, so it tells nothing about which exist.
+      const metadata = name === undefined || !NAME.test(name) ? undefined : this.#options.resourceMetadataUrl?.(name);
+      return say(401, { error: 'unauthorized', error_description: metadata === undefined ? 'Show the project key as Authorization: Bearer <key>.' : "Show the project key as Authorization: Bearer <key>, or sign in as one of the project's owners." }, { 'www-authenticate': metadata === undefined ? 'Bearer' : `Bearer resource_metadata="${metadata}"` });
+    };
 
     const inside = url.pathname.startsWith('/p/') ? Projects.#splitSafe(url.pathname) : undefined;
     if (inside !== undefined) {
       const project = this.#running.get(inside.name);
-      // An unknown project and a wrong key look the same, so names cannot be found out.
-      if (!this.#opens(request, project) || project === undefined || project.live.handle === undefined) return unauthorized();
+      // An unknown project, a wrong key and a sign-in that is not an owner look the same, so names cannot be found out.
+      const opener = this.#opens(request, project);
+      if (opener === undefined || project === undefined || project.live.handle === undefined) return unauthorized(inside.name);
+      // An owner is told to the project through the request object, in this process only. A key holder is never an owner.
+      if (opener === 'key') this.#owners.delete(request);
+      else this.#owners.set(request, { project: inside.name, login: opener.login, id: opener.id });
       // A ticket, or a key that was put in the address, goes no further than here: not to the project, and not to a log.
       for (const name of ['access_token', 'ticket', 'key']) url.searchParams.delete(name);
       if (inside.rest === '/live-ticket') {
@@ -301,6 +388,7 @@ export class Projects {
     const parts = url.pathname.split('/').filter(part => part !== '');
     const base = this.#options.hosts[0] === undefined ? '' : `https://${this.#options.hosts[0]}`;
     if (parts.length === 1 && request.method === 'GET') return say(200, { projects: this.names });
+    if (parts.length === 3 && parts[2] === 'owners') return this.#ownersRoute(request, parts[1] ?? '', say);
     const mayChange = parts.length === 1 ? request.method === 'POST' : parts.length === 3 && parts[2] === 'key' && request.method === 'POST';
     const actor = this.#options.maintainer === undefined ? 'admin' : this.#options.maintainer(request);
     if (mayChange && actor === undefined) return say(403, { error: 'Only a maintainer or the write key may make a project or give one a new key.' });
@@ -323,7 +411,36 @@ export class Projects {
       if (key !== undefined) this.#log(`projects: ${parts[1] ?? ''} was given a new key by ${actor ?? 'admin'}`);
       return key === undefined ? say(404, { error: `There is no project called "${parts[1] ?? ''}".` }) : say(200, { name: parts[1], key, note: 'The old key no longer works. This one is shown once.' });
     }
-    return say(405, { error: 'GET /projects lists, POST /projects makes one, POST /projects/<name>/key gives it a new key.' });
+    return say(405, { error: 'GET /projects lists, POST /projects makes one, POST /projects/<name>/key gives it a new key, PUT /projects/<name>/owners names its owners.' });
+  }
+
+  /**
+   * `GET /projects/<name>/owners` shows a project's owners to whoever may make projects. `PUT` sets the whole list, for a
+   * signed-in maintainer of the registry only: never the write key, which is no one in particular (record 0058).
+   */
+  async #ownersRoute(request: IncomingMessage, name: string, say: (status: number, body: unknown) => true): Promise<true> {
+    if (request.method === 'GET') {
+      const actor = this.#options.maintainer === undefined ? 'admin' : this.#options.maintainer(request);
+      if (actor === undefined) return say(403, { error: "Only a maintainer or the write key may see a project's owners." });
+      const owners = this.ownersOf(name);
+      return owners === undefined ? say(404, { error: `There is no project called "${name}".` }) : say(200, { name, owners });
+    }
+    if (request.method !== 'PUT') return say(405, { error: "GET /projects/<name>/owners shows a project's owners, PUT sets them." });
+    const maintainer = this.#signedInMaintainer(request);
+    if (maintainer === undefined) return say(403, { error: "Only a maintainer of this registry, signed in, may name a project's owners. The write key may not." });
+    const body = await readLimited(request, 8192);
+    let owners: unknown;
+    try {
+      owners = body === 'too-large' ? undefined : (JSON.parse(body.toString('utf8')) as { owners?: unknown }).owners;
+    } catch {
+      owners = undefined;
+    }
+    const lowered: unknown = Array.isArray(owners) ? owners.map((owner: unknown) => (typeof owner === 'string' ? owner.trim().toLowerCase() : owner)) : owners;
+    if (!goodOwners(lowered)) return say(422, { error: 'The body must be JSON like { "owners": ["alice:12345"] }: at most 50 GitHub accounts, each its login and account number. [] takes every owner off.' });
+    const set = await this.setOwners(name, lowered);
+    if (set === undefined) return say(404, { error: `There is no project called "${name}".` });
+    this.#log(`projects: ${name} was given ${set.length} owner(s) by ${maintainer.login}`);
+    return say(200, { name, owners: set });
   }
 
   /** A new ticket for the live socket of one project. Old and spent ones are let go. */

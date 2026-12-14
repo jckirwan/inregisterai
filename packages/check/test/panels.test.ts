@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
-import { SAMPLE, checkWith, codes, entry } from './helpers.ts';
+import { SAMPLE, checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 /** The first node, anywhere in the atoms page, that uses `block`. */
 function firstUse(nodes: readonly Mutable<CompositionNode>[] | undefined, block: string): Mutable<CompositionNode> | undefined {

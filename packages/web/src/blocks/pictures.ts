@@ -105,12 +105,14 @@ export const HELD_SRC = 'data-ir-src';
  * A lazy picture that is out of sight never comes into view, so it never loads, and anything that waits for every picture on the
  * page (a test, a print, a screenshot) would wait for ever. So while it is hidden it keeps its address in `data-ir-src`, not `src`:
  * with no address a picture is complete at once. When `root` is shown, each picture gets its address back and loads. A picture
- * that has been shown once is kept in `shown` and never held again, because it has loaded, or is loading.
+ * that has been shown once is kept in `shown` and never held again, because it has loaded, or is loading. A picture of an image
+ * that the brand in force does not show stays held when `root` is shown: `holdOtherBrands` gives it its address (issue 134).
  */
 export function holdPictures(root: ParentNode, hidden: boolean, shown: WeakSet<Element>): void {
   for (const picture of root.querySelectorAll('img')) {
     const held = picture.getAttribute(HELD_SRC);
     if (!hidden) {
+      if (hiddenByBrand(picture)) continue;
       if (held !== null) {
         picture.setAttribute('src', held);
         picture.removeAttribute(HELD_SRC);
@@ -123,4 +125,80 @@ export function holdPictures(root: ParentNode, hidden: boolean, shown: WeakSet<E
     picture.setAttribute(HELD_SRC, src);
     picture.removeAttribute('src');
   }
+}
+
+/** The element whose brand class says whether it shows: the picture, or the link it moved its class to (`fullsize`). */
+function brandBox(picture: Element): Element | undefined {
+  for (const box of [picture, picture.parentElement]) if (box !== null && [...box.classList].some(name => name.startsWith('ir-img-'))) return box;
+  return undefined;
+}
+
+/** Whether `picture` is one brand's picture of an image, and the brand in force here does not show it. */
+export function hiddenByBrand(picture: Element): boolean {
+  const box = brandBox(picture);
+  return box !== undefined && box.isConnected && typeof getComputedStyle === 'function' && getComputedStyle(box).display === 'none';
+}
+
+/** Whether a picture has its file. Once loaded it keeps it, so it is never held again. */
+const hasLoaded = (picture: HTMLImageElement): boolean => picture.getAttribute('src') !== null && picture.complete && picture.naturalWidth > 0;
+
+/** Whether nothing round a picture hides it, such as a hidden tab panel or a shut window. */
+function inSight(picture: Element): boolean {
+  const check = (picture as Element & { checkVisibility?: () => boolean }).checkVisibility;
+  return picture.closest('[hidden]') === null && (typeof check !== 'function' || check.call(picture));
+}
+
+/**
+ * Holds the address of every picture under `root` that the brand in force does not show, and gives it back to the one it shows
+ * (issue 134). An image with a picture for each brand draws them all, and the brand's stylesheet hides all but one. A hidden lazy
+ * picture never comes into view, so it would never load, and anything that waits for every picture would wait for ever.
+ *
+ * With `held` (the block holds all its pictures back, as `loads: false` does), or while something round it hides it, the picture
+ * the brand shows stays held: whatever hides it gives the address back when it shows it. A picture that has loaded is left alone.
+ */
+export function holdOtherBrands(root: ParentNode, held: boolean): void {
+  for (const picture of root.querySelectorAll('img')) {
+    if (brandBox(picture) === undefined) continue;
+    const src = picture.getAttribute('src');
+    if (hiddenByBrand(picture)) {
+      if (src !== null && !hasLoaded(picture)) {
+        picture.setAttribute(HELD_SRC, src);
+        picture.removeAttribute('src');
+      }
+      continue;
+    }
+    const address = picture.getAttribute(HELD_SRC);
+    if (address === null || held || !inSight(picture)) continue;
+    picture.setAttribute('src', address);
+    picture.removeAttribute(HELD_SRC);
+  }
+}
+
+/** The blocks that hold pictures of other brands, each with what it does when a brand is chosen. */
+const following = new Map<Element, () => void>();
+/** The documents and shadow roots watched for a brand being chosen. */
+const watchedRoots = new WeakSet<Node>();
+let brandWatch: MutationObserver | undefined;
+
+/**
+ * Calls `again` each time a brand is chosen in the block's document or shadow root (a `data-brand` changes), while the block is on
+ * the page, so the newly chosen brand's picture gets its address. `again` undefined stops following.
+ */
+export function followBrand(block: Element, again: (() => void) | undefined): void {
+  if (again === undefined || !block.isConnected) {
+    following.delete(block);
+    return;
+  }
+  following.set(block, again);
+  if (typeof MutationObserver !== 'function') return;
+  brandWatch ??= new MutationObserver(() => {
+    for (const [one, run] of following) {
+      if (one.isConnected) run();
+      else following.delete(one);
+    }
+  });
+  const root = block.getRootNode();
+  if (watchedRoots.has(root)) return;
+  watchedRoots.add(root);
+  brandWatch.observe(root, { subtree: true, attributes: true, attributeFilter: ['data-brand'] });
 }
