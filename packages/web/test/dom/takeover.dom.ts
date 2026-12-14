@@ -45,7 +45,7 @@ async function watch(root: HTMLElement, step: () => void | Promise<void>): Promi
     elements: before.length,
     added: records.reduce((sum, record) => sum + record.addedNodes.length, 0),
     removed: records.reduce((sum, record) => sum + record.removedNodes.length, 0),
-    attributes: [...new Set(records.filter(record => record.type === 'attribute' || record.type === 'attributes').map(record => `${(record.target as Element).localName}.${record.attributeName ?? ''}`))].sort(),
+    attributes: [...new Set(records.filter(record => record.type === 'attributes').map(record => `${(record.target as Element).localName}.${record.attributeName ?? ''}`))].sort(),
   };
 }
 
