@@ -54,9 +54,14 @@ The smaller ones:
 
 ### Tones
 
-- `icon` takes `tone` (`info`, `success`, `warning`, `danger`). With a tone and no name, it draws the product's symbol for that tone, in the tone's colour. The symbols are named in the atom, as the alert named them, and drawn from the brand's set.
+- `icon` takes `tone` (`info`, `success`, `warning`, `danger`). With a tone and no name, it draws the product's symbol for that tone, in the tone's colour. The symbols are named in the atom, as the alert named them, and drawn from the brand's set. Its `name` is no longer required, and the check refuses an icon with neither a name nor a tone (IR173).
 - `card` takes `tone`, the same four: a wider edge down its start side in the tone's colour. It takes `labelledby`, a handle: the card is a named group, named by that part, such as an alert's headline.
 - A helper, `or`, gives a value or another when the value is left out, so a composition can say "info unless the page says otherwise" without a formula.
+
+### Rows that hold a group
+
+- `row` takes `fit`: the row is as wide as what it holds and does not grow or measure its own width, for a group inside a bar such as the navbar's brand or its actions.
+- `row` takes `narrow: keep`: the row never wraps, for a symbol beside words, such as the alert's icon and message.
 
 ### Empty slots
 
@@ -78,4 +83,4 @@ The smaller ones:
 - The looks that lived in three coded blocks now live in four atoms, each written once and tested once.
 - A server-drawn navbar is folded on a phone before script, as the coded one was.
 - The sidebar needs more than looks: it groups the headings and links a page gives it in one flat slot into lists named by their headings, and it starts folded by the screen and then follows the person. Both need structure a slot does not give, so it stays coded until a record answers them.
-- Rules: IR170 (`announce` with neither or both of `text` and `says`), IR171 (`mark-current` with neither or both of `current` and `last`), IR172 (a `container` fold with no size container around it).
+- Rules: IR170 (`announce` with neither or both of `text` and `says`), IR171 (`mark-current` with neither or both of `current` and `last`), IR172 (a `container` fold with no size container around it), IR173 (an `icon` with neither a `name` nor a `tone`).

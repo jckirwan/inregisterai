@@ -2,19 +2,22 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 20 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 23 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
 | Name | Level | Purpose |
 |---|---|---|
+| [alert](#alert) | molecule | A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty. |
 | [anchored-note](#anchored-note) | molecule | A button that opens a short note placed just under it, made of atoms and the disclose and anchor-position behaviours. The note stays on the screen at any width. The page owns whether it is open. |
 | [atom-example](#atom-example) | molecule | Shows one atom: its name, what it is for, and a live example of it. |
+| [breadcrumb](#breadcrumb) | molecule | The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown. |
 | [confirm-overlay](#confirm-overlay) | molecule | A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it. |
 | [demo-shell](#demo-shell) | template | The frame of the demo app, a made-up product built from the registry. Its own bar names the product, links its screens and leads back to the site. A note under the bar says it is a sample, so nobody takes its plans or people for real ones. |
 | [empty-state](#empty-state) | molecule | Says that there is nothing to show yet, and what to do about it. A symbol, a heading, a few words and, if wanted, a button, all centred in a dashed box. |
 | [explainer-step](#explainer-step) | molecule | One step of an explanation: a title and a few words, with an example that shows the step. |
 | [fold-links](#fold-links) | molecule | A row of links that folds behind a menu button on a narrow screen, made of atoms and the fold-when-narrow behaviour. The page owns whether the folded links are shown. |
+| [navbar](#navbar) | organism | The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it. |
 | [page-shell](#page-shell) | template | The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. |
 | [person-row](#person-row) | molecule | One person in a team, with their role. |
 | [plan-card](#plan-card) | molecule | Shows one plan and lets the person choose it. |
@@ -42,6 +45,33 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [team-page](#team-page) | `/demo/team` | The demo app's team screen: the people in the team, with how many of the plan's seats they use. |
 
 ## Compositions in detail
+
+### alert
+
+A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty.
+
+- **Level:** molecule
+- **Other names:** `banner`, `callout`, `inline-message`
+- **Drawn by:** web
+- **Made from:** [card](blocks.md#card), [row](blocks.md#row), [icon](blocks.md#icon), [stack](blocks.md#stack), [hidden-text](blocks.md#hidden-text), [text](blocks.md#text), [announce](blocks.md#announce)
+- **Parts a use can set:** `said` ([stack](blocks.md#stack)), `headline` ([text](blocks.md#text)). Write `<handle>.<setting>` on the use, such as `said.gap`
+- **Defined in:** `definition/blocks/alert.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `tone` | any | `info`, `success`, `warning`, `danger` | no |  |
+| `announce` | any | `polite`, `now` | no | Says the alert aloud a moment after it arrives. With polite it waits for the screen reader to finish. With now it cuts in. Left out, the alert is not spoken. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `headline` | plain | yes | The one line that says what the alert is about. |
+| `toneword` | plain | yes | The tone said in words, such as "Warning". Hidden text before the headline. Required, so the tone never rests on colour alone. |
+
+**Slots:** `body`, `actions`
 
 ### anchored-note
 
@@ -92,6 +122,24 @@ Shows one atom: its name, what it is for, and a live example of it.
 
 **Slots:** `example`
 
+### breadcrumb
+
+The way back up from this page to the front of the site: a navigation holding a list of links, with the brand's next symbol between them. The last one is the page being shown.
+
+- **Level:** molecule
+- **Other names:** `breadcrumbs`, `trail`
+- **Drawn by:** web
+- **Made from:** [region](blocks.md#region), [list](blocks.md#list)
+- **Defined in:** `definition/blocks/breadcrumb.json`
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the navigation, such as "Breadcrumb". Required, because a page can hold more than one navigation. |
+
+**Slots:** `items`
+
 ### confirm-overlay
 
 A small modal window that asks one thing, made of atoms and behaviours. It is on the overlay stack: place it with a handle, and open it with { "open": "<handle>" }. It may open on top of another overlay, such as an edit dialog. Escape or a press outside puts it away, the keyboard stays inside while it is open, and the stack gives focus back to where it was when it closes. Its button raises done, which the page answers, such as by closing it.
@@ -124,7 +172,7 @@ The frame of the demo app, a made-up product built from the registry. Its own ba
 - **Level:** template
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](blocks.md#navbar), [text](blocks.md#text), [link](blocks.md#link), [sample-note](#sample-note), [region](blocks.md#region)
+- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](#navbar), [text](blocks.md#text), [link](blocks.md#link), [sample-note](#sample-note), [region](blocks.md#region)
 - **Defined in:** `definition/compositions/demo-shell.json`
 
 **Slots:** `main`
@@ -210,6 +258,38 @@ A row of links that folds behind a menu button on a narrow screen, made of atoms
 | `expand` | `open`: boolean |
 | `fold` | `folded`: boolean |
 
+### navbar
+
+The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it.
+
+- **Level:** organism
+- **Other names:** `site-header`, `top-bar`, `app-bar`, `nav-bar`
+- **Drawn by:** web
+- **Made from:** [region](blocks.md#region), [row](blocks.md#row), [icon-button](blocks.md#icon-button)
+- **Parts a use can set:** `links` ([region](blocks.md#region)), `toggle` ([icon-button](blocks.md#icon-button)). Write `<handle>.<setting>` on the use, such as `links.kind`
+- **Defined in:** `definition/blocks/navbar.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `toggletap` | any | `compact`, `roomy` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the navigation, such as "Main". Required, because a page can hold more than one navigation. |
+| `togglelabel` | plain | yes | What a screen reader says for the button that opens and folds the links, such as "Menu". |
+
+**Slots:** `brand`, `links`, `actions`
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `open` | boolean | `false` |  |
+
 ### page-shell
 
 The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it.
@@ -217,7 +297,7 @@ The frame every page of the product's own site sits in. A bar across the top nam
 - **Level:** template
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](blocks.md#navbar), [image](blocks.md#image), [text](blocks.md#text), [link](blocks.md#link), [divider](blocks.md#divider), [outside-link](blocks.md#outside-link), [region](blocks.md#region)
+- **Made from:** [stack](blocks.md#stack), [skip-link](blocks.md#skip-link), [navbar](#navbar), [image](blocks.md#image), [text](blocks.md#text), [link](blocks.md#link), [divider](blocks.md#divider), [outside-link](blocks.md#outside-link), [region](blocks.md#region)
 - **Defined in:** `definition/compositions/page-shell.json`
 
 **Slots:** `main`
@@ -316,7 +396,7 @@ Says at the top of a demo page that it is a sample screen for a made-up company,
 - **Level:** organism
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [alert](blocks.md#alert), [text](blocks.md#text)
+- **Made from:** [alert](#alert), [text](blocks.md#text)
 - **Defined in:** `definition/compositions/sample-note.json`
 
 ### select-field
@@ -504,7 +584,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [hidden-text](blocks.md#hidden-text), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](blocks.md#dialog), [tooltip](blocks.md#tooltip), [accordion](blocks.md#accordion), [breadcrumb](blocks.md#breadcrumb), [pagination](blocks.md#pagination), [alert](blocks.md#alert), [empty-state](#empty-state), [popover](blocks.md#popover), [menu](blocks.md#menu), [drawer](blocks.md#drawer), [lightbox](blocks.md#lightbox), [sortable-list](blocks.md#sortable-list), [tabs](blocks.md#tabs), [combobox](blocks.md#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](blocks.md#navbar), [sidebar](blocks.md#sidebar)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [hidden-text](blocks.md#hidden-text), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](blocks.md#dialog), [tooltip](blocks.md#tooltip), [accordion](blocks.md#accordion), [breadcrumb](#breadcrumb), [pagination](blocks.md#pagination), [alert](#alert), [empty-state](#empty-state), [popover](blocks.md#popover), [menu](blocks.md#menu), [drawer](blocks.md#drawer), [lightbox](blocks.md#lightbox), [sortable-list](blocks.md#sortable-list), [tabs](blocks.md#tabs), [combobox](blocks.md#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](blocks.md#sidebar)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`
@@ -585,7 +665,7 @@ The demo app's team screen: the people in the team, with how many of the plan's 
 - **Route:** `/demo/team`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [demo-shell](#demo-shell), [columns](blocks.md#columns), [stack](blocks.md#stack), [busy](blocks.md#busy), [alert](blocks.md#alert), [team-list](#team-list), [card](blocks.md#card), [heading](blocks.md#heading), [text](blocks.md#text), [meter](blocks.md#meter), [link](blocks.md#link)
+- **Made from:** [demo-shell](#demo-shell), [columns](blocks.md#columns), [stack](blocks.md#stack), [busy](blocks.md#busy), [alert](#alert), [team-list](#team-list), [card](blocks.md#card), [heading](blocks.md#heading), [text](blocks.md#text), [meter](blocks.md#meter), [link](blocks.md#link)
 - **Defined in:** `definition/pages/team.json`
 
 - **Content key:** `team`

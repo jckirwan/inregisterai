@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 93 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 90 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -47,7 +47,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [key](#key) | atom | A keyboard key, such as Enter. |
 | [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. |
 | [link](#link) | atom | Goes to another page. |
-| [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. |
+| [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page. |
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
 | [meter](#meter) | atom | A reading within a known range, such as storage used. |
 | [number-field](#number-field) | atom | A field for a number. |
@@ -87,9 +87,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | Name | Level | Purpose |
 |---|---|---|
 | [accordion](#accordion) | molecule | A stack of disclosures where only one is open at a time. The browser closes the open one when another opens. |
-| [alert](#alert) | molecule | A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty. |
 | [band](#band) | molecule | A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone. |
-| [breadcrumb](#breadcrumb) | molecule | The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown. |
 | [change-story](#change-story) | molecule | One change told line by line: an agent asks three times and the registry answers each time, with a dot that follows the change along the path it takes and turns back when it is refused. It plays once, when scrolled into view. |
 | [combobox](#combobox) | molecule | A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. |
 | [dialog](#dialog) | molecule | A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. |
@@ -111,7 +109,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 
 | Name | Level | Purpose |
 |---|---|---|
-| [navbar](#navbar) | organism | The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's. Its menu button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it. |
 | [sidebar](#sidebar) | organism | A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it heading and link blocks in order: a heading starts a group and the links after it belong to that group. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it. |
 
 ## Atoms in detail
@@ -157,12 +154,13 @@ Tells a screen reader about a change it cannot see.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `urgency` | any | `polite`, `now` | no | With polite, it waits for the screen reader to finish. With now, it cuts in. |
+| `says` | string |  | no | A part whose words it reads aloud in place of text, as @handle.name: a moment after it arrives, and again whenever they change. Give text or says, never both (IR170). |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `text` | plain | yes | The words to read aloud. They are read each time they change. |
+| `text` | plain | no | The words to read aloud. They are read each time they change. Give text or says, never both (IR170). |
 
 ### audio
 
@@ -391,10 +389,17 @@ A framed surface that holds other blocks. It is the group its parts react to: a 
 | `emphasis` | any | `normal`, `picked`, `plain`, `dashed` | no |  |
 | `picked` | boolean |  | no | Marks the card as the one the person chose. |
 | `react` | any | `none`, `lift` | no | How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none. |
+| `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none. |
+| `labelledby` | string |  | no | A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing. |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `tone: info` or `tone: success` or `tone: warning` or `tone: danger` cannot go with `emphasis`. A tone draws the card as a message, in place of its emphasis, so only one of them can say how it is framed.
+- `tone: info` or `tone: success` or `tone: warning` or `tone: danger` cannot go with `picked`. A message in the page is not something a person picks, and the pick look would hide the tone's edge.
 
 **Slots:** `body`
 
@@ -962,7 +967,8 @@ A small symbol.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `name` | string (icon) |  | yes |  |
+| `name` | string (icon) |  | no |  |
+| `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Draws the symbol in the colour of a message's tone, a brand setting. With no name it draws the tone's own symbol, so a tone never rests on colour alone. Left out, or none, the symbol is in the colour of the words around it, and a name is needed (IR173). |
 | `framed` | boolean |  | no | Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message or an empty page. |
 | `cardhover` | any | `none`, `nudge`, `action` | no | What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none. |
 
@@ -1157,7 +1163,7 @@ Goes to another page.
 
 ### list
 
-A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones.
+A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page.
 
 - **Level:** atom
 - **Web element:** `<ir-list>`, exported as `IrList`
@@ -1173,9 +1179,11 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 | `kind` | any | `bullets`, `numbered`, `bare`, `inline` | no | How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `separatortone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `look` | any | `none`, `trail` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, which a screen reader skips. Every value is a brand setting. The default is none. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `look: trail` cannot go with `separator`. The trail look draws the brand's next symbol between its items, so a separator of words would be a second one.
 - `separator` needs `kind: inline`. The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another.
 - `separatortone` needs `separator`. The separator tone colours the separator between the items, so it does nothing in a list with no separator.
 
@@ -1593,6 +1601,7 @@ A named part of a page: header, navigation, main, side, footer or search.
 |---|---|---|---|---|
 | `kind` | any | `header`, `navigation`, `main`, `side`, `footer`, `search` | yes |  |
 | `anchor` | string |  | no | A name a skip-link can jump to. |
+| `look` | any | `none`, `bar` | no | A look for the blocks placed in it, from a closed list (0055). With bar, links are quiet pills in one line that grows to fill the line, the page being shown marked by a bar under it, and a divider among them splits them into groups. Narrower than the 2xl container size, the region takes a line of its own and its links are full rows, the page being shown marked down the start edge. Every value is a brand setting. The default is none. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -1651,8 +1660,10 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `spread` | any | `start`, `center`, `end`, `apart`, `around`, `evenly` | no | Where the items sit along the row and how the room left over is shared: at the start, in the centre or at the end, or spread apart (the first and last at the edges), around (equal room round each item) or evenly (equal room between each item and the edges). The default is start. It fights grow, because a growing item takes the room spread would share out. |
 | `align` | any | `start`, `center`, `end`, `baseline`, `stretch` | no | How the items line up across the row: by their tops, their middles, their bottoms, the first line of their words, or stretched to the tallest. Left out, a row with grow set to first lines up by the bottoms (a field beside its button) and any other row by the middles. |
 | `grow` | any | `none`, `first`, `second`, `third`, `last` | no | Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none. |
-| `narrow` | any | `stack`, `wrap` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. Left out, a row with grow set to first stacks and any other row wraps. |
+| `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container. |
+| `look` | any | `none`, `brand` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. Every value is a brand setting. The default is none. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -1826,6 +1837,7 @@ Places blocks one under another.
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center` | no |  |
+| `look` | any | `none`, `quiet` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. The default is none. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -2244,35 +2256,6 @@ A stack of disclosures where only one is open at a time. The browser closes the 
 
 **Children:** `free`: the page may do anything to the children
 
-### alert
-
-A message in the page that stays until it is dealt with. The tone shows as a symbol and a bar down its start edge, and a screen reader hears it as a word, so it never rests on colour alone. It is a named group (its role) and is not spoken unless asked to be. The body slot holds the longer words. The actions slot holds what to press, such as a button or a link, and is left out of the box when it is empty.
-
-- **Level:** molecule
-- **Web element:** `<ir-alert>`, exported as `IrAlert`
-- **Other names:** `banner`, `callout`, `inline-message`
-- **Drawn by:** web
-- **Made from:** [icon](#icon), [hidden-text](#hidden-text), [text](#text), [announce](#announce)
-- **Defined in:** `definition/blocks/alert.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `tone` | any | `info`, `success`, `warning`, `danger` | no |  |
-| `announce` | any | `polite`, `now` | no | Says the alert aloud a moment after it arrives. With polite it waits for the screen reader to finish. With now it cuts in. Left out, the alert is not spoken. |
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `headline` | plain | yes | The one line that says what the alert is about. |
-| `toneword` | plain | yes | The tone said in words, such as "Warning". Hidden text before the headline. Required, so the tone never rests on colour alone. |
-
-**Slots:** `body`, `actions`
-
-**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
-
 ### band
 
 A section that runs the full width of the page in one of the brand's tones: plain, strong (the brand's button colour) or inverse (surface and text swapped). Everything inside reads the brand's settings as usual and comes out right on the tone.
@@ -2292,28 +2275,6 @@ A section that runs the full width of the page in one of the brand's tones: plai
 | `anchor` | string |  | no | A name a link on the same page can jump to, such as start for #start. |
 
 **Slots:** `body`
-
-**Children:** `free`: the page may do anything to the children
-
-### breadcrumb
-
-The way back up from this page to the front of the site: a navigation holding an ordered list of links. The last one is the page being shown.
-
-- **Level:** molecule
-- **Web element:** `<ir-breadcrumb>`, exported as `IrBreadcrumb`
-- **Other names:** `breadcrumbs`, `trail`
-- **Drawn by:** web
-- **Made from:** [link](#link)
-- **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/breadcrumb.json`
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What a screen reader calls the navigation, such as "Breadcrumb". Required, because a page can hold more than one navigation. |
-
-**Slots:** `items`
 
 **Children:** `free`: the page may do anything to the children
 
@@ -2843,36 +2804,6 @@ The product's name drawn as a mark: a small register mark, the name in the headi
 | `line` | plain | no | The tagline, set small under the name. |
 
 ## Organisms in detail
-
-### navbar
-
-The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's. Its menu button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it.
-
-- **Level:** organism
-- **Web element:** `<ir-navbar>`, exported as `IrNavbar`
-- **Other names:** `site-header`, `top-bar`, `app-bar`, `nav-bar`
-- **Drawn by:** web
-- **Made from:** [region](#region), [row](#row), [icon-button](#icon-button)
-- **Settings it hands to the blocks it draws:** `toggletap` sets `icon-button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `navbar` is a composition
-- **On paper:** hidden in print, unless a use says `print: show` or `only`
-- **Defined in:** `definition/blocks/navbar.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `toggletap` | any | `compact`, `roomy` | no |  |
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What a screen reader calls the navigation, such as "Main". Required, because a page can hold more than one navigation. |
-| `togglelabel` | plain | yes | What a screen reader says for the button that opens and folds the links, such as "Menu". |
-
-**Slots:** `brand`, `links`, `actions`
-
-**Children:** `stable`: the block takes its children once, so give it a fixed set (one wrapper child whose own contents change freely)
 
 ### sidebar
 

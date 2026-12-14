@@ -14,8 +14,8 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. |
 | [dismiss](#dismiss) | Lets a person put away what the atom shows, with Escape or a press outside it. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. |
 | [focus-restore](#focus-restore) | Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were. |
-| [fold-when-narrow](#fold-when-narrow) | Folds the atom away behind a button when the screen is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When the screen is wide, the atom is always shown and the button is hidden. |
-| [mark-current](#mark-current) | Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked. |
+| [fold-when-narrow](#fold-when-narrow) | Folds the atom away behind a button when the screen, or the container around it, is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When wide, the atom is always shown and the button is hidden. Folding by a container is drawn by CSS, so a page a server drew is folded before any script runs. |
+| [mark-current](#mark-current) | Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked. It owns the mark on every item it works over, so a link that would mark itself leaves it to the behaviour. |
 | [reorder](#reorder) | Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes; the page changes the list. Focus stays on the moved item, and it slides into place with the brand's motion, at once for a person who asked for less. |
 | [roving-focus](#roving-focus) | Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. |
 | [select-one](#select-one) | Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. |
@@ -129,7 +129,7 @@ Puts focus back where it was. When active turns true it notes the control that h
 
 ## fold-when-narrow
 
-Folds the atom away behind a button when the screen is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When the screen is wide, the atom is always shown and the button is hidden.
+Folds the atom away behind a button when the screen, or the container around it, is narrow, as a row of links becomes a menu on a phone. While folded, the button shows it and hides it, and Escape hides it again. When wide, the atom is always shown and the button is hidden. Folding by a container is drawn by CSS, so a page a server drew is folded before any script runs.
 
 - **Other names:** `collapse-on-mobile`, `responsive-menu`, `hamburger`
 - **Defined in:** `definition/behaviours/fold-when-narrow.json`
@@ -142,7 +142,8 @@ Folds the atom away behind a button when the screen is narrow, as a row of links
 |---|---|---|---|
 | `toggle` | handle | yes | The button that shows the atom while it is folded, as @handle.name. |
 | `open` | boolean | yes | Whether the folded atom is shown. |
-| `below` | `sm`, `md`, `lg` | no | The screen size under which it folds. Left out, md. |
+| `within` | `screen`, `container` | no | What is measured: the screen's width, or the width of the nearest size container around the atom (0055). With container the fold is drawn by CSS from marks the behaviour writes, it holds on a page a server drew before any script runs, and fold is not raised. A node around the atom in the same composition must be marked as a container (IR172). Left out, screen. |
+| `below` | `sm`, `md`, `lg`, `xl`, `2xl` | no | The size under which it folds: a screen size, or with within container a container size. Left out, md for the screen and 2xl for a container. |
 
 **Raises**
 
@@ -162,12 +163,12 @@ Folds the atom away behind a button when the screen is narrow, as a row of links
 
 | Criterion | How | Needs beside it |
 |---|---|---|
-| 1.4.10 Reflow | On a narrow screen what would not fit is folded behind one button, so nothing scrolls sideways. |  |
+| 1.4.10 Reflow | On a narrow screen or in a narrow place, what would not fit is folded behind one button, so nothing scrolls sideways. |  |
 | 4.1.2 Name, Role, Value | The button says whether the folded atom is shown, and which part it shows. |  |
 
 ## mark-current
 
-Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked.
+Marks which item of a set is the current one, such as the page a person is on in a list of links, or the step they are at. A screen reader says it. Only the one item is marked. It owns the mark on every item it works over, so a link that would mark itself leaves it to the behaviour.
 
 - **Other names:** `aria-current`, `active-link`, `current-page`, `current-step`
 - **Defined in:** `definition/behaviours/mark-current.json`
@@ -177,7 +178,8 @@ Marks which item of a set is the current one, such as the page a person is on in
 
 | Name | Kind | Needed | What it is |
 |---|---|---|---|
-| `current` | string | yes | The key of the current item, as its list gives it. |
+| `current` | string | no | The key of the current item, as its list gives it. Give current or last, never both (IR171). |
+| `last` | boolean | no | The last item is the current one, as the page being shown ends a trail back up from it. Give current or last, never both (IR171). |
 | `kind` | `page`, `step`, `location`, `true` | no | What current means here. Left out, page. |
 
 **ARIA it keeps true**
