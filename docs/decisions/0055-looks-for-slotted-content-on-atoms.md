@@ -55,7 +55,7 @@ The smaller ones:
 ### Tones
 
 - `icon` takes `tone` (`info`, `success`, `warning`, `danger`). With a tone and no name, it draws the product's symbol for that tone, in the tone's colour. The symbols are named in the atom, as the alert named them, and drawn from the brand's set. Its `name` is no longer required, and the check refuses an icon with neither a name nor a tone (IR173).
-- `card` takes `tone`, the same four: a wider edge down its start side in the tone's colour. It takes `labelledby`, a handle: the card is a named group, named by that part, such as an alert's headline.
+- `card` takes `tone`, the same four: a wider edge down its start side in the tone's colour. It takes `labelledby`, a handle: the card is a named group, named by that part, such as an alert's headline. A card already takes `label`, its own words, for the popover's panel; a group has one name, so the card takes one or the other, never both.
 - A helper, `or`, gives a value or another when the value is left out, so a composition can say "info unless the page says otherwise" without a formula.
 
 ### Rows that hold a group
