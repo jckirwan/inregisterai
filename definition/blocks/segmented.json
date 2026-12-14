@@ -1,11 +1,9 @@
 {
   "name": "segmented",
   "level": "molecule",
-  "kind": "coded",
-  "purpose": "One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour.",
+  "kind": "composition",
+  "purpose": "One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them.",
   "aliases": ["segmented-control", "button-group", "choice-bar"],
-  "targets": { "web": "../../packages/web/src/blocks/segmented.ts" },
-  "madeFrom": ["radio"],
   "props": { "density?": "scale:density", "tap?": "scale:tap" },
   "together": [
     {
@@ -22,5 +20,16 @@
     }
   },
   "slots": ["items"],
-  "children": "stable"
+  "print": "hidden",
+  "composition": [
+    {
+      "row": {
+        "look": "segments",
+        "tap": "@props.tap",
+        "density": "@props.density",
+        "behaviours": [{ "pick-one": { "label": "@text.label" } }],
+        "children": [{ "outlet": "items" }]
+      }
+    }
+  ]
 }

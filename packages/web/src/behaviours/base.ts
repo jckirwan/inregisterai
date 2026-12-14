@@ -9,12 +9,13 @@ import { behaviour as dismiss } from './dismiss.ts';
 import { behaviour as focusRestore } from './focus-restore.ts';
 import { behaviour as foldWhenNarrow } from './fold-when-narrow.ts';
 import { behaviour as markCurrent } from './mark-current.ts';
+import { behaviour as pickOne } from './pick-one.ts';
 import { behaviour as reorder } from './reorder.ts';
 import { behaviour as rovingFocus } from './roving-focus.ts';
 import { behaviour as selectOne } from './select-one.ts';
 import { behaviour as trapFocus } from './trap-focus.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [anchorPosition, disclose, dismiss, focusRestore, foldWhenNarrow, markCurrent, reorder, rovingFocus, selectOne, trapFocus];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [anchorPosition, disclose, dismiss, focusRestore, foldWhenNarrow, markCurrent, pickOne, reorder, rovingFocus, selectOne, trapFocus];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {

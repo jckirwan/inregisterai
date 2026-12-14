@@ -17,6 +17,8 @@ import type { Card, Scope } from './walk.ts';
  * IR148 a second overlay that is not marked stacking is opened from inside an open overlay, where the check can see it: the
  *       stack would refuse it
  * IR149 an overlay has neither a `label` nor a `labelledby` that points at a handle, so a screen reader has no name for it
+ * IR350 (binding area) a local value is not written as `{ "shape": ..., "start": ... }`, such as one written with `type` and
+ *       `initial` as state is: the check refuses it with the form to use, and reads nothing else from it
  * IR309 (binding area) a local value is read or set that the card does not declare, a page sets one, a set names something
  *       other than `local.<name>`, or a local value is set to, or starts at, a value that does not fit its shape
  */
@@ -38,9 +40,26 @@ function checkLocalCard(card: Card, out: Problem[]): void {
     if (Object.hasOwn(settings, name)) {
       out.push(error('IR145', `"${card.name}" has "${name}" both as a setting the page passes in and as a local value. A value has one owner.`, at, `Keep one: take "${name}" off the settings if only "${card.name}" changes it, or off "local" if the page decides it.`));
     }
-    const issues = local.shape === undefined ? ['it has no shape'] : validate(local.start, local.shape, `local.${name}`);
+    const form = wrongForm(local);
+    if (form !== undefined) {
+      out.push(error('IR350', `The local value "${name}" of "${card.name}" is not written as a shape and a start: ${form}.`, at, `Write it as "local": { "${name}": { "shape": "boolean", "start": false } }, with "shape" the kind of value and "start" the value it starts at. "type" and "initial" are not read.`));
+      continue;
+    }
+    const issues = validate(local.start, local.shape as Schema, `local.${name}`);
     if (issues.length > 0) out.push(error('IR309', `The local value "${name}" of "${card.name}" does not start at a value of its shape: ${plainIssues(issues)}.`, `${at}.start`, `Give "start" a value of the shape, such as ${JSON.stringify(sample(local.shape))}.`));
   }
+}
+
+/** What is wrong with the form of a local value, or nothing when it is a shape and a start. */
+function wrongForm(local: unknown): string | undefined {
+  if (typeof local !== 'object' || local === null || Array.isArray(local)) return 'it is not an object';
+  const keys = Object.keys(local);
+  const other = keys.filter(key => key !== 'shape' && key !== 'start' && key !== 'purpose');
+  if (!keys.includes('shape')) return other.length > 0 ? `it has ${quoteList(other)} and no "shape"` : 'it has no "shape"';
+  if (other.length > 0) return `it has ${quoteList(other)}, which a local value does not take`;
+  const shape = (local as { shape: unknown }).shape;
+  if (typeof shape !== 'object' || shape === null) return '"shape" is not a shape';
+  return undefined;
 }
 
 /** A value of a shape, for a fix. */
@@ -80,6 +99,8 @@ export function checkOwnRef(scope: Scope, ref: Exclude<OnRef, ActionRef>, at: st
         out.push(error('IR309', `"${card.name}" sets "${path}", which is not a local value its card declares.`, here, fix));
         continue;
       }
+      // A local value in the wrong form is refused on the card (IR350), and has no shape to hold a value against.
+      if (local.shape === undefined || wrongForm(local) !== undefined) continue;
       const given = isBind(value) ? quiet(scope, value) : undefined;
       const issues = isBind(value) ? (given === undefined ? [] : provides(given, local.shape, path)) : validate(value, local.shape, path);
       if (issues.length > 0) out.push(error('IR309', `"${card.name}" sets "${path}" to a value that does not fit its shape: ${plainIssues(issues)}.`, here, `Set it to a value of its shape, such as ${JSON.stringify(sample(local.shape))}.`));

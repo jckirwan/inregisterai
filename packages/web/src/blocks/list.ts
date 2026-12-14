@@ -4,7 +4,7 @@ import { drawIcon } from './icons.ts';
 /** `plain` is the old name for `bullets`. It stays until the check refuses old step names (0024). */
 const KINDS = ['bullets', 'numbered', 'bare', 'inline', 'plain'] as const;
 
-const LOOKS = ['none', 'trail'] as const;
+const LOOKS = ['none', 'trail', 'pages'] as const;
 
 /**
  * An inline list: the items run on in one line that wraps, each item's own blocks kept on one line, with the separator after
@@ -22,6 +22,18 @@ const INLINE =
  */
 const TRAIL =
   'ir:flex-row ir:flex-wrap ir:items-center ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&>*]:list-none! ir:[&_a]:min-h-(--row-height) ir:[&_a]:rounded-ir-control ir:[&_a]:text-ir-size-small ir:[&_a]:text-ir-muted ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:text-ir-ink ir:[&_a:hover]:underline ir:[&_a[aria-current=page]]:font-medium ir:[&_a[aria-current=page]]:text-ir-ink ir:[&_a[aria-current=page]]:no-underline';
+
+/**
+ * The `pages` look (0055): links to the pages of a long list, as pagination draws them. One line of square ghost links that
+ * wraps when there is no room. The page being shown has an edge in the text colour and is semibold. Every link has a clear edge
+ * of the same width, so nothing moves when the page changes. A first link that is not a number is "previous", and gets the
+ * brand's `back` symbol before its words; a last one that is not a number is "next", and gets the `next` symbol after them.
+ */
+const PAGES =
+  "ir:flex-row ir:flex-wrap ir:items-center ir:gap-ir-1 ir:[&>*]:list-none! ir:[&_a]:inline-flex ir:[&_a]:min-h-(--row-height) ir:[&_a]:min-w-(--row-height) ir:[&_a]:items-center ir:[&_a]:justify-center ir:[&_a]:gap-ir-1 ir:[&_a]:rounded-ir-control ir:[&_a]:border-(length:--rule-width) ir:[&_a]:border-solid ir:[&_a]:border-transparent ir:[&_a]:px-ir-2 ir:[&_a]:text-ir-size-small ir:[&_a]:font-medium ir:[&_a]:text-ir-ink ir:[&_a]:no-underline ir:[&_a]:ir-motion-colour ir:[&_a:hover]:bg-ir-highlight ir:[&_a:focus-visible]:bg-ir-highlight ir:[&_a[aria-current=page]]:border-ir-ink ir:[&_a[aria-current=page]]:font-semibold ir:[&_a[aria-current=page]]:text-ir-ink";
+
+/** A link whose words are a plain number is a page; any other at an end is previous or next. */
+const NUMBER = /^\d+$/;
 
 /** What marks a symbol the list draws between two items, so it is never taken for an item. */
 const SEPARATOR = 'irSeparator';
@@ -42,13 +54,14 @@ const SEPARATOR = 'irSeparator';
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'tap'] as const;
 
   declare kind: string;
   declare size: string;
   declare separator: string;
   declare separatortone: string;
   declare look: string;
+  declare tap: string;
 
   /** The items the page gave, in order: every child but the list's own symbols. */
   #items(): HTMLElement[] {
@@ -78,21 +91,63 @@ export class IrList extends IrBlock {
     }
   }
 
+  /**
+   * With the pages look, the brand's `back` symbol before the words of a first link that is not a number, and `next` after a
+   * last one. A link draws its words again when they change, which takes its symbol away, so this runs again whenever anything
+   * inside the list changes, and only adds or takes away a symbol that is missing or out of place.
+   */
+  #chevrons(): void {
+    const pages = this.choice('look', LOOKS, 'none') === 'pages';
+    const anchors = this.#items().map(item => item.querySelector('a'));
+    anchors.forEach((anchor, index) => {
+      if (anchor === null) return;
+      const edge = !pages ? undefined : index === 0 ? 'back' : index === anchors.length - 1 ? 'next' : undefined;
+      const there = anchor.querySelector<HTMLElement>(':scope > [data-ir-chevron]');
+      const words = [...anchor.childNodes].filter(node => node !== there).map(node => node.textContent ?? '').join('').trim();
+      const wanted = edge !== undefined && !NUMBER.test(words) ? edge : undefined;
+      if (there !== null && there.dataset.irChevron === wanted) return;
+      there?.remove();
+      if (wanted === undefined) return;
+      const icon = drawIcon(wanted);
+      icon.dataset.irChevron = wanted;
+      if (wanted === 'back') anchor.prepend(icon);
+      else anchor.append(icon);
+    });
+  }
+
   #keep(): void {
     this.#mirror();
     this.#separate();
+    this.#chevrons();
+  }
+
+  #inside: MutationObserver | undefined;
+
+  /** A link draws its words again without the list being told, so the pages look watches what is inside its items. */
+  #watchInside(): void {
+    const pages = this.choice('look', LOOKS, 'none') === 'pages';
+    if (!pages) {
+      this.#inside?.disconnect();
+      this.#inside = undefined;
+      return;
+    }
+    if (this.#inside !== undefined || typeof MutationObserver !== 'function') return;
+    this.#inside = new MutationObserver(() => this.#chevrons());
+    this.#inside.observe(this, { childList: true, subtree: true });
   }
 
   protected override update(): void {
-    const trail = this.choice('look', LOOKS, 'none') === 'trail';
+    const look = this.choice('look', LOOKS, 'none');
+    const trail = look === 'trail';
+    const pages = look === 'pages';
     const kind = this.choice('kind', KINDS, 'bullets');
     const numbered = kind === 'numbered';
-    const marks = trail ? TRAIL : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ir:marker:text-ir-muted ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
+    const marks = trail ? TRAIL : pages ? PAGES : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ir:marker:text-ir-muted ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
     const size = this.scaleStep('size', '');
-    const separatorTone = kind === 'inline' && !trail ? this.space(['separatortone']) : '';
-    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail ? '' : 'ir:gap-ir-1'} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:leading-[1.6] ir:text-ir-ink ${marks} ${separatorTone}`.trim());
+    const separatorTone = kind === 'inline' && look === 'none' ? this.space(['separatortone']) : '';
+    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages ? '' : 'ir:gap-ir-1'} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:leading-[1.6] ir:text-ir-ink ${marks} ${separatorTone}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
-    const separator = kind === 'inline' && !trail ? (this.getAttribute('separator') ?? '') : '';
+    const separator = kind === 'inline' && look === 'none' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');
     else this.style.setProperty('--ir-separator', `"${separator.replace(/[\\"]/g, '\\$&').replace(/\n/g, '\\A ')}" / ""`);
     this.setAttribute('role', 'list');
@@ -100,6 +155,7 @@ export class IrList extends IrBlock {
     // A link draws itself a moment after it arrives, so the symbols are put right again then.
     queueMicrotask(() => this.#keep());
     this.watchChildren(() => this.#keep());
+    this.#watchInside();
   }
 }
 

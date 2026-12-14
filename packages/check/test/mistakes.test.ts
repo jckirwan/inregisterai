@@ -184,6 +184,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'overlay-with-no-name.json': ['IR149'],
   // Set and read, never declared.
   'local-not-declared.json': ['IR309', 'IR309'],
+  // Declared with type and initial, as state is: refused, not a crash.
+  'local-in-the-wrong-form.json': ['IR350'],
   // One of two settings, and a fold within a container (0055).
   'announce-with-nothing-to-say.json': ['IR170'],
   'mark-current-twice.json': ['IR171'],

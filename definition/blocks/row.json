@@ -29,14 +29,21 @@
       "description": "Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container."
     },
     "look?": {
-      "enum": ["none", "brand"],
-      "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. Every value is a brand setting. The default is none."
+      "enum": ["none", "brand", "segments"],
+      "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. Every value is a brand setting. The default is none."
     },
+    "tap?": "scale:tap",
+    "density?": "scale:density",
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"
   },
   "together": [
+    {
+      "if": "density",
+      "refuses": "tap",
+      "why": "Both set the least height of the same controls, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall a control is drawn."
+    },
     {
       "if": "spread",
       "refuses": { "grow": ["first", "second", "third", "last"] },

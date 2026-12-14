@@ -25,7 +25,6 @@ interface Seen {
     headlessMissing: string;
   };
   disclosure: { tags: string[]; summary: string; name: string; open: boolean; body: boolean; namelessDrawn: boolean; namelessMissing: string };
-  pagination: { nav: string; listTag: string; links: number; buttons: number; current: (string | null)[]; chevrons: number[] };
   fields: Record<string, Record<string, string | null>>;
 }
 
@@ -51,7 +50,7 @@ describe('the cards of the new blocks', () => {
     expect(['accordion', 'breadcrumb', 'pagination', 'alert'].map(name => [name, card(name)?.level, card(name)?.kind])).toEqual([
       ['accordion', 'molecule', 'composition'],
       ['breadcrumb', 'molecule', 'composition'],
-      ['pagination', 'molecule', 'coded'],
+      ['pagination', 'molecule', 'composition'],
       ['alert', 'molecule', 'composition'],
     ]);
   });
@@ -67,10 +66,6 @@ describe('the cards of the new blocks', () => {
     for (const [name, slots] of Object.entries(needed)) {
       for (const slot of slots) expect({ name, slot, required: card(name)?.text?.[slot]?.required }).toEqual({ name, slot, required: true });
     }
-  });
-
-  test('the molecules say what they are made from', () => {
-    expect(card('pagination')?.madeFrom).toEqual(['link']);
   });
 
   test('pagination says why it uses links and not buttons', () => {
@@ -146,22 +141,7 @@ describe('disclosure', () => {
   });
 });
 
-describe('pagination', () => {
-  test('previous carries a hidden chevron and numbers do not', () => {
-    expect(seen.pagination.chevrons).toEqual([1, 0, 0]);
-  });
-
-  test('is itself a labelled navigation of links, and no buttons', () => {
-    expect(seen.pagination.nav).toBe('Pages');
-    expect(seen.pagination.listTag).toBe('navigation');
-    expect(seen.pagination.links).toBe(3);
-    expect(seen.pagination.buttons).toBe(0);
-  });
-
-  test('marks the link in the current place as the current page', () => {
-    expect(seen.pagination.current).toEqual([null, 'page', null]);
-  });
-});
+// Pagination is a composition now (#174): its drawing is held in selection-rest.test.ts.
 
 describe('text field kinds', () => {
   test('each kind sets the input type, the keyboard and the autofill hint', () => {

@@ -227,6 +227,8 @@ function resolveLocal(scope: Scope, rest: readonly string[], path: string): Reso
   const card = scope.card;
   const name = rest[0];
   const local = isPage(card) || name === undefined ? undefined : card.local?.[name];
+  // A local value written in another form has no shape to follow. IR350 refuses the card itself, so a read of it is let by here.
+  if (local !== undefined && local.shape === undefined) return { ok: true, schema: undefined };
   if (local !== undefined) return follow(local.shape, rest.slice(1), path, `the local value "${name}"`);
   const declared = isPage(card) ? [] : Object.keys(card.local ?? {});
   return {

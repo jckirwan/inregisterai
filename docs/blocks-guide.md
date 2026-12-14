@@ -190,14 +190,14 @@ A framework that owns the page (React, Vue, Svelte) keeps its own picture of it 
 
 | `children` | What the block does | What the page may do |
 |---|---|---|
-| `free` | Never moves or wraps its children. It marks them where they stand (`role="listitem"` on each child of `list`, `role="term"` and `"definition"` in `term-list`) and keeps what it mirrors true when they change. | Anything: add, remove, reorder. `list`, `term-list`, `breadcrumb`, `pagination`, `row`, `stack`, `columns`, `masonry`, `card`, `container`, `select`, `combobox` and the rest that only lay children out. |
+| `free` | Never moves or wraps its children. It marks them where they stand (`role="listitem"` on each child of `list`, `role="term"` and `"definition"` in `term-list`) and keeps what it mirrors true when they change. | Anything: add, remove, reorder. `list`, `term-list`, `row`, `stack`, `columns`, `masonry`, `card`, `container`, `select`, `combobox` and the rest that only lay children out. |
 | `keyed` | Leaves every child where it is and builds its own parts beside them. It removes the parts of a child that left. | Add, remove and reorder, if each child has a stable key. `tabs`. |
 | `stable` | Takes its children once, when it first draws, into a real element it needs (`form`, `fieldset`, `dialog`, `details`, `figure`). | Give it one wrapper child and change what is inside the wrapper. Do not add or remove its direct children: the block says so once in the console. To change them, draw the block again with a new `key`. |
 
 How a framework sets things on a block:
 
 - **`className`.** A block puts its own classes back if a framework replaces the `class` attribute, so the look survives a re-render. Classes the page sets are the page's.
-- **`id` and `aria-*`.** On a block that is itself the element (`list`, `breadcrumb`, `pagination`) they stay on the block. On a block that draws one real element for a screen reader to find (`form`, `figure`, `field-group`, `image`, `link`) they are handed to that element.
+- **`id` and `aria-*`.** On a block that is itself the element (`list`, `row`) they stay on the block. On a block that draws one real element for a screen reader to find (`form`, `figure`, `field-group`, `image`, `link`) they are handed to that element.
 - **State.** `tabs` has `selected` (counted from 1), `disclosure` has `open`, a field has `value`, a choice has `checked`, a toggle button has `pressed`. The page can set each at any time. A change a person makes is raised as `change` and is also written to the setting, so a page that follows the event and sets the same value again changes nothing.
 - **Children of a choice.** `toggle-button` and `radio` take a `content` slot: blocks shown after the words, such as an icon.
 
