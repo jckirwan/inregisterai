@@ -8,7 +8,7 @@ InRegisterAi keeps a design system as plain files, checks every change against r
 |---|---|
 | [Getting started](getting-started.md) | From clone to a live change on screen, in about ten minutes |
 | [Concepts](concepts.md) | The ideas in one short section each: the definition, levels, brands, the check, the registry |
-| [Architecture](architecture.md) | The three layers and what holds each box today, the packages, and how data flows to every target and a live site |
+| [Architecture](architecture.md) | The four layers, a diagram of their boxes and what holds each box today, the packages, and how data flows to every target and a live site |
 | [Using it in a site](using-in-a-site.md) | The release, blocks in plain HTML and React, drawing pages, the backend client, following a registry |
 | [Brands](brands.md) | Add or change a brand, every setting by purpose, the readability floors, motion |
 | [Blocks guide](blocks-guide.md) | Add a coded block, register one from outside, write a composition, and test it |
