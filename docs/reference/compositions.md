@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 12 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 13 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -17,6 +17,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [plan-card](#plan-card) | molecule | Shows one plan and lets the person choose it. |
 | [pricing-table](#pricing-table) | organism | Shows the plans side by side so someone can pick one. |
 | [sample-note](#sample-note) | organism | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
+| [select-field](#select-field) | molecule | A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in. |
 | [signup-form](#signup-form) | molecule | Asks for a name, a company and an email, and starts a sign-up. |
 | [signup-panel](#signup-panel) | organism | Invites someone to start a free trial. |
 | [team-list](#team-list) | organism | Lists the people in a team and lets someone invite another. |
@@ -203,6 +204,31 @@ Says at the top of a demo page that it is a sample screen for a made-up company,
 - **Made from:** [alert](blocks.md#alert), [text](blocks.md#text)
 - **Defined in:** `definition/compositions/sample-note.json`
 
+### select-field
+
+A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in.
+
+- **Level:** molecule
+- **Other names:** `labelled-select`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [field-label](blocks.md#field-label), [select](blocks.md#select)
+- **Defined in:** `definition/compositions/select-field.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `name` | string |  | yes | The name the value is sent under. |
+| `value` | string |  | no | The value of the option picked to start with. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | The name of the field. |
+
+**Slots:** `options`
+
 ### signup-form
 
 Asks for a name, a company and an email, and starts a sign-up.
@@ -284,7 +310,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [hidden-text](blocks.md#hidden-text), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select](blocks.md#select), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](blocks.md#dialog), [tooltip](blocks.md#tooltip), [accordion](blocks.md#accordion), [breadcrumb](blocks.md#breadcrumb), [pagination](blocks.md#pagination), [alert](blocks.md#alert), [empty-state](#empty-state), [popover](blocks.md#popover), [menu](blocks.md#menu), [drawer](blocks.md#drawer), [lightbox](blocks.md#lightbox), [sortable-list](blocks.md#sortable-list), [tabs](blocks.md#tabs), [combobox](blocks.md#combobox), [navbar](blocks.md#navbar), [sidebar](blocks.md#sidebar)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [hidden-text](blocks.md#hidden-text), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](blocks.md#dialog), [tooltip](blocks.md#tooltip), [accordion](blocks.md#accordion), [breadcrumb](blocks.md#breadcrumb), [pagination](blocks.md#pagination), [alert](blocks.md#alert), [empty-state](#empty-state), [popover](blocks.md#popover), [menu](blocks.md#menu), [drawer](blocks.md#drawer), [lightbox](blocks.md#lightbox), [sortable-list](blocks.md#sortable-list), [tabs](blocks.md#tabs), [combobox](blocks.md#combobox), [navbar](blocks.md#navbar), [sidebar](blocks.md#sidebar)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`

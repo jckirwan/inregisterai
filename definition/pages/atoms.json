@@ -909,12 +909,11 @@
                                     "name": "@content.atoms.select.name",
                                     "what": "@content.atoms.select.what",
                                     "children": [
-                                      { "field-label": { "for": "atoms-size", "text": "@content.samples.size" } },
                                       {
-                                        "select": {
-                                          "field": "atoms-size",
+                                        "select-field": {
                                           "name": "size",
                                           "value": "m",
+                                          "label": "@content.samples.size",
                                           "children": [
                                             { "option": { "value": "s", "label": "@content.samples.small" } },
                                             { "option": { "value": "m", "label": "@content.samples.medium" } },
@@ -930,11 +929,10 @@
                                     "name": "@content.atoms.option.name",
                                     "what": "@content.atoms.option.what",
                                     "children": [
-                                      { "field-label": { "for": "atoms-option", "text": "@content.samples.size" } },
                                       {
-                                        "select": {
-                                          "field": "atoms-option",
+                                        "select-field": {
                                           "name": "option-size",
+                                          "label": "@content.samples.size",
                                           "children": [
                                             { "option": { "value": "s", "label": "@content.samples.small" } },
                                             { "option": { "value": "m", "label": "@content.samples.medium" } },

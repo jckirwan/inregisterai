@@ -1,0 +1,32 @@
+{
+  "name": "select-field",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in.",
+  "aliases": ["labelled-select"],
+  "props": {
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "value?": { "type": "string", "description": "The value of the option picked to start with." }
+  },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the field." } },
+  "slots": ["options"],
+  "composition": [
+    {
+      "stack": {
+        "gap": 1,
+        "children": [
+          { "field-label": { "for": "@handle.choice", "text": "@text.label" } },
+          {
+            "select": {
+              "field": "@handle.choice",
+              "name": "@props.name",
+              "value": "@props.value",
+              "handle": "choice",
+              "children": [{ "outlet": "options" }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
