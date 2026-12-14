@@ -1,6 +1,6 @@
 # 0003. Three layers, each a base plus an empty registry
 
-**Status:** Accepted, 2026-12-08
+**Status:** Accepted, 2026-12-08. A fourth layer is added by [0054](0054-a-fourth-layer-content-language-and-region.md)
 **Box:** All three layers
 
 ## Context

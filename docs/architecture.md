@@ -18,7 +18,7 @@ The sample lives in `definition/` and `registered/`. Two demo apps, `apps/react-
 
 ## The three layers and what holds them
 
-InRegisterAi is three layers, each a product base plus an empty registry the customer fills, all registering into one state registry ([decision 0003](decisions/0003-three-layers-each-a-base-plus-an-empty-registry.md)). Every issue names one of these boxes. This gap map says what holds each box today.
+InRegisterAi is three layers, with a fourth added by [0054](decisions/0054-a-fourth-layer-content-language-and-region.md), each a product base plus an empty registry the customer fills, all registering into one state registry ([decision 0003](decisions/0003-three-layers-each-a-base-plus-an-empty-registry.md)). Every issue names one of these boxes. This gap map says what holds each box today.
 
 | Layer | Box | Status | What holds it today | What is missing | Issue |
 |---|---|---|---|---|---|
@@ -37,6 +37,14 @@ InRegisterAi is three layers, each a product base plus an empty registry the cus
 | Components | Block registry | Built | `definition/blocks/`, folders named in `registerFrom`, MCP `register` | | |
 | Components | Page registry | Built | `definition/pages/`, drawn to HTML5 by `render-page.ts` and served at `/pages/<name>`. A page lists what it activates and warms, held to a budget by the check ([0023](decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)) | | |
 | Components | Subscription | Built (web) | Page keys over `/live` | | |
+| Content, language and region | Words and languages | Partial | `definition/words/`, plural rules; not yet a box of its own ([0054](decisions/0054-a-fourth-layer-content-language-and-region.md)) | Its own base and subscription | |
+| Content, language and region | Formatters | Missing | `definition/helpers.json` has two helpers | Money, numbers, dates, relative time, lists, units by region | |
+| Content, language and region | Messages | Missing | | Messages for constraints | |
+| Content, language and region | Content registry | Partial | Page content read by pages | Words, languages and regions registered as one box | |
+| State | Local state and overlay stack | Missing | | Composition-local values, one overlay stack ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) | |
+| State | Derivations, effects and timing, constraints | Missing | | Closed lists for each ([0054](decisions/0054-a-fourth-layer-content-language-and-region.md)) | |
+| UI config and brand | Conditions | Partial | Settings per screen size; print brand values ([0032](decisions/0032-print-looks-are-brand-settings.md)) | Print for one use, dark, forced colours, reduced motion, orientation, pointer, container size | |
+| Components | Behaviours and behaviour registry | Missing | Behaviour lives inside 15 coded blocks today; spike on branch `spike/behaviours` | The behaviours base, the registry, and the composed blocks ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) | |
 | State | Projects on a hosted registry | Built | A project is a registry of its own, with its own key, under `/p/<name>/` (`packages/service/src/projects.ts`; [0025](decisions/0025-a-hosted-registry-holds-projects.md)) | | |
 | Outside the boxes | Migration | Built | `packages/migrate`: `draft`, `fix` and `verify`, built on a scan's `findings.json` ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)), and `capture`, which reads a running site and drafts its brand ([0037](decisions/0037-capture-reads-the-rendered-site.md), proposed) | | |
 
