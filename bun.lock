@@ -73,6 +73,13 @@
       "name": "@inregister/definition",
       "version": "0.0.0",
     },
+    "packages/gateway": {
+      "name": "@inregister/gateway",
+      "version": "0.0.0",
+      "dependencies": {
+        "@inregister/definition": "workspace:*",
+      },
+    },
     "packages/generate": {
       "name": "@inregister/generate",
       "version": "0.0.0",
@@ -187,6 +194,8 @@
     "@inregister/check": ["@inregister/check@workspace:packages/check"],
 
     "@inregister/definition": ["@inregister/definition@workspace:packages/definition"],
+
+    "@inregister/gateway": ["@inregister/gateway@workspace:packages/gateway"],
 
     "@inregister/generate": ["@inregister/generate@workspace:packages/generate"],
 
