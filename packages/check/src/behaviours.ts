@@ -1,0 +1,278 @@
+import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isBind } from '@inregister/definition';
+import type { BehaviourCard, BehaviourUse, BlockCard, CompositionNode, Definition } from '@inregister/definition';
+import { error, quoteList } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { closestNames } from './suggest.ts';
+import { allCards, bindShape, walkCard } from './walk.ts';
+import type { Card, Visit } from './walk.ts';
+
+/**
+ * Behaviours (0053): the behaviour registry, and every use of a behaviour on a composition node.
+ *
+ * IR150 a behaviour's card is not sound: no purpose, a read of a kind the product does not know, ARIA at a place it does not
+ *       have, no WCAG criterion, a need that points at nothing, a motion setting no brand sets, or no code for a target
+ * IR151 a node uses a behaviour that is not in the behaviour registry, puts it on something that is not an atom, on a control
+ *       it does not sit on, or does not give it a value it needs, or gives one of the wrong kind
+ * IR152 two behaviours on one atom take the same key, or keep the same ARIA attribute true at the same place: each has one owner
+ * IR153 a behaviour that holds a person (trap-focus) has no way out: nothing sets what it reads back to false
+ * IR154 a behaviour sits on an atom whose `remakes` setting can change after the first draw, so the control it writes to is
+ *       made again under it
+ * IR155 a behaviour is given a value its card does not read, or a composition says it raises an event nothing in it raises
+ * IR156 a behaviour needs something beside it that is missing: another behaviour on the same atom, or one part per item, such
+ *       as tabs without one panel per tab
+ *
+ * IR109 (an event no block raises) counts the events the behaviours on a node raise; that is in structure.ts.
+ */
+export function checkBehaviours(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  const registry = definition.behaviours ?? {};
+  for (const card of Object.values(registry)) checkCard(definition, card, out);
+  for (const card of allCards(definition)) {
+    walkCard(definition, card, visit => checkUses(visit, registry, out));
+    checkRaisedEvents(definition, card, registry, out);
+  }
+  return out;
+}
+
+const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const ATTRIBUTE = /^(?:aria-[a-z]+|role|tabindex|hidden|inert|id)$/;
+const CRITERION = /^[1-4]\.\d{1,2}\.\d{1,2}$/;
+
+const text = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+
+/** IR150: the card itself. A locked card from a released library was checked when the release was made. */
+function checkCard(definition: Definition, card: BehaviourCard, out: Problem[]): void {
+  if (definition.locked.includes(card.name)) return;
+  const at = card.file;
+  const fail = (message: string, where: string, fix: string): void => void out.push(error('IR150', message, where, fix));
+  if (!NAME.test(card.name)) fail(`The behaviour "${card.name}" has a name that is not lower-case words joined by "-".`, `${at}: name`, 'Name it like "trap-focus".');
+  if (definition.entries[card.name] !== undefined) fail(`The behaviour "${card.name}" has the name of a block on the shared list.`, `${at}: name`, `Give the behaviour a name of its own, such as "${card.name}-behaviour".`);
+  if (!text(card.purpose)) fail(`The behaviour "${card.name}" does not say what it is for.`, `${at}: purpose`, 'Give it a "purpose": one or two plain sentences on the one thing it does.');
+  const reads = typeof card.reads === 'object' && card.reads !== null ? card.reads : {};
+  if (typeof card.reads !== 'object' || card.reads === null) fail(`The behaviour "${card.name}" has no "reads".`, `${at}: reads`, 'Write "reads": {} when it reads nothing, or name each value it reads with its type and description.');
+  for (const [name, read] of Object.entries(reads)) {
+    const where = `${at}: reads.${name}`;
+    if (!(BEHAVIOUR_READ_TYPES as readonly string[]).includes(read?.type)) fail(`"${card.name}" reads "${name}" as ${JSON.stringify(read?.type)}, which is not a kind of value a behaviour reads.`, where, `Use one of ${quoteList(BEHAVIOUR_READ_TYPES)}.`);
+    if (!text(read?.description)) fail(`"${card.name}" reads "${name}" but does not say what it is.`, where, 'Give the read a "description".');
+    if (read?.enum !== undefined && (read.type !== 'string' || !Array.isArray(read.enum) || !read.enum.every(text))) fail(`"${card.name}" gives "${name}" a list of values, but only a string read takes one.`, where, 'Give "enum" only to a read of type "string", as a list of words.');
+  }
+  const places = new Set<string>([...BEHAVIOUR_PLACES, ...Object.entries(reads).filter(([, read]) => read?.type === 'handle' || read?.type === 'parts').map(([name]) => name)]);
+  for (const [place, attributes] of Object.entries(card.aria ?? {})) {
+    const where = `${at}: aria.${place}`;
+    if (!places.has(place)) fail(`"${card.name}" keeps ARIA true at "${place}", which is not a place it can reach.`, where, `Use one of ${quoteList([...places])}. A part is reached through a read of type "handle" or "parts".`);
+    if (!Array.isArray(attributes) || !attributes.every(one => typeof one === 'string' && ATTRIBUTE.test(one))) fail(`"${card.name}" lists ARIA at "${place}" that is not a list of attribute names.`, where, 'List the attributes it keeps true, such as ["aria-expanded", "aria-controls"], role, tabindex, hidden, inert or id.');
+  }
+  for (const field of ['keys', 'gestures', 'motion', 'attachesTo'] as const) {
+    const list = card[field];
+    if (list !== undefined && (!Array.isArray(list) || !list.every(text))) fail(`"${card.name}" has a "${field}" that is not a list of words.`, `${at}: ${field}`, `Write "${field}" as a list, such as ${field === 'keys' ? '["Escape"]' : field === 'motion' ? '["motion-quick"]' : field === 'attachesTo' ? '["button"]' : '["drag"]'}.`);
+  }
+  if (card.items !== undefined && typeof card.items !== 'boolean') fail(`"${card.name}" says "items" is ${JSON.stringify(card.items)}.`, `${at}: items`, 'Write "items": true for a behaviour that works over the blocks in its atom\'s slots, or leave it out.');
+  if (!Array.isArray(card.wcag) || card.wcag.length === 0) fail(`The behaviour "${card.name}" names no WCAG criterion it meets.`, `${at}: wcag`, 'List each WCAG 2.2 criterion it meets: { "criterion": "2.1.1", "name": "Keyboard", "how": "..." }.');
+  for (const [index, met] of (Array.isArray(card.wcag) ? card.wcag : []).entries()) {
+    if (!CRITERION.test(String(met?.criterion)) || !text(met?.name) || !text(met?.how)) fail(`Criterion ${index + 1} of "${card.name}" needs a number such as "2.1.1", a name and how it is met.`, `${at}: wcag[${index}]`, 'Write { "criterion": "2.1.1", "name": "Keyboard", "how": "..." }, with "alternative" when something must sit beside it.');
+  }
+  const registry = definition.behaviours ?? {};
+  for (const [index, need] of (card.needs ?? []).entries()) {
+    const where = `${at}: needs[${index}]`;
+    if (!text(need?.why)) fail(`Need ${index + 1} of "${card.name}" does not say why.`, where, 'Give the need a "why".');
+    if ('behaviour' in need) {
+      if (registry[need.behaviour] === undefined) fail(`"${card.name}" needs the behaviour "${need.behaviour}" beside it, which is not in the behaviour registry.`, where, `Name one of ${quoteList(Object.keys(registry))}.`);
+    } else if ('onePerItem' in need) {
+      if (reads[need.onePerItem]?.type !== 'parts' || card.items !== true) fail(`"${card.name}" needs one "${need.onePerItem}" per item, but it is not a read of type "parts" on a behaviour that works over items.`, where, `Read "${need.onePerItem}" as { "type": "parts" }, and say "items": true.`);
+    } else if ('wayOut' in need) {
+      if (reads[need.wayOut]?.type !== 'boolean') fail(`"${card.name}" needs a way out of "${need.wayOut}", but that is not a boolean it reads.`, where, `Read "${need.wayOut}" as { "type": "boolean" }.`);
+    } else fail(`Need ${index + 1} of "${card.name}" names no behaviour, no part per item and no way out.`, where, 'Write { "behaviour": "<name>" }, { "onePerItem": "<parts read>" } or { "wayOut": "<boolean read>" }, each with a "why".');
+  }
+  for (const setting of card.motion ?? []) {
+    const named = `--${setting}`;
+    const missing = definition.manifest.brands.filter(brand => definition.brands[brand]?.[named] === undefined && definition.sharedTokens[named] === undefined);
+    if (missing.length > 0) fail(`"${card.name}" reads the motion setting "${setting}", which ${missing.length === definition.manifest.brands.length ? 'no brand sets' : `brand ${quoteList(missing)} does not set`}.`, `${at}: motion`, 'Name a motion setting every brand sets, such as "motion-quick" or "motion-steady", or add it to every brand first.');
+  }
+  for (const target of definition.manifest.targets ?? []) {
+    if (card.targets?.[target] === undefined) fail(`The behaviour "${card.name}" has no code for the target "${target}".`, `${at}: targets`, `Add "targets": { "${target}": "<file>" }, with the path relative to the card.`);
+    else if (definition.behaviourSources?.[card.name]?.[target] === undefined) fail(`The behaviour "${card.name}" names its ${target} code as "${card.targets[target]}", which is missing.`, `${at}: targets.${target}`, 'Put the file there, or point "targets" at the file that holds it.');
+  }
+}
+
+/** The block card a node draws, when it draws one. */
+const usedBy = (definition: Definition, node: CompositionNode): BlockCard | undefined => (node.use === undefined ? undefined : definition.entries[node.use]);
+
+/** Every node of a card, with its place, including those in slots and `otherwise`. */
+function* nodesOf(nodes: readonly CompositionNode[]): Generator<CompositionNode> {
+  for (const node of nodes) {
+    yield node;
+    for (const [, children] of childLists(node)) yield* nodesOf(children);
+  }
+}
+
+/** The handle a bind points at, as `handle.<name>`. */
+const handleIn = (value: unknown): string | undefined => (isBind(value) && value.$bind.startsWith('handle.') && value.via === undefined ? value.$bind.slice('handle.'.length) : undefined);
+
+/** Every place a value could be set back to false from an event: the state paths actions set to false. */
+function falseSetters(definition: Definition, card: Card): Set<string> {
+  const found = new Set<string>();
+  for (const node of nodesOf(card.composition ?? [])) {
+    for (const ref of Object.values(node.on ?? {})) {
+      const action = definition.contract.actions[ref.action];
+      for (const [path, value] of Object.entries(action?.sets ?? {})) if (value === false) found.add(`state.${path}`);
+    }
+  }
+  return found;
+}
+
+function checkUses(visit: Visit, registry: Readonly<Record<string, BehaviourCard>>, out: Problem[]): void {
+  const { definition, card, node, where } = visit;
+  const uses = node.behaviours;
+  if (uses === undefined) return;
+  const at = `${where}.behaviours`;
+  if (!Array.isArray(uses)) {
+    out.push(error('IR151', `A node in "${card.name}" has "behaviours" that is not a list.`, at, 'Write "behaviours": ["dismiss", { "trap-focus": { "active": "@props.open" } }].'));
+    return;
+  }
+  const atom = usedBy(definition, node);
+  if (atom === undefined || atom.kind !== 'coded' || atom.level !== 'atom') {
+    const what = node.use === undefined ? 'an outlet' : atom === undefined ? `"${node.use}"` : `"${node.use}", a ${atom.kind === 'composition' ? 'composition' : atom.level}`;
+    out.push(error('IR151', `"${card.name}" puts behaviours on ${what}. A behaviour attaches only to an atom.`, at, 'Put the behaviours on the atom inside it that they act on, such as its overlay, row or button.'));
+    return;
+  }
+  const keys = new Map<string, string>();
+  const aria = new Map<string, string>();
+  uses.forEach((use: BehaviourUse, index) => {
+    const here = `${at}[${index}]`;
+    const behaviour = registry[use.use];
+    if (behaviour === undefined) {
+      const close = closestNames(String(use.use), Object.keys(registry));
+      out.push(error('IR151', `"${card.name}" uses a behaviour called "${String(use.use)}", which is not in the behaviour registry.`, here, close.length > 0 ? `Use ${quoteList(close)}, or register it first.` : `Use one of ${quoteList(Object.keys(registry))}, or register it first.`));
+      return;
+    }
+    checkFit(visit, atom, use, behaviour, here, out);
+    // IR152: one owner per key and per ARIA attribute, on one atom.
+    for (const key of behaviour.keys ?? []) {
+      const earlier = keys.get(key);
+      if (earlier !== undefined) out.push(error('IR152', `"${earlier}" and "${behaviour.name}" on one "${atom.name}" in "${card.name}" both take the ${key} key.`, here, `Keep one of them on this "${atom.name}", or put one on another atom. A key has one owner on an atom.`));
+      else keys.set(key, behaviour.name);
+    }
+    for (const [place, attributes] of Object.entries(behaviour.aria ?? {})) {
+      // A part is reached through a read, so two behaviours claim the same part only when they point at the same handle.
+      const target = (BEHAVIOUR_PLACES as readonly string[]).includes(place) ? place : `part ${handleIn(use.with?.[place]) ?? place}`;
+      for (const attribute of attributes) {
+        const claim = `${target}:${attribute}`;
+        const earlier = aria.get(claim);
+        if (earlier !== undefined) out.push(error('IR152', `"${earlier}" and "${behaviour.name}" on one "${atom.name}" in "${card.name}" both keep ${attribute} true on ${target === 'element' ? 'the atom' : target === 'control' ? 'its control' : target === 'items' ? 'its items' : target === 'outside' ? 'the rest of the page' : `the ${target}`}.`, here, `Only one behaviour may own an ARIA attribute at one place. Keep one of them on this "${atom.name}".`));
+        else aria.set(claim, behaviour.name);
+      }
+    }
+    // IR154: the control a behaviour writes to is made again when a `remakes` setting changes.
+    for (const setting of atom.remakes ?? []) {
+      if (isBind(node.props?.[setting])) out.push(error('IR154', `"${behaviour.name}" sits on a "${atom.name}" in "${card.name}" whose "${setting}" is bound, so it can change after the first draw and make the control again under it.`, `${where}.props.${setting}`, `Give "${setting}" a fixed value on this "${atom.name}", or put "${behaviour.name}" on an atom whose control stays.`));
+    }
+    checkNeeds(visit, atom, use, behaviour, uses, here, out);
+  });
+}
+
+/** IR151 and IR155: what a use gives a behaviour, against what its card reads. */
+function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: BehaviourCard, here: string, out: Problem[]): void {
+  const { card, node, scope } = visit;
+  const given = use.with ?? {};
+  if (behaviour.attachesTo !== undefined && !behaviour.attachesTo.includes(atom.control ?? '')) {
+    out.push(error('IR151', `"${behaviour.name}" sits on a control of the kind ${quoteList(behaviour.attachesTo)}, but "${atom.name}" in "${card.name}" draws a ${atom.control ?? 'control of no kind'}.`, here, `Put "${behaviour.name}" on an atom whose control is ${quoteList(behaviour.attachesTo)}, such as a button.`));
+  }
+  if (behaviour.items === true && (atom.slots ?? []).length === 0) {
+    out.push(error('IR151', `"${behaviour.name}" works over the items of its atom, but "${atom.name}" in "${card.name}" holds no blocks.`, here, 'Put it on an atom that holds blocks, such as a row, a stack or a list.'));
+  }
+  for (const [name, read] of Object.entries(behaviour.reads ?? {})) {
+    if (read.required === true && !(name in given)) out.push(error('IR151', `"${card.name}" uses "${behaviour.name}" on "${atom.name}" without "${name}", which it needs.`, here, `Give "${behaviour.name}" "${name}": ${read.description}`));
+  }
+  for (const [name, value] of Object.entries(given)) {
+    const at = `${here}.with.${name}`;
+    const read = behaviour.reads?.[name];
+    if (read === undefined) {
+      const names = Object.keys(behaviour.reads ?? {});
+      out.push(error('IR155', `"${card.name}" gives "${behaviour.name}" a value "${name}", which it does not read.`, at, names.length > 0 ? `"${behaviour.name}" reads ${quoteList(names)}. Take "${name}" off.` : `"${behaviour.name}" reads nothing. Take "${name}" off.`));
+      continue;
+    }
+    if (read.type === 'parts' || read.type === 'handle') {
+      const handle = handleIn(value);
+      const known = [...nodesOf(card.composition ?? [])].some(one => one.handle === handle);
+      if (handle === undefined || !known) {
+        out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" "${name}" as ${JSON.stringify(isBind(value) ? `@${value.$bind}` : value)}, but it reads a ${read.type === 'parts' ? 'part repeated by a list' : 'part'} of this composition, by its handle.`, at, `Put "handle" on the part and give "${name}": "@handle.<name>".`));
+        continue;
+      }
+      // A part one list repeats is pointed at from outside that list on purpose: the behaviour is given every copy of it.
+      if (read.type === 'handle') bindShape(scope, value as Parameters<typeof bindShape>[1], at, out);
+      continue;
+    }
+    if (isBind(value)) {
+      const shape = bindShape(scope, value, at, out);
+      const kind = shape?.type;
+      if (kind !== undefined && kind !== read.type && !(read.type === 'string' && (kind === 'number' || kind === 'integer'))) out.push(error('IR151', `"${card.name}" hands "${behaviour.name}" the value at "${value.$bind}" as "${name}", which is a ${String(kind)}, not a ${read.type}.`, at, `Bind "${name}" to a ${read.type}.`));
+      continue;
+    }
+    const kind = typeof value;
+    const fits = read.type === 'string' ? kind === 'string' && (read.enum === undefined || read.enum.includes(value as string)) : kind === read.type;
+    if (!fits) out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" ${JSON.stringify(value)} as "${name}", which does not fit.`, at, read.enum !== undefined ? `Use one of ${quoteList(read.enum)}.` : `Give a ${read.type}, or bind it.`));
+  }
+  void node;
+}
+
+/** IR153 and IR156: what a behaviour needs beside it. */
+function checkNeeds(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: BehaviourCard, uses: readonly BehaviourUse[], here: string, out: Problem[]): void {
+  const { definition, card, node } = visit;
+  for (const need of behaviour.needs ?? []) {
+    if ('behaviour' in need) {
+      if (!uses.some(one => one.use === need.behaviour)) out.push(error('IR156', `"${behaviour.name}" on "${atom.name}" in "${card.name}" needs "${need.behaviour}" on the same atom. ${need.why}`, here, `Add "${need.behaviour}" to the behaviours of this "${atom.name}".`));
+      continue;
+    }
+    if ('onePerItem' in need) {
+      const handle = handleIn(use.with?.[need.onePerItem]);
+      if (handle === undefined) continue;
+      const part = [...nodesOf(card.composition ?? [])].find(one => one.handle === handle);
+      const items = Object.values(node.slots ?? {}).flat().find(child => child.each !== undefined);
+      const listOf = (one: CompositionNode | undefined): string | undefined => (isBind(one?.each) ? one.each.$bind : undefined);
+      if (part === undefined || listOf(items) === undefined || listOf(part) !== listOf(items)) {
+        out.push(
+          error(
+            'IR156',
+            `"${behaviour.name}" on "${atom.name}" in "${card.name}" needs one "${need.onePerItem}" part for each item, but ${listOf(items) === undefined ? `its items are not a list` : `the part "${handle}" is not repeated over the same list, "${listOf(items) ?? ''}"`}. ${need.why}`,
+            `${here}.with.${need.onePerItem}`,
+            `Draw the items with "each" over a list, draw the part "${handle}" with "each" over the same list and a key, and give "${need.onePerItem}": "@handle.${handle}".`,
+          ),
+        );
+      }
+      continue;
+    }
+    // IR153: a way out of what the behaviour holds.
+    const value = use.with?.[need.wayOut];
+    if (value === undefined) continue;
+    const same = (other: unknown): boolean => JSON.stringify(other) === JSON.stringify(value);
+    const dismissed = uses.some(one => one !== use && (definition.behaviours?.[one.use]?.raises?.['dismiss'] !== undefined) && same(one.with?.['active'])) && (node.on?.['dismiss'] !== undefined || (card.kind === 'composition' && card.level !== 'page' && card.events?.['dismiss'] !== undefined));
+    const setsFalse = isBind(value) && falseSetters(definition, card).has(value.$bind);
+    if (!dismissed && !setsFalse) {
+      out.push(
+        error(
+          'IR153',
+          `"${behaviour.name}" on "${atom.name}" in "${card.name}" holds a person with no way out: nothing sets ${isBind(value) ? `"${value.$bind}"` : JSON.stringify(value)} back to false. ${need.why}`,
+          here,
+          `Add { "dismiss": { "active": ${JSON.stringify(isBind(value) ? `@${value.$bind}` : value)} } } to the same atom and answer "on dismiss" (or list "dismiss" in the composition's events), or give a control inside an "on press" whose action sets it to false.`,
+        ),
+      );
+    }
+  }
+}
+
+/**
+ * IR155: a composition that says it raises an event must have something inside that raises it: an atom whose card lists it,
+ * a behaviour on a node that raises it, or a composition inside that says it does. Its events reach the page by bubbling up.
+ */
+function checkRaisedEvents(definition: Definition, card: Card, registry: Readonly<Record<string, BehaviourCard>>, out: Problem[]): void {
+  if (card.kind !== 'composition' || card.level === 'page' || card.events === undefined) return;
+  const raised = new Set<string>();
+  for (const node of nodesOf(card.composition ?? [])) {
+    for (const name of Object.keys(usedBy(definition, node)?.events ?? {})) raised.add(name);
+    for (const use of node.behaviours ?? []) for (const name of Object.keys(registry[use.use]?.raises ?? {})) raised.add(name);
+  }
+  for (const name of Object.keys(card.events)) {
+    if (raised.has(name)) continue;
+    out.push(error('IR155', `"${card.name}" says it raises "${name}", but nothing in it raises that event.`, `${card.file}: events.${name}`, raised.size > 0 ? `Take "${name}" off its events, or attach a behaviour that raises it. Things in it raise ${quoteList([...raised].sort())}.` : `Take "${name}" off its events, or attach a behaviour that raises it.`));
+  }
+}

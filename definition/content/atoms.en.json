@@ -654,5 +654,110 @@
       "three": "Pricing",
       "four": "Sign up"
     }
+  },
+  "behaviours": {
+    "title": "Behaviours",
+    "intro": "A behaviour draws nothing and does one thing. Each example below is atoms with behaviours attached, and no code of its own.",
+    "confirm": {
+      "name": "dismiss, focus-restore, trap-focus",
+      "what": "An overlay that Escape or a press outside puts away, that keeps the keyboard inside while open, and that gives focus back when it closes.",
+      "open": "Open the confirm window",
+      "title": "Save these changes?",
+      "message": "Your changes are kept on this device until you save them.",
+      "done": "Save"
+    },
+    "more": {
+      "name": "disclose",
+      "what": "A button that shows and hides a part of the page, and says whether it is open.",
+      "label": "Show the details",
+      "more": "The details stay on the page while they are hidden, so the button can point at them."
+    },
+    "note": {
+      "name": "anchor-position",
+      "what": "A note placed under the button that opened it, kept on the screen at any width.",
+      "label": "Open the note",
+      "note": "This note sits under its button, and moves above it when there is no room below."
+    },
+    "steps": {
+      "name": "mark-current",
+      "what": "A list of steps with the current one marked for a screen reader.",
+      "current": "two",
+      "items": [
+        {
+          "key": "one",
+          "label": "Choose a plan"
+        },
+        {
+          "key": "two",
+          "label": "Add your details"
+        },
+        {
+          "key": "three",
+          "label": "Pay"
+        }
+      ]
+    },
+    "tabs": {
+      "name": "select-one, roving-focus",
+      "what": "Tabs: one panel shown at a time, and the arrow keys move between the tabs.",
+      "title": "Account",
+      "items": [
+        {
+          "key": "plan",
+          "label": "Plan",
+          "body": "You are on the yearly plan."
+        },
+        {
+          "key": "people",
+          "label": "People",
+          "body": "Three people share this account."
+        },
+        {
+          "key": "billing",
+          "label": "Billing",
+          "body": "The next bill is due at the start of the month."
+        }
+      ]
+    },
+    "fold": {
+      "name": "fold-when-narrow",
+      "what": "A row of links that folds behind a menu button on a narrow screen.",
+      "menu": "Menu",
+      "links": [
+        {
+          "key": "home",
+          "label": "Home page",
+          "to": "/"
+        },
+        {
+          "key": "how",
+          "label": "How it works",
+          "to": "/how-it-works"
+        },
+        {
+          "key": "atoms",
+          "label": "All the atoms",
+          "to": "/atoms"
+        }
+      ]
+    },
+    "reorder": {
+      "name": "reorder",
+      "what": "A list a person can put in another order with Alt and an arrow key, or by dragging.",
+      "items": [
+        {
+          "key": "first",
+          "label": "Write the plan"
+        },
+        {
+          "key": "second",
+          "label": "Check the words"
+        },
+        {
+          "key": "third",
+          "label": "Send it out"
+        }
+      ]
+    }
   }
 }

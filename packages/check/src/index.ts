@@ -1,5 +1,6 @@
 import type { Definition } from '@inregister/definition';
 import { checkAssets, checkFonts } from './assets.ts';
+import { checkBehaviours } from './behaviours.ts';
 import { checkBrands } from './brands.ts';
 import { checkContract } from './contract.ts';
 import { checkImages } from './images.ts';
@@ -40,6 +41,7 @@ function assetProblems(definition: Definition): Problem[] {
 export function check(definition: Definition): Problem[] {
   const problems = [
     ...checkStructure(definition),
+    ...checkBehaviours(definition),
     ...checkFields(definition),
     ...checkText(definition),
     ...checkHelpers(definition),

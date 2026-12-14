@@ -1,0 +1,64 @@
+{
+  "name": "tab-set",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "One panel of several shown at a time, chosen by a row of tabs, made of atoms and the select-one and roving-focus behaviours. The arrow keys move between the tabs. The page owns which tab is chosen.",
+  "props": {
+    "tabs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" }, "body": { "type": "string" } },
+        "required": ["key", "label", "body"]
+      },
+      "description": "The tabs, each with a key, its words and what its panel says."
+    },
+    "selected": { "type": "string", "description": "The key of the chosen tab. The page sets it from choose and move." }
+  },
+  "text": { "title": { "shape": "plain", "required": true, "purpose": "Names the set of tabs." } },
+  "events": { "choose": { "key": "string", "index": "number" }, "move": { "key": "string", "index": "number" } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 3,
+        "children": [
+          { "heading": { "rank": 3, "text": "@text.title", "handle": "title" } },
+          {
+            "row": {
+              "narrow": "wrap",
+              "gap": 1,
+              "behaviours": [
+                {
+                  "select-one": {
+                    "selected": "@props.selected",
+                    "panels": "@handle.panel",
+                    "labelledby": "@handle.title"
+                  }
+                },
+                { "roving-focus": { "current": "@props.selected" } }
+              ],
+              "children": [
+                {
+                  "button": {
+                    "emphasis": "text",
+                    "label": "@tab.label",
+                    "each": "@props.tabs as tab",
+                    "key": "@tab.key"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "stack": {
+              "each": "@props.tabs as tab",
+              "key": "@tab.key",
+              "handle": "panel",
+              "children": [{ "text": { "text": "@tab.body" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

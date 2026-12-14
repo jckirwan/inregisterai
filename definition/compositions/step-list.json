@@ -1,0 +1,27 @@
+{
+  "name": "step-list",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "The steps of a task in order, with the one a person is at marked as current for a screen reader, made of atoms and the mark-current behaviour.",
+  "props": {
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+        "required": ["key", "label"]
+      },
+      "description": "The steps, each with a key and its words."
+    },
+    "current": { "type": "string", "description": "The key of the step a person is at." }
+  },
+  "composition": [
+    {
+      "list": {
+        "kind": "numbered",
+        "behaviours": [{ "mark-current": { "current": "@props.current", "kind": "step" } }],
+        "children": [{ "text": { "text": "@step.label", "each": "@props.steps as step", "key": "@step.key" } }]
+      }
+    }
+  ]
+}

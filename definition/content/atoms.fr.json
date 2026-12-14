@@ -654,5 +654,110 @@
       "three": "Tarifs",
       "four": "S'inscrire"
     }
+  },
+  "behaviours": {
+    "title": "Comportements",
+    "intro": "Un comportement ne dessine rien et fait une seule chose. Chaque exemple ci-dessous est fait d'atomes et de comportements, sans code propre.",
+    "confirm": {
+      "name": "dismiss, focus-restore, trap-focus",
+      "what": "Une fenêtre qu'Échap ou un appui à l'extérieur ferme, qui garde le clavier à l'intérieur tant qu'elle est ouverte, et qui rend le focus en se fermant.",
+      "open": "Ouvrir la fenêtre de confirmation",
+      "title": "Enregistrer ces changements ?",
+      "message": "Vos changements restent sur cet appareil jusqu'à leur enregistrement.",
+      "done": "Enregistrer"
+    },
+    "more": {
+      "name": "disclose",
+      "what": "Un bouton qui montre et cache une partie de la page, et dit si elle est ouverte.",
+      "label": "Voir les détails",
+      "more": "Les détails restent sur la page quand ils sont cachés, pour que le bouton puisse les désigner."
+    },
+    "note": {
+      "name": "anchor-position",
+      "what": "Une note placée sous le bouton qui l'a ouverte, toujours dans l'écran.",
+      "label": "Ouvrir la note",
+      "note": "Cette note se place sous son bouton, et au-dessus quand la place manque en dessous."
+    },
+    "steps": {
+      "name": "mark-current",
+      "what": "Une liste d'étapes où l'étape en cours est signalée à un lecteur d'écran.",
+      "current": "two",
+      "items": [
+        {
+          "key": "one",
+          "label": "Choisir une offre"
+        },
+        {
+          "key": "two",
+          "label": "Ajouter vos informations"
+        },
+        {
+          "key": "three",
+          "label": "Payer"
+        }
+      ]
+    },
+    "tabs": {
+      "name": "select-one, roving-focus",
+      "what": "Des onglets : un seul panneau à la fois, et les flèches passent d'un onglet à l'autre.",
+      "title": "Compte",
+      "items": [
+        {
+          "key": "plan",
+          "label": "Offre",
+          "body": "Vous avez l'offre annuelle."
+        },
+        {
+          "key": "people",
+          "label": "Personnes",
+          "body": "Trois personnes partagent ce compte."
+        },
+        {
+          "key": "billing",
+          "label": "Factures",
+          "body": "La prochaine facture arrive en début de mois."
+        }
+      ]
+    },
+    "fold": {
+      "name": "fold-when-narrow",
+      "what": "Une rangée de liens qui se replie derrière un bouton de menu sur un écran étroit.",
+      "menu": "Menu",
+      "links": [
+        {
+          "key": "home",
+          "label": "Page d'accueil",
+          "to": "/"
+        },
+        {
+          "key": "how",
+          "label": "Comment ça marche",
+          "to": "/how-it-works"
+        },
+        {
+          "key": "atoms",
+          "label": "Tous les atomes",
+          "to": "/atoms"
+        }
+      ]
+    },
+    "reorder": {
+      "name": "reorder",
+      "what": "Une liste que l'on remet dans un autre ordre avec Alt et une flèche, ou en la faisant glisser.",
+      "items": [
+        {
+          "key": "first",
+          "label": "Écrire le plan"
+        },
+        {
+          "key": "second",
+          "label": "Relire le texte"
+        },
+        {
+          "key": "third",
+          "label": "L'envoyer"
+        }
+      ]
+    }
   }
 }
