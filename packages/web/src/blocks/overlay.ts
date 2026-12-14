@@ -14,13 +14,16 @@ const SURFACE =
  */
 const PANEL = 'ir:m-auto ir:max-h-[calc(100dvh-var(--space-5)*2)] ir:w-[calc(100%-var(--space-5)*2)] ir:max-w-[var(--ir-panel,var(--panel-regular))]';
 
+/** With `hug` it is as wide as what it holds, centred, and never wider or taller than the screen less the brand's fifth space on each side. */
+const HUG = 'ir:m-auto ir:max-h-[calc(100dvh-var(--space-5)*2)] ir:max-w-[calc(100vw-var(--space-5)*2)]';
+
 /** At the full step it fills the whole screen, edge to edge. */
 const FULL = 'ir:m-0 ir:h-dvh ir:max-h-none ir:w-full ir:max-w-none';
 
 /**
  * `ir-overlay`: the browser's own modal window. Props: `open`, `width` (a step of the panel scale), `padding` (a step of the space
  * scale, or one per screen), `round` (a step of the radius scale), `backdropblur` (a step of the blur scale), `labelledby` (the
- * id of the heading inside that names it) and `stacking`, which only the overlay stack reads. Text slot: `label`.
+ * id of the heading inside that names it), `hug` (as wide as what it holds, for a picture) and `stacking`, which only the overlay stack reads. Text slot: `label`.
  * In a page, the overlay stack sets `open` (0053): the overlay registers by its handle, and asks the stack to close itself.
  * Slot: `body` (its children). Event: `close`.
  *
@@ -35,7 +38,7 @@ const FULL = 'ir:m-0 ir:h-dvh ir:max-h-none ir:w-full ir:max-w-none';
 export class IrOverlay extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'padding', 'round', 'backdropblur', 'label', 'labelledby', 'stacking'] as const;
+  static readonly observedAttributes = ['open', 'width', 'padding', 'round', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug'] as const;
 
   declare open: string;
   declare width: string;
@@ -44,6 +47,7 @@ export class IrOverlay extends IrBlock {
   declare backdropblur: string;
   declare label: string;
   declare labelledby: string;
+  declare hug: string;
 
   /** The dialog the close listener is on. */
   #heard: HTMLDialogElement | undefined;
@@ -83,7 +87,8 @@ export class IrOverlay extends IrBlock {
     const full = width === 'full';
     const round = full ? '' : this.scaleStep('round', '');
     const room = this.space(['padding']) || 'ir:p-ir-4';
-    const panel = full ? FULL : `${PANEL} ${round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`} ${width === '' ? '' : `ir-panel-${width}`}`;
+    const box = this.flag('hug') && width === '' ? HUG : PANEL;
+    const panel = full ? FULL : `${box} ${round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`} ${width === '' ? '' : `ir-panel-${width}`}`;
     dialog.className = `${SURFACE} ${panel} ${room} ${blurClasses(this.scaleStep('backdropblur', ''))}`.replace(/\s+/g, ' ').trim();
     this.pass(dialog, 'aria-label', this.getAttribute('label'));
     // `labelledby` is the id of the heading inside that names it, given by its handle. One set on the block as aria-labelledby is left be.

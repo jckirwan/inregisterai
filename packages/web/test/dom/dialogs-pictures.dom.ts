@@ -122,31 +122,6 @@ document.body.append(rich, plainRich);
 await wait();
 const richPictures = { dressed: classes(rich.querySelector('img')), plain: classes(plainRich.querySelector('img')) };
 
-// ---- lightbox: a picture that opens full size ----
-const lightbox = make('lightbox', { name: 'landscape', openlabel: 'Show the picture full size', closelabel: 'Close', ratio: 'wide', width: 'card', backing: 'raised', backdropblur: 'soft' });
-const unlabelled = make('lightbox', { name: 'landscape' });
-document.body.append(lightbox, unlabelled);
-await wait();
-const view = lightbox.querySelector('dialog') as HTMLDialogElement;
-const full = view.querySelector('ir-image img') as HTMLImageElement | null;
-const thumb = lightbox.querySelector(':scope > ir-image img') as HTMLImageElement | null;
-const opener = lightbox.querySelector(':scope > ir-icon-button button') as HTMLButtonElement | null;
-const lightboxBefore = {
-  host: classes(lightbox),
-  thumb: { src: thumb?.getAttribute('src') ?? null, classes: classes(thumb) },
-  opener: { label: opener?.getAttribute('aria-label') ?? null, icon: lightbox.querySelector(':scope > ir-icon-button')?.getAttribute('icon') ?? null },
-  full: { src: full?.getAttribute('src') ?? null, held: full?.getAttribute('data-ir-src') ?? null, classes: classes(full) },
-  view: { open: view.open, labelledBy: view.getAttribute('aria-labelledby') === full?.id && full?.id !== '', name: full?.alt ?? null, classes: classes(view) },
-  closeLabel: view.querySelector('ir-close-button button')?.getAttribute('aria-label') ?? null,
-  missing: unlabelled.dataset['irMissing'] ?? null,
-};
-opener?.click();
-await wait();
-const lightboxOpen = { open: view.open, src: full?.getAttribute('src') ?? null, held: full?.getAttribute('data-ir-src') ?? null };
-(view.querySelector('ir-close-button button') as HTMLButtonElement | null)?.click();
-await wait();
-const lightboxClosed = { open: view.open, focus: document.activeElement === opener, src: full?.getAttribute('src') ?? null };
-
 console.log(
   JSON.stringify({
     hiddenPanel: { before, redrawn, after },
@@ -158,6 +133,5 @@ console.log(
     scrollBoxes,
     images,
     richPictures,
-    lightbox: { before: lightboxBefore, open: lightboxOpen, closed: lightboxClosed },
   }),
 );

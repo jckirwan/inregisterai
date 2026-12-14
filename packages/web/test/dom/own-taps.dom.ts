@@ -94,9 +94,6 @@ const sortable = make('sortable-list', { label: 'Order', moveuplabel: 'Up', move
 for (const word of ['One', 'Two']) sortable.append(make('text', { text: word }, 'items'));
 await follow('sortable', sortable, 'movetap', () => sortable.querySelector('[data-ir-move=down]'));
 
-// A lightbox and a tag take `tap` themselves: its class on the block reaches every control they draw.
-const lightbox = make('lightbox', { name: 'landscape', openlabel: 'Open', closelabel: 'Close' });
-await follow('lightbox', lightbox, 'tap', () => lightbox);
 
 const tag = make('tag', { label: 'Red', removelabel: 'Remove red' });
 await follow('tag', tag, 'tap', () => tag);

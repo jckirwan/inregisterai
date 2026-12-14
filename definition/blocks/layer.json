@@ -2,10 +2,17 @@
   "name": "layer",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones.",
+  "purpose": "Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale.",
   "aliases": ["zstack", "stack-on-top", "stack-over"],
   "targets": { "web": "../../packages/web/src/blocks/layer.ts" },
   "control": "self",
+  "props": {
+    "hug?": {
+      "type": "boolean",
+      "description": "With true it is as wide as what it holds, not the whole width of its place, so what sits at a corner sits on the corner of what it holds, such as a button on a picture."
+    },
+    "inset?": "scale:space"
+  },
   "children": "free",
   "slots": ["fill", "top-start", "top", "top-end", "start", "center", "end", "bottom-start", "bottom", "bottom-end"]
 }
