@@ -23,7 +23,7 @@ const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options'] as const;
  * Full width, words at the start in the body face at the small size, a soft fill under it when hovered or focused, and the keyboard
  * ring drawn inside it so a list that scrolls never clips it. Each rule is marked important, so it wins over the button's own look
  * and its emphasis. The stack is at least as wide as the brand's --menu-width-min (marked important too, so the stack's own
- * min-w-0 does not undo it, #151), and scrolls when longer than --list-height-max.
+ * min-w-0 does not undo it, issue 151), and scrolls when longer than --list-height-max.
  * Every value is a brand setting.
  */
 const MENU_ROWS = [

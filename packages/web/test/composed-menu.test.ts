@@ -57,7 +57,7 @@ describe('the menu is a composition of a button, a card and a stack with the men
 
   test('its items are drawn as rows of a list, from brand settings, with no gap between them', () => {
     const rows = seen['open']['rows'] as string[];
-    for (const name of ['ir:min-w-(--menu-width-min)', 'ir:max-h-(--list-height-max)', 'ir:[&_button]:w-full!', 'ir:[&_button]:min-h-(--row-height)!', 'ir:[&_button:hover]:bg-ir-highlight!', 'ir:[&_button]:ir-focus-inset']) expect(rows).toContain(name);
+    for (const name of ['ir:min-w-(--menu-width-min)!', 'ir:max-h-(--list-height-max)', 'ir:[&_button]:w-full!', 'ir:[&_button]:min-h-(--row-height)!', 'ir:[&_button:hover]:bg-ir-highlight!', 'ir:[&_button]:ir-focus-inset']) expect(rows).toContain(name);
     expect(rows.filter(name => /^ir-gap-[1-9]/.test(name))).toEqual([]);
   });
 });
