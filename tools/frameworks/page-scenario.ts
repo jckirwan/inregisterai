@@ -234,6 +234,9 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     grace?.click();
     await settle();
     checks['dialogTabsFirst'] = `${picked}|${closed}|${chosenIn(parts())}`;
+    // Close it again: a modal dialog leaves the page behind it inert, and the checks below move focus there.
+    (dialog?.querySelector('ir-close-button button') as HTMLElement | null)?.click();
+    await settle();
 
     // The composed tabs: a named tab list, the arrow keys choose at once and focus follows, and the chosen panel alone shows.
     const plan = [...host.querySelectorAll('[role=tablist]')].find(list => dialog === null || !dialog.contains(list));
