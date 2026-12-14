@@ -35,7 +35,8 @@ const TOGGLE =
 const WIDE = '(min-width: 48rem)';
 
 /**
- * `ir-sidebar`: a navigation down the side of a page, with its links in groups. Props: `collapse`, `collapsed`.
+ * `ir-sidebar`: a navigation down the side of a page, with its links in groups. Props: `collapse`, `collapsed`, `toggletap` (a step of the tap scale,
+ * the least size of its fold button alone; without it that button is drawn compact).
  * Text slots: `label` and `togglelabel` (both required). Slot: `groups` (its children, `heading` and `link` blocks).
  *
  * It is a `region` that is a navigation. A `heading` starts a group, and the `link` blocks after it belong to that group,
@@ -49,12 +50,13 @@ const WIDE = '(min-width: 48rem)';
  * With no label or no toggle label nothing is drawn.
  */
 export class IrSidebar extends IrBlock {
-  static readonly observedAttributes = ['label', 'togglelabel', 'collapse', 'collapsed'] as const;
+  static readonly observedAttributes = ['label', 'togglelabel', 'collapse', 'collapsed', 'toggletap'] as const;
 
   declare label: string;
   declare togglelabel: string;
   declare collapse: string;
   declare collapsed: string;
+  declare toggletap: string;
 
   #box: HTMLElement | undefined;
   #nav: HTMLElement | undefined;
@@ -157,6 +159,10 @@ export class IrSidebar extends IrBlock {
     if (box.parentElement !== this) this.prepend(box);
     this.#nav?.setAttribute('label', label);
     this.#toggle?.setAttribute('label', toggleLabel);
+    // A `toggletap` step is the button's own least size, so the button is drawn at that size and not compact (the two fight).
+    if (this.hasAttribute('toggletap') && this.getAttribute('toggletap') !== '') this.#toggle?.removeAttribute('size');
+    else this.#toggle?.setAttribute('size', 'small');
+    this.passSetting(this.#toggle, 'toggletap', 'tap');
     // `collapsed` says how it starts. After that, the person decides. Without it the screen decides.
     const wanted = this.getAttribute('collapsed');
     if (this.#folded === undefined || wanted !== this.#applied) {

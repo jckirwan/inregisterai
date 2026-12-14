@@ -553,13 +553,16 @@ if (mode === 'layout' || mode === 'all') {
       host.id = 'tap-fixture';
       host.innerHTML = `
         <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-icon-button label="Find" icon="search" tap="roomy"></ir-icon-button></div>
-        <div style="--tap-roomy: 72px; --tap-compact: 40px"><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button></div>`;
+        <div style="--tap-roomy: 72px; --tap-compact: 40px"><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button></div>
+        <div><ir-dialog title="Edit" closelabel="Close" closetap="roomy"><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-dialog><ir-drawer title="Menu" closelabel="Close" closetap="roomy"></ir-drawer><ir-popover label="More" buttontap="roomy"></ir-popover><ir-navbar label="Main" togglelabel="Menu" toggletap="roomy"></ir-navbar><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag><ir-lightbox name="landscape" openlabel="Open" closelabel="Close" tap="roomy"></ir-lightbox></div>`;
       document.querySelector('[data-ir-page]').prepend(host);
       const px = (value) => Math.round(parseFloat(value));
       const control = (e) => e.querySelector('button');
       const least = (e) => ({ height: px(getComputedStyle(control(e)).minHeight), width: px(getComputedStyle(control(e)).minWidth), drawn: Math.round(control(e).getBoundingClientRect().height) });
       const brandValue = (name) => px(getComputedStyle(host).getPropertyValue(name));
-      const [first, second] = host.children;
+      const [first, second, third] = host.children;
+      // A control a block draws itself, with its own step (#163), and a button the page put in the dialog, with none.
+      const own = (selector) => { const e = third.querySelector(selector); return e === null ? { height: -1, width: -1 } : { height: px(getComputedStyle(e).minHeight), width: px(getComputedStyle(e).minWidth) }; };
       const out = {
         brand: { tap: brandValue('--tap-min'), roomy: brandValue('--tap-roomy'), compact: brandValue('--tap-compact') },
         plain: least(first.children[0]),
@@ -568,6 +571,14 @@ if (mode === 'layout' || mode === 'all') {
         icon: least(first.children[3]),
         otherRoomy: least(second.children[0]),
         otherCompact: least(second.children[1]),
+        dialogClose: own('ir-dialog ir-close-button button'),
+        dialogPage: own('ir-dialog ir-button[data-ir-slot=footer] button, ir-dialog ir-button button:not(ir-close-button button)'),
+        drawerClose: own('ir-drawer ir-close-button button'),
+        popoverButton: own('ir-popover > ir-button button'),
+        navbarToggle: own('ir-navbar ir-icon-button button'),
+        tagRemove: own('ir-tag button'),
+        lightboxOpen: own('ir-lightbox > ir-icon-button button'),
+        lightboxClose: own('ir-lightbox ir-close-button button'),
       };
       host.remove();
       return out;
@@ -580,6 +591,10 @@ if (mode === 'layout' || mode === 'all') {
     want('a roomy icon button, least height', seen.icon.height, seen.brand.roomy);
     want('a roomy button where the step is 72px, least height', seen.otherRoomy.height, 72);
     want('a compact button where the step is 40px, least height', seen.otherCompact.height, 40);
+    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['a popover button with buttontap roomy', seen.popoverButton], ['a navbar menu button with toggletap roomy', seen.navbarToggle], ['a tag remove button with tap roomy', seen.tagRemove], ['a lightbox open button with tap roomy', seen.lightboxOpen], ['a lightbox close button with tap roomy', seen.lightboxClose]]) {
+      want(`${what}, least height`, got.height, seen.brand.roomy);
+    }
+    want('a button the page put in a dialog with closetap, least height', seen.dialogPage.height, seen.brand.tap);
     if (seen.roomy.drawn < seen.brand.roomy) fail('layout', `${where}: a roomy button is drawn ${seen.roomy.drawn}px tall, under its step of ${seen.brand.roomy}px`);
     if (seen.brand.roomy === seen.brand.tap) fail('layout', `${where}: the roomy step is the same as the tap size, so this proves nothing`);
     await ctx.close();

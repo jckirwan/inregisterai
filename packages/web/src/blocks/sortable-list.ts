@@ -8,7 +8,8 @@ let counter = 0;
 
 /**
  * `ir-sortable-list`: a list a person can put in order. Text slots: `label`, `moveuplabel`, `movedownlabel`, `positionlabel`,
- * `oflabel` (all required). Slot: `items` (one block for each item). Event: `reorder` with `{ from, to, order }`. Children: `free`.
+ * `oflabel` (all required). Prop: `movetap` (a step of the tap scale, the least size of its move buttons alone; without it they
+ * are drawn compact). Slot: `items` (one block for each item). Event: `reorder` with `{ from, to, order }`. Children: `free`.
  *
  * The block never moves or wraps the blocks it was given. Each child is a list item (`role="listitem"`) where it already stands,
  * the way `list` does it. The list itself is a small empty node of the block's own that owns the children with `aria-owns`: a list may
@@ -32,13 +33,14 @@ let counter = 0;
  * it. With no page keeping the order, the block's own order stays as shown.
  */
 export class IrSortableList extends IrBlock {
-  static readonly observedAttributes = WORDS;
+  static readonly observedAttributes = [...WORDS, 'movetap'] as const;
 
   declare label: string;
   declare moveuplabel: string;
   declare movedownlabel: string;
   declare positionlabel: string;
   declare oflabel: string;
+  declare movetap: string;
 
   /** The page's children in the shown order. */
   #shown: HTMLElement[] = [];
@@ -138,6 +140,10 @@ export class IrSortableList extends IrBlock {
       for (const [way, key] of [['up', 'moveuplabel'], ['down', 'movedownlabel']] as const) {
         const button = controls.querySelector(`[data-ir-move=${way}]`);
         if (!(button instanceof HTMLElement)) continue;
+        // A `movetap` step is the buttons' own least size, so they are drawn at that size and not compact (the two fight).
+        if ((this.getAttribute('movetap') ?? '') === '') button.setAttribute('density', 'compact');
+        else button.removeAttribute('density');
+        this.passSetting(button, 'movetap', 'tap');
         button.setAttribute('label', `${this.getAttribute(key) ?? ''} ${words}`.trim());
         const edge = way === 'up' ? place === 0 : place === shown.length - 1;
         button.classList.toggle('ir:invisible', edge);
@@ -179,12 +185,10 @@ export class IrSortableList extends IrBlock {
     // The page's icon set has one arrow, pointing down. The up button turns it over.
     up.setAttribute('icon', 'down');
     up.classList.add('ir:[&_svg]:rotate-180');
-    up.setAttribute('density', 'compact');
     up.setAttribute('data-ir-move', 'up');
     up.addEventListener('press', () => this.#step(kid, -1));
     const down = document.createElement(blockTag('icon-button'));
     down.setAttribute('icon', 'down');
-    down.setAttribute('density', 'compact');
     down.setAttribute('data-ir-move', 'down');
     down.addEventListener('press', () => this.#step(kid, 1));
     controls.append(up, down);

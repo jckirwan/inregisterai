@@ -33,7 +33,8 @@ const REVEAL = 'ir:ir-motion-reveal';
 const FOLDED = 'ir:@max-2xl:hidden';
 
 /**
- * `ir-navbar`: the bar across the top of a site. Text slots: `label` and `togglelabel` (both required).
+ * `ir-navbar`: the bar across the top of a site. Prop: `toggletap` (a step of the tap scale, the least size of its menu button
+ * alone; without it that button is drawn compact). Text slots: `label` and `togglelabel` (both required).
  * Slots: `brand`, `links` and `actions` (their children).
  *
  * It is a `region` that is a header, holding the brand, a `region` that is a navigation holding the links in a `row`, and the
@@ -45,10 +46,11 @@ const FOLDED = 'ir:@max-2xl:hidden';
  * Escape closes the panel and puts focus back on the button. With no label or no toggle label nothing is drawn.
  */
 export class IrNavbar extends IrBlock {
-  static readonly observedAttributes = ['label', 'togglelabel'] as const;
+  static readonly observedAttributes = ['label', 'togglelabel', 'toggletap'] as const;
 
   declare label: string;
   declare togglelabel: string;
+  declare toggletap: string;
 
   #header: HTMLElement | undefined;
   #brand: HTMLElement | undefined;
@@ -137,6 +139,10 @@ export class IrNavbar extends IrBlock {
     if (header.parentElement !== this) this.prepend(header);
     this.#links?.setAttribute('label', label);
     this.#toggle?.setAttribute('label', toggleLabel);
+    // A `toggletap` step is the button's own least size, so the button is drawn at that size and not compact (the two fight).
+    if (this.hasAttribute('toggletap') && this.getAttribute('toggletap') !== '') this.#toggle?.removeAttribute('size');
+    else this.#toggle?.setAttribute('size', 'small');
+    this.passSetting(this.#toggle, 'toggletap', 'tap');
     this.#tie();
     queueMicrotask(() => this.#tie());
   }

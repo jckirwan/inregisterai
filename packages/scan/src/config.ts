@@ -114,6 +114,12 @@ export interface OverridesConfig {
   readonly pieces: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   /** A CSS property or a brand setting, and the setting of a use that does the same job. A preset sets it. */
   readonly useSettings: Readonly<Record<string, string>>;
+  /**
+   * For a shared piece that draws another piece itself, which a page cannot reach: the setting of the outer piece that sets
+   * a setting of the inner one, by outer piece, inner piece and inner setting, such as dialog, close-button, tap: closetap.
+   * A rule that reaches the inner piece through the outer one is then told to use that setting. A preset sets it.
+   */
+  readonly parts: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
 }
 
 /** A settings file as written. Every key may be left out. */
@@ -169,7 +175,7 @@ export const EMPTY_CONFIG: ResolvedConfig = {
   tokens: { settings: {}, css: [], maxDistance: 25, skip: [], defaults: [] },
   words: { attributes: DEFAULT_WORD_ATTRIBUTES, translatedCalls: [] },
   copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40, sameFolderOnly: false, skip: [] },
-  overrides: { elementPrefix: null, classPrefixes: [], settings: [], skip: [], allow: [], pieces: {}, useSettings: {} },
+  overrides: { elementPrefix: null, classPrefixes: [], settings: [], skip: [], allow: [], pieces: {}, useSettings: {}, parts: {} },
 };
 
 // ---- checking a settings file -------------------------------------------------------------------------------
@@ -390,6 +396,7 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
       allow: raw.overrides?.allow ?? base.overrides.allow,
       pieces: base.overrides.pieces,
       useSettings: base.overrides.useSettings,
+      parts: base.overrides.parts,
     },
   };
 }

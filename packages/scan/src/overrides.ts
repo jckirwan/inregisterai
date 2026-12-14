@@ -179,8 +179,11 @@ function escapeRegExp(text: string): string {
 export type ClassHit = { readonly kind: 'setting'; readonly name: string } | { readonly kind: 'target'; readonly selector: string; readonly block: string | null };
 
 export interface HostMatcher {
-  /** The first of the selectors that targets a shared piece, as `selector`, and the piece it names, or null. */
-  readonly targetOf: (selectors: readonly string[]) => { readonly selector: string; readonly block: string | null } | null;
+  /**
+   * The selectors that target a shared piece, as `selector`, and the piece they name, or null. `outer` is every piece the
+   * named one sits inside in that selector, nearest first: `dialog` for `ir-dialog ir-close-button`.
+   */
+  readonly targetOf: (selectors: readonly string[]) => { readonly selector: string; readonly block: string | null; readonly outer: readonly string[] } | null;
   /** The piece a tag name is, such as `close-button` for `ir-close-button`, or null when it is not one. */
   readonly blockOfTag: (tag: string) => string | null;
   readonly isSetting: (name: string) => boolean;
@@ -203,25 +206,27 @@ export function hostMatcher(config: OverridesConfig): HostMatcher | null {
     // A class matched by an attribute selector, such as [class*="ir-"].
     new RegExp(`\\[\\s*class\\s*[~|^$*]?=\\s*["']?\\s*${escapeRegExp(item)}`, 'i'),
   ]);
-  const targetsOne = (selector: string): { block: string | null } | null => {
-    let block: string | null = null;
+  const targetsOne = (selector: string): { block: string | null; outer: string[] } | null => {
+    const blocks: string[] = [];
     let hit = false;
     if (element !== null && prefix !== null) {
       element.lastIndex = 0;
       for (let match = element.exec(selector); match !== null; match = element.exec(selector)) {
         hit = true;
-        block = (match[1] ?? '').toLowerCase().slice(prefix.length);
+        blocks.push((match[1] ?? '').toLowerCase().slice(prefix.length));
       }
     }
     if (!hit && classes.some(pattern => pattern.test(selector))) hit = true;
-    return hit ? { block } : null;
+    // The last piece named is the one the rule styles. Those before it hold it, nearest first.
+    return hit ? { block: blocks[blocks.length - 1] ?? null, outer: blocks.slice(0, -1).reverse() } : null;
   };
   const blockOfTag = (tag: string): string | null => (prefix !== null && tag.toLowerCase().startsWith(prefix) && tag.length > prefix.length ? tag.toLowerCase().slice(prefix.length) : null);
   return {
     targetOf: selectors => {
       const hits = selectors.map(selector => ({ selector, hit: targetsOne(selector) })).filter(item => item.hit !== null);
       if (hits.length === 0) return null;
-      return { selector: hits.map(item => item.selector).join(', '), block: hits.map(item => item.hit?.block ?? null).find(block => block !== null) ?? null };
+      const named = hits.find(item => (item.hit?.block ?? null) !== null)?.hit;
+      return { selector: hits.map(item => item.selector).join(', '), block: named?.block ?? null, outer: named?.outer ?? [] };
     },
     blockOfTag,
     isSetting: name => settings.has(name),

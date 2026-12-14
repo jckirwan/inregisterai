@@ -2,10 +2,12 @@
   "name": "navbar",
   "level": "organism",
   "kind": "coded",
-  "purpose": "The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's.",
+  "purpose": "The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's. Its menu button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it.",
   "aliases": ["site-header", "top-bar", "app-bar", "nav-bar"],
   "targets": { "web": "../../packages/web/src/blocks/navbar.ts" },
   "madeFrom": ["region", "row", "icon-button"],
+  "props": { "toggletap?": "scale:tap" },
+  "passes": { "toggletap": "icon-button.tap" },
   "text": {
     "label": {
       "shape": "plain",

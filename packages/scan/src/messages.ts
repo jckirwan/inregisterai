@@ -33,6 +33,8 @@ export interface Advice {
   readonly overrideSetting: (via: string, name: string) => string;
   /** The setting of a use that does the job, with the steps it takes. */
   readonly overrideUse: (name: string, block: string, setting: string, steps: readonly string[]) => string;
+  /** A piece drawn by the piece it sits in, which the page cannot reach: the holder's setting that does the job, with its steps. */
+  readonly overridePart: (name: string, block: string, holder: string, setting: string, steps: readonly string[]) => string;
   /** Setting it in the brand changes it for every block. */
   readonly overrideBrandToo: (name: string) => string;
   /** Setting it in the brand file, when nothing on the use does the job. */
@@ -74,6 +76,7 @@ const INREGISTER: Advice = {
   overrideBlock: (via, selector, block, names) => `${via} restyles ${block === null ? 'a block' : `the ${block} block`} from outside the definition: ${selector} sets ${sayList(names)}.`,
   overrideSetting: (via, name) => `${via} sets the brand setting ${name} from outside the brand files.`,
   overrideUse: (name, block, setting, steps) => `To change ${name} for ${block}, set ${setting} on its use${viaSteps(steps)}.`,
+  overridePart: (name, block, holder, setting, steps) => `The ${block} here is drawn by the ${holder} block. To change ${name} for it alone, set ${setting} on the ${holder} use${viaSteps(steps)}.`,
   overrideBrandToo: name => `Or set ${name} in the brand file, to change it for every block.`,
   overrideBrand: name => `Set ${name} in the brand file.`,
   overrideOther: names => `For ${sayList(names)}, set it in the one brand, or change the block's card in the definition.`,
@@ -102,6 +105,7 @@ const GENERIC: Advice = {
   overrideBlock: (via, selector, block, names) => `${via} restyles ${block === null ? 'a shared component' : `the ${block} component`} from outside your component library: ${selector} sets ${sayList(names)}.`,
   overrideSetting: (via, name) => `${via} sets the token ${name} from outside your token files.`,
   overrideUse: (name, block, setting, steps) => `To change ${name} for ${block}, set ${setting} on its use${viaSteps(steps)}.`,
+  overridePart: (name, block, holder, setting, steps) => `The ${block} here is drawn by the ${holder} component. To change ${name} for it alone, set ${setting} on the ${holder} use${viaSteps(steps)}.`,
   overrideBrandToo: name => `Or set ${name} in your token files, to change it everywhere.`,
   overrideBrand: name => `Set ${name} in your token files.`,
   overrideOther: names => `For ${sayList(names)}, set it in your token files, or change the component in your component library.`,

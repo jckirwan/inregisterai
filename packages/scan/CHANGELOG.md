@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- A host rule that reaches a component through the one that draws it, such as `ir-dialog ir-close-button`, now names the setting of the outer component that sets the inner one, when the preset knows it (`overrides.parts`). The `inregister` preset reads it from each block's `passes`, so the fix for `ir-dialog ir-close-button { --tap-min: 44px }` is to set `closetap` on the dialog use. Without it the fix is as before.
+
 ## 0.3.0 - 2026-12-14
 
 ### Added

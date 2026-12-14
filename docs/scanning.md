@@ -81,7 +81,7 @@ Top findings
   src/components/Header.tsx:11  An image with no description.
       Add a short description in alt, or an empty alt if it is only decoration.
   src/styles/globals.css:2  Host CSS restyles the close-button block from outside the definition: ir-dialog ir-close-button sets --tap-min.
-      To change --tap-min for close-button, set tap on its use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.
+      The close-button here is drawn by the dialog block. To change --tap-min for it alone, set closetap on the dialog use, to compact or roomy. Or set --tap-min in the brand file, to change it for every block.
   ...
 ```
 
@@ -116,7 +116,7 @@ It is drift all the same: the next writer cannot see it, the floors never measur
 
 It reads stylesheets (`.css` and `.scss`, with nesting and `@media`), `<style>` elements in `.html` and `.vue` files, CSS in template strings (`styled.div`...``, `css`...``, `createGlobalStyle`...``), style attributes and `style` props, and Tailwind utility classes: an arbitrary property such as `[--tap-min:44px]`, or an arbitrary variant that reaches a block such as `[&_ir-close-button]:p-2`. It reads rules as text, so a rule made up at run time is not seen. A rule that only reads a setting (`var(--tap-min)`) is not drift.
 
-Each finding gives the place and a fix that names the right way. For a block, the fix names the setting of a use that does the job, read from the block's card: `tap` for `--tap-min`, `padding`, `round` for `border-radius`, `gap`, `size`, `weight`, `tracking`, `leading`, `face`, `case`, `align` and `tone`, with the steps it takes. Anything else, or a setting the block does not take, is sent to the one brand. For a brand setting set from outside, the fix is to set it in the brand file. One rule that targets a block is one finding, whatever it sets. A brand setting set in a rule that targets no block is one finding for each setting. The advice needs `--definition`, which supplies the block cards and the setting names. Without one, the scan still finds rules that target `ir-` elements and classes, and names the brand settings it can read, but names no setting of a use.
+Each finding gives the place and a fix that names the right way. For a block, the fix names the setting of a use that does the job, read from the block's card: `tap` for `--tap-min`, `padding`, `round` for `border-radius`, `gap`, `size`, `weight`, `tracking`, `leading`, `face`, `case`, `align` and `tone`, with the steps it takes. When the rule reaches a block through the block that draws it, which a page cannot reach on its own, the fix names the outer block's setting from its card's `passes`: `closetap` on a dialog or a drawer for `ir-dialog ir-close-button`, `toggletap` on a navbar or a sidebar, `movetap` on a sortable list, `buttontap` on a popover. Anything else, or a setting the block does not take, is sent to the one brand. For a brand setting set from outside, the fix is to set it in the brand file. One rule that targets a block is one finding, whatever it sets. A brand setting set in a rule that targets no block is one finding for each setting. The advice needs `--definition`, which supplies the block cards and the setting names. Without one, the scan still finds rules that target `ir-` elements and classes, and names the brand settings it can read, but names no setting of a use.
 
 ### Keep one on purpose
 

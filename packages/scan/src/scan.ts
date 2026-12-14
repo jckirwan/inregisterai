@@ -496,7 +496,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
     // A token file is where brand settings are meant to be set, so host rules are not looked for there.
     const hostHere = host !== null && !colourSkipped && !host.skips(file);
     /** Reports one place where host code reaches into a shared piece or a brand setting, or counts it as kept on purpose. */
-    const override = (offset: number, selectors: readonly string[], names: readonly string[], via: string, block: string | null, target: string | null): void => {
+    const override = (offset: number, selectors: readonly string[], names: readonly string[], via: string, block: string | null, target: string | null, outer: readonly string[] = []): void => {
       if (host === null) return;
       const kept = host.allowedBy(file, selectors, names);
       if (kept !== undefined) {
@@ -515,7 +515,17 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       for (const name of names) {
         const setting = config.overrides.useSettings[name];
         const steps = setting === undefined ? undefined : pieces[setting];
-        if (block !== null && setting !== undefined && steps !== undefined) {
+        // A piece drawn by the piece it sits in cannot be reached by the page, so the setting of the holder that sets it is named.
+        const holder =
+          block === null || setting === undefined
+            ? undefined
+            : outer
+                .map(piece => ({ piece, own: config.overrides.parts[piece]?.[block]?.[setting] }))
+                .find(item => item.own !== undefined && config.overrides.pieces[item.piece]?.[item.own] !== undefined);
+        if (block !== null && holder?.own !== undefined) {
+          parts.push(say.overridePart(name, block, holder.piece, holder.own, config.overrides.pieces[holder.piece]?.[holder.own] ?? []));
+          if (host.isSetting(name)) parts.push(say.overrideBrandToo(name));
+        } else if (block !== null && setting !== undefined && steps !== undefined) {
           parts.push(say.overrideUse(name, block, setting, steps));
           if (host.isSetting(name)) parts.push(say.overrideBrandToo(name));
         } else if (host.isSetting(name)) parts.push(say.overrideBrand(name));
@@ -528,7 +538,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       if (host === null) return;
       const target = host.targetOf(rule.selectors);
       if (target !== null) {
-        override(rule.offset, rule.selectors, [...new Set(rule.declarations.map(item => item.name))], via, target.block, target.selector);
+        override(rule.offset, rule.selectors, [...new Set(rule.declarations.map(item => item.name))], via, target.block, target.selector, target.outer);
       } else {
         for (const item of rule.declarations) if (host.isSetting(item.name)) override(item.offset, rule.selectors, [item.name], via, null, null);
       }

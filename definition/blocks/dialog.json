@@ -2,7 +2,7 @@
   "name": "dialog",
   "level": "molecule",
   "kind": "coded",
-  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges.",
+  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case and letter spacing, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it.",
   "aliases": ["modal", "modal-dialog", "popup"],
   "targets": { "web": "../../packages/web/src/blocks/dialog.ts" },
   "madeFrom": ["heading", "close-button"],
@@ -35,8 +35,10 @@
     "resettabs?": {
       "type": "boolean",
       "description": "With true, every set of tabs inside goes back to its first tab each time the dialog opens. Without it the dialog opens on the tab that was chosen last."
-    }
+    },
+    "closetap?": "scale:tap"
   },
+  "passes": { "closetap": "close-button.tap" },
   "together": [
     {
       "if": { "width": "full" },
