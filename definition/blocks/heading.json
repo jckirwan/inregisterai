@@ -2,7 +2,7 @@
   "name": "heading",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step.",
+  "purpose": "A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader.",
   "aliases": ["title", "header"],
   "targets": { "web": "../../packages/web/src/blocks/heading.ts" },
   "control": "h2",
@@ -19,7 +19,8 @@
       "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters are drawn. Without it the heading takes its rank's case from the brand. The words stay as written for a screen reader."
     },
-    "align?": "start | center | end"
+    "align?": "start | center | end",
+    "icon?": "string:icon"
   },
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The words of the heading." } }
 }

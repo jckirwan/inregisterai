@@ -44,8 +44,7 @@ describe('motion is a brand setting', () => {
     const wanted: Readonly<Record<string, readonly string[]>> = {
       [join(BLOCKS, 'floating.ts')]: ['ir:ir-motion-overlay'],
       [join(ROOT, 'registered', 'tooltip', 'web.ts')]: ['ir:ir-motion-overlay'],
-      [join(BLOCKS, 'dialog.ts')]: ['ir:ir-motion-backdrop', 'ir:ir-motion-dialog'],
-      [join(BLOCKS, 'drawer.ts')]: ['ir:ir-motion-backdrop', 'ir:ir-motion-drawer'],
+      [join(BLOCKS, 'overlay.ts')]: ['ir:ir-motion-backdrop', 'ir:ir-motion-dialog', 'ir:ir-motion-drawer'],
       [join(BLOCKS, 'disclosure.ts')]: ['ir:ir-motion-disclosure', 'ir:ir-motion-turn'],
       [join(BLOCKS, 'tabs.ts')]: ['ir:ir-motion-panel'],
       [join(BLOCKS, 'sidebar.ts')]: ['ir:ir-motion-reveal'],
@@ -53,8 +52,8 @@ describe('motion is a brand setting', () => {
     for (const [file, names] of Object.entries(wanted)) for (const name of names) expect(read(file)).toContain(name);
   });
 
-  test('the drawer no longer carries its own timing', () => {
-    expect(read(join(BLOCKS, 'drawer.ts'))).not.toMatch(/duration-\d|transition-transform/);
+  test('the overlay, which a drawer stands on a side, carries no timing of its own', () => {
+    expect(read(join(BLOCKS, 'overlay.ts'))).not.toMatch(/duration-\d|transition-transform/);
   });
 
   test('the menu and combobox share one box look, which carries the overlay motion', () => {

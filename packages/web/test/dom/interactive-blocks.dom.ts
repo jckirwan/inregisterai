@@ -1,5 +1,5 @@
 /**
- * The menu, drawer, tabs, combobox, sidebar and the mixed checkbox, drawn and used in a real DOM (happy-dom).
+ * The tabs, combobox, sidebar and the mixed checkbox, drawn and used in a real DOM (happy-dom).
  * Run in its own process by `interactive-blocks.test.ts`. It prints one JSON line with what it saw, so the test can check it.
  */
 import { join } from 'node:path';
@@ -42,86 +42,9 @@ function press(key: string, on: Element | null = document.activeElement): boolea
 const focused = (): string => document.activeElement?.textContent ?? '';
 const attr = (element: Element | null | undefined, name: string): string | null => element?.getAttribute(name) ?? null;
 
-// ---- menu ----
-const menu = document.createElement('ir-menu');
-menu.setAttribute('label', 'Actions');
-const pressed: string[] = [];
-for (const label of ['Edit', 'Duplicate', 'Delete']) {
-  const item = slotted('button', { label });
-  item.addEventListener('press', () => pressed.push(label));
-  menu.append(item);
-}
-document.body.append(menu);
-const nameless = block('menu');
-await wait();
-const menuButton = menu.querySelector('ir-button > button') as HTMLButtonElement;
-const menuPanel = menu.querySelector('[role=menu]') as HTMLElement;
-const menuClosed = { hidden: menuPanel.hidden, haspopup: attr(menuButton, 'aria-haspopup'), expanded: attr(menuButton, 'aria-expanded'), labelled: attr(menuPanel, 'aria-labelledby') === menuButton.id && menuButton.id !== '' };
-menuButton.click();
-const items = [...menuPanel.querySelectorAll('button')];
-const menuOpen = { hidden: menuPanel.hidden, expanded: attr(menuButton, 'aria-expanded'), roles: items.map(item => item.getAttribute('role')), tabindex: items.map(item => item.tabIndex), first: focused() };
-const walk: string[] = [];
-press('ArrowDown');
-walk.push(focused());
-press('ArrowDown');
-walk.push(focused());
-press('ArrowDown');
-walk.push(focused());
-press('ArrowUp');
-walk.push(focused());
-press('Home');
-walk.push(focused());
-press('ArrowUp');
-walk.push(focused());
-press('End');
-walk.push(focused());
-press('d');
-walk.push(focused());
-const menuEsc = (() => {
-  press('Escape');
-  return { hidden: menuPanel.hidden, focusBack: document.activeElement === menuButton };
-})();
-press('ArrowDown', menuButton);
-const downOpens = { hidden: menuPanel.hidden, at: focused() };
-press('Tab');
-const tabCloses = { hidden: menuPanel.hidden, focusBack: document.activeElement === menuButton };
-press('ArrowUp', menuButton);
-const upOpens = { hidden: menuPanel.hidden, at: focused() };
-(menuPanel.querySelectorAll('button')[1] as HTMLButtonElement).click();
-const afterPress = { hidden: menuPanel.hidden, pressed: [...pressed], focusBack: document.activeElement === menuButton };
+// The menu is a composition (0053): composed-menu.test.ts draws and uses it.
 
-// ---- drawer ----
-const closes: string[] = [];
-const drawer = document.createElement('ir-drawer');
-drawer.setAttribute('title', 'Filters');
-drawer.setAttribute('closelabel', 'Close');
-drawer.setAttribute('open', 'true');
-drawer.append(slotted('text', { text: 'Drawer words' }));
-drawer.addEventListener('close', () => closes.push('close'));
-document.body.append(drawer);
-const startDrawer = block('drawer', { title: 'Left', closelabel: 'Close', side: 'start' });
-const noClose = block('drawer', { title: 'No close' });
-await wait();
-const dialog = drawer.querySelector('dialog') as HTMLDialogElement;
-const drawerState = {
-  tag: dialog.localName,
-  open: dialog.open,
-  labelled: attr(dialog, 'aria-labelledby') === drawer.querySelector('ir-heading')?.id,
-  heading: drawer.querySelector('ir-heading')?.getAttribute('text'),
-  closeLabel: drawer.querySelector('ir-close-button')?.getAttribute('label'),
-  body: dialog.textContent?.includes('Drawer words'),
-  end: dialog.className.includes('ir:ms-auto'),
-  start: (startDrawer.querySelector('dialog')?.className ?? '').includes('ir:me-auto'),
-  slides: dialog.className.includes('ir:ir-motion-drawer') && dialog.className.includes('ir:[--ir-from:100%]'),
-  nothingDrawn: noClose.querySelector('dialog') === null,
-  nothingMissing: noClose.dataset.irMissing,
-};
-dialog.close();
-const drawerClosed = { open: dialog.open, heard: closes.length };
-drawer.setAttribute('open', 'false');
-drawer.setAttribute('open', 'true');
-await wait();
-const reopened = dialog.open;
+// The drawer is a composition (0056): composed-windows.test.ts draws and uses it.
 
 // ---- tabs ----
 const tabs = document.createElement('ir-tabs');
@@ -314,11 +237,8 @@ typeIn('Paris');
 const chosenOption = listbox.querySelector('[role=option]') as HTMLElement;
 const chosenTick = { text: chosenOption.textContent, ticks: chosenOption.querySelectorAll('[data-ir-icon]').length, aria: chosenOption.getAttribute('aria-selected') };
 const looks = {
-  menuKeepsItsClasses: menuPanel.classList.contains('ir:text-start') && menuPanel.classList.contains('ir:ir-frame-overlay'),
   listKeepsItsClasses: listbox.classList.contains('ir:text-start') && listbox.classList.contains('ir:ir-frame-overlay'),
-  noCardBar: [menuPanel, listbox].every(panel => !panel.classList.contains('ir:ir-frame-card')),
-  menuItemIsARow: items.every(item => item.className.includes('ir:hover:bg-ir-highlight') && !item.className.includes('ir:ir-frame-button')),
-  triggerIsNatural: [menuButton].map(button => !button.className.includes('ir:w-full')),
+  noCardBar: [listbox].every(panel => !panel.classList.contains('ir:ir-frame-card')),
   marked,
   chosenTick,
 };
@@ -326,8 +246,6 @@ const looks = {
 console.log(
   JSON.stringify({
     looks,
-    menu: { closed: menuClosed, open: menuOpen, walk, esc: menuEsc, downOpens, tabCloses, upOpens, afterPress, missing: nameless.dataset.irMissing, drawn: nameless.querySelector('ir-button') !== null },
-    drawer: { ...drawerState, closed: drawerClosed, reopened },
     tabs: { start: tabsStart, static: tabsStatic, walk: tabsWalk, focusFollows: tabsFocusFollows, clicked: tabsClicked, rtlSelected, noItems: tabless.dataset.irMissing, noLabel: unlabelledTabs.dataset.irMissing },
     combobox: { static: comboStatic, filtered, allA, none, walk: comboWalk, selectedMarks, focusStays, enterPrevented, afterEnter, enterNothing, escOne, escTwo, clicked, tabbed, wasWorked },
     sidebar: { shape: sidebarShape, folded: sidebarFolded, opened: sidebarOpened, startsFolded, wordless: sidebarWordless },

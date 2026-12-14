@@ -116,6 +116,16 @@ It prints a diff and changes nothing. Add `--write` to change files. A change is
 
 Everything else is listed as left alone, with the reason, and stays in the report.
 
+### Open a dialog or a drawer by its handle
+
+The dialog and the drawer are compositions on the overlay stack ([0056](decisions/0056-a-composed-window-is-opened-by-its-handle.md)). A use is opened by its handle, not by an `open` setting, and closes itself, so it raises no `close`. A definition written before this moves with one command:
+
+```sh
+bun packages/migrate/src/cli.ts open-by-handle definition
+```
+
+It reads only the definition. It takes `open` and `on close` off each dialog and drawer use and gives the use a handle, the one it has or one made from its open value's name. A button whose action only set that value now asks the stack: `{ "open": "<handle>" }` or `{ "close": "<handle>" }`. An action that set more keeps its other values and the step is added after it. State values and actions nothing uses any more are taken away. It prints what it would change; add `--write` to change the files.
+
 ### A `word()` for the app
 
 `generate` writes `web/words.ts` for an app that draws its own screens. It has `word(key, values)`, `setLanguage(language)`, and the types `WordKey` and `Language`, so a key that does not exist is a type error. `word('team.count', { count: 3 })` fills `{count}` and picks the number form. Point `--word-from` at it, as the app imports it, and `fix` adds the import where a file needs it. Blocks never use it: they read words from the page.

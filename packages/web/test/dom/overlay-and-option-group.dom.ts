@@ -114,7 +114,7 @@ const bareParts = { topHidden: (bareDialog.querySelector('[data-ir-part=top]') a
 // Against a side: on the inverse surface, sliding in at the spring pace, only the corners that face the page rounded.
 const sided = document.createElement('ir-overlay');
 sided.setAttribute('label', 'Side');
-for (const [name, value] of [['side', 'end'], ['motion', 'spring'], ['surface', 'inverse'], ['round', 'card'], ['width', 'small']]) sided.setAttribute(name, value);
+for (const [name, value] of [['side', 'end'], ['motion', 'spring'], ['surface', 'inverse'], ['round', 'card'], ['width', 'small']] as const) sided.setAttribute(name, value);
 document.body.append(sided);
 const sidedDialog = sided.querySelector('dialog') as HTMLDialogElement;
 const side = { classes: sidedDialog.className, swapped: sidedDialog.style.getPropertyValue('--color-overlay'), kept: sided.style.getPropertyValue('--ir-page-surface') };
@@ -124,7 +124,7 @@ const bottom = sidedDialog.className;
 // Centred again, the edge and the size of its words are steps; a height step stands the parts in a column.
 const centred = document.createElement('ir-overlay');
 centred.setAttribute('label', 'Centred');
-for (const [name, value] of [['edge', 'strong'], ['size', 'small'], ['height', 'half']]) centred.setAttribute(name, value);
+for (const [name, value] of [['edge', 'strong'], ['size', 'small'], ['height', 'half']] as const) centred.setAttribute(name, value);
 document.body.append(centred);
 const centredLooks = (centred.querySelector('dialog') as HTMLDialogElement).className;
 const parts = { partsAt, emptyFooter, placedLater, shared, scrollsBody, resets, bareParts, side, bottom, centredLooks };

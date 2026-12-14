@@ -1,9 +1,10 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { draftDefinition, readFindingsFile } from './draft-definition.ts';
 import { FindingsError, parseFindings } from './findings.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions } from './fix.ts';
+import { openByHandle } from './open-by-handle.ts';
 import { ProjectError } from './project.ts';
 
 const USAGE = [
@@ -11,6 +12,7 @@ const USAGE = [
   '  migrate draft <findings.json> --out <folder> [--project <folder>] [--tokens <css>] [--library <path>] [--library-release <folder>] [--against <definition>] [--name <text>]',
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate verify <before.json> <after.json> --keys <file>',
+  '  migrate open-by-handle <definition> [--write]',
   '  migrate capture <url> [--routes / /about ...] [--widths 390,1440 ...] [--out <folder>] [--library-release <folder>] [--base <definition>] [--name <text>]',
 ].join('\n');
 
@@ -123,8 +125,32 @@ function runVerify(): void {
   }
 }
 
+/** Every JSON file under a folder, by its path relative to the folder. */
+function jsonUnder(folder: string, base = folder): Map<string, unknown> {
+  const found = new Map<string, unknown>();
+  for (const entry of readdirSync(folder, { withFileTypes: true })) {
+    const path = join(folder, entry.name);
+    if (entry.isDirectory()) for (const [name, content] of jsonUnder(path, base)) found.set(name, content);
+    else if (entry.name.endsWith('.json')) found.set(relative(base, path), JSON.parse(readFileSync(path, 'utf8')) as unknown);
+  }
+  return found;
+}
+
+/** Record 0056: every dialog, drawer or other window given open in a definition is opened by its handle instead. */
+function runOpenByHandle(): void {
+  const folder = positional[0];
+  if (folder === undefined) fail(USAGE);
+  const write = on.has('--write');
+  const result = openByHandle(jsonUnder(resolve(folder)));
+  for (const line of result.moved) console.log(`  ${line}`);
+  for (const line of result.left) console.log(`  left: ${line}`);
+  if (write) for (const [file, content] of result.changed) writeFileSync(join(resolve(folder), file), `${JSON.stringify(content, null, 2)}\n`);
+  console.log(`${write ? 'Changed' : 'Would change'} ${result.changed.size} files, moving ${result.moved.length} windows to their handles.${write ? ' Run bun run format on the folder to write them in the shorthand.' : ' This was a dry run. Add --write to change the files.'}`);
+}
+
 try {
   if (command === 'draft') runDraft();
+  else if (command === 'open-by-handle') runOpenByHandle();
   else if (command === 'fix') runFix();
   else if (command === 'verify') runVerify();
   else fail(USAGE);

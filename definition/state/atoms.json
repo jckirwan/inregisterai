@@ -5,8 +5,6 @@
       "purpose": "What has happened on the atoms page.",
       "shape": {
         "sent": "boolean",
-        "dialogOpen": "boolean",
-        "drawerOpen": "boolean",
         "menuPicked": "string",
         "moreOpen": "boolean",
         "noteOpen": "boolean",
@@ -16,8 +14,6 @@
       },
       "initial": {
         "sent": false,
-        "dialogOpen": false,
-        "drawerOpen": false,
         "menuPicked": "",
         "moreOpen": false,
         "noteOpen": false,
@@ -29,22 +25,6 @@
   },
   "actions": {
     "atoms.send": { "purpose": "Marks the sample form on the atoms page as sent.", "sets": { "atoms.sent": true } },
-    "atoms.openDialog": {
-      "purpose": "Opens the sample dialog on the atoms page.",
-      "sets": { "atoms.dialogOpen": true }
-    },
-    "atoms.closeDialog": {
-      "purpose": "Closes the sample dialog on the atoms page.",
-      "sets": { "atoms.dialogOpen": false }
-    },
-    "atoms.openDrawer": {
-      "purpose": "Opens the sample drawer on the atoms page.",
-      "sets": { "atoms.drawerOpen": true }
-    },
-    "atoms.closeDrawer": {
-      "purpose": "Closes the sample drawer on the atoms page.",
-      "sets": { "atoms.drawerOpen": false }
-    },
     "atoms.pickItem": {
       "purpose": "Remembers which item of the sample menu on the atoms page was pressed.",
       "takes": { "item": "string" },

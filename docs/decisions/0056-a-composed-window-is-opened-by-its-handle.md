@@ -1,6 +1,6 @@
 # 0056. A composed window is opened by its handle, not by an open setting
 
-**Status:** Proposed, 2026-12-14, for the maintainer. Nothing in it is built. Follows [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 4
+**Status:** Proposed, 2026-12-14, for the maintainer. Option 1 is built for #174, ready for the maintainer to accept by merging it. Follows [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 4
 **Box:** Components: the block registry (dialog, drawer); State: UI only (the overlay stack)
 
 ## Context
@@ -21,17 +21,19 @@ The brief for #174 says a composed block keeps its public names, settings and ev
 
 Option 1. It is the simplest that keeps 0053: one owner, one road to the stack, and nothing new in the runtime. The break is small and mechanical: in the sample, two uses on the atoms page.
 
-Until the maintainer accepts it, the dialog and the drawer stay coded (option 3).
+The dialog and the drawer are compositions in `definition/blocks/`, shipped as cards beside the coded blocks. Their code, `dialog.ts` and `drawer.ts`, is gone. A page places one with a `handle`, opens it with `{ "open": "<handle>" }` and closes it with `{ "close": "<handle>" }`. A use that still sets `open`, or hears `close`, is refused by the check (IR105 and IR108, as for any setting or event the card does not have).
+
+`migrate open-by-handle <definition> [--write]` (in `packages/migrate`) makes the move in a definition: it takes `open` and `on close` off each dialog and drawer use, gives the use a handle (the one it has, or one made from the open value's name), rewrites every action that only set that value into an `open` or `close` step, and takes away the state values and actions nothing uses any more. Without `--write` it says what it would change. It is a command of its own, not part of `migrate fix`, because `fix` reads only the scan's findings.
 
 ## What the composed dialog and drawer still need, whatever is chosen
 
-These are the pieces #174 lists. None is built yet, because none would be used before this choice:
+These are the pieces #174 lists. Each is built, where this list says:
 
 - **Overlay settings:** `scrolling` (`dialog` or `body`), and parts that stick to its top and bottom while it scrolls. The simplest shape is a `top` and a `footer` slot on `overlay`, as `layer` has named slots: the atom keeps the sticky top, the scrolling body (a named region reached by Tab when only it scrolls), the footer fade tied to its own scroll, and the shared padding with less where two parts meet. A slot with nothing in it takes no room.
-- **A behaviour:** `reset-on-open` (or a `first` read on `select-one`), so every set of tabs inside goes back to its first tab each time the window opens.
-- **For the drawer only:** overlay `side` (`end`, `start`, `bottom`, `top`), `motion` (`slide`, `spring`, `fade`, `none`), `surface` (with the inverse surface's own colours, as [0047](0047-an-inverse-panel-keeps-brand-colours-and-overlays-take-steps.md) says), and `print`, so a page can print an open drawer with `print: show`. A title with an icon is a `row` of `icon` and `heading`, which the atoms already do.
+- **A tab reset:** built as an overlay setting, `resettabs`, not a behaviour. As it opens, the overlay sends the event `ir-first` (it does not bubble) to every element with `role="tablist"` inside it. A set of tabs answers by going back to its first tab. That is the whole contract, so the tabs can be coded or composed.
+- **For the drawer only:** overlay `side` (`end`, `start`, `bottom`, `top`), `motion` (`slide`, `spring`, `fade`, `none`), `surface` (with the inverse surface's own colours, as [0047](0047-an-inverse-panel-keeps-brand-colours-and-overlays-take-steps.md) says), and `print`, so a page can print an open drawer with `print: show`. A title with an icon is the heading's own `icon` setting, drawn before its words in the heading's tone. A `row` of `icon` and `heading` could not follow the title's tone, as the `icon` atom takes none. Swiping the drawer back toward its side closes it, by the behaviour `swipe-dismiss`, beside `dismiss` and its close button.
 
 ## Consequences
 
-- With option 1, `passes` leaves the dialog and the drawer with their code, as it left the popover and the lightbox.
+- With option 1, `passes` leaves the dialog and the drawer with their code, as it left the popover and the lightbox. A composition that binds one of its own settings to a part (`"tap": "@props.closetap"`) is what the scanner now names, so its advice for `ir-dialog ir-close-button` is still `closetap`.
 - The accessibility gate's checks for the dialog (the second Escape, the scroll regions and fades, the tab reset) move to the composed dialog unchanged, and it replaces the coded one only when it passes them.

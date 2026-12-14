@@ -75,13 +75,8 @@ const pageButton = (slot?: string): HTMLElement => {
   return button;
 };
 
-const dialog = make('dialog', { title: 'Edit', closelabel: 'Close' });
-dialog.append(pageButton('footer'));
-await follow('dialog', dialog, 'closetap', () => dialog.querySelector('ir-close-button'));
-
-const drawer = make('drawer', { title: 'Menu', closelabel: 'Close' });
-drawer.append(pageButton());
-await follow('drawer', drawer, 'closetap', () => drawer.querySelector('ir-close-button'));
+// The dialog and the drawer are compositions that bind closetap to their close button's tap (composed-windows.test.ts).
+void pageButton;
 
 
 const sidebar = make('sidebar', { label: 'Section', togglelabel: 'Fold' });

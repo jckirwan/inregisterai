@@ -57,7 +57,7 @@ describe('layer, bar and the sheet from the edge', () => {
     expect(seen['bar']?.some(one => one.includes('inset-block-end'))).toBe(true);
     expect(seen['topBar']?.some(one => one.includes('inset-block-start'))).toBe(true);
   });
-  test('a drawer from the bottom grows only as tall as the brand allows', () => {
+  test('a drawer from the bottom, an overlay on that side, grows only as tall as the brand allows', () => {
     expect(seen['drawerBottom']?.some(one => one.includes('--sheet-max'))).toBe(true);
     expect(seen['drawerBottom']?.some(one => one.includes('--ir-from-y:100%'))).toBe(true);
   });

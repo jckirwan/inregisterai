@@ -1,0 +1,15 @@
+{
+  "name": "type-ahead",
+  "kind": "behaviour",
+  "purpose": "Typing a letter while on one of the atom's items moves to the next item whose words start with what has been typed. Letters typed close together add up, so typing \"ed\" finds \"Edit\"; the same letter again goes on to the next item that starts with it.",
+  "aliases": ["typeahead", "first-letter-navigation", "type-to-find"],
+  "targets": { "web": "../../packages/web/src/behaviours/type-ahead.ts" },
+  "items": true,
+  "reads": {},
+  "focus": "To the next item whose words start with the letters typed.",
+  "keys": ["letters"],
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "A long list is crossed by typing the start of an item's words, as well as by the arrow keys." }
+  ],
+  "needs": [{ "behaviour": "roving-focus", "why": "Typing only moves between items; the arrow keys, Home and End must reach every one too." }]
+}
