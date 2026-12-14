@@ -35,6 +35,8 @@ const FULL = 'ir:block ir:min-w-0 ir:[&_img]:mx-auto ir:[&_img]:max-h-[calc(100d
  * With no open label or no close label nothing is drawn.
  */
 export class IrLightbox extends IrBlock {
+  // It names its full view from the picture its own image block draws, which is drawn on the page, so it draws again each time it goes on (issue 184).
+  protected override readonly drawsOnConnect = true;
   static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'backing', 'padding', 'backdropblur', 'tap', 'openlabel', 'closelabel'] as const;
 
   declare name: string;
