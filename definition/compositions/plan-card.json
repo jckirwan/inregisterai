@@ -17,7 +17,14 @@
               "push": "last-down",
               "children": [
                 { "heading": { "rank": 4, "text": "@props.plan.name" } },
-                { "text": { "tone": "muted", "text": "@feature", "each": "@props.plan.features as feature" } },
+                {
+                  "text": {
+                    "tone": "muted",
+                    "text": "@feature",
+                    "each": "@props.plan.features as feature",
+                    "key": "@feature"
+                  }
+                },
                 {
                   "button": {
                     "density": "compact",

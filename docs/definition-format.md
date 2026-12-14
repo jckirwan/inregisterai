@@ -135,7 +135,7 @@ In the shorthand, a placed block is an object with **one key**, the block's name
 
 ```json
 [
-  { "plan-card": { "plan": "@plan", "chooseLabel": "#plans.choose", "each": "@data.plans as plan" } },
+  { "plan-card": { "plan": "@plan", "chooseLabel": "#plans.choose", "each": "@data.plans as plan", "key": "@plan.id" } },
   { "button": { "label": "#plans.choose", "when": "@state.session.chosenPlan", "on press": { "session.choosePlan": { "plan": "@state.session.chosenPlan" } } } }
 ]
 ```
@@ -147,6 +147,7 @@ In the shorthand, a placed block is an object with **one key**, the block's name
 | `{ "heading": { "props": { "rank": 2 } } }` | `props`, `text` and `slots` are the long form. In the shorthand they read as a setting with that name | IR105 | Settings and words sit side by side: `{ "heading": { "rank": 2, "text": "#bio.title" } }` |
 | `"text": { "$bind": "@content.title" }` | `@` is the short form of `$bind`. Inside `$bind` it becomes part of the path | IR301 | `"@content.title"`, or `{ "$bind": "content.title" }` |
 | `"each": "@data.plans"` with no `as` | Each item needs a name to bind to | IR111 | `"each": "@data.plans as plan"` |
+| `"each": "@data.plans as plan"` with no `key` | The page drawer keeps each item by its key, so a list that reorders or loses an item keeps the others, with their focus and typing | IR144 | `"each": "@data.plans as plan", "key": "@plan.id"` |
 | `{ "use": "heading", "text": { "text": "#bio.title" }, "when": "@state.x" }` | With `use`, the node is the long form, and its values are read long too. `"#bio.title"` is then typed-in words, and `"@state.x"` plain text | IR201, IR112 | Write the whole node short, or every value long: `{ "$word": "bio.title" }`, `{ "$bind": "state.x" }` |
 
 `$bind` (or `@`) is always a value, never a key of a block. It goes where a value goes: a setting, a word, `each`, `when`, or the args of an action in `on`. What it may start with is in [where a `$bind` path can start](#where-a-bind-path-can-start).
@@ -287,6 +288,7 @@ A node places one entry inside a composite or a page.
   "use": "plan-card",
   "each": { "$bind": "props.plans" },
   "as": "plan",
+  "key": { "$bind": "plan.id" },
   "props": { "plan": { "$bind": "plan" } },
   "text": { "chooseLabel": { "$word": "plans.choose" } },
   "on": { "press": { "action": "session.choosePlan", "args": { "plan": { "$bind": "plan.id" } } } }
@@ -310,6 +312,7 @@ A node places one entry inside a composite or a page.
 | `stagger` | With `each` and `enter`: each item starts its `enter` one step of the brand's `stagger` scale (`short`, `regular`, `long`) after the one before, so cards arrive one after another. It counts no further than the eighth item. A step the scale does not have is IR105; without `each` or `enter` it is IR136 |
 | `print` | Whether what the node draws is on paper, on any block: `hide` keeps it off paper, `only` shows it on paper and never on screen (a phone number for the printed page), `show` prints a block its card hides in print, such as a closed drawer, which then prints its panel as page content. Left out, the card decides: controls, navigation and overlays are hidden, content prints (IR140, [0032](decisions/0032-print-looks-are-brand-settings.md)) |
 | `part` | `true` draws what the node draws as a part of its own, inside a shadow root, apart from the page's CSS, with the page's one shared blocks stylesheet adopted there. Only at the root of a whole part: never inside a list, term list, table, form, field group, tabs or another block that owns what it holds, and no label, hint or error may point at a field across its edge (IR141, [0051](decisions/0051-several-parts-on-one-page.md)). With no shared sheet installed, as on a server, the part draws in the page |
+| `handle` | Names this part of the composition, such as `"title"`, so a bind in the same composition can point at it with `@handle.title`. The bind gives the part's id, for a field's label, hint or error and for ARIA links such as `aria-labelledby` and `aria-controls`. No one types an id: it is made from the part's address, so the same composition drawn twice on a page gets two ids, and a server and a browser make the same one. Lowercase letters, digits and hyphens, once per composition (IR143); a pointer at a handle the composition does not have is refused (IR304). See [handles](#handles-name-a-part) |
 
 ### Looks on one use
 
@@ -341,11 +344,31 @@ No block holds any words, and no structure may hold a literal string as text. A 
 | `status.<name>` | Inside a page | Where that call is: `pending`, `ready` or `error` ([0046](decisions/0046-a-page-draws-before-its-calls-answer.md)) |
 | `state.<name>.` | Inside a page **only** | Shared state from an owner's file in `state/`, such as `state.session.chosenPlan` |
 | `<as>.` | Inside a repeated node and its children | The current item |
+| `handle.<name>` | Inside a page or a composite | The id of the part of the same card that carries `"handle": "<name>"`. A part an `each` repeats is pointed at from inside that `each` ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
 | `event.` | Inside `on` args | What the event carried |
 | `args.` | Inside an action's `sets` | What the action was given |
 | `result.` | Inside an action's `sets`, when the action has a `call` | What the call gave back |
 
 `length` on a list gives its size.
+
+### Handles name a part
+
+A field and its label are tied by an id. A typed-in id clashes the moment the composition is used twice on a page. A handle names the part instead, and the runtime makes the id ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)):
+
+```json
+{
+  "stack": [
+    { "field-label": { "for": "@handle.size", "text": "@text.label" } },
+    { "select": { "handle": "size", "field": "@handle.size", "name": "size", "children": [{ "outlet": "options" }] } }
+  ]
+}
+```
+
+- **At the door.** A handle is used once in its composition (IR143), and a pointer at a handle the composition does not have is refused (IR304). Each composition has its own handles.
+- **By construction.** A part's address is the registry, the composition's registered name, the composition's place in the page tree, and the handle. A part an `each` repeats adds its place in the list. No two parts have the same address.
+- **At run time.** The id is a short hash of that address, such as `ir-size-1x9k2m0b`, so a server and a browser make the same id with no counter. The runtime checks the id is free before using it: in development and in CI a taken id stops the drawing with a message; in production it is said once in the console and the page still draws, as for a second stylesheet ([0051](decisions/0051-several-parts-on-one-page.md)).
+
+Where the id goes: when the part's own setting is given its own handle, as a field's `field` is above, the atom puts the id on its control. Otherwise the id goes on the block's element, or on the one element a composition draws.
 
 ### A page draws before its calls answer
 
@@ -367,7 +390,7 @@ Library blocks and composites take what they need as props. They never read shar
 { "use": "pricing-table", "props": { "plans": { "$bind": "data.plans" }, "chosenPlan": { "$bind": "state.session.chosenPlan" } } }
 ```
 
-A `state.` path inside a composite is an error (IR303). The fix is to give the composite a prop for the value and let the page pass it in. The shape of a `state.` bind comes from `contract/state.json`, and it must fit the prop it feeds. When shared state a page reads changes, the page is drawn again. What a person has typed into fields is kept.
+A `state.` path inside a composite is an error (IR303). The fix is to give the composite a prop for the value and let the page pass it in. The shape of a `state.` bind comes from `contract/state.json`, and it must fit the prop it feeds. When shared state a page reads changes, only the places that read it are brought up to date. Nothing is drawn again, so a field keeps its focus and what a person typed.
 
 ### Helpers and `via`
 

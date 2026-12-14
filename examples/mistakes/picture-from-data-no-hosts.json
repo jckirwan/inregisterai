@@ -48,6 +48,7 @@
               {
                 "use": "stack",
                 "each": { "$bind": "data.people" },
+                "key": { "$bind": "person.name" },
                 "as": "person",
                 "slots": { "items": [{ "use": "image", "props": { "picture": { "$bind": "person.photo" } } }] }
               }

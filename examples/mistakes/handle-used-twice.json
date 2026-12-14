@@ -1,0 +1,28 @@
+{
+  "story": "An AI tool built a plan chooser with a heading and a select, and called both parts \"plan\". A label pointing at \"plan\" could then find two ids.",
+  "entries": [
+    {
+      "name": "plan-chooser",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "Pick a plan from a list, under a heading that names the choice.",
+      "text": {
+        "title": { "shape": "plain", "required": true, "purpose": "What the choice is about." },
+        "label": { "shape": "plain", "required": true, "purpose": "The name of the field." }
+      },
+      "slots": ["options"],
+      "composition": [
+        {
+          "use": "stack",
+          "slots": {
+            "items": [
+              { "use": "heading", "handle": "plan", "props": { "rank": 2 }, "text": { "text": { "$bind": "text.title" } } },
+              { "use": "field-label", "props": { "for": { "$bind": "handle.plan" } }, "text": { "text": { "$bind": "text.label" } } },
+              { "use": "select", "handle": "plan", "props": { "field": { "$bind": "handle.plan" }, "name": "plan" }, "slots": { "options": [{ "outlet": "options" }] } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -39,6 +39,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'atom-names-no-control.json': ['IR714'],
   'misspelled-manifest-key.json': ['IR135'],
   'state-in-a-composite.json': ['IR303'],
+  // A repeated list with no key: an item could not keep its place when the list changes (0053).
+  'list-without-a-key.json': ['IR144'],
   'unknown-helper.json': ['IR310'],
   'link-to-nowhere.json': ['IR114'],
   'asks-for-a-toast.json': ['IR120'],
@@ -150,6 +152,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'print-not-a-choice.json': ['IR140', 'IR140'],
   // Several parts on one page (0051): a part boundary inside a form, and a hint pointing at its field across the part's edge.
   'part-splits-a-form.json': ['IR141', 'IR141'],
+  // Two parts of one composition carry one handle (0053).
+  'handle-used-twice.json': ['IR143'],
+  // The field and its label both still point at the handle's old name.
+  'points-at-a-missing-handle.json': ['IR304', 'IR304'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

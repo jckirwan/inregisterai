@@ -30,7 +30,8 @@
                     "plan": "@plan",
                     "picked": { "@plan.id": "equals", "to": "@props.chosenPlan" },
                     "chooseLabel": "@text.chooseLabel",
-                    "each": "@props.plans as plan"
+                    "each": "@props.plans as plan",
+                    "key": "@plan.id"
                   }
                 }
               ]

@@ -1,0 +1,610 @@
+/**
+ * The one live, keyed runtime (0053, answers 5 and 8). A page is the top-level composition, and every node of it, a page's,
+ * a composite's or one inside a slot, is drawn once as a **piece**: what the node has on the page now, and how to bring it up
+ * to date in place. Nothing is drawn twice. When anything a page reads changes (shared state, data, a call's status, its
+ * content, its language or its definition), the whole tree of pieces is walked again, and each piece touches only what is
+ * now different: one attribute, one setting, one item of a list. So focus, what a person typed and what they opened stay.
+ *
+ * - A setting or a word is set again only when its value changed.
+ * - A part shown by `when` keeps its elements while it stays shown. It is swapped for its `otherwise` only when `when` turns.
+ * - A list keeps each item by its `key`. An item that stays keeps its elements, an item that moves is moved, and as few
+ *   elements are moved as can be (the longest run already in order stays), so the focused one is rarely touched at all.
+ * - A slot's content is drawn in the scope it was written in, and is brought up to date with it.
+ *
+ * No framework, no signals: a walk over a small tree is cheaper than the bookkeeping, and the same code draws on a server.
+ */
+import type { ActionRef, CompositionNode, MotionStep } from '@inregister/definition';
+import { blockTag } from '../blocks/register.ts';
+import { claimId } from '../handles.ts';
+import { trackRun } from '../blocks/runs.ts';
+import type { WebDefinition } from '../definition.ts';
+import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
+import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
+import { livePaths } from './bindings.ts';
+import { handleDepths, handleIdIn, isBind, resolveText, resolveValue } from './resolve.ts';
+import type { Language, Scope, SlotFill } from './resolve.ts';
+
+/** A block raised an event, and the page asks for a named action. */
+export interface ActionRequest {
+  readonly action: string;
+  readonly args: Readonly<Record<string, unknown>>;
+  /** The element that raised the event. The contract layer reads nearby fields from here. */
+  readonly origin: Element;
+}
+
+/** What every piece of one drawn page reads as it is now. The page drawer changes it, and walks the tree again. */
+export interface Drawing {
+  /** The element the page is drawn into. */
+  readonly root: HTMLElement;
+  /** The id each named part of this page holds (0053), with the element that holds it. */
+  readonly claims: Map<string, Node>;
+  source: WebDefinition;
+  language: Language;
+  onAction: ((request: ActionRequest) => void | Promise<unknown>) | undefined;
+}
+
+/** One drawn node: the nodes it has on the page now, in order, and how to bring them up to date. */
+export interface Piece {
+  nodes(): Node[];
+  /** Brings it up to date with the node as written now, in the scope it sits in now. False when it has become another kind of thing. */
+  update(node: CompositionNode, scope: Scope): boolean;
+}
+
+/** What a piece is made of, without the check of its kind. */
+interface Body {
+  nodes(): Node[];
+  update(node: CompositionNode, scope: Scope): void;
+}
+
+/**
+ * The order a node is read in, as the page has always read it: a part boundary, then a wait for the page's calls, then
+ * `each`, then `when`, then what it draws. A piece is made at one stage, and makes its inside at the next.
+ */
+type Stage = 0 | 1 | 2 | 3 | 4;
+
+/** What a node is at a stage. Two nodes of the same kind at the same place are the same piece, brought up to date. */
+function kindAt(node: CompositionNode, scope: Scope, drawing: Drawing, stage: Stage): string {
+  if (stage <= 0 && node.part === true) return 'part';
+  if (stage <= 1 && scope.status !== undefined && readsData(node)) return 'wait';
+  if (stage <= 2 && node.each !== undefined) return 'each';
+  if (stage <= 3 && node.when !== undefined) return 'when';
+  if (node.outlet !== undefined) return 'outlet';
+  if (node.use === undefined) return 'none';
+  const card = drawing.source.entries[node.use];
+  if (card === undefined) throw new Error(`The shared list has no entry named "${node.use}".`);
+  return `${card.kind}:${node.use}`;
+}
+
+/** Makes the piece for a node, from a stage on. */
+export function make(node: CompositionNode, scope: Scope, drawing: Drawing, stage: Stage = 0): Piece {
+  const kind = kindAt(node, scope, drawing, stage);
+  const body = bodyFor(kind, node, scope, drawing);
+  return {
+    nodes: () => body.nodes(),
+    update(next, at) {
+      if (kindAt(next, at, drawing, stage) !== kind) return false;
+      body.update(next, at);
+      return true;
+    },
+  };
+}
+
+function bodyFor(kind: string, node: CompositionNode, scope: Scope, drawing: Drawing): Body {
+  if (kind === 'part') return part(node, scope, drawing);
+  if (kind === 'wait') return gate(node, scope, (at, where) => (waitsFor(at, where).length > 0 ? 'wait' : 'go'), (shown, at, where) => (shown === 'wait' ? NOTHING : held(at, where, drawing, 2)));
+  if (kind === 'each') return each(node, scope, drawing);
+  if (kind === 'when') {
+    // While `when` is false, what the node says to draw otherwise is drawn in its place, in the same scope.
+    return gate(node, scope, (at, where) => (resolveValue(at.when, where) ? 'yes' : 'no'), (shown, at, where) => (shown === 'yes' ? held(at, where, drawing, 4) : otherwise(at, where, drawing)));
+  }
+  if (kind === 'outlet') return outlet(node, scope, drawing);
+  if (kind === 'none') return NOTHING;
+  return kind.startsWith('coded:') ? coded(node, scope, drawing) : composite(node, scope, drawing);
+}
+
+/** The piece already there when it is still the same kind of thing, brought up to date. Otherwise a new one in its place. */
+function reuse(old: Piece | undefined, node: CompositionNode, scope: Scope, drawing: Drawing, stage: Stage = 0): Piece {
+  if (old?.update(node, scope) === true) return old;
+  if (old !== undefined) drop(old.nodes());
+  return make(node, scope, drawing, stage);
+}
+
+/** A list of nodes as written, such as a slot or a composite's composition. Each keeps its place, and its piece. */
+export interface Group {
+  nodes(): Node[];
+  update(nodes: readonly CompositionNode[], scope: Scope): void;
+}
+
+export function group(nodes: readonly CompositionNode[], scope: Scope, drawing: Drawing): Group {
+  // Each node's place in the page tree is the list's place and its index (0053).
+  const placed = (at: Scope, index: number): Scope => ({ ...at, place: `${at.place ?? ''}.${index}` });
+  let pieces = nodes.map((node, index) => make(node, placed(scope, index), drawing));
+  const update = (next: readonly CompositionNode[], at: Scope): void => {
+    const kept = next.map((node, index) => reuse(pieces[index], node, placed(at, index), drawing));
+    for (const gone of pieces.slice(next.length)) drop(gone.nodes());
+    pieces = kept;
+  };
+  return { nodes: () => pieces.flatMap(piece => piece.nodes()), update };
+}
+
+/**
+ * A node shown one of two ways: while it waits for a call or not, or as itself or its `otherwise`. The way it is shown keeps its
+ * piece while it stays the same; when it turns, the old one plays the node's `leave` and the new one is made.
+ */
+function gate(node: CompositionNode, scope: Scope, test: (node: CompositionNode, scope: Scope) => string, branch: (name: string, node: CompositionNode, scope: Scope) => Body): Body {
+  let shown = test(node, scope);
+  let inside = branch(shown, node, scope);
+  return {
+    nodes: () => inside.nodes(),
+    update(next, at) {
+      const now = test(next, at);
+      if (now === shown) {
+        inside.update(next, at);
+        return;
+      }
+      drop(inside.nodes(), next.leave);
+      shown = now;
+      inside = branch(now, next, at);
+    },
+  };
+}
+
+/** The node itself, from a stage on, kept as one piece while it stays the same kind of thing. */
+function held(node: CompositionNode, scope: Scope, drawing: Drawing, stage: Stage): Body {
+  let piece = make(node, scope, drawing, stage);
+  return {
+    nodes: () => piece.nodes(),
+    update(next, at) {
+      piece = reuse(piece, next, at, drawing, stage);
+    },
+  };
+}
+
+/** What a node draws while its `when` is false. */
+function otherwise(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
+  const placed = (at: Scope): Scope => ({ ...at, place: `${at.place ?? ''}.otherwise` });
+  const inside = group(node.otherwise ?? [], placed(scope), drawing);
+  return { nodes: () => inside.nodes(), update: (next, at) => inside.update(next.otherwise ?? [], placed(at)) };
+}
+
+const NOTHING: Body = { nodes: () => [], update: () => undefined };
+
+/**
+ * A repeated node: one piece per item, kept by the item's key (IR144 asks every list for one). An item that stays is brought
+ * up to date, a new one is made, and one that went plays the node's `leave`. Without a key, an item is known by its place.
+ */
+function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
+  let items = new Map<string, Piece>();
+  const draw = (at: CompositionNode, where: Scope): void => {
+    const list = resolveValue(at.each, where);
+    const { each: _each, as: name = 'item', key, stagger, ...once } = at;
+    const next = new Map<string, Piece>();
+    const counted = new Map<string, number>();
+    (Array.isArray(list) ? list : []).forEach((item: unknown, index: number) => {
+      const named: Scope = { ...where, vars: { ...where.vars, [name]: item } };
+      const found = key === undefined ? undefined : resolveValue(key, named);
+      const base = typeof found === 'string' || typeof found === 'number' ? String(found) : `#${index}`;
+      // Two items with the same key are still two items: the second is known by its key and how many came before it.
+      const seen = counted.get(base) ?? 0;
+      counted.set(base, seen + 1);
+      const id = seen === 0 ? base : `${base}~${seen}`;
+      // A part the list repeats is addressed by its item's key, so it keeps its ids when the list reorders (0053).
+      const inner: Scope = { ...named, repeat: [...(where.repeat ?? []), base.startsWith('#') ? index : id] };
+      const old = items.get(id);
+      let piece = old?.update(once, inner) === true ? old : undefined;
+      if (piece === undefined) {
+        if (old !== undefined) drop(old.nodes());
+        piece = make(once, inner, drawing);
+        if (stagger !== undefined && STEP.test(stagger)) for (const one of piece.nodes()) if (one instanceof HTMLElement) staggerOne(one, stagger, index);
+      }
+      next.set(id, piece);
+    });
+    for (const [id, piece] of items) if (!next.has(id)) drop(piece.nodes(), at.leave);
+    items = next;
+  };
+  draw(node, scope);
+  return { nodes: () => [...items.values()].flatMap(piece => piece.nodes()), update: draw };
+}
+
+/** Where the enclosing composite's slot content goes. It is drawn, and kept up to date, in the scope it was written in. */
+function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
+  const fill = (where: Scope): SlotFill => {
+    const given = where.slots[node.outlet ?? ''];
+    if (given === undefined) return { nodes: [], scope: where };
+    // An outlet a list of the composition repeats draws the slot once for each item. Each copy is its own part, so the
+    // parts it names take the keys of those items into their address: one set of ids per item, kept when the list reorders.
+    const handles = given.scope.handles;
+    const copy = (where.repeat ?? []).map(step => `[${step}]`).join('');
+    return copy === '' || handles === undefined ? given : { ...given, scope: { ...given.scope, handles: { ...handles, place: `${handles.place}@${where.place ?? ''}${copy}` } } };
+  };
+  const first = fill(scope);
+  const inside = group(first.nodes, first.scope, drawing);
+  return {
+    nodes: () => inside.nodes(),
+    update(_, at) {
+      const now = fill(at);
+      inside.update(now.nodes, now.scope);
+    },
+  };
+}
+
+/**
+ * A node marked `"part": true` (0051): what it draws goes inside a shadow root on an element of its own, which adopts the
+ * page's one shared blocks and brand stylesheets, so the part is kept apart from the page's CSS. The element takes no room of
+ * its own (`display: contents`), so the part sits in the layout as the node would. Where no shared sheet is installed and the
+ * page links none, as on a server, what it draws stays in the light DOM inside the element: the fallback 0051 names.
+ */
+function part(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
+  const strip = ({ part: _part, ...inner }: CompositionNode): CompositionNode => inner;
+  const host = document.createElement('div');
+  host.setAttribute('data-ir-part', '');
+  host.style.display = 'contents';
+  let inside = make(strip(node), scope, drawing, 1);
+  const holder: ParentNode = typeof host.attachShadow === 'function' && stylesheetReady() ? host.attachShadow({ mode: 'open' }) : host;
+  if (holder !== host) adoptInstalled(holder as ShadowRoot);
+  holder.append(...inside.nodes());
+  return {
+    nodes: () => [host],
+    update(next, at) {
+      inside = reuse(inside, strip(next), at, drawing, 1);
+      arrange(holder, inside.nodes());
+    },
+  };
+}
+
+/** Hears the node's `on` events on these elements, once each. The handler reads the node and its scope as they are now. */
+function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing: Drawing, own: boolean): (elements: readonly Node[]) => void {
+  const heard = new WeakMap<Node, Set<string>>();
+  return elements => {
+    for (const eventName of Object.keys(current().node.on ?? {})) {
+      for (const element of elements) {
+        if (!(element instanceof Element)) continue;
+        const names = heard.get(element) ?? new Set<string>();
+        heard.set(element, names);
+        if (names.has(eventName)) continue;
+        names.add(eventName);
+        element.addEventListener(eventName, event => {
+          const { node, scope } = current();
+          const ref: ActionRef | undefined = node.on?.[eventName];
+          // A coded block answers only its own event, not one that bubbled up from a block inside it.
+          if (ref === undefined || (own && event.target !== element)) return;
+          const withEvent: Scope = { ...scope, event: event instanceof CustomEvent ? (event.detail as unknown) : undefined };
+          const args: Record<string, unknown> = {};
+          for (const [name, value] of Object.entries(ref.args ?? {})) args[name] = resolveValue(value, withEvent);
+          const origin = event.target instanceof Element ? event.target : element;
+          // An action that runs for a while hands back its run, so a button can show that it is working until it ends.
+          const run = drawing.onAction?.({ action: ref.action, args, origin });
+          if (run instanceof Promise) trackRun(event, run);
+        });
+      }
+    }
+  };
+}
+
+/** A coded block: one element, made once. Its settings and words are set again when they change, and its slots kept up to date. */
+function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
+  let now = { node, scope };
+  const element = document.createElement(blockTag(node.use ?? ''));
+  const settings = new Map<string, unknown>();
+  const words = new Map<string, string>();
+  const slots = new Map<string, Group>();
+  const cardSlots = (): readonly string[] => drawing.source.entries[now.node.use ?? '']?.slots ?? [];
+  const sync = (): void => {
+    const props = now.node.props ?? {};
+    for (const [name, value] of Object.entries(props)) {
+      const resolved = resolveValue(value, now.scope);
+      if (settings.has(name) && same(settings.get(name), resolved)) continue;
+      setProp(element, name, resolved);
+      settings.set(name, resolved);
+    }
+    for (const name of [...settings.keys()]) {
+      if (Object.hasOwn(props, name)) continue;
+      setProp(element, name, undefined);
+      settings.delete(name);
+    }
+    const text = now.node.text ?? {};
+    // Words go in as attribute values. The block shows them with textContent, never as HTML.
+    for (const [name, value] of Object.entries(text)) {
+      const resolved = resolveText(value, now.scope, drawing.language);
+      if (words.get(name) === resolved) continue;
+      element.setAttribute(name, resolved);
+      words.set(name, resolved);
+    }
+    for (const name of [...words.keys()]) {
+      if (Object.hasOwn(text, name)) continue;
+      element.removeAttribute(name);
+      words.delete(name);
+    }
+  };
+  /** Each slot's content, in the order the card lists them. A block with more than one slot is told which slot each came from. */
+  const filled = (): Node[] => {
+    const names = cardSlots();
+    for (const [name, gone] of slots) if (!names.includes(name)) (drop(gone.nodes()), slots.delete(name));
+    return names.flatMap(name => {
+      const written = now.node.slots?.[name] ?? [];
+      const at: Scope = { ...now.scope, place: `${now.scope.place ?? ''}.${name}` };
+      const held = slots.get(name);
+      if (held === undefined) slots.set(name, group(written, at, drawing));
+      else held.update(written, at);
+      const nodes = slots.get(name)?.nodes() ?? [];
+      if (names.length > 1) for (const one of nodes) if (one instanceof HTMLElement && one.dataset.irSlot !== name) one.dataset.irSlot = name;
+      return nodes;
+    });
+  };
+  const hear = hearer(() => now, drawing, true);
+  sync();
+  element.append(...filled());
+  placeHandle(node, [element], scope, drawing);
+  hear([element]);
+  mark([element], now.node, true);
+  markPrint([element], now.node.print);
+  return {
+    nodes: () => [element],
+    update(next, at) {
+      now = { node: next, scope: at };
+      sync();
+      arrange(element, filled());
+      hear([element]);
+      mark([element], next, false);
+      markPrint([element], next.print);
+    },
+  };
+}
+
+/** A composite: no element of its own. Its composition is drawn in a fresh scope of its own settings, words and slots. */
+function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
+  let now = { node, scope };
+  const card = (): NonNullable<WebDefinition['entries'][string]> => drawing.source.entries[now.node.use ?? ''] as NonNullable<WebDefinition['entries'][string]>;
+  /** The composite's own scope: its own settings and words, and nothing from the page around it. Shared state is left out on purpose. */
+  const inner = (): Scope => {
+    const props: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(now.node.props ?? {})) props[name] = resolveValue(value, now.scope);
+    const text: Record<string, string> = {};
+    for (const [name, value] of Object.entries(now.node.text ?? {})) text[name] = resolveText(value, now.scope, drawing.language);
+    // Slot content belongs to the scope it was written in, so that scope goes with it.
+    const slots: Record<string, SlotFill> = {};
+    for (const [name, children] of Object.entries(now.node.slots ?? {})) slots[name] = { nodes: children, scope: { ...now.scope, place: `${now.scope.place ?? ''}.${name}` } };
+    // Its place in the page tree, with the key or place of each list outside it, makes the address of each part it names (0053).
+    const outer = now.scope;
+    const place = `${outer.place ?? ''}${(outer.repeat ?? []).map(step => `[${step}]`).join('')}>${card().name}`;
+    const handles = { registry: drawing.source.manifest.name, composition: card().name, place, depth: handleDepths(card().composition ?? []) };
+    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [] };
+  };
+  const inside = group(card().composition ?? [], inner(), drawing);
+  placeHandle(node, inside.nodes(), scope, drawing);
+  const hear = hearer(() => now, drawing, false);
+  const print = (): string | undefined => now.node.print ?? (card().print === 'hidden' ? 'hide' : undefined);
+  hear(inside.nodes());
+  mark(inside.nodes(), now.node, true);
+  markPrint(inside.nodes(), print());
+  return {
+    nodes: () => inside.nodes(),
+    update(next, at) {
+      now = { node: next, scope: at };
+      inside.update(card().composition ?? [], inner());
+      hear(inside.nodes());
+      mark(inside.nodes(), next, false);
+      markPrint(inside.nodes(), print());
+    },
+  };
+}
+
+/**
+ * A node with a `handle` (0053): its id is made from its address and checked free before it is used, once, when its piece is
+ * made. The piece keeps it for its life. When the node hands its own id to one of its own settings, as a field's `field` is
+ * given `@handle.size`, the atom puts the id on its control. Otherwise the id goes on the one element the node drew.
+ */
+function placeHandle(node: CompositionNode, drawn: readonly Node[], scope: Scope, drawing: Drawing): void {
+  const handle = node.handle;
+  if (handle === undefined) return;
+  const id = handleIdIn(scope, handle);
+  if (id === undefined) return;
+  const elements = drawn.filter((one): one is Element => one instanceof Element);
+  claimId(id, taken => stillOn(drawing.claims.get(taken)) || takenOutside(drawing.root, taken));
+  drawing.claims.set(id, elements[0] ?? drawing.root);
+  const own = `handle.${handle}`;
+  if (Object.values({ ...node.props, ...node.text }).some(value => isBind(value) && value.$bind === own)) return;
+  if (elements.length === 1) elements[0]?.setAttribute('id', id);
+}
+
+/** Nodes a piece took off the page, or is taking off. An id one of them held is free again. */
+const gone = new WeakSet<Node>();
+
+/** Whether the element that holds an id is still part of the page: not taken off, and inside nothing taken off. */
+function stillOn(owner: Node | undefined): boolean {
+  for (let at: Node | null | undefined = owner; at !== null && at !== undefined; at = at.parentNode) if (gone.has(at)) return false;
+  return owner !== undefined;
+}
+
+/** Whether another element in the same document or shadow root already has the id, outside what this page draws. */
+function takenOutside(root: HTMLElement, id: string): boolean {
+  const tree = root.getRootNode();
+  const found = 'getElementById' in tree && typeof tree.getElementById === 'function' ? (tree as Document | ShadowRoot).getElementById(id) : null;
+  return found !== null && !root.contains(found);
+}
+
+/** True when two resolved values are the same: the same thing, or the same plain data. */
+function same(one: unknown, two: unknown): boolean {
+  if (Object.is(one, two)) return true;
+  if (typeof one !== 'object' || typeof two !== 'object' || one === null || two === null) return false;
+  try {
+    return JSON.stringify(one) === JSON.stringify(two);
+  } catch {
+    return false;
+  }
+}
+
+/** Sets one setting on a coded block's element. */
+function setProp(element: Element, name: string, value: unknown): void {
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') element.setAttribute(name, String(value));
+  else if (value === undefined || value === null) element.removeAttribute(name);
+  else Reflect.set(element, name, value);
+}
+
+/** Sets an attribute only when it says something new, so a block is not told of a change that is none. */
+function setAttribute(element: Element, name: string, value: string): void {
+  if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+}
+
+/**
+ * Marks what a node drew: a size container, the way Tailwind's `@container` and `@container/name` do, and, when first drawn,
+ * how it arrives (`enter`, and `enterOn: view`).
+ */
+function mark(drawn: readonly Node[], node: CompositionNode, first: boolean): void {
+  for (const one of drawn) {
+    if (!(one instanceof HTMLElement)) continue;
+    if (node.container !== undefined) {
+      const name = node.container === true ? '' : node.container;
+      setAttribute(one, CONTAINER_ATTRIBUTE, name);
+      if (one.style.containerType !== 'inline-size') one.style.containerType = 'inline-size';
+      if (one.style.containerName !== name) one.style.containerName = name;
+    }
+    if (first && node.enter !== undefined && node.enter !== 'none') {
+      one.setAttribute('data-ir-enter', node.enter);
+      if (node.enterOn === 'view') waitForView(one);
+    }
+  }
+}
+
+/** What a use may say about paper (0032). The check refuses anything else (IR140); this holds if one slips by. */
+const PRINT_USES: readonly string[] = ['show', 'hide', 'only'];
+
+/**
+ * Marks what a node drew with its `print` (0032): `show`, `hide` or `only`. The brand stylesheet's print rules read the mark, so
+ * the same page prints the same way in the browser and from a server. A coded block whose card says `hidden` needs no mark: its
+ * element is hidden by its name. A composition has no element of its own, so its card's `hidden` is written here on what it drew.
+ */
+function markPrint(drawn: readonly Node[], print: string | undefined): void {
+  if (print === undefined || !PRINT_USES.includes(print)) return;
+  for (const one of drawn) if (one instanceof Element) setAttribute(one, 'data-ir-print', print);
+}
+
+/**
+ * The page's calls a node reads in its own values (`each`, `when`, its settings and words) that have not answered yet.
+ * Until they have, the node is not drawn, so a part is never drawn half filled, such as a count with no number in it.
+ * Its slots and `otherwise` wait with it; a node inside a slot waits only for what it reads itself. A failed call keeps its part empty: the page reads
+ * `status.<name>` to draw a message in its place, and a busy part while it waits.
+ */
+function waitsFor(node: CompositionNode, scope: Scope): string[] {
+  const status = scope.status;
+  if (status === undefined) return [];
+  const names = new Set<string>();
+  for (const path of livePaths([node.each, node.when, node.props, node.text])) {
+    const [start, name = ''] = path.split('.');
+    if (start === 'data' && Object.hasOwn(status, name) && status[name] !== 'ready') names.add(name);
+  }
+  return [...names];
+}
+
+/** Whether a node reads the page's data in its own values, so it may have to wait for a call. */
+function readsData(node: CompositionNode): boolean {
+  return livePaths([node.each, node.when, node.props, node.text]).some(path => path.startsWith('data.'));
+}
+
+/** A step name, the only thing that may go into a class name. */
+const STEP = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * One item of a staggered `each`: it waits its place in the list times the brand's stagger step before its `enter` plays.
+ * The wait is in `styles.css`, which counts no further than the eighth item, so a long list never keeps a person waiting.
+ */
+function staggerOne(element: HTMLElement, step: string, index: number): void {
+  element.classList.add(`ir-stagger-${step}`);
+  element.style.setProperty('--ir-index', String(index));
+}
+
+let viewWatch: IntersectionObserver | undefined;
+
+/**
+ * A node whose `enter` plays when it first comes into view waits, unseen, until it does (0040). Nothing waits for a person who
+ * asked for less motion, or where the browser cannot tell what is in view (a server drawing the page): it is simply there.
+ * `styles.css` holds the waiting look, and only while motion is allowed, so a page printed or seen without motion shows it.
+ */
+function waitForView(element: Element): void {
+  if (typeof IntersectionObserver !== 'function' || lessMotion()) return;
+  element.setAttribute('data-ir-enter-wait', '');
+  viewWatch ??= new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.removeAttribute('data-ir-enter-wait');
+      viewWatch?.unobserve(entry.target);
+    }
+  });
+  viewWatch.observe(element);
+}
+
+/** Whether the person asked for less motion. Then a block arrives and goes at once. */
+function lessMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Takes a piece's nodes off the page. With a `leave` step, an element plays it first. */
+function drop(nodes: readonly Node[], leave?: MotionStep): void {
+  for (const node of nodes) {
+    gone.add(node);
+    if (leave !== undefined && leave !== 'none' && node instanceof Element && !lessMotion()) goOut(node, leave);
+    else node.parentNode?.removeChild(node);
+  }
+}
+
+/**
+ * A block shown by `when` that is going away plays its `leave` step, and is taken out when it ends. It is out of reach
+ * for the keyboard and for a screen reader while it goes, so nothing can be pressed on it.
+ */
+function goOut(element: Element, step: MotionStep): void {
+  element.setAttribute('data-ir-leave', step);
+  element.setAttribute('data-ir-leaving', '');
+  element.setAttribute('inert', '');
+  element.setAttribute('aria-hidden', 'true');
+  const done = (): void => element.remove();
+  element.addEventListener('animationend', done, { once: true });
+  // A block that never plays the animation is still taken out.
+  setTimeout(done, 800);
+}
+
+/**
+ * Puts the nodes a container should hold in order, moving as few as it can. The longest run of them already in order stays
+ * where it is; each other one is put after the one before it. A node moved in the DOM loses focus in a browser, so the fewer
+ * the better. Nodes the container holds that are not in the list (a block's own inner parts, a block going out) are left be.
+ */
+export function arrange(container: ParentNode, desired: readonly Node[]): void {
+  const rank = new Map<Node, number>();
+  const placed = desired.filter(node => node.parentNode !== null);
+  if (placed.every(node => node.parentNode === container)) {
+    let index = 0;
+    for (let at = container.firstChild; at !== null; at = at.nextSibling) rank.set(at, (index += 1));
+  } else {
+    // A block may have moved what it holds into an inner element of its own. Then the order is the document's.
+    [...placed].sort((one, two) => (one.compareDocumentPosition(two) & 4 ? -1 : 1)).forEach((node, index) => rank.set(node, index));
+  }
+  const keep = longestRun(desired.map(node => (node.parentNode === null ? -1 : (rank.get(node) ?? -1))));
+  const first = desired.findIndex((_, index) => keep.has(index));
+  desired.forEach((node, index) => {
+    if (keep.has(index)) return;
+    const before = desired[index - 1];
+    if (before !== undefined) (before as ChildNode).after(node);
+    else if (first >= 0) (desired[first] as ChildNode).before(node);
+    else container.appendChild(node);
+  });
+}
+
+/** The places of the longest run of values that only go up, ignoring the negative ones. */
+function longestRun(values: readonly number[]): Set<number> {
+  const tails: number[] = [];
+  const back: number[] = values.map(() => -1);
+  values.forEach((value, index) => {
+    if (value < 0) return;
+    let low = 0;
+    let high = tails.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((values[tails[middle] ?? 0] ?? 0) < value) low = middle + 1;
+      else high = middle;
+    }
+    if (low > 0) back[index] = tails[low - 1] ?? -1;
+    tails[low] = index;
+  });
+  const keep = new Set<number>();
+  for (let at = tails[tails.length - 1] ?? -1; at >= 0; at = back[at] ?? -1) keep.add(at);
+  return keep;
+}

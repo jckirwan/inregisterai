@@ -116,6 +116,12 @@ export interface CompositionNode {
   readonly slots?: Readonly<Record<string, readonly CompositionNode[]>>;
   readonly each?: Bind;
   readonly as?: string;
+  /**
+   * With `each`: what tells one item from another, read in the item's own scope, such as `{ "$bind": "plan.id" }` (0053).
+   * The page drawer keeps each item's elements by it, so a list that reorders moves them, and one that loses an item keeps
+   * the rest, with their focus and what a person typed. The check refuses a repeated list without one (IR144).
+   */
+  readonly key?: Bind;
   readonly when?: Bind;
   readonly on?: Readonly<Record<string, ActionRef>>;
   /** Marks the spot where the parent's own slot content goes. A node has either `use` or `outlet`. */
@@ -158,6 +164,15 @@ export interface CompositionNode {
    * (IR141). Where no shared sheet is installed, as on a page drawn on a server, the part is drawn in the page.
    */
   readonly part?: boolean;
+  /**
+   * Names this part of its composition, such as `"title"`, so a bind in the same composition can point at it as
+   * `@handle.title`: for ARIA links such as `aria-labelledby`, `aria-controls` and `aria-describedby`, or a field's label (0053).
+   * The bind gives the part's id. No one types an id: the runtime makes it from the part's address (the registry, the
+   * composition's name, its place in the page tree and the handle), the same on a server and in a browser. A handle is
+   * lowercase letters, digits and hyphens, starting with a letter, and is used once in a composition (IR143); a pointer to a
+   * handle the composition does not have is refused (IR304).
+   */
+  readonly handle?: string;
 }
 
 /** What one use of any block may say about paper (0032). Fixed by the product. */
@@ -212,7 +227,7 @@ export interface BlockCard {
   /**
    * For an atom: the element it makes once and keeps, by tag, such as `button` for `button` or `input` for `text-field` (0053).
    * A redraw changes its words, attributes and children, never the element, so a behaviour can write to it. `self` means the
-   * atom's own element. The check requires it on every atom (IR143); the accessibility gate redraws every atom and fails if
+   * atom's own element. The check requires it on every atom (IR714); the accessibility gate redraws every atom and fails if
    * the element is ever replaced.
    */
   readonly control?: string;

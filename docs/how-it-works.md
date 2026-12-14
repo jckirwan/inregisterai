@@ -145,7 +145,7 @@ The atoms come in this way. So does `dialog`, which lives in the product (`defin
 
 **What the check asks of a coded group.** An atom is built on a browser element. Anything bigger must be made from the blocks on the list. So a coded entry above atom level says what it is made from (`madeFrom`) and, if it has a surface of its own, the one browser element it is built on (`builtOn`). Its code may make that element, plain wrappers, and blocks from the list. If it makes its own `<button>`, the check refuses it (IR706) and names the `button` block. A registered dialog cannot hand-roll its own close button. The code may not hold words or colours either, and `madeFrom` must match what the code uses.
 
-`dialog` is the browser's own `<dialog>`, opened with `showModal()`. The browser keeps focus inside it and closes it on Escape. Its heading and its close button are the `heading` and `close-button` atoms. A page can open it with a button that asks for a named action which sets shared state, and pass that state to the dialog's `open` setting. When the dialog closes it raises `close`, and the page ties that to another action. After the page is drawn again, focus goes back to the button that asked.
+`dialog` is the browser's own `<dialog>`, opened with `showModal()`. The browser keeps focus inside it and closes it on Escape. Its heading and its close button are the `heading` and `close-button` atoms. A page can open it with a button that asks for a named action which sets shared state, and pass that state to the dialog's `open` setting. When the dialog closes it raises `close`, and the page ties that to another action. Nothing on the page is drawn again, so the button that asked is still there, and the browser puts focus back on it.
 
 `tooltip` is a plain box with the `popover` attribute. Where the browser supports CSS anchor positioning, the browser places it. Elsewhere a few lines of script measure and place it. It takes words only, so nothing inside it can be pressed.
 
@@ -177,7 +177,7 @@ Three small pieces of data do this, and no code was written for it.
 2. The page reads shared state and passes it down. `pricing-page` gives `pricing-table` the prop `"chosenPlan": { "$bind": "state.session.chosenPlan" }`. Only a page may read shared state. A composite that tries is refused by the check.
 3. A named helper compares. Each plan card gets `"picked": { "$bind": "plan.id", "via": "equals", "args": { "to": { "$bind": "props.chosenPlan" } } }`. There are no formulas in a description, so a comparison is a helper with a name. `definition/helpers.json` lists each helper with test cases that any platform's version must pass.
 
-When the state changes, the page is drawn again, and whatever was typed into a field is kept. Keyboard focus is put back on the control that asked for the action.
+When the state changes, nothing is drawn again. Only the settings, words, parts and list items that read what changed are brought up to date, so a field keeps its focus and what was typed into it. A list keeps each item by its `key`, so an item that moves keeps its elements too ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)).
 
 ## 8. Switching brand draws nothing
 
@@ -185,7 +185,7 @@ The brand switch in a demo sets one attribute, `data-brand`, on a wrapper. The b
 
 That is also how two brands share a screen. The `brand-section` block is a wrapper that sets `data-brand` on itself and does nothing else. The how-it-works page uses three of them side by side, one for each brand.
 
-Switching language is different. The page is drawn again with another language's words.
+Switching language works the same way: the words change in place, and nothing else is drawn again.
 
 ## 9. What the two demos add
 

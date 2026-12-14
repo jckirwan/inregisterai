@@ -40,9 +40,12 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR139 a card takes `opens` (where a link opens, 0048) but is no link: its web code draws no `<a>`, or a composite hands the
  *       setting to nothing; or `opens` is not `here | new`, or the card has no `newwindowlabel` word to say a new window opens
  * IR140 a node's `print` is not show, hide or only, or a card's `print` is not prints or hidden (0032)
+ * IR143 a handle (0053) is not a name, sits on an outlet, or names two parts of one composition
  * IR141 a part boundary (`"part": true`, 0051) is not at the root of a whole part: it sits inside a block that owns what it
  *       holds (a `stable` or `keyed` block of 0022, a list, a term list or a table), or a field reference crosses its edge,
  *       or `part` is not true
+ * IR144 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
+ *       page drawer keeps each item by its key, so a list that changes keeps the elements, focus and typing of the items that stay
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -61,9 +64,40 @@ export function checkStructure(definition: Definition): Problem[] {
     checkCardPrint(card, out);
     checkOpens(definition, card, out);
     checkParts(definition, card, out);
+    checkHandles(card, out);
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
+}
+
+/** What a handle may be: lowercase letters, digits and hyphens, starting with a letter, so the id made from it is plain. */
+const HANDLE = /^[a-z][a-z0-9-]*$/;
+
+/**
+ * IR143: a handle names one part of its composition (0053). Each composition has its own handles, so the same name in two
+ * compositions is fine; within one, a name is used once, or a pointer at it could not find one id. Only a placed block may
+ * carry one: an outlet draws what the page hands in, which the page names itself.
+ */
+function checkHandles(card: Card, out: Problem[]): void {
+  const seen = new Set<string>();
+  const walk = (nodes: readonly CompositionNode[], where: string): void => {
+    nodes.forEach((node, index) => {
+      const here = `${where}[${index}]`;
+      const handle: unknown = node.handle;
+      if (handle !== undefined) {
+        const at = `${here}.handle`;
+        if (typeof handle !== 'string' || !HANDLE.test(handle)) {
+          out.push(error('IR143', `"${card.name}" gives a part the handle ${JSON.stringify(handle)}, which is not a name.`, at, 'Write the handle in lowercase letters, digits and hyphens, starting with a letter, such as "title".'));
+        } else if (node.use === undefined) {
+          out.push(error('IR143', `"${card.name}" puts the handle "${handle}" on an outlet.`, at, "Put the handle on a placed block. An outlet draws what the page hands in, which is the page's own to name."));
+        } else if (seen.has(handle)) {
+          out.push(error('IR143', `"${card.name}" names two parts "${handle}". A handle names one part of its composition, so a pointer at it finds one id.`, at, `Give one of them another handle, such as "${handle}-2", and point at each by its own name.`));
+        } else seen.add(handle);
+      }
+      for (const [slot, children] of childLists(node)) walk(children, children === node.otherwise ? `${here}.otherwise` : `${here}.slots.${slot}`);
+    });
+  };
+  walk(card.composition ?? [], `${card.file}: composition`);
 }
 
 /** Blocks that own what they hold by name, beside the `stable` and `keyed` ones (0022, 0051). */
@@ -517,18 +551,34 @@ function checkArgs(scope: Scope, ref: ActionRef, takes: Schema | undefined, at: 
 
 function checkEach(visit: Visit, out: Problem[]): void {
   const { card, node, outer, where } = visit;
-  if (node.each === undefined && node.as === undefined) return;
+  if (node.each === undefined && node.as === undefined) {
+    if (node.key !== undefined) out.push(error('IR144', `A node in "${card.name}" has a "key" but does not repeat.`, `${where}.key`, 'Remove "key", or add "each" and "as" for the list it repeats over.'));
+    return;
+  }
   if (!isBind(node.each)) {
     out.push(error('IR111', `A node in "${card.name}" has "as" or "each", but "each" does not point at a list.`, where, 'Set "each" to { "$bind": "path to a list" }.'));
     return;
   }
   if (typeof node.as !== 'string' || node.as === '') {
     out.push(error('IR111', `A node in "${card.name}" repeats over "${node.each.$bind}" but does not name each item.`, where, 'Add "as" with a short name for one item, such as "item".'));
-  }
+  } else checkKey(visit, out);
   const list = bindShape(outer, node.each, `${where}.each`, out);
   if (list !== undefined && list.type !== 'array') {
     out.push(error('IR111', `A node in "${card.name}" repeats over "${node.each.$bind}", which is not a list.`, `${where}.each`, 'Point "each" at a list.'));
   }
+}
+
+/** IR144: what tells one item from another, read where the item's own name is known. */
+function checkKey(visit: Visit, out: Problem[]): void {
+  const { card, node, scope, where } = visit;
+  const item = typeof node.as === 'string' && node.as !== '' ? node.as : 'item';
+  const list = isBind(node.each) ? node.each.$bind : 'a list';
+  const fix = `Add "key" with what tells one item from another, such as { "$bind": "${item}.id" }.`;
+  if (node.key === undefined) {
+    out.push(error('IR144', `"${card.name}" repeats "${node.use ?? node.outlet ?? 'a node'}" over "${list}" with no key, so an item cannot keep its place when the list changes.`, where, fix));
+  } else if (!isBind(node.key)) {
+    out.push(error('IR144', `A node in "${card.name}" has a "key" that does not point at a value of each item.`, `${where}.key`, fix));
+  } else bindShape(scope, node.key, `${where}.key`, out);
 }
 
 function checkWhen(visit: Visit, out: Problem[]): void {

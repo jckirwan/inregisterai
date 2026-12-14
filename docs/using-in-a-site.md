@@ -205,7 +205,7 @@ page.contract = ir.createContractLayer({ state: definition.contract.state, actio
 document.body.append(page);
 ```
 
-`ir-page` takes the attributes `page` or `route`, and `lang`. Change `lang` and the page is drawn again with another language's words, and `dir` follows. Its properties are `contract`, `data`, `content` (for a page whose content comes from a content system, checked against the page's shape) and `definition`. It raises `ir-action` for each action a block asks for.
+`ir-page` takes the attributes `page` or `route`, and `lang`. Change `lang` and the words change in place to another language's, and `dir` follows. Nothing else is drawn again. Its properties are `contract`, `data`, `content` (for a page whose content comes from a content system, checked against the page's shape) and `definition`. It raises `ir-action` for each action a block asks for.
 
 **The functions.** `renderPage(target, options)` draws into an element. `drawPage(target, options)` does the same and returns a handle with `update(state)`, so new shared state reaches only the places that read it. The options are `page` or `route`, `language`, `content`, `data`, `state`, `onAction` and `definition`. The React demo does this in `apps/react-demo/src/PageView.tsx`:
 

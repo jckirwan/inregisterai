@@ -60,7 +60,8 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
   // The page as drawn. New shared state goes to it, and only the places that read what changed are touched.
   const drawn = useRef<DrawnPage | undefined>(undefined);
 
-  // A new page or language draws the page from the top, at once: it does not wait for its calls. What a person has typed is kept.
+  // A new page is drawn at once: it does not wait for its calls. The same page drawn again, in a new language or from a new
+  // definition, is brought up to date in place, so what a person typed and where focus is stay.
   useEffect(() => {
     const element = target.current;
     if (element === null) return;

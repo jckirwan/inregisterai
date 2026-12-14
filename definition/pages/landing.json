@@ -283,6 +283,7 @@
                             "columns": {
                               "columns": "1 lg:2",
                               "each": "@content.drifts.items as item",
+                              "key": "@item.kind",
                               "children": [
                                 {
                                   "stack": {
@@ -339,6 +340,7 @@
                                   "stack": {
                                     "gap": 2,
                                     "each": "@content.access.items as point",
+                                    "key": "@point.title",
                                     "children": [
                                       { "heading": { "rank": 3, "text": "@point.title" } },
                                       { "text": { "text": "@point.text" } }
@@ -432,6 +434,7 @@
                                   "stack": {
                                     "gap": 2,
                                     "each": "@content.mcp.items as tool",
+                                    "key": "@tool.name",
                                     "children": [
                                       { "heading": { "rank": 3, "size": "display", "text": "@tool.name" } },
                                       { "text": { "text": "@tool.text" } }
@@ -473,6 +476,7 @@
                                   "stack": {
                                     "gap": 2,
                                     "each": "@content.apps.items as point",
+                                    "key": "@point.name",
                                     "children": [
                                       { "heading": { "rank": 3, "text": "@point.name" } },
                                       { "text": { "text": "@point.text" } }
@@ -682,6 +686,7 @@
                                   "stack": {
                                     "gap": 2,
                                     "each": "@content.report.items as item",
+                                    "key": "@item.label",
                                     "children": [
                                       { "heading": { "rank": 3, "size": "display", "text": "@item.figure" } },
                                       { "text": { "text": "@item.label" } }
@@ -783,6 +788,7 @@
                                   "stack": {
                                     "gap": 2,
                                     "each": "@content.why.items as point",
+                                    "key": "@point.title",
                                     "children": [
                                       { "heading": { "rank": 3, "text": "@point.title" } },
                                       { "text": { "text": "@point.text" } }
@@ -824,6 +830,7 @@
                                   "stack": {
                                     "gap": 3,
                                     "each": "@content.start.steps as step",
+                                    "key": "@step.title",
                                     "children": [
                                       { "heading": { "rank": 3, "text": "@step.title" } },
                                       { "text": { "text": "@step.text" } },

@@ -594,7 +594,11 @@
                                           "separator": "@content.samples.separator",
                                           "children": [
                                             {
-                                              "text": { "text": "@head", "each": "@content.samples.tableHeads as head" }
+                                              "text": {
+                                                "text": "@head",
+                                                "each": "@content.samples.tableHeads as head",
+                                                "key": "@head"
+                                              }
                                             }
                                           ]
                                         }
@@ -634,12 +638,20 @@
                                           "caption": "@content.samples.tableCaption",
                                           "headers": [
                                             {
-                                              "text": { "text": "@head", "each": "@content.samples.tableHeads as head" }
+                                              "text": {
+                                                "text": "@head",
+                                                "each": "@content.samples.tableHeads as head",
+                                                "key": "@head"
+                                              }
                                             }
                                           ],
                                           "cells": [
                                             {
-                                              "text": { "text": "@cell", "each": "@content.samples.tableCells as cell" }
+                                              "text": {
+                                                "text": "@cell",
+                                                "each": "@content.samples.tableCells as cell",
+                                                "key": "@cell"
+                                              }
                                             }
                                           ]
                                         }
@@ -915,12 +927,11 @@
                                     "name": "@content.atoms.select.name",
                                     "what": "@content.atoms.select.what",
                                     "children": [
-                                      { "field-label": { "for": "atoms-size", "text": "@content.samples.size" } },
                                       {
-                                        "select": {
-                                          "field": "atoms-size",
+                                        "select-field": {
                                           "name": "size",
                                           "value": "m",
+                                          "label": "@content.samples.size",
                                           "children": [
                                             { "option": { "value": "s", "label": "@content.samples.small" } },
                                             { "option": { "value": "m", "label": "@content.samples.medium" } },
@@ -936,11 +947,10 @@
                                     "name": "@content.atoms.option.name",
                                     "what": "@content.atoms.option.what",
                                     "children": [
-                                      { "field-label": { "for": "atoms-option", "text": "@content.samples.size" } },
                                       {
-                                        "select": {
-                                          "field": "atoms-option",
+                                        "select-field": {
                                           "name": "option-size",
+                                          "label": "@content.samples.size",
                                           "children": [
                                             { "option": { "value": "s", "label": "@content.samples.small" } },
                                             { "option": { "value": "m", "label": "@content.samples.medium" } },
@@ -1108,8 +1118,19 @@
                                     "name": "@content.atoms.field-label.name",
                                     "what": "@content.atoms.field-label.what",
                                     "children": [
-                                      { "field-label": { "for": "atoms-label", "text": "@content.samples.quantity" } },
-                                      { "number-field": { "field": "atoms-label", "name": "labelled-quantity" } }
+                                      { "field-label": { "for": "@handle.labelled", "text": "@content.samples.size" } },
+                                      {
+                                        "select": {
+                                          "field": "@handle.labelled",
+                                          "name": "labelled-size",
+                                          "handle": "labelled",
+                                          "children": [
+                                            { "option": { "value": "s", "label": "@content.samples.small" } },
+                                            { "option": { "value": "m", "label": "@content.samples.medium" } },
+                                            { "option": { "value": "l", "label": "@content.samples.large" } }
+                                          ]
+                                        }
+                                      }
                                     ]
                                   }
                                 },
@@ -1691,6 +1712,7 @@
                                               "badge": {
                                                 "label": "@head",
                                                 "each": "@content.samples.tableHeads as head",
+                                                "key": "@head",
                                                 "enter": "rise",
                                                 "enterOn": "view",
                                                 "stagger": "regular"
@@ -1974,7 +1996,13 @@
                                               "stack": {
                                                 "gap": 2,
                                                 "children": [
-                                                  { "text": { "text": "@line", "each": "@content.lines as line" } }
+                                                  {
+                                                    "text": {
+                                                      "text": "@line",
+                                                      "each": "@content.lines as line",
+                                                      "key": "@line"
+                                                    }
+                                                  }
                                                 ]
                                               }
                                             }

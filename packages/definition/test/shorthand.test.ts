@@ -178,6 +178,11 @@ describe('placed blocks', () => {
       { use: 'stack', when: { $bind: 'state.flag.on' }, enter: 'rise', leave: 'fade', slots: { items: [] } },
     ],
     [
+      'a handle and a pointer at it (0053)',
+      { stack: [{ heading: { handle: 'title', text: '#a' } }, { stack: { gap: '@handle.title', children: [] } }] },
+      { use: 'stack', slots: { items: [{ use: 'heading', text: { text: { $word: 'a' } }, handle: 'title' }, { use: 'stack', props: { gap: { $bind: 'handle.title' } }, slots: { items: [] } }] } },
+    ],
+    [
       'events',
       { button: { label: '#go', 'on press': 'signup.start', 'on hold': { 'plans.choose': { plan: '@plan.id' } } } },
       { use: 'button', text: { label: { $word: 'go' } }, on: { press: { action: 'signup.start' }, hold: { action: 'plans.choose', args: { plan: { $bind: 'plan.id' } } } } },
@@ -261,7 +266,8 @@ describe('formatting a whole definition', () => {
     expect(after.entries).toEqual(before.entries);
     expect(after.contract).toEqual(before.contract);
     expect(after.helpers).toEqual(before.helpers);
-    expect(sizeOf(root)).toBeLessThan(longFormLines * 0.67);
+    // Each repeated list's key (0053) is one more line in either form, so the short form is a little over two thirds.
+    expect(sizeOf(root)).toBeLessThan(longFormLines * 0.68);
     expect(longLines).toBeGreaterThan(0);
 
     expect(formatDefinition(root).changed).toEqual([]);

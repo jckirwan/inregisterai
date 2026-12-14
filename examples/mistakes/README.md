@@ -33,6 +33,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `children-not-said.json` | A block with a slot that does not say what a framework may do to its children | IR134 |
 | `misspelled-manifest-key.json` | `inregister.json` has a misspelled key, which would otherwise be ignored in silence | IR135 |
 | `state-in-a-composite.json` | A composite reads shared state itself | IR303 |
+| `list-without-a-key.json` | A page repeats a plan card over a list with no key | IR144 |
 | `unknown-helper.json` | A bind is passed through a helper that was made up | IR310 |
 | `link-to-nowhere.json` | A page links to a route no page has | IR114 |
 | `asks-for-a-toast.json` | A page asks for a toast, which is left out on purpose | IR120 |
