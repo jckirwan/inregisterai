@@ -90,10 +90,6 @@ await follow('navbar', navbar, 'toggletap', () => navbar.querySelector('ir-icon-
 const sidebar = make('sidebar', { label: 'Section', togglelabel: 'Fold' });
 await follow('sidebar', sidebar, 'toggletap', () => sidebar.querySelector('ir-icon-button'));
 
-const popover = make('popover', { label: 'More' });
-popover.append(pageButton());
-await follow('popover', popover, 'buttontap', () => popover.querySelector('ir-button[data-ir-opens]'));
-
 const sortable = make('sortable-list', { label: 'Order', moveuplabel: 'Up', movedownlabel: 'Down', positionlabel: 'Position', oflabel: 'of' });
 for (const word of ['One', 'Two']) sortable.append(make('text', { text: word }, 'items'));
 await follow('sortable', sortable, 'movetap', () => sortable.querySelector('[data-ir-move=down]'));

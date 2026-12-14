@@ -137,6 +137,18 @@ export interface CloseRef {
 /** What an event of a placed block does: asks for an action, sets local values, raises the composition's event, or opens or closes an overlay. */
 export type OnRef = ActionRef | SetRef | RaiseRef | OpenRef | CloseRef;
 
+/**
+ * What one event of a placed block does: one step, or a list of steps run in order, each one an `OnRef`, such as
+ * `[{ "action": "team.save" }, { "close": "edit" }]`. Each step is held to the rules it would meet on its own.
+ */
+export type OnSteps = OnRef | readonly OnRef[];
+
+/** The steps of one event, in order: the one step, or each step of the list. */
+export function stepsOf(value: OnSteps | undefined): readonly OnRef[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value as OnRef];
+}
+
 /** Whether an `on` entry asks for a named action, the only kind that reaches shared state or the backend. */
 export function isActionRef(ref: OnRef): ref is ActionRef {
   return typeof (ref as Partial<ActionRef>).action === 'string';
@@ -174,7 +186,8 @@ export interface CompositionNode {
    */
   readonly key?: Bind;
   readonly when?: Bind;
-  readonly on?: Readonly<Record<string, OnRef>>;
+  /** For each event the entry raises, what it does: one step, or several run in order. */
+  readonly on?: Readonly<Record<string, OnSteps>>;
   /** Marks the spot where the parent's own slot content goes. A node has either `use` or `outlet`. */
   readonly outlet?: string;
   /**

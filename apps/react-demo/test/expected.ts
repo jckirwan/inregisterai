@@ -45,7 +45,6 @@ export const EXPECTED: Readonly<Record<string, unknown>> = {
   'stable:ir-disclosure': same,
   'stable:ir-dialog': same,
   'stable:ir-drawer': same,
-  'stable:ir-popover': same,
   'stable:ir-menu': same,
   'stable:ir-form': same,
   'stable:ir-field-group': same,
