@@ -16,9 +16,57 @@ InRegisterAi has two paths. The build path turns the definition into what each p
 
 The sample lives in `definition/` and `registered/`. Two demo apps, `apps/react-demo` and `apps/plain-demo`, draw it. `apps/messy-app` is made-up drifted code for the scanner to read.
 
-## The three layers and what holds them
+## The four layers and what holds them
 
-InRegisterAi is three layers, with a fourth added by [0054](decisions/0054-a-fourth-layer-content-language-and-region.md), each a product base plus an empty registry the customer fills, all registering into one state registry ([decision 0003](decisions/0003-three-layers-each-a-base-plus-an-empty-registry.md)). Every issue names one of these boxes. This gap map says what holds each box today.
+InRegisterAi is four layers. Each is a product base plus an empty registry the customer fills, all registering into one state registry and followed live through a subscription. The first three are from [0003](decisions/0003-three-layers-each-a-base-plus-an-empty-registry.md) and keep their shape and order. The fourth, content, language and region, sits below them and follows the same two paths ([0054](decisions/0054-a-fourth-layer-content-language-and-region.md)). Behaviours and the behaviour registry, and atoms as the only coded blocks, are from [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md). Every issue names one of these boxes.
+
+```mermaid
+flowchart TB
+    subgraph State["State layer"]
+        UIOnly["UI only<br/>local state, overlay stack"]
+        API["API"]
+        WS["WebSocket"]
+        Deriv["Derivations"]
+        Effects["Effects and timing"]
+        Constraints["Constraints"]
+        StateReg[("State registry<br/>everything registers here, JIT")]
+    end
+    subgraph Brand["UI config and brand layer"]
+        BrandSub["Subscription"]
+        BaseConfig["Base UI config<br/>with conditions"]
+        Assets["Assets: fonts, icons, images"]
+        ConfigReg[("UI config registry")]
+        AssetReg[("Assets registry")]
+    end
+    subgraph Components["Components layer"]
+        CompSub["Subscription"]
+        Atoms["Atoms, the only coded blocks"]
+        Behaviours["Behaviours"]
+        BlockReg[("Block registry: compositions")]
+        PageReg[("Page registry")]
+        BehaviourReg[("Behaviour registry")]
+    end
+    subgraph Content["Content, language and region layer"]
+        ContentSub["Subscription"]
+        Words["Words and languages"]
+        Formatters["Formatters"]
+        Messages["Messages"]
+        ContentReg[("Content registry")]
+    end
+    ConfigReg --> StateReg
+    AssetReg --> StateReg
+    BlockReg --> StateReg
+    PageReg --> StateReg
+    BehaviourReg --> StateReg
+    ContentReg --> StateReg
+    StateReg --> WS
+    WS --> BrandSub
+    WS --> CompSub
+    WS --> ContentSub
+    Behaviours -. reads motion and timing .-> BaseConfig
+```
+
+Arrows into the state registry are registrations. Arrows out of the WebSocket are the live path to each layer's subscription. The diagram shows the boxes, not their status. This gap map says what holds each box today: built, partial or missing.
 
 | Layer | Box | Status | What holds it today | What is missing | Issue |
 |---|---|---|---|---|---|
@@ -33,18 +81,19 @@ InRegisterAi is three layers, with a fourth added by [0054](decisions/0054-a-fou
 | UI config and brand | Assets | Built | Icon sets: Lucide as the base (`packages/definition/base/icons/`), Material in the sample (`definition/assets/`), each brand picks one with `--icon-set`. Fonts: the registry serves each brand's WOFF2 files and writes the `@font-face` rules with matched fallbacks ([0021](decisions/0021-fonts-load-the-right-way.md)). Images and logos: named assets with a picture per brand, alt text or a decorative mark, drawn by the `image` block | Per-use image shaping is decided ([0024](decisions/0024-per-use-looks-are-named-steps.md)) and partly built (`fit`, `ratio`, `round` and `width` on `image`); the rest is not | [#22](https://github.com/jckirwan/inregisterai/issues/22), [#36](https://github.com/jckirwan/inregisterai/issues/36) |
 | UI config and brand | Assets registry | Built | Icon sets, fonts and images register through the door (MCP `register`, `assets.iconSets`, `assets.fonts`, `assets.images`), checked by area 8 (IR801 to IR824). Files are stored by SHA-256 and served at hashed, immutable addresses (`PUT` and `GET /assets/files`) | A clean-up of unused files | [#22](https://github.com/jckirwan/inregisterai/issues/22) |
 | UI config and brand | Subscription | Built (web) | `followRegistry` takes the `stylesheet` and `brands` keys. Native targets get generated settings | | |
-| Components | Atoms | Built | The atoms in `definition/blocks/` and `packages/web/src/blocks/`. Every icon, in the Icon atom and inside other blocks, is drawn from the brand's set ([0015](decisions/0015-agnostic-icon-atom.md)). The Image atom draws a registered image (`definition/blocks/image.json`) | | |
-| Components | Block registry | Built | `definition/blocks/`, folders named in `registerFrom`, MCP `register` | | |
-| Components | Page registry | Built | `definition/pages/`, drawn to HTML5 by `render-page.ts` and served at `/pages/<name>`. A page lists what it activates and warms, held to a budget by the check ([0023](decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)) | | |
+| Components | Atoms | Built | The atoms in `definition/blocks/` and `packages/web/src/blocks/`, `overlay` and `option-group` among them. Each makes its control once and keeps it, and is told its role ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). Every icon, in the Icon atom and inside other blocks, is drawn from the brand's set ([0015](decisions/0015-agnostic-icon-atom.md)). The Image atom draws a registered image (`definition/blocks/image.json`) | 15 blocks above the atoms are still coded. Each becomes a composition, so that atoms are the only coded blocks | [#174](https://github.com/jckirwan/inregisterai/issues/174) |
+| Components | Block registry | Built | `definition/blocks/`, `definition/compositions/`, folders named in `registerFrom`, MCP `register`. A composition attaches behaviours to atoms, names its parts with `handle`, and a page may set a setting on a part unless the owner locked it | | |
+| Components | Page registry | Built | `definition/pages/`, drawn to HTML5 by `render-page.ts` and served at `/pages/<name>`. A page is the top-level composition, kept up to date by one live, keyed runtime (`packages/web/src/render/live.ts`). A page lists what it activates and warms, held to a budget by the check ([0023](decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)) | | |
 | Components | Subscription | Built (web) | Page keys over `/live` | | |
-| Content, language and region | Words and languages | Partial | `definition/words/`, plural rules; not yet a box of its own ([0054](decisions/0054-a-fourth-layer-content-language-and-region.md)) | Its own base and subscription | |
+| Content, language and region | Words and languages | Partial | `definition/words/`, plural rules; not yet a box of its own ([0054](decisions/0054-a-fourth-layer-content-language-and-region.md)) | Its own base | |
 | Content, language and region | Formatters | Missing | `definition/helpers.json` has two helpers | Money, numbers, dates, relative time, lists, units by region | |
 | Content, language and region | Messages | Missing | | Messages for constraints | |
 | Content, language and region | Content registry | Partial | Page content read by pages | Words, languages and regions registered as one box | |
-| State | Local state and overlay stack | Missing | | Composition-local values, one overlay stack ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) | |
+| Content, language and region | Subscription | Partial | Words and page content reach a site inside each page key (`page:<name>:<language>`) | A key of its own | |
+| State | Local state and overlay stack | Missing | | Composition-local values, one overlay stack ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). In review in pull request #189 | [#171](https://github.com/jckirwan/inregisterai/issues/171) |
 | State | Derivations, effects and timing, constraints | Missing | | Closed lists for each ([0054](decisions/0054-a-fourth-layer-content-language-and-region.md)) | |
 | UI config and brand | Conditions | Partial | Settings per screen size; print brand values ([0032](decisions/0032-print-looks-are-brand-settings.md)) | Print for one use, dark, forced colours, reduced motion, orientation, pointer, container size | |
-| Components | Behaviours and behaviour registry | Missing | Behaviour lives inside 15 coded blocks today; spike on branch `spike/behaviours` | The behaviours base, the registry, and the composed blocks ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) | |
+| Components | Behaviours and behaviour registry | Built (web) | The base of ten in `definition/behaviours/` and `packages/web/src/behaviours/`, attached by `packages/web/src/render/behave.ts`. A company's behaviour card in a `registerFrom` folder, or sent through MCP `register`, joins the behaviour registry. Checked by IR150 to IR156; only the maintainer names a behaviour's code (IR903, IR904). See [the behaviours reference](reference/behaviours.md) | More of the closed list: combobox needs active-descendant, filter and live-value | [#170](https://github.com/jckirwan/inregisterai/issues/170) |
 | State | Projects on a hosted registry | Built | A project is a registry of its own, with its own key, under `/p/<name>/` (`packages/service/src/projects.ts`; [0025](decisions/0025-a-hosted-registry-holds-projects.md)) | | |
 | Outside the boxes | Migration | Built | `packages/migrate`: `draft`, `fix` and `verify`, built on a scan's `findings.json` ([0026](decisions/0026-migration-is-a-separate-tool-built-on-the-scan.md)), and `capture`, which reads a running site and drafts its brand ([0037](decisions/0037-capture-reads-the-rendered-site.md), proposed) | | |
 
