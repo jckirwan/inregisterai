@@ -131,7 +131,7 @@ function leftOutIn(value: unknown, at: string): { at: string; what: string }[] {
  * The runtime adopts such a page's elements (issue 184); when it cannot, it draws the page once, and this puts back what the
  * person did on it meanwhile.
  */
-interface Typed {
+export interface Typed {
   readonly values: ReadonlyMap<string, { readonly value: string; readonly checked: boolean | undefined }>;
   readonly focused: string | undefined;
 }
@@ -150,7 +150,7 @@ function fieldKeys(target: HTMLElement): Map<string, Control> {
   return keyed;
 }
 
-function keepTyped(target: HTMLElement): Typed {
+export function keepTyped(target: HTMLElement): Typed {
   const values = new Map<string, { value: string; checked: boolean | undefined }>();
   let focused: string | undefined;
   for (const [key, input] of fieldKeys(target)) {
@@ -162,7 +162,7 @@ function keepTyped(target: HTMLElement): Typed {
   return { values, focused };
 }
 
-function restoreTyped(target: HTMLElement, typed: Typed): void {
+export function restoreTyped(target: HTMLElement, typed: Typed): void {
   for (const [key, input] of fieldKeys(target)) {
     const kept = typed.values.get(key);
     if (kept !== undefined) {

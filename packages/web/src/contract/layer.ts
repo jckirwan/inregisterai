@@ -1,4 +1,4 @@
-import type { Action, AnswerMap, Call, StateSlice } from '@inregister/definition';
+import type { Action, AnswerMap, Api, Call, StateSlice } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { ownerOfName } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
@@ -11,6 +11,8 @@ import { createActivation } from './activation.ts';
 import type { ActivationOptions, Answer, Gate, Reason, Report } from './activation.ts';
 import { applySets, createStore, stateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
+import { VISITOR_SLICE, createVisitor, isSignedOut } from './visitor.ts';
+import type { SessionClient, Visitor } from './visitor.ts';
 
 /**
  * The one doorway to the backend, as the layer uses it. The client the generator writes fits this.
@@ -21,7 +23,7 @@ export interface ContractClient {
 }
 
 /** The same client, as the layer calls it once a name has been checked against the contract's own list. */
-interface AnyCall {
+interface AnyCall extends SessionClient {
   call(name: string, input?: unknown, init?: { signal?: AbortSignal }): Promise<unknown>;
 }
 
@@ -51,6 +53,11 @@ export interface ContractLayerOptions {
   readonly actions: Readonly<Record<string, Action>>;
   /** `contract.calls` from the definition. Used to know which calls exist, and which fields each must be given. */
   readonly calls?: Readonly<Record<string, Call>>;
+  /**
+   * `contract.apis` from the definition. Only their session sources are read (0060): when an API takes a visitor's session,
+   * the layer keeps the `visitor` slice and asks the gateway who is signed in. Left out, nothing about sign-in is done.
+   */
+  readonly apis?: Readonly<Record<string, Api>>;
   /** `contract.maps` from the definition: what each map is for and the shape it gives. */
   readonly maps?: Readonly<Record<string, AnswerMap>>;
   /** The code of each map, by name. More can be registered later with `registerMap`. */
@@ -137,6 +144,11 @@ export interface ContractLayer {
   run(request: RunRequest): Promise<ActionOutcome>;
   /** Hear what became of each action. Returns a function that stops the listening. */
   onOutcome(listener: (outcome: ActionOutcome) => void): () => void;
+  /**
+   * The signed-in visitor (0060). `used` is false for a site with no sign-in, which then has no `visitor` slice and makes no
+   * new request. The status is also in shared state, as `state.visitor.status`, for a page to read.
+   */
+  readonly visitor: Visitor;
   /** Stops keeping state and sharing it with other tabs. Call it when the app goes away. */
   close(): void;
 }
@@ -144,7 +156,24 @@ export interface ContractLayer {
 export function createContractLayer(options: ContractLayerOptions): ContractLayer {
   const { actions, calls = {}, maps = {} } = options;
   // The names were typed when the client was generated. Here each is checked against the contract's list before it is used.
-  const client = options.client as AnyCall | undefined;
+  const given = options.client as AnyCall | undefined;
+  // A call through the gateway that answers 401 means the visitor is signed out: the gateway already refreshed once (0060).
+  let visitor: Visitor | undefined;
+  const client: AnyCall | undefined =
+    given === undefined
+      ? undefined
+      : {
+          ...(given.session === undefined ? {} : { session: () => (given.session as () => Promise<{ signedIn: boolean }>).call(given) }),
+          ...(given.signOut === undefined ? {} : { signOut: () => (given.signOut as () => Promise<void>).call(given) }),
+          async call(name, input, init) {
+            try {
+              return await given.call(name, input, init);
+            } catch (error) {
+              if (isSignedOut(error)) visitor?.refused(name);
+              throw error;
+            }
+          },
+        };
   const isCallName = (name: string): boolean => client !== undefined && Object.hasOwn(calls, name);
   // Shared state lives here, above any one page, so it is the same whichever page is showing.
   // The store holds only the slices of owners that are active. Each slice is kept and shared across tabs as its owner says.
@@ -167,6 +196,10 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     ...(options.debug === undefined ? {} : { debug: options.debug }),
     runAction: (action, args) => run({ action, args }),
   });
+  visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs });
+  const signIn = visitor;
+  // Who is signed in is asked once, as the layer starts: an effect, never while drawing. A public site asks nothing.
+  if (signIn.used) queueMicrotask(() => void signIn.check());
   if (options.plan === undefined) {
     const reason = 'The layer was given no plan, so every owner of state is active from the start.';
     activation.report({ kind: 'fallback', reason });
@@ -359,7 +392,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     query: cache.query,
     invalidate: calls => cache.invalidate(calls),
     catchUp: () => cache.catchUp(),
-    ask: activation.ask,
+    ask: name => (signIn.used && name === VISITOR_SLICE ? { status: 'ready', value: stateAt(state.get(), VISITOR_SLICE) } : activation.ask(name)),
+    visitor: signIn,
     setPlan(next) {
       const saltChanged = next.salt !== plan.salt;
       plan = next;
@@ -375,6 +409,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     close() {
       cache.close();
       activation.close();
+      signIn.close();
     },
     onOutcome(listener) {
       listeners.add(listener);

@@ -150,6 +150,23 @@ export function createKeeper(store: Store<ContractState>, prefix: string): Keepe
   };
 }
 
+/**
+ * Takes these slices out of storage, in this tab's session storage and the browser's local storage alike (0060: sign-out).
+ * A slice that activates later then starts from its starting value, never from what a visitor left.
+ */
+export function forgetKept(names: readonly string[], prefix: string): void {
+  for (const keep of ['tab', 'browser'] as const) {
+    const storage = storageFor(keep);
+    for (const name of names) {
+      try {
+        storage?.removeItem(`${prefix}:${name}`);
+      } catch {
+        // Storage that is switched off holds nothing to take out.
+      }
+    }
+  }
+}
+
 /** Keeps and shares a fixed set of slices. Returns a function that stops it. */
 export function keepAndShare(slices: Readonly<Record<string, StateSlice>>, store: Store<ContractState>, prefix: string): () => void {
   const keeper = createKeeper(store, prefix);
