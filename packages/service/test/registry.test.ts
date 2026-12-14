@@ -241,8 +241,29 @@ describe('register: whole cards', () => {
 
   test('a card without a name, a block card, and an unknown removal are refused', () => {
     expectRefused({ cards: [{ kind: 'composition' } as never] }, /needs a name/);
-    expectRefused({ cards: [{ name: 'x', kind: 'coded', level: 'atom' } as never] }, /not a page or a composite/);
+    expectRefused({ cards: [{ name: 'x', kind: 'coded', level: 'atom' } as never] }, /not a page, a composite or a behaviour/);
     expectRefused({ removeCards: ['no-such-card'] }, /no entry called/);
+  });
+});
+
+describe('register: behaviours (0053)', () => {
+  test('a behaviour card with no code is refused by the check, and nothing is written', () => {
+    expectRefused({ cards: [{ name: 'wobble', kind: 'behaviour', purpose: 'Wobbles.', reads: {}, wcag: [{ criterion: '2.3.3', name: 'Animation from Interactions', how: 'It does not move.' }] } as never] }, /no code for the web/);
+    expect(existsSync(join(root, 'behaviours', 'wobble.json'))).toBe(false);
+  });
+
+  test('a behaviour card whose code is there is checked and written over its own file', () => {
+    // The copy is out of the repository, so its code goes beside the card, as a company's own would in a registerFrom folder.
+    copyFileSync(join(ROOT, 'packages', 'web', 'src', 'behaviours', 'dismiss.ts'), join(root, 'behaviours', 'dismiss.ts'));
+    const written = JSON.parse(readFileSync(join(root, 'behaviours', 'dismiss.json'), 'utf8')) as Record<string, unknown>;
+    writeFileSync(join(root, 'behaviours', 'dismiss.json'), JSON.stringify({ ...written, targets: { web: 'dismiss.ts' } }));
+    registry = new Registry(root);
+    const card = JSON.parse(readFileSync(join(root, 'behaviours', 'dismiss.json'), 'utf8')) as Record<string, unknown>;
+    const answer = registry.register({ cards: [{ ...card, aliases: [...(card['aliases'] as string[]), 'close-on-escape'] } as never] });
+    expect(answer.problems).toEqual([]);
+    expect(answer.accepted).toBe(true);
+    expect(answer.written).toEqual(['behaviours/dismiss.json']);
+    expect(readFileSync(join(root, 'behaviours', 'dismiss.json'), 'utf8')).toContain('close-on-escape');
   });
 });
 

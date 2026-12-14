@@ -9,7 +9,7 @@ const checkPage = (nodes: readonly CompositionNode[]): Problem[] => checkAnyPage
 const open = { $bind: 'state.atoms.overlayOpen' } as const;
 const words = { $word: 'plans.choose' } as const;
 /** An overlay on the test page with these behaviours, answering `dismiss` with an action that closes it. */
-const overlay = (behaviours: CompositionNode['behaviours'], on: CompositionNode['on'] = { dismiss: { action: 'atoms.closeOverlay' } }): CompositionNode => ({
+const overlay = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNullable<CompositionNode['on']> = { dismiss: { action: 'atoms.closeOverlay' } }): CompositionNode => ({
   use: 'overlay',
   props: { open },
   text: { label: words },
@@ -60,7 +60,7 @@ describe('behaviours (0053)', () => {
       d.entries['test-page'] = {
         name: 'test-page', level: 'page', kind: 'composition', route: '/test', purpose: 'A page made by a test.', file: 'pages/test.json',
         activates: ['atoms'],
-        composition: [{ use: 'page-shell', slots: { main: [overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }, { use: 'own-modal' }])] } }],
+        composition: [{ use: 'page-shell', slots: { main: [overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }, { use: 'own-modal' }])] } }] as never,
       };
     });
     expect(codes(problems)).toEqual(['IR152']);

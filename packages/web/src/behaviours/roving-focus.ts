@@ -77,8 +77,10 @@ export const behaviour: Behaviour = {
         context.raise('move', { key: next.key, index: items.indexOf(next) + 1 });
       },
       update(reads) {
+        const was = current;
         current = text(reads['current']);
-        if (moved === current) moved = undefined;
+        // The page has answered, or chosen something else: either way its value is the one to follow now.
+        if (moved === current || current !== was) moved = undefined;
         orientation = text(reads['orientation']) || 'horizontal';
         wrap = reads['wrap'] !== false;
         apply(context.items());

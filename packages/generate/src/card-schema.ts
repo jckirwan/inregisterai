@@ -18,7 +18,18 @@ function setting(shape: Schema): JsonSchema {
   return { anyOf: [shape, ...(shape.responsive === true ? [PER_SCREEN] : []), BIND, WRITTEN_OUT] };
 }
 
-function body(card: BlockCard | PageCard): JsonSchema {
+/** A `behaviours` list (0053): each a behaviour's name, or one name with what it reads. Only an atom takes one. */
+function behavioursList(names: readonly string[]): JsonSchema {
+  const name = { enum: [...names] };
+  return {
+    type: 'array',
+    items: {
+      anyOf: [name, { type: 'object', minProperties: 1, maxProperties: 1, propertyNames: name, additionalProperties: { type: 'object' } }, { type: 'object', required: ['use'], properties: { use: name, with: { type: 'object' } } }],
+    },
+  };
+}
+
+function body(card: BlockCard | PageCard, behaviours: readonly string[] = []): JsonSchema {
   const slots = card.slots ?? [];
   const words = Object.entries(card.text ?? {});
   const events = Object.keys(card.events ?? {});
@@ -44,6 +55,7 @@ function body(card: BlockCard | PageCard): JsonSchema {
       print: { enum: [...PRINT_USES] },
       part: { const: true },
       handle: { type: 'string', pattern: '^[a-z][a-z0-9-]*$' },
+      ...(card.kind === 'coded' && behaviours.length > 0 ? { behaviours: behavioursList(behaviours) } : {}),
     },
     required: [...(card.props?.required ?? []), ...words.filter(([, slot]) => slot.required).map(([name]) => name)],
   };
@@ -56,8 +68,9 @@ function body(card: BlockCard | PageCard): JsonSchema {
  */
 export function cardSchema(definition: Definition): JsonSchema {
   const cards = Object.values(definition.entries).filter(card => card.level !== 'page').sort((a, b) => a.name.localeCompare(b.name));
+  const behaviours = Object.keys(definition.behaviours ?? {}).sort();
   const placed = cards.map(card => {
-    const written = body(card);
+    const written = body(card, behaviours);
     const one = (card.slots ?? []).length === 1;
     return {
       type: 'object',

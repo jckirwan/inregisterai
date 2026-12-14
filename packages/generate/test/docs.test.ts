@@ -9,8 +9,8 @@ const SAMPLE = loadDefinition(join(ROOT, 'definition'));
 const FILES = referenceFiles(SAMPLE, ROOT);
 
 describe('the generated reference in docs/reference', () => {
-  test('there are four pages', () => {
-    expect(FILES.map(file => file.path)).toEqual(['blocks.md', 'compositions.md', 'brand-settings.md', 'left-out.md']);
+  test('there are five pages', () => {
+    expect(FILES.map(file => file.path)).toEqual(['blocks.md', 'behaviours.md', 'compositions.md', 'brand-settings.md', 'left-out.md']);
   });
 
   for (const file of FILES) {

@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, wordArea, print, shortenCard, shortenItems, shortenNode } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
-import type { BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
+import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, applyOverlay, check, unsafeBrandText } from '../../check/src/index.ts';
 import type { Overlay, Problem } from '../../check/src/index.ts';
 import { find } from '../../generate/src/find.ts';
@@ -359,6 +359,8 @@ export class Registry {
         : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...given.words?.[language], ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
     const written: string[] = [];
     const cards = new Map<string, WrittenCard>();
+    // A behaviour's card (0053). Its code is never sent through the door: it lives in a folder named in "registerFrom".
+    const behaviourCards = new Map<string, WrittenCard>();
     // The tiers file decides what loads on every page, so only the maintainer may change it. It is the door's first rule about which file.
     if (change.tiers !== undefined && options.maintainer !== true) {
       refused.push({ code: 'IR901', severity: 'error', message: `Only the maintainer may change ${TIERS_FILE}, which decides what loads on every page.`, where: TIERS_FILE, fix: `Leave ${TIERS_FILE} out of this change, and ask the maintainer to make the tier change while signed in.` });
@@ -389,7 +391,8 @@ export class Registry {
       const name = typeof given['name'] === 'string' ? given['name'] : '';
       if (name === '') refused.push(refusal('A card needs a name.', '(the change)'));
       else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be changed.`, name, 'Register a card of your own with another name.'));
-      else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page or a composite. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
+      else if (given['kind'] === 'behaviour') behaviourCards.set(name, given);
+      else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page, a composite or a behaviour. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
       else cards.set(name, given);
     }
     for (const edit of change.edits ?? []) {
@@ -473,6 +476,7 @@ export class Registry {
     };
     const overlay = {
       entries: [...cards.values()],
+      ...(behaviourCards.size === 0 ? {} : { behaviours: Object.fromEntries([...behaviourCards].map(([name, card]) => [name, card as unknown as Omit<BehaviourCard, 'file'>])) }),
       ...(change.removeCards === undefined ? {} : { removeEntries: change.removeCards }),
       ...(change.words === undefined ? {} : { words: change.words }),
       ...(change.brands === undefined ? {} : { brands: change.brands }),
@@ -514,6 +518,7 @@ export class Registry {
       const { file: _file, ...long } = candidate.entries[name] as Card;
       writes.set(fileOf(name, card), print(shortenCard(long as unknown as WrittenCard, candidate.entries)));
     }
+    for (const [name, card] of behaviourCards) writes.set(before.behaviours?.[name]?.file ?? join('behaviours', `${name}.json`), print(card as unknown as Json));
     for (const name of change.removeCards ?? []) {
       const file = before.entries[name]?.file;
       if (file !== undefined) removals.push(file);
