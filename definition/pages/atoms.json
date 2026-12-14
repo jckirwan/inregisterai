@@ -1793,9 +1793,9 @@
                                           },
                                           {
                                             "overlay": {
-                                              "handle": "note",
                                               "width": "small",
                                               "label": "@content.samples.overlayLabel",
+                                              "handle": "note",
                                               "children": [
                                                 {
                                                   "stack": {
@@ -2679,10 +2679,10 @@
                                           },
                                           {
                                             "confirm-overlay": {
-                                              "handle": "confirm",
                                               "title": "@content.behaviours.confirm.title",
                                               "message": "@content.behaviours.confirm.message",
                                               "done": "@content.behaviours.confirm.done",
+                                              "handle": "confirm",
                                               "on done": { "close": "confirm" }
                                             }
                                           }

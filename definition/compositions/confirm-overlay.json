@@ -13,10 +13,10 @@
   "composition": [
     {
       "overlay": {
-        "handle": "window",
         "width": "small",
         "stacking": true,
         "labelledby": "@handle.title",
+        "handle": "window",
         "behaviours": [{ "dismiss": { "active": "@open.window" } }, { "trap-focus": { "active": "@open.window" } }],
         "children": [
           {
