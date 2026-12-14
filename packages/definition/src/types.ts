@@ -119,7 +119,7 @@ export interface CompositionNode {
   /**
    * With `each`: what tells one item from another, read in the item's own scope, such as `{ "$bind": "plan.id" }` (0053).
    * The page drawer keeps each item's elements by it, so a list that reorders moves them, and one that loses an item keeps
-   * the rest, with their focus and what a person typed. The check refuses a repeated list without one (IR143).
+   * the rest, with their focus and what a person typed. The check refuses a repeated list without one (IR144).
    */
   readonly key?: Bind;
   readonly when?: Bind;

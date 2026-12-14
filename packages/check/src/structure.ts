@@ -44,7 +44,7 @@ import type { Card, Scope, Visit } from './walk.ts';
  * IR141 a part boundary (`"part": true`, 0051) is not at the root of a whole part: it sits inside a block that owns what it
  *       holds (a `stable` or `keyed` block of 0022, a list, a term list or a table), or a field reference crosses its edge,
  *       or `part` is not true
- * IR143 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
+ * IR144 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
  *       page drawer keeps each item by its key, so a list that changes keeps the elements, focus and typing of the items that stay
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
@@ -552,7 +552,7 @@ function checkArgs(scope: Scope, ref: ActionRef, takes: Schema | undefined, at: 
 function checkEach(visit: Visit, out: Problem[]): void {
   const { card, node, outer, where } = visit;
   if (node.each === undefined && node.as === undefined) {
-    if (node.key !== undefined) out.push(error('IR143', `A node in "${card.name}" has a "key" but does not repeat.`, `${where}.key`, 'Remove "key", or add "each" and "as" for the list it repeats over.'));
+    if (node.key !== undefined) out.push(error('IR144', `A node in "${card.name}" has a "key" but does not repeat.`, `${where}.key`, 'Remove "key", or add "each" and "as" for the list it repeats over.'));
     return;
   }
   if (!isBind(node.each)) {
@@ -568,16 +568,16 @@ function checkEach(visit: Visit, out: Problem[]): void {
   }
 }
 
-/** IR143: what tells one item from another, read where the item's own name is known. */
+/** IR144: what tells one item from another, read where the item's own name is known. */
 function checkKey(visit: Visit, out: Problem[]): void {
   const { card, node, scope, where } = visit;
   const item = typeof node.as === 'string' && node.as !== '' ? node.as : 'item';
   const list = isBind(node.each) ? node.each.$bind : 'a list';
   const fix = `Add "key" with what tells one item from another, such as { "$bind": "${item}.id" }.`;
   if (node.key === undefined) {
-    out.push(error('IR143', `"${card.name}" repeats "${node.use ?? node.outlet ?? 'a node'}" over "${list}" with no key, so an item cannot keep its place when the list changes.`, where, fix));
+    out.push(error('IR144', `"${card.name}" repeats "${node.use ?? node.outlet ?? 'a node'}" over "${list}" with no key, so an item cannot keep its place when the list changes.`, where, fix));
   } else if (!isBind(node.key)) {
-    out.push(error('IR143', `A node in "${card.name}" has a "key" that does not point at a value of each item.`, `${where}.key`, fix));
+    out.push(error('IR144', `A node in "${card.name}" has a "key" that does not point at a value of each item.`, `${where}.key`, fix));
   } else bindShape(scope, node.key, `${where}.key`, out);
 }
 

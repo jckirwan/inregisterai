@@ -162,7 +162,7 @@ function otherwise(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
 const NOTHING: Body = { nodes: () => [], update: () => undefined };
 
 /**
- * A repeated node: one piece per item, kept by the item's key (IR143 asks every list for one). An item that stays is brought
+ * A repeated node: one piece per item, kept by the item's key (IR144 asks every list for one). An item that stays is brought
  * up to date, a new one is made, and one that went plays the node's `leave`. Without a key, an item is known by its place.
  */
 function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
