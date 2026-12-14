@@ -1,12 +1,23 @@
 import { IrBlock, reflect } from './base.ts';
-import { blurClasses } from './panel.ts';
+import { blurClasses, paintSurface } from './panel.ts';
 
-/**
- * The surface, every value a brand setting: the brand's motion in and out (still for a person who asked for less), the card's
- * edge and shadow, the overlay colour, the body face and size, and the brand's backdrop behind it.
- */
-const SURFACE =
-  'ir:ir-motion-backdrop ir:ir-motion-dialog ir:ir-frame-card ir:overflow-auto ir:bg-ir-overlay ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:backdrop:bg-ir-backdrop';
+/** The way in and out of a centred overlay, and of the page behind it. Still for a person who asked for less motion. */
+const CENTRED_MOTION = 'ir:ir-motion-dialog';
+
+/** What every overlay shares, every value a brand setting: the body face, the words' colour and the brand's backdrop. */
+const FILL = 'ir:ir-motion-backdrop ir:p-0 ir:font-ir-body ir:text-ir-ink ir:backdrop:bg-ir-backdrop';
+
+const EDGES = ['card', 'line', 'strong', 'none'] as const;
+
+/** The edge round it, each from the brand: the card's edge and shadow, a thin line, the card's edge in the strong line colour, or none. */
+const EDGE_CLASSES: Readonly<Record<(typeof EDGES)[number], string>> = {
+  card: 'ir:ir-frame-card',
+  line: 'ir:ir-frame-rule',
+  strong: 'ir:ir-frame-strong',
+  none: 'ir:border-0 ir:shadow-none',
+};
+
+const SCROLLS = ['dialog', 'body'] as const;
 
 /**
  * Centred, as wide as its step of the panel scale (`--ir-panel`, set by `ir-panel-<step>`, the regular step when none is named),
@@ -21,42 +32,167 @@ const HUG = 'ir:m-auto ir:max-h-[calc(100dvh-var(--space-5)*2)] ir:max-w-[calc(1
 const FULL = 'ir:m-0 ir:h-dvh ir:max-h-none ir:w-full ir:max-w-none';
 
 /**
- * `ir-overlay`: the browser's own modal window. Props: `open`, `width` (a step of the panel scale), `padding` (a step of the space
- * scale, or one per screen), `round` (a step of the radius scale), `backdropblur` (a step of the blur scale), `labelledby` (the
- * id of the heading inside that names it), `hug` (as wide as what it holds, for a picture) and `stacking`, which only the overlay stack reads. Text slot: `label`.
- * In a page, the overlay stack sets `open` (0053): the overlay registers by its handle, and asks the stack to close itself.
- * Slot: `body` (its children). Event: `close`.
+ * On a step of the panel height scale it is that tall (`--ir-panel-height`, set by `ir-height-<step>`), never taller than the
+ * screen less the room round it. Its parts stand in a column, so the footer stays at the bottom when the body is short.
+ */
+const TALL = 'ir:h-[min(var(--ir-panel-height),calc(100dvh-var(--space-5)*2))] ir:open:flex ir:open:flex-col';
+
+/** When only the body scrolls, the overlay stands its parts in a column and the body takes the room the others leave. */
+const STILL = 'ir:overflow-hidden ir:open:flex ir:open:flex-col';
+
+const SIDES = ['end', 'start', 'bottom', 'top'] as const;
+type Side = (typeof SIDES)[number];
+
+/** Where an overlay on a side sits. Start and end turn round in a language that reads the other way. */
+const SIDE_LOOK: Readonly<Record<Side, string>> = {
+  end: 'ir:ms-auto ir:me-0',
+  start: 'ir:me-auto ir:ms-0',
+  bottom: 'ir:mt-auto ir:mb-0',
+  top: 'ir:mb-auto ir:mt-0',
+};
+
+/** Where a slide starts from, off the edge it comes in from (`--ir-from`, read by `ir-motion-drawer`). */
+const FROM_LOOK: Readonly<Record<Side, string>> = {
+  end: 'ir:[--ir-from:100%] ir:rtl:[--ir-from:-100%]',
+  start: 'ir:[--ir-from:-100%] ir:rtl:[--ir-from:100%]',
+  bottom: 'ir:[--ir-from:0%] ir:[--ir-from-y:100%]',
+  top: 'ir:[--ir-from:0%] ir:[--ir-from-y:-100%]',
+};
+
+/**
+ * On a side it fills the height, as wide as its step of the panel scale (`--ir-panel`, the brand's `--drawer-width` when none is
+ * named), and never wider than the screen. From the top or the bottom it fills the width and grows only as tall as `--sheet-max`.
+ */
+const SIDE_SIZE: Readonly<Record<Side, string>> = {
+  end: 'ir:h-dvh ir:w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
+  start: 'ir:h-dvh ir:w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
+  bottom: 'ir:h-auto ir:max-h-(--sheet-max) ir:w-full',
+  top: 'ir:h-auto ir:max-h-(--sheet-max) ir:w-full',
+};
+
+/** With a `round` step on a side, only the corners that face the page are rounded (`--ir-corner`, set by `ir-corner-<step>`). */
+const CORNER_LOOK: Readonly<Record<Side, string>> = {
+  end: 'ir:rounded-s-(--ir-corner)',
+  start: 'ir:rounded-e-(--ir-corner)',
+  bottom: 'ir:rounded-t-(--ir-corner)',
+  top: 'ir:rounded-b-(--ir-corner)',
+};
+
+/** At the full step an overlay on any side fills the whole screen. */
+const SIDE_FULL = 'ir:h-dvh ir:max-h-none ir:w-full';
+
+const MOTIONS = ['slide', 'spring', 'fade', 'none'] as const;
+
+/**
+ * How an overlay on a side comes and goes: slide moves it in from its edge at the brand's pace, spring at the brand's spring pace,
+ * fade lets it appear where it stands, and none shows it at once. Nothing moves for a person who asked for less (`ir-motion-drawer`).
+ */
+function sideMotion(motion: (typeof MOTIONS)[number], side: Side): string {
+  if (motion === 'none') return '';
+  if (motion === 'fade') return 'ir:ir-motion-drawer ir:[--ir-from:0%] ir:[--ir-from-y:0%] ir:[--ir-from-opacity:0]';
+  return `ir:ir-motion-drawer ${FROM_LOOK[side]} ${motion === 'spring' ? 'ir:[--ir-pace:var(--motion-spring)]' : ''}`;
+}
+
+/** The top part holds a title and a close button. It takes the overlay's own fill, so what scrolls under it is hidden. */
+const TOP = 'ir:block ir:flex-none ir:bg-inherit';
+const STICKY_TOP = 'ir:sticky ir:top-0 ir:z-1';
+
+/** The body when the whole overlay scrolls as one. */
+const BODY = 'ir:block';
+
+/**
+ * The body when only the body scrolls: a region of its own, reached with the keyboard, its focus ring drawn inside it. A fade at its
+ * end stays at the bottom as it scrolls, from the overlay's fill to clear, as tall as the brand's `--dialog-fade`. It takes no room
+ * of its own, goes once the body is scrolled to its end, and is not drawn in forced colours.
+ */
+const SCROLL_BODY =
+  "ir:ir-focus-inset ir:block ir:min-h-0 ir:flex-1 ir:overflow-auto ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin] ir:after:pointer-events-none ir:after:sticky ir:after:bottom-0 ir:after:block ir:after:h-(--dialog-fade) ir:after:-mt-(--dialog-fade) ir:after:bg-linear-to-t ir:after:from-ir-overlay ir:after:to-transparent ir:after:content-[''] ir:data-ir-end:after:invisible ir:forced-colors:after:hidden";
+
+/**
+ * The footer holds actions. When the overlay scrolls as one it sticks to the bottom, and a fade above it, from the fill to clear and
+ * as tall as the brand's `--dialog-fade`, shows there is more to scroll. The fade goes once the overlay is scrolled to its end, so it
+ * never covers words that cannot be scrolled to, and it is not drawn in forced colours.
+ */
+const FOOTER = 'ir:block ir:flex-none ir:bg-inherit';
+const STICKY_FOOTER =
+  "ir:sticky ir:bottom-0 ir:z-1 ir:before:pointer-events-none ir:before:absolute ir:before:inset-x-0 ir:before:bottom-full ir:before:h-(--dialog-fade) ir:before:bg-linear-to-t ir:before:from-ir-overlay ir:before:to-transparent ir:before:content-[''] ir:data-ir-end:before:invisible ir:forced-colors:before:hidden";
+
+/** An empty footer, when the overlay scrolls as one, takes no room: it is only there to hold the fade. */
+const EMPTY_FOOTER = 'ir:h-0 ir:p-0!';
+
+/** Where two parts meet, the room between them is the brand's third space, less than the room round the edge. */
+const TOP_MEETS = 'ir:pb-ir-3!';
+const BODY_UNDER_TOP = 'ir:pt-0!';
+const FOOTER_MEETS = 'ir:pt-ir-3!';
+
+/** The names of the parts, in the order they stand. Anything placed with no slot, or an unknown one, is in the body. */
+const PARTS = ['top', 'body', 'footer'] as const;
+type Part = (typeof PARTS)[number];
+
+/**
+ * `ir-overlay`: the browser's own modal window. Props: `open` (the overlay stack sets it), `width` (a step of the panel scale),
+ * `height` (a step of the panel height scale), `size` (a step of the size scale, for its words), `padding` (a step of the space scale, or
+ * one per screen), `round` (a step of the radius scale), `edge` (`card`, `line`, `strong` or `none`), `backdropblur` (a step of the blur
+ * scale), `labelledby` (the id of the heading inside that names it), `hug` (as wide as what it holds), `scrolling` (`dialog` or `body`),
+ * `resettabs`, `side` (`end`, `start`, `bottom` or `top`), `motion` (`slide`, `spring`, `fade` or `none`, with a side), `surface` (a step of
+ * the surface scale) and `stacking`, which only the overlay stack reads. Text slot: `label`. Slots: `top`, `body` and `footer`. Event: `close`.
  *
- * Its control is one `<dialog>`, made once and kept (0053). What the page put inside the block is moved into it once. It does only
- * what the browser does: `showModal()` keeps the page behind out of reach, and Escape closes it. It traps no focus, closes on no
- * press outside, and keeps no open state of its own: those are behaviours and the overlay stack.
+ * Its control is one `<dialog>`, made once and kept (0053), holding three parts made once: the top, the body and the footer. What the
+ * page puts in each slot goes in its part. It does only what the browser does: `showModal()` keeps the page behind out of reach, and
+ * Escape closes it. It traps no focus, closes on no press outside, and keeps no open state of its own: those are behaviours and the stack.
+ *
+ * - **Scrolling.** With `scrolling` left out or `dialog`, the whole window scrolls, and the top and the footer stick to its top and
+ *   bottom. With `body`, only the body scrolls: it is a region named as the window is, which the Tab key reaches and the arrow keys
+ *   scroll. Either way a fade at the end of what scrolls shows there is more, tied to that part's own scroll, until it is at its end.
+ * - **Empty parts take no room.** A top or footer with nothing in it is hidden, but for an empty footer when the window scrolls as one,
+ *   which stays with no height to hold the fade.
+ * - **Shared padding.** Each part takes the padding step all round (the brand's fourth space when none is named), and the brand's third
+ *   where two parts meet.
+ * - **The tab reset.** With `resettabs`, each time it opens, before it shows, it sends `ir-first` (a plain event that does not bubble) to
+ *   every element inside whose role is `tablist`. Whatever draws a set of tabs answers by going back to its first tab, so the overlay
+ *   needs to know nothing else about it.
+ * - **A side.** With `side`, it is a panel against that edge of the screen, full height on a side and as tall as the brand allows at the
+ *   top or the bottom, coming in by `motion`, with only the corners that face the page rounded by `round`. With `surface`, it is drawn
+ *   on that step of the surface scale; `inverse` keeps the brand's inverse accent, cards and edges inside it (0047).
  *
  * `open` is read when it changes: true calls `showModal()`, false calls `close()`. When the browser closes it while `open` is still
- * true, it raises `close`, and the page or a behaviour sets `open` back. A redraw for any other setting never opens or closes it.
+ * true, it raises `close`, and the stack takes it off. A redraw for any other setting never opens or closes it.
  * An `id` or `aria-*` set on the block, such as `aria-labelledby` pointing at a heading inside it, goes to the `<dialog>`.
  */
 export class IrOverlay extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'padding', 'round', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface'] as const;
 
   declare open: string;
   declare width: string;
+  declare height: string;
+  declare size: string;
   declare padding: string;
   declare round: string;
+  declare edge: string;
   declare backdropblur: string;
   declare label: string;
   declare labelledby: string;
   declare hug: string;
+  declare scrolling: string;
+  declare resettabs: string;
+  declare side: string;
+  declare motion: string;
+  declare surface: string;
 
   /** The dialog the close listener is on. */
   #heard: HTMLDialogElement | undefined;
+  /** The three parts, made once with the dialog and kept. */
+  #parts: Record<Part, HTMLElement> | undefined;
   /** The value of `open` last acted on. Unset until the block is first on the page, and again once it leaves. */
   #acted: boolean | undefined;
   /** Set when the block closes the dialog only because it left the page, so that close is not raised. */
   #quiet = false;
   /** Whether the dialog's name came from `labelledby` last time, so it is taken off when `labelledby` goes. */
   #labelled = false;
+  /** Watches the block and its parts for what the page places, so each block goes in the part its slot names. */
+  #watch: MutationObserver | undefined;
 
   disconnectedCallback(): void {
     this.#acted = undefined;
@@ -68,39 +204,168 @@ export class IrOverlay extends IrBlock {
     }
   }
 
+  /** Makes the three parts once, inside the dialog, and starts watching for what is placed. */
+  #build(dialog: HTMLDialogElement): Record<Part, HTMLElement> {
+    const parts = { top: document.createElement('div'), body: document.createElement('div'), footer: document.createElement('div') };
+    for (const name of PARTS) parts[name].dataset.irPart = name;
+    // What the page put in the block was moved into the dialog by `wrap`; it goes to its part below.
+    const placed = [...dialog.childNodes];
+    dialog.append(parts.top, parts.body, parts.footer);
+    for (const node of placed) parts[this.#partOf(node)].append(node);
+    dialog.addEventListener('close', () => {
+      if (this.#quiet) {
+        this.#quiet = false;
+        return;
+      }
+      if (this.flag('open')) this.raise('close', {});
+    });
+    // The fade at the end goes once the part that scrolls is scrolled to its end.
+    dialog.addEventListener('scroll', this.#atEnd, { passive: true });
+    parts.body.addEventListener('scroll', this.#atEnd, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      const sizes = new ResizeObserver(this.#atEnd);
+      sizes.observe(dialog);
+      sizes.observe(parts.body);
+    }
+    if (typeof MutationObserver === 'function') {
+      this.#watch = new MutationObserver(() => this.#route());
+      this.#watch.observe(this, { childList: true });
+      for (const name of PARTS) this.#watch.observe(parts[name], { childList: true });
+    }
+    return parts;
+  }
+
+  /** The part a placed node belongs in, by the slot it came from. A text node or a marker stays in the body. */
+  #partOf(node: Node): Part {
+    const slot = node instanceof HTMLElement ? node.dataset.irSlot : undefined;
+    return slot === 'top' || slot === 'footer' ? slot : 'body';
+  }
+
+  /**
+   * Puts each placed block in the part its slot names, keeping their order, and dresses the parts for what they hold. A block the
+   * page placed beside the dialog, or in the part of a slot next to its own, is moved: to the start of its part when it came from an
+   * earlier part, else to the end.
+   */
+  #route(): void {
+    const parts = this.#parts;
+    const dialog = this.#heard;
+    if (parts === undefined || dialog === undefined) return;
+    for (const node of [...this.childNodes]) if (node !== dialog) parts[this.#partOf(node)].append(node);
+    PARTS.forEach((name, at) => {
+      for (const node of [...parts[name].childNodes]) {
+        if (!(node instanceof HTMLElement)) continue;
+        const want = this.#partOf(node);
+        if (want === name) continue;
+        if (PARTS.indexOf(want) > at) parts[want].prepend(node);
+        else parts[want].append(node);
+      }
+    });
+    this.#dressParts();
+  }
+
+  /** Marks the part that holds the fade `data-ir-end` when there is nothing more to scroll to, so the fade goes. */
+  readonly #atEnd = (): void => {
+    const parts = this.#parts;
+    const dialog = this.#heard;
+    if (parts === undefined || dialog === undefined) return;
+    const body = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
+    const scroller = body ? parts.body : dialog;
+    const holder = body ? parts.body : parts.footer;
+    const end = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
+    holder.toggleAttribute('data-ir-end', end);
+    // Only the part that holds the fade is marked.
+    (body ? parts.footer : parts.body).removeAttribute('data-ir-end');
+  };
+
+  /** Draws the top, the body and the footer for the way the overlay scrolls, with the shared padding and nothing for an empty part. */
+  #dressParts(): void {
+    const parts = this.#parts;
+    if (parts === undefined) return;
+    const scrollsBody = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
+    const tall = this.#tall() !== '';
+    const room = this.space(['padding']) || 'ir:p-ir-4';
+    const topShown = parts.top.childElementCount > 0;
+    const footerEmpty = parts.footer.childElementCount === 0;
+    parts.top.hidden = !topShown;
+    parts.top.className = `${TOP} ${scrollsBody ? '' : STICKY_TOP} ${room} ${TOP_MEETS}`.replace(/\s+/g, ' ').trim();
+    const body = parts.body;
+    body.className = `${scrollsBody ? SCROLL_BODY : BODY} ${room} ${topShown ? BODY_UNDER_TOP : ''} ${tall && !scrollsBody ? 'ir:grow' : ''}`.replace(/\s+/g, ' ').trim();
+    if (scrollsBody) {
+      // A body that scrolls on its own is a region a person can reach with the keyboard, named as the window is.
+      body.tabIndex = 0;
+      body.setAttribute('role', 'region');
+      const labelledby = this.#heard?.getAttribute('aria-labelledby') ?? null;
+      this.pass(body, 'aria-labelledby', labelledby);
+      this.pass(body, 'aria-label', labelledby === null ? this.getAttribute('label') : null);
+    } else {
+      for (const name of ['tabindex', 'role', 'aria-labelledby', 'aria-label']) body.removeAttribute(name);
+    }
+    // A body that scrolls on its own holds its own fade, so an empty footer is not drawn. When the overlay scrolls as one, an empty
+    // footer stays, taking no room, to hold the fade.
+    parts.footer.hidden = footerEmpty && scrollsBody;
+    parts.footer.className = `${FOOTER} ${scrollsBody ? '' : STICKY_FOOTER} ${footerEmpty ? EMPTY_FOOTER : `${room} ${FOOTER_MEETS}`}`.replace(/\s+/g, ' ').trim();
+    this.#atEnd();
+  }
+
+  /** The classes for a height step, on a centred overlay that is not full width. */
+  #tall(): string {
+    const width = this.scaleStep('width', '');
+    if (width === 'full' || this.getAttribute('side') !== null) return '';
+    const height = this.scaleStep('height', '');
+    return height === '' || height === 'fit' ? '' : `ir-height-${height} ${TALL}`;
+  }
+
+  /** The classes that place and size it: centred, hugging what it holds, full, or against a side. */
+  #placed(): string {
+    const width = this.scaleStep('width', '');
+    const full = width === 'full';
+    const side = SIDES.find(one => one === this.getAttribute('side'));
+    const round = full ? '' : this.scaleStep('round', '');
+    if (side !== undefined) {
+      const size = full ? SIDE_FULL : `${SIDE_SIZE[side]} ${width === '' ? '' : `ir-panel-${width}`} ${round === '' ? '' : `ir-corner-${round} ${CORNER_LOOK[side]}`}`;
+      return `ir:m-0 ${size} ir:max-w-none ${sideMotion(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
+    }
+    if (full) return `${CENTRED_MOTION} ${FULL}`;
+    const box = this.flag('hug') && width === '' ? HUG : PANEL;
+    return `${CENTRED_MOTION} ${box} ${round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`} ${width === '' ? '' : `ir-panel-${width}`} ${this.#tall()}`;
+  }
+
+  /** Before it opens, every set of tabs inside goes back to its first tab, when `resettabs` asks. */
+  #resetTabs(dialog: HTMLDialogElement): void {
+    if (!this.flag('resettabs')) return;
+    for (const list of dialog.querySelectorAll('[role=tablist]')) list.dispatchEvent(new Event('ir-first'));
+  }
+
   protected override update(): void {
     // The block takes no room in the page. Only the dialog shows, and only while it is open.
     this.paint('ir:contents');
     const dialog = this.wrap('dialog');
     if (this.#heard !== dialog) {
       this.#heard = dialog;
-      dialog.addEventListener('close', () => {
-        if (this.#quiet) {
-          this.#quiet = false;
-          return;
-        }
-        if (this.flag('open')) this.raise('close', {});
-      });
+      this.#parts = this.#build(dialog);
     }
 
-    const width = this.scaleStep('width', '');
-    const full = width === 'full';
-    const round = full ? '' : this.scaleStep('round', '');
-    const room = this.space(['padding']) || 'ir:p-ir-4';
-    const box = this.flag('hug') && width === '' ? HUG : PANEL;
-    const panel = full ? FULL : `${box} ${round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`} ${width === '' ? '' : `ir-panel-${width}`}`;
-    dialog.className = `${SURFACE} ${panel} ${room} ${blurClasses(this.scaleStep('backdropblur', ''))}`.replace(/\s+/g, ' ').trim();
+    const scrollsBody = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
+    const fill = paintSurface(this, dialog, this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
+    dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', blurClasses(this.scaleStep('backdropblur', ''))]
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     this.pass(dialog, 'aria-label', this.getAttribute('label'));
     // `labelledby` is the id of the heading inside that names it, given by its handle. One set on the block as aria-labelledby is left be.
     const labelledby = this.getAttribute('labelledby');
     if (labelledby !== null || this.#labelled) this.pass(dialog, 'aria-labelledby', labelledby);
     this.#labelled = labelledby !== null;
+    this.#route();
 
     const wanted = this.flag('open');
     if (!this.isConnected || wanted === this.#acted) return;
     this.#acted = wanted;
-    if (wanted && !dialog.open) dialog.showModal();
-    else if (!wanted && dialog.open) dialog.close();
+    if (wanted && !dialog.open) {
+      this.#resetTabs(dialog);
+      dialog.showModal();
+      this.#atEnd();
+    } else if (!wanted && dialog.open) dialog.close();
   }
 }
 

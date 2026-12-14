@@ -1791,7 +1791,7 @@
                                               "width": "small",
                                               "label": "@content.samples.overlayLabel",
                                               "handle": "note",
-                                              "children": [
+                                              "body": [
                                                 {
                                                   "stack": {
                                                     "gap": 3,
