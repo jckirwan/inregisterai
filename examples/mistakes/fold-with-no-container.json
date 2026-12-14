@@ -1,0 +1,65 @@
+{
+  "story": "An AI tool folded a row of links within its container, the way the navbar does, but marked nothing as the container. The fold would measure a width no one set.",
+  "entries": [
+    {
+      "name": "folded-links",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "text": {
+        "title": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Names the box."
+        }
+      },
+      "composition": [
+        {
+          "stack": {
+            "children": [
+              {
+                "icon-button": {
+                  "icon": "menu",
+                  "label": "@text.title",
+                  "handle": "toggle"
+                }
+              },
+              {
+                "row": {
+                  "behaviours": [
+                    {
+                      "fold-when-narrow": {
+                        "toggle": "@handle.toggle",
+                        "open": "@local.open",
+                        "within": "container"
+                      }
+                    }
+                  ],
+                  "on expand": {
+                    "set": {
+                      "local.open": "@event.open"
+                    }
+                  },
+                  "children": [
+                    {
+                      "link": {
+                        "to": "/",
+                        "label": "@text.title"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "local": {
+        "open": {
+          "shape": "boolean",
+          "start": false
+        }
+      }
+    }
+  ]
+}

@@ -33,7 +33,7 @@ export interface Visit {
 }
 
 function validStarts(scope: Scope): string[] {
-  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), 'handle', 'open', 'overlays'];
+  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), ...((scope.card.slots ?? []).length === 0 ? [] : ['slots']), 'handle', 'open', 'overlays'];
   if (scope.event !== undefined) starts.push('event');
   return [...starts, ...Object.keys(scope.loops)];
 }
@@ -256,6 +256,19 @@ function resolveOpen(scope: Scope, rest: readonly string[], path: string): Resol
   };
 }
 
+/** `slots.<name>`: whether the use gave the composition's slot of that name anything (0055). */
+function resolveSlot(card: Card, rest: readonly string[], path: string): Resolved {
+  const slots = card.slots ?? [];
+  const name = rest[0];
+  if (name !== undefined && rest.length === 1 && slots.includes(name)) return { ok: true, schema: { type: 'boolean' } };
+  return {
+    ok: false,
+    code: 'IR302',
+    message: `"${path}" asks about a slot "${card.name}" does not have.`,
+    fix: `Use one of ${quoteList(slots.map(slot => `slots.${slot}`))}.`,
+  };
+}
+
 /** `overlays.open` and `overlays.count`: whether any overlay on the page is open, and how many (0053). */
 const OVERLAYS: Schema = { type: 'object', properties: { open: { type: 'boolean' }, count: { type: 'number' } } };
 
@@ -280,6 +293,7 @@ export function resolveBind(scope: Scope, path: string): Resolved {
   } else {
     if (head === 'props') return follow(card.props, rest, path, `the settings of "${card.name}"`);
     if (head === 'text') return resolveText(card, rest, path);
+    if (head === 'slots' && (card.slots ?? []).length > 0) return resolveSlot(card, rest, path);
   }
   return {
     ok: false,

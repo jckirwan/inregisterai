@@ -20,10 +20,18 @@
       "description": "Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none."
     },
     "narrow?": {
-      "enum": ["stack", "wrap"],
-      "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. Left out, a row with grow set to first stacks and any other row wraps."
+      "enum": ["stack", "wrap", "keep"],
+      "description": "What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps."
     },
     "gap?": "scale:space",
+    "fit?": {
+      "type": "boolean",
+      "description": "Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container."
+    },
+    "look?": {
+      "enum": ["none", "brand"],
+      "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. Every value is a brand setting. The default is none."
+    },
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space"

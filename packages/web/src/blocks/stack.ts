@@ -16,20 +16,29 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children). */
+const LOOKS = ['none', 'quiet'] as const;
+
+/** A look for the words placed in the stack (0055). With quiet they are in the muted colour, at normal line height, as a message's longer words are. */
+const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
+  none: '',
+  quiet: 'ir:[&_p]:leading-normal ir:[&_p]:text-ir-muted',
+};
+
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare gap: string;
   declare push: string;
   declare align: string;
+  declare look: string;
   declare padding: string;
 
   protected override update(): void {
     const named = this.scaleStep('gap', '3');
     const gap = OLD_GAPS[named] ?? named;
     const push = this.choice('push', PUSHES, 'none');
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[this.choice('look', LOOKS, 'none')]}`);
   }
 }
 

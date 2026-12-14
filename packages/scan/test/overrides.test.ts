@@ -80,7 +80,8 @@ describe('host CSS that restyles a block', () => {
     const parts = readParts('definition', ROOT);
     expect(parts['dialog']).toEqual({ 'close-button': { tap: 'closetap' } });
     expect(parts['drawer']).toEqual({ 'close-button': { tap: 'closetap' } });
-    expect(parts['navbar']).toEqual({ 'icon-button': { tap: 'toggletap' } });
+    // The navbar is a composition (0055): its menu button's tap is reached through its handle, toggle.
+    expect(parts['navbar']?.['icon-button']?.['tap']).toBe('toggle.tap');
     expect(parts['lightbox']).toEqual({ 'icon-button': { tap: 'tap' }, 'close-button': { tap: 'tap' } });
     expect(readPieces('definition', ROOT)['dialog']?.['closetap']).toEqual(TAP);
   });

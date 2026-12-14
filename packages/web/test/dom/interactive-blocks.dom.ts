@@ -1,5 +1,5 @@
 /**
- * The menu, drawer, tabs, combobox, navbar, sidebar and the mixed checkbox, drawn and used in a real DOM (happy-dom).
+ * The menu, drawer, tabs, combobox, sidebar and the mixed checkbox, drawn and used in a real DOM (happy-dom).
  * Run in its own process by `interactive-blocks.test.ts`. It prints one JSON line with what it saw, so the test can check it.
  */
 import { join } from 'node:path';
@@ -260,44 +260,6 @@ const wasWorked = { upFromField: (() => {
 })() };
 press('Tab', field);
 
-// ---- navbar ----
-const navbar = document.createElement('ir-navbar');
-navbar.setAttribute('label', 'Main');
-navbar.setAttribute('togglelabel', 'Menu');
-navbar.append(slotted('text', { text: 'Brand words' }, 'brand'));
-for (const [to, label] of [['/', 'Home'], ['/atoms', 'Atoms'], ['/elsewhere', 'Here']] as const) navbar.append(slotted('link', { to, label }, 'links'));
-navbar.append(slotted('button', { label: 'Sign in' }, 'actions'));
-document.body.append(navbar);
-const bareNavbar = block('navbar', { label: 'Main' });
-await wait();
-const barToggle = navbar.querySelector('ir-icon-button > button') as HTMLButtonElement;
-const barNav = navbar.querySelector('nav') as HTMLElement;
-const barPanel = barNav.parentElement as HTMLElement;
-const navbarClosed = { expanded: attr(barToggle, 'aria-expanded'), folded: barPanel.className.includes('ir:@max-2xl:hidden') };
-barToggle.click();
-const navbarOpen = { expanded: attr(barToggle, 'aria-expanded'), folded: barPanel.className.includes('ir:@max-2xl:hidden') };
-const barLinks = barPanel.querySelectorAll('a');
-const navbarEscape = (() => {
-  press('Escape', barToggle);
-  return { expanded: attr(barToggle, 'aria-expanded'), folded: barPanel.className.includes('ir:@max-2xl:hidden'), focusBack: document.activeElement === barToggle };
-})();
-const navbarShape = {
-  header: navbar.querySelector('header') !== null,
-  navLabel: attr(barNav, 'aria-label'),
-  controls: attr(barToggle, 'aria-controls') === barPanel.id,
-  toggleLabel: attr(barToggle, 'aria-label'),
-  toggleIcon: navbar.querySelector('ir-icon-button')?.getAttribute('icon'),
-  toggleHiddenWide: (navbar.querySelector('ir-icon-button')?.className ?? '').includes('ir:@2xl:hidden'),
-  links: [...barLinks].map(link => link.textContent),
-  linksInNav: barNav.querySelectorAll('ir-link').length,
-  current: [...barLinks].map(link => link.getAttribute('aria-current')),
-  brandInHeader: navbar.querySelector('header')?.textContent?.includes('Brand words'),
-  action: navbar.querySelector('ir-button')?.getAttribute('label'),
-  container: navbar.className.includes('ir:@container'),
-  tooNarrowDrawn: bareNavbar.querySelector('header') !== null,
-  missing: bareNavbar.dataset.irMissing,
-};
-
 // ---- sidebar ----
 const sidebar = document.createElement('ir-sidebar');
 for (const [name, value] of Object.entries({ label: 'Section', togglelabel: 'Menu', collapse: 'rail', collapsed: 'false' })) sidebar.setAttribute(name, value);
@@ -368,7 +330,6 @@ console.log(
     drawer: { ...drawerState, closed: drawerClosed, reopened },
     tabs: { start: tabsStart, static: tabsStatic, walk: tabsWalk, focusFollows: tabsFocusFollows, clicked: tabsClicked, rtlSelected, noItems: tabless.dataset.irMissing, noLabel: unlabelledTabs.dataset.irMissing },
     combobox: { static: comboStatic, filtered, allA, none, walk: comboWalk, selectedMarks, focusStays, enterPrevented, afterEnter, enterNothing, escOne, escTwo, clicked, tabbed, wasWorked },
-    navbar: { shape: navbarShape, closed: navbarClosed, open: navbarOpen, escape: navbarEscape },
     sidebar: { shape: sidebarShape, folded: sidebarFolded, opened: sidebarOpened, startsFolded, wordless: sidebarWordless },
     mixed: { state: mixedState, kept: mixedKept, chosen: mixedChosen, again: mixedAgain },
   }),

@@ -7,7 +7,11 @@
   "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
   "control": "span",
   "props": {
-    "name": "string:icon",
+    "name?": "string:icon",
+    "tone?": {
+      "enum": ["none", "info", "success", "warning", "danger"],
+      "description": "Draws the symbol in the colour of a message's tone, a brand setting. With no name it draws the tone's own symbol, so a tone never rests on colour alone. Left out, or none, the symbol is in the colour of the words around it, and a name is needed (IR173)."
+    },
     "framed?": {
       "type": "boolean",
       "description": "Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message or an empty page."

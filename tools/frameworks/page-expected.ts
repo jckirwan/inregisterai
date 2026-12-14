@@ -4,6 +4,11 @@ export const PAGE_EXPECTED: Readonly<Record<string, unknown>> = {
   // call's data is not drawn yet, so there is no count with nothing in it.
   firstPaint: { always: true, busy: ['Loading people', 'Loading notes'], people: [], counts: [], failed: false },
   busyIsStatus: true,
+  // The composed breadcrumb (0055): a list, the last link marked by mark-current, one symbol between two links.
+  breadcrumb: { list: true, current: '-,-,page', separators: '1,1,0' },
+  // The composed navbar folds within its own width by CSS; the button says whether the links are open, and opens them.
+  navbarClosed: { fold: '2xl', open: false, expanded: 'false', controls: true },
+  navbarOpened: { fold: '2xl', open: true, expanded: 'true', controls: true },
   // The page's root names the calls still on their way, so a tool can wait for the page to fill in.
   waitingFirst: 'people notes',
   waitingAfter: '',

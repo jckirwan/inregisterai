@@ -27,5 +27,21 @@
       { "value": "é", "args": {}, "gives": "data-2" },
       { "value": 7, "args": {}, "gives": "data-8" }
     ]
+  },
+  "or": {
+    "purpose": "The value, or another when the value is left out or empty, so a composition can give a setting a default the page may change.",
+    "takes": {
+      "type": "object",
+      "properties": { "else": { "description": "What to give when the value is left out or empty." } },
+      "required": ["else"]
+    },
+    "returns": {},
+    "cases": [
+      { "value": "warning", "args": { "else": "info" }, "gives": "warning" },
+      { "value": null, "args": { "else": "info" }, "gives": "info" },
+      { "value": "", "args": { "else": "compact" }, "gives": "compact" },
+      { "value": 0, "args": { "else": 3 }, "gives": 0 },
+      { "value": false, "args": { "else": true }, "gives": false }
+    ]
   }
 }

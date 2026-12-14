@@ -184,6 +184,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'overlay-with-no-name.json': ['IR149'],
   // Set and read, never declared.
   'local-not-declared.json': ['IR309', 'IR309'],
+  // One of two settings, and a fold within a container (0055).
+  'announce-with-nothing-to-say.json': ['IR170'],
+  'mark-current-twice.json': ['IR171'],
+  'fold-with-no-container.json': ['IR172'],
+  'icon-with-no-name-or-tone.json': ['IR173'],
 };
 
 function runCli(...args: string[]): { exitCode: number; stdout: string } {

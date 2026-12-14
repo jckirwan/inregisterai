@@ -2,30 +2,47 @@ import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { drawIcon } from './icons.ts';
 
+const TONES = ['none', 'info', 'success', 'warning', 'danger'] as const;
+
 /**
- * `ir-icon`: a small symbol. Prop: `name`. Text slot: `label`, for an icon that carries meaning.
+ * What each tone looks like (0055): the product's symbol for it, drawn from the brand's set, and its colour, a brand setting.
+ * A tone is never shown by colour alone, so each has its own symbol.
+ */
+const TONE_LOOK: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, { readonly icon: string; readonly colour: string }>> = {
+  info: { icon: 'info', colour: 'ir:text-ir-muted' },
+  success: { icon: 'check', colour: 'ir:text-ir-action' },
+  warning: { icon: 'warning', colour: 'ir:text-ir-ink' },
+  danger: { icon: 'close', colour: 'ir:text-ir-danger' },
+};
+
+/**
+ * `ir-icon`: a small symbol. Props: `name`, `tone`, `framed`, `cardhover`. Text slot: `label`, for an icon that carries meaning.
  *
  * With a label, a screen reader says the label. Without one the icon is decoration and is hidden from screen readers.
  * The symbol is drawn in the colour of the text around it. With `framed`, it sits in a soft square or circle.
+ * With `tone` it is drawn in that tone's colour, and with no `name` it draws the tone's own symbol, as an alert leads with one.
  */
 export class IrIcon extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'framed', 'cardhover'] as const;
+  static readonly observedAttributes = ['label', 'name', 'tone', 'framed', 'cardhover'] as const;
 
   declare label: string;
   declare name: string;
+  declare tone: string;
   declare framed: string;
   declare cardhover: string;
 
   protected override update(): void {
+    const tone = this.choice('tone', TONES, 'none');
+    const look = tone === 'none' ? undefined : TONE_LOOK[tone];
     // With cardhover the icon reacts when the card it sits in is hovered or has focus inside it.
-    this.paint(`ir:inline-block ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`);
+    this.paint(`ir:inline-block ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]} ${look?.colour ?? ''}`);
     const box = this.inner('span');
     // A framed icon sits in a soft square or circle (the brand's avatar shape), the way a feature or an empty page shows its symbol.
     box.className = this.getAttribute('framed') === 'true' ? 'ir:inline-flex ir:size-12 ir:items-center ir:justify-center ir:rounded-ir-avatar ir:bg-ir-highlight ir:align-middle ir:text-ir-ink' : 'ir:inline-flex ir:align-middle';
     const label = this.getAttribute('label') ?? '';
     this.pass(box, 'role', label === '' ? null : 'img');
     this.pass(box, 'aria-label', label);
-    box.replaceChildren(drawIcon(this.getAttribute('name') || 'info'));
+    box.replaceChildren(drawIcon(this.getAttribute('name') || look?.icon || 'info'));
   }
 }
 

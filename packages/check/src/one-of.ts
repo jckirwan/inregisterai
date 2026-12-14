@@ -1,0 +1,82 @@
+import { childLists, isBind } from '@inregister/definition';
+import type { BehaviourUse, CompositionNode, Definition } from '@inregister/definition';
+import { error } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { allCards } from './walk.ts';
+import type { Card } from './walk.ts';
+
+/**
+ * Settings that come as one of two, and a fold that needs a container around it (0055).
+ *
+ * IR170 an `announce` is given both `text` and `says`, or neither: it says one thing, from words or from a part
+ * IR171 `mark-current` is given both `current` and `last`, or neither: one says which item is current
+ * IR172 `fold-when-narrow` folds `within` a container, but no node around it in the same card is marked `container`
+ * IR173 an `icon` is given neither a `name` nor a `tone`, so nothing says which symbol it draws
+ */
+export function checkOneOf(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  for (const card of allCards(definition)) {
+    if (definition.locked.includes(card.name)) continue;
+    walk(card, card.composition ?? [], `${card.file}: composition`, false, out);
+  }
+  return out;
+}
+
+/** A value given at all: a word, a bind or a literal. A literal `false` counts as left out. */
+const given = (value: unknown): boolean => value !== undefined && value !== false && value !== '';
+
+function walk(card: Card, nodes: readonly CompositionNode[], at: string, inside: boolean, out: Problem[]): void {
+  nodes.forEach((node, index) => {
+    const where = `${at}[${index}]`;
+    if (node.use === 'announce') announce(card, node, where, out);
+    if (node.use === 'icon' && !given(node.props?.['name']) && (!given(node.props?.['tone']) || node.props?.['tone'] === 'none')) {
+      out.push(error('IR173', `An "icon" in "${card.name}" is given neither a "name" nor a "tone", so nothing says which symbol to draw.`, where, 'Give it a "name" from the brand\'s icon set, or a "tone" (info, success, warning or danger), which draws that tone\'s own symbol.'));
+    }
+    const uses: readonly BehaviourUse[] = Array.isArray(node.behaviours) ? node.behaviours : [];
+    for (const use of uses) {
+      if (use.use === 'mark-current') markCurrent(card, node, use, where, out);
+      if (use.use === 'fold-when-narrow' && !inside && use.with?.['within'] === 'container') {
+        out.push(
+          error(
+            'IR172',
+            `"fold-when-narrow" on "${node.use ?? ''}" in "${card.name}" folds within a container, but nothing around it in "${card.name}" is marked as one.`,
+            where,
+            `Mark a node around it with "container": true, such as the root of "${card.name}", so the fold measures that width. Or fold within the screen.`,
+          ),
+        );
+      }
+    }
+    const holds = inside || node.container !== undefined;
+    for (const [name, children] of childLists(node)) walk(card, children, `${where}.${name}`, holds, out);
+  });
+}
+
+function announce(card: Card, node: CompositionNode, where: string, out: Problem[]): void {
+  const text = given(node.text?.['text']);
+  const says = given(node.props?.['says']);
+  if (text === says) {
+    out.push(
+      error(
+        'IR170',
+        text ? `An "announce" in "${card.name}" is given both "text" and "says", so it is not clear which it reads aloud.` : `An "announce" in "${card.name}" is given neither "text" nor "says", so it has nothing to read aloud.`,
+        where,
+        text ? 'Keep one: "text" for words of its own, or "says" for the words of a part, as "@handle.name".' : 'Give it "text", the words to read aloud, or "says", a part whose words it reads, as "@handle.name".',
+      ),
+    );
+  }
+}
+
+function markCurrent(card: Card, node: CompositionNode, use: BehaviourUse, where: string, out: Problem[]): void {
+  const current = given(use.with?.['current']);
+  const last = use.with?.['last'] === true || isBind(use.with?.['last']);
+  if (current === last) {
+    out.push(
+      error(
+        'IR171',
+        current ? `"mark-current" on "${node.use ?? ''}" in "${card.name}" is given both "current" and "last", so two things say which item is current.` : `"mark-current" on "${node.use ?? ''}" in "${card.name}" is given neither "current" nor "last", so it marks nothing.`,
+        where,
+        current ? 'Keep one: "current", the key of the current item, or "last": true, when the last item is current, as in a trail.' : 'Give it "current", the key of the current item, or "last": true, when the last item is the current one.',
+      ),
+    );
+  }
+}

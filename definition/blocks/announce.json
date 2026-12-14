@@ -10,13 +10,17 @@
     "urgency?": {
       "enum": ["polite", "now"],
       "description": "With polite, it waits for the screen reader to finish. With now, it cuts in."
+    },
+    "says?": {
+      "type": "string",
+      "description": "A part whose words it reads aloud in place of text, as @handle.name: a moment after it arrives, and again whenever they change. Give text or says, never both (IR170)."
     }
   },
   "text": {
     "text": {
       "shape": "plain",
-      "required": true,
-      "purpose": "The words to read aloud. They are read each time they change."
+      "required": false,
+      "purpose": "The words to read aloud. They are read each time they change. Give text or says, never both (IR170)."
     }
   }
 }

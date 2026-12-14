@@ -195,6 +195,11 @@ export function resolveBind(path: string, scope: Scope): unknown {
       }
       break;
     }
+    case 'slots':
+      // `slots.<name>`: whether the use gave the composition's slot of that name anything (0055). A loop variable called `slots` wins.
+      if (Object.hasOwn(scope.vars, 'slots')) value = scope.vars['slots'];
+      else return rest.length === 1 && rest[0] !== undefined ? (scope.slots[rest[0]]?.nodes.length ?? 0) > 0 : undefined;
+      break;
     case 'handle':
       // `handle.<name>` gives the id of the part with that handle (0053). A loop variable called `handle` wins, as the check reads it.
       if (Object.hasOwn(scope.vars, 'handle')) value = scope.vars['handle'];

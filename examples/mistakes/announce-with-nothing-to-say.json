@@ -1,0 +1,36 @@
+{
+  "story": "An AI tool placed an announce block to tell people a form was saved, and gave it no words and no part to read. A screen reader would say nothing.",
+  "entries": [
+    {
+      "name": "quiet-news",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "text": {
+        "title": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Names the box."
+        }
+      },
+      "composition": [
+        {
+          "stack": {
+            "children": [
+              {
+                "text": {
+                  "text": "@text.title"
+                }
+              },
+              {
+                "announce": {
+                  "urgency": "polite"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

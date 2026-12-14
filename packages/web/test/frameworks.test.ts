@@ -49,7 +49,7 @@ describe('blocks in an app whose framework owns the page', () => {
     expect(seen.image.decorativeAlt).toBe('');
   });
 
-  test('an alert is a named group and a field error is live', () => {
+  test('a message card named by a part is a group (as an alert draws it), and a field error is live', () => {
     expect(seen.alert).toEqual({ role: 'group', labelled: true });
     expect(seen.fieldError).toBe('alert');
   });

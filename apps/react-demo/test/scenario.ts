@@ -153,16 +153,17 @@ export async function run(): Promise<Report> {
   }
   {
     const s = stage();
-    const trail =(keys: string[]): ReactElement => h('ir-breadcrumb', { label: 'Breadcrumb' }, ...keys.map(key => h('ir-link', { key, to: `/${key}`, label: key })));
+    // A list with the trail look (0055), whose links React owns: the list keeps one symbol between two links as React adds,
+    // removes and reorders them. The composed breadcrumb is a composition, drawn through a page; the ir-page scenario proves it.
+    const trail = (keys: string[]): ReactElement => h('ir-list', { look: 'trail' }, ...keys.map(key => h('ir-link', { key, to: `/${key}`, label: key })));
     await s.draw(trail(['home', 'atoms', 'table']));
-    const nav = s.host.firstElementChild as HTMLElement;
+    const list = s.host.firstElementChild as HTMLElement;
     await s.draw(trail(['home', 'atoms']));
     await s.draw(trail(['home', 'x', 'y', 'z']));
-    const links = [...nav.querySelectorAll('ir-link')];
-    checks['breadcrumbLinks'] = links.map(link => link.getAttribute('label')).join(',');
-    checks['breadcrumbCurrent'] = links.map(link => link.querySelector('a')?.getAttribute('aria-current') ?? '-').join(',');
-    checks['breadcrumbSeparators'] = nav.querySelectorAll(':scope > [data-ir-separator]').length;
-    checks['breadcrumbLabelKept'] = nav.getAttribute('aria-label') === 'Breadcrumb' && nav.getAttribute('role') === 'navigation';
+    const links = [...list.querySelectorAll('ir-link')];
+    checks['trailLinks'] = links.map(link => link.getAttribute('label')).join(',');
+    checks['trailSeparators'] = links.map(link => (link.nextElementSibling?.matches('[data-ir-separator]') === true ? 1 : 0)).join(',');
+    checks['trailRoles'] = list.getAttribute('role') === 'list' && links.every(link => link.getAttribute('role') === 'listitem');
     await s.end();
   }
   {

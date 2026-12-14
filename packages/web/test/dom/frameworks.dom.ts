@@ -71,7 +71,7 @@ const img = picture.querySelector('img');
 img?.dispatchEvent(new Event('load'));
 img?.dispatchEvent(new Event('error'));
 
-const alert = block('alert', { headline: 'Careful', toneword: 'Warning' });
+const alert = block('card', { tone: 'warning', labelledby: 'careful' });
 const error = block('field-error', { text: 'Needed', for: 'name' });
 
 console.log(
@@ -91,7 +91,7 @@ console.log(
     },
     navigate: { heard, firstPrevented: first.defaultPrevented, secondPrevented: second.defaultPrevented, modifiedHeard: heard.length === 2 },
     image: { events, alt: img?.getAttribute('alt'), decorativeAlt: flourish.querySelector('img')?.getAttribute('alt'), decorativeDrawn: flourish.querySelector('img') !== null },
-    alert: { role: alert.firstElementChild?.getAttribute('role'), labelled: alert.firstElementChild?.getAttribute('aria-labelledby') !== null },
+    alert: { role: alert.getAttribute('role'), labelled: alert.getAttribute('aria-labelledby') === 'careful' },
     fieldError: error.querySelector('p')?.getAttribute('role'),
   }),
 );

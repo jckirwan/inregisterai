@@ -353,6 +353,7 @@ No block holds any words, and no structure may hold a literal string as text. A 
 | `<as>.` | Inside a repeated node and its children | The current item |
 | `handle.<name>` | Inside a page or a composite | The id of the part of the same card that carries `"handle": "<name>"`. A part an `each` repeats is pointed at from inside that `each` ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
 | `local.<name>` | Inside a composite that declares it under `local` | A value the composite holds itself, one per drawn copy. Not in the state registry (IR309) |
+| `slots.<name>` | Inside a composite with that slot | Whether the use gave the slot anything. With `when`, a box around an outlet is left out when its slot is empty ([0055](decisions/0055-looks-for-slotted-content-on-atoms.md)) |
 | `open.<handle>` | Inside a page or a composite | Whether the overlay with that handle is open on the overlay stack |
 | `overlays.open`, `overlays.count` | Anywhere | Whether any overlay on the page is open, and how many |
 | `event.` | Inside `on` args | What the event carried |
