@@ -27,7 +27,7 @@ describe('the cards of the interactive blocks', () => {
       ['popover', 'molecule', 'composition'],
       ['menu', 'molecule', 'composition'],
       ['drawer', 'molecule', 'composition'],
-      ['tabs', 'molecule', 'coded'],
+      ['tabs', 'molecule', 'composition'],
       ['combobox', 'molecule', 'composition'],
       ['navbar', 'organism', 'composition'],
       ['sidebar', 'organism', 'composition'],
@@ -49,14 +49,15 @@ describe('the cards of the interactive blocks', () => {
     }
   });
 
-  test('they say what they are made from', () => {
-    expect(card('tabs')?.madeFrom).toEqual(['button', 'disclosure']);
+  // Every one of them is a composition now, so none lists what it is made from: a composition places its blocks itself.
+  test('none of them lists what it is made from', () => {
+    for (const name of ['popover', 'menu', 'drawer', 'tabs', 'combobox', 'navbar', 'sidebar']) expect({ name, madeFrom: card(name)?.madeFrom }).toEqual({ name, madeFrom: undefined });
   });
 
   test('the slots are the ones the blocks read', () => {
     expect(card('popover')?.slots).toEqual(['body']);
     expect(card('menu')?.slots).toEqual(['items']);
-    expect(card('tabs')?.slots).toEqual(['items']);
+    expect(card('tabs')?.slots).toEqual(['panels']);
     expect(card('combobox')?.slots).toEqual(['options']);
     expect(card('navbar')?.slots).toEqual(['brand', 'links', 'actions']);
     expect(card('sidebar')?.slots).toEqual(['groups']);
@@ -99,38 +100,7 @@ describe('the cards of the interactive blocks', () => {
 
 // The popover is a composition now; `popover.test.ts` holds it to everything the coded one did.
 
-describe('tabs', () => {
-  test('makes a tablist of tabs, each naming its panel, with the first chosen', () => {
-    expect(seen['tabs']?.['static']).toEqual({
-      listLabel: 'Plan',
-      roles: ['tab', 'tab', 'tab'],
-      words: ['Overview', 'Features', 'Pricing'],
-      panelNames: [true, true, true],
-      controls: [true, true, true],
-      panelWords: ['Overview words', 'Features words', 'Pricing words'],
-      disclosuresShown: 0,
-      panelTabindex: [0, 0, 0],
-    });
-    expect(seen['tabs']?.['start']).toMatchObject({ selected: ['true', 'false', 'false'], tabindex: [0, -1, -1], hidden: [false, true, true] });
-  });
-
-  test('the arrow keys move and choose at once, Home and End jump, and the ends wrap round', () => {
-    expect(seen['tabs']?.['walk']).toEqual(['["false","true","false"]', '["false","false","true"]', '["true","false","false"]', '["false","false","true"]', '["true","false","false"]']);
-    expect(seen['tabs']?.['focusFollows']).toBe('Overview');
-  });
-
-  test('pressing a tab chooses it and shows only its panel', () => {
-    expect(seen['tabs']?.['clicked']).toMatchObject({ selected: ['false', 'false', 'true'], tabindex: [-1, -1, 0], hidden: [true, true, false] });
-  });
-
-  test('in a language that reads the other way, Left goes forward', () => {
-    expect(seen['tabs']?.['rtlSelected']).toEqual(['false', 'true', 'false']);
-  });
-
-  test('with no label, or no items, nothing is drawn', () => {
-    expect(seen['tabs']).toMatchObject({ noItems: 'items', noLabel: 'label' });
-  });
-});
+// The tabs are a composition now (#174): their checks are in tabs-sortable.test.ts.
 
 // The combobox is a composition now (0053, 0055); `composed-combobox.test.ts` holds it to everything the coded one did,
 // including the look of its list and its choices.

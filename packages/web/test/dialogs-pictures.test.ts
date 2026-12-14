@@ -12,30 +12,7 @@ beforeAll(() => {
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
 });
 
-describe('pictures in a hidden tab panel (#131)', () => {
-  test('a picture in a hidden panel holds its address, so it neither loads nor keeps the page waiting', () => {
-    const { before } = seen['hiddenPanel'] as { before: { src: string | null; held: string | null; complete: boolean }[] };
-    expect(before[0]?.src).toMatch(/^\/assets\/files\//);
-    expect(before[0]?.held).toBeNull();
-    expect(before[1]?.src).toBeNull();
-    expect(before[1]?.held).toMatch(/^\/assets\/files\//);
-    expect(before[1]?.complete).toBe(true);
-  });
-
-  test('a picture drawn again while its panel is hidden is held too', () => {
-    const { redrawn } = seen['hiddenPanel'] as { redrawn: { src: string | null; held: string | null } };
-    expect(redrawn.src).toBeNull();
-    expect(redrawn.held).toMatch(/^\/assets\/files\//);
-  });
-
-  test('when the panel opens its picture gets its address back and loads', () => {
-    const { after } = seen['hiddenPanel'] as { after: { src: string | null; held: string | null }[] };
-    expect(after[1]?.src).toMatch(/^\/assets\/files\//);
-    expect(after[1]?.held).toBeNull();
-    // A picture that was shown keeps its address when its panel is hidden again: it has loaded, so it holds nothing up.
-    expect(after[0]?.src).toMatch(/^\/assets\/files\//);
-  });
-});
+// Pictures in a hidden tab panel (#131) are proved on the composed tabs (#174): tabs-sortable.test.ts.
 
 type Classes = string[];
 const has = (list: unknown, ...names: string[]): void => {
@@ -106,25 +83,7 @@ describe('a drawer on a surface of its own (#130)', () => {
   });
 });
 
-describe('tabs: face, case, letter spacing and a row that scrolls (#130)', () => {
-  const tabs = (): Record<string, unknown> => seen['tabLooks'] as never;
-
-  test('left out, the row wraps as before and the tabs keep the button face', () => {
-    has(tabs()['plainList'], 'ir:flex-wrap');
-    lacks(tabs()['plainList'], /overflow-x-auto/);
-    expect(tabs()['plainFaces']).toEqual([]);
-  });
-
-  test('case and letter spacing are handed to each tab, and the face is drawn on each real tab', () => {
-    expect(tabs()['buttons']).toEqual([['upper', 'wider'], ['upper', 'wider'], ['upper', 'wider']]);
-    expect(tabs()['faces']).toEqual([['ir-face-code'], ['ir-face-code'], ['ir-face-code']]);
-  });
-
-  test('scroll keeps the tabs on one line that scrolls sideways, each as wide as its words', () => {
-    has(tabs()['list'], 'ir:flex-nowrap', 'ir:overflow-x-auto', 'ir:[&>*]:shrink-0', 'ir:[&_button]:whitespace-nowrap');
-    lacks(tabs()['list'], /^ir:flex-wrap$/);
-  });
-});
+// The looks of the tabs (#130) are on the row of the composed tabs (#174): tabs-sortable.test.ts.
 
 describe('a scroll box that fades above its end (#130)', () => {
   test('the fade is in the colour of the surface named, and left out nothing is added', () => {

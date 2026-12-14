@@ -1,5 +1,5 @@
-import { handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting } from '@inregister/definition';
-import type { Definition, Scale, Schema } from '@inregister/definition';
+import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting } from '@inregister/definition';
+import type { CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
@@ -329,7 +329,9 @@ function dragProblem(definition: Definition, card: Card): Problem | undefined {
     return error('IR130', `The web code for "${card.name}" can be dragged, but its card does not say so, so nothing proves a person who cannot drag can do the same.`, `${card.file}: drag`, `Add "drag": { "does": "what dragging does", "instead": "the block or setting that does it without dragging" } to the card.`);
   }
   if (declared === undefined) return undefined;
-  const ways = [...(card.kind === 'coded' ? (card.madeFrom ?? []) : []), ...Object.keys(card.props?.properties ?? {}), ...Object.keys(card.events ?? {})];
+  // A composition is made from the blocks it places (0053), such as the move buttons of a composed sortable list.
+  const placed = (nodes: readonly CompositionNode[]): string[] => nodes.flatMap(node => [...(node.use === undefined ? [] : [node.use]), ...childLists(node).flatMap(([, children]) => placed(children))]);
+  const ways = [...(card.kind === 'coded' ? (card.madeFrom ?? []) : placed(card.composition ?? [])), ...Object.keys(card.props?.properties ?? {}), ...Object.keys(card.events ?? {})];
   if (declared.instead === '' || declared.instead === undefined || !ways.includes(declared.instead)) {
     return error('IR130', `"${card.name}" can be dragged to ${declared.does ?? 'something'}, but "${String(declared.instead)}" is not a block it is made from, a setting or an event it has.`, `${card.file}: drag.instead`, `Name the block in "madeFrom", or the setting or event, that does the same without dragging, such as a close button or move up and move down buttons.`);
   }

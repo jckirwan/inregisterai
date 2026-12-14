@@ -85,15 +85,21 @@ describe('scales', () => {
     type Entry = Mutable<NonNullable<Definition['entries'][string]>>;
     const withPasses = (passes: unknown, props?: Record<string, Schema>): ReturnType<typeof checkWith> =>
       checkWith(d => {
-        const card = d.entries['sortable-list'] as Entry;
+        // No product card hands a setting on any more: every block that drew a control of its own is a composition (0053).
+        // The rule still guards a company's own coded block, so the test gives a coded card a control and a setting for it.
+        const card = d.entries['select'] as Entry;
+        card.madeFrom = [...(card.madeFrom ?? []), 'icon-button'];
+        const movetap = (d.entries['sortable-list']?.props?.properties as Record<string, Schema>)['movetap'] as Schema;
+        card.props = { ...card.props, properties: { ...card.props?.properties, movetap } } as unknown as Mutable<Schema>;
         if (props !== undefined) card.props = { ...card.props, properties: { ...card.props?.properties, ...props } } as Mutable<Schema>;
         // The file is plain JSON, so a card may hold a `passes` of any shape. The check says when it is wrong.
         Reflect.set(card, 'passes', passes);
-      });
+        // The select's code draws no icon-button, so IR711 says so; that is not the rule under test.
+      }).filter(problem => problem.code !== 'IR711');
 
-    // The dialog that first used it is a composition now (0056), and binds closetap to its close button in its own composition.
-    test('the sample sortable list passes movetap to its move buttons, and that holds', () => {
-      expect(SAMPLE.entries['sortable-list']?.passes).toEqual({ movetap: 'icon-button.tap' });
+    // The dialog, the drawer and the sortable list that used it are compositions now (0056, #174): they bind the setting in their own composition.
+    test('no product card passes a setting; a coded card that passes a tap step to a control it draws holds', () => {
+      expect(Object.values(SAMPLE.entries).filter(card => card?.passes !== undefined).map(card => card?.name)).toEqual([]);
       expect(codes(withPasses({ movetap: 'icon-button.tap' }))).toEqual([]);
     });
 

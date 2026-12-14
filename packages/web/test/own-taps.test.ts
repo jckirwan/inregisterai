@@ -27,17 +27,6 @@ describe('a control a block draws itself takes its own tap step (#163)', () => {
   // The popover, the dialog and the drawer are compositions: each binds its own setting to its button's tap (popover.test.ts,
   // composed-windows.test.ts).
 
-  for (const name of ['sortable']) {
-    test(`${name}: its button is compact until the setting is given, then reads the tap size at that step`, () => {
-      expect(steps(name)).toEqual([null, 'roomy', 'compact', null]);
-      expect(classes(name)).toEqual([[], ['ir-tap-roomy'], ['ir-tap-compact'], []]);
-      expect((seen[name] ?? []).map(one => one.readsTap)).toEqual([false, true, true, false]);
-      // Compact and a tap step fight on one control, so only one is ever on it.
-      for (const one of seen[name] ?? []) expect(one.tap !== null && (one.density !== null || one.size !== null)).toBe(false);
-      expect((seen[name] ?? []).every(one => one.page.length === 0)).toBe(true);
-    });
-  }
-
   test('a tag takes tap on the block, which reaches every control they draw', () => {
     expect(classes('tag')).toEqual([[], ['ir-tap-roomy'], ['ir-tap-compact'], []]);
   });

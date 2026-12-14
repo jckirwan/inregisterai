@@ -1,23 +1,24 @@
 {
   "name": "reorder",
   "kind": "behaviour",
-  "purpose": "Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes; the page changes the list. Focus stays on the moved item, and it slides into place with the brand's motion, at once for a person who asked for less.",
+  "purpose": "Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a press on a move button in an item (an icon-button with move set to up or down) moves it one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes, and the keys in the new order; the page or the composition changes the list. A move button that would move its item off an end goes inert in its place, so nothing shifts. Focus stays on the control that was used, or the other move button of the same item when that one is now at an end, and the item slides into place with the brand's motion, at once for a person who asked for less.",
   "aliases": ["sortable", "drag-and-drop", "rearrange"],
   "targets": { "web": "../../packages/web/src/behaviours/reorder.ts" },
   "items": true,
   "reads": { "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "description": "Which way the items run. Left out, vertical." } },
-  "raises": { "reorder": { "key": "string", "from": "number", "to": "number" } },
+  "raises": { "reorder": { "key": "string", "from": "number", "to": "number", "order": ["string"] } },
   "keys": ["Alt+ArrowUp", "Alt+ArrowDown", "Alt+ArrowLeft", "Alt+ArrowRight"],
   "gestures": ["drag"],
-  "focus": "Stays on the item that moved.",
+  "focus": "Stays on the control that was used: the item, or the move button pressed. When that button is now at an end, the other move button of the same item.",
   "motion": ["motion-quick"],
   "wcag": [
-    { "criterion": "2.1.1", "name": "Keyboard", "how": "Alt with an arrow key moves the item that has focus." },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Alt with an arrow key moves the item that has focus, and each move button moves it with one press." },
     {
       "criterion": "2.5.7",
       "name": "Dragging Movements",
       "how": "A drag is never the only way: the keys move an item, and a single press can too.",
-      "alternative": "A control in each item that moves it with one press, such as a move-up button whose press raises the same change."
-    }
+      "alternative": "A control in each item that moves it with one press, such as an icon-button with move, whose press raises the same change."
+    },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus stays on the control used after its item moves, and a move button at an end is out of reach, never focused." }
   ]
 }

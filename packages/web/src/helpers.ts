@@ -47,6 +47,14 @@ export const HELPERS = {
     list.splice(to, 0, item);
     return list;
   },
+  // Items whose key is in `by`, in that order, then the rest in their own order.
+  ordered: (value, args) => {
+    const list = Array.isArray(value) ? (value as unknown[]) : [];
+    const by = Array.isArray(args['by']) ? (args['by'] as unknown[]).map(String) : [];
+    const keyOf = (item: unknown): string | undefined => (typeof item === 'object' && item !== null && 'key' in item ? String((item as { key: unknown }).key) : undefined);
+    const placed = [...new Set(by)].flatMap(key => list.filter(item => keyOf(item) === key).slice(0, 1));
+    return [...placed, ...list.filter(item => !placed.includes(item))];
+  },
 } as const satisfies Readonly<Record<HelperName, HelperCode>>;
 
 /** Passes a value through a named helper. A name with no code is a mistake the check should have caught. */

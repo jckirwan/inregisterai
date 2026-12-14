@@ -22,7 +22,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [menu-role](#menu-role) | Makes the atom a menu of actions and each block in it a menu item, so a screen reader says what they are. The atom is named by the button that opens it. Pressing an item, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; Tab then goes on to wherever it was going. |
 | [open-at-last](#open-at-last) | The button that opens a list, as a menu button is. The Down arrow on it opens the list, and the Up arrow opens it at its last item. When the list opens, by a press or an arrow, focus goes to its first item, or to its last after the Up arrow. It says what the button opens. |
 | [pick-one](#pick-one) | Makes the atom a named group of radios a person picks one of, such as month or year. The atom is the radio group, named by its label. The radios keep their real inputs, so the browser keeps one picked, the arrow keys move between them, and the Tab key stops once on the group. Use select-one for tabs that show a panel. |
-| [reorder](#reorder) | Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes; the page changes the list. Focus stays on the moved item, and it slides into place with the brand's motion, at once for a person who asked for less. |
+| [reorder](#reorder) | Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a press on a move button in an item (an icon-button with move set to up or down) moves it one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes, and the keys in the new order; the page or the composition changes the list. A move button that would move its item off an end goes inert in its place, so nothing shifts. Focus stays on the control that was used, or the other move button of the same item when that one is now at an end, and the item slides into place with the brand's motion, at once for a person who asked for less. |
 | [roving-focus](#roving-focus) | Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. |
 | [select-one](#select-one) | Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. A window that resets its tabs each time it opens asks the tab list with an ir-first event, and the first tab is chosen and raised as choose (0057). A lazy picture in a hidden panel waits until its panel is shown. |
 | [swipe-dismiss](#swipe-dismiss) | Lets a person put away a panel by pulling it back toward the edge it came in from, as a drawer or a sheet is. Once it has gone more than a third of its own size that way, it raises dismiss; letting go sooner puts it back. It follows the pointer while it is pulled. It closes nothing itself: an overlay on the stack is closed by the stack. It is only a second way, so a close button and Escape must do the same. |
@@ -416,14 +416,14 @@ Makes the atom a named group of radios a person picks one of, such as month or y
 
 ## reorder
 
-Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes; the page changes the list. Focus stays on the moved item, and it slides into place with the brand's motion, at once for a person who asked for less.
+Lets a person move the items of the atom into another order. Alt with an arrow key moves the item that has focus one place; a press on a move button in an item (an icon-button with move set to up or down) moves it one place; a drag moves it with the pointer. It raises reorder with where the item came from and where it goes, and the keys in the new order; the page or the composition changes the list. A move button that would move its item off an end goes inert in its place, so nothing shifts. Focus stays on the control that was used, or the other move button of the same item when that one is now at an end, and the item slides into place with the brand's motion, at once for a person who asked for less.
 
 - **Other names:** `sortable`, `drag-and-drop`, `rearrange`
 - **Defined in:** `definition/behaviours/reorder.json`
 - **Works over:** the blocks in its atom's slots, each known by its key
 - **Keys:** `Alt+ArrowUp`, `Alt+ArrowDown`, `Alt+ArrowLeft`, `Alt+ArrowRight`
 - **Gestures:** drag
-- **Focus:** Stays on the item that moved.
+- **Focus:** Stays on the control that was used: the item, or the move button pressed. When that button is now at an end, the other move button of the same item.
 - **Motion:** `motion-quick`, none for a person who asked for less
 
 **Reads**
@@ -436,14 +436,15 @@ Lets a person move the items of the atom into another order. Alt with an arrow k
 
 | Event | Carries |
 |---|---|
-| `reorder` | { key: string, from: number, to: number } |
+| `reorder` | { key: string, from: number, to: number, order: list of string } |
 
 **WCAG 2.2**
 
 | Criterion | How | Needs beside it |
 |---|---|---|
-| 2.1.1 Keyboard | Alt with an arrow key moves the item that has focus. |  |
-| 2.5.7 Dragging Movements | A drag is never the only way: the keys move an item, and a single press can too. | A control in each item that moves it with one press, such as a move-up button whose press raises the same change. |
+| 2.1.1 Keyboard | Alt with an arrow key moves the item that has focus, and each move button moves it with one press. |  |
+| 2.5.7 Dragging Movements | A drag is never the only way: the keys move an item, and a single press can too. | A control in each item that moves it with one press, such as an icon-button with move, whose press raises the same change. |
+| 2.4.3 Focus Order | Focus stays on the control used after its item moves, and a move button at an end is out of reach, never focused. |  |
 
 ## roving-focus
 

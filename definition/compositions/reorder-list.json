@@ -14,7 +14,7 @@
       "description": "The items, in order, each with a key and its words."
     }
   },
-  "events": { "reorder": { "key": "string", "from": "number", "to": "number" } },
+  "events": { "reorder": { "key": "string", "from": "number", "to": "number", "order": ["string"] } },
   "composition": [
     {
       "stack": {

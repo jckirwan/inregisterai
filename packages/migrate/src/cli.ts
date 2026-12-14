@@ -6,6 +6,7 @@ import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
 import type { FixOptions } from './fix.ts';
 import { openByHandle } from './open-by-handle.ts';
 import { ProjectError } from './project.ts';
+import { slotsToEntries } from './entries.ts';
 import { groupSidebars } from './sidebar-groups.ts';
 
 const USAGE = [
@@ -14,6 +15,7 @@ const USAGE = [
   '  migrate fix <findings.json> [--project <folder>] [--tokens <css>] [--brand-css <brands.css>] [--words <words.json> --word-call <name> [--word-from <module>]] [--button <Tag> [--button-from <module>]] [--text-field <Tag> [--text-field-from <module>]] [--write] [--keys-out <file>]',
   '  migrate verify <before.json> <after.json> --keys <file>',
   '  migrate sidebar-groups <definition folder> [--write]',
+  '  migrate entries <definition folder> [--write]',
   '  migrate open-by-handle <definition> [--write]',
   '  migrate capture <url> [--routes / /about ...] [--widths 390,1440 ...] [--out <folder>] [--library-release <folder>] [--base <definition>] [--name <text>]',
 ].join('\n');
@@ -146,6 +148,31 @@ function runSidebarGroups(): void {
   console.log(`${total} sidebar${total === 1 ? '' : 's'} ${on.has('--write') ? 'grouped' : 'to group; run again with --write'}. Then run bun run format definition.`);
 }
 
+/** Every sortable list and set of tabs that takes a slot of blocks takes a list of entries from its page's content (0057). */
+function runEntries(): void {
+  const folder = positional[0];
+  if (folder === undefined) fail(USAGE);
+  let total = 0;
+  for (const file of new Bun.Glob('pages/**/*.json').scanSync({ cwd: folder })) {
+    const path = resolve(folder, file);
+    const text = readFileSync(path, 'utf8');
+    if (!text.includes('"sortable-list"') && !text.includes('"tabs"')) continue;
+    const page = JSON.parse(text) as { content?: { key?: unknown } };
+    const key = typeof page.content?.key === 'string' ? page.content.key : undefined;
+    const content: Record<string, unknown> = {};
+    if (key !== undefined) for (const one of new Bun.Glob(`content/${key}.*.json`).scanSync({ cwd: folder })) content[one] = JSON.parse(readFileSync(resolve(folder, one), 'utf8')) as unknown;
+    const result = slotsToEntries(page, content, file);
+    for (const place of result.skipped) console.log(`  Left alone, not read with certainty: ${place}`);
+    if (result.changed === 0) continue;
+    total += result.changed;
+    console.log(`  ${file}: ${result.changed} use${result.changed === 1 ? '' : 's'} given entries`);
+    if (!on.has('--write')) continue;
+    writeFileSync(path, `${JSON.stringify(result.page, null, 2)}\n`);
+    for (const [one, words] of Object.entries(result.content)) writeFileSync(resolve(folder, one), `${JSON.stringify(words, null, 2)}\n`);
+  }
+  console.log(`${total} use${total === 1 ? '' : 's'} ${on.has('--write') ? 'given entries' : 'to change; run again with --write'}. Then run bun run format definition.`);
+}
+
 /** Every JSON file under a folder, by its path relative to the folder. */
 function jsonUnder(folder: string, base = folder): Map<string, unknown> {
   const found = new Map<string, unknown>();
@@ -171,6 +198,7 @@ function runOpenByHandle(): void {
 
 try {
   if (command === 'draft') runDraft();
+  else if (command === 'entries') runEntries();
   else if (command === 'sidebar-groups') runSidebarGroups();
   else if (command === 'open-by-handle') runOpenByHandle();
   else if (command === 'fix') runFix();

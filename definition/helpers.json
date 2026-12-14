@@ -95,5 +95,28 @@
       { "value": ["a", "b", "c"], "args": { "from": 2, "to": 9 }, "gives": ["a", "b", "c"] },
       { "value": null, "args": { "from": 1, "to": 2 }, "gives": [] }
     ]
+  },
+  "ordered": {
+    "purpose": "The items of a list put in the order of a list of their keys, as a list a person put in order shows. An item whose key is not in the order comes after, in its own place in the list. A key with no item is passed over. With no order, the list as it was.",
+    "takes": {
+      "type": "object",
+      "properties": { "by": { "description": "The keys of the items, in the order to show them." } },
+      "required": ["by"]
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [{ "key": "a" }, { "key": "b" }, { "key": "c" }],
+        "args": { "by": ["c", "a", "b"] },
+        "gives": [{ "key": "c" }, { "key": "a" }, { "key": "b" }]
+      },
+      {
+        "value": [{ "key": "a" }, { "key": "b" }, { "key": "c" }],
+        "args": { "by": ["b", "x"] },
+        "gives": [{ "key": "b" }, { "key": "a" }, { "key": "c" }]
+      },
+      { "value": [{ "key": "a" }, { "key": "b" }], "args": { "by": [] }, "gives": [{ "key": "a" }, { "key": "b" }] },
+      { "value": null, "args": { "by": ["a"] }, "gives": [] }
+    ]
   }
 }

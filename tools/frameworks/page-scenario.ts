@@ -88,11 +88,30 @@ const PAGE = {
               ],
             },
           },
+          // The composed tabs and sortable list (#174): select-one, roving-focus and reorder over atoms.
+          {
+            use: 'tabs',
+            props: { tabs: ['a', 'b', 'c'].map(key => ({ key, label: `Tab ${key}` })), look: 'pill', labels: 'numbered' },
+            text: { label: 'Plan' },
+            slots: { panels: ['a', 'b', 'c'].map(key => ({ use: 'text', key, text: { text: `Panel ${key}` } })) },
+          },
+          {
+            use: 'sortable-list',
+            props: { entries: ['a', 'b', 'c'].map(key => ({ key, label: key })) },
+            text: { label: 'Steps', moveuplabel: 'Move up', movedownlabel: 'Move down', positionlabel: 'Position', oflabel: 'of' },
+          },
           {
             use: 'dialog',
             handle: 'view',
+            props: { resettabs: true },
             text: { title: { $bind: 'state.view.item' }, closelabel: 'Close' },
-            slots: { body: [{ use: 'text', text: { text: { $bind: 'state.view.item' } } }] },
+            slots: {
+              body: [
+                { use: 'text', text: { text: { $bind: 'state.view.item' } } },
+                // A dialog that resets its tabs opens on the first tab each time.
+                { use: 'tabs', props: { tabs: ['x', 'y', 'z'].map(key => ({ key, label: `Part ${key}` })) }, text: { label: 'Parts' } },
+              ],
+            },
           },
         ],
       },
@@ -144,7 +163,9 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     await settle();
 
     const busy = (): string[] => [...host.querySelectorAll('ir-busy')].map(item => item.getAttribute('label') ?? '');
-    const names = (): string[] => [...host.querySelectorAll('ir-button')].map(item => item.getAttribute('label') ?? '');
+    // The people's buttons: not the buttons of a set of tabs.
+    const personButtons = (): Element[] => [...host.querySelectorAll('ir-button')].filter(item => item.closest('[role=tablist]') === null);
+    const names = (): string[] => personButtons().map(item => item.getAttribute('label') ?? '');
     const failed = (): boolean => [...host.querySelectorAll('ir-text')].some(item => item.getAttribute('text') === 'The notes could not be loaded.');
     const always = host.querySelector('ir-text[text="Always here"]');
     const counts = (): string[] => [...host.querySelectorAll('ir-text')].map(item => item.getAttribute('text') ?? '').filter(text => /^\d+$/.test(text));
@@ -194,13 +215,64 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
     checks['sameAlways'] = always !== null && host.querySelector('ir-text[text="Always here"]') === always;
     checks['focusKept'] = field !== null && document.activeElement === field;
 
-    const grace = host.querySelectorAll('ir-button')[1]?.querySelector('button');
+    const grace = personButtons()[1]?.querySelector('button');
     grace?.click();
     await settle();
     const dialog = host.querySelector('ir-overlay');
     checks['dialogTitle'] = dialog?.querySelector('ir-heading')?.getAttribute('text') ?? '';
     checks['dialogOpen'] = dialog?.querySelector('dialog')?.open === true;
     checks['storedItem'] = (layer.state.get()['view'] as { item?: unknown } | undefined)?.item;
+
+    const parts = (): Element | null => dialog?.querySelector('[role=tablist]') ?? null;
+    const chosenIn = (list: Element | null | undefined): string => [...(list?.querySelectorAll('[role=tab]') ?? [])].map(tab => tab.getAttribute('aria-selected')).join(',');
+    (parts()?.querySelectorAll('[role=tab]')[2] as HTMLElement | undefined)?.click();
+    await settle();
+    const picked = chosenIn(parts());
+    (dialog?.querySelector('ir-close-button button') as HTMLElement | null)?.click();
+    await settle();
+    const closed = dialog?.querySelector('dialog')?.open === false;
+    grace?.click();
+    await settle();
+    checks['dialogTabsFirst'] = `${picked}|${closed}|${chosenIn(parts())}`;
+    // Close it again: a modal dialog leaves the page behind it inert, and the checks below move focus there.
+    (dialog?.querySelector('ir-close-button button') as HTMLElement | null)?.click();
+    await settle();
+
+    // The composed tabs: a named tab list, the arrow keys choose at once and focus follows, and the chosen panel alone shows.
+    const plan = [...host.querySelectorAll('[role=tablist]')].find(list => dialog === null || !dialog.contains(list));
+    const tabs = (): HTMLElement[] => [...(plan?.querySelectorAll<HTMLElement>('[role=tab]') ?? [])];
+    const panels = (): string => tabs().map(tab => (document.getElementById(tab.getAttribute('aria-controls') ?? '')?.hidden === false ? tab.textContent?.trim().slice(-1) : '-')).join('');
+    const heard: unknown[] = [];
+    plan?.closest('ir-stack')?.addEventListener('change', event => heard.push((event as CustomEvent).detail));
+    tabs()[0]?.focus();
+    tabs()[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    await settle();
+    checks['tabs'] = {
+      name: document.getElementById(plan?.getAttribute('aria-labelledby') ?? '')?.textContent?.trim(),
+      chosen: chosenIn(plan),
+      focus: tabs().indexOf(document.activeElement as HTMLElement),
+      panels: panels(),
+      heard,
+      numbered: plan?.className.includes('ir-tabs-numbered') === true,
+    };
+
+    // The composed sortable list: a move keeps focus on the button used, says the new place, and the list keeps its own order.
+    const steps = host.querySelector('ir-list[role=list][aria-labelledby]');
+    const items = (): string => [...(steps?.querySelectorAll(':scope > [role=listitem] ir-text') ?? [])].map(item => item.getAttribute('text')).join(',');
+    const moves = (): HTMLElement[] => [...(steps?.querySelectorAll<HTMLElement>('ir-icon-button[move]') ?? [])];
+    const moved: unknown[] = [];
+    steps?.addEventListener('reorder', event => moved.push((event as CustomEvent).detail));
+    const down = moves()[1]?.querySelector('button');
+    down?.focus();
+    down?.click();
+    await settle();
+    checks['sortable'] = {
+      items: items(),
+      inert: moves().map(one => (one.hasAttribute('inert') ? '-' : one.getAttribute('move')?.charAt(0))).join(''),
+      focus: (document.activeElement as HTMLElement | null)?.closest('ir-icon-button')?.getAttribute('label') ?? '',
+      spoken: steps?.closest('ir-stack')?.querySelector('ir-announce')?.getAttribute('text') ?? '',
+      moved,
+    };
 
     const sections = [...host.querySelectorAll('details')];
     const groups = sections.map(item => item.getAttribute('name') ?? '');

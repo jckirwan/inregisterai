@@ -31,7 +31,7 @@ const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   stretch: 'ir:items-stretch',
 };
 
-const LOOKS = ['none', 'brand', 'segments'] as const;
+const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills'] as const;
 
 /**
  * A look for what is placed in the row (0055). With brand it holds a site's name and mark: the words in the heading face,
@@ -40,8 +40,41 @@ const LOOKS = ['none', 'brand', 'segments'] as const;
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   none: '',
   brand: 'ir:font-ir-heading ir:text-ir-size-body ir:font-semibold ir:text-ir-ink ir:[&_a]:font-semibold ir:[&_a]:text-ir-ink ir:[&_a]:no-underline',
-  // Segments has a layout of its own (see SEGMENTS), so it adds nothing to the row's.
+  // Segments, tabs and pills have a layout of their own (see SEGMENTS and TAB_LOOKS), so they add nothing to the row's.
   segments: '',
+  tabs: '',
+  pills: '',
+};
+
+/**
+ * The `tabs` and `pills` looks (0055, issue 174): the row of a set of tabs, its buttons drawn as quiet tabs, muted until hovered,
+ * whatever their own emphasis. The room to each side of a tab's words is the brand's third space, or the `tabpadding` step
+ * (`--ir-tab-padding`). A tab takes no case or letter spacing from the brand's buttons, only from its own `case` and `tracking`, whose step classes are outside the layers and so win.
+ * The chosen tab (`aria-selected`, set by `select-one`) is darker and semibold, so it never rests on colour.
+ */
+const TAB =
+  'ir:[&_button]:normal-case ir:[&_button]:tracking-normal ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--row-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-ir-1 ir:[&_button]:px-[var(--ir-tab-padding,var(--space-3))] ir:[&_button]:font-medium ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-semibold ir:[&_button[aria-selected=true]]:text-ir-ink';
+
+/** Tabs: one row on a thin rule, the chosen one with a bar in the action colour over the rule. */
+const TABS_UNDERLINE =
+  "ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-[calc(var(--rule-width)*-1)] ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
+
+/** Pills: no rule. Each tab is a rounded shape in the control radius, the chosen one filled with the highlight surface. */
+const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-ir-highlight';
+
+const TAB_LOOKS: Readonly<Record<'tabs' | 'pills', string>> = { tabs: TABS_UNDERLINE, pills: TABS_PILL };
+
+const OVERFLOWS = ['wrap', 'scroll'] as const;
+
+/**
+ * What a row of tabs does when they do not fit on one line. Wrap puts them on a second line. Scroll keeps one line that scrolls
+ * sideways, each tab as wide as its words; a scrolling box clips what lies outside it, so the chosen tab's bar sits just inside
+ * the row. `select-one` brings the chosen tab into view.
+ */
+const OVERFLOW_CLASSES: Readonly<Record<(typeof OVERFLOWS)[number], string>> = {
+  wrap: 'ir:flex-wrap',
+  scroll:
+    'ir:flex-nowrap ir:overflow-x-auto ir:overscroll-x-contain ir:[scrollbar-width:thin] ir:[scrollbar-color:var(--color-muted)_transparent] ir:[&>*]:shrink-0 ir:[&_button]:whitespace-nowrap ir:[&_button[aria-selected=true]]:after:bottom-0',
 };
 
 /**
@@ -71,7 +104,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
 
 /**
  * `ir-row`: places blocks side by side when its own box is wide enough, and stacks them when it is not.
- * Props: `spread`, `align`, `grow`, `narrow`, `gap`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`, `tap`, `density`. Slot: `items` (its children).
+ * Props: `spread`, `align`, `grow`, `narrow`, `gap`, `fit`, `look`, `padding`, `paddinginline`, `paddingblock`, `tap`, `density`, `overflow`, `numbers`, `tabpadding`, `numbergap`, `numbertone`. Slot: `items` (its children).
  *
  * `spread` says where the items sit along the row and how the room left over is shared (start, center, end, apart, around,
  * evenly). `align` says how they line up across it; left out, it follows `grow`. `spread` and a growing item fight, because
@@ -87,7 +120,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'narrow', 'gap', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'tap', 'density'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'narrow', 'gap', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
 
   declare spread: string;
   declare align: string;
@@ -98,6 +131,11 @@ export class IrRow extends IrBlock {
   declare look: string;
   declare tap: string;
   declare density: string;
+  declare overflow: string;
+  declare numbers: string;
+  declare tabpadding: string;
+  declare numbergap: string;
+  declare numbertone: string;
 
   #later = false;
   /** How many controls the density step was last drawn on, so the row draws once more only when that changes. */
@@ -133,6 +171,14 @@ export class IrRow extends IrBlock {
     const look = this.choice('look', LOOKS, 'none');
     if (look === 'segments') {
       this.paint(SEGMENTS);
+      return;
+    }
+    if (look === 'tabs' || look === 'pills') {
+      // Numbered tabs show 01, 02, 03 before their words, drawn by the stylesheet, so the row holds no words of its own.
+      const numbered = this.flag('numbers');
+      this.paint(
+        `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look]} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${gap === '' ? 'ir:gap-ir-1' : gap} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
+      );
       return;
     }
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.

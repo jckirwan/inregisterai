@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 80 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 78 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -41,7 +41,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [hidden-text](#hidden-text) | atom | Words read aloud by a screen reader and not shown. |
 | [highlight](#highlight) | atom | Marks words as found or important. |
 | [icon](#icon) | atom | A small symbol. |
-| [icon-button](#icon-button) | atom | A button that shows only an icon. Its spoken label is required. |
+| [icon-button](#icon-button) | atom | A button that shows only an icon. Its spoken label is required. The icon is named from the brand's set, or, with move, is the product's own up or down symbol. |
 | [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
@@ -91,8 +91,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [drift-picture](#drift-picture) | molecule | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [layers-picture](#layers-picture) | molecule | A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
 | [mosaic](#mosaic) | molecule | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
-| [sortable-list](#sortable-list) | molecule | A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block never moves or wraps the blocks it is given: it draws the order it shows with CSS, keeps its own buttons in the shown order so Tab and a screen reader follow it, and raises reorder with where the item came from and went to and the new order of the children. The page keeps its own list in step and draws the children in that order. Items should hold words, not controls. Its move buttons are drawn compact, or at their own tap size, a step of the tap scale. |
-| [tabs](#tabs) | molecule | A row of tabs that chooses one panel to show out of several. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together. |
 | [tooltip](#tooltip) | molecule | A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press. |
 | [wordmark](#wordmark) | molecule | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
 
@@ -974,7 +972,7 @@ A small symbol.
 
 ### icon-button
 
-A button that shows only an icon. Its spoken label is required.
+A button that shows only an icon. Its spoken label is required. The icon is named from the brand's set, or, with move, is the product's own up or down symbol.
 
 - **Level:** atom
 - **Web element:** `<ir-icon-button>`, exported as `IrIconButton`
@@ -988,7 +986,8 @@ A button that shows only an icon. Its spoken label is required.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `icon` | string (icon) |  | yes |  |
+| `icon` | string (icon) |  | no |  |
+| `move` | any | `up`, `down` | no | Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. Give icon or move, not both. |
 | `density` | any | `compact`, `regular` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
@@ -997,6 +996,7 @@ A button that shows only an icon. Its spoken label is required.
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
+- `move` cannot go with `icon`. Both say which symbol the button shows. Use move for the product's own up or down symbol, or icon for a symbol named from the brand's set.
 
 **Words**
 
@@ -1685,9 +1685,14 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `align` | any | `start`, `center`, `end`, `baseline`, `stretch` | no | How the items line up across the row: by their tops, their middles, their bottoms, the first line of their words, or stretched to the tallest. Left out, a row with grow set to first lines up by the bottoms (a field beside its button) and any other row by the middles. |
 | `grow` | any | `none`, `first`, `second`, `third`, `last` | no | Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). The default is none. |
 | `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
-| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container. |
-| `look` | any | `none`, `brand`, `segments` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. Every value is a brand setting. The default is none. |
+| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
+| `overflow` | any | `wrap`, `scroll` | no | With a tabs look, what the row does when its tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways, and select-one brings the chosen tab into view. The default is wrap. |
+| `numbers` | boolean |  | no | With a tabs look, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. |
+| `tabpadding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `numbergap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+| `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `density` | any | `compact`, `regular` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -1698,6 +1703,11 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 - `density` cannot go with `tap`. Both set the least height of the same controls, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall a control is drawn.
 - `spread` cannot go with `grow: first` or `grow: second` or `grow: third` or `grow: last`. A growing item takes the room that spread would share out, so only one of them can say where the items sit.
+- `overflow` needs `look: tabs` or `look: pills`. Only a row of tabs scrolls sideways; any other row wraps or stacks by its narrow setting.
+- `numbers` needs `look: tabs` or `look: pills`. Numbers are drawn before the words of tabs, and only a row of tabs holds tabs.
+- `tabpadding` needs `look: tabs` or `look: pills`. The tab padding is the room to each side of a tab's words, and only a row of tabs holds tabs.
+- `numbertone` needs `numbers: true`. The number tone colours the numbers before the tabs' words, and only numbered tabs show numbers.
+- `numbergap` needs `numbers: true`. The number gap is the room after each tab's number, and only numbered tabs show numbers.
 
 **Slots:** `items`
 
@@ -2372,97 +2382,6 @@ A picture: a mosaic of square tiles that start a little out of line and settle i
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | What the picture shows, for a screen reader. |
-
-### sortable-list
-
-A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block never moves or wraps the blocks it is given: it draws the order it shows with CSS, keeps its own buttons in the shown order so Tab and a screen reader follow it, and raises reorder with where the item came from and went to and the new order of the children. The page keeps its own list in step and draws the children in that order. Items should hold words, not controls. Its move buttons are drawn compact, or at their own tap size, a step of the tap scale.
-
-- **Level:** molecule
-- **Web element:** `<ir-sortable-list>`, exported as `IrSortableList`
-- **Other names:** `reorderable-list`, `drag-list`, `sortable`, `drag-and-drop-list`
-- **Drawn by:** web
-- **Made from:** [icon-button](#icon-button), [announce](#announce)
-- **Can be dragged to:** move an item to a new place in the list. Without dragging: `icon-button`
-- **Settings it hands to the blocks it draws:** `movetap` sets `icon-button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `sortable-list` is a composition
-- **Defined in:** `definition/blocks/sortable-list.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `movetap` | any | `compact`, `roomy` | no |  |
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What a screen reader calls the list, such as "Steps". Required. |
-| `moveuplabel` | plain | yes | What the move up button says, such as "Move up". The item's own words are added after it, so each button names its item. |
-| `movedownlabel` | plain | yes | What the move down button says, such as "Move down". |
-| `positionlabel` | plain | yes | The first word of the spoken update, such as "Position". The update reads like "Position 2 of 5". |
-| `oflabel` | plain | yes | The word between the place and the total in the spoken update, such as "of". |
-
-**Slots:** `items`
-
-**Children:** `free`: the page may do anything to the children
-
-**Events**
-
-| Name | Carries |
-|---|---|
-| `reorder` | `from`: integer, `to`: integer, `order`: list of integer |
-
-### tabs
-
-A row of tabs that chooses one panel to show out of several. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. Give it disclosure blocks: each one's summary is the words on its tab, and what is inside it is the panel. The disclosure itself is not drawn. The Left and Right keys move to the next tab and choose it, and Home and End go to the first and last. Use an accordion when the sections may stay open together.
-
-- **Level:** molecule
-- **Web element:** `<ir-tabs>`, exported as `IrTabs`
-- **Other names:** `tab-bar`, `tab-list`, `tabbed-panel`
-- **Drawn by:** web
-- **Made from:** [button](#button), [disclosure](#disclosure)
-- **Defined in:** `definition/blocks/tabs.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `selected` | number |  | no | The place of the chosen tab, counted from 1. The first when left out. The page can change it at any time; a choice made by a person is raised as change. |
-| `density` | any | `compact`, `regular` | no |  |
-| `look` | any | `underline`, `pill` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
-| `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
-| `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `numbergap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `face` | any | `body`, `heading`, `code`, `display` | no |  |
-| `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the tabs are drawn. Without it the tabs take the brand's button case. The words stay as written for a screen reader. |
-| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `tabpadding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
-| `overflow` | any | `wrap`, `scroll` | no | What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap. |
-| `tap` | any | `compact`, `roomy` | no |  |
-
-**Settings that go together** (the check refuses a use that breaks one, IR136)
-
-- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
-- `numbertone` needs `labels: numbered`. The number tone colours the numbers before the tabs' words, and only numbered tabs show numbers.
-- `numbergap` needs `labels: numbered`. The number gap is the room after each tab's number, and only numbered tabs show numbers.
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What a screen reader calls the row of tabs, such as "Plan details". Required, because a page can hold more than one set of tabs. |
-
-**Slots:** `items`
-
-**Children:** `keyed`: the page may add, remove and reorder children, each with a stable key
-
-**Events**
-
-| Name | Carries |
-|---|---|
-| `change` | `selected`: number |
 
 ### tooltip
 

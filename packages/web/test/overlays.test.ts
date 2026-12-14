@@ -21,8 +21,9 @@ const lacks = (list: unknown, ...names: string[]): void => {
 
 describe('the overlay of a dialog: tabs back to the first (#142, 0056)', () => {
   test('with resettabs it opens on the first tab each time; without it, on the tab chosen last', () => {
-    expect(seen['reopened']).toEqual({ picked: 'false,false,true', after: 'true,false,false', selected: '1' });
-    expect(seen['kept']).toBe('false,true,false');
+    // The composed tabs answer it by choosing their first tab: tabs-sortable.test.ts and the ir-page scenario prove that.
+    expect(seen['reopened']).toEqual({ asked: 2 });
+    expect(seen['kept']).toBe(2);
   });
 });
 
@@ -38,10 +39,6 @@ describe('tabs: a tone for the number, room as steps per screen, and a size (#14
 
   test('a number tone on tabs that show no numbers draws nothing (the check refuses it)', () => {
     expect((seen['tabLooks'].plainToned as Classes).filter(name => name.startsWith('ir-number'))).toEqual([]);
-  });
-
-  test('the size is handed to each tab', () => {
-    expect(seen['tabLooks'].sizes).toEqual(['small', 'small', 'small']);
   });
 });
 

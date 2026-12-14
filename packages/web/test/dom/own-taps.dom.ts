@@ -79,9 +79,7 @@ const pageButton = (slot?: string): HTMLElement => {
 void pageButton;
 
 // The sidebar is a composition (0057): its button's tap is the composition's own (sidebar-composed.test.ts).
-const sortable = make('sortable-list', { label: 'Order', moveuplabel: 'Up', movedownlabel: 'Down', positionlabel: 'Position', oflabel: 'of' });
-for (const word of ['One', 'Two']) sortable.append(make('text', { text: word }, 'items'));
-await follow('sortable', sortable, 'movetap', () => sortable.querySelector('[data-ir-move=down]'));
+// The sortable list is a composition (#174): its move buttons take movetap, or compact, as tap (tabs-sortable.test.ts).
 
 
 const tag = make('tag', { label: 'Red', removelabel: 'Remove red' });

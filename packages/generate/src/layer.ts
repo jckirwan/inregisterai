@@ -6,8 +6,8 @@
  * beats any style in no layer and any normal one. Custom properties are never made important, and neither are the properties
  * below: a block's code sets them on an element's own `style`, or a block's animation moves them, and an important rule would beat both.
  * No common reset or CSS framework sets them on a block's element. `display` and `order` are different: resets set them (a
- * `summary` is `list-item`, an `svg` is `block`), so they are important, and the blocks that set them on `style` (tabs,
- * the term list, the sortable list) set them important too. What was important before is kept in a first layer inside this one,
+ * `summary` is `list-item`, an `svg` is `block`), so they are important, and the blocks that set them on `style` (the term
+ * list) set them important too. What was important before is kept in a first layer inside this one,
  * so it still wins (see `scopedToBlocks` in the release).
  */
 export const BLOCKS_LAYER = 'inregister';

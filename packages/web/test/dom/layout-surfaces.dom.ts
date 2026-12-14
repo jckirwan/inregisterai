@@ -47,19 +47,9 @@ const split = block('columns', { proportions: '1:3', stick: 'first', columns: '1
 const fill = block('container', { max: '2xl', widen: 'fill' });
 const stepped = block('container', { max: '2xl' });
 
-// Tabs in the pill look with numbers.
-const tabs = block('tabs', { label: 'Plan', look: 'pill', labels: 'numbered' });
-for (const word of ['One', 'Two']) {
-  const item = document.createElement('ir-disclosure');
-  item.setAttribute('summary', word);
-  tabs.append(item);
-}
-tabs.setAttribute('label', 'Plan');
-const plainTabs = block('tabs', { label: 'Plan' });
-const item = document.createElement('ir-disclosure');
-item.setAttribute('summary', 'Only');
-plainTabs.append(item);
-plainTabs.setAttribute('label', 'Plans');
+// The row of a set of tabs (#174): the pills look with numbers, and the plain tabs look.
+const tabs = block('row', { look: 'pills', numbers: 'true' });
+const plainTabs = block('row', { look: 'tabs' });
 
 await wait();
 
@@ -115,11 +105,7 @@ console.log(
     divider: { plain: classes(plainRule), plainLine: classes(plainRule.querySelector('hr')), short: classes(shortRule), shortLine: classes(shortRule.querySelector('hr')) },
     rows,
     columns: { split: classes(split), template: split.style.gridTemplateColumns, stickTop: split.style.getPropertyValue('--ir-stick-top'), fill: classes(fill), stepped: classes(stepped) },
-    tabs: {
-      list: classes(tabs.querySelector('[role=tablist]')),
-      plain: classes(plainTabs.querySelector('[role=tablist]')),
-      words: [...tabs.querySelectorAll('[role=tab]')].map(tab => tab.textContent),
-    },
+    tabs: { list: classes(tabs), plain: classes(plainTabs) },
     dialog: {
       box: classes(dialogBox),
       parts: parts.map(part => ({ classes: classes(part), hidden: (part as HTMLElement).hidden, text: part.textContent })),

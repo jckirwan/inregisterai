@@ -1,5 +1,5 @@
 /**
- * The tabs and the mixed checkbox, drawn and used in a real DOM (happy-dom).
+ * The mixed checkbox, drawn and used in a real DOM (happy-dom).
  * Run in its own process by `interactive-blocks.test.ts`. It prints one JSON line with what it saw, so the test can check it.
  */
 import { join } from 'node:path';
@@ -46,62 +46,7 @@ const attr = (element: Element | null | undefined, name: string): string | null 
 
 // The drawer is a composition (0056): composed-windows.test.ts draws and uses it.
 
-// ---- tabs ----
-const tabs = document.createElement('ir-tabs');
-tabs.setAttribute('label', 'Plan');
-for (const [summary, words] of [['Overview', 'Overview words'], ['Features', 'Features words'], ['Pricing', 'Pricing words']] as const) {
-  const part = slotted('disclosure', { summary });
-  part.append(slotted('text', { text: words }));
-  tabs.append(part);
-}
-document.body.append(tabs);
-const tabless = block('tabs', { label: 'Empty' });
-const unlabelledTabs = block('tabs');
-await wait();
-const tabButtons = (): HTMLButtonElement[] => [...tabs.querySelectorAll<HTMLButtonElement>('[role=tablist] button')];
-const tabPanels = [...tabs.querySelectorAll<HTMLElement>('[role=tabpanel]')];
-const tabState = (): { selected: (string | null)[]; tabindex: number[]; hidden: boolean[]; focus: string } => ({
-  selected: tabButtons().map(button => button.getAttribute('aria-selected')),
-  tabindex: tabButtons().map(button => button.tabIndex),
-  hidden: tabPanels.map(panel => panel.hidden),
-  focus: focused(),
-});
-const tabsStart = tabState();
-const tabsStatic = {
-  listLabel: attr(tabs.querySelector('[role=tablist]'), 'aria-label'),
-  roles: tabButtons().map(button => button.getAttribute('role')),
-  words: tabButtons().map(button => button.textContent),
-  panelNames: tabPanels.map((panel, at) => attr(panel, 'aria-labelledby') === tabButtons()[at]?.id),
-  controls: tabButtons().map((button, at) => button.getAttribute('aria-controls') === tabPanels[at]?.id),
-  panelWords: tabPanels.map(panel => panel.textContent),
-  disclosuresShown: [...tabs.querySelectorAll<HTMLElement>('ir-disclosure')].filter(item => item.style.display !== 'none').length,
-  panelTabindex: tabPanels.map(panel => panel.tabIndex),
-};
-const tabsWalk: string[] = [];
-press('ArrowRight', tabButtons()[0]);
-tabsWalk.push(JSON.stringify(tabState().selected));
-press('End');
-tabsWalk.push(JSON.stringify(tabState().selected));
-press('ArrowRight');
-tabsWalk.push(JSON.stringify(tabState().selected));
-press('ArrowLeft');
-tabsWalk.push(JSON.stringify(tabState().selected));
-press('Home');
-tabsWalk.push(JSON.stringify(tabState().selected));
-const tabsFocusFollows = focused();
-tabButtons()[2]?.click();
-const tabsClicked = tabState();
-// In a language that reads the other way, the Left and Right keys swap places.
-const rtlHost = document.createElement('div');
-rtlHost.setAttribute('dir', 'rtl');
-document.body.append(rtlHost);
-const rtlTabs = document.createElement('ir-tabs');
-rtlTabs.setAttribute('label', 'Plan');
-for (const summary of ['One', 'Two', 'Three']) rtlTabs.append(slotted('disclosure', { summary }));
-rtlHost.append(rtlTabs);
-await wait();
-press('ArrowLeft', rtlTabs.querySelector('[role=tab]'));
-const rtlSelected = [...rtlTabs.querySelectorAll('[role=tab]')].map(button => button.getAttribute('aria-selected'));
+// The tabs are a composition now (#174): their checks are in tabs-sortable.dom.ts.
 
 // ---- checkbox, mixed ----
 const mixed = block('checkbox', { label: 'Select all', mixed: 'true' });
@@ -120,7 +65,6 @@ const mixedAgain = mixedInput.indeterminate;
 
 console.log(
   JSON.stringify({
-    tabs: { start: tabsStart, static: tabsStatic, walk: tabsWalk, focusFollows: tabsFocusFollows, clicked: tabsClicked, rtlSelected, noItems: tabless.dataset.irMissing, noLabel: unlabelledTabs.dataset.irMissing },
     mixed: { state: mixedState, kept: mixedKept, chosen: mixedChosen, again: mixedAgain },
   }),
 );

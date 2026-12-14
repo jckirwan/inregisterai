@@ -617,20 +617,42 @@
       "down": "Bajar",
       "position": "Posición",
       "of": "de",
-      "first": "Planificar",
-      "second": "Construir",
-      "third": "Publicar"
+      "entries": [
+        {
+          "key": "first",
+          "label": "Planificar"
+        },
+        {
+          "key": "second",
+          "label": "Construir"
+        },
+        {
+          "key": "third",
+          "label": "Publicar"
+        }
+      ]
     },
     "tabs": {
       "code": "tabs",
-      "body": "Un panel cada vez, elegido con una fila de pestañas. Usa las flechas izquierda y derecha para moverte y elegir, e Inicio y Fin para saltar. Cada pestaña es un desplegable: su resumen es la pestaña y su contenido es el panel.",
+      "body": "Un panel cada vez, elegido con una fila de pestañas. Usa las flechas izquierda y derecha para moverte y elegir, e Inicio y Fin para saltar. Cada pestaña tiene una clave, y los bloques colocados con esa clave son su panel.",
       "label": "Detalles del plan",
-      "first": "Resumen",
       "firstBody": "Un resumen corto del plan.",
-      "second": "Funciones",
       "secondBody": "Todo lo que incluye el plan.",
-      "third": "Precio",
-      "thirdBody": "Lo que cuesta el plan cada mes."
+      "thirdBody": "Lo que cuesta el plan cada mes.",
+      "entries": [
+        {
+          "key": "first",
+          "label": "Resumen"
+        },
+        {
+          "key": "second",
+          "label": "Funciones"
+        },
+        {
+          "key": "third",
+          "label": "Precio"
+        }
+      ]
     },
     "combobox": {
       "code": "combobox",

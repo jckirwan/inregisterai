@@ -12,8 +12,8 @@ beforeAll(() => {
   report = JSON.parse(lines[lines.length - 1] ?? '{}') as Report;
 }, 60_000);
 
-describe('the sortable list whose children Vue owns (a fake DOM; the real browser runs the same scenario with `bun run frameworks`)', () => {
-  test('Vue and the block throw and warn nothing while items are added, removed, reordered and moved', () => {
+describe('a list whose children Vue owns (a fake DOM; the real browser runs the same scenario with `bun run frameworks`)', () => {
+  test('Vue and the block throw and warn nothing while items are added, removed and reordered', () => {
     expect(report.errors).toEqual([]);
     expect(report.warnings).toEqual([]);
   });

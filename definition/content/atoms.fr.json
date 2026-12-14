@@ -617,20 +617,42 @@
       "down": "Descendre",
       "position": "Position",
       "of": "sur",
-      "first": "Planifier",
-      "second": "Construire",
-      "third": "Livrer"
+      "entries": [
+        {
+          "key": "first",
+          "label": "Planifier"
+        },
+        {
+          "key": "second",
+          "label": "Construire"
+        },
+        {
+          "key": "third",
+          "label": "Livrer"
+        }
+      ]
     },
     "tabs": {
       "code": "tabs",
-      "body": "Un panneau à la fois, choisi par une rangée d'onglets. Utilisez les flèches gauche et droite pour vous déplacer et choisir, et Début et Fin pour sauter. Chaque onglet est un volet : son résumé est l'onglet et son contenu est le panneau.",
+      "body": "Un panneau à la fois, choisi par une rangée d'onglets. Utilisez les flèches gauche et droite pour vous déplacer et choisir, et Début et Fin pour sauter. Chaque onglet a une clé, et les blocs placés avec cette clé forment son panneau.",
       "label": "Détails du forfait",
-      "first": "Aperçu",
       "firstBody": "Un court résumé du forfait.",
-      "second": "Fonctions",
       "secondBody": "Tout ce que comprend le forfait.",
-      "third": "Prix",
-      "thirdBody": "Ce que coûte le forfait chaque mois."
+      "thirdBody": "Ce que coûte le forfait chaque mois.",
+      "entries": [
+        {
+          "key": "first",
+          "label": "Aperçu"
+        },
+        {
+          "key": "second",
+          "label": "Fonctions"
+        },
+        {
+          "key": "third",
+          "label": "Prix"
+        }
+      ]
     },
     "combobox": {
       "code": "combobox",

@@ -110,47 +110,7 @@ export async function run(): Promise<Report> {
     checks['termListPairs'] = ordered.join(',');
     await s.end();
   }
-  {
-    const s = stage();
-    const steps = (keys: string[], onReorder?: (order: number[]) => void): ReactElement =>
-      h(
-        'ir-sortable-list',
-        { label: 'Steps', moveuplabel: 'Move up', movedownlabel: 'Move down', positionlabel: 'Position', oflabel: 'of', ref: (node: HTMLElement | null) => node !== null && onReorder !== undefined && node.addEventListener('reorder', event => onReorder((event as CustomEvent<{ order: number[] }>).detail.order)) },
-        ...keys.map(key => text(key)),
-      );
-    const shown = (list: Element): string =>
-      [...list.querySelectorAll(':scope > ir-text')]
-        .sort((x, y) => Number((x as HTMLElement).style.order) - Number((y as HTMLElement).style.order))
-        .map(child => child.getAttribute('text'))
-        .join(',');
-    const buttonLabels = (list: Element): string => [...list.querySelectorAll('[data-ir-move]')].filter(one => !one.hasAttribute('inert')).map(one => one.getAttribute('label')).join(',');
-    let keys = ['a', 'b', 'c'];
-    let moved: number[] = [];
-    const redraw = async (next: string[]): Promise<void> => {
-      keys = next;
-      await s.draw(steps(keys, order => (moved = order)));
-    };
-    await redraw(['a', 'b', 'c']);
-    const list = s.host.firstElementChild as HTMLElement;
-    // The page adds, removes and reorders its items by key.
-    await redraw(['a', 'c']);
-    await redraw(['d', 'c', 'a', 'e']);
-    checks['sortableStart'] = shown(list);
-    checks['sortableRoles'] = [...list.querySelectorAll(':scope > ir-text')].every(child => child.getAttribute('role') === 'listitem');
-    checks['sortableButtons'] = list.querySelectorAll('[data-ir-controls]').length;
-    // A person moves an item with its button. The page hears the new order, and draws its items that way.
-    (list.querySelector('[data-ir-move=down]') as HTMLElement | null)?.dispatchEvent(new CustomEvent('press'));
-    await settle();
-    checks['sortableMovedShown'] = shown(list);
-    checks['sortableMovedHeard'] = JSON.stringify(moved);
-    await redraw(moved.map(place => ['d', 'c', 'a', 'e'][place] ?? ''));
-    checks['sortableFollowsPage'] = `${shown(list)}|${orderOf(list, ':scope > ir-text')}`;
-    await redraw(['e', 'x', 'd']);
-    checks['sortableChanged'] = shown(list);
-    checks['sortableButtonsFollow'] = buttonLabels(list);
-    checks['sortableOwns'] = (list.querySelector('[role=list]')?.getAttribute('aria-owns') ?? '').split(' ').map(id => list.querySelector(`[id="${id}"]`)?.getAttribute('text')).join(',');
-    await s.end();
-  }
+  // The sortable list is a composition now (#174), drawn by `ir-page`: its check is in tools/frameworks/page-scenario.ts.
   {
     const s = stage();
     // A list with the trail look (0055), whose links React owns: the list keeps one symbol between two links as React adds,
@@ -199,55 +159,28 @@ export async function run(): Promise<Report> {
     await s.end();
   }
 
-  // ---- keyed: tabs ----
-  {
-    const s = stage();
-    const tabs = (keys: string[], selected?: number): ReactElement =>
-      h('ir-tabs', { label: 'Plan', selected }, ...keys.map(key => h('ir-disclosure', { key, summary: `Tab ${key}` }, h('div', null, text(`p${key}`, `Panel ${key}`)))));
-    await s.draw(tabs(['a', 'b', 'c']));
-    const block = s.host.firstElementChild as HTMLElement;
-    const names = (): string => [...block.querySelectorAll('[role=tablist] button')].map(button => button.textContent).join(',');
-    const panels = (): string => [...block.querySelectorAll('[role=tabpanel]')].map(panel => panel.textContent).join(',');
-    const chosen = (): string => [...block.querySelectorAll('[role=tablist] button')].map(button => button.getAttribute('aria-selected')).join(',');
-    checks['tabsStart'] = `${names()}|${panels()}|${chosen()}`;
-    await s.draw(tabs(['a', 'c']));
-    checks['tabsRemoved'] = `${names()}|${panels()}`;
-    await s.draw(tabs(['d', 'c', 'a', 'e']));
-    checks['tabsReordered'] = `${names()}|${panels()}`;
-    await s.draw(tabs(['d', 'c', 'a', 'e'], 3));
-    checks['tabsControlled'] = chosen();
-    // Taking the chosen tab away leaves another one chosen, and a click is raised as change.
-    await s.draw(tabs(['d', 'c', 'e']));
-    checks['tabsChosenGone'] = chosen();
-    const heard: unknown[] = [];
-    block.addEventListener('change', event => heard.push((event as CustomEvent).detail));
-    (block.querySelectorAll('[role=tablist] button')[2] as HTMLElement | undefined)?.click();
-    await settle();
-    checks['tabsChange'] = JSON.stringify(heard);
-    checks['tabsClicked'] = chosen();
-    checks['tabsSelectedAttr'] = block.getAttribute('selected');
-    checks['tabsSourcesKept'] = block.querySelectorAll(':scope > ir-disclosure').length;
-    await s.end();
-  }
+  // The tabs are a composition now (#174), drawn by `ir-page`: their check is in tools/frameworks/page-scenario.ts.
 
-  // ---- a window with resettabs opens on the first tab each time, not the one chosen last (#142). The dialog is a composition
-  // (0056) a framework draws through a page; its overlay atom, which React may own, sends the reset. ----
+  // ---- a window with resettabs asks each tab list inside for its first tab every time it opens (#142). The dialog is a
+  // composition (0056) a framework draws through a page; its overlay atom, which React may own, sends the reset. The tab list
+  // here is React's own; the composed tabs that answer it are proved in tools/frameworks/page-scenario.ts. ----
   {
     const s = stage();
-    const dialog = (open: boolean): ReactElement =>
-      h(
-        'ir-overlay',
-        { label: 'Plan', open: open ? 'true' : 'false', resettabs: 'true' },
-        h('ir-tabs', { label: 'Parts' }, ...['a', 'b', 'c'].map(key => h('ir-disclosure', { key, summary: `Part ${key}` }, h('div', null, text(`d${key}`, `Part ${key} in full`))))),
-      );
-    await s.draw(dialog(true));
-    const chosen = (): string => [...s.host.querySelectorAll('[role=tablist] button')].map(button => button.getAttribute('aria-selected')).join(',');
-    (s.host.querySelectorAll('[role=tablist] button')[2] as HTMLElement | undefined)?.click();
-    await settle();
-    const picked = chosen();
+    let asked = 0;
+    const listen = (node: HTMLElement | null): void => {
+      if (node !== null && node.dataset['heard'] === undefined) {
+        node.dataset['heard'] = '';
+        node.addEventListener('ir-first', () => (asked += 1));
+      }
+    };
+    const dialog = (open: boolean): ReactElement => h('ir-overlay', { label: 'Plan', open: open ? 'true' : 'false', resettabs: 'true' }, h('div', { role: 'tablist', 'aria-label': 'Parts', ref: listen }));
     await s.draw(dialog(false));
     await s.draw(dialog(true));
-    checks['dialogTabsFirst'] = `${picked}|${chosen()}`;
+    await settle();
+    await s.draw(dialog(false));
+    await s.draw(dialog(true));
+    await settle();
+    checks['dialogTabsFirst'] = asked;
     await s.draw(dialog(false));
     await s.end();
   }

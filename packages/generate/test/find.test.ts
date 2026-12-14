@@ -17,9 +17,10 @@ describe('the shared list as written out', () => {
   });
 
   test('a coded group carries what it is made from', () => {
-    // The dialog and the combobox are compositions now (0056, 0055): a composition says what it holds.
-    const tabs = LIST.entries.find(entry => entry.name === 'tabs');
-    expect(tabs?.madeFrom).toEqual(['button', 'disclosure']);
+    // Every product group that drew others is a composition now (0053, #174), so the sample has no coded card with a
+    // madeFrom. A company's own coded block may still have one: give a coded card one and the list carries it.
+    const own = sharedList({ ...SAMPLE, entries: { ...SAMPLE.entries, select: { ...SAMPLE.entries['select']!, madeFrom: ['option'] } } });
+    expect(own.entries.find(entry => entry.name === 'select')?.madeFrom).toEqual(['option']);
     const combobox = LIST.entries.find(entry => entry.name === 'combobox');
     expect(combobox?.aliases).toContain('autocomplete-field');
   });
@@ -44,7 +45,7 @@ describe('the one list of web registrations', () => {
       .sort();
     const calls = [...written.matchAll(/register\(\{ name: '([a-z-]+)'/g)].map(match => match[1]);
     expect(calls).toEqual(coded);
-    expect(coded.length).toBe(80);
+    expect(coded.length).toBe(78);
   });
 
   test('a block from outside the product is written the same way as one inside it', () => {
