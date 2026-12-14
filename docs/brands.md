@@ -48,6 +48,22 @@ Edit the file and run the check. Or hand the registry a change, which checks it 
 
 A value of `null` removes a setting. The brand name `shared` stands for `brands/shared.css`. A change to a brand the definition does not have is refused.
 
+### Change a setting live, on a page
+
+A page can also change a setting while it runs, to try a value or to prove that the page follows its brand. Set it on the element that carries `data-brand`, or on `<html>` when no element does:
+
+```js
+document.querySelector('[data-brand]').style.setProperty('--color-action', '#c2185b');
+```
+
+- **The name is the brand file's own**, with one exception: a font. The stylesheet writes every `--font-*` setting as `--ir-font-*`, so a site's own font variables are never touched ([0036](decisions/0036-fonts-follow-the-site-and-files-go-through-register.md)). On a page, `--font-heading` is `--ir-font-heading`, `--font-body` is `--ir-font-body`, and so on. Setting `--font-heading` on a page changes nothing. [Brand settings](reference/brand-settings.md#changing-a-setting-on-a-page) lists the live name of each one that differs.
+- **Set it where the brand is set, or inside it.** Each element with `data-brand` sets every setting again, so a value set on an element outside it, such as `<html>` above a `<div data-brand="a">`, is covered there. Set on an element inside, it changes only that part.
+- **Three settings are read when the registry writes the stylesheet, not by the page:** `--icon-set`, `--font-synthesis` and `--print-margin`. Change them in the brand file.
+- **A font a page names live draws only if the page loads it.** The registry writes `@font-face` rules and stand-ins for the fonts the brand files name. A family named live is drawn if the device or the site has it, and otherwise falls back.
+- A live change lasts until the page reloads. To keep it, change the brand file or hand the registry the change; every site that follows the registry then draws it.
+
+`bun run a11y live` proves this in every brand: it sets each setting on the element that carries the brand, under its live name, and fails if nothing drawn on the atoms page changes, on screen or on paper.
+
 ## What the check enforces
 
 | Code | Refuses |
@@ -141,7 +157,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. Type takes one too: `"size": "small lg:body"` and `"leading": "normal lg:snug"` on text and headings. Each class reads the step's one brand setting, so a step's floor holds at every screen size. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
 - **Brands choose values.** `--space-1` to `--space-8` are optional settings with defaults, so a brand may set its own. The steps must not shrink as they go up (IR510). `--space-0` is always none.
-- **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class. A step goes at the end of its scale unless the site places it with `after` (below), so on a scale whose steps must grow it must be at least as large as the step before it (IR510). `migrate capture` adds steps this way for every value a site uses that no step holds ([migrating](migrating.md#start-from-the-rendered-site)). A step a site adds that no page, composition or block then uses is a warning (IR530): a person who changes its setting would see nothing happen. Use it, or take it out of `brands/scales.json` and every brand. A step counts as used when a block is given it (in a step per screen too), when a card makes it a default, when a block's code names its class, or when a brand setting reads its setting.
+- **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class. A step goes at the end of its scale unless the site places it with `after` (below), so on a scale whose steps must grow it must be at least as large as the step before it (IR510). `migrate capture` adds steps this way for every value a site uses that no step holds ([migrating](migrating.md#start-from-the-rendered-site)). A step a site adds that no page, composition or block then uses is a warning (IR530): a person who changes its setting would see nothing happen. Use it, or take it out of `brands/scales.json` and every brand. A step counts as used when a block is given it (in a step per screen too), when a block's code names its class, or when a brand setting reads its setting.
   - **In the middle of a scale.** A step goes on the end unless the site says where. A value measured between two steps, such as a 17px font between body (15px) and lede, is placed with `after`, naming the step it comes straight after:
 
     ```json
