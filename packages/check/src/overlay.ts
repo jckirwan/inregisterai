@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
+import { LEGACY_OWNER, addedSteps, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
 import type { BehaviourCard, Owner, OwnerFile, ScaleFile, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
@@ -187,6 +187,8 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     manifest: merged(definition.manifest as unknown as Readonly<Record<string, unknown>>, manifestChanges) as unknown as Definition['manifest'],
     entries,
     scales,
+    // The overlay is a site's own scales file, so every step it adds is the site's.
+    siteSteps: overlay.scales === undefined ? (definition.siteSteps ?? {}) : addedSteps({ scales: definition.scales }, { scales: overlay.scales }, definition.siteSteps),
     words: mergedDeep(definition.words, overlay.words),
     sharedTokens: merged(definition.sharedTokens, shared),
     brands: mergedDeep(definition.brands, brandChanges),

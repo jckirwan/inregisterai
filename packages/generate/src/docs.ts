@@ -13,7 +13,7 @@ import { dirname, relative, resolve } from 'node:path';
 import { contrast, drawableTargets, elementExport, handledParts, printDefault, tiedToAnId, usedNames } from '@inregister/definition';
 import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
-import { resolvedTokens } from './web.ts';
+import { BUILT_SETTINGS, resolvedTokens, webSettingName } from './web.ts';
 
 const NOTE = 'This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.';
 
@@ -321,6 +321,18 @@ function brandSettingsPage(definition: Definition): OutputFile {
     'The same in every brand. They live in `brands/shared.css`.',
     '',
     ...table(['Setting', 'Value'], sharedNames.map(name => [code(name), code(definition.sharedTokens[name] ?? '')])),
+    '',
+    '## Changing a setting on a page',
+    '',
+    `A page may change a setting while it runs, on the element that carries ${code('data-brand')} (see [brands](../brands.md#change-a-setting-live-on-a-page)). Every setting keeps the brand file's name there, except these:`,
+    '',
+    ...table(
+      ['In the brand file', 'On a page'],
+      [...new Set([...required, ...optional, ...sharedNames])]
+        .filter(name => webSettingName(name) !== name || BUILT_SETTINGS.includes(name))
+        .sort()
+        .map(name => [code(name), BUILT_SETTINGS.includes(name) ? 'Read when the stylesheet is written, so a page cannot change it' : code(webSettingName(name))]),
+    ),
     '',
     '## Readability floors',
     '',

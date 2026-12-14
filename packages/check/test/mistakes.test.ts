@@ -114,7 +114,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'space-per-screen-typed-in.json': ['IR125'],
   'ramp-out-of-order.json': ['IR510'],
   // A site's own step placed in the middle of a growing scale is held to the steps on both sides of it.
-  'middle-step-out-of-order.json': ['IR510'],
+  // No page uses the new step yet, so IR530 warns beside the error.
+  'middle-step-out-of-order.json': ['IR510', 'IR530'],
+  // A site's own step that no page, composition or block uses (#152).
+  'unused-site-step.json': ['IR530'],
   'look-setting-with-margin.json': ['IR126', 'IR127'],
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],

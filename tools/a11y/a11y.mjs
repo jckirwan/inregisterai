@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|all]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|live|all]
 // Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -1362,6 +1362,122 @@ if (mode === 'redraw' || mode === 'all') {
   for (const error of errors) fail('redraw', `a page error while redrawing: ${error}`);
   await ctx.close();
   console.log('redraw done', atoms.length, 'atoms', found.length, 'replaced a control or named none');
+}
+
+// ---------- 14. every brand setting changed live, under its live name (#151) ----------
+// In every brand, each setting the brand has is set to a new value on the element that carries the brand, under the name a
+// page changes it by (the brand file's own name, or --ir-font-* for a font, record 0036). Every setting the page reads at rest,
+// on screen or on paper, must change something it draws. One read only in a state the page is not in (under a pointer, open,
+// another screen size) is counted, and written to live-<brand>.json, not failed. The list comes from `live.json`, by run.ts.
+if (mode === 'live' || mode === 'all') {
+  const lists = JSON.parse(fs.readFileSync(`${OUT}/live.json`, 'utf8'));
+  for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms', 1440, brand);
+    await settle(page);
+    // Transitions end at once and animations hold still, so a change is read at its end and nothing moves on its own.
+    await page.addStyleTag({ content: '*,*::before,*::after{transition-delay:-10000s!important;animation-play-state:paused!important}' });
+    const sweep = (list) => page.evaluate(([brand, list]) => {
+      const PROPS = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-top-left-radius', 'border-bottom-right-radius', 'box-shadow', 'outline-color', 'outline-width', 'outline-offset', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'letter-spacing', 'line-height', 'text-transform', 'text-decoration-color', 'text-decoration-thickness', 'text-underline-offset', 'padding-top', 'padding-left', 'row-gap', 'column-gap', 'width', 'height', 'min-height', 'max-width', 'max-height', 'inset-block-start', 'transition-duration', 'transition-timing-function', 'animation-duration', 'animation-timing-function', 'color-scheme', 'accent-color', 'opacity', 'fill', 'stroke', 'backdrop-filter', 'filter', 'translate', 'scale', 'aspect-ratio', 'display', 'caret-color', 'scrollbar-color', 'mask-image', 'grid-template-columns', 'flex-basis', 'min-width', 'stroke-width', 'mask-size', '-webkit-mask-size', 'mask-position', 'border-image-source', 'background-size', 'background-position', '-webkit-text-fill-color', 'font-variant-numeric'];
+      const host = document.querySelector(`[data-brand="${brand}"]`);
+      const all = [host, ...host.querySelectorAll('*')];
+      const read = (e, pseudo) => { const s = getComputedStyle(e, pseudo); return PROPS.map((p) => s.getPropertyValue(p)).join('|'); };
+      // Which settings the page reads now: every var() in a property of a rule (or a style attribute) in force on an element
+      // of the brand, and every setting a setting read that way reads in turn. A setting read only under a pointer, while
+      // open or on another screen size is not among them.
+      const named = (text) => [...text.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
+      const direct = new Set();
+      const edges = new Map();
+      // For each setting a rule's property reads straight: the rule and the property, so a rule another one wins over can be told.
+      const readers = new Map();
+      const take = (cssText, rule) => {
+        for (const part of cssText.split(/;(?=\s*[-\w]+\s*:)/)) {
+          const at = part.indexOf(':');
+          if (at === -1) continue;
+          const prop = part.slice(0, at).trim();
+          const reads = named(part.slice(at + 1));
+          if (prop.startsWith('--')) { const known = edges.get(prop) ?? new Set(); for (const r of reads) known.add(r); edges.set(prop, known); } else for (const r of reads) { direct.add(r); if (rule !== undefined) readers.set(r, [...(readers.get(r) ?? []), { rule, prop }]); }
+        }
+      };
+      const inForce = (selector) => {
+        const plain = selector.replace(/::?(before|after)\b/g, '');
+        if (plain.includes('::')) return false;
+        try { return all.some((e) => e.matches(plain)); } catch { return false; }
+      };
+      const walk = (rules, parent) => {
+        for (const rule of rules) {
+          if (rule instanceof CSSMediaRule) { if (matchMedia(rule.conditionText).matches) walk(rule.cssRules, parent); continue; }
+          if (rule instanceof CSSStyleRule) {
+            const selector = parent === undefined ? rule.selectorText : rule.selectorText.includes('&') ? rule.selectorText.replaceAll('&', `:is(${parent})`) : `:is(${parent}) ${rule.selectorText}`;
+            if (inForce(selector)) take(rule.style.cssText, { rule, selector });
+            if (rule.cssRules?.length > 0) walk(rule.cssRules, selector);
+            continue;
+          }
+          if (typeof CSSStartingStyleRule !== 'undefined' && rule instanceof CSSStartingStyleRule) continue;
+          // A container query cannot be asked whether it holds, so what it reads is not counted as read now.
+          if (typeof CSSContainerRule !== 'undefined' && rule instanceof CSSContainerRule) continue;
+          if (rule.cssRules !== undefined) walk(rule.cssRules, parent);
+        }
+      };
+      for (const sheet of document.styleSheets) { try { walk(sheet.cssRules); } catch { /* a sheet from elsewhere */ } }
+      for (const e of all) if (e.getAttribute('style')) take(e.getAttribute('style'));
+      const readNow = new Set();
+      const queue = [...direct];
+      while (queue.length > 0) { const one = queue.pop(); if (readNow.has(one)) continue; readNow.add(one); for (const next of edges.get(one) ?? []) queue.push(next); }
+      const drawn = () => all.map((e) => read(e) + read(e, '::before') + read(e, '::after'));
+      const before = drawn();
+      const again = drawn();
+      if (again.some((v, i) => v !== before[i])) return { still: false };
+      const out = [];
+      for (const { name, live, tries } of list) {
+        let changed = false;
+        // A setting the page does not read now gets its first two values only: trying more could not show anything.
+        for (const to of readNow.has(live) ? tries : tries.slice(0, 2)) {
+          host.style.setProperty(live, to);
+          for (let i = 0; i < all.length && !changed; i += 1) {
+            const e = all[i];
+            if (read(e) + read(e, '::before') + read(e, '::after') !== before[i]) changed = true;
+          }
+          host.style.removeProperty(live);
+          if (changed) break;
+        }
+        // Read straight by rules that all lose to another rule (a heading given its own case wins over the rank's): not read now.
+        let isRead = readNow.has(live);
+        if (isRead && !changed && direct.has(live) && ![...edges.values()].some((reads) => reads.has(live))) {
+          isRead = (readers.get(live) ?? []).some(({ rule: { rule, selector }, prop }) => {
+            const plain = selector.replace(/::?(before|after)\b/g, '');
+            const hit = all.filter((e) => { try { return e.matches(plain); } catch { return false; } });
+            const was = hit.map((e) => getComputedStyle(e).getPropertyValue(prop));
+            const value = rule.style.getPropertyValue(prop);
+            const priority = rule.style.getPropertyPriority(prop);
+            rule.style.removeProperty(prop);
+            const wins = hit.some((e, i) => getComputedStyle(e).getPropertyValue(prop) !== was[i]);
+            rule.style.setProperty(prop, value, priority);
+            return wins;
+          });
+        }
+        out.push({ name, live, changed, read: isRead });
+      }
+      return { still: true, out, count: all.length };
+    }, [brand, list]);
+    const screen = await sweep(lists[brand]);
+    if (!screen.still) { fail('live', `brand ${brand}: /atoms does not hold still, so a change cannot be told apart`); await ctx.close(); continue; }
+    const unchanged = screen.out.filter((r) => !r.changed);
+    await page.emulateMedia({ media: 'print' });
+    const paper = await sweep(lists[brand].filter((s) => unchanged.some((r) => r.name === s.name)));
+    await page.emulateMedia({ media: 'screen' });
+    if (!paper.still) fail('live', `brand ${brand}: /atoms on paper does not hold still`);
+    const onPaper = new Map((paper.out ?? []).map((r) => [r.name, r]));
+    // A setting the page reads now, on screen or on paper, must change what it draws. One it does not read now is counted, not failed.
+    const dead = unchanged.filter((r) => !onPaper.get(r.name)?.changed && (r.read || onPaper.get(r.name)?.read));
+    const unread = unchanged.filter((r) => !onPaper.get(r.name)?.changed && !r.read && !onPaper.get(r.name)?.read);
+    const seen = lists[brand].length - dead.length - unread.length;
+    console.log(`live: brand ${brand}, ${screen.count} elements, ${lists[brand].length} settings: ${seen} change the page, ${dead.length} read but change nothing, ${unread.length} not read on /atoms at rest`);
+    if (seen < lists[brand].length / 2) fail('live', `brand ${brand}: only ${seen} of ${lists[brand].length} settings were seen to change the page`);
+    for (const r of dead) fail('live', `brand ${brand}: the page reads ${r.live}${r.live === r.name ? '' : ` (the brand file's ${r.name})`}, but setting it on the element that carries the brand changes nothing drawn on /atoms, whatever it is set to`);
+    fs.writeFileSync(`${OUT}/live-${brand}.json`, JSON.stringify({ dead: dead.map((r) => r.live), unread: unread.map((r) => r.live) }, null, 1));
+    await ctx.close();
+  }
+  console.log('live done');
 }
 } finally {
   await browser.close();

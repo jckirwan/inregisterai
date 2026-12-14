@@ -7,15 +7,17 @@
  *
  * Every process it starts (the server, the audit and its browser) is stopped when it finishes, on success, on failure and on Ctrl-C.
  *
- * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout`, `motion`, `panels`, `brand`, `print`, `part`, `redraw` or `all`
+ * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout`, `motion`, `panels`, `brand`, `print`, `part`, `redraw`, `live` or `all`
  * (the default). `part` audits every sample page drawn inside a shadow-root part (record 0051), from the page `partPage` builds.
  * `redraw` draws every atom, changes each thing it watches, and fails if the control its card names is ever replaced (0053),
- * from the list `atomList` writes.
+ * from the list `atomList` writes. `live` sets every brand setting, under its live name, on the element that carries the brand
+ * and fails if nothing the page draws changes (#151), from the list `liveList` writes.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadDefinition } from '../../packages/definition/src/index.ts';
 import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
+import { BUILT_SETTINGS, resolvedTokens, webSettingName } from '../../packages/generate/src/web.ts';
 
 const root = resolve(import.meta.dir, '..', '..');
 const args = process.argv.slice(2);
@@ -119,6 +121,50 @@ function atomList(out: string): void {
   writeFileSync(join(out, 'atoms.json'), JSON.stringify(atoms, null, 1));
 }
 
+/**
+ * Another value of the same kind, for a setting that is the same in every brand: a colour, a number, a percentage, a time, a
+ * length, or a curve. Nothing when the kind cannot be told.
+ */
+function otherValue(value: string): string | undefined {
+  const text = value.trim();
+  if (/^(#|rgb|hsl|oklch|oklab|lab\(|lch\(|color|transparent$|white$|black$)/i.test(text)) return text.toLowerCase() === '#7a1fa2' ? '#1fa27a' : '#7a1fa2';
+  if (/^\d{3}$/.test(text)) return text === '300' ? '700' : '300';
+  if (/^-?\d*\.?\d+$/.test(text)) return String(Number(text) + 0.37);
+  if (/^-?\d*\.?\d+%$/.test(text)) return text === '37%' ? '63%' : '37%';
+  if (/^-?\d*\.?\d+m?s$/.test(text)) return text === '777ms' ? '333ms' : '777ms';
+  if (/^(cubic-bezier|steps|linear|ease)/.test(text)) return 'cubic-bezier(0.9, 0, 0.1, 1)';
+  if (/^(-?\d*\.?\d+(px|rem|em|vw|vh|ch)|0|calc\(|clamp\(|min\(|max\()/.test(text) && !/\s/.test(text.replace(/\([^)]*\)/g, ''))) return `calc(${text === '0' ? '0px' : text} + 3px)`;
+  return undefined;
+}
+
+/** Values of many kinds, tried in turn after the first two when a setting changes nothing: one of them is of its kind. */
+const ANY_KIND = ['#7a1fa2', 'linear-gradient(#7a1fa2, #1fa27a)', '37% 63%', '33px', '13pt', 'uppercase', 'serif', '0.37em', '2'];
+
+/**
+ * The list the `live` section reads (#151): for each brand, every setting it has (its own and the shared ones) that a page
+ * may change live, the name a page changes it under, and new values to try in turn: another brand's, one of the same kind, then
+ * one of each kind.
+ */
+function liveList(out: string): void {
+  const definition = loadDefinition(join(root, 'definition'));
+  const resolved = resolvedTokens(definition);
+  const brands: Record<string, { name: string; live: string; value: string; tries: string[] }[]> = {};
+  for (const id of definition.manifest.brands) {
+    const own = resolved[id] ?? {};
+    brands[id] = Object.keys(own)
+      .filter(name => !BUILT_SETTINGS.includes(name))
+      .sort()
+      .map(name => {
+        const value = own[name] ?? '';
+        const other = definition.manifest.brands.map(brand => resolved[brand]?.[name]).find(one => one !== undefined && one.trim() !== value.trim());
+        const tries = [other, otherValue(value), ...ANY_KIND].filter((one, at, all): one is string => one !== undefined && one.trim() !== value.trim() && all.indexOf(one) === at);
+        return { name, live: webSettingName(name), value, tries };
+      });
+  }
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'live.json'), JSON.stringify(brands, null, 1));
+}
+
 async function main(): Promise<number> {
   if (!skipBuild) {
     const build = Bun.spawn(['bun', 'run', '--cwd', 'apps/react-demo', 'build'], { cwd: root, stdout: 'ignore', stderr: 'inherit' });
@@ -130,6 +176,7 @@ async function main(): Promise<number> {
   }
   await partPage(resolve(root, 'apps/react-demo/dist'));
   atomList(resolve(root, 'tools/a11y/out'));
+  liveList(resolve(root, 'tools/a11y/out'));
   const port = await freePort();
   const server = Bun.spawn(['bun', 'packages/web/mock/serve.ts', 'apps/react-demo/dist', String(port)], { cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'inherit' });
   started.push(server);

@@ -397,6 +397,20 @@ The same in every brand. They live in `brands/shared.css`.
 | `--panel-height-tall` | `85dvh` |
 | `--panel-height-full` | `100dvh` |
 
+## Changing a setting on a page
+
+A page may change a setting while it runs, on the element that carries `data-brand` (see [brands](../brands.md#change-a-setting-live-on-a-page)). Every setting keeps the brand file's name there, except these:
+
+| In the brand file | On a page |
+|---|---|
+| `--font-body` | `--ir-font-body` |
+| `--font-code` | `--ir-font-code` |
+| `--font-display` | `--ir-font-display` |
+| `--font-heading` | `--ir-font-heading` |
+| `--font-synthesis` | Read when the stylesheet is written, so a page cannot change it |
+| `--icon-set` | Read when the stylesheet is written, so a page cannot change it |
+| `--print-margin` | Read when the stylesheet is written, so a page cannot change it |
+
 ## Readability floors
 
 A floor is a pair that must stay readable. The check refuses a brand that goes under one (IR505). Text pairs need 4.5 (WCAG 1.4.3). Pairs marked non-text, such as an edge, a ring or a fill, need 3 (WCAG 1.4.11). The last columns are each brand's measured contrast for the pair.

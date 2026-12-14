@@ -847,6 +847,11 @@ export interface Definition {
   readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
   /** Brand scales, from `brands/scales.json`: the library's, then the definition's own steps added to them. */
   readonly scales: Readonly<Record<string, Scale>>;
+  /**
+   * The steps a site added in its own `brands/scales.json` over a library's scales, by scale. The product's steps are not
+   * here. Empty or absent when there is no library: then the definition is the product's own.
+   */
+  readonly siteSteps?: Readonly<Record<string, readonly (string | number)[]>>;
   /** Old per-block step names and what they mean now. */
   readonly renames: readonly Rename[];
   /** Brand settings the blocks of a released library read. Every brand must set each one. Empty when there is no library. */
