@@ -229,7 +229,8 @@ export async function checkParts(browser: Browser, script: string, planScript: s
       if (remove !== undefined) {
         await page.waitForFunction(() => Reflect.get(window, 'drawn') === true, undefined, { timeout: 30_000 });
         await page.evaluate(id => document.getElementById(id)?.remove(), remove);
-        await page.waitForTimeout(100);
+        // Measured once the page has settled again without the sheet, not after a set time.
+        await page.evaluate(() => (Reflect.get(window, 'whenStill') as () => Promise<void>)());
       }
     });
 

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
@@ -45,7 +45,9 @@ beforeAll(async () => {
   cpSync(join(ROOT, 'apps', 'messy-app'), app(), { recursive: true });
   // The sample's blocks name their code under packages/web, and the scan reads generated/registry.
   symlinkSync(join(ROOT, 'packages'), join(tmp, 'packages'));
-  cpSync(join(ROOT, 'generated'), join(tmp, 'generated'), { recursive: true });
+  // Only the generated files: other tests keep their own copies of the sample under generated/ and remove them when done, so
+  // copying one of those could find it half gone.
+  cpSync(join(ROOT, 'generated'), join(tmp, 'generated'), { recursive: true, filter: from => !/^(test-|release)/.test(relative(join(ROOT, 'generated'), from)) });
   transport = new StdioClientTransport({ command: process.execPath, args: [CLI, definition()], stderr: 'ignore' });
   client = new Client({ name: 'migration-test', version: '0.0.0' });
   await client.connect(transport);

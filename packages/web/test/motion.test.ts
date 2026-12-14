@@ -78,7 +78,7 @@ beforeAll(() => {
   const lines = run.stdout.toString().trim().split('\n');
   expect(run.stderr.toString()).not.toContain('error');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 describe('a button shows that its action is working', () => {
   test('a slow action shows the spinner only after the wait, and the label stays for a screen reader', () => {

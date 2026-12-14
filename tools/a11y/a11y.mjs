@@ -307,10 +307,11 @@ if (mode === 'checks' || mode === 'all') {
       // And again with the tap size at the product floor (0029), so a brand that picks 24px is proved too. A target under
       // 24px passes only by the spacing exception.
       const floor = await page.addStyleTag({ content: `* { --tap-min: ${TAP_FLOOR}px !important; }` });
-      await page.waitForTimeout(100);
+      // The new size may move things (a transition, a wrap): measure once the page is still again.
+      await settle(page);
       for (const r of await page.evaluate(targetSize)) add({ sc: '2.5.8', ...where, what: `with the tap size at ${TAP_FLOOR}px: ${r.size}`, ...r });
       await floor.evaluate((tag) => tag.remove());
-      await page.waitForTimeout(100);
+      await settle(page);
 
       // Non-text contrast 1.4.11
       for (const r of await page.evaluate(nonText)) add({ sc: '1.4.11', ...where, ...r });

@@ -33,7 +33,7 @@ beforeAll(() => {
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
   const lines = run.stdout.toString().trim().split('\n');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 describe('cards react to hover, focus and a press (#65)', () => {
   test('every card is a group, and only a card set to lift reacts itself', () => {

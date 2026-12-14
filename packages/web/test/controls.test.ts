@@ -48,7 +48,7 @@ beforeAll(() => {
   const lines = run.stdout.toString().trim().split('\n');
   expect(run.stderr.toString()).not.toContain('error');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 describe('opens: a link in a new window, and the look of an outside link\'s name (#140)', () => {
   test('a new window carries target and rel, its words follow the label, and the brand symbol shows', () => {

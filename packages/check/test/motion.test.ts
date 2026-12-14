@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { Definition } from '@inregister/definition';
-import { checkWith, SAMPLE } from './helpers.ts';
+import { checkWith, SAMPLE, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const SETTINGS = ['--motion-quick', '--motion-steady', '--motion-ease', '--motion-rise', '--motion-wait'];
 

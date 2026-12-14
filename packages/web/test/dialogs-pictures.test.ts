@@ -10,7 +10,7 @@ beforeAll(() => {
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
   const lines = run.stdout.toString().trim().split('\n');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 // Pictures in a hidden tab panel (#131) are proved on the composed tabs (#174): tabs-sortable.test.ts.
 

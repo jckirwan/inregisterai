@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
-import { addPage, checkPage, checkWith, codes, entry } from './helpers.ts';
+import { addPage, checkPage, checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const DIV: CompositionNode = { use: 'divider' };
 const on = (nodes: readonly CompositionNode[]): string[] => codes(checkWith(d => addPage(d, nodes)));

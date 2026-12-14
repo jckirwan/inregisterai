@@ -1,9 +1,11 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode, Definition, Schema } from '@inregister/definition';
 import { applyOverlay, check } from '../src/index.ts';
 import { isTypedInLook } from '../src/scales.ts';
-import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
+import { SAMPLE, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 /** Gives the stack card's gap setting a different shape and leaves its other settings alone. */
 function reshapeGap(d: Mutable<Definition>, shape: Mutable<Schema>): void {

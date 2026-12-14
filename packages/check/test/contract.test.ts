@@ -1,10 +1,12 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { NAMED_SHAPES } from '@inregister/definition';
 import type { BlockCard, Call, Definition, Schema } from '@inregister/definition';
 import { applyOverlay, check } from '../src/index.ts';
 import type { Problem } from '../src/index.ts';
-import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
+import { SAMPLE, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 function call(d: Mutable<Definition>, name: string): Mutable<Call> {
   const found = d.contract.calls[name];

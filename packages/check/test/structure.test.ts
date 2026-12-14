@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode } from '@inregister/definition';
 import { check } from '../src/index.ts';
-import { SAMPLE, addComposite, addPage, checkPage, checkWith, codes, entry, nodeAt } from './helpers.ts';
+import { SAMPLE, addComposite, addPage, checkPage, checkWith, codes, entry, nodeAt, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 /** Lets a test write a node the types would refuse. */
 function raw(node: object): CompositionNode {

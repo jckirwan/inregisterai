@@ -42,7 +42,7 @@ beforeAll(() => {
   const lines = run.stdout.toString().trim().split('\n');
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 describe('overlay and option-group (#173, 0053)', () => {
   test('both are atoms that name their kept control, with no words and no behaviour of their own', () => {

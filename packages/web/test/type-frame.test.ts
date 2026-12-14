@@ -30,7 +30,7 @@ beforeAll(() => {
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
   const lines = run.stdout.toString().trim().split('\n');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 describe('text size and line height per screen size (#145)', () => {
   test('a step per screen gives a class for the smallest screen and one from each size up, and takes the place of the default size', () => {

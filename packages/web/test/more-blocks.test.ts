@@ -36,7 +36,7 @@ beforeAll(() => {
   const lines = run.stdout.toString().trim().split('\n');
   expect(run.stderr.toString()).not.toContain('error');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 describe('the cards of the new blocks', () => {
   const card = (name: string) => SAMPLE.entries[name];

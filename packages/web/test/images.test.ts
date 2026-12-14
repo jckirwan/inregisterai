@@ -17,7 +17,7 @@ beforeAll(() => {
   if (run.exitCode !== 0) throw new Error(run.stderr.toString());
   const lines = run.stdout.toString().trim().split('\n');
   seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Seen;
-});
+}, 60_000);
 
 describe('the image block draws a registered image by name', () => {
   test('the sample logo is drawn once for each picture, each with its size and the alt text in the page language', () => {

@@ -52,12 +52,15 @@ function madeUpUnits(): Unit[] {
 const MADE_UP = madeUpUnits();
 const EVERY_PAIR = allPairs(MADE_UP, 0);
 const copiesOf = (threshold = COPY_THRESHOLD): CopyPair[] => EVERY_PAIR.filter(pair => pair.alike >= threshold);
+// The same for the messy app: its units, and the copies comparing every pair finds.
+const MESSY = messyUnits();
+const MESSY_PAIRS = allPairs(MESSY);
 
 describe('likely copies', () => {
   test('the index gives the same pairs as comparing every pair, on the messy app', () => {
-    const units = messyUnits();
-    expect(findCopies(units).map(key)).toEqual(allPairs(units).map(key));
-    expect(findCopies(units).length).toBeGreaterThanOrEqual(2);
+    const found = findCopies(MESSY);
+    expect(found.map(key)).toEqual(MESSY_PAIRS.map(key));
+    expect(found.length).toBeGreaterThanOrEqual(2);
   });
 
   test('the index gives the same pairs as comparing every pair, when no shingle is too common', () => {

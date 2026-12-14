@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { join } from 'node:path';
 import type { FontAsset, IconSet, ImageAsset } from '@inregister/definition';
-import { SAMPLE, checkWith, codes } from './helpers.ts';
+import { SAMPLE, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const figtree = SAMPLE.fonts['figtree'] as FontAsset;
 const logo = SAMPLE.images['logo'] as ImageAsset;

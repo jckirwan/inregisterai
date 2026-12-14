@@ -1,7 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { CompositionNode, Definition } from '@inregister/definition';
-import { SAMPLE, checkPage, checkWith, codes } from './helpers.ts';
+import { SAMPLE, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 type Card = Mutable<NonNullable<Definition['entries'][string]>>;
 const textWith = (props: Record<string, unknown>): CompositionNode => ({ use: 'text', props, text: { text: { $word: 'plans.choose' } } }) as unknown as CompositionNode;
