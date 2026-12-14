@@ -34,6 +34,11 @@ export interface Scope {
   readonly place?: string;
   /** The key, or the index where a list gives no key, of each list of the enclosing card that repeats what is being drawn, outermost first. */
   readonly repeat?: readonly (number | string)[];
+  /**
+   * Settings the use of the enclosing composition set on its handled parts, by handle and setting, already read in the use's
+   * own scope (0053, answer 6). The part with that handle takes each in place of what the composition wrote.
+   */
+  readonly reach?: Readonly<Record<string, Readonly<Record<string, unknown>>>> | undefined;
 }
 
 /** One drawn copy of a card that names parts with `handle` (0053). */
@@ -68,6 +73,33 @@ export function handleDepths(composition: readonly CompositionNode[]): ReadonlyM
 }
 
 /** The id of the part named `name` in the card being drawn, from this spot: in the same item of each list that repeats it. */
+/**
+ * The settings a use sets on the handled parts of the composition it uses (0053), read in the use's own scope, so a bind reads
+ * the page. The composition's scope gets the finished values as `reach`, and sees nothing else of the page.
+ */
+export function reachOf(node: CompositionNode, scope: Scope): Scope['reach'] {
+  if (node.reach === undefined) return undefined;
+  const reach: Record<string, Record<string, unknown>> = {};
+  for (const [handle, settings] of Object.entries(node.reach)) {
+    const own: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(settings)) own[name] = resolveValue(value, scope);
+    reach[handle] = own;
+  }
+  return reach;
+}
+
+/**
+ * A node's settings, read in its scope, with what the composition's use set on it by its handle in place of what the
+ * composition wrote (0053). A part the page put in the composition's slot is drawn in the page's scope, so it is never reached.
+ */
+export function settingsOf(node: CompositionNode, scope: Scope): Record<string, unknown> {
+  const props: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(node.props ?? {})) props[name] = resolveValue(value, scope);
+  const reached = node.handle === undefined ? undefined : scope.reach?.[node.handle];
+  if (reached !== undefined) Object.assign(props, reached);
+  return props;
+}
+
 export function handleIdIn(scope: Scope, name: string): string | undefined {
   const handles = scope.handles;
   const depth = handles?.depth.get(name);

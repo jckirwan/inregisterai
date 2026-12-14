@@ -1,4 +1,4 @@
-import { isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting } from '@inregister/definition';
+import { handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting } from '@inregister/definition';
 import type { Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -407,11 +407,21 @@ export function checkDataText(definition: Definition): Problem[] {
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
       const used = visit.node.use === undefined ? undefined : definition.entries[visit.node.use];
+      // The use's own settings, and those it sets on the handled parts of a composition (0053), which meet the same floor.
+      const sets: { block: typeof used; props: Readonly<Record<string, unknown>>; at: string }[] = [{ block: used, props: visit.node.props ?? {}, at: `${visit.where}.props` }];
+      if (used !== undefined && used.kind !== 'coded' && typeof visit.node.reach === 'object' && visit.node.reach !== null) {
+        const parts = handledParts(used.composition);
+        for (const [handle, settings] of Object.entries(visit.node.reach)) {
+          const part = parts.get(handle);
+          if (part?.use !== undefined && typeof settings === 'object' && settings !== null) sets.push({ block: definition.entries[part.use], props: settings, at: `${visit.where}.reach.${handle}` });
+        }
+      }
+      for (const { block, props, at: base } of sets)
       // Every setting that takes the tone scale colours words or a line: `tone`, and the tones of one part, such as `numbertone`.
-      for (const [name, wanted] of Object.entries(used?.props?.properties ?? {})) {
-        const value = visit.node.props?.[name];
+      for (const [name, wanted] of Object.entries(block?.props?.properties ?? {})) {
+        const value = props[name];
         if (wanted.scale !== 'tone' || value === undefined) continue;
-        const at = `${visit.where}.props.${name}`;
+        const at = `${base}.${name}`;
         if (isBind(value)) {
           if (value.via !== 'tone-for') continue;
           const bad = dataSteps.filter(step => fails(step).length > 0);

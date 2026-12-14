@@ -10,7 +10,7 @@
  *   left-out.md        what is left out on purpose, and what to use instead
  */
 import { dirname, relative, resolve } from 'node:path';
-import { contrast, drawableTargets, elementExport, printDefault, usedNames } from '@inregister/definition';
+import { contrast, drawableTargets, elementExport, handledParts, printDefault, tiedToAnId, usedNames } from '@inregister/definition';
 import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 import { resolvedTokens } from './web.ts';
@@ -96,11 +96,20 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
     const passes = Object.entries(card.passes ?? {});
     if (passes.length > 0) {
       const reaches = passes.map(([name, to]) => `${code(name)} sets ${(Array.isArray(to) ? to : [to]).map(one => code(one)).join(' and ')}`);
-      facts.push(`- **Settings it hands to the blocks it draws:** ${reaches.join('; ')}`);
+      facts.push(`- **Settings it hands to the blocks it draws:** ${reaches.join('; ')}. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once ${code(card.name)} is a composition`);
     }
     if (printDefault(definition, card.name) === 'hidden') facts.push(`- **On paper:** hidden in print, unless a use says ${code('print: show')} or ${code('only')}`);
   } else {
     facts.push(`- **Made from:** ${nameList(definition, usedNames(card.composition), from)}`);
+    if (card.level !== 'page') {
+      const handled = [...handledParts(card.composition)];
+      const parts = handled.map(([handle, part]) => `${code(handle)} (${part.use === undefined ? '' : linkTo(definition, part.use, from)})`);
+      const [first] = handled;
+      const example = first === undefined ? undefined : Object.keys(definition.entries[first[1].use ?? '']?.props?.properties ?? {}).find(name => tiedToAnId(first[1], name) === undefined);
+      if (parts.length > 0) facts.push(`- **Parts a use can set:** ${parts.join(', ')}. Write ${code('<handle>.<setting>')} on the use${first === undefined || example === undefined ? '' : `, such as ${code(`${first[0]}.${example}`)}`}`);
+      const locks = Object.entries(definition.locks?.[card.name] ?? {});
+      if (locks.length > 0) facts.push(`- **Locked by the owner:** ${locks.map(([key, reason]) => `${code(key)}: ${reason}`).join('; ')}`);
+    }
   }
   facts.push(`- **Defined in:** ${code(fileOf(definition, card, base))}`);
   lines.push(...facts, '');

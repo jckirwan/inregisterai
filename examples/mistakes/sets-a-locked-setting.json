@@ -1,0 +1,27 @@
+{
+  "story": "The application owner locked the tap step of the select in select-field, so every form keeps one control height. An AI tool set it anyway.",
+  "locks": { "select-field": { "choice.tap": "Our forms keep one control height, so rows line up." } },
+  "entries": [
+    {
+      "name": "size-row",
+      "level": "organism",
+      "kind": "composition",
+      "purpose": "A size select on a row of its own.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the field." } },
+      "composition": [
+        {
+          "stack": [
+            {
+              "select-field": {
+                "name": "size",
+                "label": "@text.label",
+                "choice.tap": "roomy",
+                "children": [{ "option": { "value": "m", "label": "@text.label" } }]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

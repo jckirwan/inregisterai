@@ -549,7 +549,11 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
             : outer
                 .map(piece => ({ piece, own: config.overrides.parts[piece]?.[block]?.[setting] }))
                 .find(item => item.own !== undefined && config.overrides.pieces[item.piece]?.[item.own] !== undefined);
-        if (block !== null && holder?.own !== undefined) {
+        const lock = holder?.own === undefined ? undefined : config.overrides.locked[holder.piece]?.[holder.own];
+        if (block !== null && holder?.own !== undefined && lock !== undefined) {
+          parts.push(say.overrideLocked(block, holder.piece, holder.own, lock));
+          if (host.isSetting(name)) parts.push(say.overrideBrandToo(name));
+        } else if (block !== null && holder?.own !== undefined) {
           parts.push(say.overridePart(name, block, holder.piece, holder.own, config.overrides.pieces[holder.piece]?.[holder.own] ?? []));
           if (host.isSetting(name)) parts.push(say.overrideBrandToo(name));
         } else if (block !== null && setting !== undefined && steps !== undefined) {

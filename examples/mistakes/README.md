@@ -39,6 +39,10 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `asks-for-a-toast.json` | A page asks for a toast, which is left out on purpose | IR120 |
 | `tap-step-too-small.json` | A brand's compact tap step is under 24px | IR512 |
 | `tap-step-not-set.json` | A brand leaves out the roomy tap step | IR501 |
+| `handle-setting-reaches-nothing.json` | A use sets `chioce.tap` on select-field, misspelling the handle `choice` | IR305 |
+| `handle-and-setting-reach-one-part.json` | A use sets a composition's own `size` and `choice.tap`, which reach the same setting of one select | IR306 |
+| `lock-names-nothing.json` | `locks.json` locks a setting the part does not take | IR307 |
+| `sets-a-locked-setting.json` | A use sets a setting the application owner locked; the check says the owner's reason | IR308 |
 | `tap-step-not-on-scale.json` | A button use names a tap step that is not on the scale | IR105 |
 | `tap-and-density-on-one-use.json` | One button use sets both `density` and `tap` | IR136 |
 | `registered-block-rolls-a-button.json` | A registered coded block makes its own button | IR706 |
@@ -106,6 +110,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `helpers` | `{ "<name>": { ... } }`. Adds or replaces named helpers |
 | `sources` | `{ "<entry name>": { "web": "the code, as text" } }`. The code that draws a coded entry. This is how a mistake file carries the code half of a registration |
 | `leftOut` | A list of extra things left out on purpose, added to the ones in `left-out.json` |
+| `locks` | `{ "<composition>": { "<handle>.<setting>": "<why it is locked>" } }`. The application owner's locks, laid over `locks.json`. `null` takes a composition's locks away |
 | `appWords` | What `app-words.json` holds: word keys the app's own code reads, such as `"nav.home"` or `"footer.*"`. It replaces the list. `null` takes the file away |
 | `contract.calls` | `{ "<name>": { ... } }`. Adds or replaces calls |
 | `contract.actions` | `{ "<name>": { ... } }`. Adds or replaces actions |

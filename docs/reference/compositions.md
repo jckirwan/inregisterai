@@ -51,6 +51,7 @@ A button that opens a short note placed just under it, made of atoms and the dis
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [card](blocks.md#card), [text](blocks.md#text)
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `note` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.submits`
 - **Defined in:** `definition/compositions/anchored-note.json`
 
 **Settings**
@@ -193,6 +194,7 @@ A row of links that folds behind a menu button on a narrow screen, made of atoms
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [row](blocks.md#row), [link](blocks.md#link)
+- **Parts a use can set:** `toggle` ([button](blocks.md#button)), `links` ([row](blocks.md#row)). Write `<handle>.<setting>` on the use, such as `toggle.submits`
 - **Defined in:** `definition/compositions/fold-links.json`
 
 **Settings**
@@ -332,6 +334,7 @@ A select with its label, tied together by a handle, so it can be used more than 
 - **Other names:** `labelled-select`
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [field-label](blocks.md#field-label), [select](blocks.md#select)
+- **Parts a use can set:** `choice` ([select](blocks.md#select)). Write `<handle>.<setting>` on the use, such as `choice.name`
 - **Defined in:** `definition/compositions/select-field.json`
 
 **Settings**
@@ -357,6 +360,7 @@ A button that shows and hides a few more words beside it, made of atoms and the 
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [button](blocks.md#button), [text](blocks.md#text)
+- **Parts a use can set:** `more` ([text](blocks.md#text)). Write `<handle>.<setting>` on the use, such as `more.size`
 - **Defined in:** `definition/compositions/show-more.json`
 
 **Settings**
@@ -449,6 +453,7 @@ One panel of several shown at a time, chosen by a row of tabs, made of atoms and
 - **Other names:** none
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [heading](blocks.md#heading), [row](blocks.md#row), [button](blocks.md#button), [text](blocks.md#text)
+- **Parts a use can set:** `title` ([heading](blocks.md#heading)), `panel` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `title.rank`
 - **Defined in:** `definition/compositions/tab-set.json`
 
 **Settings**

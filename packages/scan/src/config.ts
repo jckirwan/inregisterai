@@ -120,6 +120,12 @@ export interface OverridesConfig {
    * A rule that reaches the inner piece through the outer one is then told to use that setting. A preset sets it.
    */
   readonly parts: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
+  /**
+   * Settings of a shared piece its owner locked, each with the reason, by piece and then the setting named in `parts`, such as
+   * size-picker, choice.tap: "Our forms keep one control height." A rule that reaches the inner piece through a locked setting
+   * is told it is locked and why, not to set it. A preset sets it.
+   */
+  readonly locked: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 
 /** A settings file as written. Every key may be left out. */
@@ -175,7 +181,7 @@ export const EMPTY_CONFIG: ResolvedConfig = {
   tokens: { settings: {}, css: [], maxDistance: 25, skip: [], defaults: [] },
   words: { attributes: DEFAULT_WORD_ATTRIBUTES, translatedCalls: [] },
   copies: { threshold: 0.35, minWords: 60, maxShingleUnits: 40, sameFolderOnly: false, skip: [] },
-  overrides: { elementPrefix: null, classPrefixes: [], settings: [], skip: [], allow: [], pieces: {}, useSettings: {}, parts: {} },
+  overrides: { elementPrefix: null, classPrefixes: [], settings: [], skip: [], allow: [], pieces: {}, useSettings: {}, parts: {}, locked: {} },
 };
 
 // ---- checking a settings file -------------------------------------------------------------------------------
@@ -397,6 +403,7 @@ export function overlay(base: ResolvedConfig, raw: RawConfig, configDir: string)
       pieces: base.overrides.pieces,
       useSettings: base.overrides.useSettings,
       parts: base.overrides.parts,
+      locked: base.overrides.locked,
     },
   };
 }
