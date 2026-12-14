@@ -28,6 +28,9 @@
         },
         "numbergap": {
           "--ir-number-gap": "{setting}"
+        },
+        "inset": {
+          "--ir-inset": "{setting}"
         }
       },
       "owns": [

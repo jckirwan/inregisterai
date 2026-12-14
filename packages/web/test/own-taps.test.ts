@@ -48,8 +48,7 @@ describe('a control a block draws itself takes its own tap step (#163)', () => {
     });
   }
 
-  test('a lightbox and a tag take tap on the block, which reaches every control they draw', () => {
-    expect(classes('lightbox')).toEqual([[], ['ir-tap-roomy'], ['ir-tap-compact'], []]);
+  test('a tag takes tap on the block, which reaches every control they draw', () => {
     expect(classes('tag')).toEqual([[], ['ir-tap-roomy'], ['ir-tap-compact'], []]);
   });
 

@@ -1,8 +1,11 @@
 import { IrBlock, reflect } from './base.ts';
 import { markOpens, newWindowWords, opensNew } from './opens.ts';
-import { HELD_SRC, contentPicture, registeredPictures } from './pictures.ts';
+import { HELD_SRC, contentPicture, holdPictures, registeredPictures } from './pictures.ts';
 
 export type { ContentPicture } from './pictures.ts';
+
+/** The whole picture at its own size, never cropped, never taller than the screen less a window's room and one row of buttons. */
+const FIT_SCREEN = 'ir:mx-auto ir:max-h-[calc(100dvh-var(--space-5)*2-var(--space-3)*3-var(--spacing-ir-tap))] ir:w-auto ir:max-w-full ir:object-contain';
 
 const PLACES = ['center', 'top', 'bottom', 'start', 'end', 'top-start', 'top-end', 'bottom-start', 'bottom-end'] as const;
 
@@ -52,11 +55,16 @@ const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; 
  * `backing` draws one of the brand's surfaces behind the picture, and `padding` leaves room round it, so a dark logo can be read on
  * a dark card (`backing: inverse`). Both sit inside the picture's width and corner.
  * Shaping and these looks work the same for both kinds of picture.
+ *
+ * With `presses`, a press on the picture raises `press`, and the pointer shows it enlarges; a button beside it does the same for
+ * the keyboard. `loads` set to false holds the file back until it turns true, and a picture once loaded stays loaded, so a picture
+ * in a shut window costs nothing. With `fitscreen` the whole picture is drawn at its own size, never taller than the screen less
+ * the room a window leaves round it and a row of buttons above it.
  */
 export class IrImage extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'fullsize', 'opens', 'newwindowlabel'] as const;
+  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'fullsize', 'opens', 'presses', 'loads', 'fitscreen', 'newwindowlabel'] as const;
 
   declare backing: string;
   declare padding: string;
@@ -73,6 +81,9 @@ export class IrImage extends IrBlock {
   declare fullsize: string;
   declare opens: string;
   declare newwindowlabel: string;
+  declare presses: string;
+  declare loads: string;
+  declare fitscreen: string;
 
   #picture: unknown;
 
@@ -103,7 +114,8 @@ export class IrImage extends IrBlock {
     const halo = this.hasAttribute('ring') || this.hasAttribute('glow') ? 'ir:ir-halo' : '';
     // A backing is one of the brand's surfaces behind the picture, with room round it from the space scale, inside the picture's width.
     const backed = this.hasAttribute('backing') || this.hasAttribute('padding') ? 'ir:box-border' : '';
-    const shape = `${shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`} ${this.looks(['ratio', 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed}`.replace(/\s+/g, ' ').trim();
+    const whole = this.flag('fitscreen');
+    const shape = `${whole ? FIT_SCREEN : shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`} ${this.looks(['ratio', 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed}`.replace(/\s+/g, ' ').trim();
     const raise = (event: 'load' | 'error'): void => this.raise(event, {});
     const fromContent = this.picture !== undefined && !this.hasAttribute('name');
     const drawn = fromContent ? contentPicture(this.picture, shape, raise) : registeredPictures(this.getAttribute('name') ?? '', this.language(), shape, raise);
@@ -114,9 +126,22 @@ export class IrImage extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])}`);
+    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.trim());
     this.replaceChildren(...this.#linked(this.#keep(drawn.pictures)));
+    if (this.flag('presses') && !this.#pressing) {
+      this.#pressing = true;
+      this.addEventListener('click', () => {
+        if (this.flag('presses')) this.raise('press', {});
+      });
+    }
+    // `loads` false holds the file back. Once it has loaded it stays, so closing the window again changes nothing.
+    if (this.hasAttribute('loads')) holdPictures(this, !this.flag('loads'), this.#loaded);
   }
+
+  /** Whether the press listener is on. */
+  #pressing = false;
+  /** The pictures already let load, which are never held again. */
+  readonly #loaded = new WeakSet<Element>();
 
   /** The pictures drawn last time, kept so a redraw changes them and never replaces them (0053). */
   #pictures: HTMLImageElement[] = [];

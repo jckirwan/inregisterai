@@ -82,7 +82,8 @@ describe('host CSS that restyles a block', () => {
     expect(parts['drawer']).toEqual({ 'close-button': { tap: 'closetap' } });
     // The navbar is a composition (0055): its menu button's tap is reached through its handle, toggle.
     expect(parts['navbar']?.['icon-button']?.['tap']).toBe('toggle.tap');
-    expect(parts['lightbox']).toEqual({ 'icon-button': { tap: 'tap' }, 'close-button': { tap: 'tap' } });
+    // The lightbox is a composition (0053): a page reaches its buttons by their handles.
+    expect([parts['lightbox']?.['icon-button']?.['tap'], parts['lightbox']?.['close-button']?.['tap']]).toEqual(['opener.tap', 'close.tap']);
     expect(readPieces('definition', ROOT)['dialog']?.['closetap']).toEqual(TAP);
   });
 

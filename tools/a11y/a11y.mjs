@@ -124,7 +124,7 @@ if (mode === 'states' || mode === 'all') {
     ['dialog', 'button:has-text("Open the dialog")'],
     ['overlay', 'button:has-text("Open the overlay")'],
     ['drawer', 'button:has-text("Open the drawer")'],
-    ['lightbox', 'ir-lightbox > ir-icon-button button'],
+    ['lightbox', 'ir-layer > ir-icon-button[icon=zoom-in] button'],
   ];
   for (const width of WIDTHS) for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', width, brand);
@@ -555,7 +555,7 @@ if (mode === 'layout' || mode === 'all') {
       host.innerHTML = `
         <div><ir-button label="Plain"></ir-button><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button><ir-icon-button label="Find" icon="search" tap="roomy"></ir-icon-button></div>
         <div style="--tap-roomy: 72px; --tap-compact: 40px"><ir-button label="Roomy" tap="roomy"></ir-button><ir-button label="Compact" tap="compact"></ir-button></div>
-        <div><ir-dialog title="Edit" closelabel="Close" closetap="roomy"><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-dialog><ir-drawer title="Menu" closelabel="Close" closetap="roomy"></ir-drawer><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag><ir-lightbox name="landscape" openlabel="Open" closelabel="Close" tap="roomy"></ir-lightbox></div>`;
+        <div><ir-dialog title="Edit" closelabel="Close" closetap="roomy"><ir-button label="Save" data-ir-slot="footer"></ir-button></ir-dialog><ir-drawer title="Menu" closelabel="Close" closetap="roomy"></ir-drawer><ir-tag label="Red" removelabel="Remove red" tap="roomy"></ir-tag></div>`;
       document.querySelector('[data-ir-page]').prepend(host);
       const px = (value) => Math.round(parseFloat(value));
       const control = (e) => e.querySelector('button');
@@ -577,8 +577,6 @@ if (mode === 'layout' || mode === 'all') {
         dialogPage: own('ir-dialog ir-button[data-ir-slot=footer] button, ir-dialog ir-button button:not(ir-close-button button)'),
         drawerClose: own('ir-drawer ir-close-button button'),
         tagRemove: own('ir-tag button'),
-        lightboxOpen: own('ir-lightbox > ir-icon-button button'),
-        lightboxClose: own('ir-lightbox ir-close-button button'),
       };
       host.remove();
       return out;
@@ -591,7 +589,7 @@ if (mode === 'layout' || mode === 'all') {
     want('a roomy icon button, least height', seen.icon.height, seen.brand.roomy);
     want('a roomy button where the step is 72px, least height', seen.otherRoomy.height, 72);
     want('a compact button where the step is 40px, least height', seen.otherCompact.height, 40);
-    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['a tag remove button with tap roomy', seen.tagRemove], ['a lightbox open button with tap roomy', seen.lightboxOpen], ['a lightbox close button with tap roomy', seen.lightboxClose]]) {
+    for (const [what, got] of [['a dialog close button with closetap roomy', seen.dialogClose], ['a drawer close button with closetap roomy', seen.drawerClose], ['a tag remove button with tap roomy', seen.tagRemove]]) {
       want(`${what}, least height`, got.height, seen.brand.roomy);
     }
     want('a button the page put in a dialog with closetap, least height', seen.dialogPage.height, seen.brand.tap);
@@ -943,11 +941,11 @@ if (mode === 'panels' || mode === 'all') {
     await settle(page);
 
     // The lightbox: the button opens the full view, focus goes in, the picture loads, Escape closes, and focus comes back.
-    const opener = page.locator('ir-lightbox > ir-icon-button button').first();
+    const opener = page.locator('ir-layer > ir-icon-button[icon=zoom-in] button').first();
     await opener.scrollIntoViewIfNeeded();
     await opener.click();
     const view = await page
-      .waitForFunction(() => { const d = document.querySelector('ir-lightbox dialog[open]'); const img = d?.querySelector('img'); return d && img && img.complete && img.naturalWidth > 0 ? { focusInside: d.contains(document.activeElement), named: (d.getAttribute('aria-labelledby') ?? '') !== '' } : false; }, null, { timeout: 15_000 })
+      .waitForFunction(() => { const d = document.querySelector('ir-overlay dialog[open]:has(ir-image[fitscreen])'); const img = d?.querySelector('img'); return d && img && img.complete && img.naturalWidth > 0 ? { focusInside: d.contains(document.activeElement), named: (d.getAttribute('aria-labelledby') ?? '') !== '' } : false; }, null, { timeout: 15_000 })
       .then((handle) => handle.jsonValue(), () => undefined);
     if (view === undefined) fail('panels', `${where}: the lightbox's full view did not open with its picture loaded`);
     else {
@@ -956,14 +954,14 @@ if (mode === 'panels' || mode === 'all') {
     }
     await page.keyboard.press('Escape');
     await settle(page);
-    const back = await page.evaluate(() => document.activeElement?.closest('ir-lightbox > ir-icon-button') !== null && document.querySelector('ir-lightbox dialog[open]') === null);
+    const back = await page.evaluate(() => document.activeElement?.closest('ir-layer > ir-icon-button[icon=zoom-in]') !== null && document.querySelector('ir-overlay dialog[open]:has(ir-image[fitscreen])') === null);
     if (!back) fail('panels', `${where}: closing the lightbox did not put focus back on its button`);
     // A press on the dimmed page around the full view closes it.
     await opener.click();
     await settle(page);
     await page.mouse.click(2, 2);
     await settle(page);
-    if (await page.evaluate(() => document.querySelector('ir-lightbox dialog[open]') !== null)) fail('panels', `${where}: a press outside the lightbox's full view did not close it`);
+    if (await page.evaluate(() => document.querySelector('ir-overlay dialog[open]:has(ir-image[fitscreen])') !== null)) fail('panels', `${where}: a press outside the lightbox's full view did not close it`);
 
     // The second Escape (0053, answer 7). The confirm window is on the overlay stack, and dismiss holds the browser's own close.
     // Chromium will not let a page hold a second Escape with no press between, so two in a row must leave the window, the stack

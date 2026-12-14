@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 88 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 87 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -45,7 +45,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [image](#image) | atom | A registered picture or logo, drawn by its name, or a picture whose address and alt text come from content or from a call's answer, from a host the definition lists. The registry holds a registered picture's file, size, alt text and a picture for each brand that has its own. A picture may sit on a backing, one of the brand's surfaces, with room round it, so a dark logo can be read on a dark card. It may be cut to a height, placed in its box, and be a link to its full size in a new tab. |
 | [inline-code](#inline-code) | atom | A word or two of code inside a sentence. |
 | [key](#key) | atom | A keyboard key, such as Enter. |
-| [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. |
+| [layer](#layer) | atom | Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale. |
 | [link](#link) | atom | Goes to another page. |
 | [list](#list) | atom | A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page. |
 | [masonry](#masonry) | atom | Lays out blocks of different heights in columns, each column packed close with no gaps, like a wall of bricks. |
@@ -93,7 +93,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [drawer](#drawer) | molecule | A panel that slides in from one edge of the screen and must be dealt with before going on. It is the side version of the dialog, with the same browser dialog under it, so the page behind it cannot be reached and Escape closes it. The slide is skipped for a person who has asked for less motion. A side drawer is as wide as its width step, small when none is named. At the full step it fills the whole screen from any side. Its surface is a step of the surface scale, the overlay surface when none is named, so a light panel can sit on a dark page. On the inverse surface the brand's inverse accent, cards and edges keep their colour, each held readable on the panel. Its title may take its own size, line height, face, case, letter spacing and tone, with an icon beside it, and its size and line height may change at each screen size, and the page behind it may be blurred by a step of the blur scale. Its padding is a step of the space scale, and the corners that face the page a step of the radius scale. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. |
 | [drift-picture](#drift-picture) | molecule | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
 | [layers-picture](#layers-picture) | molecule | A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet. |
-| [lightbox](#lightbox) | molecule | A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is a dialog: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to the button. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale. |
 | [menu](#menu) | molecule | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The arrow keys, Home, End and typing a letter move between items, Escape closes it, and Tab carries on. |
 | [mosaic](#mosaic) | molecule | A picture: a mosaic of square tiles that start a little out of line and settle into exact alignment, once, when it is first drawn. It is filled with the brand's settings, so it takes any brand. |
 | [pagination](#pagination) | molecule | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. |
@@ -1052,9 +1051,13 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `fullsize` | boolean |  | no | The picture is a link to its own file, named by its alt text. With opens set to new it opens in a new window. A decorative picture is never a link. |
 | `opens` | any | `here`, `new` | no | Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel. |
+| `presses` | boolean |  | no | With true a press on the picture raises press, and the pointer shows it enlarges, as a picture that opens a full view does. A pointer alone can press it: put a button beside it that does the same, for the keyboard and a screen reader. |
+| `loads` | boolean |  | no | Whether the picture's file may load yet. Left out, it loads at once. False holds the file back, so a picture in a window that is shut neither loads nor keeps the page waiting; once true it loads, and stays loaded. Bind it to whether its part is shown, such as "@open.view". |
+| `fitscreen` | boolean |  | no | With true the whole picture is drawn at its own size, never cropped, and never wider than its place, and never taller than the screen less the room a window leaves round it and one row of buttons above it, such as a picture in a full view. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `presses` cannot go with `fullsize`. A picture that is a link already goes somewhere when pressed, so it cannot also raise press.
 - `opens: new` needs `newwindowlabel`. A person who cannot see a new window open must be told first, so a link that opens one always has its words.
 - `opens` needs `fullsize`. Only a picture that is a link to its full size opens anywhere.
 
@@ -1068,6 +1071,7 @@ A registered picture or logo, drawn by its name, or a picture whose address and 
 
 | Name | Carries |
 |---|---|
+| `press` | nothing |
 | `load` | nothing |
 | `error` | nothing |
 
@@ -1107,7 +1111,7 @@ A keyboard key, such as Enter.
 
 ### layer
 
-Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones.
+Draws blocks on top of each other in one place, such as a badge over a picture. Each slot puts what is in it at one spot: fill, top-start, top, top-end, start, center, end, bottom-start, bottom or bottom-end. Start and end follow the reading direction. Later slots are drawn on top of earlier ones. It may be as wide as what it holds or as a step of the media scale, never wider than its place, so what sits at a corner sits on the corner of a picture, and what sits at a spot other than fill may stand back from the edge by a step of the space scale.
 
 - **Level:** atom
 - **Web element:** `<ir-layer>`, exported as `IrLayer`
@@ -1115,6 +1119,14 @@ Draws blocks on top of each other in one place, such as a badge over a picture. 
 - **Drawn by:** web
 - **Control:** the block itself, made once and kept
 - **Defined in:** `definition/blocks/layer.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `hug` | boolean |  | no | With true it is as wide as what it holds, not the whole width of its place, so what sits at a corner sits on the corner of what it holds, such as a button on a picture. A width step, when one is given, wins over it, so a composition may hand on a width that is sometimes left out. |
+| `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `inset` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Slots:** `fill`, `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, `bottom-end`
 
@@ -1433,10 +1445,12 @@ The browser's own modal window, drawn once and kept, with a slot for what it hol
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
 | `labelledby` | string |  | no | The id of the heading inside that names it, by that heading's handle: "@handle.title". Give this or a label (IR149). |
+| `hug` | boolean |  | no | With true it is as wide as what it holds, such as a picture shown full size, and never wider or taller than the screen less the brand's fifth space on each side. |
 | `stacking` | boolean |  | no | Whether it may open on top of another open overlay, such as a confirm on top of an edit dialog. Left out, the overlay stack refuses it while another is open. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
+- `hug` cannot go with `width`. An overlay as wide as what it holds takes no width step, so the two would fight.
 - `width: full` cannot go with `round`. An overlay at the full width fills the whole screen edge to edge, so rounded corners would only cut its corners off the screen.
 
 **Words**
@@ -2485,41 +2499,6 @@ A picture of how the system fits together: four layers each register into one st
 |---|---|---|---|
 | `label` | plain | yes | What the picture shows, for a screen reader. |
 | `words` | plain | yes | The forty-four names in the picture, separated by upright bars, in this order. State layer: its name, what it answers, UI only, API, local state, the overlay stack, derivations, effects and timing, constraints, what it listens for. UI config and brand layer: its name, what it answers, its base settings, conditions, the brand registry, the assets registry, what it listens for. Components layer: its name, what it answers, atoms, behaviours, the block registry, the page registry, the behaviour registry, what it listens for. Content, language and region layer: its name, what it answers, words and languages, formatters, messages, the content registry, what it listens for. Then the check and its note, the state registry and its note, the web socket and its note, and the six subscribers: a React app, any other framework, a plain page, an AI agent, the site's build, a micro-frontend in a shadow root. |
-
-### lightbox
-
-A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is a dialog: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to the button. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale.
-
-- **Level:** molecule
-- **Web element:** `<ir-lightbox>`, exported as `IrLightbox`
-- **Other names:** `zoomable-image`, `image-viewer`, `picture-viewer`, `enlarge-image`
-- **Drawn by:** web
-- **Made from:** [image](#image), [icon-button](#icon-button), [close-button](#close-button)
-- **Built on the browser's:** `<dialog>`
-- **Settings it hands to the blocks it draws:** `tap` sets `icon-button.tap` and `close-button.tap`. Replaced by handles ([0053](../decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)): this goes once `lightbox` is a composition
-- **Defined in:** `definition/blocks/lightbox.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `name` | string (image) |  | no |  |
-| `picture` | { src: string, alt: string, width?: number, height?: number } |  | no | A picture from content or from a call's answer, bound with $bind and never typed in (0031, 0048), as the image block takes it. Give either name or picture, not both. |
-| `fit` | any | `cover`, `contain` | no |  |
-| `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |
-| `round` | any | `none`, `control`, `card`, `round` | no |  |
-| `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
-| `backing` | any | `page`, `raised`, `overlay`, `inverse` | no |  |
-| `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
-| `backdropblur` | any | `none`, `soft`, `strong` | no |  |
-| `tap` | any | `compact`, `roomy` | no |  |
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `openlabel` | plain | yes | What a screen reader says for the button that opens the full view, such as "Show the picture full size". |
-| `closelabel` | plain | yes | What a screen reader says for the button that closes the full view. |
 
 ### menu
 
