@@ -301,7 +301,15 @@
           "third": "string",
           "thirdBody": "string"
         },
-        "combobox": { "code": "string", "body": "string", "label": "string", "four": "string", "five": "string" }
+        "combobox": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "four": "string",
+          "five": "string",
+          "result": "string",
+          "results": "string"
+        }
       },
       "organisms": {
         "title": "string",
@@ -2578,6 +2586,8 @@
                                         "combobox": {
                                           "name": "city-typed",
                                           "label": "@content.molecules.combobox.label",
+                                          "result": "@content.molecules.combobox.result",
+                                          "results": "@content.molecules.combobox.results",
                                           "children": [
                                             {
                                               "option": {

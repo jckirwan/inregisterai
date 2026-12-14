@@ -634,10 +634,12 @@
     },
     "combobox": {
       "code": "combobox",
-      "body": "Un campo en el que escribes, con una lista que se reduce a medida que escribes. Usa las flechas abajo y arriba para moverte, Intro para tomar una opción, y Escape para cerrar la lista y después para vaciar el campo. Para una lista corta sin estilo propio, usa sugerencias. Está hecho con los átomos campo de texto y opción.",
+      "body": "Un campo en el que escribes, con una lista que se reduce a medida que escribes. Usa las flechas abajo y arriba para moverte, Intro para tomar una opción, y Escape para cerrar la lista y después para vaciar el campo. Para una lista corta sin estilo propio, usa sugerencias. Está hecho con los átomos campo de texto y opción, con los comportamientos live-value, filter y active-descendant, y dice cuántas opciones encajan.",
       "label": "Ciudad",
       "four": "Ámsterdam",
-      "five": "Atenas"
+      "five": "Atenas",
+      "result": "opción",
+      "results": "opciones"
     }
   },
   "organisms": {

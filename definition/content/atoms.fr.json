@@ -634,10 +634,12 @@
     },
     "combobox": {
       "code": "combobox",
-      "body": "Un champ où l'on tape, avec une liste qui se réduit au fil de la saisie. Utilisez les flèches bas et haut pour vous déplacer, Entrée pour prendre un choix, et Échap pour fermer la liste, puis pour vider le champ. Pour une liste courte sans style propre, utilisez les suggestions. Il est fait avec les atomes champ de texte et option.",
+      "body": "Un champ où l'on tape, avec une liste qui se réduit au fil de la saisie. Utilisez les flèches bas et haut pour vous déplacer, Entrée pour prendre un choix, et Échap pour fermer la liste, puis pour vider le champ. Pour une liste courte sans style propre, utilisez les suggestions. Il est fait avec les atomes champ de texte et option, avec les comportements live-value, filter et active-descendant, et dit combien de choix conviennent.",
       "label": "Ville",
       "four": "Amsterdam",
-      "five": "Athènes"
+      "five": "Athènes",
+      "result": "choix",
+      "results": "choix"
     }
   },
   "organisms": {

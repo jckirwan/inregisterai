@@ -16,7 +16,21 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-const LOOKS = ['none', 'quiet', 'side', 'rail'] as const;
+const LOOKS = ['none', 'quiet', 'side', 'rail', 'options'] as const;
+
+/**
+ * The options look (0055): the stack is a list of choices that opens over the page, as a combobox's does, and every option placed
+ * in it is a row. The box has the overlay's edge, surface and motion, a little padding, and scrolls when longer than
+ * --list-height-max. Each shown row is full width, words at the start in the body face at the small size, with a soft fill under
+ * it when hovered or when it is the active choice. The option draws its own words, the typed part heavier and a tick on the
+ * chosen one. Every value is a brand setting.
+ */
+const OPTION_ROWS = [
+  'ir:ir-frame-overlay ir:ir-motion-overlay ir:m-0 ir:overflow-y-auto ir:rounded-ir-card ir:bg-ir-overlay ir:max-h-(--list-height-max) ir:p-ir-1 ir:text-start',
+  'ir:[&>ir-option:not([hidden])]:flex ir:[&>ir-option]:min-h-(--row-height) ir:[&>ir-option]:w-full ir:[&>ir-option]:cursor-pointer ir:[&>ir-option]:items-center ir:[&>ir-option]:gap-ir-2',
+  'ir:[&>ir-option]:rounded-ir-control ir:[&>ir-option]:px-ir-2 ir:[&>ir-option]:py-ir-1 ir:[&>ir-option]:font-ir-body ir:[&>ir-option]:text-ir-size-small ir:[&>ir-option]:text-ir-ink',
+  'ir:[&>ir-option:hover]:bg-ir-highlight ir:[&>ir-option[aria-selected=true]]:bg-ir-highlight',
+].join(' ');
 
 const SIDE = 'ir:h-full ir:w-full ir:max-w-(--sidebar-width) ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
 
@@ -28,6 +42,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
   side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
   rail: SIDE,
+  options: OPTION_ROWS,
 };
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children). */
