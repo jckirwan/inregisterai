@@ -1013,6 +1013,15 @@
       "folder": "src"
     },
     {
+      "kind": "local-ui-state",
+      "file": "src/pages/PricingPage.tsx",
+      "line": 16,
+      "what": "State for what is shown or chosen, held by hand: selected.",
+      "instead": "Declare it under local in the composition, read it as @local.name, and change it with set. It does not belong in the state registry.",
+      "key": "ed489154691940ce",
+      "folder": "src"
+    },
+    {
       "kind": "hand-written-call",
       "file": "src/pages/PricingPage.tsx",
       "line": 21,
@@ -1703,6 +1712,15 @@
       "what": "Words typed into the screen: \"terms of service\".",
       "instead": "Put the words in the words files and use them by key.",
       "key": "24651aa59506f4ee",
+      "folder": "src"
+    },
+    {
+      "kind": "local-ui-state",
+      "file": "src/pages/TeamPage.tsx",
+      "line": 14,
+      "what": "State for what is shown or chosen, held by hand: showTable.",
+      "instead": "Declare it under local in the composition, read it as @local.name, and change it with set. It does not belong in the state registry.",
+      "key": "1e453911eebad5eb",
       "folder": "src"
     },
     {
@@ -2487,7 +2505,11 @@
     "hand-written-call": 10,
     "likely-copy": 3,
     "accessibility-gap": 21,
-    "overrides": 1
+    "overrides": 1,
+    "hand-rolled-overlay": 0,
+    "hand-rolled-behaviour": 0,
+    "local-ui-state": 2,
+    "hand-formatted-value": 0
   },
   "fromSharedList": 0,
   "colours": {

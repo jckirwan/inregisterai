@@ -40,6 +40,10 @@ const LABELS: Readonly<Record<FindingKind, string>> = {
   'likely-copy': 'Likely copies',
   'accessibility-gap': 'Accessibility gaps',
   overrides: 'Host overrides',
+  'hand-rolled-overlay': 'Overlays built by hand',
+  'hand-rolled-behaviour': 'Key and focus handling by hand',
+  'local-ui-state': 'Local state held by hand',
+  'hand-formatted-value': 'Values formatted by hand',
 };
 
 interface Args {

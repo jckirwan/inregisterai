@@ -7,6 +7,8 @@ import type { SharedList } from '../../generate/src/find.ts';
 import { draftBrand, readTokens, typedColours } from './brand.ts';
 import { librarySharedList, matchCards, readLibrary } from './cards.ts';
 import type { CardDraft } from './cards.ts';
+import { composeTodo, draftCompositions } from './compose.ts';
+import type { CompositionDraft } from './compose.ts';
 import { callsJson, draftCalls, readSources } from './contract.ts';
 import type { CallDraft } from './contract.ts';
 import { draftWords } from './draft.ts';
@@ -48,6 +50,8 @@ export interface DraftResult {
   readonly cards: readonly CardDraft[];
   readonly calls: readonly CallDraft[];
   readonly todo: readonly TodoItem[];
+  /** Compositions drafted from overlays, key handling and local state the scan found. */
+  readonly compositions: readonly CompositionDraft[];
 }
 
 function write(file: string, text: string): void {
@@ -106,10 +110,13 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     }),
   );
   for (const folder of ['compositions', 'pages']) mkdirSync(join(out, folder), { recursive: true });
+  // Compositions and behaviours, never new coded blocks: what the scan saw done by hand, written as cards.
+  const compositions = draftCompositions(file);
+  for (const draft of compositions) write(join(out, 'compositions', `${draft.name}.json`), json(draft.card));
 
   // The check is the only rulebook. Its refusals are the to-do list.
   const problems = check(loadDefinition(out));
-  const todo = [...makeTodo(problems, file), ...componentTodo(cards, file, path => relative(project, path))].sort(
+  const todo = [...makeTodo(problems, file), ...composeTodo(compositions, file), ...componentTodo(cards, file, path => relative(project, path))].sort(
     (a, b) => b.clears - a.clears || b.where.length - a.where.length || a.code.localeCompare(b.code),
   );
   write(join(out, 'TODO.md'), todoMarkdown(todo));
@@ -125,6 +132,7 @@ export function draftDefinition(file: FindingsFile, options: DraftOptions): Draf
     cards,
     calls,
     todo,
+    compositions,
   };
 }
 

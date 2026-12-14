@@ -9,7 +9,11 @@ export type FindingKind =
   | 'hand-written-call'
   | 'likely-copy'
   | 'accessibility-gap'
-  | 'overrides';
+  | 'overrides'
+  | 'hand-rolled-overlay'
+  | 'hand-rolled-behaviour'
+  | 'local-ui-state'
+  | 'hand-formatted-value';
 
 export interface FindingRow {
   readonly kind: FindingKind;
@@ -37,6 +41,10 @@ const KINDS: readonly string[] = [
   'likely-copy',
   'accessibility-gap',
   'overrides',
+  'hand-rolled-overlay',
+  'hand-rolled-behaviour',
+  'local-ui-state',
+  'hand-formatted-value',
 ];
 
 /** Reads the text of a findings.json. Refuses, in plain words, anything it cannot trust. */
