@@ -341,7 +341,8 @@ export function findEmbedded(source: string): Embedded[] {
         if (quote !== '`' && char === '\n') break;
         i += 1;
       }
-      if (end !== -1) found.push({ ecosystem: row.ecosystem, start, end });
+      // `template: './index.html'` in a build config is a path, not a template. A template has a tag in it.
+      if (end !== -1 && /<[A-Za-z]/.test(source.slice(start, end))) found.push({ ecosystem: row.ecosystem, start, end });
     }
   }
   return found.sort((a, b) => a.start - b.start);
