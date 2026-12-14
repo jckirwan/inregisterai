@@ -15,7 +15,7 @@ import type { Card, Visit } from './walk.ts';
  * IR305 a handle setting reaches nothing: the block has code and no handles, the composition has no part with that handle,
  *       the part's block has no such setting, the composition ties that setting to a part's id, or it is not written as a map
  * IR306 a use sets a handle setting and also a setting of the composition that reaches the same setting of the same part
- *       (a bind to `@props.<name>` on that part, or the card's `passes`, 0052), so only one of the two would show
+ *       (a bind to `@props.<name>` on that part), so only one of the two would show
  * IR307 `locks.json` names nothing real: not a composition, no such handle or setting, not `<handle>.<setting>`, no reason
  * IR308 a use sets a setting the owner locked, through the handle or through a setting of the composition that reaches it
  *
@@ -42,19 +42,13 @@ export function partsOf(card: Card): ReadonlyMap<string, CompositionNode> {
 }
 
 /**
- * The settings of a composition that reach one setting of one of its parts: one the part binds straight to (`"tap": "@props.size"`)
- * and one the card's `passes` hands to that block and setting (0052). A use that sets one of them sets the part's setting too.
+ * The settings of a composition that reach one setting of one of its parts: one the part binds straight to (`"tap": "@props.size"`).
+ * A use that sets one of them sets the part's setting too.
  */
-export function settingsThatReach(card: Card, part: CompositionNode, setting: string): string[] {
+export function settingsThatReach(part: CompositionNode, setting: string): string[] {
   const found = new Set<string>();
   const given = part.props?.[setting];
   if (isBind(given) && given.$bind.startsWith('props.')) found.add(given.$bind.split('.')[1] ?? '');
-  const passes: unknown = (card as BlockCard).passes;
-  if (isMap(passes)) {
-    for (const [name, targets] of Object.entries(passes)) {
-      if ((Array.isArray(targets) ? (targets as unknown[]) : [targets]).includes(`${part.use ?? ''}.${setting}`)) found.add(name);
-    }
-  }
   found.delete('');
   return [...found];
 }
@@ -119,7 +113,7 @@ function checkHandle(visit: Visit, used: Card, handle: string, settings: unknown
     const inner = `${at}#`;
     checkSettingValue({ ...visit, where: inner }, block, setting, value, wanted, said);
     out.push(...said.map(problem => ({ ...problem, where: problem.where.replace(`${inner}.props.`, `${at}.`) })));
-    for (const other of settingsThatReach(used, part, setting)) {
+    for (const other of settingsThatReach(part, setting)) {
       if (node.props?.[other] === undefined) continue;
       out.push(
         error(
@@ -154,7 +148,7 @@ function checkLockedUse(visit: Visit, used: Card, out: Problem[]): void {
     }
     const part = partsOf(used).get(handle);
     if (part === undefined) continue;
-    for (const other of settingsThatReach(used, part, setting)) {
+    for (const other of settingsThatReach(part, setting)) {
       if (node.props?.[other] === undefined) continue;
       out.push(error('IR308', `"${card.name}" sets "${other}" on "${used.name}", which reaches "${key}", locked by the owner of this registry: ${reason}`, `${where}.props.${other}`, `Take "${other}" off this use, so the part keeps what "${used.name}" gives it. Only the owner can lift the lock, in locks.json.`));
     }

@@ -239,18 +239,6 @@ export abstract class IrBlock extends HTMLElement {
     return step === '' ? '' : `ir-case-${step}`;
   }
 
-  /**
-   * Hands one of the block's settings to a block it drew itself, under that block's own name: a dialog's `closetap` is its close
-   * button's `tap`. So one use can set the control the block draws, and only that control, with no host CSS reaching inside.
-   * A setting left out is taken off, so the control keeps the brand's look.
-   */
-  protected passSetting(child: Element | undefined, from: string, as: string): void {
-    if (child === undefined) return;
-    const value = this.getAttribute(from);
-    if (value === null || value === '') child.removeAttribute(as);
-    else if (child.getAttribute(as) !== value) child.setAttribute(as, value);
-  }
-
   /** Moves `id` and every `aria-*` attribute from the block to the element it drew, when it drew one. */
   #hand(): void {
     const target = this.#target;

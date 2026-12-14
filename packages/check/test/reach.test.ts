@@ -32,7 +32,7 @@ const picked = (from: string): CompositionNode[] => [
   }),
 ];
 
-/** A composition whose select takes its tap step from the composition's own setting, `size`, and hands `picktap` on with `passes`. */
+/** A composition whose select takes its tap step from the composition's own setting, `size`. */
 function addPicker(definition: Mutable<Definition>, extra: Partial<BlockCard> = {}): void {
   addComposite(definition, {
     name: 'size-picker',
@@ -125,18 +125,13 @@ describe('IR306 a handle setting and another setting of the use reach one settin
     expect(problems[0]?.fix).toBe('Keep one: "choice.tap" sets the part alone, "size" is the setting "size-picker" offers for it.');
   });
 
-  test('a passes setting that reaches the handled part, and the handle setting, are refused together (0052 and 0053)', () => {
+  test('IR142 a card that still writes "passes" is refused, pointing at handles and locks (0053)', () => {
     const problems = checkWith(d => {
-      addPicker(d, {
-        props: { type: 'object', properties: { picktap: { type: 'string', enum: ['compact', 'roomy'], scale: 'tap' } }, required: [] },
-        composition: picked('picktap'),
-        madeFrom: ['select'],
-        passes: { picktap: 'select.tap' },
-      });
-      addPage(d, [raw({ use: 'size-picker', props: { picktap: 'compact' }, reach: { choice: { tap: 'roomy' } } })]);
+      addPicker(d, { passes: { size: 'select.tap' } } as Partial<BlockCard>);
     });
-    expect(codes(problems)).toContain('IR306');
-    expect(problems.find(problem => problem.code === 'IR306')?.message).toContain('"picktap"');
+    expect(codes(problems)).toEqual(['IR142']);
+    expect(problems[0]?.message).toBe('"size-picker" has "passes", which no longer exists. A setting reaches a part through the part\'s handle, and the owner holds one fixed with a lock.');
+    expect(problems[0]?.fix).toContain('locks.json');
   });
 
   test('either one alone is fine', () => {

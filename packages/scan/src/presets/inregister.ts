@@ -62,8 +62,8 @@ export interface OverrideKnowledge {
   /** For each block, composition and page, its settings, and the steps each one takes. */
   readonly pieces?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   /**
-   * For each block that draws another block itself, the setting that reaches each setting of it: from a composition's handles
-   * (`choice.tap`, 0053), and from a coded card's `passes` (0052, replaced by handles).
+   * For each composition, the setting that reaches each setting of a part it names with a handle (`choice.tap`, 0053), or
+   * the composition's own setting that it hands on to that part.
    */
   readonly parts?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, string>>>>>>;
   /** The settings the application owner locked, by composition and `<handle>.<setting>`, with the reason, from `locks.json`. */
@@ -319,35 +319,18 @@ export function readLocks(definition: string | null, cwd: string): Record<string
 }
 
 /**
- * For each card that hands a setting to a block it draws itself (its `passes`, such as a dialog's
- * `"closetap": "close-button.tap"`), the setting that reaches it, by block and setting: `{ dialog: { 'close-button': { tap: 'closetap' } } }`.
+ * For each composition that names a part with a handle, the setting that reaches each setting of that part, by block and
+ * setting: `{ 'select-field': { select: { tap: 'choice.tap' } } }` (0053). A setting the composition hands on to the part
+ * from one of its own, such as a dialog's `closetap`, wins over the handle.
  */
 export function readParts(definition: string | null, cwd: string): Record<string, Record<string, Record<string, string>>> {
-  const folders = definition === null ? null : cardFolders(definition, cwd);
-  if (folders === null) return {};
+  if (definition === null || cardFolders(definition, cwd) === null) return {};
   const parts: Record<string, Record<string, Record<string, string>>> = {};
-  for (const folder of folders) {
-    for (const file of jsonIn(folder)) {
-      const card = readJson(file);
-      if (!isRecord(card) || typeof card['name'] !== 'string' || parts[card['name']] !== undefined || !isRecord(card['passes'])) continue;
-      const own: Record<string, Record<string, string>> = {};
-      for (const [setting, targets] of Object.entries(card['passes'])) {
-        for (const target of Array.isArray(targets) ? (targets as readonly unknown[]) : [targets]) {
-          if (typeof target !== 'string') continue;
-          const [block, theirs] = target.split('.');
-          if (block === undefined || theirs === undefined || block === '' || theirs === '') continue;
-          own[block] = { ...own[block], [theirs]: setting };
-        }
-      }
-      parts[card['name']] = own;
-    }
-  }
-  // A part a composition names with a handle is reached by `<handle>.<setting>` (0053). It wins over `passes`, which it replaces.
   // Two handled parts of one block cannot be told apart by a selector, so an open one is named before a locked one.
   const pieces = readPieces(definition, cwd);
   const locks = readLocks(definition, cwd);
   for (const [name, handles] of Object.entries(readHandles(definition, cwd))) {
-    const own: Record<string, Record<string, string>> = { ...parts[name] };
+    const own: Record<string, Record<string, string>> = {};
     const fromHandle = new Set<string>();
     for (const [handle, part] of Object.entries(handles)) {
       for (const setting of Object.keys(pieces[part.block] ?? {})) {
