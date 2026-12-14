@@ -1,0 +1,41 @@
+{
+  "name": "tabs-composed",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "One panel of several shown at a time, chosen by a row of tabs, made of atoms and behaviours instead of code.",
+  "props": { "selected?": "number" },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "Names the row of tabs." } },
+  "slots": ["tabs"],
+  "events": { "change": "{ selected: number }" },
+  "local": { "selected": { "follows": "@props.selected", "start": 1 } },
+  "composition": [
+    {
+      "use": "stack",
+      "props": { "gap": 4 },
+      "children": [
+        {
+          "use": "row",
+          "ref": "list",
+          "props": { "gap": 1, "narrow": "wrap" },
+          "behaviours": [
+            { "use": "select-one", "with": { "selected": "@local.selected", "label": "@text.label", "panels": "@refs.panel" } },
+            { "use": "roving-focus", "with": { "current": "@local.selected" } }
+          ],
+          "on": {
+            "select": [{ "set": { "local.selected": "@event.index" } }, { "raise": "change", "detail": { "selected": "@event.index" } }],
+            "move": [{ "set": { "local.selected": "@event.index" } }, { "raise": "change", "detail": { "selected": "@event.index" } }]
+          },
+          "children": [
+            {
+              "each": "@slots.tabs as tab",
+              "use": "button",
+              "props": { "emphasis": { "$bind": "@local.selected", "via": "is", "arg": "@index", "then": "secondary", "else": "text" } },
+              "text": { "label": "@tab.label" }
+            }
+          ]
+        },
+        { "each": "@slots.tabs as tab", "use": "stack", "ref": "panel", "props": { "gap": 3 }, "children": [{ "outlet": "@tab" }] }
+      ]
+    }
+  ]
+}

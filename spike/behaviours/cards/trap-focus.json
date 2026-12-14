@@ -1,0 +1,11 @@
+{
+  "name": "trap-focus",
+  "kind": "behaviour",
+  "purpose": "While active, keeps the keyboard inside the atom and puts the rest of the page out of reach. On the browser's own dialog it opens it as a modal, so the browser does the trapping; elsewhere it marks the rest of the page inert. Tab and Shift+Tab wrap at the ends.",
+  "reads": { "active": "boolean: whether the atom holds the keyboard" },
+  "emits": {},
+  "aria": ["self: modal while active (the browser's own dialog, or aria-modal)", "outside: inert while active", "focus moves inside when it becomes active"],
+  "keys": ["Tab", "Shift+Tab"],
+  "attachesTo": ["dialog", "region"],
+  "needs": ["a way out: dismiss on the same atom, or a press inside that sets the same local value false"]
+}

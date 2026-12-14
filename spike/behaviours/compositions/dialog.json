@@ -1,0 +1,48 @@
+{
+  "name": "dialog-composed",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "A window over the page that must be dealt with before going on, made of atoms and behaviours instead of code. Its close button is an ordinary close-button the page can set directly, as close.tap.",
+  "props": { "open?": "boolean" },
+  "text": {
+    "title": { "shape": "plain", "required": true, "purpose": "What the dialog is about. It names the dialog." },
+    "closeLabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
+  },
+  "slots": ["body", "footer"],
+  "events": { "close": "{}" },
+  "local": { "open": { "follows": "@props.open", "start": false } },
+  "composition": [
+    {
+      "use": "x-overlay-surface",
+      "props": { "labelledby": "@id.title" },
+      "behaviours": [
+        { "use": "dismiss", "with": { "active": "@local.open" } },
+        { "use": "trap-focus", "with": { "active": "@local.open" } }
+      ],
+      "on": { "dismiss": [{ "set": { "local.open": false } }, { "raise": "close" }] },
+      "children": [
+        {
+          "use": "stack",
+          "props": { "gap": 3, "padding": 4 },
+          "children": [
+            {
+              "use": "row",
+              "props": { "spread": "apart", "align": "start", "gap": 3 },
+              "children": [
+                { "use": "heading", "ref": "title", "props": { "rank": 2 }, "text": { "text": "@text.title" } },
+                {
+                  "use": "close-button",
+                  "ref": "close",
+                  "text": { "label": "@text.closeLabel" },
+                  "on": { "press": [{ "set": { "local.open": false } }, { "raise": "close" }] }
+                }
+              ]
+            },
+            { "outlet": "body" },
+            { "use": "row", "props": { "spread": "end", "gap": 3 }, "children": [{ "outlet": "footer" }] }
+          ]
+        }
+      ]
+    }
+  ]
+}

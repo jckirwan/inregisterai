@@ -1,0 +1,19 @@
+{
+  "name": "select-one",
+  "kind": "behaviour",
+  "purpose": "Makes the controls of the atom's children a set of which one is chosen, each with a panel it shows: tabs. A press on one chooses it. It keeps the roles, the chosen mark and the ties between each control and its panel true.",
+  "reads": {
+    "selected": "number: the chosen place, from 1",
+    "label": "string: the words that name the set",
+    "panels": "elements: one panel per control, in the same order"
+  },
+  "emits": { "select": "{ index: number } (the place pressed, from 1)" },
+  "aria": [
+    "self: role tablist, aria-label",
+    "items: role tab, aria-selected, aria-controls, id",
+    "panels: role tabpanel, aria-labelledby, hidden when not chosen, tabindex 0"
+  ],
+  "keys": [],
+  "attachesTo": ["row"],
+  "needs": ["a panel per control (the panels read is as long as the items)"]
+}

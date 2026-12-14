@@ -1,0 +1,10 @@
+{
+  "name": "dismiss",
+  "kind": "behaviour",
+  "purpose": "Lets a person put away what the atom shows: Escape, a press outside it, or the browser closing its dialog. It says so with one event and lets the composition decide. When it goes from active to not, focus goes back to where it was before.",
+  "reads": { "active": "boolean: whether there is anything to put away", "outside": "boolean: whether a press outside dismisses (default true)" },
+  "emits": { "dismiss": "{ reason: 'escape' | 'outside' | 'closed' }" },
+  "aria": ["focus returns to the control that had it before the atom became active"],
+  "keys": ["Escape"],
+  "attachesTo": ["dialog", "region"]
+}

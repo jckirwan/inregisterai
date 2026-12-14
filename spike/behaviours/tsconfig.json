@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "react": ["../../apps/react-demo/node_modules/@types/react"],
+      "react-dom/client": ["../../apps/react-demo/node_modules/@types/react-dom/client"]
+    }
+  },
+  "include": ["src", "test", "run.ts", "size.ts"]
+}

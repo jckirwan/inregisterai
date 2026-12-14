@@ -1,0 +1,10 @@
+{
+  "name": "roving-focus",
+  "kind": "behaviour",
+  "purpose": "Makes the controls of the atom's children one stop for the Tab key. The arrow keys move between them, Home and End go to the first and last, and the ends wrap. Left and Right turn round in a language that reads the other way.",
+  "reads": { "current": "number: the place of the control in the Tab key's path, from 1" },
+  "emits": { "move": "{ index: number } (the place it moved to, from 1)" },
+  "aria": ["items: tabindex 0 on the current control and -1 on the rest"],
+  "keys": ["ArrowLeft", "ArrowRight", "Home", "End"],
+  "attachesTo": ["row", "stack"]
+}
