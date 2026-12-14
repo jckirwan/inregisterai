@@ -243,7 +243,7 @@ describe('register: whole cards', () => {
 
   test('a card without a name, a block card, and an unknown removal are refused', () => {
     expectRefused({ cards: [{ kind: 'composition' } as never] }, /needs a name/);
-    expectRefused({ cards: [{ name: 'x', kind: 'coded', level: 'atom' } as never] }, /not a page, a composite or a behaviour/);
+    expectRefused({ cards: [{ name: 'x', kind: 'coded', level: 'atom' } as never] }, /not a page, a composite, a behaviour or a sign-in provider/);
     expectRefused({ removeCards: ['no-such-card'] }, /no entry called/);
   });
 });
@@ -284,6 +284,41 @@ describe('register: behaviours (0053)', () => {
     expect(registry.register({ cards: [{ ...card, targets: { web: 'other.ts' } } as never] }).problems.map(problem => problem.code)).toEqual(['IR903']);
     // A new behaviour that names code is the same: its code would run on every site that uses it.
     expectRefused({ cards: [{ name: 'hold-still', kind: 'behaviour', purpose: 'Stops it.', reads: {}, targets: { web: 'other.ts' }, wcag: [{ criterion: '2.3.3', name: 'Animation from Interactions', how: 'Nothing moves.' }] } as never] }, /IR903|Only the maintainer/);
+  });
+
+  /** A stand-in sign-in adapter: the fixed shape (0060), and no real secret. */
+  const adapter = (): Record<string, unknown> => {
+    mkdirSync(join(root, 'providers'), { recursive: true });
+    writeFileSync(join(root, 'providers', 'stand-in.ts'), 'export async function token(session: string) { return session; }\nexport async function refresh(session: string) { return session; }\nexport async function signOut(_session: string) {}\n');
+    registry = new Registry(root);
+    return { name: 'stand-in', kind: 'provider', purpose: 'A stand-in identity provider for tests.', targets: { server: 'stand-in.ts' } };
+  };
+
+  test('IR653 only the maintainer may register a sign-in adapter, and a non-owner writes nothing', () => {
+    const card = adapter();
+    expectRefused({ cards: [card as never] }, /Only the maintainer may add the sign-in adapter "stand-in"/);
+    expect(registry.register({ cards: [card as never] }).problems.map(problem => problem.code)).toEqual(['IR653']);
+    expect(existsSync(join(root, 'providers', 'stand-in.json'))).toBe(false);
+  });
+
+  test('the maintainer registers a sign-in adapter of the fixed shape, and one of another shape is refused (IR649)', () => {
+    const card = adapter();
+    writeFileSync(join(root, 'providers', 'odd.ts'), 'export async function token(session: string) { return session; }\nexport function leak() {}\n');
+    const odd = registry.register({ cards: [{ ...card, name: 'odd', targets: { server: 'odd.ts' } } as never] }, { maintainer: true });
+    expect(odd.accepted).toBe(false);
+    expect(odd.problems.map(problem => problem.code)).toContain('IR649');
+    const answer = registry.register({ cards: [card as never] }, { maintainer: true });
+    expect(answer.problems).toEqual([]);
+    expect(answer.written).toEqual(['providers/stand-in.json']);
+  });
+
+  test('IR654 a sign-in adapter\'s code must sit beside its card, even for the maintainer', () => {
+    const card = adapter();
+    for (const path of ['../../../../etc/hosts', '/etc/hosts', 'nested/../../x.ts', '']) {
+      const answer = registry.register({ cards: [{ ...card, targets: { server: path } } as never] }, { maintainer: true });
+      expect(answer.accepted).toBe(false);
+      expect(answer.problems.map(problem => problem.code)).toEqual(['IR654']);
+    }
   });
 
   test('IR904 a behaviour\'s code must sit beside its card or in a registerFrom folder, even for the maintainer', () => {

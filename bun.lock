@@ -124,6 +124,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@inregister/definition": "workspace:*",
+        "@inregister/gateway": "workspace:*",
         "@modelcontextprotocol/node": "^2.1.2",
         "@modelcontextprotocol/server": "^2.4.0",
         "mongodb": "^7.10.0",

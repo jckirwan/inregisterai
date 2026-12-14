@@ -358,6 +358,17 @@ export class Projects {
     };
 
     const inside = url.pathname.startsWith('/p/') ? Projects.#splitSafe(url.pathname) : undefined;
+    // A project's gateway call is the one route a page reaches with no key (0060): it carries no cookie, forwards only the
+    // project's own named calls with the project's own token, and nothing a caller sends can make it anything more.
+    if (inside !== undefined && inside.rest.startsWith('/gateway/call/')) {
+      const project = this.#running.get(inside.name);
+      if (project === undefined || project.live.handle === undefined) return say(404, { error: 'There is no such call.' });
+      this.#owners.delete(request);
+      delete request.headers.authorization;
+      request.url = `${inside.rest}${url.search}`;
+      await project.live.handle(request, response);
+      return true;
+    }
     if (inside !== undefined) {
       const project = this.#running.get(inside.name);
       // An unknown project, a wrong key and a sign-in that is not an owner look the same, so names cannot be found out.
