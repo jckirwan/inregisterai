@@ -141,7 +141,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // scale, is refused like any tap step, and a tag's tap needs the remove button it sizes.
   'close-tap-not-a-step.json': ['IR105', 'IR125', 'IR136'],
   // A card hands a setting of another scale to its close button's tap, and another to a block it is not made from.
-  'passes-a-size.json': ['IR142', 'IR142'],
+  'still-writes-passes.json': ['IR142'],
   'body-text-too-small.json': ['IR512'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],

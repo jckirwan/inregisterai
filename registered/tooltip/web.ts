@@ -54,8 +54,8 @@ export class IrTooltip extends IrBlock {
     const text = this.getAttribute('text') ?? '';
     if (text === '') {
       this.#hide();
+      // The note is taken out but kept, so the same element comes back with the words (0053, answer 1).
       this.#tip?.remove();
-      this.#tip = undefined;
       this.dataset.irMissing = 'text';
       return;
     }

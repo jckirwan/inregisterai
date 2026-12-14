@@ -23,8 +23,7 @@ import type { Card } from './walk.ts';
  * IR132 a link that takes a tone but is not underlined
  * IR513 a data colour used as words where it is not readable
  * IR511 a step of a scale has no floor in floors.json that the scale asks for
- * IR142 a card's `passes` hands a setting to a block it is not made from, to a setting that block does not take, or across
- *       scales, so the step one use names would not be a step of the control it reaches (#163)
+ * IR142 a card still writes `passes`, which handles and locks replaced (0053)
  */
 
 /** Setting names that would let a typed-in look back in. */
@@ -52,7 +51,7 @@ export function checkScales(definition: Definition): Problem[] {
   for (const card of allCards(definition)) {
     for (const [name, wanted] of Object.entries(card.props?.properties ?? {})) checkSetting(definition, card.name, card.file, name, wanted, out);
   }
-  for (const card of allCards(definition)) checkPasses(definition, card, out);
+  for (const card of allCards(definition)) checkPasses(card, out);
   checkSteps(definition, out);
   out.push(...checkLooks(definition));
   out.push(...checkDataText(definition));
@@ -79,53 +78,19 @@ function checkSetting(definition: Definition, card: string, file: string, name: 
 }
 
 /**
- * IR142: a setting a block hands to a block it draws itself (`passes`). Each names a setting of the card, a block in its
- * `madeFrom`, and a setting of that block, and both settings take the same scale. So one use names a step, and the control
- * it reaches takes the same step, never a size.
+ * IR142: `passes` is retired (0053, answer 6). A card that still writes it is refused with the roads that replace it: a
+ * composition names its parts with `handle`, a use sets `<handle>.<setting>`, and the owner holds a setting fixed with a lock.
  */
-function checkPasses(definition: Definition, card: Card, out: Problem[]): void {
-  const passes: unknown = card.passes;
-  if (passes === undefined) return;
-  const at = `${card.file}: passes`;
-  if (typeof passes !== 'object' || passes === null || Array.isArray(passes)) {
-    out.push(error('IR142', `"${card.name}" has a "passes" that is not a list of settings.`, at, 'Write "passes" as { "<setting>": "<block>.<setting>" }, such as { "closetap": "close-button.tap" }.'));
-    return;
-  }
-  const own = card.props?.properties ?? {};
-  for (const [name, targets] of Object.entries(passes as Record<string, unknown>)) {
-    const where = `${at}.${name}`;
-    const mine = own[name];
-    if (mine === undefined) {
-      out.push(error('IR142', `"${card.name}" passes "${name}" on, but has no setting called "${name}".`, where, `Add "${name}?" to the props of "${card.name}", or take it out of "passes".`));
-      continue;
-    }
-    for (const target of Array.isArray(targets) ? (targets as unknown[]) : [targets]) {
-      const [block = '', setting = ''] = typeof target === 'string' ? target.split('.') : [];
-      if (block === '' || setting === '') {
-        out.push(error('IR142', `"${card.name}" passes "${name}" to ${JSON.stringify(target)}, which does not name a block and a setting.`, where, 'Write it as "<block>.<setting>", such as "close-button.tap".'));
-        continue;
-      }
-      if (!(card.madeFrom ?? []).includes(block)) {
-        out.push(error('IR142', `"${card.name}" passes "${name}" to "${block}", which it is not made from.`, where, `Pass it only to a block in "madeFrom" (${quoteList(card.madeFrom ?? [])}), or add "${block}" to "madeFrom" if the code draws it.`));
-        continue;
-      }
-      const theirs = definition.entries[block]?.props?.properties?.[setting];
-      if (theirs === undefined) {
-        out.push(error('IR142', `"${card.name}" passes "${name}" to "${block}.${setting}", but "${block}" has no setting called "${setting}".`, where, `Pass it to a setting "${block}" takes: ${quoteList(Object.keys(definition.entries[block]?.props?.properties ?? {}))}.`));
-        continue;
-      }
-      if (mine.scale === undefined || mine.scale !== theirs.scale) {
-        out.push(
-          error(
-            'IR142',
-            `"${card.name}" passes "${name}" to "${block}.${setting}", but the two do not take the same scale, so a step named on the use would not be a step of "${block}".`,
-            where,
-            theirs.scale === undefined ? `Pass "${name}" only to a setting that takes a scale.` : `Write "${name}" as "scale:${theirs.scale}", the scale "${block}.${setting}" takes.`,
-          ),
-        );
-      }
-    }
-  }
+function checkPasses(card: Card, out: Problem[]): void {
+  if (!('passes' in card)) return;
+  out.push(
+    error(
+      'IR142',
+      `"${card.name}" has "passes", which no longer exists. A setting reaches a part through the part's handle, and the owner holds one fixed with a lock.`,
+      `${card.file}: passes`,
+      'Take "passes" off the card. Make the block a composition that names the part with a "handle", so a use sets "<handle>.<setting>" (such as "close.tap"); to stop uses setting it, lock it in locks.json.',
+    ),
+  );
 }
 
 /** Every brand sets what every step reads, and a ramp does not shrink. */

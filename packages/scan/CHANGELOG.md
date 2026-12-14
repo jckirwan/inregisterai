@@ -19,6 +19,7 @@
 ### Changed
 
 - A host rule that reaches a component through the one that draws it, such as `ir-dialog ir-close-button`, now names the setting of the outer component that sets the inner one, when the preset knows it (`overrides.parts`). The `inregister` preset reads it from each block's `passes`, so the fix for `ir-dialog ir-close-button { --tap-min: 44px }` is to set `closetap` on the dialog use. Without it the fix is as before.
+- The `inregister` preset no longer reads a card's `passes`, which is retired (0053). It reads the parts a composition names with `handle`, and the settings a composition hands on to a part, such as the dialog's `closetap`, so the fix for `ir-dialog ir-close-button` is unchanged.
 
 ## 0.3.0 - 2026-12-14
 

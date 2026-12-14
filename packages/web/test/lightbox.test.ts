@@ -22,7 +22,7 @@ const has = (list: unknown, ...names: string[]): void => {
 describe('the lightbox, a composition of atoms and behaviours (0053)', () => {
   test('its card is a composition with no code and no passes, and keeps its settings and words', () => {
     const card = SAMPLE.entries['lightbox'];
-    expect([card?.kind, card?.level, card?.passes, card?.targets]).toEqual(['composition', 'molecule', undefined, undefined]);
+    expect([card?.kind, card?.level, 'passes' in (card ?? {}), card?.targets]).toEqual(['composition', 'molecule', false, undefined]);
     expect(Object.keys((card?.props as { properties?: object } | undefined)?.properties ?? {}).sort()).toEqual(['backdropblur', 'backing', 'fit', 'name', 'padding', 'picture', 'ratio', 'round', 'tap', 'width']);
     expect(Object.keys(card?.text ?? {})).toEqual(['openlabel', 'closelabel']);
   });

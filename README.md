@@ -11,7 +11,7 @@ InRegisterAi is one design system, written down once and kept as code, that ever
 - **The definition.** The design system as plain files: blocks, brands, words in every language, pages, and the contract with a backend.
 - **The check.** One command that refuses anything that breaks the rules, and says what to do instead. An invented block, words typed into a page, a brand whose text cannot be read, a link to a page that does not exist, a backend field renamed under a screen.
 - **Generators.** They write what each platform needs from the definition. Web gets a stylesheet, the page descriptions and a typed backend client. Swift, MAUI and Laravel get brand settings and words.
-- **A library of accessible web blocks.** Standard web elements that draw themselves from a brand's settings and meet WCAG 2.2 Level AA, proved by a browser gate.
+- **Accessible atoms, behaviours and compositions.** Atoms are the only coded blocks: standard web elements that draw themselves from a brand's settings. Behaviours (focus, dismiss, select one, and the rest) attach to them, and every larger block and every page is a composition of the two. All of it meets WCAG 2.2 Level AA, proved by a browser gate.
 - **A registry service.** AI tools hand it changes over MCP. It runs the check, refuses a change that adds a problem, writes an accepted one to the files, and publishes it over a WebSocket to every site that follows it, which updates live.
 
 ## Why

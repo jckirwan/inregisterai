@@ -124,7 +124,7 @@ describe('asking the list a question', () => {
 
   test('the answer for a person names level, kind and targets', () => {
     const text = formatFound(find(LIST, 'tooltip'));
-    expect(text).toContain('tooltip  (molecule, coded)');
+    expect(text).toContain('tooltip  (atom, coded)');
     expect(text).toContain('drawn by:    web');
     expect(text).toContain('also called: tip, hover-text, hint-bubble');
   });
