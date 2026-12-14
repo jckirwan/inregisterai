@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Api, Call } from '@inregister/definition';
-import { clearSessionCookie, createGateway, goesThroughGateway, sessionCookie } from '../src/index.ts';
+import { MAX_INPUT, clearSessionCookie, createGateway, goesThroughGateway, sessionCookie } from '../src/index.ts';
 import type { GatewayContract, GatewayOptions, SessionAdapter } from '../src/index.ts';
 
 /**
@@ -332,5 +332,68 @@ describe("the registry's gateway: site tokens only, read-only, rate-limited", ()
     for (let index = 0; index < 4; index += 1) statuses.push((await made.handle(callRequest('cms.entry', { slug: 'about' }))).status);
     expect(statuses).toEqual([200, 200, 429, 429]);
     expect(api.sent).toHaveLength(2);
+  });
+});
+
+describe('fixes from the security review', () => {
+  const ownOnly: GatewayContract = {
+    calls: { 'own.me': calls['own.me'] as Call },
+    apis: { own: apis['own'] as Api },
+    pages: { 'account-page': { needs: 'signed-in', data: { me: { call: 'own.me' } } } },
+  };
+
+  test('a session nothing can check is no proof of sign-in: a gateway with only the pass-through refuses to start', () => {
+    expect(() => createGateway({ contract: ownOnly, settings: { 'own.url': 'https://own.example' } })).toThrow('cannot check');
+  });
+
+  test('with a visitor adapter that checks, any cookie value is still refused', async () => {
+    const api = standInApi();
+    const made = createGateway({ contract: ownOnly, settings: { 'own.url': 'https://own.example' }, visitor: standInProvider(), fetch: api.fetch });
+    expect((await made.handle(callRequest('own.me', {}, cookieFor('anything-at-all')))).status).toBe(401);
+    expect(await (await made.handle(new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor('anything-at-all') }))).json()).toEqual({ signedIn: false });
+    expect(api.sent).toHaveLength(0);
+    expect((await made.handle(callRequest('own.me', {}, cookieFor('session-good')))).status).toBe(200);
+  });
+
+  test('with only the pass-through and no page needing sign-in, the session answer never says signed in', async () => {
+    const made = createGateway({ contract: { calls: ownOnly.calls, apis: apis['own'] === undefined ? {} : { own: apis['own'] } }, settings: { 'own.url': 'https://own.example' }, fetch: standInApi().fetch });
+    expect(await (await made.handle(new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor('anything-at-all') }))).json()).toEqual({ signedIn: false });
+  });
+
+  test('a body with no length is read as a stream, and cut off once it passes the most', async () => {
+    let pulled = 0;
+    const chunk = new TextEncoder().encode(`{"input":{"slug":"${'x'.repeat(8 * 1024)}`);
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += chunk.length;
+        // A sender that does not stop for a long time.
+        if (pulled > 10 * 1024 * 1024) controller.close();
+        else controller.enqueue(chunk);
+      },
+    });
+    const request = new Request(`${SITE}/ir-gateway/call/cms.entry`, { method: 'POST', headers: { 'content-type': 'application/json' }, body, duplex: 'half' } as RequestInit);
+    const { gateway: made, api } = gateway();
+    expect((await made.handle(request)).status).toBe(413);
+    expect(pulled).toBeLessThan(4 * MAX_INPUT);
+    expect(api.sent).toHaveLength(0);
+  });
+
+  test('a field the call does not take is refused, __proto__ and constructor too', async () => {
+    const { gateway: made, api } = gateway();
+    for (const input of [{ slug: 'a', extra: 1 }, JSON.parse('{"slug":"a","__proto__":{"x":1}}') as unknown, { slug: 'a', constructor: 'x' }, { slug: 'a', toString: 'x' }]) {
+      expect((await made.handle(callRequest('cms.entry', input))).status).toBe(400);
+    }
+    expect(api.sent).toHaveLength(0);
+  });
+
+  test('a fixed value wins over what the page sends, and only what the call takes is sent', async () => {
+    const fixedContract: GatewayContract = {
+      ...contract,
+      calls: { ...calls, 'cms.list': { purpose: 'A list.', backend: { method: 'GET', path: '/entries', api: 'cms' }, takes: { type: 'object', properties: { order: { type: 'string' }, limit: { type: 'integer' } } }, fixed: { order: 'title' }, returns: returnsName } },
+    };
+    const api = standInApi();
+    const made = createGateway({ contract: fixedContract, settings: { 'cms.url': 'https://cms.example' }, secrets: { 'cms.token': SITE_TOKEN }, adapters: { 'stand-in-id': standInProvider() }, fetch: api.fetch });
+    expect((await made.handle(callRequest('cms.list', { order: 'date', limit: 3 }))).status).toBe(200);
+    expect(api.sent[0]?.url).toBe('https://cms.example/entries?limit=3&order=title');
   });
 });

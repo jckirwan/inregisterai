@@ -128,6 +128,34 @@ function readCookie(header: string | null, name: string): string | undefined {
   return undefined;
 }
 
+/**
+ * A request's body as text, counted in bytes as it arrives. Past `most`, the rest is not read: the stream is cancelled and
+ * 'too-large' is answered, whatever length the caller said.
+ */
+export async function readLimited(request: Request, most: number): Promise<string | 'too-large'> {
+  const reader = request.body?.getReader();
+  if (reader === undefined) return '';
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > most) {
+      await reader.cancel().catch(() => undefined);
+      return 'too-large';
+    }
+    parts.push(value);
+  }
+  const whole = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    whole.set(part, at);
+    at += part.byteLength;
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(whole);
+}
+
 function isAdapter(value: unknown): value is SessionAdapter {
   return typeof value === 'object' && value !== null && ADAPTER_FUNCTIONS.every(name => typeof (value as Record<string, unknown>)[name] === 'function');
 }
@@ -172,7 +200,7 @@ export function createGateway(options: GatewayOptions): Gateway {
     if (session?.source === 'provider' && session.provider !== undefined) return adapters.get(session.provider);
     return undefined;
   };
-  /** Every adapter the definition uses, to tell whether anyone is signed in. */
+  /** Every adapter the definition uses, to sign a visitor out everywhere. */
   const visitorAdapters = (): SessionAdapter[] => {
     const found = new Set<SessionAdapter>();
     for (const api of Object.values(contract.apis ?? {})) {
@@ -181,6 +209,15 @@ export function createGateway(options: GatewayOptions): Gateway {
     }
     return [...found];
   };
+  /**
+   * The adapters that can check a session: the site's own `visitor` and every provider. The pass-through cannot: it takes
+   * any text as a token, so it is never proof that anyone is signed in.
+   */
+  const verifiers = (): SessionAdapter[] => visitorAdapters().filter(adapter => adapter !== passThrough);
+  const needsSignIn = needSession.size > 0 || Object.values(contract.pages ?? {}).some(page => page.needs === 'signed-in');
+  if (!registry && needsSignIn && verifiers().length === 0) {
+    throw new Error('A page needs a signed-in visitor, but the gateway cannot check a session: the visitor\'s session is passed through as it is. Give "visitor", an adapter whose token() answers undefined for a session that is not real, or use a provider.');
+  }
 
   /** The origin a browser called from, when it is one this gateway answers and not its own. */
   const otherOrigin = (request: Request): string | undefined => {
@@ -207,10 +244,10 @@ export function createGateway(options: GatewayOptions): Gateway {
     return undefined;
   };
 
-  /** Is someone signed in on this session? Asks each adapter for a token, and keeps none of them. */
+  /** Is someone signed in on this session? Asks each adapter that can check, and keeps no token. */
   const signedIn = async (session: string | undefined): Promise<boolean> => {
     if (session === undefined) return false;
-    for (const adapter of visitorAdapters()) {
+    for (const adapter of verifiers()) {
       try {
         if ((await adapter.token(session)) !== undefined) return true;
       } catch {
@@ -243,7 +280,13 @@ export function createGateway(options: GatewayOptions): Gateway {
     }
     if (origin.protocol !== 'https:' && (registry || origin.protocol !== 'http:')) throw new GatewayProblem(500, `The address of "${call.backend.api ?? ''}" must be https.`);
     const fixed = Object.fromEntries(Object.entries(call.fixed ?? {}).map(([field, given]) => [field, typeof given === 'object' && given !== null && '$setting' in given ? value(given as Provided, `the fixed value "${field}"`) : given]));
-    const rest: Record<string, unknown> = { ...input, ...fixed };
+    // Only the fields the call takes are sent, each the input's own, and a fixed value wins over what the page sent.
+    const takes = call.takes?.properties ?? {};
+    const rest: Record<string, unknown> = {};
+    for (const field of Object.keys(input)) {
+      if (Object.hasOwn(takes, field) && !Object.hasOwn(fixed, field)) rest[field] = input[field];
+    }
+    for (const [field, given] of Object.entries(fixed)) rest[field] = given;
     const headers: Record<string, string> = {};
     for (const [header, given] of Object.entries({ ...api.headers, ...call.headers })) headers[header.toLowerCase()] = value(given, `the header "${header}"`);
     if (token !== undefined) headers[(api.session?.header ?? 'authorization').toLowerCase()] = `${api.session?.prefix ?? 'Bearer '}${token}`;
@@ -313,10 +356,9 @@ export function createGateway(options: GatewayOptions): Gateway {
     }
     // A page that needs a signed-in visitor is held here as well as in the page: its calls need a session (0060).
     if (registry && needSession.has(name)) return json(401, { error: 'signed-out' });
-    const length = Number(request.headers.get('content-length') ?? '0');
-    if (length > MAX_INPUT) return json(413, { error: `The input is too large. The most is ${MAX_INPUT} bytes.` });
-    const text = await request.text();
-    if (text.length > MAX_INPUT) return json(413, { error: `The input is too large. The most is ${MAX_INPUT} bytes.` });
+    // The length a caller says is not trusted: the body is counted as it arrives, and cut off once it passes the most.
+    const text = await readLimited(request, MAX_INPUT);
+    if (text === 'too-large') return json(413, { error: `The input is too large. The most is ${MAX_INPUT} bytes.` }, { connection: 'close' });
     let parsed: unknown;
     try {
       parsed = text === '' ? {} : JSON.parse(text);
@@ -327,6 +369,9 @@ export function createGateway(options: GatewayOptions): Gateway {
     const input = given === undefined || given === null ? {} : given;
     if (typeof input !== 'object' || Array.isArray(input)) return json(400, { error: 'The input must be an object of fields.' });
     if (known.takes !== undefined) {
+      const named = known.takes.properties ?? {};
+      const unknown = Object.keys(input).filter(field => !Object.hasOwn(named, field));
+      if (unknown.length > 0) return json(400, { error: `The call "${name}" does not take ${unknown.map(field => JSON.stringify(field)).join(', ')}.` });
       const issues = validate(input, known.takes, name);
       if (issues.length > 0) return json(400, { error: `The input of "${name}" does not fit what it takes: ${issues.slice(0, 3).join('; ')}.` });
     } else if (Object.keys(input).length > 0) return json(400, { error: `The call "${name}" takes nothing.` });
@@ -350,6 +395,8 @@ export function createGateway(options: GatewayOptions): Gateway {
       const adapter = adapterFor(api);
       if (adapter === undefined) return json(500, { error: `The gateway has no adapter for "${name}".` });
       if (session === undefined) return json(401, { error: 'signed-out' });
+      // A signed-in page's call needs a session an adapter has checked. A session passed through as it is proves nothing.
+      if (needSession.has(name) && !(await signedIn(session))) return json(401, { error: 'signed-out' }, signOut);
       const token = await adapter.token(session);
       if (token === undefined) return json(401, { error: 'signed-out' }, signOut);
       const first = await forward(name, known, fields, token);

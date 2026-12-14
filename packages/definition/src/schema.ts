@@ -34,11 +34,12 @@ export function validate(value: unknown, schema: Schema, path = ''): string[] {
   if (schema.type === 'object') {
     const record = value as Record<string, unknown>;
     const properties = schema.properties ?? {};
+    // Only the object's own fields, and only fields the shape itself names: never `constructor` or `toString`, which every object has.
     for (const key of schema.required ?? []) {
-      if (!(key in record)) problems.push(`${at} is missing "${key}"`);
+      if (!Object.hasOwn(record, key)) problems.push(`${at} is missing "${key}"`);
     }
     for (const [key, inner] of Object.entries(record)) {
-      const propertySchema = properties[key] ?? schema.values;
+      const propertySchema = (Object.hasOwn(properties, key) ? properties[key] : undefined) ?? schema.values;
       if (propertySchema === undefined) {
         problems.push(`${at} has "${key}", which is not allowed here`);
         continue;
