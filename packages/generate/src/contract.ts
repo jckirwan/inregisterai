@@ -1,12 +1,28 @@
 import { toTypeScript } from '@inregister/definition';
-import type { Definition } from '@inregister/definition';
+import type { Api, Definition, PageCard } from '@inregister/definition';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 
 function union(names: readonly string[]): string {
   return names.length === 0 ? 'never' : names.map(name => JSON.stringify(name)).join(' | ');
 }
 
-/** Every setting and secret the contract's calls and APIs name, so a site that forgets one gets a type error, not a failed call. */
+/** Is this API's token added by a gateway (0060)? Only when it names a session source other than `none`. */
+function viaGateway(api: Api | undefined): boolean {
+  return api?.session !== undefined && api.session.source !== 'none';
+}
+
+/**
+ * Does the definition use the gateway or the signed-in visitor at all (0060)? When it does not, nothing new is written
+ * and every call is built exactly as before.
+ */
+export function usesSessions(definition: Definition): boolean {
+  return Object.values(definition.contract.apis ?? {}).some(viaGateway) || Object.values(definition.entries).some(card => card.level === 'page' && (card as PageCard).needs !== undefined);
+}
+
+/**
+ * Every setting and secret the contract's calls and APIs name, so a site that forgets one gets a type error, not a failed call.
+ * What an API whose token a gateway adds needs is given to the gateway, never to the browser, so it is not listed here.
+ */
 export function providedNames(definition: Definition): { settings: string[]; secrets: string[] } {
   const settings = new Set<string>();
   const secrets = new Set<string>();
@@ -16,11 +32,14 @@ export function providedNames(definition: Definition): { settings: string[]; sec
     if (typeof record['$setting'] === 'string') settings.add(record['$setting']);
     if (typeof record['$secret'] === 'string') secrets.add(record['$secret']);
   };
-  for (const api of Object.values(definition.contract.apis ?? {})) {
+  const apis = definition.contract.apis ?? {};
+  for (const api of Object.values(apis)) {
+    if (viaGateway(api)) continue;
     add(api.base);
     for (const value of Object.values(api.headers ?? {})) add(value);
   }
   for (const call of Object.values(definition.contract.calls)) {
+    if (call.backend.api !== undefined && viaGateway(apis[call.backend.api])) continue;
     for (const value of Object.values(call.headers ?? {})) add(value);
     for (const value of Object.values(call.fixed ?? {})) add(value);
   }
@@ -66,6 +85,7 @@ export function contractFiles(definition: Definition): OutputFile[] {
     if (call === undefined) return '';
     return `  ${JSON.stringify(name)}: {\n    takes: ${call.takes === undefined ? 'undefined' : toTypeScript(call.takes, '    ')};\n    returns: ${toTypeScript(call.returns, '    ')};\n  };`;
   });
+  const apis = contract.apis ?? {};
   // Only what the client needs to make the request. Settings and secrets are named here and given by the site.
   const callTable = callNames.map(name => {
     const call = contract.calls[name];
@@ -75,11 +95,12 @@ export function contractFiles(definition: Definition): OutputFile[] {
       ...(call?.backend.api === undefined ? {} : { api: call.backend.api }),
       ...(call?.headers === undefined ? {} : { headers: call.headers }),
       ...(call?.fixed === undefined ? {} : { fixed: call.fixed }),
+      // A call whose token a gateway adds is sent to the gateway by name. Nothing else about it is needed in the browser.
+      ...(call?.backend.api !== undefined && viaGateway(apis[call.backend.api]) ? { via: 'gateway' } : {}),
     };
     return `  ${JSON.stringify(name)}: ${JSON.stringify(target)},`;
   });
-  const apis = contract.apis ?? {};
-  const apiTable = Object.entries(apis).map(([name, api]) => `  ${JSON.stringify(name)}: ${JSON.stringify({ base: api.base, ...(api.headers === undefined ? {} : { headers: api.headers }) })},`);
+  const apiTable = Object.entries(apis).filter(([, api]) => !viaGateway(api)).map(([name, api]) => `  ${JSON.stringify(name)}: ${JSON.stringify({ base: api.base, ...(api.headers === undefined ? {} : { headers: api.headers }) })},`);
   const provided = providedNames(definition);
 
   const client = [
@@ -107,6 +128,8 @@ export function contractFiles(definition: Definition): OutputFile[] {
     '  readonly api?: string;',
     '  readonly headers?: Readonly<Record<string, Provided>>;',
     '  readonly fixed?: Readonly<Record<string, unknown>>;',
+    "  /** `gateway`: the call is sent to the site's gateway by name, which adds the token on the server (0060). */",
+    "  readonly via?: 'gateway';",
     '}',
     '',
     '/** Where each call goes on the backend. Screens never see this. They only know the name. */',
@@ -191,13 +214,37 @@ export function contractFiles(definition: Definition): OutputFile[] {
     "  /** Where the app's own backend is. Calls to another API go to the address its setting gives. */",
     '  readonly baseUrl: string;',
     '  readonly fetch?: typeof fetch;',
+    '  /**',
+    "   * Where the site's gateway answers, such as \"/ir-gateway\" (0060). Needed only by calls whose API names a session",
+    '   * source. The browser sends them there by name, and never holds their token.',
+    '   */',
+    '  readonly gateway?: string;',
+    "  /** Whether a gateway call carries the visitor's cookie: `same-origin` (the default) for a site's own gateway, `omit` for the registry's. */",
+    '  readonly gatewayCredentials?: RequestCredentials;',
     '}',
     '',
     '/** The one doorway to the backend. */',
     'export function createClient(options: ClientOptions) {',
     '  const send = options.fetch ?? fetch;',
+    '  const gateway = (path: string): string => {',
+    '    if (options.gateway === undefined) throw new Error(`The site gave the client no gateway, so ${path} cannot be reached. Give "gateway" when the site makes the client.`);',
+    '    return `${options.gateway.replace(/\\/+$/, "")}${path}`;',
+    '  };',
+    "  const credentials: RequestCredentials = options.gatewayCredentials ?? 'same-origin';",
     '  return {',
     '    async call<K extends keyof Calls>(name: K, input?: Calls[K]["takes"], init?: { signal?: AbortSignal }): Promise<Calls[K]["returns"]> {',
+    '      const target: CallTarget = CALLS[name];',
+    '      if (target.via === "gateway") {',
+    '        const response = await send(gateway(`/call/${encodeURIComponent(String(name))}`), {',
+    '          method: "POST",',
+    '          credentials,',
+    '          headers: { "content-type": "application/json" },',
+    '          body: JSON.stringify({ input: input ?? {} }),',
+    '          ...(init?.signal === undefined ? {} : { signal: init.signal }),',
+    '        });',
+    '        if (!response.ok) throw new ApiError(String(name), response.status);',
+    '        return (await response.json()) as Calls[K]["returns"];',
+    '      }',
     '      const request = buildRequest(name, input, options);',
     '      const own = CALLS[name].api === undefined;',
     '      const response = await send(`${own ? options.baseUrl : ""}${request.url}`, {',
@@ -209,6 +256,18 @@ export function contractFiles(definition: Definition): OutputFile[] {
     '      if (!response.ok) throw new ApiError(String(name), response.status);',
     '      return (await response.json()) as Calls[K]["returns"];',
     '    },',
+    '    /** Asks the gateway whether a visitor is signed in. It says nothing else about them. */',
+    '    async session(): Promise<{ signedIn: boolean }> {',
+    '      const response = await send(gateway("/session"), { credentials });',
+    '      if (!response.ok) throw new ApiError("session", response.status);',
+    '      const body = (await response.json()) as { signedIn?: unknown };',
+    '      return { signedIn: body.signedIn === true };',
+    '    },',
+    '    /** Signs the visitor out at the gateway, which clears the cookie. */',
+    '    async signOut(): Promise<void> {',
+    '      const response = await send(gateway("/sign-out"), { method: "POST", credentials, headers: { "content-type": "application/json" }, body: "{}" });',
+    '      if (!response.ok) throw new ApiError("sign-out", response.status);',
+    '    },',
     '  };',
     '}',
     '',
@@ -217,5 +276,35 @@ export function contractFiles(definition: Definition): OutputFile[] {
   return [
     { path: 'contract/names.ts', content: names },
     { path: 'contract/client.ts', content: client },
+    ...(usesSessions(definition) ? [{ path: 'contract/gateway.ts', content: gatewayContract(definition) }] : []),
   ];
+}
+
+/**
+ * What a site's gateway needs of the definition (0060): the calls it forwards, their APIs, the pages that need a signed-in
+ * visitor and the adapters declared. Names only: no token and no setting's value. Written only when the definition uses sessions.
+ */
+function gatewayContract(definition: Definition): string {
+  const apis = definition.contract.apis ?? {};
+  const pages = Object.values(definition.entries).filter((card): card is PageCard => card.level === 'page');
+  const needed = new Set(pages.filter(page => page.needs === 'signed-in').flatMap(page => Object.values(page.data ?? {}).map(item => item.call)));
+  const calls = Object.fromEntries(Object.entries(definition.contract.calls).filter(([name, call]) => needed.has(name) || (call.backend.api !== undefined && viaGateway(apis[call.backend.api]))));
+  const used = new Set(Object.values(calls).map(call => call.backend.api).filter((api): api is string => api !== undefined));
+  const contract = {
+    calls,
+    apis: Object.fromEntries(Object.entries(apis).filter(([name]) => used.has(name))),
+    pages: Object.fromEntries(
+      pages
+        .filter(page => page.needs !== undefined || Object.values(page.data ?? {}).some(item => Object.hasOwn(calls, item.call)))
+        .map(page => [page.name, { ...(page.needs === undefined ? {} : { needs: page.needs }), data: Object.fromEntries(Object.entries(page.data ?? {}).map(([key, item]) => [key, { call: item.call }])) }]),
+    ),
+    providers: Object.keys(definition.providers ?? {}).sort(),
+  };
+  return [
+    `// ${GENERATED_NOTE}`,
+    '',
+    '/** What the gateway needs of the definition. Give it to `createGateway` as `contract`. It holds names only, never a token. */',
+    `export const GATEWAY_CONTRACT = ${JSON.stringify(contract, null, 2)};`,
+    '',
+  ].join('\n');
 }
