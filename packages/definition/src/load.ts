@@ -8,7 +8,7 @@ import { mergeScales, resolveScales } from './scales.ts';
 import { PAGE_FRAMES } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
+import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -251,6 +251,8 @@ export function loadDefinition(root: string): Definition {
     tiers,
     helpers: expandItems({ ...fromLibrary<Record<string, Helper>>('helpers.json', {}), ...optionalJson<Record<string, Helper>>(join(root, 'helpers.json'), {}) }, 'helpers.json', loadProblems),
     leftOut: [...fromLibrary<readonly LeftOut[]>('left-out.json', []), ...optionalJson<readonly LeftOut[]>(join(root, 'left-out.json'), [])],
+    // The application owner's locks (0053): from their own root only, never from a library, so the product's compositions ship open.
+    ...(existsSync(join(root, 'locks.json')) ? { locks: readJson<Locks>(join(root, 'locks.json')) } : {}),
     ...(appWords === undefined ? {} : { appWords }),
     sources,
     ownerSources,
