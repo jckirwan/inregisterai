@@ -63,7 +63,7 @@ A later pass of #174 built what the two still needed, and both are compositions 
 - **A codemod.** `migrate entries <definition>` turns every sortable list given a slot of text blocks, and every set of tabs given a slot of disclosures, into a list in the page's content, in every language, and moves each disclosure's blocks into `panels` with its key. A numbered `selected` becomes that tab's key. It leaves alone, and names, any use it cannot read with certainty. It was run over the sample.
 - The React and Vue checks of both moved to the `ir-page` scenario: a composition is drawn through a page. The Vue scenario now proves a list atom whose children Vue owns.
 - Not kept: the brief fade of a panel a person has just chosen. A behaviour sets no look, and the panel has no look of its own to fade it. It is motion only, and nothing reads it.
-- `passes` and IR142 stay while the dialog and the drawer use them.
+- No block uses `passes` now: the dialog, the drawer and the sortable list bind their own settings to their parts. IR142 refuses a card that still writes it ([0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md)).
 
 ## Consequences
 

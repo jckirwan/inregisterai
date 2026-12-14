@@ -103,7 +103,7 @@ The combobox was the last overlay block still coded. It is a composition now: a 
 ### What stays coded, and why
 
 - A composed block replaces the coded one only when it passes every check the coded one passes (0053). Each block that cannot yet is kept coded, with the reason in the pull request that tried it.
-- `passes` and IR142 stay while any coded block uses them.
+- No block uses `passes` now. IR142 refuses a card that still writes it, as [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) planned.
 
 ## Consequences
 
