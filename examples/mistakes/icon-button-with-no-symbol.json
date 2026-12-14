@@ -1,0 +1,31 @@
+{
+  "story": "An AI tool placed an icon button that moves a row and gave it neither an icon nor a move. Nothing says which symbol it shows.",
+  "entries": [
+    {
+      "name": "bare-mover",
+      "level": "molecule",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "text": {
+        "title": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Names the button."
+        }
+      },
+      "composition": [
+        {
+          "row": {
+            "children": [
+              {
+                "icon-button": {
+                  "label": "@text.title"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -11,7 +11,7 @@ import { partAt, partsOf, setAttr, text, type Behaviour, type Item } from './beh
  *
  * A window that resets the tabs it holds each time it opens asks with an `ir-first` event on the tab list (0057): the first tab
  * is chosen, and `choose` says so. A lazy picture in a hidden panel waits until its panel is shown, so it never keeps waiting
- * anything that waits for every picture on the page.
+ * anything that waits for every picture on the page. In a tab list that scrolls sideways, the chosen tab is brought into view.
  */
 export const behaviour: Behaviour = {
   name: 'select-one',
@@ -29,6 +29,8 @@ export const behaviour: Behaviour = {
     element.addEventListener('press', onPress);
     /** The reads last given, so a reset can draw the tabs again at once. */
     let last: Readonly<Record<string, unknown>> = {};
+    /** The tab last brought into view, so a draw that changes nothing leaves the row where a person scrolled it. */
+    let revealed: string | undefined;
     /** Pictures that have been in a shown panel. They have loaded, or are loading, so they are never held again. */
     const shown = new WeakSet<Element>();
     // A picture drawn in a hidden panel later, such as one an image draws again, is held too.
@@ -79,11 +81,23 @@ export const behaviour: Behaviour = {
         pictures?.disconnect();
       },
     };
+    /** In a row that scrolls sideways, brings the chosen tab into view, sideways only, so the page itself never moves. */
+    function reveal(control: HTMLElement | undefined): void {
+      if (control === undefined || element.scrollWidth <= element.clientWidth) return;
+      const tab = control.getBoundingClientRect();
+      const row = element.getBoundingClientRect();
+      if (tab.left < row.left) element.scrollLeft -= row.left - tab.left;
+      else if (tab.right > row.right) element.scrollLeft += tab.right - row.right;
+    }
     /** Keeps the roles, the chosen mark, the ties and the shown panel true. */
     function draw(reads: Readonly<Record<string, unknown>>): void {
       const items = context.items();
       const panels = partsOf(reads['panels']);
       const at = pick(items);
+      if (items[at] !== undefined && items[at].key !== revealed) {
+        revealed = items[at].key;
+        reveal(items[at].control);
+      }
       setAttr(element, 'role', 'tablist');
       setAttr(element, 'aria-labelledby', partAt(element, reads['labelledby'])?.id);
       items.forEach((item, index) => {

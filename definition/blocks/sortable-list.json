@@ -1,14 +1,39 @@
 {
   "name": "sortable-list",
   "level": "molecule",
-  "kind": "coded",
-  "purpose": "A list a person can put in order. Give it one block for each item. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way. A spoken update says where the item went. Dragging is never the only way. The block never moves or wraps the blocks it is given: it draws the order it shows with CSS, keeps its own buttons in the shown order so Tab and a screen reader follow it, and raises reorder with where the item came from and went to and the new order of the children. The page keeps its own list in step and draws the children in that order. Items should hold words, not controls. Its move buttons are drawn compact, or at their own tap size, a step of the tap scale.",
+  "kind": "composition",
+  "purpose": "A list a person can put in order. Give it its entries, each with a key and its words. Every item has move up and move down buttons, Alt with the Up and Down keys moves the item that has focus, and dragging an item is a third way, never the only one. A move button at an end stays in its place but is out of reach, and focus stays on the button used after its item moves. A spoken update says where the item went, such as \"Position 2 of 5\", from the page's own words. It raises reorder with the item's key, where it came from and went to, counted from 1, and the keys in the new order. A page that gives order owns the order and sets it from reorder; left out, the list keeps its own. Its move buttons are drawn at the compact tap size, or at movetap, a step of the tap scale. A list made of atoms and the reorder behaviour.",
   "aliases": ["reorderable-list", "drag-list", "sortable", "drag-and-drop-list"],
-  "targets": { "web": "../../packages/web/src/blocks/sortable-list.ts" },
-  "madeFrom": ["icon-button", "announce"],
   "drag": { "does": "move an item to a new place in the list", "instead": "icon-button" },
-  "props": { "movetap?": "scale:tap" },
-  "passes": { "movetap": "icon-button.tap" },
+  "props": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+        "required": ["key", "label"]
+      },
+      "description": "The items, each with a key and its words, in the order they start in."
+    },
+    "order?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The keys of the entries in the order shown. Given, the page owns the order and sets it from reorder's order. Left out, the list keeps its own order, starting as the entries are given."
+    },
+    "movetap?": "scale:tap"
+  },
+  "local": {
+    "moved": {
+      "shape": ["string"],
+      "start": [],
+      "purpose": "The order a person chose, read only while the page gives no order (0057)."
+    },
+    "said": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The spoken update after the last move, such as \"Position 2 of 5\"."
+    }
+  },
   "text": {
     "label": {
       "shape": "plain",
@@ -36,7 +61,72 @@
       "purpose": "The word between the place and the total in the spoken update, such as \"of\"."
     }
   },
-  "slots": ["items"],
-  "children": "free",
-  "events": { "reorder": { "from": "integer", "to": "integer", "order": ["integer"] } }
+  "events": { "reorder": { "key": "string", "from": "number", "to": "number", "order": ["string"] } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          { "hidden-text": { "text": "@text.label", "handle": "name" } },
+          {
+            "list": {
+              "kind": "bare",
+              "labelledby": "@handle.name",
+              "behaviours": ["reorder"],
+              "on reorder": {
+                "set": {
+                  "local.moved": "@event.order",
+                  "local.said": {
+                    "@text.positionlabel": "join",
+                    "with": "@event.to",
+                    "then": "@text.oflabel",
+                    "last": "@props.entries.length"
+                  }
+                }
+              },
+              "children": [
+                {
+                  "row": {
+                    "grow": "first",
+                    "narrow": "keep",
+                    "align": "center",
+                    "each": { "@props.entries": "ordered", "by": { "@props.order": "or", "else": "@local.moved" } },
+                    "as": "item",
+                    "key": "@item.key",
+                    "children": [
+                      { "text": { "text": "@item.label" } },
+                      {
+                        "row": {
+                          "fit": true,
+                          "narrow": "keep",
+                          "gap": 1,
+                          "children": [
+                            {
+                              "icon-button": {
+                                "move": "up",
+                                "tap": { "@props.movetap": "or", "else": "compact" },
+                                "label": { "@text.moveuplabel": "join", "with": "@item.label" }
+                              }
+                            },
+                            {
+                              "icon-button": {
+                                "move": "down",
+                                "tap": { "@props.movetap": "or", "else": "compact" },
+                                "label": { "@text.movedownlabel": "join", "with": "@item.label" }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          { "announce": { "text": "@local.said" } }
+        ]
+      }
+    }
+  ]
 }

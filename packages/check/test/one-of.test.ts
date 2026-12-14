@@ -50,6 +50,15 @@ describe('one of two settings, and a fold within a container (0055)', () => {
     expect(codes(checkPage([{ use: 'icon', props: { tone: 'none' } }]))).toEqual(['IR173']);
   });
 
+  test('IR222 an icon-button with neither an icon nor a move', () => {
+    expect(checkPage([{ use: 'icon-button', props: { move: 'up' }, text: { label: words } }])).toEqual([]);
+    expect(checkPage([{ use: 'icon-button', props: { icon: 'close' }, text: { label: words } }])).toEqual([]);
+    const neither = checkPage([{ use: 'icon-button', text: { label: words } }]);
+    expect(codes(neither)).toEqual(['IR222']);
+    expect(neither[0]?.fix).toContain('"move"');
+    expect(codes(checkPage([{ use: 'icon-button', props: { icon: 'close', move: 'up' }, text: { label: words } }]))).toEqual(['IR136']);
+  });
+
   test('slots.<name> says whether a use gave a slot anything, only in a composition with that slot', () => {
     const card = (when: string): Parameters<typeof addComposite>[1] => ({
       name: 'boxed',

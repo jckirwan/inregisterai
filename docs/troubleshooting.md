@@ -89,6 +89,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR217 | `app-words.json` lists a key, or a family, that no word in the default language has. Example: `app-words.json lists "header.menu-button", but no word in "en" has that key.` A warning | Take it out of `app-words.json`, or add the word the app reads |
 | IR220 | A page's content is missing for a language | Add `content/<key>.<language>.json` |
 | IR221 | A page's content does not fit the shape the page expects | Make the content match the shape on the page card |
+| IR222 | `An "icon-button" in "bare-mover" is given neither an "icon" nor a "move", so nothing says which symbol it shows.` | Give it an `icon` from the brand's icon set, or `move` (`up` or `down`), which draws the product's own symbol for moving an item. See [0057](decisions/0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md) |
 
 ### Binding and helpers (IR3xx)
 

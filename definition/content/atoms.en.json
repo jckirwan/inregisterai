@@ -617,20 +617,42 @@
       "down": "Move down",
       "position": "Position",
       "of": "of",
-      "first": "Plan",
-      "second": "Build",
-      "third": "Ship"
+      "entries": [
+        {
+          "key": "first",
+          "label": "Plan"
+        },
+        {
+          "key": "second",
+          "label": "Build"
+        },
+        {
+          "key": "third",
+          "label": "Ship"
+        }
+      ]
     },
     "tabs": {
       "code": "tabs",
-      "body": "One panel at a time, chosen by a row of tabs. Use the Left and Right keys to move and choose, and Home and End to jump. Each tab is a disclosure: its summary is the tab and its body is the panel.",
+      "body": "One panel at a time, chosen by a row of tabs. Use the Left and Right keys to move and choose, and Home and End to jump. Each tab has a key, and the blocks placed with that key are its panel.",
       "label": "Plan details",
-      "first": "Overview",
       "firstBody": "A short summary of the plan.",
-      "second": "Features",
       "secondBody": "Everything the plan includes.",
-      "third": "Pricing",
-      "thirdBody": "What the plan costs each month."
+      "thirdBody": "What the plan costs each month.",
+      "entries": [
+        {
+          "key": "first",
+          "label": "Overview"
+        },
+        {
+          "key": "second",
+          "label": "Features"
+        },
+        {
+          "key": "third",
+          "label": "Pricing"
+        }
+      ]
     },
     "combobox": {
       "code": "combobox",

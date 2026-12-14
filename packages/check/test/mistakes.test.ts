@@ -191,6 +191,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'mark-current-twice.json': ['IR171'],
   'fold-with-no-container.json': ['IR172'],
   'icon-with-no-name-or-tone.json': ['IR173'],
+  'icon-button-with-no-symbol.json': ['IR222'],
   // Outlets that pick the page's blocks for one item (0057).
   'pick-outside-a-list.json': ['IR351'],
   'panel-with-no-key.json': ['IR352'],
