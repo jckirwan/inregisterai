@@ -21,7 +21,7 @@ import type { WebDefinition } from '../definition.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
 import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
 import { livePaths } from './bindings.ts';
-import { handleDepths, handleIdIn, isBind, resolveText, resolveValue } from './resolve.ts';
+import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf } from './resolve.ts';
 import type { Language, Scope, SlotFill } from './resolve.ts';
 
 /** A block raised an event, and the page asks for a named action. */
@@ -290,9 +290,8 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const slots = new Map<string, Group>();
   const cardSlots = (): readonly string[] => drawing.source.entries[now.node.use ?? '']?.slots ?? [];
   const sync = (): void => {
-    const props = now.node.props ?? {};
-    for (const [name, value] of Object.entries(props)) {
-      const resolved = resolveValue(value, now.scope);
+    const props = settingsOf(now.node, now.scope);
+    for (const [name, resolved] of Object.entries(props)) {
       if (settings.has(name) && same(settings.get(name), resolved)) continue;
       setProp(element, name, resolved);
       settings.set(name, resolved);
@@ -368,7 +367,7 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
     const outer = now.scope;
     const place = `${outer.place ?? ''}${(outer.repeat ?? []).map(step => `[${step}]`).join('')}>${card().name}`;
     const handles = { registry: drawing.source.manifest.name, composition: card().name, place, depth: handleDepths(card().composition ?? []) };
-    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [] };
+    return { props, text, content: undefined, data: {}, state: undefined, vars: {}, slots, handles, place, repeat: [], reach: reachOf(now.node, now.scope) };
   };
   const inside = group(card().composition ?? [], inner(), drawing);
   placeHandle(node, inside.nodes(), scope, drawing);

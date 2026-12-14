@@ -38,7 +38,7 @@ export interface Scope {
    * Settings the use of the enclosing composition set on its handled parts, by handle and setting, already read in the use's
    * own scope (0053, answer 6). The part with that handle takes each in place of what the composition wrote.
    */
-  readonly reach?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly reach?: Readonly<Record<string, Readonly<Record<string, unknown>>>> | undefined;
 }
 
 /** One drawn copy of a card that names parts with `handle` (0053). */
