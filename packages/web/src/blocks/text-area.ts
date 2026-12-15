@@ -7,7 +7,7 @@ import { FIELD_BASE, IrField } from './field.ts';
  * It grows with what is typed where the browser can do that itself. Elsewhere it can be dragged taller.
  */
 export class IrTextArea extends IrField<HTMLTextAreaElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth'] as const;
 
   declare field: string;
   declare name: string;
@@ -19,7 +19,7 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
   }
 
   protected override update(): void {
-    this.paint('ir:block ir:min-w-0');
+    this.paint(`ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
     const area = this.control();
     area.className = `${FIELD_BASE} ir:block ir:min-h-ir-area ir:resize-y ir:py-ir-3 ir:[field-sizing:content] ir:supports-[field-sizing:content]:resize-none`;
     this.applyValue(area);

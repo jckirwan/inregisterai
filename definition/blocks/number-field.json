@@ -21,7 +21,8 @@
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "maxwidth?": "scale:maxwidth"
   },
   "events": { "change": { "value": "number" } },
   "text": {

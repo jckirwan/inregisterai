@@ -4,13 +4,16 @@ import { FIELD_CLASSES, IrField } from './field.ts';
 import { OPTION_CHANGED, nativeOptions } from './options.ts';
 
 /**
- * `ir-select`: pick one from a list. Props: `field`, `name`, `value`, `required`. Slot: `options` (`option` blocks).
- * Event: `change` with `{ value }`.
+ * `ir-select`: pick one from a list. Props: `field`, `name`, `value`, `required`, `maxwidth`. Slot: `options` (`option` blocks).
+ * Text slot: `placeholder`. Event: `change` with `{ value }`.
+ *
+ * `placeholder` is drawn as a first choice with no value that cannot be picked, so the select shows it until a person picks.
+ * `maxwidth`, a step of the brand's maxwidth scale, stops the select short of its row (issue 228).
  *
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder'] as const;
 
   declare field: string;
   declare name: string;
@@ -35,9 +38,9 @@ export class IrSelect extends IrField<HTMLSelectElement> {
   }
 
   protected override update(): void {
-    this.paint('ir:relative ir:block ir:min-w-0');
+    this.paint(`ir:relative ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
     const select = this.control();
-    select.className = `${FIELD_CLASSES} ir:appearance-none ir:cursor-pointer ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
+    select.className = `${FIELD_CLASSES} ir:appearance-none ir:cursor-pointer ir:has-[option:checked:disabled]:text-ir-muted ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
     if (this.#chevron === undefined || this.#chevron.parentElement !== this) {
       this.#chevron = drawIcon('down');
@@ -46,9 +49,27 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     }
     // Drawing the choices again must not lose the one a person picked.
     const picked = select.value;
-    select.replaceChildren(...nativeOptions(this));
+    // A placeholder word is a first choice with no value that cannot be picked, shown until a person picks one (issue 228).
+    // With required set, the form is not sent while it is shown.
+    const words = this.getAttribute('placeholder') ?? '';
+    const lead: HTMLOptionElement[] = [];
+    if (words !== '') {
+      const first = document.createElement('option');
+      first.value = '';
+      first.textContent = words;
+      first.disabled = true;
+      // A site's reset may give a disabled control its own pointer (Tailwind 3 does); this one keeps the select's.
+      first.className = 'ir:cursor-[inherit]';
+      first.defaultSelected = true;
+      lead.push(first);
+    }
+    select.replaceChildren(...lead, ...nativeOptions(this));
     if (this.#drawn && [...select.options].some(option => option.value === picked)) select.value = picked;
-    else this.forgetValue();
+    else {
+      // Drawn for the first time, or its choice has gone: the placeholder shows, if it has one, until a value is handed over.
+      if (lead.length > 0) select.selectedIndex = 0;
+      this.forgetValue();
+    }
     this.#drawn = true;
     this.applyValue(select);
   }

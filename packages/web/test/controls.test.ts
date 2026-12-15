@@ -98,10 +98,10 @@ describe('button looks (#141)', () => {
     expect(seen.bareClose.icon).toContain('ir-icontone-accent');
     expect(seen.bareClose.name).toBe('Close');
   });
-  test('a text button with reach words is as short as its words; any other button keeps the tap height', () => {
+  test('a text button with reach words is as short as its words; any other button keeps the brand\'s button height', () => {
     expect(seen.shortText).not.toContain('ir:min-h-ir-tap');
     expect(seen.shortText).not.toContain('ir:py-ir-2');
-    expect(seen.shortLoud).toContain('ir:min-h-ir-tap');
+    expect(seen.shortLoud).toContain('ir:min-h-ir-button');
   });
 });
 

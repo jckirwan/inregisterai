@@ -96,7 +96,7 @@
     },
     "text-field": {
       "name": "text-field",
-      "what": "Una línea de texto escrito."
+      "what": "Una línea de texto escrito. Puede mostrar un ejemplo corto mientras está vacía y no ocupar toda su fila."
     },
     "number-field": {
       "name": "number-field",
@@ -108,7 +108,7 @@
     },
     "select": {
       "name": "select",
-      "what": "Elige uno de una lista."
+      "what": "Elige uno de una lista. Puede mostrar una palabra hasta que alguien elige."
     },
     "option": {
       "name": "option",
@@ -132,7 +132,7 @@
     },
     "date-field": {
       "name": "date-field",
-      "what": "Una fecha."
+      "what": "Una fecha. Esta se detiene en el paso de ancho estrecho."
     },
     "time-field": {
       "name": "time-field",
@@ -329,9 +329,11 @@
     "skip": "Saltar al contenido principal",
     "skipNote": "El enlace aparece cuando el teclado llega a él.",
     "name": "Tu nombre",
+    "namePlaceholder": "Por ejemplo, Sam Rivera",
     "quantity": "Cuántos",
     "notes": "Notas",
     "size": "Talla",
+    "sizePlaceholder": "Elige una talla",
     "small": "Pequeña",
     "medium": "Mediana",
     "large": "Grande",

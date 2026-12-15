@@ -8,6 +8,10 @@
   "control": "input",
   "props": {
     "name": "string",
+    "value?": {
+      "type": "string",
+      "description": "What the field holds to start with. What a person types is kept until the page gives a new value."
+    },
     "kind?": "text | email | search | tel | url | password",
     "autocomplete?": {
       "enum": [
@@ -47,7 +51,8 @@
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "maxwidth?": "scale:maxwidth"
   },
   "together": [
     {
@@ -61,6 +66,11 @@
       "shape": "plain",
       "required": true,
       "purpose": "Names the field. Required, so a field can never be unlabelled."
+    },
+    "placeholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A short example of what to type, shown in the empty field in a quieter colour. It is never the field's name: the label is."
     },
     "reason": {
       "shape": "plain",

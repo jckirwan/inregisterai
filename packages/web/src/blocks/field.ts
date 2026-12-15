@@ -3,7 +3,7 @@ import { rootOf } from './root.ts';
 
 /** The look every typed field shares. Each value is a brand setting. */
 export const FIELD_BASE =
-  'ir:ir-focus ir:ir-frame-field ir:min-h-ir-tap ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-3 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
+  'ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-3 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
 
 /** A one-line field: the shared look with room above and below the words. */
 export const FIELD_CLASSES = `${FIELD_BASE} ir:py-ir-2`;
@@ -129,7 +129,8 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
   }
 
   protected override update(): void {
-    this.paint('ir:block ir:min-w-0');
+    // A maxwidth step stops the field short of its row, at the brand's step (issue 228). With none it takes the whole width.
+    this.paint(`ir:block ir:min-w-0 ${this.space(['maxwidth'])}`);
     const input = this.control();
     input.className = this.look;
     for (const name of this.passed) this.pass(input, name, this.getAttribute(name));

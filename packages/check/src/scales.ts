@@ -223,6 +223,8 @@ export const LEAST_SETTINGS: Readonly<Record<string, { readonly pixels: number; 
   '--tap-min': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--text-body': { pixels: 14, why: 'the smallest body text may be (record 0030)' },
   '--text-small': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  '--button-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
+  '--field-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
 };
 
 /**
