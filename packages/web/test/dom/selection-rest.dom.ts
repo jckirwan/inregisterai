@@ -93,7 +93,7 @@ seen['pagination'] = {
     label: attr(group, 'aria-label'),
     radios: $$('input[type=radio]', group).map(one => (one as HTMLInputElement).value),
     look: (group?.className ?? '').includes('ir:ir-segments'),
-    strayHidden: (group?.className ?? '').includes('ir:[&>:not(ir-radio)]:hidden!') && stray !== null,
+    strayHidden: (group?.className ?? '').includes('ir:[&>:not(ir-radio,ir-toggle-button)]:hidden!') && stray !== null,
     tap: [...(group?.classList ?? [])].filter(name => name.startsWith('ir-tap-')),
     print: attr(group, 'data-ir-print'),
   };

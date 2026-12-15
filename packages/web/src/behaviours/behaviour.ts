@@ -119,3 +119,30 @@ export function partAt(from: Element, id: unknown): HTMLElement | null {
   const found = 'getElementById' in tree && typeof tree.getElementById === 'function' ? tree.getElementById(id) : 'querySelector' in tree ? tree.querySelector(`[id="${id.replace(/["\\]/g, '\\$&')}"]`) : null;
   return found instanceof HTMLElement ? found : null;
 }
+
+/** Controls a person can move to by their tag, whatever role a behaviour gave them. */
+const CONTROL_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
+
+/** Roles a behaviour gives to something a person moves to and uses, such as an option of a list. */
+const CHOICE_ROLES = new Set(['button', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'tab', 'radio', 'checkbox', 'switch', 'treeitem', 'combobox']);
+
+/** Whether a control is one a person moves to and uses, not words, a rule or a box that only holds others. */
+export function isChoice(control: HTMLElement): boolean {
+  return CONTROL_TAGS.has(control.localName) || CHOICE_ROLES.has(control.getAttribute('role') ?? '');
+}
+
+/**
+ * The items of an atom a person moves between, in page order. A named group among them, an `option-group`, is seen through: its
+ * own blocks count, each keyed by the group's key and its place in it. Words, rules and boxes that only hold others are left out,
+ * so the arrow keys pass over a group's title or a divider in a menu (#227).
+ */
+export function choicesOf(context: Pick<BehaviourContext, 'items' | 'controlOf'>): Item[] {
+  return context.items().flatMap((item): Item[] => {
+    if (item.element.localName !== 'ir-option-group') return isChoice(item.control) ? [item] : [];
+    return [...item.element.children].flatMap((one, index): Item[] => {
+      if (!(one instanceof HTMLElement) || !one.localName.startsWith('ir-')) return [];
+      const control = context.controlOf(one);
+      return isChoice(control) ? [{ element: one, control, key: `${item.key}.${index + 1}` }] : [];
+    });
+  });
+}

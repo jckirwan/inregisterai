@@ -1,26 +1,82 @@
 {
   "name": "open-at-last",
   "kind": "behaviour",
-  "purpose": "The button that opens a list, as a menu button is. The Down arrow on it opens the list, and the Up arrow opens it at its last item. When the list opens, by a press or an arrow, focus goes to its first item, or to its last after the Up arrow. It says what the button opens.",
-  "aliases": ["menu-button", "open-at-end", "arrow-to-open"],
-  "targets": { "web": "../../packages/web/src/behaviours/open-at-last.ts" },
-  "attachesTo": ["button"],
+  "purpose": "The button that opens a list, as a menu button is. The Down arrow on it opens the list, and the Up arrow opens it at its last item. When the list opens, by a press or an arrow, focus goes to its first item, or to its last after the Up arrow, or to the chosen option of a list that has one, as a select does. It says what the button opens. A button that opens a menu beside it, as a submenu's does, opens it with the arrow toward the end instead, and leaves Down and Up to the list it sits in.",
+  "aliases": [
+    "menu-button",
+    "open-at-end",
+    "arrow-to-open"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/open-at-last.ts"
+  },
+  "attachesTo": [
+    "button"
+  ],
   "reads": {
-    "open": { "type": "boolean", "required": true, "description": "Whether the list is open." },
-    "panel": { "type": "handle", "required": true, "description": "The part that holds the list, as @handle.name." },
+    "open": {
+      "type": "boolean",
+      "required": true,
+      "description": "Whether the list is open."
+    },
+    "panel": {
+      "type": "handle",
+      "required": true,
+      "description": "The part that holds the list, as @handle.name."
+    },
     "popup": {
       "type": "string",
-      "enum": ["menu", "listbox", "tree", "grid", "dialog"],
+      "enum": [
+        "menu",
+        "listbox",
+        "tree",
+        "grid",
+        "dialog"
+      ],
       "description": "What the button opens, said to a screen reader. Left out, a menu."
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "below",
+        "end"
+      ],
+      "description": "Where the list opens. With end, beside the button, as a submenu: the arrow toward the end (Right, or Left in a language read right to left) opens it, and Down and Up are left alone. Left out, below."
     }
   },
-  "raises": { "expand": { "open": "boolean" } },
-  "aria": { "control": ["aria-haspopup"] },
-  "focus": "To the first item of the list when it opens, or to its last after the Up arrow.",
-  "keys": ["ArrowDown", "ArrowUp"],
-  "wcag": [
-    { "criterion": "2.1.1", "name": "Keyboard", "how": "The arrow keys open the list at either end, as Enter and Space open it at the start." },
-    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The button says what it opens." }
+  "raises": {
+    "expand": {
+      "open": "boolean"
+    }
+  },
+  "aria": {
+    "control": [
+      "aria-haspopup"
+    ]
+  },
+  "focus": "To the first item of the list when it opens, to its last after the Up arrow, or to the chosen option of a list that has one.",
+  "keys": [
+    "ArrowDown",
+    "ArrowUp",
+    "ArrowRight",
+    "ArrowLeft"
   ],
-  "needs": [{ "behaviour": "disclose", "why": "The arrows only open the list; a press must open and close it too, and the button must say whether it is open." }]
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "The arrow keys open the list at either end, as Enter and Space open it at the start."
+    },
+    {
+      "criterion": "4.1.2",
+      "name": "Name, Role, Value",
+      "how": "The button says what it opens."
+    }
+  ],
+  "needs": [
+    {
+      "behaviour": "disclose",
+      "why": "The arrows only open the list; a press must open and close it too, and the button must say whether it is open."
+    }
+  ]
 }

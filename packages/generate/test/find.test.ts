@@ -26,7 +26,7 @@ describe('the shared list as written out', () => {
   });
 
   test('the left-out list is written out too', () => {
-    expect(LIST.leftOut.map(item => item.name)).toEqual(['toast', 'hover-card', 'auto-playing-carousel', 'custom-styled-select']);
+    expect(LIST.leftOut.map(item => item.name)).toEqual(['toast', 'hover-card', 'auto-playing-carousel']);
   });
 
   test('the file the generator writes is this list', () => {
@@ -106,7 +106,6 @@ describe('asking the list a question', () => {
     const asked: readonly (readonly [string, string, readonly string[]])[] = [
       ['hovercard', 'hover-card', ['popover']],
       ['carousel', 'auto-playing-carousel', ['list']],
-      ['custom-select', 'custom-styled-select', ['select', 'combobox']],
     ];
     for (const [word, name, use] of asked) {
       const result = find(LIST, word);
@@ -114,6 +113,12 @@ describe('asking the list a question', () => {
       expect(result.leftOut[0]?.use).toEqual(use);
       expect(formatFound(result)).toContain(`"${name}" is left out on purpose.`);
     }
+  });
+
+  test('a custom select is no longer left out: it finds the select the page draws from a button and a listbox (#227)', () => {
+    const result = find(LIST, 'custom-select');
+    expect(result.leftOut).toEqual([]);
+    expect(result.found[0]?.name).toBe('listbox-select');
   });
 
   test('says so when nothing matches', () => {

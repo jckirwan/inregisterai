@@ -1,10 +1,14 @@
-import { partAt, truth, type Behaviour } from './behaviour.ts';
+import { partAt, text, truth, type Behaviour } from './behaviour.ts';
 
 /**
  * `dismiss`: Escape, or a press outside the atom, raises `dismiss` with its reason. It closes nothing: the page sets the
  * value that shows the atom back to false. On the browser's own modal window the browser's `cancel` is held, so the window
  * stays open until the page says, and the page stays the one owner of whether it is open. `besides` names a part that counts as
  * inside too, such as the button that opened it: a press on it is not a press outside, and Escape on it puts the atom away.
+ *
+ * With `side` at `end` the atom sits beside what opened it, as a submenu does (#227): the arrow toward the start (Left, or Right in
+ * a language read right to left) inside it puts it away too, with the reason `back`, and goes no further, so the menu it came from
+ * keeps the key.
  */
 export const behaviour: Behaviour = {
   name: 'dismiss',
@@ -13,6 +17,7 @@ export const behaviour: Behaviour = {
     let active = false;
     let outside = true;
     let besides: HTMLElement | null = null;
+    let beside = false;
     const dialog = (): HTMLDialogElement | null => {
       const control = context.control();
       return control instanceof HTMLDialogElement ? control : null;
@@ -23,7 +28,15 @@ export const behaviour: Behaviour = {
       context.raise('dismiss', { reason: 'escape' });
     };
     const onKey = (event: KeyboardEvent): void => {
-      if (!active || event.key !== 'Escape' || event.defaultPrevented || dialog() !== null) return;
+      if (!active || event.defaultPrevented || dialog() !== null) return;
+      const back = context.rightToLeft() ? 'ArrowRight' : 'ArrowLeft';
+      if (beside && event.key === back && event.currentTarget === element) {
+        event.preventDefault();
+        event.stopPropagation();
+        context.raise('dismiss', { reason: 'back' });
+        return;
+      }
+      if (event.key !== 'Escape') return;
       event.preventDefault();
       context.raise('dismiss', { reason: 'escape' });
     };
@@ -50,6 +63,7 @@ export const behaviour: Behaviour = {
       update(reads) {
         active = truth(reads['active']);
         outside = reads['outside'] !== false;
+        beside = text(reads['side']) === 'end';
         const part = partAt(element, reads['besides']);
         if (part !== besides) {
           besides?.removeEventListener('keydown', onKey);

@@ -599,6 +599,44 @@
       "duplicate": "Dupliquer",
       "remove": "Retirer"
     },
+    "listboxSelect": {
+      "code": "listbox-select",
+      "body": "Une liste de choix dessinée par la page, à l'allure de la marque, à côté de celle du navigateur. Son bouton s'entend comme le champ, avec son libellé et le choix fait. Entrée, Espace ou la flèche bas ouvrent la liste sur l'option choisie, les flèches et une lettre déplacent, Entrée ou Espace choisissent, et Échap la ferme et revient au bouton. Elle est faite des atomes bouton, carte, pile et option, avec des comportements.",
+      "label": "Taille",
+      "placeholder": "Choisissez une taille",
+      "small": "Petite",
+      "medium": "Moyenne",
+      "large": "Grande"
+    },
+    "menubar": {
+      "code": "menubar",
+      "body": "Une barre de menus, un seul arrêt de la touche Tab. Gauche et Droite passent de l'un à l'autre et emportent un menu ouvert. Un élément peut se cocher, et le bouton d'un menu dans un menu l'ouvre à côté, avec la flèche droite. Elle est faite de l'atome rangée et de menus.",
+      "label": "Éditeur",
+      "file": "Fichier",
+      "newTab": "Nouvel onglet",
+      "print": "Imprimer",
+      "view": "Affichage",
+      "ruler": "Afficher la règle",
+      "zoom": "Zoom",
+      "zoomIn": "Agrandir",
+      "zoomOut": "Réduire"
+    },
+    "toggleGroup": {
+      "code": "toggle-group",
+      "body": "Quelques boutons bascule joints sur une rangée, dont un est enfoncé. Chacun est son propre arrêt de la touche Tab et dit s'il est enfoncé. Il est fait des atomes rangée et bouton bascule.",
+      "label": "Alignement du texte",
+      "start": "Début",
+      "centre": "Centre",
+      "end": "Fin"
+    },
+    "navDisclosure": {
+      "code": "nav-disclosure",
+      "body": "Un bouton dans une navigation qui montre un panneau de liens. Les liens restent des liens dans une liste, sans rôles de menu. Échap ou un appui à l'extérieur le ferme et rend le focus au bouton. Il est fait des atomes bouton, carte et liste.",
+      "nav": "Guides",
+      "label": "Pour commencer",
+      "first": "Comment ça marche",
+      "second": "Partir d'un scan"
+    },
     "drawer": {
       "code": "drawer",
       "body": "Un panneau qui glisse depuis un côté. C'est la version latérale de la boîte de dialogue, sur la même boîte de dialogue du navigateur, donc la page derrière est hors d'atteinte et Échap le ferme. Le glissement est omis pour qui demande moins de mouvement.",

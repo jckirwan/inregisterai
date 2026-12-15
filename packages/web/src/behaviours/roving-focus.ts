@@ -1,4 +1,4 @@
-import { text, type Behaviour, type Item } from './behaviour.ts';
+import { choicesOf, text, type Behaviour, type Item } from './behaviour.ts';
 
 /**
  * `roving-focus`: the atom's items are one stop for the Tab key. The item whose key is `current` holds the stop (the first
@@ -29,7 +29,7 @@ export const behaviour: Behaviour = {
     };
     const onKey = (event: KeyboardEvent): void => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
-      const items = context.items();
+      const items = choicesOf(context);
       const from = items.findIndex(item => item.control === event.target);
       if (from < 0) return;
       const last = items.length - 1;
@@ -59,14 +59,14 @@ export const behaviour: Behaviour = {
     /** The key of the item that last had focus, so focus can follow when that item goes. */
     let focusedKey: string | undefined;
     const onFocus = (event: FocusEvent): void => {
-      focusedKey = context.items().find(item => item.control === event.target)?.key;
+      focusedKey = choicesOf(context).find(item => item.control === event.target)?.key;
     };
     element.addEventListener('focusin', onFocus);
     return {
       itemsChanged(change) {
         const gone = change.removed.find(one => one.key === (moved ?? current));
         if (gone === undefined) return;
-        const items = context.items();
+        const items = choicesOf(context);
         const next = items[Math.min(gone.index, items.length - 1)];
         if (next === undefined) return;
         const active = element.ownerDocument.activeElement;
@@ -83,7 +83,7 @@ export const behaviour: Behaviour = {
         if (moved === current || current !== was) moved = undefined;
         orientation = text(reads['orientation']) || 'horizontal';
         wrap = reads['wrap'] !== false;
-        apply(context.items());
+        apply(choicesOf(context));
       },
       detach() {
         element.removeEventListener('keydown', onKey);

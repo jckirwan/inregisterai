@@ -1,22 +1,61 @@
 {
   "name": "dismiss",
   "kind": "behaviour",
-  "purpose": "Lets a person put away what the atom shows, with Escape or a press outside it. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open.",
-  "aliases": ["light-dismiss", "escape-to-close", "close-on-outside"],
-  "targets": { "web": "../../packages/web/src/behaviours/dismiss.ts" },
+  "purpose": "Lets a person put away what the atom shows, with Escape or a press outside it. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. A part that sits beside what opened it, as a submenu does, is put away by the arrow toward the start too.",
+  "aliases": [
+    "light-dismiss",
+    "escape-to-close",
+    "close-on-outside"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/dismiss.ts"
+  },
   "reads": {
-    "active": { "type": "boolean", "required": true, "description": "Whether there is anything to put away." },
-    "outside": { "type": "boolean", "description": "Whether a press outside the atom puts it away. Left out, it does." },
+    "active": {
+      "type": "boolean",
+      "required": true,
+      "description": "Whether there is anything to put away."
+    },
+    "outside": {
+      "type": "boolean",
+      "description": "Whether a press outside the atom puts it away. Left out, it does."
+    },
     "besides": {
       "type": "handle",
       "description": "A part that counts as inside too, as @handle.name, such as the button that opened it: a press on it is not a press outside, and Escape on it puts the atom away."
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "below",
+        "end"
+      ],
+      "description": "Where the atom sits beside what opened it. With end, as a submenu, the arrow toward the start (Left, or Right in a language read right to left) puts it away too, and goes no further. Left out, below, and only Escape does."
     }
   },
-  "raises": { "dismiss": { "reason": "escape | outside" } },
-  "keys": ["Escape"],
-  "gestures": ["press outside"],
+  "raises": {
+    "dismiss": {
+      "reason": "escape | outside | back"
+    }
+  },
+  "keys": [
+    "Escape",
+    "ArrowLeft",
+    "ArrowRight"
+  ],
+  "gestures": [
+    "press outside"
+  ],
   "wcag": [
-    { "criterion": "2.1.1", "name": "Keyboard", "how": "Escape puts it away, so a person who cannot press outside it can still close it." },
-    { "criterion": "1.4.13", "name": "Content on Hover or Focus", "how": "What it shows can be put away without moving the pointer or focus." }
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "Escape puts it away, so a person who cannot press outside it can still close it."
+    },
+    {
+      "criterion": "1.4.13",
+      "name": "Content on Hover or Focus",
+      "how": "What it shows can be put away without moving the pointer or focus."
+    }
   ]
 }

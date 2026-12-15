@@ -4,9 +4,12 @@ const POPUPS = ['menu', 'listbox', 'tree', 'grid', 'dialog'] as const;
 
 /** What can take focus in the part it opens: the items a behaviour there named, else its buttons and links. */
 function itemsIn(panel: HTMLElement): HTMLElement[] {
-  const named = [...panel.querySelectorAll<HTMLElement>('[role=menuitem], [role=option]')];
-  const list = named.length > 0 ? named : [...panel.querySelectorAll<HTMLElement>('button, a[href]')];
-  return list.filter(one => !one.hasAttribute('disabled') && one.closest('[hidden]') === null);
+  // Only the items of the list itself, not those of a submenu inside it.
+  const LISTS = '[role=menu], [role=listbox]';
+  const list = panel.matches(LISTS) ? panel : panel.querySelector<HTMLElement>(LISTS);
+  const named = [...panel.querySelectorAll<HTMLElement>('[role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option]')].filter(one => one.parentElement?.closest(LISTS) === list);
+  const found = named.length > 0 ? named : [...panel.querySelectorAll<HTMLElement>('button, a[href]')];
+  return found.filter(one => !one.hasAttribute('disabled') && one.closest('[hidden]') === null);
 }
 
 /**
@@ -14,6 +17,10 @@ function itemsIn(panel: HTMLElement): HTMLElement[] {
  * asks to open it at its last item: each raises `expand` with `open: true`, which the page answers as it answers a press. When
  * `open` turns true, focus goes to the first item of the part `panel` points at, or to the last after the Up arrow. It keeps
  * `aria-haspopup` on the button's control true, saying what it opens (`popup`, a menu unless said).
+ *
+ * In a list of choices that has a chosen one (an option marked `aria-selected`), opening goes to the chosen one, as a select does
+ * (#227). With `side` at `end`, the button opens a menu beside it, as a submenu's does: the arrow toward the end (Right, or Left in
+ * a language read right to left) opens it at its first item, and Down and Up are left to the list the button sits in.
  */
 export const behaviour: Behaviour = {
   name: 'open-at-last',
@@ -22,8 +29,11 @@ export const behaviour: Behaviour = {
     let open = false;
     let last = false;
     let panelId: unknown;
+    let beside = false;
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const toEnd = context.rightToLeft() ? 'ArrowLeft' : 'ArrowRight';
+      if (beside ? event.key !== toEnd : event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
       last = event.key === 'ArrowUp';
       if (open) focusItem();
@@ -32,7 +42,8 @@ export const behaviour: Behaviour = {
     const focusItem = (): void => {
       const panel = partAt(element, panelId);
       const items = panel === null ? [] : itemsIn(panel);
-      const item = last ? items[items.length - 1] : items[0];
+      const chosen = items.find(one => one.getAttribute('aria-selected') === 'true');
+      const item = last ? items[items.length - 1] : (chosen ?? items[0]);
       last = false;
       item?.focus();
     };
@@ -42,6 +53,7 @@ export const behaviour: Behaviour = {
         const was = open;
         open = truth(reads['open']);
         panelId = reads['panel'];
+        beside = text(reads['side']) === 'end';
         setAttr(context.control(), 'aria-haspopup', POPUPS.find(one => one === text(reads['popup'])) ?? 'menu');
         // After every behaviour has run, so the part is shown before focus moves into it.
         if (open && !was) queueMicrotask(focusItem);
