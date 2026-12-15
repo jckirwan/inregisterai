@@ -1,0 +1,59 @@
+# The steps every job in checks.yml starts with, kept in one place: Bun, the dependencies (from a cache when the lock file
+# has not changed), the generated files, and Chromium when the job needs a browser (its download cached by Playwright's version).
+name: Set up
+description: Bun, the dependencies, the generated files and, if asked, Chromium.
+
+inputs:
+  generate:
+    description: Write generated/ (it is not committed, and most checks read it).
+    default: 'true'
+  browser:
+    description: Install Playwright's Chromium and what it needs from the system.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Bun
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version: 1.3.3
+
+    - name: Cache the dependencies Bun downloads
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: bun-${{ runner.os }}-
+
+    - name: Install dependencies
+      shell: bash
+      run: bun install --frozen-lockfile
+
+    - name: Write generated files
+      if: inputs.generate == 'true'
+      shell: bash
+      run: bun run generate
+
+    - name: Find the Playwright version
+      id: playwright
+      if: inputs.browser == 'true'
+      shell: bash
+      run: echo "version=$(bun -e "console.log(require('playwright/package.json').version)")" >> "$GITHUB_OUTPUT"
+
+    - name: Cache the browser
+      if: inputs.browser == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+    # With the browser restored from the cache, this only adds what it needs from the system.
+    - name: Install the browser
+      if: inputs.browser == 'true'
+      shell: bash
+      run: |
+        # The runner lists Microsoft's package server, which Chromium does not need. When it refuses
+        # (403), apt fails and the browser never installs, so leave it out and try once more on failure.
+        grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
+        bunx playwright install --with-deps chromium || { sleep 20; bunx playwright install --with-deps chromium; }

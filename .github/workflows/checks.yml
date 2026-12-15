@@ -1,7 +1,13 @@
 # The checks every pull request must pass before it is merged.
-# Branch protection on main requires the "checks" and "sign-off" jobs by name, and should require
-# "frameworks" and "live-site" too (a repository setting the maintainer changes, see CONTRIBUTING.md),
-# so rename them only together with that setting.
+#
+# One setup job runs the quick checks (format, check, docs, types, the demo builds). Then the slow gates run side by side,
+# each split into shards on machines of their own: `bun test` by file (tools/shards/test.ts, balanced by how long each file
+# takes) and the WCAG 2.2 AA gate by groups of sections (tools/a11y/groups.ts). A failing shard uploads its output as an
+# artifact named after it. The job named `checks` waits for all of them and fails if any did, so a pull request still
+# needs only that one name.
+#
+# Branch protection on main requires the "checks", "sign-off" and "frameworks" jobs by name, and should require
+# "live-site" too (a repository setting the maintainer changes, see CONTRIBUTING.md), so rename them only together with that setting.
 name: Checks
 
 on:
@@ -18,25 +24,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: checks
+  setup:
+    name: setup
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.3.3
+          persist-credentials: false
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      # generated/ is not committed, and the type check reads from it.
-      - name: Write generated files
-        run: bun run generate
+      # Bun and the dependencies from a cache, and generated/, which is not committed and the type check reads from.
+      - name: Set up
+        uses: ./.github/actions/setup
 
       - name: Check the definition is in the shorthand
         run: bun run format definition --check
@@ -50,22 +50,97 @@ jobs:
       - name: Type check
         run: bun run typecheck
 
-      # migrate capture's tests read a small local site in Chromium (packages/migrate/test/capture.test.ts).
-      - name: Install the browser
-        run: |
-          # The runner lists Microsoft's package server, which Chromium does not need. When it refuses
-          # (403), apt fails and the browser never installs, so leave it out and try once more on failure.
-          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
-          bunx playwright install --with-deps chromium || { sleep 20; bunx playwright install --with-deps chromium; }
-
-      - name: Run the tests
-        run: bun test
-
       # A site's build reads the brand stylesheet, which names font files by address (#160). Each build runs generate first.
       - name: Build the demo apps
         run: |
           bun run --cwd apps/plain-demo build
           bun run --cwd apps/react-demo build
+
+  # `bun test`, split by file. migrate capture's tests read a small local site in Chromium (packages/migrate/test/capture.test.ts).
+  test:
+    name: test (${{ matrix.shard }} of 6)
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up
+        uses: ./.github/actions/setup
+        with:
+          browser: 'true'
+
+      - name: Run the tests in this shard
+        run: bun run test:shards --shards 6 --only ${{ matrix.shard }}
+
+      - name: Keep this shard's output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-${{ matrix.shard }}-of-6
+          path: tools/shards/out/
+          retention-days: 7
+
+  # The WCAG 2.2 AA gate (docs/accessibility.md), one group of sections per machine. Each builds the React demo itself:
+  # the build takes seconds, less than passing it from job to job.
+  a11y:
+    name: a11y (${{ matrix.group }})
+    needs: setup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [live-a, live-b, live-c, checks, axe, part, states-ab, states-c, small]
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up
+        uses: ./.github/actions/setup
+        with:
+          browser: 'true'
+
+      - name: Run this group of the gate
+        run: bun run a11y --group ${{ matrix.group }}
+
+      - name: Keep this group's output and reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: a11y-${{ matrix.group }}
+          path: tools/a11y/out/
+          retention-days: 7
+
+  # The name branch protection requires. It passes only when the setup job and every shard passed.
+  checks:
+    name: checks
+    if: always()
+    needs: [setup, test, a11y]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success")' > /dev/null; then
+            echo 'Every check passed.'
+          else
+            echo '::error::A check failed or did not run. Its job above names the shard; its output is an artifact of this run.'
+            exit 1
+          fi
 
   # The blocks in a real browser: React and Vue own their children, and the release stylesheet works on four host pages
   # (no CSS, Tailwind 3, Tailwind 4, modern-normalize; tools/frameworks/run.ts). Runs on every pull request.
@@ -76,24 +151,13 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.3.3
+          persist-credentials: false
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Write generated files
-        run: bun run generate
-
-      - name: Install the browser
-        run: |
-          # The runner lists Microsoft's package server, which Chromium does not need. When it refuses
-          # (403), apt fails and the browser never installs, so leave it out and try once more on failure.
-          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
-          bunx playwright install --with-deps chromium || { sleep 20; bunx playwright install --with-deps chromium; }
+      - name: Set up
+        uses: ./.github/actions/setup
+        with:
+          browser: 'true'
 
       - name: Blocks under React and Vue, and the stylesheet on four host pages
         run: bun run frameworks
@@ -107,24 +171,13 @@ jobs:
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.3.3
+          persist-credentials: false
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Write generated files
-        run: bun run generate
-
-      - name: Install the browser
-        run: |
-          # The runner lists Microsoft's package server, which Chromium does not need. When it refuses
-          # (403), apt fails and the browser never installs, so leave it out and try once more on failure.
-          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
-          bunx playwright install --with-deps chromium || { sleep 20; bunx playwright install --with-deps chromium; }
+      - name: Set up
+        uses: ./.github/actions/setup
+        with:
+          browser: 'true'
 
       - name: The site follows a local registry and stays drawn
         run: bun run live-site
@@ -139,6 +192,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       # See CONTRIBUTING.md: every commit carries a Developer Certificate of Origin sign-off.
       - name: Check every commit is signed off

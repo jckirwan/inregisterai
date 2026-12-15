@@ -15,12 +15,14 @@ Three layers hold it:
 ## The gate
 
 ```sh
-bun run a11y [section] [--skip-build]
+bun run a11y [section[,section]] [--group name] [--serial] [--skip-build] [--jobs N]
 ```
 
 It builds the React demo, serves the build on a free port, and runs the audit in a headless Chromium. It exits 1 on any failure and prints `WCAG 2.2 AA gate passed: 0 failures` when there are none. Every process it starts (the server, the audit and its browser) is stopped when it finishes, on success, on failure and on Ctrl-C.
 
 It needs the Playwright browser installed once: `bunx playwright install chromium`.
+
+With no section, it builds once and then runs the sections in groups side by side (`tools/a11y/groups.ts`), each group with its own server and browser. At most about half the CPU cores run at once; set `SHARD_JOBS` or `--jobs N` to change that, lower on a busy machine, since a starved browser makes the gate flaky. Each group's output goes to `tools/a11y/out/a11y-<group>.log` and its reports to `tools/a11y/out/<group>/`, and the summary names any group that failed. `--group name` runs one group (CI runs each on a machine of its own), and `--serial` runs every section in one browser, one after another.
 
 `--skip-build` reuses the last build in `apps/react-demo/dist`. Reports are written as JSON to `tools/a11y/out/`, which git ignores.
 
@@ -36,7 +38,7 @@ The sections:
 | `panels` | In every brand, at 1440 and 320: every picture on the page completes, so a lazy picture in a hidden tab panel or a shut full view never keeps the page waiting; a tab panel's picture loads when the panel opens; tabs set to scroll stay on one line in the face named; a dialog at a height step is that tall, blurs the page behind it, draws its title's case and takes focus; an inverse drawer sits on the page's text colour; a lightbox opens with focus inside and its picture loaded, is named, and closes on Escape and on a press outside, with focus back on its button |
 | `all` | All of the above. The default |
 
-A section name alone runs just that section: `bun run a11y bands`. Running one section is faster while you work. Run `all` before you finish.
+A section name alone runs just that section: `bun run a11y bands`, or several joined by commas: `bun run a11y bands,motion`. Running one section is faster while you work. Run `all` before you finish.
 
 ## Readability floors and the gate
 

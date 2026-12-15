@@ -61,12 +61,12 @@ bun run format definition   # rewrite the definition in the shorthand
 bun run check               # must say: 0 errors, 0 warnings
 bun run docs --check        # the generated reference is current
 bun run typecheck
-bun test
-bun run a11y                # WCAG 2.2 AA gate, for any change a person can see
+bun test                    # or bun run test:shards: the same tests in shards side by side
+bun run a11y                # WCAG 2.2 AA gate, for any change a person can see; its groups run side by side
 bun run live-site           # the site following a local registry over /live, in Chromium: no page error, no blank page
 ```
 
-Report the real output of these, not what you expect them to say.
+Report the real output of these, not what you expect them to say. The sharded runs take at most about half the CPU cores at once; on a busy machine set `SHARD_JOBS` lower, since a starved browser makes the gate flaky.
 
 ## How changes get in
 
