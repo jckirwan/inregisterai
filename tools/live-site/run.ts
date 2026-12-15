@@ -29,7 +29,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
-import { checkBadDefinitions } from './bad-definition.ts';
+import { checkBadDefinitions, closeWithin } from './bad-definition.ts';
 import { checkSite, pageRoutes } from './pages.ts';
 import type { SiteResult } from './pages.ts';
 
@@ -159,16 +159,12 @@ async function buildAndWatch(): Promise<SiteResult> {
   let result: SiteResult;
   try {
     result = await checkSite(browser, { base, routes, poke: true, needLive: true, stay: 1_500, onRoute: signal, log });
+    log(`Change signals sent for ${calls.join(', ') || 'no call'}: ${signals}.`);
+    // 4. A registry that sends a definition the site cannot draw: the site stays drawn and says so (issue 247).
+    // It uses the same browser: launching a second one while the first closes made the second drop now and then.
+    failures.push(...(await checkBadDefinitions(browser, { base, route: routes[0] ?? '/', log })));
   } finally {
-    await browser.close();
-  }
-  log(`Change signals sent for ${calls.join(', ') || 'no call'}: ${signals}.`);
-  // 4. A registry that sends a definition the site cannot draw: the site stays drawn and says so (issue 247).
-  const bad = await chromium.launch();
-  try {
-    failures.push(...(await checkBadDefinitions(bad, { base, route: routes[0] ?? '/', log })));
-  } finally {
-    await bad.close();
+    await closeWithin(() => browser.close(), 10_000);
   }
   return { ...result, failures: [...failures, ...result.failures] };
 }

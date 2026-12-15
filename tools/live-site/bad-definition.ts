@@ -42,6 +42,7 @@ export async function checkBadDefinitions(browser: Browser, options: { base: str
     if (message.type() === 'error') errors.push(message.text());
   });
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('crash', () => pageErrors.push('the page crashed'));
   let sentBad = false;
   await page.routeWebSocket(/\/live$/, ws => {
     const server = ws.connectToServer();
@@ -80,6 +81,19 @@ export async function checkBadDefinitions(browser: Browser, options: { base: str
   const others = errors.filter(text => !text.includes(BAD_SHARED_LIST) && !text.includes(BAD_JSON));
   if (others.length > 0) failures.push(`Bad definitions: an unexpected console error: ${others[0]}`);
   options.log(`Bad definitions: the page stayed drawn, ${cannot.length + notJson.length} console errors logged as expected.`);
-  await context.close();
+  await closeWithin(() => context.close(), 5_000);
   return failures;
+}
+
+/**
+ * Close a browser or a context, but never wait on it for long. In CI the context that routed the /live socket can hang
+ * on close after the scenario has finished; the result is already known, so a slow close must not hold the gate.
+ */
+export async function closeWithin(close: () => Promise<void>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    close().catch(() => undefined),
+    new Promise<void>(done => { timer = setTimeout(done, ms); }),
+  ]);
+  if (timer !== undefined) clearTimeout(timer);
 }
