@@ -192,7 +192,7 @@
     "default": "1.5rem"
   },
   "--switch-thumb": {
-    "purpose": "How big a switch's knob is. The default fits inside the track with 2px round it. A knob larger than the track's height hangs over its edges, as some designs draw it.",
+    "purpose": "How big a switch's knob is. The default fits inside the track with 2px round it. A smaller knob leaves more track round it. Keep it within the track: the browser does not draw past the switch's own box, so a knob larger than the track is cut off.",
     "default": "calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px)"
   },
   "--slider-track": {
