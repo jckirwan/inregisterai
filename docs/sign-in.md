@@ -77,7 +77,7 @@ Read `@state.visitor.status` to know where the visitor is: `unknown`, `signed-in
 
 ## When a session runs out
 
-The gateway refreshes once and tries again. Calls refused at the same moment share that one refresh, and a call holding the old session that is refused a few seconds later is given the renewed one, not refreshed again. If it fails, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. A password, a hidden value or a one-time code is never kept. Give your adapter a `subject` so the gateway can tell it is them.
+The gateway refreshes once and tries again. Calls refused at the same moment share that one refresh. A call that was already on its way with the old session, and is refused just after, is told to try again (`409`, `ir-retry: once`). The generated client sends it once more with the new cookie; it is never handed the new session. If it fails, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. A password, a hidden value or a one-time code is never kept. Give your adapter a `subject` so the gateway can tell it is them.
 
 A caller that sends its session as `Authorization: Bearer` (with `bearer: true`) is not a browser: it is never refreshed, and is told `{ "error": "expired" }` so it can renew the session itself.
 

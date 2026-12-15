@@ -264,6 +264,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 - **A signed-in visitor is told they are signed out.** A session goes only to the adapter that issued it: set the cookie with `sessionCookie(session, { adapter: '<name>' })`. With two adapters, an unnamed session goes to neither.
 - **A revoked session still works for a moment.** The gateway keeps an adapter's answer at most two seconds. Call `gateway.forget(session)` when you revoke one.
 - **The log says more than one adapter can check a session, or a sign-out ended no session.** With two or more adapters, a cookie must name its issuer: set it with `sessionCookie(session, { adapter })`.
+- **A gateway call answers 409 `{ "error": "retry" }`.** Its session was renewed a moment ago by another call. The generated client sends it once more with the new cookie. A client of your own should do the same, once.
 - **A bearer caller gets `{ "error": "expired" }`.** It is never refreshed by the gateway: renew the session and call again.
 - **A visitor's kept slices are gone after sign-in.** They are read back only for the visitor who kept them, by the gateway's subject. Give your adapter a `subject` and keep `subjectKey` the same across restarts.
 

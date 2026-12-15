@@ -116,10 +116,16 @@ export const DEFAULT_CALLS_A_MINUTE = 300;
 /** The longest an adapter's answer about a session is kept, so asks made together make one. Short, so a revoked session ends soon. */
 export const CHECK_KEEP = 2_000;
 /**
- * How long a refreshed session's new one is given to a call that still holds the old one, so a 401 that lands just after
- * a refresh does not refresh, and sign out, a session that was already renewed. A few seconds, at most MOST_KEPT of them.
+ * How long the gateway remembers that a session was just rotated by a refresh: only that it was, never what it became.
+ * A 401 for such a session in that time is answered RETRY_STATUS, so a call that was on its way is sent again with the
+ * browser's current cookie, and nothing is refreshed or ended twice. A few seconds, at most MOST_KEPT marks.
  */
-export const RENEWED_KEEP = 10_000;
+export const ROTATED_KEEP = 10_000;
+/**
+ * The answer to a call whose session was rotated a moment ago: `409`, `{ "error": "retry" }` and `ir-retry: once`. The
+ * generated client sends such a call once more, and only once; the browser then sends the cookie the refresh set.
+ */
+export const RETRY_STATUS = 409;
 /** The most sessions whose check is kept at once. */
 const MOST_KEPT = 10_000;
 const DEFAULT_BODY_WAIT = 10_000;
@@ -442,18 +448,28 @@ export function createGateway(options: GatewayOptions): Gateway {
   };
   const refreshes = new Map<string, Promise<string | undefined>>();
   const endings = new Map<string, Promise<void>>();
-  /** An old session to the one its refresh gave, for RENEWED_KEEP, so a 401 that lands after the refresh reuses it. */
-  const renewedFrom = new Map<string, { readonly renewed: string; readonly until: number }>();
+  /**
+   * Sessions a refresh rotated a moment ago, each to the time its mark ends. Only the mark is kept, never the new session:
+   * a request that was not waiting on that refresh is never handed what it gave, so an old session someone copied cannot
+   * pick up the new one. Cleared when the session is ended or forgotten.
+   */
+  const rotated = new Map<string, number>();
+  const wasRotated = (adapter: SessionAdapter, session: string): boolean => {
+    const key = keyOf(adapter, session);
+    const until = rotated.get(key);
+    if (until === undefined) return false;
+    if (until > Date.now()) return true;
+    rotated.delete(key);
+    return false;
+  };
   const refreshOnce = (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
     const key = keyOf(adapter, session);
-    const kept = renewedFrom.get(key);
-    if (kept !== undefined && kept.until > Date.now()) return Promise.resolve(kept.renewed);
-    renewedFrom.delete(key);
     return once(refreshes, key, async () => {
       const renewed = await adapter.refresh(session).catch(() => undefined);
       if (renewed !== undefined) {
-        renewedFrom.set(key, { renewed, until: Date.now() + RENEWED_KEEP });
-        if (renewedFrom.size > MOST_KEPT) renewedFrom.delete(renewedFrom.keys().next().value as string);
+        rotated.delete(key);
+        rotated.set(key, Date.now() + ROTATED_KEEP);
+        if (rotated.size > MOST_KEPT) rotated.delete(rotated.keys().next().value as string);
         // A session the adapter cannot name keeps its opaque id across a refresh.
         const id = opaque.get(key);
         if (id !== undefined) keepOpaque(keyOf(adapter, renewed), id);
@@ -463,6 +479,7 @@ export function createGateway(options: GatewayOptions): Gateway {
   };
   const endOnce = (adapter: SessionAdapter, session: string): Promise<void> => {
     forgetChecks(adapter, session);
+    rotated.delete(keyOf(adapter, session));
     return once(endings, keyOf(adapter, session), () => adapter.signOut(session).catch(() => undefined));
   };
 
@@ -689,6 +706,12 @@ export function createGateway(options: GatewayOptions): Gateway {
       forgetChecks(adapter, held.text);
       // A caller that is not a browser holds its own session: it is told it ran out, and renews it itself.
       if (!held.fromCookie) return refused(json, name, 'the bearer session ran out', {}, 'expired');
+      // Rotated a moment ago by a refresh this call was not waiting on: it is told to try again, so the browser sends the
+      // cookie that refresh set. It is never given the new session, and nothing is refreshed or ended a second time.
+      if (wasRotated(adapter, held.text) && !refreshes.has(keyOf(adapter, held.text))) {
+        log(`gateway: ${name} ${RETRY_STATUS} (its session was just renewed)`);
+        return json(RETRY_STATUS, { error: 'retry' }, { 'ir-retry': 'once' });
+      }
       // Refused once: refresh once and try once more. Calls refused at the same moment share one refresh. Never a second, so it can never loop.
       const renewed = await refreshOnce(adapter, held.text);
       const again = renewed === undefined ? undefined : await tokenOf(adapter, renewed);
@@ -715,6 +738,7 @@ export function createGateway(options: GatewayOptions): Gateway {
   return {
     forget(session) {
       for (const key of [...checks.keys()]) if (key.endsWith(`\u0000${session}`)) checks.delete(key);
+      for (const key of [...rotated.keys()]) if (key.endsWith(`\u0000${session}`)) rotated.delete(key);
     },
     owns(url) {
       const path = new URL(url, 'http://localhost').pathname;

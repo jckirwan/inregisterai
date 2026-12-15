@@ -1,6 +1,6 @@
 import { describe, expect, setSystemTime, test } from 'bun:test';
 import type { Api, Call } from '@inregister/definition';
-import { CHECK_KEEP, DEFAULT_CALLS_A_MINUTE, MAX_INPUT, RENEWED_KEEP, clearSessionCookie, createGateway, goesThroughGateway, sessionCookie } from '../src/index.ts';
+import { CHECK_KEEP, DEFAULT_CALLS_A_MINUTE, MAX_INPUT, RETRY_STATUS, ROTATED_KEEP, clearSessionCookie, createGateway, goesThroughGateway, sessionCookie } from '../src/index.ts';
 import type { GatewayContract, GatewayOptions, SessionAdapter } from '../src/index.ts';
 
 /**
@@ -581,26 +581,50 @@ describe('commit review of the gateway', () => {
     expect((await made.handle(sessionRequest())).status).toBe(200);
   });
 
-  test('a 401 just after a refresh reuses the renewed session for a few seconds, and only then refreshes again (security review 2)', async () => {
+  const rotating = () => {
     const provider = standInProvider();
     const api = standInApi(sent => ((sent.init.headers as Record<string, string>)['authorization'] === 'Bearer backend-token-old' ? new Response(null, { status: 401 }) : Response.json({ name: 'Ada' })));
-    const { gateway: made } = gateway({}, api, provider);
+    return { provider, made: gateway({}, api, provider).gateway };
+  };
+
+  test('a stolen old session shown after its rotation gets no new session, no refresh and no sign-out: only "retry" (security review 2)', async () => {
+    const { provider, made } = rotating();
+    expect((await made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).toBe(200);
+    const stolen = await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    expect(stolen.status).toBe(RETRY_STATUS);
+    expect(stolen.headers.get('ir-retry')).toBe('once');
+    expect(await stolen.json()).toEqual({ error: 'retry' });
+    expect(stolen.headers.get('set-cookie')).toBeNull();
+    expect(provider.asked.filter(item => item === 'refresh:session-old')).toHaveLength(1);
+    expect(provider.asked).not.toContain('signOut:session-old');
+  });
+
+  test("a browser's late call succeeds on its one retry with the cookie the first answer set", async () => {
+    const { made } = rotating();
+    const first = await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    const renewed = (first.headers.get('set-cookie') ?? '').split(';')[0] as string;
+    expect((await made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).toBe(RETRY_STATUS);
+    expect((await made.handle(callRequest('account.me', {}, { cookie: renewed }))).status).toBe(200);
+  });
+
+  test('the rotated mark lasts a few seconds, and sign-out or forget() clears it', async () => {
     const start = Date.now();
     try {
-      expect((await made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).toBe(200);
-      // A call that started with the old cookie is refused after that refresh finished: it is given the renewed session.
-      const late = await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
-      expect(late.status).toBe(200);
-      expect(late.headers.get('set-cookie')).toContain('session-new');
-      expect(provider.asked.filter(item => item === 'refresh:session-old')).toHaveLength(1);
-      expect(provider.asked).not.toContain('signOut:session-old');
-      // Long after, the old session is refreshed for itself again, as any other.
-      setSystemTime(new Date(start + RENEWED_KEEP + 1000));
-      await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
-      expect(provider.asked.filter(item => item === 'refresh:session-old')).toHaveLength(2);
+      const timed = rotating();
+      await timed.made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+      setSystemTime(new Date(start + ROTATED_KEEP + 1000));
+      expect((await timed.made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).not.toBe(RETRY_STATUS);
     } finally {
       setSystemTime();
     }
+    const signedOut = rotating();
+    await signedOut.made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    await signedOut.made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST', headers: cookieFor('session-old') }));
+    expect((await signedOut.made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).not.toBe(RETRY_STATUS);
+    const forgotten = rotating();
+    await forgotten.made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    forgotten.made.forget('session-old');
+    expect((await forgotten.made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).not.toBe(RETRY_STATUS);
   });
 
   test('a check is kept at most two seconds, is dropped on an upstream 401 or 403, and the site can revoke it', async () => {
