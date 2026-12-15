@@ -236,6 +236,8 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR650 | `An owner is named "visitor", which the product keeps for the signed-in visitor.` Also a slice of that name | Rename it, such as `account`. Read `@state.visitor.status` to know where the visitor is |
 | IR651 | `The call "account.me" has a "visitor" mark that is not true or false.` Also for a slice | Write `"visitor": true` to mark a call or slice as the visitor's own, so sign-out clears it |
 | IR652 | `The page "account-page" needs a signed-in visitor, but no API takes a visitor's session, so nothing can tell who is signed in.` | Give the API that holds the visitor's data `"session": { "source": "visitor-session" }` or a provider |
+| IR655 | `The header "X-Forwarded-Host" is not one a call may send. Only headers about what is asked are sent, never where the request goes, how it is framed, or which method it is.` Also for an API's headers and a session's `header` | Use `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `If-None-Match`, `If-Modified-Since` or `User-Agent`, or a header of the API's own such as `X-Api-Version`. The gateway takes any other away, with a token in it |
+| IR656 | `The call "cms.save" POSTs to "cms", which takes the site's own token. Anyone who can reach the gateway could make it.` | Make it a `GET`, or give the API a visitor's session (`visitor-session` or a provider) so only a signed-in visitor can write |
 
 ### The door (IR901)
 
@@ -247,7 +249,21 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 ### The registry's gateway
 
-`PUT /gateway/tokens` answers 403 for an API's address unless you are the project's owner or the maintainer. It answers 400 for an address that is not `https`, holds a user name, does not resolve, or resolves to a private, loopback, link-local or metadata address. When an answer lists `cleared`, a token was taken away because the address it goes to changed: set it again in the same request as the new address. A call answers 404 with `There is no such call.` both for a project and for a call that is not there, and 429 after 120 calls a minute from one address.
+`PUT /gateway/tokens` answers 403 for an API's address unless you are the project's owner or the maintainer. It answers 400 for an address that is not `https`, holds a user name, does not resolve, or resolves to a private, loopback, link-local or metadata address. When an answer lists `cleared`, a token was taken away because the address it goes to changed: set it again in the same request as the new address. `DELETE /gateway/tokens` answers 403 unless you are the project's owner or the maintainer, because it takes the addresses too. A token is cleared when anything it is used for changes: the API's address, session or headers, or any call to that API (its method, path, fixed values, headers, or a setting's value). Set it again after such a change. A call answers 404 with `There is no such call.` for a project, or a call, that is not there, and also for a public call, a visitor's call, a call that does more than read, and any method but `POST`. It answers 429 after 120 calls a minute from one address, and 408 for a body that takes too long.
+
+### A site's own gateway
+
+- **It does not start: `The gateway cannot tell callers apart.`** Give `clientOf`, the address your server's socket saw (in Bun, `server.requestIP(request)?.address`), or your own `over`. The gateway never trusts a forwarding header on its own.
+- **It does not start: a pass-through session needs `endSession`.** An API with `visitor-session` and no adapter passes your session through as it is. Give `endSession(session)` so sign-out can end it.
+- **It does not start: the cookie name.** A renamed cookie must start with `__Host-`.
+- **It does not start: `subjectKey`.** Give at least 32 bytes, or leave it out.
+- **A call answers 500 `must be https`.** Plain `http` is allowed only to `localhost`, `127.0.0.1` or `::1`.
+- **A call answers 403 `does more than read`.** A call to a `site-token` API must be a `GET` (IR656).
+- **Every route answers 429.** Each caller has `DEFAULT_CALLS_A_MINUTE` (300) a minute on every route. Check that `clientOf` gives each caller their own address, not your proxy's.
+- **A signed-in visitor is told they are signed out.** A session goes only to the adapter that issued it: set the cookie with `sessionCookie(session, { adapter: '<name>' })`. With two adapters, an unnamed session goes to neither.
+- **A revoked session still works for a moment.** The gateway keeps an adapter's answer at most two seconds. Call `gateway.forget(session)` when you revoke one.
+- **A bearer caller gets `{ "error": "expired" }`.** It is never refreshed by the gateway: renew the session and call again.
+- **A visitor's kept slices are gone after sign-in.** They are read back only for the visitor who kept them, by the gateway's subject. Give your adapter a `subject` and keep `subjectKey` the same across restarts.
 
 ### The door (IR902)
 

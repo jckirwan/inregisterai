@@ -39,13 +39,30 @@ const gateway = createGateway({
   settings: { 'account.url': process.env.ACCOUNT_URL ?? '', 'orders.url': process.env.ORDERS_URL ?? '' },
   secrets: { 'cms.token': process.env.CMS_TOKEN ?? '' },
   adapters: { 'company-id': companyId },
+  // Who each caller is, for the limit on every route: the address your server's socket saw.
+  clientOf: request => server.requestIP(request)?.address ?? 'unknown',
+  subjectKey: process.env.SUBJECT_KEY, // at least 32 bytes
 });
 
 // In any server that speaks Request and Response:
 if (gateway.owns(request.url)) return gateway.handle(request);
 ```
 
-It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /sign-out`. The visitor's session is an `HttpOnly; Secure; SameSite=Lax` cookie, `__Host-ir-session`, which page code cannot read. Your own sign-in sets it.
+It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /sign-out`. The visitor's session is an `HttpOnly; Secure; SameSite=Lax` cookie, `__Host-ir-session`, which page code cannot read. Your own sign-in sets it with `sessionCookie(session, { adapter: 'company-id' })`, so the gateway gives the session only to the adapter that issued it. A cookie you rename must still start with `__Host-`. Give `maxAge` (seconds) if your cookie has one: a renewed cookie keeps it.
+
+### What the gateway asks of you
+
+- **`clientOf`, or your own `over`.** Every route, `/session` and `/sign-out` too, is limited to `DEFAULT_CALLS_A_MINUTE` (300) a minute per caller. The gateway never trusts `X-Forwarded-For` or any header a caller sends, and never puts every caller in one share, so it does not start without one of these. Behind your own proxy, give the entry that proxy adds.
+- **`endSession`, when a session is passed through as it is.** An API with `visitor-session` and no adapter sends your own session to your backend. Only you can end it, so the gateway does not start until you give `endSession(session)`, which sign-out calls.
+- **`subjectKey` of at least 32 bytes**, kept the same across restarts, if you want the same visitor to get their typed work back. The subject is a keyed hash, not who they are, but every script on your pages can read it: never use it as proof.
+- **`gateway.forget(session)`** when your backend revokes a session. The gateway keeps an adapter's answer at most two seconds, and drops it as soon as the API answers 401 or 403.
+- **`https` addresses.** Plain `http` works only to this machine (`localhost`, `127.0.0.1`, `::1`), for trying the gateway out.
+
+### What it sends
+
+Only headers about what is asked: `accept`, `accept-language`, `authorization`, `content-type`, `if-none-match`, `if-modified-since`, `user-agent`, and `x-` names your API card lists. A name that says where the request goes, how it is framed, who the client is or which method it is (`Host`, `Content-Length`, `Cookie`, `X-Forwarded-*`, `X-Original-URL`, `X-HTTP-Method-Override` and the like) is refused by the check (IR655) and taken away by the gateway if it reaches it. A call to a `site-token` API only reads (`GET`, IR656): anyone who can reach your gateway can make it.
+
+It logs a refused origin by its host only, and each 401 by call name and why. It never logs a session.
 
 ## A page that needs a visitor
 
@@ -59,11 +76,15 @@ Read `@state.visitor.status` to know where the visitor is: `unknown`, `signed-in
 
 ## When a session runs out
 
-The gateway refreshes once and tries again. If that fails, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. Give your adapter a `subject` so the gateway can tell it is them.
+The gateway refreshes once and tries again. Calls refused at the same moment share that one refresh. If it fails, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. A password, a hidden value or a one-time code is never kept. Give your adapter a `subject` so the gateway can tell it is them.
+
+A caller that sends its session as `Authorization: Bearer` (with `bearer: true`) is not a browser: it is never refreshed, and is told `{ "error": "expired" }` so it can renew the session itself.
 
 ## Sign-out
 
-`layer.visitor.signOut()` ends the session, clears the cookie, and forgets every answer of a visitor call and every slice marked `"visitor": true`, in every tab. Public answers stay.
+`layer.visitor.signOut()` ends the session at the adapter that issued it, clears the cookie, and forgets every answer of a visitor call and every slice marked `"visitor": true`, in every tab. Public answers stay.
+
+Slices marked `"visitor": true` and kept in storage carry the subject of the visitor who kept them. When someone else signs in on the same browser, or the gateway gives no subject, they are forgotten before any page reads them.
 
 ## An adapter
 
@@ -86,4 +107,6 @@ curl -X PUT https://<registry>/gateway/tokens -H "Authorization: Bearer <write k
   -H "content-type: application/json" -d '{ "secrets": { "cms.token": "<the token>" } }'
 ```
 
-Only the project's owner or the maintainer sets the address; any writer sets the token. The registry forwards only named reads to that address, from any site, at most 120 a minute from one caller. It never shows a token back, and a token is cleared when its address changes. The registry's gateway never handles a visitor's session.
+Only the project's owner or the maintainer sets the address, or takes every value away with `DELETE`; any writer sets the token. The registry forwards only named `GET` calls of `site-token` APIs to that address, from any site, at most 120 a minute from one caller. Any other call or method gets the same 404 as a project that is not there. It never shows a token back.
+
+A token is bound to everything that uses it: the API's address, session and headers, and every call to that API, with its method, path, fixed values, headers and each setting's value. Change any of it, and the token is cleared and must be given again. The registry's gateway never handles a visitor's session.
