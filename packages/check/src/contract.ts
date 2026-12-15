@@ -33,12 +33,13 @@ import { allCards, follow, walkCard } from './walk.ts';
  * IR633 a call names an API that contract/apis.json does not have, or an API's base is not a setting
  * IR634 a fixed value is a secret, is not a plain value or a setting, or is also something the call takes
  * IR635 a page's data names a map that does not exist or is not for its call, or a map names a call that does not exist
- * IR640 to IR656 the signed-in visitor and the gateway (session.ts and here, record 0060)
+ * IR640 to IR657 the signed-in visitor and the gateway (session.ts and here, record 0060)
  */
 export function checkContract(definition: Definition): Problem[] {
   const out: Problem[] = [];
   checkCalls(definition, out);
   checkApis(definition, out);
+  checkReferences(definition, out);
   checkMaps(definition, out);
   checkNames(definition, out);
   checkSets(definition, out);
@@ -269,6 +270,38 @@ function checkApis(definition: Definition, out: Problem[]): void {
       out.push(error('IR633', `The API "${name}" does not say where it is with a setting.`, `${where}.base`, `Write "base": { "$setting": "${name}.url" }, and give that setting when the site makes the client.`));
     }
     checkHeaders(api.headers, `${where}.headers`, out);
+  }
+}
+
+/**
+ * A setting or a secret is filled in only where the gateway and the client fill it in: an API's `base`, its session's
+ * `token`, a header's value, and a call's fixed value. Named anywhere else, it would be sent as it is, or read by
+ * something that does not check it, and the token binding could not tell (IR657).
+ */
+function isReference(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) && ('$setting' in value || '$secret' in value);
+}
+function checkReferences(definition: Definition, out: Problem[]): void {
+  const walk = (value: unknown, path: string, filled: (path: string) => boolean): void => {
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => walk(item, `${path}[${index}]`, filled));
+      return;
+    }
+    if (typeof value !== 'object' || value === null) return;
+    if (isReference(value) && !filled(path)) {
+      const named = String((value as Record<string, unknown>)['$secret'] ?? (value as Record<string, unknown>)['$setting']);
+      out.push(error('IR657', `"${named}" is named at ${path}, where nothing fills it in.`, path, 'Name a setting or a secret only as an API\'s "base", its session\'s "token", a header\'s value, or a call\'s fixed value.'));
+      return;
+    }
+    for (const [key, item] of Object.entries(value)) walk(item, `${path}.${key}`, filled);
+  };
+  for (const [name, api] of Object.entries(definition.contract.apis ?? {})) {
+    const at = `contract/apis.json: ${name}`;
+    walk(api, at, path => path === `${at}.base` || path === `${at}.session.token` || /^\.headers\.[^.[]+$/.test(path.slice(at.length)));
+  }
+  for (const [name, call] of Object.entries(definition.contract.calls)) {
+    const at = `contract/calls.json: ${name}`;
+    walk(call, at, path => /^\.(headers|fixed)\.[^.[]+$/.test(path.slice(at.length)));
   }
 }
 

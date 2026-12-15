@@ -6,7 +6,7 @@ import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
-const SESSION_CODES = /^IR6(4\d|5[0-26])$/;
+const SESSION_CODES = /^IR6(4\d|5[0-25-7])$/;
 
 const account: Api = { purpose: 'The account service.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } };
 const me: Call = { purpose: "The visitor's profile.", backend: { method: 'GET', path: '/me', api: 'account' }, returns: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } };
@@ -204,5 +204,29 @@ describe('the gateway sends only what it should (security review 1)', () => {
   test('IR656 a call to a site-token API only reads', () => {
     expect(sessionCodes(d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.write': { ...entry, backend: { method: 'POST', path: '/entries', api: 'cms' } } })))).toEqual(['IR656']);
     expect(sessionCodes(d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': entry })))).toEqual([]);
+  });
+
+  test('IR657 a setting or a secret named where the gateway does not fill it in', () => {
+    const misplaced: [string, Parameters<typeof checkWith>[0]][] = [
+      ['in what a call takes', d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': { ...entry, takes: { type: 'object', properties: { slug: { type: 'string', default: { $secret: 'cms.token' } } } } } }))],
+      ['in a fixed list', d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': { ...entry, fixed: { ids: [{ $setting: 'cms.id' }] } } }))],
+      ['in a fixed object', d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': { ...entry, fixed: { filter: { by: { $secret: 'cms.token' } } } } }))],
+      ['in the answer', d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': { ...entry, returns: { $setting: 'cms.url' } } }))],
+      ['in the backend', d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': { ...entry, backend: { ...entry.backend, version: { $setting: 'cms.version' } } } }))],
+      ['in the session', d => void (d.contract.apis = <never>{ cms: { ...cms, session: { ...cms.session, prefix: { $setting: 'cms.prefix' } } } })],
+    ];
+    for (const [where, change] of misplaced) expect([where, only('IR657', change)]).toEqual([where, ['IR657']]);
+    // In the places the gateway does fill in, a reference is fine.
+    expect(only('IR657', d => void ((d.contract.apis = { cms: { ...cms, headers: { 'X-Api-Version': { $setting: 'v', prefix: 'v' } } } }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': { ...entry, fixed: { locale: { $setting: 'cms.locale' } }, headers: { Authorization: { $secret: 'cms.token', prefix: 'Bearer ' } } } })))).toEqual([]);
+  });
+
+  test('a reference with a stray key is refused in every place the gateway fills in', () => {
+    const stray = { $secret: 'cms.token', also: 'x' };
+    const refused = (change: Parameters<typeof checkWith>[0]): boolean => codes(checkWith(change)).some(code => /^IR6(3[234]|4[0-2]|57)$/.test(code));
+    expect(refused(d => void (d.contract.apis = <never>{ cms: { ...cms, base: { $setting: 'cms.url', also: 'x' } } }))).toBe(true);
+    expect(refused(d => void (d.contract.apis = <never>{ cms: { ...cms, session: { source: 'site-token', token: stray } } }))).toBe(true);
+    expect(refused(d => void (d.contract.apis = <never>{ cms: { ...cms, headers: { Authorization: stray } } }))).toBe(true);
+    expect(refused(d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': { ...entry, headers: { Authorization: stray } } })))).toBe(true);
+    expect(refused(d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': { ...entry, fixed: { locale: { $setting: 'cms.locale', also: 'x' } } } })))).toBe(true);
   });
 });

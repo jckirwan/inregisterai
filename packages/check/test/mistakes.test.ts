@@ -87,6 +87,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'session-source-unknown.json': ['IR640'],
   'call-sets-the-host-header.json': ['IR655'],
   'site-token-call-writes.json': ['IR656'],
+  'secret-named-in-what-a-call-takes.json': ['IR657'],
   'session-token-typed-in.json': ['IR641'],
   'site-token-without-a-secret.json': ['IR642'],
   'provider-not-registered.json': ['IR643'],

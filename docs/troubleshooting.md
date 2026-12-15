@@ -238,6 +238,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR652 | `The page "account-page" needs a signed-in visitor, but no API takes a visitor's session, so nothing can tell who is signed in.` | Give the API that holds the visitor's data `"session": { "source": "visitor-session" }` or a provider |
 | IR655 | `The header "X-Forwarded-Host" is not one a call may send. Only headers about what is asked are sent, never where the request goes, how it is framed, or which method it is.` Also for an API's headers and a session's `header` | Use `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `If-None-Match`, `If-Modified-Since` or `User-Agent`, or a header of the API's own such as `X-Api-Version`. The gateway takes any other away, with a token in it |
 | IR656 | `The call "cms.save" POSTs to "cms", which takes the site's own token. Anyone who can reach the gateway could make it.` | Make it a `GET`, or give the API a visitor's session (`visitor-session` or a provider) so only a signed-in visitor can write |
+| IR657 | `"cms.token" is named at contract/calls.json: cms.entry.takes.properties.key.default, where nothing fills it in.` | Name a setting or a secret only as an API's `base`, its session's `token`, a header's value, or a call's fixed value, as `{ "$setting": "<name>" }` or `{ "$secret": "<name>" }` with an optional `prefix` and nothing else |
 
 ### The door (IR901)
 

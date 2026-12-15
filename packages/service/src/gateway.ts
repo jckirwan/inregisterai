@@ -108,18 +108,21 @@ export const UNBOUND_CALL_FIELDS: readonly string[] = ['purpose', 'returns', 'fr
 /** The fields of an API card the token binding leaves out. */
 export const UNBOUND_API_FIELDS: readonly string[] = ['purpose'];
 
-/** A value as the binding holds it: keys in order at every depth, each setting with its value, each secret by name only. */
+/**
+ * A value as the binding holds it, every key kept, in order at every depth. Each node is tagged by what it is, so no
+ * value a writer types can look like another: a list `{ l }`, an object `{ o }`, anything else `{ v }`. An object that
+ * names a setting also carries the setting's value as it stands (`s`); a secret is held by its name only, never its value.
+ */
 function canonical(value: unknown, settings: ReadonlyMap<string, string>): unknown {
-  if (Array.isArray(value)) return value.map(item => canonical(item, settings));
-  if (typeof value !== 'object' || value === null) return value;
+  if (Array.isArray(value)) return { l: value.map(item => canonical(item, settings)) };
+  if (typeof value !== 'object' || value === null) return { v: value ?? null };
   const record = value as Record<string, unknown>;
-  if (typeof record['$setting'] === 'string') return { setting: record['$setting'], value: settings.get(record['$setting']) ?? null, prefix: record['prefix'] ?? '' };
-  if (typeof record['$secret'] === 'string') return { secret: record['$secret'], prefix: record['prefix'] ?? '' };
-  return Object.fromEntries(
+  const o = Object.fromEntries(
     Object.keys(record)
       .sort()
       .map(key => [key, canonical(record[key], settings)]),
   );
+  return typeof record['$setting'] === 'string' ? { o, s: settings.get(record['$setting']) ?? null } : { o };
 }
 
 /** Does this secret appear anywhere in these cards, at any depth? */

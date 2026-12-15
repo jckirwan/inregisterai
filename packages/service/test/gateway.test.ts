@@ -298,6 +298,9 @@ describe('security review 1, on the registry', () => {
       // Widening what a call takes forwards new fields with the token.
       (d: Definition): Definition => ({ ...d, contract: { ...d.contract, calls: { ...d.contract.calls, 'cms.entry': { ...(d.contract.calls['cms.entry'] as Call), takes: { type: 'object', properties: { slug: { type: 'string' }, draft: { type: 'boolean' } }, required: ['slug'] } } } } }),
       (d: Definition): Definition => ({ ...d, contract: { ...d.contract, calls: { ...d.contract.calls, 'cms.entry': { ...(d.contract.calls['cms.entry'] as Call), wait: 15000 } } } }),
+      // A stray key beside a reference is part of what is bound: nothing about a reference is dropped.
+      (d: Definition): Definition => ({ ...d, contract: { ...d.contract, apis: { ...d.contract.apis, cms: { ...(d.contract.apis?.['cms'] as Api), session: { source: 'site-token', token: { $secret: 'cms.token', also: 'x' } as never } } } } }),
+      (d: Definition): Definition => ({ ...d, contract: { ...d.contract, apis: { ...d.contract.apis, cms: { ...(d.contract.apis?.['cms'] as Api), base: { $setting: 'cms.url', prefix: 'https://' } as never } } } }),
     ]) {
       await setUp();
       definitions['a'] = change(definitions['a'] as Definition);

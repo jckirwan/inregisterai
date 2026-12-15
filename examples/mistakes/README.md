@@ -81,6 +81,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `session-source-unknown.json` | An API names a session source the product does not have | IR640 |
 | `call-sets-the-host-header.json` | A call sets the Host header, which would send the site token to another app | IR655 |
 | `site-token-call-writes.json` | A call deletes with the site's own token | IR656 |
+| `secret-named-in-what-a-call-takes.json` | A call names a secret where nothing fills it in | IR657 |
 | `session-token-typed-in.json` | A content service's token is typed into the definition as the API's session token | IR641 |
 | `site-token-without-a-secret.json` | An API holds one token for the site but names no secret for it | IR642 |
 | `provider-not-registered.json` | An API takes the visitor's session from a provider whose adapter was never registered | IR643 |
