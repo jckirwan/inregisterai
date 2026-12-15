@@ -45,7 +45,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'list-without-a-key.json': ['IR144'],
   'unknown-helper.json': ['IR310'],
   'link-to-nowhere.json': ['IR114'],
-  'asks-for-a-toast.json': ['IR120'],
+  'asks-for-a-hover-card.json': ['IR120'],
   'registered-block-rolls-a-button.json': ['IR706'],
   'icon-brand-b-lacks.json': ['IR803'],
   'icon-set-with-script.json': ['IR801'],
@@ -147,7 +147,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'compact-too-small.json': ['IR512'],
   'line-height-in-pixels.json': ['IR516'],
   // The tap size, and the regular control height that reads it, are both under 24px.
-  'tap-size-too-small.json': ['IR512', 'IR512', 'IR512'],
+  'tap-size-too-small.json': ['IR512', 'IR512', 'IR512', 'IR512', 'IR512'],
+  'button-too-short.json': ['IR512'],
   // Per-use tap steps (0029): a step under 24px, a step a brand leaves out (said once as a brand setting, once as a step), a step not on the scale.
   'tap-step-too-small.json': ['IR512'],
   // A brand made for one part: a near copy of brand a, put round a badge with brand-section (0059).
@@ -168,6 +169,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // their floors; and a use and a card that say what the product does not know about print.
   'print-ink-unreadable.json': ['IR522', 'IR522', 'IR522'],
   'print-too-small.json': ['IR523', 'IR523'],
+  // A toast that goes before a slow reader can read it (#226).
+  'toast-too-quick.json': ['IR524'],
   'print-not-a-choice.json': ['IR140', 'IR140'],
   // Several parts on one page (0051): a part boundary inside a form, and a hint pointing at its field across the part's edge.
   'part-splits-a-form.json': ['IR141', 'IR141'],
@@ -188,7 +191,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unsound-behaviour-card.json': ['IR150', 'IR150', 'IR150', 'IR150'],
   // A behaviour from another library's name, and disclose on a card where it needs a button.
   'unknown-behaviour.json': ['IR151', 'IR151'],
-  'two-behaviours-one-key.json': ['IR152'],
+  'two-behaviours-one-key.json': ['IR152', 'IR152', 'IR152'],
   'trap-with-no-way-out.json': ['IR153'],
   'behaviour-on-a-remade-control.json': ['IR154'],
   // A value disclose does not read, and an event nothing in the composition raises.

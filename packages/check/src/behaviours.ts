@@ -1,4 +1,4 @@
-import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind, stepsOf } from '@inregister/definition';
+import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind, isWordRef, stepsOf } from '@inregister/definition';
 import type { BehaviourCard, BehaviourUse, BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -216,6 +216,11 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
       if (kind !== undefined && kind !== read.type && !(read.type === 'string' && (kind === 'number' || kind === 'integer'))) out.push(error('IR151', `"${card.name}" hands "${behaviour.name}" the value at "${value.$bind}" as "${name}", which is a ${String(kind)}, not a ${read.type}.`, at, `Bind "${name}" to a ${read.type}.`));
       continue;
     }
+    // A shared word fits a read of words: a string with no fixed list of values (#227). The text check finds a word that is missing.
+    if (isWordRef(value)) {
+      if (read.type !== 'string' || read.enum !== undefined) out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" a word as "${name}", which reads ${read.enum !== undefined ? `one of ${quoteList(read.enum)}` : `a ${read.type}`}, not words.`, at, read.enum !== undefined ? `Use one of ${quoteList(read.enum)}.` : `Give a ${read.type}, or bind it.`));
+      continue;
+    }
     const kind = typeof value;
     const fits = read.type === 'string' ? kind === 'string' && (read.enum === undefined || read.enum.includes(value as string)) : kind === read.type;
     if (!fits) out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" ${JSON.stringify(value)} as "${name}", which does not fit.`, at, read.enum !== undefined ? `Use one of ${quoteList(read.enum)}.` : `Give a ${read.type}, or bind it.`));
@@ -257,7 +262,10 @@ function checkNeeds(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour:
     const stacked = isOverlayCard(atom) && typeof node.handle === 'string';
     const dismissed = uses.some(one => one !== use && (definition.behaviours?.[one.use]?.raises?.['dismiss'] !== undefined) && same(one.with?.['active'])) && (stacked || node.on?.['dismiss'] !== undefined || (card.kind === 'composition' && card.level !== 'page' && card.events?.['dismiss'] !== undefined));
     const setsFalse = isBind(value) && falseSetters(definition, card).has(value.$bind);
-    if (!dismissed && !setsFalse) {
+    // A value the page passes in is the page's to set back. A press inside that raises one of the composition's own events asks
+    // the page to, as a toast's close button does (#226).
+    const asksPage = isBind(value) && value.$bind.startsWith('props.') && card.kind === 'composition' && card.level !== 'page' && [...nodesOf([node])].some(one => one !== node && stepsOf(one.on?.['press']).some(ref => typeof ref === 'object' && ref !== null && 'raise' in ref && card.events?.[ref.raise] !== undefined));
+    if (!dismissed && !setsFalse && !asksPage) {
       out.push(
         error(
           'IR153',

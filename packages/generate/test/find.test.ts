@@ -26,7 +26,7 @@ describe('the shared list as written out', () => {
   });
 
   test('the left-out list is written out too', () => {
-    expect(LIST.leftOut.map(item => item.name)).toEqual(['toast', 'hover-card', 'auto-playing-carousel', 'custom-styled-select']);
+    expect(LIST.leftOut.map(item => item.name)).toEqual(['hover-card', 'auto-playing-carousel']);
   });
 
   test('the file the generator writes is this list', () => {
@@ -45,13 +45,14 @@ describe('the one list of web registrations', () => {
       .sort();
     const calls = [...written.matchAll(/register\(\{ name: '([a-z-]+)'/g)].map(match => match[1]);
     expect(calls).toEqual(coded);
-    expect(coded.length).toBe(78);
+    // The tooltip left the sample's own coded blocks for a composition (#226).
+    expect(coded.length).toBe(77);
   });
 
   test('a block from outside the product is written the same way as one inside it', () => {
     expect(written).toContain("import { IrOverlay } from '../../packages/web/src/blocks/overlay';");
-    expect(written).toContain("import { IrTooltip } from '../../registered/tooltip/web';");
-    expect(written).toContain("register({ name: 'tooltip', element: IrTooltip });");
+    expect(written).toContain("import { IrWordmark } from '../../registered/wordmark/web';");
+    expect(written).toContain("register({ name: 'wordmark', element: IrWordmark });");
   });
 });
 
@@ -65,8 +66,8 @@ describe('asking the list a question', () => {
       kind: 'composition',
       targets: ['web'],
       aliases: ['modal', 'modal-dialog', 'popup'],
-      props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'closetap'],
-      text: ['title', 'closelabel'],
+      props: ['width', 'size', 'height', 'backdropblur', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'edge', 'scrolling', 'resettabs', 'closetap', 'closebutton', 'alert', 'firstfocus'],
+      text: ['title', 'description', 'closelabel'],
       slots: ['body', 'footer', 'head'],
       events: [],
       print: 'hidden',
@@ -95,18 +96,19 @@ describe('asking the list a question', () => {
   });
 
   test('answers for a left-out name, with the reason and what to use', () => {
-    const result = find(LIST, 'toast');
-    expect(result.leftOut[0]?.name).toBe('toast');
-    expect(result.leftOut[0]?.use).toEqual(['announce']);
-    expect(formatFound(result)).toContain('"toast" is left out on purpose. A message that goes away by itself cannot be read by everyone.');
-    expect(find(LIST, 'snackbar').leftOut[0]?.name).toBe('toast');
+    const result = find(LIST, 'hover-card');
+    expect(result.leftOut[0]?.name).toBe('hover-card');
+    expect(result.leftOut[0]?.use).toEqual(['popover']);
+    expect(formatFound(result)).toContain('"hover-card" is left out on purpose. Content that shows only when the pointer rests');
+    // Toast came back as a composition (0061): asking for it, or a snackbar, finds it.
+    expect(find(LIST, 'snackbar').leftOut).toEqual([]);
+    expect(find(LIST, 'snackbar').found.map(item => item.name)).toContain('toast');
   });
 
   test('answers for the other left-out names, by name and by another name', () => {
     const asked: readonly (readonly [string, string, readonly string[]])[] = [
       ['hovercard', 'hover-card', ['popover']],
       ['carousel', 'auto-playing-carousel', ['list']],
-      ['custom-select', 'custom-styled-select', ['select', 'combobox']],
     ];
     for (const [word, name, use] of asked) {
       const result = find(LIST, word);
@@ -114,6 +116,12 @@ describe('asking the list a question', () => {
       expect(result.leftOut[0]?.use).toEqual(use);
       expect(formatFound(result)).toContain(`"${name}" is left out on purpose.`);
     }
+  });
+
+  test('a custom select is no longer left out: it finds the select the page draws from a button and a listbox (#227)', () => {
+    const result = find(LIST, 'custom-select');
+    expect(result.leftOut).toEqual([]);
+    expect(result.found[0]?.name).toBe('listbox-select');
   });
 
   test('says so when nothing matches', () => {
@@ -124,7 +132,7 @@ describe('asking the list a question', () => {
 
   test('the answer for a person names level, kind and targets', () => {
     const text = formatFound(find(LIST, 'tooltip'));
-    expect(text).toContain('tooltip  (atom, coded)');
+    expect(text).toContain('tooltip  (molecule, composition)');
     expect(text).toContain('drawn by:    web');
     expect(text).toContain('also called: tip, hover-text, hint-bubble');
   });

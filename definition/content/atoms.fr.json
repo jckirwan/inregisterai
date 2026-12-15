@@ -96,7 +96,7 @@
     },
     "text-field": {
       "name": "text-field",
-      "what": "Une ligne de saisie."
+      "what": "Une ligne de saisie. Elle peut montrer un court exemple tant qu'elle est vide, et ne pas occuper toute sa ligne."
     },
     "number-field": {
       "name": "number-field",
@@ -108,7 +108,7 @@
     },
     "select": {
       "name": "select",
-      "what": "Choisir un élément dans une liste."
+      "what": "Choisir un élément dans une liste. Elle peut montrer un mot tant que personne n'a choisi."
     },
     "option": {
       "name": "option",
@@ -132,7 +132,7 @@
     },
     "date-field": {
       "name": "date-field",
-      "what": "Une date."
+      "what": "Une date. Celle-ci s'arrête au pas de largeur étroit."
     },
     "time-field": {
       "name": "time-field",
@@ -329,9 +329,11 @@
     "skip": "Aller au contenu principal",
     "skipNote": "Le lien apparaît quand le clavier l'atteint.",
     "name": "Votre nom",
+    "namePlaceholder": "Par exemple, Sam Rivera",
     "quantity": "Combien",
     "notes": "Notes",
     "size": "Taille",
+    "sizePlaceholder": "Choisissez une taille",
     "small": "Petite",
     "medium": "Moyenne",
     "large": "Grande",
@@ -518,9 +520,17 @@
     },
     "tooltip": {
       "code": "tooltip",
-      "body": "Une courte note sur l'élément qui la porte. Pointez le bouton, ou allez-y avec la touche Tab. Échap range la note. Elle ne contient que des mots : il n'y a jamais rien à activer dedans. Elle est enregistrée depuis un dossier hors du produit.",
+      "body": "Une courte note sur l'élément qui la porte. Pointez le bouton, ou allez-y avec la touche Tab. Échap range la note. Elle ne contient que des mots : il n'y a jamais rien à activer dedans. Elle est faite d'atomes et du comportement hover-tip.",
       "note": "Tous les atomes, chacun avec un exemple réel",
       "trigger": "Plus d'informations"
+    },
+    "toast": {
+      "code": "toast",
+      "body": "Une courte note qui dit qu'une chose est faite, dans un coin de l'écran, lue sans hâte par un lecteur d'écran. Elle part seule après le temps de la marque, mais attend tant que vous la pointez ou y entrez avec la touche Tab, et son bouton de fermeture la range aussitôt. Ce qu'elle dit doit aussi être sur la page.",
+      "save": "Enregistrer",
+      "message": "Enregistré",
+      "undo": "Annuler",
+      "close": "Fermer la note"
     },
     "lightbox": {
       "code": "lightbox",
@@ -598,6 +608,44 @@
       "edit": "Modifier",
       "duplicate": "Dupliquer",
       "remove": "Retirer"
+    },
+    "listboxSelect": {
+      "code": "listbox-select",
+      "body": "Une liste de choix dessinée par la page, à l'allure de la marque, à côté de celle du navigateur. Son bouton s'entend comme le champ, avec son libellé et le choix fait. Entrée, Espace ou la flèche bas ouvrent la liste sur l'option choisie, les flèches et une lettre déplacent, Entrée ou Espace choisissent, et Échap la ferme et revient au bouton. Elle est faite des atomes bouton, carte, pile et option, avec des comportements.",
+      "label": "Taille",
+      "placeholder": "Choisissez une taille",
+      "small": "Petite",
+      "medium": "Moyenne",
+      "large": "Grande"
+    },
+    "menubar": {
+      "code": "menubar",
+      "body": "Une barre de menus, un seul arrêt de la touche Tab. Gauche et Droite passent de l'un à l'autre et emportent un menu ouvert. Un élément peut se cocher, et le bouton d'un menu dans un menu l'ouvre à côté, avec la flèche droite. Elle est faite de l'atome rangée et de menus.",
+      "label": "Éditeur",
+      "file": "Fichier",
+      "newTab": "Nouvel onglet",
+      "print": "Imprimer",
+      "view": "Affichage",
+      "ruler": "Afficher la règle",
+      "zoom": "Zoom",
+      "zoomIn": "Agrandir",
+      "zoomOut": "Réduire"
+    },
+    "toggleGroup": {
+      "code": "toggle-group",
+      "body": "Quelques boutons bascule joints sur une rangée, dont un est enfoncé. Chacun est son propre arrêt de la touche Tab et dit s'il est enfoncé. Il est fait des atomes rangée et bouton bascule.",
+      "label": "Alignement du texte",
+      "start": "Début",
+      "centre": "Centre",
+      "end": "Fin"
+    },
+    "navDisclosure": {
+      "code": "nav-disclosure",
+      "body": "Un bouton dans une navigation qui montre un panneau de liens. Les liens restent des liens dans une liste, sans rôles de menu. Échap ou un appui à l'extérieur le ferme et rend le focus au bouton. Il est fait des atomes bouton, carte et liste.",
+      "nav": "Guides",
+      "label": "Pour commencer",
+      "first": "Comment ça marche",
+      "second": "Partir d'un scan"
     },
     "drawer": {
       "code": "drawer",

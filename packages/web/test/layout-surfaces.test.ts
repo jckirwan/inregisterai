@@ -180,3 +180,17 @@ describe('the new brand settings', () => {
     }
   });
 });
+
+describe('a date or a time field stays inside its card on a phone (#228)', () => {
+  test('the browser\'s own look is taken off, so a touch browser honours the field\'s width', () => {
+    // iOS Safari draws a date or time input at its own width, past the box it is given, while it keeps the browser's
+    // look (appearance auto). With none it takes the field's width like every other field.
+    const picker = utility('ir-picker-icon');
+    expect(picker).toContain('appearance: none');
+    expect(picker).toContain('min-inline-size: 0');
+  });
+
+  test('the value is written from the start, as in a text field, where the touch browser would centre it', () => {
+    expect(utility('ir-picker-icon')).toMatch(/::-webkit-date-and-time-value\s*\{[^}]*text-align: start/);
+  });
+});

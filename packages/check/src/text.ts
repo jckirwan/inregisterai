@@ -52,6 +52,10 @@ function checkNodeText(visit: Visit, out: Problem[]): void {
     }
     checkTextValue(visit, value, at, out);
   }
+  // A read of words on a behaviour takes a shared word, as a text slot does (#227): it must exist in every language.
+  for (const [index, use] of (node.behaviours ?? []).entries()) {
+    for (const [name, value] of Object.entries(use.with ?? {})) if (isWordRef(value)) checkWordRef(visit, value, `${where}.behaviours[${index}].with.${name}`, out);
+  }
   for (const [slot, rule] of Object.entries(slots)) {
     if (!rule.required || slot in given) continue;
     out.push(

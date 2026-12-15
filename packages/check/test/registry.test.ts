@@ -42,8 +42,8 @@ const PLAIN = `    const box = this.inner('div');\n    box.textContent = this.ge
 describe('the registry: one way in', () => {
   test('the sample passes, with a block registered inside the product and one from outside it', () => {
     expect(SAMPLE.entries['dialog']?.file).toBe('blocks/dialog.json');
-    expect(SAMPLE.entries['tooltip']?.file).toBe('../registered/tooltip.json');
-    expect(SAMPLE.sources['tooltip']?.['web']).toContain('export class IrTooltip');
+    expect(SAMPLE.entries['wordmark']?.file).toBe('../registered/wordmark.json');
+    expect(SAMPLE.sources['wordmark']?.['web']).toContain('export class IrWordmark');
   });
 
   test('every coded block in the sample names web code that exists', () => {
@@ -295,21 +295,21 @@ describe('shadowing a released block\'s other name', () => {
 });
 
 describe('left out on purpose', () => {
-  test('toast is left out, with a reason and what to use', () => {
-    const toast = SAMPLE.leftOut.find(item => item.name === 'toast');
-    expect(toast?.aliases).toEqual(['snackbar', 'notification-toast']);
-    expect(toast?.use).toEqual(['announce']);
-    expect(SAMPLE.entries['toast']).toBeUndefined();
+  test('toast is no longer left out: it is a composition that waits for the reader (0061, #226)', () => {
+    expect(SAMPLE.leftOut.find(item => item.name === 'toast')).toBeUndefined();
+    expect(SAMPLE.entries['toast']?.kind).toBe('composition');
+    expect(SAMPLE.entries['toast']?.aliases).toContain('snackbar');
   });
 
-  test('hover card, auto-playing carousel and custom-styled select are left out, each with a reason and what to use instead', () => {
+  test('hover card and auto-playing carousel are left out, each with a reason and what to use instead', () => {
     const named = (name: string) => SAMPLE.leftOut.find(item => item.name === name);
     expect(named('hover-card')?.use).toEqual(['popover']);
     expect(named('hover-card')?.reason).toContain('keyboard');
     expect(named('auto-playing-carousel')?.use).toEqual(['list']);
     expect(named('auto-playing-carousel')?.reason).toContain('Moving content');
-    expect(named('custom-styled-select')?.use).toEqual(['select', 'combobox']);
-    for (const name of ['hover-card', 'auto-playing-carousel', 'custom-styled-select']) expect(SAMPLE.entries[name]).toBeUndefined();
+    // A custom select is built now, as a composition (#227), so it is no longer left out.
+    expect(named('custom-styled-select')).toBeUndefined();
+    for (const name of ['hover-card', 'auto-playing-carousel']) expect(SAMPLE.entries[name]).toBeUndefined();
   });
 
   test('IR120 when a page asks for a hover card, and the fix names the popover', () => {
@@ -319,22 +319,22 @@ describe('left out on purpose', () => {
   });
 
   test('IR120 when a page asks for a left-out name, with the reason', () => {
-    const problems = checkPage([{ use: 'toast' }]);
+    const problems = checkPage([{ use: 'auto-playing-carousel' }]);
     expect(codes(problems)).toEqual(['IR120']);
-    expect(problems[0]?.message).toContain('left out of the shared list on purpose. A message that goes away by itself cannot be read by everyone.');
-    expect(problems[0]?.fix).toContain('"announce"');
+    expect(problems[0]?.message).toContain('left out of the shared list on purpose. Moving content that will not sit still');
+    expect(problems[0]?.fix).toContain('"list"');
   });
 
   test('IR120 when a page asks for another name of a left-out thing', () => {
-    const problems = checkPage([{ use: 'snackbar' }]);
+    const problems = checkPage([{ use: 'hovercard' }]);
     expect(codes(problems)).toEqual(['IR120']);
-    expect(problems[0]?.message).toContain('"snackbar" (another name for "toast")');
+    expect(problems[0]?.message).toContain('"hovercard" (another name for "hover-card")');
   });
 
-  test('a company may still register its own toast, and then the check passes', () => {
+  test('a company may still register its own carousel, and then the check passes', () => {
     const problems = checkWith(definition => {
-      register(definition, PLAIN, {}, 'toast');
-      addPage(definition, [{ use: 'toast', text: { text: { $word: 'nav.how' } } }]);
+      register(definition, PLAIN, {}, 'carousel');
+      addPage(definition, [{ use: 'carousel', text: { text: { $word: 'nav.how' } } }]);
     });
     expect(problems).toEqual([]);
   });
@@ -362,7 +362,7 @@ describe('which targets can draw an entry', () => {
     const dialog = problems.find(problem => problem.message.includes('"dialog"'));
     expect(dialog?.message).toBe('"atoms-page" uses "dialog", which the "swift" target cannot draw yet.');
     // The dialog is a composition (0056): the code a target needs is its atoms'.
-    expect(dialog?.fix).toContain('"overlay", "row", "stack", "heading" and "close-button"');
+    expect(dialog?.fix).toContain('"overlay", "row", "stack", "heading", "text" and "close-button"');
   });
 
   test('a composite can be drawn only where everything it uses can', () => {

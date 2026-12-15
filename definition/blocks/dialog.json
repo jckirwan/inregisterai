@@ -2,7 +2,7 @@
   "name": "dialog",
   "level": "molecule",
   "kind": "composition",
-  "purpose": "A window over the page that must be dealt with before going on. It has a title, a close button, a body and a footer for its actions. It is on the overlay stack: place it with a handle, open it with { \"open\": \"<handle>\" } and close it with { \"close\": \"<handle>\" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.",
+  "purpose": "A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { \"open\": \"<handle>\" } and close it with { \"close\": \"<handle>\" }, and read whether it is open as @open.<handle>. It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may take its own size, line height, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.",
   "aliases": ["modal", "modal-dialog", "popup"],
   "props": {
     "width?": "scale:panel",
@@ -32,7 +32,19 @@
       "type": "boolean",
       "description": "With true, every set of tabs inside goes back to its first tab each time the dialog opens. Without it the dialog opens on the tab that was chosen last."
     },
-    "closetap?": "scale:tap"
+    "closetap?": "scale:tap",
+    "closebutton?": {
+      "enum": ["show", "none"],
+      "description": "Whether it draws its close button. With none, Escape and the buttons the page puts in its footer still close it, and a press outside does too unless it is an alert. The default is show."
+    },
+    "alert?": {
+      "type": "boolean",
+      "description": "With true it is an alert window (role alertdialog), for a question the person must answer, such as whether to delete something. A press outside does not close it; Escape and its own buttons do."
+    },
+    "firstfocus?": {
+      "enum": ["start", "body", "footer", "window"],
+      "description": "Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start."
+    }
   },
   "together": [
     {
@@ -44,6 +56,11 @@
       "if": { "width": "full" },
       "refuses": "round",
       "why": "A dialog at the full width fills the whole screen edge to edge, so rounded corners would only cut its corners off the screen."
+    },
+    {
+      "if": { "closebutton": "none" },
+      "refuses": "closetap",
+      "why": "With no close button drawn, a tap size for it has nothing to size."
     }
   ],
   "text": {
@@ -51,6 +68,11 @@
       "shape": "plain",
       "required": true,
       "purpose": "The dialog's heading. It is also the name a screen reader gives the dialog."
+    },
+    "description": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Words under the title that say more, such as what an answer will do. A screen reader says them as the dialog opens. Left out, nothing is drawn."
     },
     "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
   },
@@ -69,8 +91,19 @@
         "scrolling": "@props.scrolling",
         "resettabs": "@props.resettabs",
         "labelledby": "@handle.title",
+        "describedby": "@handle.description",
+        "alert": "@props.alert",
+        "firstfocus": "@props.firstfocus",
         "handle": "window",
-        "behaviours": [{ "dismiss": { "active": "@open.window" } }, { "trap-focus": { "active": "@open.window" } }],
+        "behaviours": [
+          {
+            "dismiss": {
+              "active": "@open.window",
+              "outside": { "@props.alert": "match", "to": true, "then": false, "else": true }
+            }
+          },
+          { "trap-focus": { "active": "@open.window" } }
+        ],
         "top": [
           {
             "row": {
@@ -97,6 +130,14 @@
                         }
                       },
                       {
+                        "text": {
+                          "tone": "muted",
+                          "text": "@text.description",
+                          "when": "@text.description",
+                          "handle": "description"
+                        }
+                      },
+                      {
                         "row": { "gap": 2, "narrow": "wrap", "when": "@slots.head", "children": [{ "outlet": "head" }] }
                       }
                     ]
@@ -106,6 +147,7 @@
                   "close-button": {
                     "tap": "@props.closetap",
                     "label": "@text.closelabel",
+                    "when": { "@props.closebutton": "match", "to": "none", "then": false, "else": true },
                     "handle": "close",
                     "on press": { "close": "window" }
                   }

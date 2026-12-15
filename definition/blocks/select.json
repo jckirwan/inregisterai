@@ -19,7 +19,8 @@
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "maxwidth?": "scale:maxwidth"
   },
   "together": [
     {
@@ -32,6 +33,11 @@
   "children": "free",
   "events": { "change": { "value": "string" } },
   "text": {
+    "placeholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown as a first choice that cannot be picked, until a person picks one, such as Choose a size. With required set, the form is not sent while it is shown."
+    },
     "reason": {
       "shape": "plain",
       "required": false,

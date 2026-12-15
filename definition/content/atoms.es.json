@@ -96,7 +96,7 @@
     },
     "text-field": {
       "name": "text-field",
-      "what": "Una línea de texto escrito."
+      "what": "Una línea de texto escrito. Puede mostrar un ejemplo corto mientras está vacía y no ocupar toda su fila."
     },
     "number-field": {
       "name": "number-field",
@@ -108,7 +108,7 @@
     },
     "select": {
       "name": "select",
-      "what": "Elige uno de una lista."
+      "what": "Elige uno de una lista. Puede mostrar una palabra hasta que alguien elige."
     },
     "option": {
       "name": "option",
@@ -132,7 +132,7 @@
     },
     "date-field": {
       "name": "date-field",
-      "what": "Una fecha."
+      "what": "Una fecha. Esta se detiene en el paso de ancho estrecho."
     },
     "time-field": {
       "name": "time-field",
@@ -329,9 +329,11 @@
     "skip": "Saltar al contenido principal",
     "skipNote": "El enlace aparece cuando el teclado llega a él.",
     "name": "Tu nombre",
+    "namePlaceholder": "Por ejemplo, Sam Rivera",
     "quantity": "Cuántos",
     "notes": "Notas",
     "size": "Talla",
+    "sizePlaceholder": "Elige una talla",
     "small": "Pequeña",
     "medium": "Mediana",
     "large": "Grande",
@@ -518,9 +520,17 @@
     },
     "tooltip": {
       "code": "tooltip",
-      "body": "Una nota breve sobre aquello en lo que se apoya. Señala el botón, o llega a él con la tecla Tab. Escape oculta la nota. Solo contiene palabras, así que dentro nunca hay nada que pulsar. Está registrada desde una carpeta fuera del producto.",
+      "body": "Una nota breve sobre aquello en lo que se apoya. Señala el botón, o llega a él con la tecla Tab. Escape oculta la nota. Solo contiene palabras, así que dentro nunca hay nada que pulsar. Está hecha de átomos y del comportamiento hover-tip.",
       "note": "Todos los átomos, cada uno con un ejemplo real",
       "trigger": "Más información"
+    },
+    "toast": {
+      "code": "toast",
+      "body": "Una nota breve de que algo está hecho, en una esquina de la pantalla, que un lector de pantalla lee con calma. Se va sola tras el tiempo de la marca, pero espera mientras la señalas o entras en ella con la tecla Tab, y su botón de cerrar la quita al momento. Lo que dice también debe estar en la página.",
+      "save": "Guardar",
+      "message": "Guardado",
+      "undo": "Deshacer",
+      "close": "Descartar"
     },
     "lightbox": {
       "code": "lightbox",
@@ -598,6 +608,44 @@
       "edit": "Editar",
       "duplicate": "Duplicar",
       "remove": "Quitar"
+    },
+    "listboxSelect": {
+      "code": "listbox-select",
+      "body": "Una lista de selección que dibuja la página, con el aspecto de la marca, junto a la del navegador. Su botón se oye como el campo, con su etiqueta y la opción elegida. Intro, Espacio o la flecha abajo abren la lista en la opción elegida, las flechas y una letra mueven, Intro o Espacio eligen, y Escape la cierra y vuelve al botón. Está hecha con los átomos botón, tarjeta, pila y opción, con comportamientos.",
+      "label": "Talla",
+      "placeholder": "Elige una talla",
+      "small": "Pequeña",
+      "medium": "Mediana",
+      "large": "Grande"
+    },
+    "menubar": {
+      "code": "menubar",
+      "body": "Una barra de menús, una sola parada de la tecla Tab. Izquierda y Derecha pasan de uno a otro y llevan consigo un menú abierto. Un elemento puede marcarse, y el botón de un menú dentro de otro lo abre al lado, con la flecha derecha. Está hecha con el átomo fila y menús.",
+      "label": "Editor",
+      "file": "Archivo",
+      "newTab": "Nueva pestaña",
+      "print": "Imprimir",
+      "view": "Ver",
+      "ruler": "Mostrar la regla",
+      "zoom": "Zoom",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar"
+    },
+    "toggleGroup": {
+      "code": "toggle-group",
+      "body": "Unos pocos botones de alternar unidos en una fila, con uno pulsado. Cada uno es su propia parada de la tecla Tab y dice si está pulsado. Está hecho con los átomos fila y botón de alternar.",
+      "label": "Alineación del texto",
+      "start": "Inicio",
+      "centre": "Centro",
+      "end": "Final"
+    },
+    "navDisclosure": {
+      "code": "nav-disclosure",
+      "body": "Un botón en una navegación que muestra un panel de enlaces. Los enlaces siguen siendo enlaces en una lista, sin papeles de menú. Escape o una pulsación fuera lo cierran y devuelven el foco al botón. Está hecho con los átomos botón, tarjeta y lista.",
+      "nav": "Guías",
+      "label": "Primeros pasos",
+      "first": "Cómo funciona",
+      "second": "Empezar desde un escaneo"
     },
     "drawer": {
       "code": "drawer",

@@ -39,3 +39,21 @@ describe('motion settings', () => {
     expect(problems).toEqual([]);
   });
 });
+
+describe('the times a brand gives a person to read (#226)', () => {
+  test('a toast time under the product least of 5s, or one that is not a time, is refused (IR524)', () => {
+    const problems = checkWith(d => {
+      brand(d, 'a')['--notice-time'] = '2s';
+      brand(d, 'b')['--notice-time'] = 'soon';
+    });
+    expect(problems.map(one => one.code)).toEqual(['IR524', 'IR524']);
+    expect(problems[0]?.message).toContain('--notice-time');
+    expect(problems[0]?.fix).toContain('5s');
+  });
+
+  test('a toast time at or over the least passes, and a brand may leave it to the default', () => {
+    expect(checkWith(d => void (brand(d, 'a')['--notice-time'] = '5000ms'))).toEqual([]);
+    expect(SAMPLE.optionalSettings['--notice-time']?.default).toBe('6s');
+    expect(SAMPLE.optionalSettings['--tip-wait']?.default).toBe('300ms');
+  });
+});

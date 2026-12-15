@@ -80,7 +80,7 @@ More: [getting started](getting-started.md#3-ask-the-shared-list), [AI tools](ai
 
 ## Things left out on purpose
 
-Some things are not on the list, and each has a written reason. There is no toast: a message that goes away by itself cannot be read by everyone. A page that asks for one is refused (IR120) and told what to use. A company may still register its own block under that name.
+Some things are not on the list, and each has a written reason. There is no hover card: content that shows only while the pointer rests on something cannot be reached by keyboard or touch. A page that asks for one is refused (IR120) and told what to use. A company may still register its own block under that name.
 
 More: [left out on purpose](reference/left-out.md).
 

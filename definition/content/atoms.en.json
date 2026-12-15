@@ -96,7 +96,7 @@
     },
     "text-field": {
       "name": "text-field",
-      "what": "One line of typed input."
+      "what": "One line of typed input. It can show a short example while empty, and stop short of its row."
     },
     "number-field": {
       "name": "number-field",
@@ -108,7 +108,7 @@
     },
     "select": {
       "name": "select",
-      "what": "Pick one from a list."
+      "what": "Pick one from a list. It can show a word until a person picks."
     },
     "option": {
       "name": "option",
@@ -132,7 +132,7 @@
     },
     "date-field": {
       "name": "date-field",
-      "what": "A date."
+      "what": "A date. This one stops at the narrow width step."
     },
     "time-field": {
       "name": "time-field",
@@ -329,9 +329,11 @@
     "skip": "Skip to the main content",
     "skipNote": "The link shows when the keyboard reaches it.",
     "name": "Your name",
+    "namePlaceholder": "For example, Sam Rivera",
     "quantity": "How many",
     "notes": "Notes",
     "size": "Size",
+    "sizePlaceholder": "Choose a size",
     "small": "Small",
     "medium": "Medium",
     "large": "Large",
@@ -518,9 +520,17 @@
     },
     "tooltip": {
       "code": "tooltip",
-      "body": "A short note for the thing it sits on. Point at the button, or move to it with the Tab key. Escape puts the note away. It holds words only, so there is never anything to press inside it. It is registered from a folder outside the product.",
+      "body": "A short note for the thing it sits on. Point at the button, or move to it with the Tab key. Escape puts the note away. It holds words only, so there is never anything to press inside it. It is made of atoms and the hover-tip behaviour.",
       "note": "Every atom, each with a live example",
       "trigger": "More information"
+    },
+    "toast": {
+      "code": "toast",
+      "body": "A short note that a thing is done, in a corner of the screen, said politely to a screen reader. It goes by itself after the brand's time, but waits while you point at it or move into it with the Tab key, and its close button puts it away at once. What it says should be on the page too.",
+      "save": "Save",
+      "message": "Saved",
+      "undo": "Undo",
+      "close": "Dismiss"
     },
     "lightbox": {
       "code": "lightbox",
@@ -598,6 +608,44 @@
       "edit": "Edit",
       "duplicate": "Duplicate",
       "remove": "Remove"
+    },
+    "listboxSelect": {
+      "code": "listbox-select",
+      "body": "A select the page draws, in the brand's look, beside the browser's own. Its button is heard as the field with its label and the chosen words. Enter, Space or Down opens the list at the chosen option, the arrow keys and a letter move, Enter or Space picks, and Escape closes it and goes back to the button. It is made from the button, card, stack and option atoms with behaviours.",
+      "label": "Size",
+      "placeholder": "Pick a size",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "menubar": {
+      "code": "menubar",
+      "body": "A bar of menus, one stop for the Tab key. Left and Right move between them and carry an open menu across. A menu item can tick, and the button of a menu inside a menu opens it beside, with the Right key. It is made from the row atom and menus.",
+      "label": "Editor",
+      "file": "File",
+      "newTab": "New tab",
+      "print": "Print",
+      "view": "View",
+      "ruler": "Show the ruler",
+      "zoom": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
+    },
+    "toggleGroup": {
+      "code": "toggle-group",
+      "body": "A few toggle buttons joined in one row, with one pressed. Each is its own stop for the Tab key and says whether it is pressed. It is made from the row and toggle-button atoms.",
+      "label": "Text alignment",
+      "start": "Start",
+      "centre": "Centre",
+      "end": "End"
+    },
+    "navDisclosure": {
+      "code": "nav-disclosure",
+      "body": "A button in a navigation that shows a panel of links. The links stay links in a list, with no menu roles. Escape or a press outside closes it and puts focus back on the button. It is made from the button, card and list atoms.",
+      "nav": "Guides",
+      "label": "Getting started",
+      "first": "How it works",
+      "second": "Starting from a scan"
     },
     "drawer": {
       "code": "drawer",

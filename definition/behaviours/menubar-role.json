@@ -1,0 +1,58 @@
+{
+  "name": "menubar-role",
+  "kind": "behaviour",
+  "purpose": "Makes the atom a bar of menus, as an editor's File, Edit and View. The buttons that open the menus are the bar's items and one stop for the Tab key. Left and Right move between them and wrap round, turning round in a language read right to left; Home and End go to the ends. With a menu open, Left and Right close it and open the next, so the open menu is carried across the bar. Each menu still opens, closes and moves inside itself as a menu does.",
+  "aliases": [
+    "menubar-keys",
+    "menubar-semantics"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/menubar-role.ts"
+  },
+  "items": true,
+  "reads": {
+    "label": {
+      "type": "string",
+      "description": "What a screen reader calls the bar, such as \"Editor\". Give label or labelledby."
+    },
+    "labelledby": {
+      "type": "handle",
+      "description": "The part that names the bar, as @handle.name. Give label or labelledby."
+    }
+  },
+  "aria": {
+    "control": [
+      "role",
+      "aria-label",
+      "aria-labelledby"
+    ],
+    "items": [
+      "role",
+      "tabindex"
+    ]
+  },
+  "focus": "To the button the arrow key, Home or End points at, or into the next menu when one is carried across.",
+  "keys": [
+    "ArrowLeft",
+    "ArrowRight",
+    "Home",
+    "End"
+  ],
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "Every menu of the bar is reached with Left and Right, Home and End, and opened with Enter, Space or Down."
+    },
+    {
+      "criterion": "2.4.3",
+      "name": "Focus Order",
+      "how": "The bar is one stop in the Tab key's path, so a person passes it with one press."
+    },
+    {
+      "criterion": "4.1.2",
+      "name": "Name, Role, Value",
+      "how": "The bar says it is a menu bar, with its name, and each button says it is a menu item that opens a menu, and whether it is open."
+    }
+  ]
+}

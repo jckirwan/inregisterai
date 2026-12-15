@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { tabbable } from '../behaviours/behaviour.ts';
 import { blurClasses, paintSurface } from './panel.ts';
 
 /** The way in and out of a centred overlay, and of the page behind it. Still for a person who asked for less motion. */
@@ -18,6 +19,9 @@ const EDGE_CLASSES: Readonly<Record<(typeof EDGES)[number], string>> = {
 };
 
 const SCROLLS = ['dialog', 'body'] as const;
+
+/** Where focus goes as it opens: the first thing in it (the browser's own way), the first in its body or its footer, or the window itself. */
+const FIRST_FOCUS = ['start', 'body', 'footer', 'window'] as const;
 
 /**
  * Centred, as wide as its step of the panel scale (`--ir-panel`, set by `ir-panel-<step>`, the regular step when none is named),
@@ -135,7 +139,9 @@ type Part = (typeof PARTS)[number];
  * one per screen), `round` (a step of the radius scale), `edge` (`card`, `line`, `strong` or `none`), `backdropblur` (a step of the blur
  * scale), `labelledby` (the id of the heading inside that names it), `hug` (as wide as what it holds), `scrolling` (`dialog` or `body`),
  * `resettabs`, `side` (`end`, `start`, `bottom` or `top`), `motion` (`slide`, `spring`, `fade` or `none`, with a side), `surface` (a step of
- * the surface scale) and `stacking`, which only the overlay stack reads. Text slot: `label`. Slots: `top`, `body` and `footer`. Event: `close`.
+ * the surface scale), `alert` (an alert window, role `alertdialog`), `describedby` (the id of the words inside that describe it),
+ * `firstfocus` (`start`, `body`, `footer` or `window`) and `stacking`, which only the overlay stack reads. Text slot: `label`. Slots: `top`,
+ * `body` and `footer`. Event: `close`.
  *
  * Its control is one `<dialog>`, made once and kept (0053), holding three parts made once: the top, the body and the footer. What the
  * page puts in each slot goes in its part. It does only what the browser does: `showModal()` keeps the page behind out of reach, and
@@ -155,6 +161,11 @@ type Part = (typeof PARTS)[number];
  *   top or the bottom, coming in by `motion`, with only the corners that face the page rounded by `round`. With `surface`, it is drawn
  *   on that step of the surface scale; `inverse` keeps the brand's inverse accent, cards and edges inside it (0047).
  *
+ * - **What it is and what describes it.** With `alert` it is an alert window (`role="alertdialog"`), for a question that must be answered.
+ *   With `describedby`, the words inside it that the handle names describe it, once they are drawn.
+ * - **First focus.** As it opens the browser puts focus on the first thing in it. With `firstfocus` set to `body` or `footer`, focus goes to
+ *   the first thing to press in that part instead, and with `window` to the window itself, which can then take focus.
+ *
  * `open` is read when it changes: true calls `showModal()`, false calls `close()`. When the browser closes it while `open` is still
  * true, it raises `close`, and the stack takes it off. A redraw for any other setting never opens or closes it.
  * An `id` or `aria-*` set on the block, such as `aria-labelledby` pointing at a heading inside it, goes to the `<dialog>`.
@@ -164,7 +175,7 @@ export class IrOverlay extends IrBlock {
   protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus'] as const;
 
   declare open: string;
   declare width: string;
@@ -182,6 +193,9 @@ export class IrOverlay extends IrBlock {
   declare side: string;
   declare motion: string;
   declare surface: string;
+  declare alert: string;
+  declare describedby: string;
+  declare firstfocus: string;
 
   /** The dialog the close listener is on. */
   #heard: HTMLDialogElement | undefined;
@@ -191,6 +205,8 @@ export class IrOverlay extends IrBlock {
   #acted: boolean | undefined;
   /** Set when the block closes the dialog only because it left the page, so that close is not raised. */
   #quiet = false;
+  /** Whether the dialog's description came from `describedby` last time, so it is taken off when `describedby` goes. */
+  #described = false;
   /** Whether the dialog's name came from `labelledby` last time, so it is taken off when `labelledby` goes. */
   #labelled = false;
   /** Watches the block and its parts for what the page places, so each block goes in the part its slot names. */
@@ -338,6 +354,29 @@ export class IrOverlay extends IrBlock {
     for (const list of dialog.querySelectorAll('[role=tablist]')) list.dispatchEvent(new Event('ir-first'));
   }
 
+  /** Ties the window to the words that describe it, while they are drawn. Words left out leave it undescribed. */
+  #describe(dialog: HTMLDialogElement): void {
+    const id = this.getAttribute('describedby');
+    // One set on the block as aria-describedby is left be, as for labelledby.
+    if (id === null && !this.#described) return;
+    const there = id !== null && id !== '' && dialog.querySelector(`[id="${id.replace(/["\\]/g, '\\$&')}"]`) !== null;
+    this.pass(dialog, 'aria-describedby', there ? id : null);
+    this.#described = id !== null;
+  }
+
+  /** Moves focus, as it opens, to the part `firstfocus` names, or to the window itself. Left out, the browser's own first focus stays. */
+  #focusFirst(dialog: HTMLDialogElement): void {
+    const first = this.choice('firstfocus', FIRST_FOCUS, 'start');
+    if (first === 'start') return;
+    if (first === 'window') {
+      dialog.tabIndex = -1;
+      dialog.focus();
+      return;
+    }
+    const part = this.#parts?.[first];
+    if (part !== undefined) tabbable(part)[0]?.focus();
+  }
+
   protected override update(): void {
     // The block takes no room in the page. Only the dialog shows, and only while it is open.
     this.paint('ir:contents');
@@ -358,14 +397,21 @@ export class IrOverlay extends IrBlock {
     const labelledby = this.getAttribute('labelledby');
     if (labelledby !== null || this.#labelled) this.pass(dialog, 'aria-labelledby', labelledby);
     this.#labelled = labelledby !== null;
+    this.pass(dialog, 'role', this.flag('alert') ? 'alertdialog' : null);
+    if (this.getAttribute('firstfocus') !== 'window') dialog.removeAttribute('tabindex');
     this.#route();
+    this.#describe(dialog);
+    // What describes it may be drawn after the window is, so it is looked for again a moment later.
+    queueMicrotask(() => this.#describe(dialog));
 
     const wanted = this.flag('open');
     if (!this.isConnected || wanted === this.#acted) return;
     this.#acted = wanted;
     if (wanted && !dialog.open) {
       this.#resetTabs(dialog);
+      this.#describe(dialog);
       dialog.showModal();
+      this.#focusFirst(dialog);
       this.#atEnd();
     } else if (!wanted && dialog.open) dialog.close();
   }

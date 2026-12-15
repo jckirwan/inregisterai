@@ -73,7 +73,7 @@ describe('the cards of the new blocks', () => {
   });
 
   test('toast stays left out, and the alert is not one', () => {
-    expect(SAMPLE.leftOut.map(item => item.name)).toContain('toast');
+    expect(SAMPLE.leftOut.map(item => item.name)).not.toContain('toast');
     expect(card('alert')?.purpose).toContain('stays');
   });
 

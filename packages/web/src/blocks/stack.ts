@@ -16,7 +16,15 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options'] as const;
+const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options', 'notices'] as const;
+
+/**
+ * The notices look (0055): the stack holds short notes, such as a toast's, fixed in the bottom corner at the reading end of the
+ * screen, in the product's toast layer above the page and its bars. It is as wide as the brand's overlay width, never wider than the
+ * screen less room on each side, and above a bar at the bottom. It takes no presses itself, so the page under its empty room stays
+ * reachable; what is placed in it does. Every value is a brand setting.
+ */
+const NOTICES = 'ir:fixed ir:ir-layer-toast ir:end-ir-4 ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--space-4))] ir:w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&>*]:w-full ir:[&>*]:max-w-none';
 
 /**
  * The menu look (0055): every button placed in the stack is drawn as a row of a list, as a menu's items are, not as a brand button.
@@ -60,6 +68,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   rail: SIDE,
   menu: MENU_ROWS,
   options: OPTION_ROWS,
+  notices: NOTICES,
 };
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children). */

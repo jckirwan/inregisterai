@@ -1,0 +1,18 @@
+{
+  "name": "live-region",
+  "kind": "behaviour",
+  "purpose": "Makes the atom a live region, so a screen reader says what arrives in it without moving focus. Polite, the default, is said when the reader is free; assertive is said at once and is for what cannot wait. Put it on an atom that is on the page before anything arrives in it, such as the stack a toast appears in.",
+  "aliases": ["aria-live", "status-region", "announcer"],
+  "targets": { "web": "../../packages/web/src/behaviours/live-region.ts" },
+  "reads": {
+    "urgency": {
+      "type": "string",
+      "enum": ["polite", "assertive"],
+      "description": "How soon a screen reader says what arrives. Polite waits until it is free; assertive says it at once. Left out, polite."
+    }
+  },
+  "aria": { "control": ["role", "aria-live"] },
+  "wcag": [
+    { "criterion": "4.1.3", "name": "Status Messages", "how": "What arrives in it is said by a screen reader without taking focus." }
+  ]
+}

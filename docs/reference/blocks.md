@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 78 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
+A block is coded for a target: it is a small piece of code that draws one thing. This page lists all 77 of them in this definition, by level. Pieces described as data are in [compositions](compositions.md).
 
 Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide](../blocks-guide.md) to add one.
 
@@ -59,7 +59,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [option](#option) | atom | One choice inside a select, a list of suggestions or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a combobox it is a row: the words typed so far are drawn heavier, and the chosen one has a tick. |
 | [option-group](#option-group) | atom | A named group of options, such as buttons or ticks, that a listbox, a menu or a pick-one behaviour can sit on. It lays its options out one under another or side by side, and a screen reader says its name when focus enters it. It is a group until a behaviour tells it otherwise: the behaviour sets its role, and the group never takes it back. It holds no choice of its own and moves no focus. |
 | [outside-link](#outside-link) | atom | Goes to an address on another site, or gets a file. It can look like a link or like a button. |
-| [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. |
+| [overlay](#overlay) | atom | The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. |
 | [placeholder](#placeholder) | atom | A grey shape that stands in for content still loading. |
 | [progress](#progress) | atom | How far along a task is. |
 | [quote](#quote) | atom | A quotation, with its source. |
@@ -85,7 +85,6 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [text-field](#text-field) | atom | One line of typed input. Its label is read aloud by screen readers. |
 | [time-field](#time-field) | atom | A field for a time. It uses the browser's own time control. |
 | [toggle-button](#toggle-button) | atom | A button that stays pressed or not pressed. |
-| [tooltip](#tooltip) | atom | A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press. |
 | [video](#video) | atom | A video, with captions. |
 | [wordmark](#wordmark) | atom | The product's name drawn as a mark: a small register mark, the name in the heading typeface with its last part set apart in the brand's highlight colour, and the tagline under it in small capitals. It names the product. It is not a heading. |
 
@@ -331,7 +330,7 @@ Starts an action when pressed.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `submits` | boolean |  | no | Makes this the button that sends the form it sits in. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
@@ -339,6 +338,7 @@ Starts an action when pressed.
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
+| `iconalone` | boolean |  | no | With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, use icon-button. |
 | `iconsize` | any | `small`, `regular`, `large`, `huge` | no |  |
 | `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `cardhover` | any | `none`, `nudge` | no | What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none. |
@@ -346,10 +346,12 @@ Starts an action when pressed.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
 - `iconplace` needs `icon`. It places an icon, so it needs one.
+- `iconalone` needs `icon`. With only the icon shown, there must be an icon to show.
 - `cardhover: nudge` needs `icon`. Only the icon moves, so with no icon nothing would.
 - `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
 - `iconsize` needs `icon`. It sizes an icon, so it needs one.
@@ -387,7 +389,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `emphasis` | any | `normal`, `picked`, `plain`, `dashed`, `overlay` | no | How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as a popover's panel and no wider than the brand's --overlay-width-max, for a panel that opens over the page. The default is normal. |
+| `emphasis` | any | `normal`, `picked`, `plain`, `dashed`, `overlay`, `tip` | no | How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as a popover's panel and no wider than the brand's --overlay-width-max, for a panel that opens over the page. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. The default is normal. |
 | `picked` | boolean |  | no | Marks the card as the one the person chose. |
 | `react` | any | `none`, `lift` | no | How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none. |
 | `tone` | any | `none`, `info`, `success`, `warning`, `danger` | no | Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none. |
@@ -396,6 +398,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -650,6 +653,7 @@ A field for a date. It uses the browser's own date control.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Words**
 
@@ -918,6 +922,7 @@ Choose a file to send. It uses the browser's own file control.
 | `accept` | string |  | no | The kinds of file allowed, such as image/* or .pdf. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Events**
 
@@ -1057,7 +1062,7 @@ A button that shows only an icon. Its spoken label is required. The icon is name
 |---|---|---|---|---|
 | `icon` | string (icon) |  | no |  |
 | `move` | any | `up`, `down` | no | Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. Give icon or move, not both. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
@@ -1395,6 +1400,7 @@ A field for a number.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Words**
 
@@ -1521,7 +1527,7 @@ Goes to an address on another site, or gets a file. It can look like a link or l
 
 ### overlay
 
-The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less.
+The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { "open": "<handle>" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { "close": "<handle>" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less.
 
 - **Level:** atom
 - **Web element:** `<ir-overlay>`, exported as `IrOverlay`
@@ -1544,6 +1550,9 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 | `edge` | any | `card`, `line`, `strong`, `none` | no | The edge round it. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card. |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
 | `labelledby` | string |  | no | The id of the heading inside that names it, by that heading's handle: "@handle.title". Give this or a label (IR149). |
+| `describedby` | string |  | no | The id of the words inside that describe it, by their handle: "@handle.description". A screen reader says them after its name. Words that are not drawn leave it undescribed. |
+| `alert` | boolean |  | no | With true it is an alert window (role alertdialog): a question the person must answer before going on, such as whether to delete something. A screen reader says so as it opens. |
+| `firstfocus` | any | `start`, `body`, `footer`, `window` | no | Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start. |
 | `hug` | boolean |  | no | With true it is as wide as what it holds, such as a picture shown full size, and never wider or taller than the screen less the brand's fifth space on each side. |
 | `stacking` | boolean |  | no | Whether it may open on top of another open overlay, such as a confirm on top of an edit dialog. Left out, the overlay stack refuses it while another is open. |
 | `scrolling` | any | `dialog`, `body` | no | What scrolls when it holds more than fits. With dialog the whole window scrolls, and its top and footer stick to its top and bottom. With body only the body scrolls: the top and the footer stay where they are, and the body is a region, named as the window is, that a person reaches with the Tab key and scrolls with the arrow keys. Either way a fade at the end of what scrolls, as tall as the brand's --dialog-fade, shows there is more, and goes once it is scrolled to the end. The default is dialog. |
@@ -1798,7 +1807,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `numbergap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -1864,9 +1873,10 @@ Pick one from a list.
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no | The value of the option picked to start with. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1876,6 +1886,7 @@ Pick one from a list.
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
+| `placeholder` | plain | no | Shown as a first choice that cannot be picked, until a person picks one, such as Choose a size. With required set, the form is not sent while it is shown. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Slots:** `options`
@@ -1936,6 +1947,7 @@ A value picked along a line.
 | `max` | number |  | no |  |
 | `step` | number |  | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Events**
 
@@ -1978,7 +1990,7 @@ Places blocks one under another.
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `push` | any | `none`, `last-down` | no |  |
 | `align` | any | `start`, `center` | no |  |
-| `look` | any | `none`, `quiet`, `side`, `rail`, `menu`, `options` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. The default is none. |
+| `look` | any | `none`, `quiet`, `side`, `rail`, `menu`, `options`, `notices` | no | A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. With notices, it holds short notes such as a toast's, fixed in the bottom corner at the reading end of the screen, above the page and its bars, the newest last, each as wide as the brand's overlay width and never wider than the screen less room on each side; it takes no presses of its own, so the page under it stays reachable. The default is none. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -2210,6 +2222,7 @@ Several lines of typed input. It grows with what is typed.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Words**
 
@@ -2240,15 +2253,17 @@ One line of typed input. Its label is read aloud by screen readers.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `name` | string |  | yes |  |
+| `value` | string |  | no | What the field holds to start with. What a person types is kept until the page gives a new value. |
 | `kind` | any | `text`, `email`, `search`, `tel`, `url`, `password` | no |  |
 | `autocomplete` | any | `name`, `given-name`, `family-name`, `organization`, `organization-title`, `email`, `tel`, `url`, `username`, `new-password`, `current-password`, `street-address`, `postal-code`, `country-name`, `off` | no | What the field asks for, so the browser can fill it in (WCAG 1.3.5). Use it for any field that asks about the person: their name, company, email or phone. A kind of email, tel, url or password already sets one. |
 | `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
 | `suggestions` | string |  | no | The "name" setting of a suggestions block whose choices the field offers as you type. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `expands` | boolean |  | no | The field opens a list of choices, as a combobox's does: the brand's down symbol is drawn at its end, hidden from a screen reader, with room so typed words never run under it. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2259,6 +2274,7 @@ One line of typed input. Its label is read aloud by screen readers.
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | Names the field. Required, so a field can never be unlabelled. |
+| `placeholder` | plain | no | A short example of what to type, shown in the empty field in a quieter colour. It is never the field's name: the label is. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
@@ -2291,6 +2307,7 @@ A field for a time. It uses the browser's own time control.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Words**
 
@@ -2321,7 +2338,7 @@ A button that stays pressed or not pressed.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `pressed` | boolean |  | no | Whether it starts pressed. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 
@@ -2345,27 +2362,6 @@ A button that stays pressed or not pressed.
 | Name | Carries |
 |---|---|
 | `change` | `value`: boolean |
-
-### tooltip
-
-A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press.
-
-- **Level:** atom
-- **Web element:** `<ir-tooltip>`, exported as `IrTooltip`
-- **Other names:** `tip`, `hover-text`, `hint-bubble`
-- **Drawn by:** web
-- **Control:** `<div>`, made once and kept
-- **Defined in:** `registered/tooltip.json`
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `text` | plain | yes | The note. Keep it short. A screen reader reads it after the trigger's own name. |
-
-**Slots:** `trigger`
-
-**Children:** `free`: the page may do anything to the children
 
 ### video
 

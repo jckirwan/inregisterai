@@ -1,6 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 
-const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay'] as const;
+const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay', 'tip'] as const;
 
 const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   normal: 'ir:ir-frame-card ir:bg-ir-raised',
@@ -10,6 +10,9 @@ const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   // A panel that opens over the page, such as a popover's: the overlay's edge and surface, its motion in the top layer, and the
   // brand's overlay width, never wider than the screen less room on each side.
   overlay: 'ir:ir-frame-overlay ir:ir-motion-overlay ir:bg-ir-overlay ir:w-72 ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]',
+  // A tooltip's note: the brand's tip surface, with its tip words as the colour of every word inside, held readable by their floor.
+  // Small room round short words, the control's corners, no edge, and as wide as its words up to the overlay's width.
+  tip: 'ir:ir-motion-overlay ir:m-0 ir:w-max ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))] ir:border-0 ir:bg-(--tip-surface) ir:text-(--tip-text) ir:[&_*]:text-(--tip-text) ir:px-ir-2 ir:py-ir-1',
 };
 
 const REACTS = ['none', 'lift'] as const;
@@ -55,7 +58,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
  * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'label'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'label', 'maxwidth'] as const;
 
   /** Whether the card named itself last time, so the group goes when the name does. */
   #named = false;
@@ -72,8 +75,10 @@ export class IrCard extends IrBlock {
     const emphasis = picked ? 'picked' : this.choice('emphasis', EMPHASES, 'normal');
     const react = this.choice('react', REACTS, 'none');
     const tone = this.choice('tone', TONES, 'none');
-    const frame = tone === 'none' ? `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}` : `${TONE_FRAME} ${TONE_EDGES[tone]}`;
-    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || 'ir:gap-ir-3'} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ir:rounded-ir-card ir:text-ir-ink ${frame} ${REACT_CLASSES[react]}`);
+    const tip = tone === 'none' && emphasis === 'tip';
+    const frame = tone !== 'none' ? `${TONE_FRAME} ${TONE_EDGES[tone]}` : tip ? EMPHASIS_CLASSES.tip : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
+    const corners = tip ? 'ir:rounded-ir-control' : 'ir:rounded-ir-card';
+    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${corners} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])}`);
     // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
     const label = this.getAttribute('label') ?? '';
     const labelledby = this.getAttribute('labelledby') ?? '';

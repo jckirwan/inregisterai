@@ -50,8 +50,8 @@ A coded block is a card plus the code that draws it on a target. Keep the code i
 
 ```text
 registered/
-  tooltip.json     the card
-  tooltip/
+  wordmark.json    the card
+  wordmark/
     web.ts         the web code
 ```
 
@@ -61,21 +61,20 @@ Both are read from a folder. The product's own blocks sit in `definition/blocks/
 { "targets": ["web"], "registerFrom": ["../registered"] }
 ```
 
-Each folder is read like `blocks/`: every `.json` file in it is a card. The sample's `registered/` folder holds `tooltip`, `band`, `mosaic`, `wordmark` and others, written the way a company would write its own.
+Each folder is read like `blocks/`: every `.json` file in it is a card. The sample's `registered/` folder holds `wordmark`, `band`, `mosaic` and others, written the way a company would write its own.
 
 ### The card
 
 ```json
 {
-  "name": "tooltip",
-  "level": "molecule",
+  "name": "wordmark",
+  "level": "atom",
   "kind": "coded",
-  "purpose": "A short note that shows while the thing it describes is pointed at or has keyboard focus. It holds words only, never something to press.",
-  "aliases": ["tip", "hover-text", "hint-bubble"],
-  "targets": { "web": "tooltip/web.ts" },
-  "madeFrom": [],
-  "text": { "text": { "shape": "plain", "required": true, "purpose": "The note. Keep it short." } },
-  "slots": ["trigger"]
+  "purpose": "The product's name drawn as a mark. It names the product. It is not a heading.",
+  "aliases": ["logo", "brand-mark", "logotype"],
+  "targets": { "web": "wordmark/web.ts" },
+  "control": "self",
+  "text": { "name": { "shape": "plain", "required": true, "purpose": "The first part of the name." } }
 }
 ```
 
@@ -85,7 +84,7 @@ Each folder is read like `blocks/`: every `.json` file in it is a card. The samp
 | `level` | `atom`, `molecule`, `organism` |
 | `purpose` | One sentence. People and AI tools search it |
 | `aliases` | Other names people search for. An alias may not be the name or alias of another entry (IR119) |
-| `targets` | The file that draws it per target, read from the card's own folder: `{ "web": "tooltip/web.ts" }` |
+| `targets` | The file that draws it per target, read from the card's own folder: `{ "web": "wordmark/web.ts" }` |
 | `madeFrom` | For anything above atom: the blocks its code uses. `[]` when it uses none |
 | `builtOn` | For a block with a surface of its own: the one browser element it is built on, such as `dialog` |
 | `control` | For an atom: the one element it makes once and keeps, by tag (`button`, `input`, `a`), or `self` when it draws on its own element. A behaviour writes to it, so a redraw changes its words, attributes and children, never the element itself (IR714, [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). See [An atom keeps its control](#an-atom-keeps-its-control) |
@@ -102,7 +101,7 @@ On a coded block, each setting and word is an attribute of its element, so each 
 
 ### The code
 
-The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton` (IR702 if it is missing). It extends `IrBlock` and calls `reflect` so each watched attribute is also a property:
+The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `close-button` is `IrCloseButton` (IR702 if it is missing). It extends `IrBlock` and calls `reflect` so each watched attribute is also a property:
 
 ```ts
 import { IrBlock, reflect } from '@inregister/web/block';
@@ -122,7 +121,7 @@ reflect(IrNote);
 
 Each utility has `ir:` in front, as in the product's own blocks: the registry builds a registered block's classes with the product's stylesheet ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)).
 
-Inside this repository, import from the file by path (the sample's `registered/tooltip/web.ts` does: `../../packages/web/src/blocks/base.ts`). A company outside it imports from the package.
+Inside this repository, import from the file by path (the sample's `registered/wordmark/web.ts` does: `../../packages/web/src/blocks/base.ts`). A company outside it imports from the package.
 
 What `IrBlock` gives a block:
 

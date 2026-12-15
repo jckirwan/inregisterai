@@ -8,8 +8,8 @@
   "control": "self",
   "props": {
     "emphasis?": {
-      "enum": ["normal", "picked", "plain", "dashed", "overlay"],
-      "description": "How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as a popover's panel and no wider than the brand's --overlay-width-max, for a panel that opens over the page. The default is normal."
+      "enum": ["normal", "picked", "plain", "dashed", "overlay", "tip"],
+      "description": "How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as a popover's panel and no wider than the brand's --overlay-width-max, for a panel that opens over the page. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. The default is normal."
     },
     "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." },
     "react?": {
@@ -27,7 +27,8 @@
     "gap?": "scale:space",
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "paddingblock?": "scale:space",
+    "maxwidth?": "scale:maxwidth"
   },
   "together": [
     {

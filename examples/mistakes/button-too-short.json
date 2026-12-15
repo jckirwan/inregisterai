@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool made brand a's buttons 20px tall to match a design with tiny pill buttons, under the 24px WCAG 2.2 AA allows for a target, while its fields kept their height.",
+  "brands": {
+    "a": { "--button-height": "20px" }
+  }
+}

@@ -515,12 +515,12 @@ describe('restore: stale and unsafe copies', () => {
   test('paths that start with / or contain .. are never written and are dropped', async () => {
     const { tmp, root } = setup();
     const outside = join(tmp, 'outside.txt');
-    const other = join(tmp, 'registered', 'tooltip.json');
-    const otherBefore = read(tmp, 'registered/tooltip.json');
+    const other = join(tmp, 'registered', 'wordmark.json');
+    const otherBefore = read(tmp, 'registered/wordmark.json');
     const store = new MemoryStore();
     const at = new Date().toISOString();
     const absolute = join(tmp, 'absolute.txt');
-    const entries = ['../outside.txt', 'pages/../../outside.txt', '../registered/tooltip.json', absolute, '/etc/inregister-test', 'pages/..'];
+    const entries = ['../outside.txt', 'pages/../../outside.txt', '../registered/wordmark.json', absolute, '/etc/inregister-test', 'pages/..'];
     for (const path of entries) store.files.set(path, { path, content: 'bad', base: '', version: 2, at });
     const before = snapshot(tmp);
     const kept = await restore(root, store);

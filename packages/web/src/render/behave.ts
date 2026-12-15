@@ -10,8 +10,8 @@ import { registerBaseBehaviours } from '../behaviours/base.ts';
 import { behaviourNamed } from '../behaviours/behaviour.ts';
 import type { Attached, BehaviourContext, Item, ItemsChange } from '../behaviours/behaviour.ts';
 import type { WebDefinition } from '../definition.ts';
-import { isBind, resolveValue } from './resolve.ts';
-import type { Scope } from './resolve.ts';
+import { isBind, isWordRef, resolveText, resolveValue } from './resolve.ts';
+import type { Language, Scope } from './resolve.ts';
 
 registerBaseBehaviours();
 
@@ -110,6 +110,8 @@ export interface HostOptions {
   readonly items: () => readonly Node[];
   /** Whether an element is still on the page, and not on its way out. */
   readonly still: (element: Element) => boolean;
+  /** The page's language now, so a read given a shared word is handed its words (#227). */
+  readonly language?: () => Language;
 }
 
 /** The behaviours on one atom's element. */
@@ -141,18 +143,25 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
       return milliseconds(getComputedStyle(element).getPropertyValue(`--${setting}`));
     },
     lessMotion,
+    time(setting, fallback) {
+      // A time is not motion: a person who asked for less motion still gets the whole time to read.
+      if (typeof getComputedStyle !== 'function') return fallback;
+      const value = getComputedStyle(element).getPropertyValue(`--${setting}`).trim();
+      return value === '' || !Number.isFinite(Number.parseFloat(value)) ? fallback : milliseconds(value);
+    },
     announce(words) {
       announce(options.root, words);
     },
     rightToLeft: () => (element.closest('[dir]')?.getAttribute('dir') ?? element.ownerDocument.documentElement.dir) === 'rtl',
   };
 
-  /** What one use reads now: each bind resolved in the node's scope, and a `parts` read as the elements that hold the part. */
+  /** What one use reads now: each bind resolved in the node's scope, a shared word as its words in the page's language, and a `parts` read as the elements that hold the part. */
   const readsOf = (use: BehaviourUse): Record<string, unknown> => {
     const card = options.source().behaviours?.[use.use];
     const reads: Record<string, unknown> = {};
     for (const [name, value] of Object.entries(use.with ?? {})) {
       if (card?.reads[name]?.type === 'parts' && isBind(value) && value.$bind.startsWith('handle.')) reads[name] = partsNamed(state, now.scope, value.$bind.slice('handle.'.length), options.still);
+      else if (isWordRef(value) && options.language !== undefined) reads[name] = resolveText(value, now.scope, options.language());
       else reads[name] = resolveValue(value, now.scope);
     }
     return reads;

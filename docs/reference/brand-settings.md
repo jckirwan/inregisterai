@@ -177,6 +177,8 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--motion-ease` | `cubic-bezier(0.2, 0, 0, 1)` | The pace of every move: how it speeds up and slows down, as a CSS timing function. The default starts quickly and settles gently. A value that goes past 1, such as cubic-bezier(0.34, 1.4, 0.64, 1), overshoots a little. | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | `cubic-bezier(0.25, 0.1, 0.25, 1)` |
 | `--motion-rise` | `4px` | How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises. A small length such as 4px. 0px keeps them still while they fade. | `4px` | `8px` | `3px` |
 | `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action is still running, so an action that ends at once never flashes one. A time such as 150ms. 0s shows it straight away. | `150ms` | `120ms` | `250ms` |
+| `--tip-wait` | `300ms` | How long a tooltip waits under a resting pointer before it shows, and after the pointer leaves before it goes, so a pointer passing over does not flash it and can cross onto it. Focus shows it at once. A time such as 300ms. | `300ms` | `300ms` | `300ms` |
+| `--notice-time` | `6s` | How long a toast stays before it goes by itself, while no pointer is over it and no focus is in it. A time such as 6s. It may not be under 5s, the product's least (IR524), so a person has time to read it. | `6s` | `6s` | `6s` |
 | `--icon-set` | `lucide` | The icon set the brand draws every icon from, by the set's registered name, such as material. lucide, the base set, is used when a brand does not pick one. | `lucide` | `material` | `lucide` |
 | `--ratio-cap` | `100vh` | How much of the screen height a box set to cap: screen may take, such as 70vh. The box keeps its shape, so it grows narrower as it is capped. 100vh is the whole screen. | `100vh` | `100vh` | `100vh` |
 | `--space-1` | `4px` | Space step 1 of the space scale: the room a block puts between or inside things when a page names step 1. Steps must not shrink as they go up. | `4px` | `4px` | `4px` |
@@ -196,6 +198,22 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--font-display` | `var(--font-heading)` | The typeface of the display step of the face scale, for a big statement or a large number. The default is the heading typeface. | `"Archivo", system-ui, sans-serif` | `"Big Shoulders Display", system-ui, sans-serif` | `"Source Serif 4", Georgia, serif` |
 | `--control-height` | `var(--tap-min)` | The least height of a control at the regular density step. The default is the tap size, so a regular control is as easy to press as ever. | `44px` | `44px` | `44px` |
 | `--control-height-compact` | `32px` | The least height of a control at the compact density step, for dense forms and tables. It may not be under 24px (WCAG 2.5.8). | `32px` | `32px` | `32px` |
+| `--button-height` | `var(--tap-min)` | The least height of a button with no density step, so a brand can draw its buttons shorter or taller than its fields, such as a 32px button. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size. | `44px` | `44px` | `44px` |
+| `--button-padding-block` | `var(--space-2)` | The room above and below a button's words. The default is space step 2. | `8px` | `8px` | `8px` |
+| `--button-padding-inline` | `var(--space-4)` | The room to each side of a button's words, at the regular and roomy density steps and with no step. A text button has none. The default is space step 4. | `20px` | `20px` | `20px` |
+| `--button-padding-inline-compact` | `var(--space-3)` | The room to each side of a button's words at the compact density step. The default is space step 3. | `14px` | `14px` | `14px` |
+| `--field-height` | `var(--tap-min)` | The least height of a field with no density step: a text field, a select, a number, date, time, file or colour field. It is apart from the button height, so a brand can draw 56px fields beside 36px buttons. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size. | `44px` | `44px` | `44px` |
+| `--control-height-roomy` | `56px` | The least height of a control at the roomy density step, for a large button or field. It may not be smaller than the regular step. | `56px` | `56px` | `56px` |
+| `--tick-size` | `20px` | How wide and tall the box of a checkbox or a radio is. The row it sits in keeps the tap height, so the target stays as large. The default is 20px. | `20px` | `20px` | `20px` |
+| `--switch-width` | `2.75rem` | How wide a switch's track is. The knob travels the width less the height. | `2.75rem` | `2.75rem` | `2.75rem` |
+| `--switch-height` | `1.5rem` | How tall a switch's track is. The row it sits in keeps the tap height, so the target stays as large. | `1.5rem` | `1.5rem` | `1.5rem` |
+| `--switch-thumb` | `calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px)` | How big a switch's knob is. The default fits inside the track with 2px round it. A smaller knob leaves more track round it. Keep it within the track: the browser does not draw past the switch's own box, so a knob larger than the track is cut off. | `calc(1.5rem - 2px * 2 - 4px)` | `calc(1.5rem - 3px * 2 - 4px)` | `calc(1.5rem - 1px * 2 - 4px)` |
+| `--slider-track` | `0.375rem` | How thick a slider's track is. | `0.375rem` | `0.375rem` | `0.375rem` |
+| `--slider-thumb` | `1.25rem` | How big a slider's thumb is. The slider keeps the tap height, so the target stays as large. | `1.25rem` | `1.25rem` | `1.25rem` |
+| `--max-width-narrow` | `12rem` | The most a field, a button or a card given the narrow step of the maxwidth scale may be wide, such as a short field on its own. It may not be wider than the regular step. | `12rem` | `12rem` | `12rem` |
+| `--max-width-regular` | `20rem` | The most a field, a button or a card given the regular step of the maxwidth scale may be wide. | `20rem` | `20rem` | `20rem` |
+| `--max-width-wide` | `24rem` | The most a field, a button or a card given the wide step of the maxwidth scale may be wide. It may not be narrower than the regular step. | `24rem` | `24rem` | `24rem` |
+| `--max-width-full` | `100%` | The most a field, a button or a card given the full step of the maxwidth scale may be wide: the whole width it is given. | `100%` | `100%` | `100%` |
 | `--media-thumb` | `96px` | The width of a picture at the thumb step. | `96px` | `96px` | `96px` |
 | `--media-card` | `320px` | The width of a picture at the card step. | `320px` | `320px` | `320px` |
 | `--sheet-max` | `80dvh` | How tall a sheet that slides in from the top or the bottom may grow. | `80dvh` | `80dvh` | `80dvh` |
@@ -353,7 +371,6 @@ The same in every brand. They live in `brands/shared.css`.
 | `--icon-line` | `2px` |
 | `--avatar-size` | `40px` |
 | `--dot-size` | `10px` |
-| `--tick-size` | `20px` |
 | `--text-area-min` | `96px` |
 | `--scroll-max` | `240px` |
 | `--row-height` | `2.25rem` |
@@ -361,10 +378,6 @@ The same in every brand. They live in `brands/shared.css`.
 | `--badge-height` | `1.375rem` |
 | `--text-badge` | `0.75rem` |
 | `--badge-icon-size` | `0.875rem` |
-| `--switch-width` | `2.75rem` |
-| `--switch-height` | `1.5rem` |
-| `--slider-track` | `0.375rem` |
-| `--slider-thumb` | `1.25rem` |
 | `--meter-height` | `0.5rem` |
 | `--radius-none` | `0px` |
 | `--media-full` | `100%` |

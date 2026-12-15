@@ -59,7 +59,9 @@ describe('a release library', () => {
     expect(names).toContain('outside-link');
     // The dialog is a composition (0056), shipped as a card beside the coded blocks.
     expect(productCompositions(SAMPLE).map(card => card.name)).toContain('dialog');
-    expect(names).not.toContain('tooltip');
+    expect(names).not.toContain('wordmark');
+    // The tooltip is the product's own composition now (#226), shipped as a card.
+    expect(productCompositions(SAMPLE).map(card => card.name)).toContain('tooltip');
   });
 
   test('asks every brand for what the blocks read, and not for palette, shared, optional or company settings', () => {
@@ -69,7 +71,8 @@ describe('a release library', () => {
     expect(required.some(name => name.startsWith('--palette-'))).toBe(false);
     expect(required).not.toContain('--space-1');
     expect(required).not.toContain('--card-border-image');
-    expect(required).not.toContain('--tip-surface');
+    // The tooltip's note reads the brand's tip colours since the tooltip became the product's own (#226).
+    expect(required).toContain('--tip-surface');
   });
 
   test('a definition built on it passes, with content handed in and the optional settings given their defaults', () => {
@@ -105,10 +108,10 @@ describe('a release library', () => {
     put('site/words/en.json', { 'dialog.title': 'Title', 'dialog.close': 'Close' });
     const definition = loadDefinition(join(dir, 'site'));
     // The dialog is a composition (0056): the blocks it uses are the atoms it is made of.
-    expect(usedBlocks(definition)).toEqual(['close-button', 'heading', 'overlay', 'row', 'stack']);
+    expect(usedBlocks(definition)).toEqual(['close-button', 'heading', 'overlay', 'row', 'stack', 'text']);
     const file = libraryBlocksFile(definition, join(dir, 'out')) ?? '';
     expect(file).toContain("import '../../library/../web/blocks/heading.js';".replace('../../library/../web', '../../web'));
-    expect(file.match(/^import /gm)?.length).toBe(5);
+    expect(file.match(/^import /gm)?.length).toBe(6);
     rmSync(join(dir, 'site', 'pages', 'more.json'));
     put('site/words/en.json', {});
   });

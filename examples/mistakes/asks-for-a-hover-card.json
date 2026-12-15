@@ -1,5 +1,5 @@
 {
-  "story": "An AI tool was asked to say \"saved\" after a change and reached for a toast, which the shared list leaves out on purpose.",
+  "story": "An AI tool was asked to show a short profile when the pointer rests on a name and reached for a hover card, which the shared list leaves out on purpose.",
   "entries": [
     {
       "name": "settings-page",
@@ -21,7 +21,7 @@
           "slots": {
             "main": [
               { "use": "heading", "props": { "rank": 1 }, "text": { "text": { "$bind": "content.title" } } },
-              { "use": "toast", "props": { "duration": 3000 }, "text": { "message": { "$bind": "content.intro" } } }
+              { "use": "hover-card", "props": { "delay": 300 }, "text": { "text": { "$bind": "content.intro" } } }
             ]
           }
         }
