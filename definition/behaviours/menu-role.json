@@ -1,18 +1,62 @@
 {
   "name": "menu-role",
   "kind": "behaviour",
-  "purpose": "Makes the atom a menu of actions and each block in it a menu item, so a screen reader says what they are. The atom is named by the button that opens it. Pressing an item, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; Tab then goes on to wherever it was going.",
-  "aliases": ["menu-semantics", "action-list-role"],
-  "targets": { "web": "../../packages/web/src/behaviours/menu-role.ts" },
+  "purpose": "Makes the atom a menu of actions and each control in it a menu item, so a screen reader says what they are: a checkbox is an item that ticks, a radio an item picked from several, and the button of a menu placed among the items opens it as a submenu. Words, a divider and a named group are not items: the divider stays a separator and the group stays a group whose blocks are items. The atom is named by the button that opens it. Pressing an action, after its own action is asked for, or Tab, raises done, and the composition puts the menu away; ticking a box or picking a radio keeps it open, and Enter ticks one as Space does. Tab then goes on to wherever it was going.",
+  "aliases": [
+    "menu-semantics",
+    "action-list-role",
+    "menuitemcheckbox",
+    "menuitemradio",
+    "submenu"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/menu-role.ts"
+  },
   "items": true,
   "reads": {
-    "by": { "type": "handle", "description": "The part that names the menu, as @handle.name: the button that opens it." }
+    "by": {
+      "type": "handle",
+      "description": "The part that names the menu, as @handle.name: the button that opens it."
+    }
   },
-  "raises": { "done": { "reason": "press | tab" } },
-  "aria": { "control": ["role", "aria-labelledby"], "items": ["role"] },
-  "keys": ["Tab"],
+  "raises": {
+    "done": {
+      "reason": "press | tab"
+    }
+  },
+  "aria": {
+    "control": [
+      "role",
+      "aria-labelledby"
+    ],
+    "items": [
+      "role"
+    ]
+  },
+  "keys": [
+    "Tab",
+    "Enter"
+  ],
   "wcag": [
-    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The list says it is a menu, named by its button, and each item says it is a menu item." },
-    { "criterion": "2.1.2", "name": "No Keyboard Trap", "how": "Tab leaves the menu and puts it away." }
+    {
+      "criterion": "4.1.2",
+      "name": "Name, Role, Value",
+      "how": "The list says it is a menu, named by its button, and each item says it is a menu item, one that ticks and whether it is ticked, or one picked from several and whether it is picked."
+    },
+    {
+      "criterion": "1.3.1",
+      "name": "Info and Relationships",
+      "how": "A named group of items stays a group, and a divider stays a separator, so the menu's parts are told apart without sight."
+    },
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "An item that ticks takes Enter as well as Space."
+    },
+    {
+      "criterion": "2.1.2",
+      "name": "No Keyboard Trap",
+      "how": "Tab leaves the menu and puts it away."
+    }
   ]
 }

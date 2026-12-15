@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 39 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 43 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -22,7 +22,10 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [explainer-step](#explainer-step) | molecule | One step of an explanation: a title and a few words, with an example that shows the step. |
 | [fold-links](#fold-links) | molecule | A row of links that folds behind a menu button on a narrow screen, made of atoms and the fold-when-narrow behaviour. The page owns whether the folded links are shown. |
 | [lightbox](#lightbox) | molecule | A picture that opens full size over the page when pressed. It is drawn like the image block, with a small button on its corner that opens the full view, and pressing the picture does the same. The full view is an overlay on the overlay stack: focus goes into it, Escape or its close button closes it, pressing outside the picture closes it, and focus goes back to where it was. It is named by the picture's alt text, and its picture does not load until it first opens. The page behind it is dimmed, and may be blurred by a step of the blur scale. Its open and close buttons may take a tap size, a step of the tap scale. It is made of a layer, an image and an icon button, and an overlay holding a close button and the image, with the dismiss and trap-focus behaviours. |
-| [menu](#menu) | molecule | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, roving-focus, type-ahead and menu-role behaviours. Words placed among its items, such as a group's label, and a divider between groups are not items: the keyboard passes over them. Its button may take its own tap size, a step of the tap scale, and may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. |
+| [listbox-select](#listbox-select) | molecule | Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, pick-option, roving-focus and type-ahead behaviours. Give it option blocks. |
+| [menu](#menu) | molecule | A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. An item may be a checkbox, which ticks, or radios with one name, of which one is picked: these keep the menu open, and Enter ticks them as Space does. A divider between items is a separator, and an option-group holds items under a name. A menu placed among the items is a submenu: give it side end, and the Right arrow on its button opens it beside the item, and the Left arrow or Escape puts it away and goes back. Words placed among its items, such as a group's label, are not items: the keyboard passes over them. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, roving-focus, type-ahead and menu-role behaviours. Its button may take its own tap size, a step of the tap scale, and may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. |
+| [menubar](#menubar) | molecule | A bar of menus side by side, as an editor's File, Edit and View. Give it menu blocks. The bar is one stop for the Tab key: Left and Right move between the menus' buttons, Home and End go to the ends, and with a menu open Left and Right carry it to the next. Each menu opens with Enter, Space or Down and works as a menu always does. It is for a set of menus of actions that belong together, not for going to pages (use a navbar). It is made of a row with the menubar-role behaviour. |
+| [nav-disclosure](#nav-disclosure) | molecule | A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours. |
 | [navbar](#navbar) | organism | The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it. |
 | [page-shell](#page-shell) | template | The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. |
 | [pagination](#pagination) | molecule | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. A navigation holding a list with the pages look, and mark-current on the link in the current place. Give the links in order: previous, the pages, next. |
@@ -46,6 +49,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [tabs](#tabs) | molecule | A row of tabs that chooses one panel to show out of several. Give it its tabs, each with a key and its words, and place the blocks of each panel in panels with that tab's key. The Left and Right keys move to the next tab and choose it, turning round in a language read right to left, and Home and End go to the first and last. A page that gives selected owns which tab is chosen and sets it from change; left out, the tabs keep their own choice, starting at the first. The room between the tabs, to each side of a tab's words and after its number are steps of the space scale, each of which may change at each screen size, so three tabs fit on one line on a phone. A row with the tabs or pills look, buttons, and the select-one and roving-focus behaviours. Use an accordion when the sections may stay open together. |
 | [team-list](#team-list) | organism | Lists the people in a team and lets someone invite another. |
 | [toast](#toast) | molecule | A short note that a thing is done, such as "Saved", shown in a corner of the screen over the page, with an action such as "Undo" beside it. It goes by itself after the brand's --notice-time, which no brand may set under the product's least, and waits while the pointer is over it or focus is in it, so a person reading it or about to press its action is never cut off. Its close button puts it away at once. A screen reader says it politely, without moving focus, from a live region that is on the page before it shows. It is for news a person can miss: what it says must also be on the page or where its action leads, and a message that needs an answer is an alert or a dialog. The page owns whether it shows: set shown, and hear dismiss, with the reason time or close, to set it back. It is made of a stack with the notices look and the live-region behaviour, holding a card with the timed-dismiss behaviour, its words, the page's action and a close button. |
+| [toggle-group](#toggle-group) | molecule | A few toggle buttons joined in one row, of which at most one is pressed, such as left, centre and right alignment. Give it toggle-button blocks. Each is a real button that says whether it is pressed, with its own stop for the Tab key, and the pressed one is marked by a tick and a heavier edge as well as by colour. Pressing one unpresses the others and raises pick with its key and place, or an empty key when none is left pressed. Each button still raises its own change. With keep, one always stays pressed. Use segmented when the arrow keys should move the choice and the set is one stop for the Tab key. A row with the segments look and the press-one behaviour. |
 | [tooltip](#tooltip) | molecule | A short note that shows while the thing it describes is pointed at or has keyboard focus, such as what an icon button does. It holds words only, never something to press: use a popover for that. Focus shows it at once, and a resting pointer after the brand's --tip-wait. It stays while the pointer moves onto it, and Escape puts it away. A screen reader reads it after the control's own name. It is drawn on the brand's --tip-surface with --tip-text, in the browser's top layer above what it describes, or below when there is no room. It is made of a row holding what it describes and a card with the tip look, with the hover-tip and anchor-position behaviours. |
 
 ## Pages
@@ -471,9 +475,50 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 | `openlabel` | plain | yes | What a screen reader says for the button that opens the full view, such as "Show the picture full size". |
 | `closelabel` | plain | yes | What a screen reader says for the button that closes the full view. |
 
+### listbox-select
+
+Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, pick-option, roving-focus and type-ahead behaviours. Give it option blocks.
+
+- **Level:** molecule
+- **Other names:** `custom-select`, `styled-select`, `select-menu`, `dropdown-select`, `listbox`
+- **Drawn by:** web
+- **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [button](blocks.md#button), [card](blocks.md#card)
+- **Parts a use can set:** `name` ([text](blocks.md#text)), `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `name.size`
+- **Defined in:** `definition/blocks/listbox-select.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `value` | string |  | no | The value of the option chosen to start with. After a person picks, their choice is kept. |
+| `tap` | any | `compact`, `roomy` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | The name of the field, shown above it and said with it. Required, so the field always has a name. |
+| `placeholder` | plain | yes | What the button says while nothing is chosen, such as "Pick a fruit". Required, so the button is never empty. |
+
+**Slots:** `options`
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `change` | `value`: string |
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `open` | boolean | `false` | Whether the list is shown. |
+| `picked` | string | `""` | The value a person picked, once they have. |
+| `words` | string | `""` | The words of the chosen option, shown on the button. |
+
 ### menu
 
-A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, roving-focus, type-ahead and menu-role behaviours. Words placed among its items, such as a group's label, and a divider between groups are not items: the keyboard passes over them. Its button may take its own tap size, a step of the tap scale, and may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name.
+A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. An item may be a checkbox, which ticks, or radios with one name, of which one is picked: these keep the menu open, and Enter ticks them as Space does. A divider between items is a separator, and an option-group holds items under a name. A menu placed among the items is a submenu: give it side end, and the Right arrow on its button opens it beside the item, and the Left arrow or Escape puts it away and goes back. Words placed among its items, such as a group's label, are not items: the keyboard passes over them. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, roving-focus, type-ahead and menu-role behaviours. Its button may take its own tap size, a step of the tap scale, and may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name.
 
 - **Level:** molecule
 - **Other names:** `action-menu`, `dropdown-menu`, `context-menu`, `kebab-menu`
@@ -487,6 +532,7 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `tap` | any | `compact`, `roomy` | no |  |
+| `side` | any | `below`, `end` | no | Where the list opens. Below, under its button, as a menu does. End, beside its button, as a submenu placed among another menu's items does: the arrow toward the end opens it and the arrow toward the start puts it away. The default is below. |
 
 **Words**
 
@@ -501,6 +547,61 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 | Name | Type | Starts at | What it is for |
 |---|---|---|---|
 | `open` | boolean | `false` | Whether the list is shown. |
+
+### menubar
+
+A bar of menus side by side, as an editor's File, Edit and View. Give it menu blocks. The bar is one stop for the Tab key: Left and Right move between the menus' buttons, Home and End go to the ends, and with a menu open Left and Right carry it to the next. Each menu opens with Enter, Space or Down and works as a menu always does. It is for a set of menus of actions that belong together, not for going to pages (use a navbar). It is made of a row with the menubar-role behaviour.
+
+- **Level:** molecule
+- **Other names:** `menu-bar`, `application-menu`, `file-menu-bar`
+- **Drawn by:** web
+- **Made from:** [row](blocks.md#row)
+- **Defined in:** `definition/blocks/menubar.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the bar, such as "Editor". Required, because a page can hold more than one bar. |
+
+**Slots:** `menus`
+
+### nav-disclosure
+
+A button in a site's navigation that shows a panel of links under it, such as "Getting started" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours.
+
+- **Level:** molecule
+- **Other names:** `navigation-menu`, `nav-dropdown`, `mega-menu`, `link-panel`, `flyout-links`
+- **Drawn by:** web
+- **Made from:** [button](blocks.md#button), [card](blocks.md#card), [list](blocks.md#list)
+- **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.submits`
+- **Defined in:** `definition/blocks/nav-disclosure.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `tap` | any | `compact`, `roomy` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What the button that opens the links says, such as "Getting started". Required, because the button must have a name. |
+
+**Slots:** `links`
+
+**Local values** (its own, one per drawn copy, not in the state registry)
+
+| Name | Type | Starts at | What it is for |
+|---|---|---|---|
+| `open` | boolean | `false` | Whether the panel of links is shown. |
 
 ### navbar
 
@@ -1126,6 +1227,36 @@ A short note that a thing is done, such as "Saved", shown in a corner of the scr
 |---|---|
 | `dismiss` | `reason`: string |
 
+### toggle-group
+
+A few toggle buttons joined in one row, of which at most one is pressed, such as left, centre and right alignment. Give it toggle-button blocks. Each is a real button that says whether it is pressed, with its own stop for the Tab key, and the pressed one is marked by a tick and a heavier edge as well as by colour. Pressing one unpresses the others and raises pick with its key and place, or an empty key when none is left pressed. Each button still raises its own change. With keep, one always stays pressed. Use segmented when the arrow keys should move the choice and the set is one stop for the Tab key. A row with the segments look and the press-one behaviour.
+
+- **Level:** molecule
+- **Other names:** `toggle-button-group`, `exclusive-buttons`, `pressed-buttons`
+- **Drawn by:** web
+- **Made from:** [row](blocks.md#row)
+- **Defined in:** `definition/blocks/toggle-group.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `keep` | boolean |  | no | One stays pressed: pressing the pressed one changes nothing. |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the group, such as "Alignment". Required, because a page can hold more than one group. |
+
+**Slots:** `items`
+
+**Events**
+
+| Name | Carries |
+|---|---|
+| `pick` | `key`: string, `index`: number |
+
 ### tooltip
 
 A short note that shows while the thing it describes is pointed at or has keyboard focus, such as what an icon button does. It holds words only, never something to press: use a popover for that. Focus shows it at once, and a resting pointer after the brand's --tip-wait. It stays while the pointer moves onto it, and Escape puts it away. A screen reader reads it after the control's own name. It is drawn on the brand's --tip-surface with --tip-text, in the browser's top layer above what it describes, or below when there is no room. It is made of a row holding what it describes and a card with the tip look, with the hover-tip and anchor-position behaviours.
@@ -1161,7 +1292,7 @@ Shows every atom, group by group, each with a live example.
 - **Route:** `/atoms`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [hidden-text](blocks.md#hidden-text), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](#menu), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
+- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [row](blocks.md#row), [outside-link](blocks.md#outside-link), [columns](blocks.md#columns), [atom-example](#atom-example), [link](blocks.md#link), [rich-text](blocks.md#rich-text), [code-sample](blocks.md#code-sample), [inline-code](blocks.md#inline-code), [quote](blocks.md#quote), [list](blocks.md#list), [term-list](blocks.md#term-list), [amount](blocks.md#amount), [date-time](blocks.md#date-time), [table](blocks.md#table), [disclosure](blocks.md#disclosure), [divider](blocks.md#divider), [key](blocks.md#key), [highlight](blocks.md#highlight), [hidden-text](blocks.md#hidden-text), [button](blocks.md#button), [icon-button](blocks.md#icon-button), [toggle-button](blocks.md#toggle-button), [close-button](blocks.md#close-button), [skip-link](blocks.md#skip-link), [text-field](blocks.md#text-field), [field-label](blocks.md#field-label), [number-field](blocks.md#number-field), [text-area](blocks.md#text-area), [select-field](#select-field), [option](blocks.md#option), [checkbox](blocks.md#checkbox), [radio](blocks.md#radio), [switch](blocks.md#switch), [slider](blocks.md#slider), [date-field](blocks.md#date-field), [time-field](blocks.md#time-field), [file-field](blocks.md#file-field), [colour-field](blocks.md#colour-field), [select](blocks.md#select), [field-hint](blocks.md#field-hint), [field-error](blocks.md#field-error), [field-group](blocks.md#field-group), [option-group](blocks.md#option-group), [form](blocks.md#form), [suggestions](blocks.md#suggestions), [badge](blocks.md#badge), [tag](blocks.md#tag), [progress](blocks.md#progress), [meter](blocks.md#meter), [busy](blocks.md#busy), [placeholder](blocks.md#placeholder), [status-dot](blocks.md#status-dot), [announce](blocks.md#announce), [image](blocks.md#image), [icon](blocks.md#icon), [avatar](blocks.md#avatar), [figure](blocks.md#figure), [video](blocks.md#video), [audio](blocks.md#audio), [layer](blocks.md#layer), [overlay](blocks.md#overlay), [bar](blocks.md#bar), [masonry](blocks.md#masonry), [card](blocks.md#card), [brand-section](blocks.md#brand-section), [region](blocks.md#region), [scroll-box](blocks.md#scroll-box), [ratio-box](blocks.md#ratio-box), [spacer](blocks.md#spacer), [dialog](#dialog), [tooltip](#tooltip), [saved-toast](#saved-toast), [accordion](#accordion), [breadcrumb](#breadcrumb), [pagination](#pagination), [alert](#alert), [empty-state](#empty-state), [popover](#popover), [menu](#menu), [listbox-select](#listbox-select), [menubar](#menubar), [toggle-group](#toggle-group), [nav-disclosure](#nav-disclosure), [drawer](#drawer), [lightbox](#lightbox), [sortable-list](#sortable-list), [tabs](#tabs), [combobox](#combobox), [confirm-overlay](#confirm-overlay), [show-more](#show-more), [anchored-note](#anchored-note), [step-list](#step-list), [tab-set](#tab-set), [fold-links](#fold-links), [reorder-list](#reorder-list), [navbar](#navbar), [sidebar](#sidebar), [sidebar-group](#sidebar-group)
 - **Defined in:** `definition/pages/atoms.json`
 
 - **Content key:** `atoms`

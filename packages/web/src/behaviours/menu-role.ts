@@ -1,20 +1,53 @@
-import { actionable, partAt, setAttr, type Behaviour } from './behaviour.ts';
+import { choicesOf, partAt, setAttr, type Behaviour, type Item } from './behaviour.ts';
+
+/** The menu item a control is, by what it is (0053, answer 2: the behaviour tells each atom what it is, from its card's control). */
+function kindOf(control: HTMLElement): string {
+  if (control instanceof HTMLInputElement && control.type === 'checkbox') return 'menuitemcheckbox';
+  if (control instanceof HTMLInputElement && control.type === 'radio') return 'menuitemradio';
+  return 'menuitem';
+}
+
+/** Whether a control opens a menu of its own: the button of a menu placed in this one. */
+const opensMenu = (control: Element): boolean => control.getAttribute('aria-haspopup') === 'menu';
 
 /**
  * `menu-role`: the atom is a menu of actions, and each item a menu item (0053, answer 2: the behaviour tells each atom what it is).
- * It keeps `role="menu"` and `aria-labelledby` (the part `by` points at, the button that opens it) on the atom's control, and
- * `role="menuitem"` on the control of each item a person can press; a line among them keeps its own role, and words among them take none. Pressing an item raises `done` with the reason `press`, after the item's own action has
- * been asked for; Tab raises `done` with the reason `tab`, and goes on to wherever it was going. The composition puts the menu away.
+ * It keeps `role="menu"` and `aria-labelledby` (the part `by` points at, the button that opens it) on the atom's control, and the
+ * role of each item's control, by what the item is (#227): a checkbox is a `menuitemcheckbox` and a radio a `menuitemradio`, each
+ * keeping its own real input, so the browser says whether it is ticked; any other control is a `menuitem`, and the button of a menu
+ * placed among the items opens that menu as a submenu. Words, rules and boxes that only hold others are not items: words take `role="none"`, a divider stays a
+ * separator, and a named `option-group` stays a group whose own blocks are items.
+ *
+ * Pressing a menu item raises `done` with the reason `press`, after the item's own action has been asked for. Ticking a box or
+ * picking a radio keeps the menu open, so more than one can be ticked; Enter on one ticks it, as Space does. Pressing the button of
+ * a submenu opens that submenu and keeps this one open. Tab raises `done` with the reason `tab`, and goes on to wherever it was
+ * going. The composition puts the menu away.
  */
 export const behaviour: Behaviour = {
   name: 'menu-role',
   attach(context) {
     const { element } = context;
+    const itemOf = (target: EventTarget | null): Item | undefined => choicesOf(context).find(item => target instanceof Node && item.element.contains(target));
     const onPress = (event: Event): void => {
-      if (event.target !== element && element.contains(event.target as Node)) context.raise('done', { reason: 'press' });
+      if (event.target === element || !element.contains(event.target as Node)) return;
+      const item = itemOf(event.target);
+      if (item !== undefined && (opensMenu(item.control) || kindOf(item.control) !== 'menuitem')) return;
+      // A press inside a submenu is that submenu's to say: its own done reaches this menu too.
+      if (item === undefined && event.target instanceof Element && event.target.closest('[role=menu]') !== context.control()) return;
+      context.raise('done', { reason: 'press' });
     };
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Tab') context.raise('done', { reason: 'tab' });
+      if (event.key === 'Tab') {
+        context.raise('done', { reason: 'tab' });
+        return;
+      }
+      if (event.key !== 'Enter' || event.defaultPrevented) return;
+      const item = choicesOf(context).find(one => one.control === event.target);
+      // A box or a radio takes Enter as a menu item does, as well as Space, which its own input already takes.
+      if (item !== undefined && kindOf(item.control) !== 'menuitem') {
+        event.preventDefault();
+        item.control.click();
+      }
     };
     element.addEventListener('press', onPress);
     element.addEventListener('keydown', onKey);
@@ -22,10 +55,11 @@ export const behaviour: Behaviour = {
       const control = context.control();
       setAttr(control, 'role', 'menu');
       setAttr(control, 'aria-labelledby', partAt(element, by)?.id);
-      // Only what can be pressed is a menu item. A line between groups keeps its own role (separator). Words, such as a group's
-      // label, are read as words with no role of their own, which a menu allows.
-      const pressed = new Set(actionable(context.items()).map(item => item.control));
-      for (const item of context.items()) setAttr(item.control, 'role', pressed.has(item.control) ? 'menuitem' : item.control.localName === 'hr' ? undefined : 'none');
+      const choices = choicesOf(context);
+      for (const item of choices) setAttr(item.control, 'role', kindOf(item.control));
+      // Words among the items, such as a group's label, are read as words with no role of their own, which a menu allows (#226).
+      const chosen = new Set(choices.map(item => item.control));
+      for (const item of context.items()) if (!chosen.has(item.control) && /^(p|h[1-6])$/.test(item.control.localName)) setAttr(item.control, 'role', 'none');
     };
     let by: unknown;
     return {

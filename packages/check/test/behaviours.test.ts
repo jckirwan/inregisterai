@@ -30,8 +30,8 @@ const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNu
 });
 
 describe('behaviours (0053)', () => {
-  test('the sample has twenty-two behaviours and its seven sample compositions pass', () => {
-    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'dialog-role', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'hover-tip', 'live-region', 'live-value', 'mark-current', 'menu-role', 'open-at-last', 'pick-one', 'reorder', 'roving-focus', 'select-one', 'swipe-dismiss', 'timed-dismiss', 'trap-focus', 'type-ahead']);
+  test('the sample has twenty-five behaviours and its seven sample compositions pass', () => {
+    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'dialog-role', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'hover-tip', 'live-region', 'live-value', 'mark-current', 'menu-role', 'menubar-role', 'open-at-last', 'pick-one', 'pick-option', 'press-one', 'reorder', 'roving-focus', 'select-one', 'swipe-dismiss', 'timed-dismiss', 'trap-focus', 'type-ahead']);
     expect(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }])])).toEqual([]);
   });
 
@@ -55,9 +55,25 @@ describe('behaviours (0053)', () => {
     expect(codes(checkPage([overlay([{ use: 'dismiss' }])]))).toEqual(['IR151']);
   });
 
+  test('a read of words takes a shared word (#227); a word that does not exist, or one given to a read that is not words, is refused', () => {
+    const group = (label: unknown): CompositionNode => ({
+      use: 'option-group',
+      text: { label: words },
+      behaviours: [{ use: 'pick-one', with: { label } as never }],
+      slots: { options: [{ use: 'radio', props: { name: 'plan', value: 'a' }, text: { label: words } }] },
+    });
+    expect(checkPage([group(words)])).toEqual([]);
+    const missing = checkPage([group({ $word: 'plans.nothing' })]);
+    expect(codes(missing)).toEqual(['IR204']);
+    expect(missing[0]?.where).toContain('behaviours[0].with.label');
+    const wrong = checkPage([panel([{ use: 'roving-focus', with: { orientation: words } as never }])]);
+    expect(codes(wrong)).toEqual(['IR151']);
+    expect(wrong[0]?.message).toContain('a word');
+  });
+
   test('IR152 two behaviours on one atom take one key, or keep one ARIA attribute true at one place', () => {
     const twice = checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'dismiss', with: { active: open } }])]);
-    expect(codes(twice)).toEqual(['IR152']);
+    expect(codes(twice)).toEqual(['IR152', 'IR152', 'IR152']);
     expect(twice[0]?.message).toBe('"dismiss" and "dismiss" on one "overlay" in "test-page" both take the Escape key.');
   });
 

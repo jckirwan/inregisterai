@@ -301,14 +301,15 @@ describe('left out on purpose', () => {
     expect(SAMPLE.entries['toast']?.aliases).toContain('snackbar');
   });
 
-  test('hover card, auto-playing carousel and custom-styled select are left out, each with a reason and what to use instead', () => {
+  test('hover card and auto-playing carousel are left out, each with a reason and what to use instead', () => {
     const named = (name: string) => SAMPLE.leftOut.find(item => item.name === name);
     expect(named('hover-card')?.use).toEqual(['popover']);
     expect(named('hover-card')?.reason).toContain('keyboard');
     expect(named('auto-playing-carousel')?.use).toEqual(['list']);
     expect(named('auto-playing-carousel')?.reason).toContain('Moving content');
-    expect(named('custom-styled-select')?.use).toEqual(['select', 'combobox']);
-    for (const name of ['hover-card', 'auto-playing-carousel', 'custom-styled-select']) expect(SAMPLE.entries[name]).toBeUndefined();
+    // A custom select is built now, as a composition (#227), so it is no longer left out.
+    expect(named('custom-styled-select')).toBeUndefined();
+    for (const name of ['hover-card', 'auto-playing-carousel']) expect(SAMPLE.entries[name]).toBeUndefined();
   });
 
   test('IR120 when a page asks for a hover card, and the fix names the popover', () => {

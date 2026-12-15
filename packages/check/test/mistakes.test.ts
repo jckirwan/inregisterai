@@ -191,7 +191,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unsound-behaviour-card.json': ['IR150', 'IR150', 'IR150', 'IR150'],
   // A behaviour from another library's name, and disclose on a card where it needs a button.
   'unknown-behaviour.json': ['IR151', 'IR151'],
-  'two-behaviours-one-key.json': ['IR152'],
+  'two-behaviours-one-key.json': ['IR152', 'IR152', 'IR152'],
   'trap-with-no-way-out.json': ['IR153'],
   'behaviour-on-a-remade-control.json': ['IR154'],
   // A value disclose does not read, and an event nothing in the composition raises.

@@ -1,0 +1,27 @@
+{
+  "name": "pick-option",
+  "kind": "behaviour",
+  "purpose": "Makes the atom a list of options a person picks one from, opened by a button, as a select the page draws itself. The list is a listbox and each option an option, the chosen one marked and drawn with a tick. The button is heard as the field, named by the same label, with the chosen words as its value. Enter, Space or a press on an option raises choose; the composition keeps the value and closes the list. Moving between options is roving-focus's, and typing a letter type-ahead's.",
+  "aliases": ["listbox", "listbox-role", "select-only-combobox", "custom-select-list"],
+  "targets": { "web": "../../packages/web/src/behaviours/pick-option.ts" },
+  "attachesTo": ["self"],
+  "items": true,
+  "reads": {
+    "value": { "type": "string", "description": "The value of the chosen option. Left out or not found, none is chosen." },
+    "by": { "type": "handle", "required": true, "description": "The button that opens the list, as @handle.name. It is heard as the field." },
+    "labelledby": { "type": "handle", "required": true, "description": "The part that names the field, such as its label, as @handle.name. It names the list and the button." }
+  },
+  "raises": { "choose": { "value": "string", "words": "string" }, "named": { "words": "string" } },
+  "aria": {
+    "control": ["role", "aria-labelledby"],
+    "items": ["role", "aria-selected", "hidden"],
+    "by": ["role", "aria-controls", "aria-labelledby"]
+  },
+  "keys": ["Enter", "Space"],
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "An option is picked with Enter or Space, as well as by a press." },
+    { "criterion": "1.3.1", "name": "Info and Relationships", "how": "The list and its button carry the field's own label." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The button says it is a field that opens a list, with its name and the chosen words; the list says it is a list of options, and each option whether it is the chosen one." }
+  ],
+  "needs": [{ "behaviour": "roving-focus", "why": "A person must move between the options with the arrow keys, and only roving-focus does that." }]
+}

@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-Some things are kept off the shared list on purpose, each with a written reason. A page that asks for one is refused (IR120) and told what to use instead. A company may still register its own block under one of these names. This definition leaves out 3.
+Some things are kept off the shared list on purpose, each with a written reason. A page that asks for one is refused (IR120) and told what to use instead. A company may still register its own block under one of these names. This definition leaves out 2.
 
 The list is `left-out.json`. See [concepts](../concepts.md#things-left-out-on-purpose).
 
@@ -19,10 +19,3 @@ The list is `left-out.json`. See [concepts](../concepts.md#things-left-out-on-pu
 - **Why it is left out:** Moving content that will not sit still cannot be read at the pace a person needs, pulls the eye from everything else, and can make some people unwell.
 - **What to do instead:** Show the items in a list. If they must be shown one at a time, use a carousel that only moves when the person presses next or back (not built yet).
 - **Use:** [list](blocks.md#list)
-
-## custom-styled-select
-
-- **Other names:** `custom-select`, `styled-select`, `fancy-dropdown`
-- **Why it is left out:** A select drawn from other elements loses what the browser's own gives for free: the keyboard, the phone's picker, type-ahead, form sending and the screen reader's reading of it. It is very hard to get all of that right again.
-- **What to do instead:** Use the native select to pick one option from a list. Use combobox when the person needs to filter a long list, or the choices need a look of their own.
-- **Use:** [select](blocks.md#select), [combobox](compositions.md#combobox)

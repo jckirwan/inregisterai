@@ -81,9 +81,10 @@ const OVERFLOW_CLASSES: Readonly<Record<(typeof OVERFLOWS)[number], string>> = {
  * The `segments` look (0055): radios drawn as joined segments, one choice of a few, as `segmented` draws them. One line as
  * wide as what it holds, inside one edge, a rule between two segments. Each radio keeps its real input, hidden to the eye and
  * not to a screen reader or the Tab key. The picked segment has a thick inside edge and heavier words, so it does not rest on
- * colour. Anything placed in it that is not a radio is not shown. Drawn by `ir-segments` in the stylesheet, from brand settings.
+ * colour. Toggle buttons, as toggle-group places them, are joined the same way, the pressed one marked as the picked one is
+ * (issue 227). Anything else placed in it is not shown. Drawn by `ir-segments` in the stylesheet, from brand settings.
  */
-const SEGMENTS = 'ir:min-w-0 ir:max-w-full ir:ir-segments ir:[&>:not(ir-radio)]:hidden!';
+const SEGMENTS = 'ir:min-w-0 ir:max-w-full ir:ir-segments ir:[&>:not(ir-radio,ir-toggle-button)]:hidden!';
 
 const NARROWS = ['stack', 'wrap', 'keep'] as const;
 

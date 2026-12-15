@@ -1,0 +1,30 @@
+{
+  "name": "toggle-group",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "A few toggle buttons joined in one row, of which at most one is pressed, such as left, centre and right alignment. Give it toggle-button blocks. Each is a real button that says whether it is pressed, with its own stop for the Tab key, and the pressed one is marked by a tick and a heavier edge as well as by colour. Pressing one unpresses the others and raises pick with its key and place, or an empty key when none is left pressed. Each button still raises its own change. With keep, one always stays pressed. Use segmented when the arrow keys should move the choice and the set is one stop for the Tab key. A row with the segments look and the press-one behaviour.",
+  "aliases": ["toggle-button-group", "exclusive-buttons", "pressed-buttons"],
+  "props": {
+    "keep?": { "type": "boolean", "description": "One stays pressed: pressing the pressed one changes nothing." }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the group, such as \"Alignment\". Required, because a page can hold more than one group."
+    }
+  },
+  "slots": ["items"],
+  "print": "hidden",
+  "events": { "pick": { "key": "string", "index": "number" } },
+  "composition": [
+    {
+      "row": {
+        "look": "segments",
+        "behaviours": [{ "press-one": { "label": "@text.label", "keep": "@props.keep" } }],
+        "on choose": { "raise": { "pick": { "key": "@event.key", "index": "@event.index" } } },
+        "children": [{ "outlet": "items" }]
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { actionable, type Behaviour } from './behaviour.ts';
+import { choicesOf, type Behaviour, type Item } from './behaviour.ts';
 
 /**
  * How long the letters a person has typed are kept, so that typing "ed" finds "Edit" and not the first "e" and then the first "d".
@@ -6,6 +6,9 @@ import { actionable, type Behaviour } from './behaviour.ts';
  * for less motion.
  */
 const TYPING = 700;
+
+/** The words of an item as a person reads them: its control's own, or, for a box or a radio drawn beside its words, the item's. */
+const wordsOf = (item: Item): string => (item.control.textContent ?? '').trim() || (item.element.textContent ?? '').trim();
 
 /**
  * `type-ahead`: typing a letter while focus is on one of the atom's items moves focus to the next item whose words start with what
@@ -20,7 +23,7 @@ export const behaviour: Behaviour = {
     let typedAt = 0;
     const onKey = (event: KeyboardEvent): void => {
       if (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey) return;
-      const items = actionable(context.items());
+      const items = choicesOf(context);
       const from = items.findIndex(item => item.control === event.target || item.control.contains(event.target as Node));
       if (from < 0) return;
       const now = Date.now();
@@ -31,7 +34,7 @@ export const behaviour: Behaviour = {
       const start = from + (typed.length === 1 ? 1 : 0);
       for (let step = 0; step < items.length; step += 1) {
         const item = items[(start + step) % items.length];
-        if (item === undefined || !(item.control.textContent ?? '').trim().toLowerCase().startsWith(wanted)) continue;
+        if (item === undefined || !wordsOf(item).toLowerCase().startsWith(wanted)) continue;
         event.preventDefault();
         item.control.focus();
         return;

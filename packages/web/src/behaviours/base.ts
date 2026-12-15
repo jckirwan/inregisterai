@@ -16,8 +16,11 @@ import { behaviour as liveRegion } from './live-region.ts';
 import { behaviour as liveValue } from './live-value.ts';
 import { behaviour as markCurrent } from './mark-current.ts';
 import { behaviour as menuRole } from './menu-role.ts';
+import { behaviour as menubarRole } from './menubar-role.ts';
 import { behaviour as openAtLast } from './open-at-last.ts';
 import { behaviour as pickOne } from './pick-one.ts';
+import { behaviour as pickOption } from './pick-option.ts';
+import { behaviour as pressOne } from './press-one.ts';
 import { behaviour as reorder } from './reorder.ts';
 import { behaviour as rovingFocus } from './roving-focus.ts';
 import { behaviour as selectOne } from './select-one.ts';
@@ -26,7 +29,7 @@ import { behaviour as timedDismiss } from './timed-dismiss.ts';
 import { behaviour as trapFocus } from './trap-focus.ts';
 import { behaviour as typeAhead } from './type-ahead.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, dialogRole, disclose, dismiss, filter, focusRestore, foldWhenNarrow, hoverTip, liveRegion, liveValue, markCurrent, menuRole, openAtLast, pickOne, reorder, rovingFocus, selectOne, swipeDismiss, timedDismiss, trapFocus, typeAhead];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, dialogRole, disclose, dismiss, filter, focusRestore, foldWhenNarrow, hoverTip, liveRegion, liveValue, markCurrent, menubarRole, menuRole, openAtLast, pickOne, pickOption, pressOne, reorder, rovingFocus, selectOne, swipeDismiss, timedDismiss, trapFocus, typeAhead];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {

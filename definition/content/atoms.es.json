@@ -609,6 +609,44 @@
       "duplicate": "Duplicar",
       "remove": "Quitar"
     },
+    "listboxSelect": {
+      "code": "listbox-select",
+      "body": "Una lista de selección que dibuja la página, con el aspecto de la marca, junto a la del navegador. Su botón se oye como el campo, con su etiqueta y la opción elegida. Intro, Espacio o la flecha abajo abren la lista en la opción elegida, las flechas y una letra mueven, Intro o Espacio eligen, y Escape la cierra y vuelve al botón. Está hecha con los átomos botón, tarjeta, pila y opción, con comportamientos.",
+      "label": "Talla",
+      "placeholder": "Elige una talla",
+      "small": "Pequeña",
+      "medium": "Mediana",
+      "large": "Grande"
+    },
+    "menubar": {
+      "code": "menubar",
+      "body": "Una barra de menús, una sola parada de la tecla Tab. Izquierda y Derecha pasan de uno a otro y llevan consigo un menú abierto. Un elemento puede marcarse, y el botón de un menú dentro de otro lo abre al lado, con la flecha derecha. Está hecha con el átomo fila y menús.",
+      "label": "Editor",
+      "file": "Archivo",
+      "newTab": "Nueva pestaña",
+      "print": "Imprimir",
+      "view": "Ver",
+      "ruler": "Mostrar la regla",
+      "zoom": "Zoom",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar"
+    },
+    "toggleGroup": {
+      "code": "toggle-group",
+      "body": "Unos pocos botones de alternar unidos en una fila, con uno pulsado. Cada uno es su propia parada de la tecla Tab y dice si está pulsado. Está hecho con los átomos fila y botón de alternar.",
+      "label": "Alineación del texto",
+      "start": "Inicio",
+      "centre": "Centro",
+      "end": "Final"
+    },
+    "navDisclosure": {
+      "code": "nav-disclosure",
+      "body": "Un botón en una navegación que muestra un panel de enlaces. Los enlaces siguen siendo enlaces en una lista, sin papeles de menú. Escape o una pulsación fuera lo cierran y devuelven el foco al botón. Está hecho con los átomos botón, tarjeta y lista.",
+      "nav": "Guías",
+      "label": "Primeros pasos",
+      "first": "Cómo funciona",
+      "second": "Empezar desde un escaneo"
+    },
     "drawer": {
       "code": "drawer",
       "body": "Un panel que entra deslizándose por un lado. Es la versión lateral del diálogo, sobre el mismo diálogo del navegador, así que no se puede llegar a la página de detrás y Escape lo cierra. El deslizamiento se omite para quien pide menos movimiento.",
