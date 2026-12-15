@@ -23,7 +23,7 @@
           { "hover-tip": { "open": "@local.open", "trigger": "@handle.trigger" } },
           { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open", "side": "above" } }
         ],
-        "on toggle": { "set": { "local.open": "@event.open" } },
+        "on show": { "set": { "local.open": "@event.open" } },
         "children": [{ "text": { "size": "small", "text": "@text.text" } }]
       }
     }

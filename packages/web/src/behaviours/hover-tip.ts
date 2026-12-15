@@ -5,7 +5,7 @@ const WAIT = 300;
 
 /**
  * `hover-tip`: the atom is a short note about the part `trigger` points at, shown while that part is pointed at or has focus. It
- * raises `toggle` with the open value it asks for; the composition sets `open`, and the behaviour keeps `hidden` on the atom true
+ * raises `show` with the open value it asks for (not `toggle`, which the browser fires itself on a top-layer popover); the composition sets `open`, and the behaviour keeps `hidden` on the atom true
  * to it. It keeps `role="tooltip"` on the atom's control and ties the note to the trigger's first control with
  * `aria-describedby`, so a screen reader reads the note after the control's own name.
  *
@@ -29,7 +29,7 @@ export const behaviour: Behaviour = {
     };
     const ask = (wanted: boolean): void => {
       cancel();
-      if (wanted !== open) context.raise('toggle', { open: wanted });
+      if (wanted !== open) context.raise('show', { open: wanted });
     };
     const later = (wanted: boolean): void => {
       cancel();

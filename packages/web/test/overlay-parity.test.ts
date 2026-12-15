@@ -27,7 +27,7 @@ describe('the overlays a common UI kit has, from atoms and behaviours (#226)', (
   });
 
   test('the tooltip shows on focus at once and on hover after the brand wait, stays while pointed at, and Escape puts it away', () => {
-    expect(seen['tipShown']).toEqual({ onFocus: true, afterEscape: true, beforeWait: true, afterWait: true, hoverable: true, gone: true });
+    expect(seen['tipShown']).toEqual({ onFocus: true, nativeToggle: true, afterEscape: true, beforeWait: true, afterWait: true, hoverable: true, gone: true });
   });
 
   test('a popover panel is a dialog named by its button; focus moves into it and comes back on Escape', () => {

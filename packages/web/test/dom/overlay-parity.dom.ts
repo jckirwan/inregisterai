@@ -125,6 +125,10 @@ tipButton.focus();
 tipButton.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 await wait();
 const onFocus = note?.hidden === false;
+// A browser fires its own `toggle` on a panel in the top layer, with no detail; it must not put the tip away.
+note?.dispatchEvent(new Event('toggle'));
+await wait();
+const nativeToggle = note?.hidden === false;
 key(tipButton, 'Escape');
 await wait();
 const afterEscape = note?.hidden === true;
@@ -139,7 +143,7 @@ await wait(200);
 const hoverable = note?.hidden === false;
 pointer(note as HTMLElement, 'pointerleave');
 await wait(200);
-seen['tipShown'] = { onFocus, afterEscape, beforeWait, afterWait, hoverable, gone: note?.hidden === true };
+seen['tipShown'] = { onFocus, nativeToggle, afterEscape, beforeWait, afterWait, hoverable, gone: note?.hidden === true };
 
 // The popover's panel is a dialog named by its button; opening moves focus into it, and Escape there brings focus back.
 const opener = press('Open panel');
