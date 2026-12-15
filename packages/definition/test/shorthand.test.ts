@@ -251,7 +251,7 @@ describe('placed blocks', () => {
 });
 
 describe('every card in the sample', () => {
-  const folders = ['blocks', 'compositions', 'pages'].map(folder => join(ROOT, 'definition', folder)).concat(join(ROOT, 'registered'));
+  const folders = ['blocks', 'compositions', 'pages'].map(folder => join(ROOT, 'definition', folder)).concat(join(ROOT, 'registered'), ...readdirSync(join(ROOT, 'recipes')).map(name => join(ROOT, 'recipes', name, 'blocks')));
   const files = folders.flatMap(folder => readdirSync(folder).filter(name => name.endsWith('.json')).map(name => join(folder, name)));
 
   test('turns into the shorthand and back without changing', () => {
@@ -276,6 +276,7 @@ describe('formatting a whole definition', () => {
     dir = mkdtempSync(join(tmpdir(), 'inregister-format-'));
     cpSync(join(ROOT, 'definition'), join(dir, 'definition'), { recursive: true });
     cpSync(join(ROOT, 'registered'), join(dir, 'registered'), { recursive: true });
+    cpSync(join(ROOT, 'recipes'), join(dir, 'recipes'), { recursive: true });
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -294,8 +295,8 @@ describe('formatting a whole definition', () => {
     expect(after.entries).toEqual(before.entries);
     expect(after.contract).toEqual(before.contract);
     expect(after.helpers).toEqual(before.helpers);
-    // Each repeated list's key (0053) is one more line in either form, so the short form is a little over two thirds.
-    expect(sizeOf(root)).toBeLessThan(longFormLines * 0.68);
+    // Each repeated list's key (0053) is one more line in either form, so the short form is a little over two thirds (a little over 0.70 since the atoms page lists every recipe, 0062).
+    expect(sizeOf(root)).toBeLessThan(longFormLines * 0.71);
     expect(longLines).toBeGreaterThan(0);
 
     expect(formatDefinition(root).changed).toEqual([]);

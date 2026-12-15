@@ -14,7 +14,7 @@
  *
  * The sample definition must pass the check first. A release is never made from a definition that fails.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { elementExport, loadDefinition } from '@inregister/definition';
 import { check, formatReport, summarize } from '../../check/src/index.ts';
@@ -83,6 +83,10 @@ mkdirSync(out, { recursive: true });
 // 1. The library: the cards and settings a definition built on the release reads.
 const styles = readFileSync(join(WEB_SOURCE, 'styles.css'), 'utf8');
 for (const file of libraryFiles(definition, styles)) write(file.path, file.content);
+
+// The recipes (0062) are not in the library: they are plain definitions a site registers from, `registerFrom: ["<release>/recipes/<name>/blocks"]`.
+// Their pictures stay in the source and the registry service; the release carries the cards and the notes.
+if (existsSync(join(ROOT, 'recipes'))) cpSync(join(ROOT, 'recipes'), join(out, 'recipes'), { recursive: true, filter: source => !/\.(png|webp)$/.test(source) });
 
 // 2. The web runtime, split so a site loads only the blocks its pages use:
 //    web/core.js           everything the web offers except the sample definition, with no blocks

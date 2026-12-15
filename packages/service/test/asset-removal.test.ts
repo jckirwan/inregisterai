@@ -23,6 +23,7 @@ function withLibrary(where: string): { root: string; registry: Registry; library
   made.push(tmp);
   cpSync(join(ROOT, 'definition'), join(tmp, 'definition'), { recursive: true });
   cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
+  cpSync(join(ROOT, 'recipes'), join(tmp, 'recipes'), { recursive: true });
   for (const [folder, from, to] of [
     [join(tmp, 'definition', 'blocks'), '"../../packages/', '"../../../../packages/'],
     [join(tmp, 'registered'), "'../../packages/", "'../../../../packages/"],

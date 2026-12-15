@@ -56,6 +56,7 @@ beforeAll(async () => {
   // The shared registry: a copy of the sample, as the hosted one is.
   cpSync(join(ROOT, 'definition'), join(scratch, 'definition'), { recursive: true });
   cpSync(join(ROOT, 'registered'), join(scratch, 'registered'), { recursive: true });
+  cpSync(join(ROOT, 'recipes'), join(scratch, 'recipes'), { recursive: true });
   for (const file of readdirSync(join(scratch, 'definition'), { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.json') || name.endsWith('.ts'))) {
     const path = join(scratch, 'definition', file);
     writeFileSync(path, readFileSync(path, 'utf8').replaceAll('../../packages/', `${ROOT}/packages/`));

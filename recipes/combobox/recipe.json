@@ -1,0 +1,19 @@
+{
+  "name": "combobox",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Combobox",
+      "importFrom": "@/components/ui/combobox",
+      "parity": null
+    },
+    {
+      "library": "mui",
+      "component": "Autocomplete",
+      "importFrom": "@mui/material/Autocomplete",
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "Not measured in the parity harness yet. The matches are the library components this recipe is meant to stand in for."
+}

@@ -1,0 +1,78 @@
+{
+  "name": "accordion",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Accordion",
+      "importFrom": "@/components/ui/accordion",
+      "page": "shadcn-accordion",
+      "props": {
+        "type=single collapsible": "default (one open at a time)",
+        "type=multiple": "many: true",
+        "defaultValue": "gap: no section open at the start",
+        "AccordionTrigger": "sections[].summary from content",
+        "AccordionContent": "sections[].body, or blocks in panels keyed by section key"
+      },
+      "events": {
+        "onValueChange": "gap: accordion raises nothing (disclosure raises change)"
+      },
+      "parity": {
+        "visual": 25.13,
+        "behaviourDiffs": 8,
+        "gaps": [
+          "G019",
+          "G140",
+          "G141",
+          "G142",
+          "G143",
+          "G144",
+          "G145",
+          "G146",
+          "G147",
+          "G148"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-accordion-reference.webp",
+        "inregisterai": "shots/shadcn-accordion-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Accordion",
+      "importFrom": "@mui/material",
+      "page": "mui-accordion",
+      "props": {
+        "independent panels": "many: true",
+        "expandIcon": "the disclosure's own marker (gap: no icon choice)",
+        "Paper elevation per panel": "gap: no raised panels"
+      },
+      "events": {
+        "onChange": "gap"
+      },
+      "parity": {
+        "visual": 67.94,
+        "behaviourDiffs": 7,
+        "gaps": [
+          "G161",
+          "G162",
+          "G163",
+          "G164",
+          "G165",
+          "G166",
+          "G167",
+          "G168"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-accordion-reference.webp",
+        "inregisterai": "shots/mui-accordion-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 67.94,
+    "behaviourDiffs": 8
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}

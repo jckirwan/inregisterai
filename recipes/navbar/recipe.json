@@ -1,0 +1,13 @@
+{
+  "name": "navbar",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "NavigationMenu",
+      "importFrom": "@/components/ui/navigation-menu",
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "Not measured in the parity harness yet. The matches are the library components this recipe is meant to stand in for."
+}

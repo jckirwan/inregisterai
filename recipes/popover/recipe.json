@@ -1,0 +1,73 @@
+{
+  "name": "popover",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Popover",
+      "importFrom": "@/components/ui/popover",
+      "page": "shadcn-popover",
+      "props": {
+        "PopoverTrigger asChild Button variant": "trigger.<setting> by handle, e.g. trigger.emphasis: secondary",
+        "PopoverTrigger text": "word `label`",
+        "PopoverContent className w-80": "gap: no panel width (card fills to its content, max --overlay-width-max)",
+        "align/side": "gap: anchor-position side is fixed by the composition (below)"
+      },
+      "events": {
+        "onOpenChange": "none: the composition keeps local.open"
+      },
+      "parity": {
+        "visual": 30.46,
+        "behaviourDiffs": 4,
+        "gaps": [
+          "G035",
+          "G036",
+          "G066",
+          "G067",
+          "G068",
+          "G069",
+          "G070"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-popover-reference.webp",
+        "inregisterai": "shots/shadcn-popover-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Popover",
+      "importFrom": "@mui/material",
+      "page": "mui-popover",
+      "props": {
+        "anchorEl + open": "the composition's own trigger and local.open",
+        "anchorOrigin": "gap: side fixed",
+        "Typography sx p:2": "card padding 4 is fixed in the composition (reach panel.padding)"
+      },
+      "events": {
+        "onClose": "none"
+      },
+      "parity": {
+        "visual": 16.82,
+        "behaviourDiffs": 6,
+        "gaps": [
+          "G086",
+          "G087",
+          "G088",
+          "G089",
+          "G090",
+          "G091",
+          "G092"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-popover-reference.webp",
+        "inregisterai": "shots/mui-popover-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 30.46,
+    "behaviourDiffs": 6
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}

@@ -1,0 +1,93 @@
+{
+  "name": "menu",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "DropdownMenu",
+      "importFrom": "@/components/ui/dropdown-menu",
+      "page": "shadcn-dropdown-menu",
+      "props": {
+        "DropdownMenuTrigger asChild Button variant": "trigger.emphasis",
+        "DropdownMenuItem": "button emphasis quiet in items slot",
+        "DropdownMenuLabel": "text size small tone muted (measured: see gaps)",
+        "DropdownMenuSeparator": "divider",
+        "DropdownMenuCheckboxItem / RadioItem / Sub": "gap: no menuitemcheckbox, menuitemradio or submenu",
+        "DropdownMenuShortcut": "gap: key atom inside an item row not tried",
+        "align=start, w-56": "gap: no menu width or alignment"
+      },
+      "events": {
+        "DropdownMenuItem onSelect": "on press on the item button"
+      },
+      "parity": {
+        "visual": 34.32,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G008",
+          "G040",
+          "G072",
+          "G073"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-dropdown-menu-reference.webp",
+        "inregisterai": "shots/shadcn-dropdown-menu-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Menu",
+      "importFrom": "@mui/material",
+      "page": "mui-menu",
+      "props": {
+        "anchorEl/open": "the composition's own trigger and local.open",
+        "MenuItem": "button emphasis quiet in items slot",
+        "Button (trigger)": "trigger.emphasis: text"
+      },
+      "events": {
+        "MenuItem onClick": "on press on the item"
+      },
+      "parity": {
+        "visual": 1.27,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G095",
+          "G096"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-menu-reference.webp",
+        "inregisterai": "shots/mui-menu-inregisterai.webp"
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Menubar",
+      "importFrom": "@/components/ui/menubar",
+      "page": "shadcn-menubar",
+      "props": {
+        "MenubarMenu": "one menu composition each, trigger.emphasis quiet",
+        "role menubar": "gap: no menubar behaviour (arrow keys between menus, one Tab stop)",
+        "MenubarShortcut, CheckboxItem, RadioItem, Sub": "gap"
+      },
+      "events": {
+        "MenubarItem onSelect": "on press on the item"
+      },
+      "parity": {
+        "visual": 11.62,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G115"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-menubar-reference.webp",
+        "inregisterai": "shots/shadcn-menubar-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 34.32,
+    "behaviourDiffs": 1
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}

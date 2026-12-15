@@ -1,0 +1,96 @@
+{
+  "name": "drawer",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Sheet",
+      "importFrom": "@/components/ui/sheet",
+      "page": "shadcn-sheet",
+      "props": {
+        "side=right|left|top|bottom": "side: end|start|top|bottom",
+        "SheetTitle": "word `title`",
+        "SheetDescription": "text tone muted in body",
+        "SheetFooter": "gap: drawer has no footer slot; buttons go at the end of body"
+      },
+      "events": {
+        "onOpenChange": "none: the stack owns open"
+      },
+      "parity": {
+        "visual": 29.26,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G037",
+          "G074"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-sheet-reference.webp",
+        "inregisterai": "shots/shadcn-sheet-inregisterai.webp"
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "Drawer",
+      "importFrom": "@/components/ui/drawer",
+      "page": "shadcn-drawer",
+      "props": {
+        "direction=bottom": "side: bottom",
+        "DrawerTitle": "word `title`",
+        "handle bar": "gap: no drag handle drawn",
+        "mx-auto max-w-sm content": "gap: no width for what the drawer holds",
+        "DrawerFooter": "gap: no footer slot"
+      },
+      "events": {
+        "onOpenChange": "none"
+      },
+      "parity": {
+        "visual": 27.83,
+        "behaviourDiffs": 2,
+        "gaps": [
+          "G038",
+          "G075",
+          "G076",
+          "G077"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-drawer-reference.webp",
+        "inregisterai": "shots/shadcn-drawer-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Drawer",
+      "importFrom": "@mui/material",
+      "page": "mui-drawer",
+      "props": {
+        "anchor=left": "side: start",
+        "open/onClose": "the overlay stack",
+        "no title or close button": "gap: drawer always draws a title and a close button",
+        "Box width 250": "gap: width steps only (small = 444px panel step in the mui brand, or --drawer-width)",
+        "ListItemButton + ListItemIcon": "button emphasis quiet with icon, in list"
+      },
+      "events": {
+        "onClose": "none"
+      },
+      "parity": {
+        "visual": 0,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G039",
+          "G097",
+          "G098"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-drawer-reference.webp",
+        "inregisterai": "shots/mui-drawer-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 29.26,
+    "behaviourDiffs": 2
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}

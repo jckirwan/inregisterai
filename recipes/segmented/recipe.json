@@ -1,0 +1,6 @@
+{
+  "name": "segmented",
+  "matches": [],
+  "parity": null,
+  "notes": "No shadcn/ui or MUI component does this, so there is nothing to measure it against."
+}

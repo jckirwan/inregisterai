@@ -1,0 +1,71 @@
+{
+  "name": "tabs",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Tabs",
+      "importFrom": "@/components/ui/tabs",
+      "page": "shadcn-tabs",
+      "props": {
+        "defaultValue": "left out: the tabs keep their own choice, starting at the first (gap: cannot start on another tab without owning selected)",
+        "value": "selected",
+        "TabsTrigger value + text": "tabs: [{key, label}] from content",
+        "TabsList look": "look: pill",
+        "orientation=vertical": "gap",
+        "className w-[400px]": "gap: no width"
+      },
+      "events": {
+        "onValueChange": "on change -> @event.key"
+      },
+      "parity": {
+        "visual": 23.98,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G001",
+          "G002",
+          "G102",
+          "G103"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-tabs-reference.webp",
+        "inregisterai": "shots/shadcn-tabs-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Tabs",
+      "importFrom": "@mui/material",
+      "page": "mui-tabs",
+      "props": {
+        "value": "selected",
+        "Tab label": "tabs[].label from content",
+        "indicator underline": "look: underline",
+        "uppercase labels": "case: upper",
+        "variant=scrollable": "overflow: scroll",
+        "centered": "gap"
+      },
+      "events": {
+        "onChange": "on change"
+      },
+      "parity": {
+        "visual": 73.02,
+        "behaviourDiffs": 2,
+        "gaps": [
+          "G116",
+          "G117",
+          "G118"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-tabs-reference.webp",
+        "inregisterai": "shots/mui-tabs-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 73.02,
+    "behaviourDiffs": 2
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}

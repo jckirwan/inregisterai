@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 43 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 42 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -36,7 +36,6 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [reorder-list](#reorder-list) | molecule | A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order. |
 | [sample-note](#sample-note) | organism | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
 | [saved-toast](#saved-toast) | organism | A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own. |
-| [segmented](#segmented) | molecule | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them. |
 | [select-field](#select-field) | molecule | A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in. |
 | [show-more](#show-more) | molecule | A button that shows and hides a few more words beside it, made of atoms and the disclose behaviour. The page owns whether they are shown. |
 | [sidebar](#sidebar) | organism | A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it. |
@@ -75,7 +74,7 @@ A stack of disclosures where only one is open at a time, made of disclosure atom
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [disclosure](blocks.md#disclosure), [text](blocks.md#text)
 - **Parts a use can set:** `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `list.gap`
-- **Defined in:** `definition/blocks/accordion.json`
+- **Defined in:** `recipes/accordion/blocks/accordion.json`
 
 **Settings**
 
@@ -95,7 +94,7 @@ A message in the page that stays until it is dealt with. The tone shows as a sym
 - **Drawn by:** web
 - **Made from:** [card](blocks.md#card), [row](blocks.md#row), [icon](blocks.md#icon), [stack](blocks.md#stack), [hidden-text](blocks.md#hidden-text), [text](blocks.md#text), [announce](blocks.md#announce)
 - **Parts a use can set:** `said` ([stack](blocks.md#stack)), `headline` ([text](blocks.md#text)). Write `<handle>.<setting>` on the use, such as `said.gap`
-- **Defined in:** `definition/blocks/alert.json`
+- **Defined in:** `recipes/alert/blocks/alert.json`
 
 **Settings**
 
@@ -170,7 +169,7 @@ The way back up from this page to the front of the site: a navigation holding a 
 - **Other names:** `breadcrumbs`, `trail`
 - **Drawn by:** web
 - **Made from:** [region](blocks.md#region), [list](blocks.md#list)
-- **Defined in:** `definition/blocks/breadcrumb.json`
+- **Defined in:** `recipes/breadcrumb/blocks/breadcrumb.json`
 
 **Words**
 
@@ -189,7 +188,7 @@ A field you type in, with a list of choices that narrows as you type. The person
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [text-field](blocks.md#text-field), [announce](blocks.md#announce)
 - **Parts a use can set:** `field` ([text-field](blocks.md#text-field)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `field.name`
-- **Defined in:** `definition/blocks/combobox.json`
+- **Defined in:** `recipes/combobox/blocks/combobox.json`
 
 **Settings**
 
@@ -271,7 +270,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 - **Drawn by:** web
 - **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [close-button](blocks.md#close-button)
 - **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `description` ([text](blocks.md#text)), `close` ([close-button](blocks.md#close-button)). Write `<handle>.<setting>` on the use, such as `window.open`
-- **Defined in:** `definition/blocks/dialog.json`
+- **Defined in:** `recipes/dialog/blocks/dialog.json`
 
 **Settings**
 
@@ -322,7 +321,7 @@ A panel that slides in from one edge of the screen and must be dealt with before
 - **Drawn by:** web
 - **Made from:** [overlay](blocks.md#overlay), [row](blocks.md#row), [stack](blocks.md#stack), [heading](blocks.md#heading), [text](blocks.md#text), [close-button](blocks.md#close-button)
 - **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `description` ([text](blocks.md#text)), `close` ([close-button](blocks.md#close-button)). Write `<handle>.<setting>` on the use, such as `window.open`
-- **Defined in:** `definition/blocks/drawer.json`
+- **Defined in:** `recipes/drawer/blocks/drawer.json`
 
 **Settings**
 
@@ -451,7 +450,7 @@ A picture that opens full size over the page when pressed. It is drawn like the 
 - **Drawn by:** web
 - **Made from:** [layer](blocks.md#layer), [image](blocks.md#image), [icon-button](blocks.md#icon-button), [overlay](blocks.md#overlay), [stack](blocks.md#stack), [row](blocks.md#row), [close-button](blocks.md#close-button)
 - **Parts a use can set:** `opener` ([icon-button](blocks.md#icon-button)), `view` ([overlay](blocks.md#overlay)), `close` ([close-button](blocks.md#close-button)), `full` ([image](blocks.md#image)). Write `<handle>.<setting>` on the use, such as `opener.icon`
-- **Defined in:** `definition/blocks/lightbox.json`
+- **Defined in:** `recipes/lightbox/blocks/lightbox.json`
 
 **Settings**
 
@@ -484,7 +483,7 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [text](blocks.md#text), [button](blocks.md#button), [card](blocks.md#card)
 - **Parts a use can set:** `name` ([text](blocks.md#text)), `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `name.size`
-- **Defined in:** `definition/blocks/listbox-select.json`
+- **Defined in:** `recipes/listbox-select/blocks/listbox-select.json`
 
 **Settings**
 
@@ -525,7 +524,7 @@ A button that opens a list of actions, such as "Edit", "Duplicate" and "Delete".
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card), [stack](blocks.md#stack)
 - **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)), `list` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use, such as `trigger.submits`
-- **Defined in:** `definition/blocks/menu.json`
+- **Defined in:** `recipes/menu/blocks/menu.json`
 
 **Settings**
 
@@ -556,7 +555,7 @@ A bar of menus side by side, as an editor's File, Edit and View. Give it menu bl
 - **Other names:** `menu-bar`, `application-menu`, `file-menu-bar`
 - **Drawn by:** web
 - **Made from:** [row](blocks.md#row)
-- **Defined in:** `definition/blocks/menubar.json`
+- **Defined in:** `recipes/menubar/blocks/menubar.json`
 
 **Settings**
 
@@ -581,7 +580,7 @@ A button in a site's navigation that shows a panel of links under it, such as "G
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card), [list](blocks.md#list)
 - **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.submits`
-- **Defined in:** `definition/blocks/nav-disclosure.json`
+- **Defined in:** `recipes/nav-disclosure/blocks/nav-disclosure.json`
 
 **Settings**
 
@@ -612,7 +611,7 @@ The bar across the top of a site: a brand, the links and the actions, such as si
 - **Drawn by:** web
 - **Made from:** [region](blocks.md#region), [row](blocks.md#row), [icon-button](blocks.md#icon-button)
 - **Parts a use can set:** `links` ([region](blocks.md#region)), `toggle` ([icon-button](blocks.md#icon-button)). Write `<handle>.<setting>` on the use, such as `links.kind`
-- **Defined in:** `definition/blocks/navbar.json`
+- **Defined in:** `recipes/navbar/blocks/navbar.json`
 
 **Settings**
 
@@ -655,7 +654,7 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 - **Other names:** `pager`, `page-links`
 - **Drawn by:** web
 - **Made from:** [region](blocks.md#region), [list](blocks.md#list)
-- **Defined in:** `definition/blocks/pagination.json`
+- **Defined in:** `recipes/pagination/blocks/pagination.json`
 
 **Settings**
 
@@ -720,7 +719,7 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 - **Drawn by:** web
 - **Made from:** [button](blocks.md#button), [card](blocks.md#card)
 - **Parts a use can set:** `trigger` ([button](blocks.md#button)), `panel` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.submits`
-- **Defined in:** `definition/blocks/popover.json`
+- **Defined in:** `recipes/popover/blocks/popover.json`
 
 **Settings**
 
@@ -825,35 +824,6 @@ A button that saves, and a toast that says it is saved, with an action to take i
 |---|---|---|---|
 | `shown` | boolean | `false` | Whether the toast shows. |
 
-### segmented
-
-One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them.
-
-- **Level:** molecule
-- **Other names:** `segmented-control`, `button-group`, `choice-bar`
-- **Drawn by:** web
-- **Made from:** [row](blocks.md#row)
-- **Defined in:** `definition/blocks/segmented.json`
-
-**Settings**
-
-| Name | Type | Choices | Needed | What it does |
-|---|---|---|---|---|
-| `density` | any | `compact`, `regular`, `roomy` | no |  |
-| `tap` | any | `compact`, `roomy` | no |  |
-
-**Settings that go together** (the check refuses a use that breaks one, IR136)
-
-- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
-
-**Words**
-
-| Name | Shape | Needed | What it is for |
-|---|---|---|---|
-| `label` | plain | yes | What a screen reader calls the set of choices, such as "Billing". Required, because a page can hold more than one set. |
-
-**Slots:** `items`
-
 ### select-field
 
 A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in.
@@ -919,7 +889,7 @@ A navigation down the side of a page, with its links in groups that have heading
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [icon-button](blocks.md#icon-button), [region](blocks.md#region)
 - **Parts a use can set:** `toggle` ([icon-button](blocks.md#icon-button)), `nav` ([region](blocks.md#region)). Write `<handle>.<setting>` on the use, such as `toggle.icon`
-- **Defined in:** `definition/blocks/sidebar.json`
+- **Defined in:** `recipes/sidebar/blocks/sidebar.json`
 
 **Settings**
 
@@ -953,7 +923,7 @@ One group of links in a sidebar: a list named by the heading over it. Give it it
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [heading](blocks.md#heading), [list](blocks.md#list)
 - **Parts a use can set:** `title` ([heading](blocks.md#heading)). Write `<handle>.<setting>` on the use, such as `title.rank`
-- **Defined in:** `definition/blocks/sidebar-group.json`
+- **Defined in:** `recipes/sidebar-group/blocks/sidebar-group.json`
 
 **Settings**
 
@@ -1024,7 +994,7 @@ A list a person can put in order. Give it its entries, each with a key and its w
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [hidden-text](blocks.md#hidden-text), [list](blocks.md#list), [row](blocks.md#row), [text](blocks.md#text), [icon-button](blocks.md#icon-button), [announce](blocks.md#announce)
 - **Parts a use can set:** `name` ([hidden-text](blocks.md#hidden-text)). Write `<handle>.<setting>` on the use
-- **Defined in:** `definition/blocks/sortable-list.json`
+- **Defined in:** `recipes/sortable-list/blocks/sortable-list.json`
 
 **Settings**
 
@@ -1122,7 +1092,7 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [hidden-text](blocks.md#hidden-text), [row](blocks.md#row), [button](blocks.md#button)
 - **Parts a use can set:** `name` ([hidden-text](blocks.md#hidden-text)), `panel` ([stack](blocks.md#stack)). Write `<handle>.<setting>` on the use
-- **Defined in:** `definition/blocks/tabs.json`
+- **Defined in:** `recipes/tabs/blocks/tabs.json`
 
 **Settings**
 
@@ -1204,7 +1174,7 @@ A short note that a thing is done, such as "Saved", shown in a corner of the scr
 - **Drawn by:** web
 - **Made from:** [stack](blocks.md#stack), [card](blocks.md#card), [row](blocks.md#row), [text](blocks.md#text), [close-button](blocks.md#close-button)
 - **Parts a use can set:** `region` ([stack](blocks.md#stack)), `note` ([card](blocks.md#card)), `close` ([close-button](blocks.md#close-button)). Write `<handle>.<setting>` on the use, such as `region.gap`
-- **Defined in:** `definition/blocks/toast.json`
+- **Defined in:** `recipes/toast/blocks/toast.json`
 
 **Settings**
 
@@ -1235,7 +1205,7 @@ A few toggle buttons joined in one row, of which at most one is pressed, such as
 - **Other names:** `toggle-button-group`, `exclusive-buttons`, `pressed-buttons`
 - **Drawn by:** web
 - **Made from:** [row](blocks.md#row)
-- **Defined in:** `definition/blocks/toggle-group.json`
+- **Defined in:** `recipes/toggle-group/blocks/toggle-group.json`
 
 **Settings**
 
@@ -1266,7 +1236,7 @@ A short note that shows while the thing it describes is pointed at or has keyboa
 - **Drawn by:** web
 - **Made from:** [row](blocks.md#row), [card](blocks.md#card), [text](blocks.md#text)
 - **Parts a use can set:** `trigger` ([row](blocks.md#row)), `note` ([card](blocks.md#card)). Write `<handle>.<setting>` on the use, such as `trigger.spread`
-- **Defined in:** `definition/blocks/tooltip.json`
+- **Defined in:** `recipes/tooltip/blocks/tooltip.json`
 
 **Words**
 

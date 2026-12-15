@@ -42,6 +42,7 @@ beforeAll(async () => {
   tmp = mkdtempSync(join(tmpdir(), 'inregister-migrate-'));
   cpSync(join(ROOT, 'definition'), definition(), { recursive: true });
   cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
+  cpSync(join(ROOT, 'recipes'), join(tmp, 'recipes'), { recursive: true });
   cpSync(join(ROOT, 'apps', 'messy-app'), app(), { recursive: true });
   // The sample's blocks name their code under packages/web, and the scan reads generated/registry.
   symlinkSync(join(ROOT, 'packages'), join(tmp, 'packages'));

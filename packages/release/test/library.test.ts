@@ -8,7 +8,7 @@ import { libraryBlocksFile, usedBlocks, webRegistrations } from '../../generate/
 import { compile } from '@tailwindcss/node';
 import postcss from 'postcss';
 import { assertParses, blocksStylesheet, scopedToBlocks, splitPseudoElement, tailwindPreset, withoutLayers } from '../src/css.ts';
-import { libraryFiles, productBlocks, productCompositions, requiredSettings } from '../src/library.ts';
+import { libraryFiles, productBlocks, requiredSettings } from '../src/library.ts';
 import { RELEASE_VERSION } from '../../web/src/release.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -42,10 +42,15 @@ const PAGE = {
   composition: [{ use: 'heading', props: { rank: 1 }, text: { text: { $bind: 'content.title' } } }],
 };
 
+/** The site's manifest, registering the recipes it names (0062) from the product's own recipes folder. */
+function siteManifest(recipes: readonly string[] = []): unknown {
+  return { name: 'A site', brands: ['site'], defaultBrand: 'site', brandNames: { site: 'Site' }, languages: ['en'], defaultLanguage: 'en', rightToLeft: [], targets: ['web'], library: '../library', registerFrom: recipes.map(name => join(ROOT, 'recipes', name, 'blocks')) };
+}
+
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), 'inregister-library-'));
   for (const file of libraryFiles(SAMPLE, STYLES)) put(file.path, file.content);
-  put('site/inregister.json', { name: 'A site', brands: ['site'], defaultBrand: 'site', brandNames: { site: 'Site' }, languages: ['en'], defaultLanguage: 'en', rightToLeft: [], targets: ['web'], library: '../library' });
+  put('site/inregister.json', siteManifest());
   put('site/words/en.json', {});
   put('site/pages/press.json', PAGE);
 });
@@ -57,11 +62,17 @@ describe('a release library', () => {
     const names = productBlocks(SAMPLE).map(card => card.name);
     expect(names).toContain('rich-text');
     expect(names).toContain('outside-link');
-    // The dialog is a composition (0056), shipped as a card beside the coded blocks.
-    expect(productCompositions(SAMPLE).map(card => card.name)).toContain('dialog');
     expect(names).not.toContain('wordmark');
-    // The tooltip is the product's own composition now (#226), shipped as a card.
-    expect(productCompositions(SAMPLE).map(card => card.name)).toContain('tooltip');
+  });
+
+  test('ships atoms and behaviours only: no composition is in the library, every one is a recipe (0062)', () => {
+    const files = libraryFiles(SAMPLE, STYLES).map(file => file.path);
+    for (const name of ['dialog', 'tooltip', 'popover', 'tabs', 'menu', 'accordion']) expect(files).not.toContain(`library/blocks/${name}.json`);
+    const kinds = files.filter(path => path.startsWith('library/blocks/')).map(path => JSON.parse(readFileSync(join(dir, path), 'utf8')).kind);
+    expect(new Set(kinds)).toEqual(new Set(['coded']));
+    expect(files.some(path => path.startsWith('library/behaviours/'))).toBe(true);
+    const list = JSON.parse(String(libraryFiles(SAMPLE, STYLES).find(file => file.path === 'library/shared-list.json')?.content ?? '{}')) as { entries: { kind: string }[] };
+    expect(list.entries.every(entry => entry.kind === 'coded')).toBe(true);
   });
 
   test('asks every brand for what the blocks read, and not for palette, shared, optional or company settings', () => {
@@ -106,6 +117,8 @@ describe('a release library', () => {
       composition: [{ use: 'dialog', handle: 'note', text: { title: { $word: 'dialog.title' }, closelabel: { $word: 'dialog.close' } }, slots: { body: [] } }],
     });
     put('site/words/en.json', { 'dialog.title': 'Title', 'dialog.close': 'Close' });
+    // The dialog is a recipe (0062): the site registers it like any customer.
+    put('site/inregister.json', siteManifest(['dialog']));
     const definition = loadDefinition(join(dir, 'site'));
     // The dialog is a composition (0056): the blocks it uses are the atoms it is made of.
     expect(usedBlocks(definition)).toEqual(['close-button', 'heading', 'overlay', 'row', 'stack', 'text']);
@@ -113,6 +126,7 @@ describe('a release library', () => {
     expect(file).toContain("import '../../library/../web/blocks/heading.js';".replace('../../library/../web', '../../web'));
     expect(file.match(/^import /gm)?.length).toBe(6);
     rmSync(join(dir, 'site', 'pages', 'more.json'));
+    put('site/inregister.json', siteManifest());
     put('site/words/en.json', {});
   });
 

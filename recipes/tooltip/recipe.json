@@ -1,0 +1,56 @@
+{
+  "name": "tooltip",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Tooltip",
+      "importFrom": "@/components/ui/tooltip",
+      "page": "shadcn-tooltip",
+      "props": {
+        "TooltipContent": "gap: no tooltip; drawn as a popover body that opens on press, not on hover or focus",
+        "delayDuration": "gap: no show delay behaviour"
+      },
+      "events": {},
+      "parity": {
+        "visual": 31.99,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G007",
+          "G071"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-tooltip-reference.webp",
+        "inregisterai": "shots/shadcn-tooltip-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Tooltip",
+      "importFrom": "@mui/material",
+      "page": "mui-tooltip",
+      "props": {
+        "title": "gap: no tooltip; popover body opens on press",
+        "IconButton child": "trigger.icon (gap: the label word is drawn beside the icon)"
+      },
+      "events": {},
+      "parity": {
+        "visual": 87.85,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G093",
+          "G094"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-tooltip-reference.webp",
+        "inregisterai": "shots/mui-tooltip-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 87.85,
+    "behaviourDiffs": 1
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}
