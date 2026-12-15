@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Api, Call } from '@inregister/definition';
-import { DEFAULT_CALLS_A_MINUTE, MAX_INPUT, clearSessionCookie, createGateway, goesThroughGateway, sessionCookie } from '../src/index.ts';
+import { CHECK_KEEP, DEFAULT_CALLS_A_MINUTE, MAX_INPUT, clearSessionCookie, createGateway, goesThroughGateway, sessionCookie } from '../src/index.ts';
 import type { GatewayContract, GatewayOptions, SessionAdapter } from '../src/index.ts';
 
 /**
@@ -74,7 +74,7 @@ const SETTINGS = { 'cms.url': 'https://cms.example', 'account.url': 'https://acc
 
 /** What every test gateway is given: the stand-in provider, and a sign-out hook for the session passed through to "own". */
 function baseOptions(api = standInApi(), provider = standInProvider()): GatewayOptions {
-  return { contract, settings: SETTINGS, secrets: { 'cms.token': SITE_TOKEN }, adapters: { 'stand-in-id': provider }, endSession: async () => undefined, fetch: api.fetch };
+  return { contract, settings: SETTINGS, secrets: { 'cms.token': SITE_TOKEN }, adapters: { 'stand-in-id': provider }, endSession: async () => undefined, clientOf: () => 'test-caller', fetch: api.fetch };
 }
 
 function gateway(extra: Partial<GatewayOptions> = {}, api = standInApi(), provider = standInProvider()) {
@@ -348,7 +348,7 @@ describe('fixes from the security review', () => {
 
   test('with a visitor adapter that checks, any cookie value is still refused', async () => {
     const api = standInApi();
-    const made = createGateway({ contract: ownOnly, settings: { 'own.url': 'https://own.example' }, visitor: standInProvider(), fetch: api.fetch });
+    const made = createGateway({ clientOf: () => 'test-caller', contract: ownOnly, settings: { 'own.url': 'https://own.example' }, visitor: standInProvider(), fetch: api.fetch });
     expect((await made.handle(callRequest('own.me', {}, cookieFor('anything-at-all')))).status).toBe(401);
     expect(await (await made.handle(new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor('anything-at-all') }))).json()).toEqual({ signedIn: false });
     expect(api.sent).toHaveLength(0);
@@ -356,7 +356,7 @@ describe('fixes from the security review', () => {
   });
 
   test('with only the pass-through and no page needing sign-in, the session answer never says signed in', async () => {
-    const made = createGateway({ contract: { calls: ownOnly.calls, apis: apis['own'] === undefined ? {} : { own: apis['own'] } }, settings: { 'own.url': 'https://own.example' }, endSession: async () => undefined, fetch: standInApi().fetch });
+    const made = createGateway({ clientOf: () => 'test-caller', contract: { calls: ownOnly.calls, apis: apis['own'] === undefined ? {} : { own: apis['own'] } }, settings: { 'own.url': 'https://own.example' }, endSession: async () => undefined, fetch: standInApi().fetch });
     expect(await (await made.handle(new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor('anything-at-all') }))).json()).toEqual({ signedIn: false });
   });
 
@@ -392,7 +392,7 @@ describe('fixes from the security review', () => {
       calls: { ...calls, 'cms.list': { purpose: 'A list.', backend: { method: 'GET', path: '/entries', api: 'cms' }, takes: { type: 'object', properties: { order: { type: 'string' }, limit: { type: 'integer' } } }, fixed: { order: 'title' }, returns: returnsName } },
     };
     const api = standInApi();
-    const made = createGateway({ contract: fixedContract, settings: { 'cms.url': 'https://cms.example' }, secrets: { 'cms.token': SITE_TOKEN }, adapters: { 'stand-in-id': standInProvider() }, endSession: async () => undefined, fetch: api.fetch });
+    const made = createGateway({ clientOf: () => 'test-caller', contract: fixedContract, settings: { 'cms.url': 'https://cms.example' }, secrets: { 'cms.token': SITE_TOKEN }, adapters: { 'stand-in-id': standInProvider() }, endSession: async () => undefined, fetch: api.fetch });
     expect((await made.handle(callRequest('cms.list', { order: 'date', limit: 3 }))).status).toBe(200);
     expect(api.sent[0]?.url).toBe('https://cms.example/entries?limit=3&order=title');
   });
@@ -560,5 +560,50 @@ describe('security review 1', () => {
     const stream = new ReadableStream<Uint8Array>({ start: controller => controller.enqueue(new TextEncoder().encode('{"input":')) });
     const answer = await made.handle(new Request(`${SITE}/ir-gateway/call/cms.entry`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: stream, duplex: 'half' } as RequestInit));
     expect(answer.status).toBe(408);
+  });
+});
+
+describe('commit review of the gateway', () => {
+  const sessionRequest = (headers: Record<string, string> = {}): Request => new Request(`${SITE}/ir-gateway/session`, { headers });
+
+  test('a gateway that cannot tell callers apart does not start: no key from client headers, no one shared bucket', async () => {
+    const { clientOf: _given, ...without } = baseOptions();
+    expect(() => createGateway(without)).toThrow(/clientOf/);
+    // Forged forwarding headers make no difference to who the caller is.
+    const { gateway: made } = gateway({ clientOf: () => 'socket-address' });
+    for (let index = 0; index < DEFAULT_CALLS_A_MINUTE; index += 1) await made.handle(sessionRequest({ 'x-forwarded-for': `10.0.${index >> 8}.${index & 255}` }));
+    expect((await made.handle(sessionRequest({ 'x-forwarded-for': '10.99.99.99' }))).status).toBe(429);
+  });
+
+  test('a cross-site request is refused before it counts against the caller', async () => {
+    const { gateway: made } = gateway({ clientOf: () => 'one' });
+    for (let index = 0; index < DEFAULT_CALLS_A_MINUTE + 5; index += 1) expect((await made.handle(sessionRequest({ origin: 'https://evil.example' }))).status).toBe(403);
+    expect((await made.handle(sessionRequest())).status).toBe(200);
+  });
+
+  test('a refresh is shared only while it runs: a later request with the old session refreshes for itself', async () => {
+    const provider = standInProvider();
+    const api = standInApi(sent => ((sent.init.headers as Record<string, string>)['authorization'] === 'Bearer backend-token-old' ? new Response(null, { status: 401 }) : Response.json({ name: 'Ada' })));
+    const { gateway: made } = gateway({}, api, provider);
+    expect((await made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).toBe(200);
+    await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    expect(provider.asked.filter(item => item === 'refresh:session-old')).toHaveLength(2);
+  });
+
+  test('a check is kept at most two seconds, is dropped on an upstream 401 or 403, and the site can revoke it', async () => {
+    expect(CHECK_KEEP).toBeLessThanOrEqual(2000);
+    const provider = standInProvider();
+    let status = 200;
+    const api = standInApi(() => (status === 200 ? Response.json({ name: 'Ada' }) : new Response(null, { status })));
+    const { gateway: made } = gateway({}, api, provider);
+    const asks = (): number => provider.asked.filter(item => item === 'token:session-good').length;
+    await made.handle(sessionRequest(cookieFor('session-good')));
+    made.forget('session-good');
+    await made.handle(sessionRequest(cookieFor('session-good')));
+    expect(asks()).toBe(2);
+    status = 403;
+    await made.handle(callRequest('account.me', {}, cookieFor('session-good')));
+    await made.handle(sessionRequest(cookieFor('session-good')));
+    expect(asks()).toBe(3);
   });
 });

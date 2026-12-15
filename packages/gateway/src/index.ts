@@ -69,8 +69,9 @@ export interface GatewayOptions {
    */
   readonly over?: (request: Request) => boolean;
   /**
-   * Which caller a request is from, for the default limit. Give the address your server saw, or the last entry your own
-   * proxy adds. Left out: the last `X-Forwarded-For` entry, then `X-Real-IP`, then one share for every caller.
+   * Which caller a request is from, for the default limit: the address your server's socket saw (for example Bun's
+   * `server.requestIP(request)`), or the entry your own proxy adds. A request alone does not carry it, and a header a
+   * caller sends can be forged, so a site gateway does not start without this or `over`.
    */
   readonly clientOf?: (request: Request) => string;
   /**
@@ -100,6 +101,8 @@ export interface Gateway {
   handle(request: Request): Promise<Response>;
   /** Does this address belong to the gateway? For a server that hosts other routes too. */
   owns(url: string | URL): boolean;
+  /** Forgets what is known about a session at once: call it when your backend or provider revokes one. */
+  forget(session: string): void;
 }
 
 /** The most a call's input may be, in bytes. */
@@ -110,10 +113,8 @@ const IN_THE_ADDRESS = new Set(['GET', 'HEAD', 'DELETE']);
 const ADAPTER_FUNCTIONS = ['token', 'refresh', 'signOut'] as const;
 /** Calls, session asks and sign-outs one caller may make in a minute when the site gives no `over`. */
 export const DEFAULT_CALLS_A_MINUTE = 300;
-/** How long an adapter's answer about a session is kept, so many asks at once make one. */
-const CHECK_KEEP = 30_000;
-/** How long a refresh's result is shared with calls refused at the same moment. */
-const REFRESH_KEEP = 5_000;
+/** The longest an adapter's answer about a session is kept, so asks made together make one. Short, so a revoked session ends soon. */
+export const CHECK_KEEP = 2_000;
 /** The most sessions whose check is kept at once. */
 const MOST_KEPT = 10_000;
 const DEFAULT_BODY_WAIT = 10_000;
@@ -241,12 +242,6 @@ function perCaller(most: number): (key: string) => boolean {
   };
 }
 
-/** The caller, as a site's server behind one proxy sees it. A site should give `clientOf` from the address its server saw. */
-function defaultClient(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  const last = forwarded?.split(',').at(-1)?.trim();
-  return last !== undefined && last !== '' ? last : (request.headers.get('x-real-ip') ?? 'every-caller');
-}
 
 type Provided = { readonly $setting?: string; readonly $secret?: string; readonly prefix?: string };
 
@@ -315,7 +310,12 @@ export function createGateway(options: GatewayOptions): Gateway {
   /** The name each adapter is known by in a session cookie: its provider name, or "visitor". */
   const nameOf = (adapter: SessionAdapter): string => (adapter === passThrough || adapter === options.visitor ? 'visitor' : ([...adapters].find(([, one]) => one === adapter)?.[0] ?? 'visitor'));
   const byName = (name: string): SessionAdapter | undefined => visitorAdapters().find(adapter => nameOf(adapter) === name);
-  const over = options.over ?? ((check: (key: string) => boolean) => (request: Request) => check((options.clientOf ?? defaultClient)(request)))(perCaller(DEFAULT_CALLS_A_MINUTE));
+  const clientOf = options.clientOf;
+  if (!registry && options.over === undefined && clientOf === undefined) {
+    throw new Error('The gateway cannot tell callers apart. Give "clientOf", the address your server\'s socket saw, so each caller has its own share of DEFAULT_CALLS_A_MINUTE, or give your own "over".');
+  }
+  const counted = perCaller(DEFAULT_CALLS_A_MINUTE);
+  const over = options.over ?? ((request: Request): boolean => counted(clientOf === undefined ? '' : clientOf(request)));
 
   /** The origin a browser called from, when it is one this gateway answers and not its own. */
   const otherOrigin = (request: Request): string | undefined => {
@@ -391,16 +391,16 @@ export function createGateway(options: GatewayOptions): Gateway {
   const forgetChecks = (adapter: SessionAdapter, session: string): void => {
     checks.delete(keyOf(adapter, session));
   };
-  /** Something that runs once for a session, and whose result is shared a few seconds with every ask that comes meanwhile. */
+  /**
+   * Something that runs once for a session while it runs: asks that come meanwhile wait for it and share its result. Once
+   * it is done it is forgotten, so a later ask with the same old session runs it for itself.
+   */
   const once = <T>(store: Map<string, Promise<T>>, key: string, work: () => Promise<T>): Promise<T> => {
     const running = store.get(key);
     if (running !== undefined) return running;
     const started = work();
     store.set(key, started);
-    void started.finally(() => {
-      const timer = setTimeout(() => store.delete(key), REFRESH_KEEP) as unknown as { unref?: () => void };
-      timer.unref?.();
-    });
+    void started.finally(() => store.delete(key)).catch(() => undefined);
     return started;
   };
   const refreshes = new Map<string, Promise<string | undefined>>();
@@ -600,6 +600,8 @@ export function createGateway(options: GatewayOptions): Gateway {
       const token = await tokenOf(adapter, held.text);
       if (token === undefined) return refused(json, name, 'not signed in', signOut);
       const first = await forward(name, known, fields, token);
+      // The API refused this session: what was known about it is not trusted any longer.
+      if (first.status === 401 || first.status === 403) forgetChecks(adapter, held.text);
       if (first.status !== 401) {
         log(`gateway: ${name} ${first.status}`);
         return await answerOf(json, name, first, {});
@@ -631,6 +633,9 @@ export function createGateway(options: GatewayOptions): Gateway {
   };
 
   return {
+    forget(session) {
+      for (const key of [...checks.keys()]) if (key.endsWith(`\u0000${session}`)) checks.delete(key);
+    },
     owns(url) {
       const path = new URL(url, 'http://localhost').pathname;
       return path === prefix || path.startsWith(`${prefix}/`);
@@ -639,9 +644,8 @@ export function createGateway(options: GatewayOptions): Gateway {
       const json = replyTo(request);
       const path = new URL(request.url).pathname;
       if (!this.owns(path)) return json(404, { error: 'Nothing is served at this address.' });
-      // Every route counts against the caller, before anything is read, checked or sent.
-      if (over(request)) return json(429, { error: 'Too many calls. Wait a little and try again.' }, { 'retry-after': '30' });
       // The registry's gateway takes no cookie, so any site may call it. A site's own gateway answers its own pages only.
+      // Refused before it is counted, so another site's page cannot spend a visitor's share.
       if (!registry && !sameSite(request)) {
         let host = 'an unreadable origin';
         try {
@@ -652,6 +656,8 @@ export function createGateway(options: GatewayOptions): Gateway {
         log(`gateway: refused a call from ${host} (403)`);
         return json(403, { error: 'This gateway answers its own site only.' });
       }
+      // Every route counts against the caller, before anything is read, checked or sent.
+      if (over(request)) return json(429, { error: 'Too many calls. Wait a little and try again.' }, { 'retry-after': '30' });
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...corsFor(request), 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' } });
       const rest = path.slice(prefix.length);
       const named = /^\/call\/([^/]+)$/.exec(rest);
