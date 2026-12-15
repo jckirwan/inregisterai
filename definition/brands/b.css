@@ -128,6 +128,7 @@
 --glow-strong: 0 0 32px 8px rgb(192 0 102 / 0.5);
 
 /* The shadow scale: how high a surface sits. The per-part shadows above (card, button, overlay) point at a step. */
+--shadow-none: none;
 --shadow-low: 4px 4px 0 var(--palette-black);
 --shadow-raised: 6px 6px 0 var(--palette-black);
 --shadow-floating: 9px 9px 0 var(--palette-black);
