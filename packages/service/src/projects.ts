@@ -22,7 +22,8 @@ import type { Duplex } from 'node:stream';
 import { readLimited } from './body.ts';
 import { mayMaintain, sameKey } from './live.ts';
 import type { Live } from './live.ts';
-import { RateWindow, clientAddress } from './rate.ts';
+import { CALLS_A_MINUTE, noSuchCall } from './gateway.ts';
+import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { Registry } from './registry.ts';
 import { restore } from './store.ts';
 import type { Kept, Store, StoredFile } from './store.ts';
@@ -146,6 +147,8 @@ export class Projects {
   readonly #options: ProjectsOptions;
   readonly #running = new Map<string, Running>();
   readonly #failed = new RateWindow(30, 60_000);
+  /** Gateway calls from one address, counted before any project is looked up, so names cannot be tried fast. */
+  readonly #gatewayCalls = new RateWindow(CALLS_A_MINUTE, 60_000);
   /** Tickets for the live socket: single use, short lived, in memory only. */
   readonly #tickets = new Map<string, { name: string; until: number }>();
   /** Names that are stored but could not be started. They still count toward the most. */
@@ -361,8 +364,20 @@ export class Projects {
     // A project's gateway call is the one route a page reaches with no key (0060): it carries no cookie, forwards only the
     // project's own named calls with the project's own token, and nothing a caller sends can make it anything more.
     if (inside !== undefined && inside.rest.startsWith('/gateway/call/')) {
+      if (this.#gatewayCalls.over(addressGroup(clientAddress(request, this.#options.behindProxy === true)))) return say(429, { error: 'Too many calls. Wait a minute.' }, { 'retry-after': '60', 'access-control-allow-origin': '*' });
       const project = this.#running.get(inside.name);
-      if (project === undefined || project.live.handle === undefined) return say(404, { error: 'There is no such call.' });
+      let call = '';
+      try {
+        call = decodeURIComponent(inside.rest.slice('/gateway/call/'.length));
+      } catch {
+        call = '';
+      }
+      // An unknown project and an unknown call of a known one give the very same answer.
+      if (project === undefined || project.live.handle === undefined || !Object.hasOwn(project.registry.definition.contract.calls, call)) {
+        request.resume();
+        noSuchCall(response);
+        return true;
+      }
       this.#owners.delete(request);
       delete request.headers.authorization;
       request.url = `${inside.rest}${url.search}`;

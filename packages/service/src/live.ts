@@ -858,7 +858,12 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
 
     // The trial of a brand colour, apart from every real change.
     if (parts.length === 1 && parts[0] === 'changed') return changed(request, response);
-    if (parts[0] === 'gateway') return gateway.handle(request, response, parts.slice(1), identify(request).kind === 'writer');
+    if (parts[0] === 'gateway') {
+      const who = identify(request);
+      // Any writer may set a token; only a project's owner or the maintainer may say where it is sent (0058).
+      const owner = who.kind === 'writer' && (who.owner === true || isMaintainer(who.who, who.id));
+      return gateway.handle(request, response, parts.slice(1), { writer: who.kind === 'writer', owner });
+    }
     if (parts.length === 2 && parts[0] === 'try' && parts[1] === 'brand') return tryBrand(request, response, false);
     if (parts.length === 3 && parts[0] === 'backend' && `/${parts.slice(1).join('/')}` === TRIAL_ADDRESS) return tryBrand(request, response, true);
 
