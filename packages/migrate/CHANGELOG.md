@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 - 2026-12-15
+
+The first release on npm, as `@inregisterai/migrate`. It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
+
+### Added
+
+- `draft`: a definition drafted from a scan, built on a release, writing only what can pass the check: blocks, compositions, behaviours, local values, brand, contract and words.
+- `fix`: the codemods for fixes with exactly one right answer, shown as a diff, written only with `--write`.
+- `verify`: proves each applied fix cleared its finding.
+- `sidebar-groups`, `entries` and `open-by-handle`: rewrite a definition to the shapes of records 0056 and 0057.
+- `capture`: reads a running site in a browser and drafts a brand. It needs Playwright and Chromium, installed apart: `npm i playwright && npx playwright install chromium`.
