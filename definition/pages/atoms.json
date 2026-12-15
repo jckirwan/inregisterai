@@ -414,6 +414,70 @@
           "links": [{ "key": "string", "label": "string", "to": "string" }]
         },
         "reorder": { "name": "string", "what": "string", "list": [{ "key": "string", "label": "string" }] }
+      },
+      "recipes": {
+        "title": "string",
+        "lede": "string",
+        "reference": "string",
+        "ours": "string",
+        "none": "string",
+        "items": {
+          "accordion": { "name": "string", "what": "string", "shadcn-accordion": "string", "mui-accordion": "string" },
+          "alert": { "name": "string", "what": "string", "shadcn-alert": "string", "mui-alert": "string" },
+          "breadcrumb": {
+            "name": "string",
+            "what": "string",
+            "shadcn-breadcrumb": "string",
+            "mui-breadcrumb": "string"
+          },
+          "combobox": { "name": "string", "what": "string", "shadcn-combobox": "string", "mui-autocomplete": "string" },
+          "dialog": {
+            "name": "string",
+            "what": "string",
+            "shadcn-dialog": "string",
+            "shadcn-alert-dialog": "string",
+            "mui-dialog": "string"
+          },
+          "drawer": {
+            "name": "string",
+            "what": "string",
+            "shadcn-sheet": "string",
+            "shadcn-drawer": "string",
+            "mui-drawer": "string"
+          },
+          "lightbox": { "name": "string", "what": "string" },
+          "listbox-select": { "name": "string", "what": "string", "shadcn-select": "string", "mui-select": "string" },
+          "menu": {
+            "name": "string",
+            "what": "string",
+            "shadcn-dropdown-menu": "string",
+            "mui-menu": "string",
+            "shadcn-menubar": "string"
+          },
+          "menubar": { "name": "string", "what": "string", "shadcn-menubar": "string" },
+          "nav-disclosure": { "name": "string", "what": "string", "shadcn-navigation-menu": "string" },
+          "navbar": { "name": "string", "what": "string", "shadcn-navigationmenu": "string" },
+          "pagination": {
+            "name": "string",
+            "what": "string",
+            "shadcn-pagination": "string",
+            "mui-pagination": "string"
+          },
+          "popover": { "name": "string", "what": "string", "shadcn-popover": "string", "mui-popover": "string" },
+          "segmented": { "name": "string", "what": "string" },
+          "sidebar": { "name": "string", "what": "string", "shadcn-sidebar": "string" },
+          "sidebar-group": { "name": "string", "what": "string", "shadcn-sidebargroup": "string" },
+          "sortable-list": { "name": "string", "what": "string" },
+          "tabs": { "name": "string", "what": "string", "shadcn-tabs": "string", "mui-tabs": "string" },
+          "toast": { "name": "string", "what": "string", "shadcn-sonner": "string", "mui-snackbar": "string" },
+          "toggle-group": {
+            "name": "string",
+            "what": "string",
+            "mui-toggle-button": "string",
+            "mui-bottom-navigation": "string"
+          },
+          "tooltip": { "name": "string", "what": "string", "shadcn-tooltip": "string", "mui-tooltip": "string" }
+        }
       }
     }
   },
@@ -489,6 +553,13 @@
                                     "href": "\\#organisms",
                                     "look": "link",
                                     "label": "@content.organisms.title"
+                                  }
+                                },
+                                {
+                                  "outside-link": {
+                                    "href": "\\#recipes",
+                                    "look": "link",
+                                    "label": "@content.recipes.title"
                                   }
                                 }
                               ]
@@ -3060,6 +3131,1801 @@
                                       }
                                     ]
                                   }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "recipes",
+            "children": [
+              {
+                "container": {
+                  "max": "xl",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": 5,
+                        "children": [
+                          { "heading": { "rank": 2, "size": "display", "text": "@content.recipes.title" } },
+                          { "text": { "size": "lede", "text": "@content.recipes.lede" } },
+                          {
+                            "columns": {
+                              "columns": "1 lg:2",
+                              "children": [
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.accordion.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.accordion.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.accordion.shadcn-accordion"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-accordion-shadcn-accordion-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-accordion-shadcn-accordion-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.accordion.mui-accordion"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-accordion-mui-accordion-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": { "name": "recipe-accordion-mui-accordion-ours" }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.alert.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.alert.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.alert.shadcn-alert"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.alert.mui-alert"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.breadcrumb.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.breadcrumb.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.breadcrumb.shadcn-breadcrumb"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-breadcrumb-shadcn-breadcrumb-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-breadcrumb-shadcn-breadcrumb-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.breadcrumb.mui-breadcrumb"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-breadcrumb-mui-breadcrumb-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-breadcrumb-mui-breadcrumb-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.combobox.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.combobox.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.combobox.shadcn-combobox"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.combobox.mui-autocomplete"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.dialog.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.dialog.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.dialog.shadcn-dialog"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-dialog-shadcn-dialog-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-dialog-shadcn-dialog-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.dialog.shadcn-alert-dialog"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-dialog-shadcn-alert-dialog-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-dialog-shadcn-alert-dialog-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.dialog.mui-dialog"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": { "name": "recipe-dialog-mui-dialog-reference" }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-dialog-mui-dialog-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.drawer.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.drawer.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.drawer.shadcn-sheet"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-drawer-shadcn-sheet-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-drawer-shadcn-sheet-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.drawer.shadcn-drawer"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-drawer-shadcn-drawer-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-drawer-shadcn-drawer-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.drawer.mui-drawer"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": { "name": "recipe-drawer-mui-drawer-reference" }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-drawer-mui-drawer-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.lightbox.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.lightbox.what" } },
+                                          {
+                                            "text": {
+                                              "size": "small",
+                                              "tone": "muted",
+                                              "text": "@content.recipes.none"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.listbox-select.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.listbox-select.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.listbox-select.shadcn-select"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-listbox-select-shadcn-select-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-listbox-select-shadcn-select-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.listbox-select.mui-select"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-listbox-select-mui-select-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-listbox-select-mui-select-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.menu.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.menu.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.menu.shadcn-dropdown-menu"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-menu-shadcn-dropdown-menu-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-menu-shadcn-dropdown-menu-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.menu.mui-menu"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-menu-mui-menu-reference" } }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-menu-mui-menu-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.menu.shadcn-menubar"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-menu-shadcn-menubar-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-menu-shadcn-menubar-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.menubar.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.menubar.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.menubar.shadcn-menubar"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-menubar-shadcn-menubar-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": { "name": "recipe-menubar-shadcn-menubar-ours" }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.nav-disclosure.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.nav-disclosure.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.nav-disclosure.shadcn-navigation-menu"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-nav-disclosure-shadcn-navigation-menu-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-nav-disclosure-shadcn-navigation-menu-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.navbar.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.navbar.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.navbar.shadcn-navigationmenu"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.pagination.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.pagination.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.pagination.shadcn-pagination"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-pagination-shadcn-pagination-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-pagination-shadcn-pagination-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.pagination.mui-pagination"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-pagination-mui-pagination-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-pagination-mui-pagination-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.popover.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.popover.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.popover.shadcn-popover"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-popover-shadcn-popover-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": { "name": "recipe-popover-shadcn-popover-ours" }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.popover.mui-popover"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-popover-mui-popover-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-popover-mui-popover-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.segmented.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.segmented.what" } },
+                                          {
+                                            "text": {
+                                              "size": "small",
+                                              "tone": "muted",
+                                              "text": "@content.recipes.none"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.sidebar.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.sidebar.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.sidebar.shadcn-sidebar"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.sidebar-group.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.sidebar-group.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.sidebar-group.shadcn-sidebargroup"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.sortable-list.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.sortable-list.what" } },
+                                          {
+                                            "text": {
+                                              "size": "small",
+                                              "tone": "muted",
+                                              "text": "@content.recipes.none"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.tabs.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.tabs.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.tabs.shadcn-tabs"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-tabs-shadcn-tabs-reference" } }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-tabs-shadcn-tabs-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.tabs.mui-tabs"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-tabs-mui-tabs-reference" } }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-tabs-mui-tabs-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.toast.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.toast.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.toast.shadcn-sonner"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-toast-shadcn-sonner-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-toast-shadcn-sonner-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.toast.mui-snackbar"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": { "name": "recipe-toast-mui-snackbar-reference" }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-toast-mui-snackbar-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.toggle-group.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.toggle-group.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.toggle-group.mui-toggle-button"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-toggle-group-mui-toggle-button-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-toggle-group-mui-toggle-button-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.toggle-group.mui-bottom-navigation"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-toggle-group-mui-bottom-navigation-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-toggle-group-mui-bottom-navigation-ours"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "card": [
+                                    {
+                                      "stack": {
+                                        "gap": 3,
+                                        "children": [
+                                          {
+                                            "heading": {
+                                              "rank": 3,
+                                              "size": "title",
+                                              "text": "@content.recipes.items.tooltip.name"
+                                            }
+                                          },
+                                          { "text": { "text": "@content.recipes.items.tooltip.what" } },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.tooltip.shadcn-tooltip"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-tooltip-shadcn-tooltip-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            {
+                                                              "image": { "name": "recipe-tooltip-shadcn-tooltip-ours" }
+                                                            }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "stack": {
+                                              "gap": 2,
+                                              "children": [
+                                                {
+                                                  "text": {
+                                                    "size": "small",
+                                                    "tone": "muted",
+                                                    "text": "@content.recipes.items.tooltip.mui-tooltip"
+                                                  }
+                                                },
+                                                {
+                                                  "columns": {
+                                                    "proportions": "1:1",
+                                                    "children": [
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.reference",
+                                                          "children": [
+                                                            {
+                                                              "image": {
+                                                                "name": "recipe-tooltip-mui-tooltip-reference"
+                                                              }
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "figure": {
+                                                          "caption": "@content.recipes.ours",
+                                                          "children": [
+                                                            { "image": { "name": "recipe-tooltip-mui-tooltip-ours" } }
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
                                 }
                               ]
                             }

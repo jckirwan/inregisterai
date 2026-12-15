@@ -1,0 +1,13 @@
+{
+  "name": "recipe-toggle-group-mui-bottom-navigation-reference",
+  "kind": "image",
+  "alt": "images.recipe-reference.alt",
+  "licence": "A screenshot of an MIT-licensed shadcn/ui or MUI component, and of the InRegisterAi recipe drawn to match it, taken by the parity harness.",
+  "variants": {
+    "default": {
+      "file": "3389b4febb40b3a9be46350f033873c115c200f365e620e31698593895d93a59",
+      "width": 480,
+      "height": 39
+    }
+  }
+}

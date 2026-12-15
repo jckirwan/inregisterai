@@ -1,0 +1,13 @@
+{
+  "name": "recipe-drawer-shadcn-drawer-ours",
+  "kind": "image",
+  "alt": "images.recipe-ours.alt",
+  "licence": "A screenshot of an MIT-licensed shadcn/ui or MUI component, and of the InRegisterAi recipe drawn to match it, taken by the parity harness.",
+  "variants": {
+    "default": {
+      "file": "b6e6a966ff78c7cde7c6e89cb24b5bf4e718160b7144b855d1886b1e7578a5ad",
+      "width": 480,
+      "height": 337
+    }
+  }
+}

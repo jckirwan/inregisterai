@@ -52,5 +52,7 @@
   "team.seats.side.link": "Comparar planes",
   "nav.scan": "Empezar desde un escaneo",
   "images.logo.alt": "El símbolo de InRegisterAi",
-  "images.landscape.alt": "Una colina bajo un sol pálido."
+  "images.landscape.alt": "Una colina bajo un sol pálido.",
+  "images.recipe-reference.alt": "Una captura del componente de la propia biblioteca.",
+  "images.recipe-ours.alt": "Una captura de la receta de InRegisterAi dibujada para coincidir con él."
 }

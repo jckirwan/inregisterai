@@ -843,5 +843,138 @@
         }
       ]
     }
+  },
+  "recipes": {
+    "title": "Recipes",
+    "lede": "Every composition is a recipe: a definition a site registers for itself, made only of atoms and behaviours. Each recipe names the shadcn/ui or MUI component it matches, and shows the library’s own on the left and the recipe drawn by InRegisterAi on the right.",
+    "reference": "The library’s own",
+    "ours": "InRegisterAi",
+    "none": "No shadcn/ui or MUI component does this.",
+    "items": {
+      "accordion": {
+        "name": "accordion",
+        "what": "Headings that open and close their own section, one at a time or several.",
+        "shadcn-accordion": "shadcn/ui Accordion, from @/components/ui/accordion. 25.13% visual difference, 8 behaviour differences.",
+        "mui-accordion": "MUI Accordion, from @mui/material. 67.94% visual difference, 7 behaviour differences."
+      },
+      "alert": {
+        "name": "alert",
+        "what": "A message in the page with a tone, such as success or a warning, that is read out when it appears.",
+        "shadcn-alert": "shadcn/ui Alert, from @/components/ui/alert. Not measured yet.",
+        "mui-alert": "MUI Alert, from @mui/material/Alert. Not measured yet."
+      },
+      "breadcrumb": {
+        "name": "breadcrumb",
+        "what": "The trail of pages that led here, with the current page marked.",
+        "shadcn-breadcrumb": "shadcn/ui Breadcrumb, from @/components/ui/breadcrumb. 52.24% visual difference, 4 behaviour differences.",
+        "mui-breadcrumb": "MUI Breadcrumbs, from @mui/material. 53.3% visual difference, 4 behaviour differences."
+      },
+      "combobox": {
+        "name": "combobox",
+        "what": "A text field with a list of suggestions that follows what is typed, with its own arrow keys.",
+        "shadcn-combobox": "shadcn/ui Combobox, from @/components/ui/combobox. Not measured yet.",
+        "mui-autocomplete": "MUI Autocomplete, from @mui/material/Autocomplete. Not measured yet."
+      },
+      "dialog": {
+        "name": "dialog",
+        "what": "A window over the page that must be dealt with first. Focus stays inside, and Escape closes it.",
+        "shadcn-dialog": "shadcn/ui Dialog, from @/components/ui/dialog. 27.34% visual difference, 0 behaviour differences.",
+        "shadcn-alert-dialog": "shadcn/ui AlertDialog, from @/components/ui/alert-dialog. 27.22% visual difference, 0 behaviour differences.",
+        "mui-dialog": "MUI Dialog, from @mui/material. 59.2% visual difference, 0 behaviour differences."
+      },
+      "drawer": {
+        "name": "drawer",
+        "what": "A panel that slides in from one edge of the screen, with the page held behind it.",
+        "shadcn-sheet": "shadcn/ui Sheet, from @/components/ui/sheet. 29.26% visual difference, 0 behaviour differences.",
+        "shadcn-drawer": "shadcn/ui Drawer, from @/components/ui/drawer. 27.83% visual difference, 2 behaviour differences.",
+        "mui-drawer": "MUI Drawer, from @mui/material. 0% visual difference, 1 behaviour difference."
+      },
+      "lightbox": {
+        "name": "lightbox",
+        "what": "A picture shown large over the page, closed by a press, Escape or its button."
+      },
+      "listbox-select": {
+        "name": "listbox-select",
+        "what": "A choice from a list that opens beside its button, with typing to jump to an option.",
+        "shadcn-select": "shadcn/ui Select, from @/components/ui/select. 43.35% visual difference, 2 behaviour differences.",
+        "mui-select": "MUI Select, from @mui/material. 86.44% visual difference, 2 behaviour differences."
+      },
+      "menu": {
+        "name": "menu",
+        "what": "A list of actions that opens from a button, moved through with the arrow keys.",
+        "shadcn-dropdown-menu": "shadcn/ui DropdownMenu, from @/components/ui/dropdown-menu. 34.32% visual difference, 1 behaviour difference.",
+        "mui-menu": "MUI Menu, from @mui/material. 1.27% visual difference, 1 behaviour difference.",
+        "shadcn-menubar": "shadcn/ui Menubar, from @/components/ui/menubar. 11.62% visual difference, 0 behaviour differences."
+      },
+      "menubar": {
+        "name": "menubar",
+        "what": "A row of menus, moved between with the arrow keys, as in a desktop application.",
+        "shadcn-menubar": "shadcn/ui Menubar, from @/components/ui/menubar. 11.62% visual difference, 0 behaviour differences."
+      },
+      "nav-disclosure": {
+        "name": "nav-disclosure",
+        "what": "A set of links that opens and closes, with the page you are on marked.",
+        "shadcn-navigation-menu": "shadcn/ui NavigationMenu, from @/components/ui/navigation-menu. 22.21% visual difference, 3 behaviour differences."
+      },
+      "navbar": {
+        "name": "navbar",
+        "what": "The site’s main links in a bar, folding into a menu on a narrow screen.",
+        "shadcn-navigationmenu": "shadcn/ui NavigationMenu, from @/components/ui/navigation-menu. Not measured yet."
+      },
+      "pagination": {
+        "name": "pagination",
+        "what": "Links to the pages of a long list, with the current page marked and previous and next.",
+        "shadcn-pagination": "shadcn/ui Pagination, from @/components/ui/pagination. 48.33% visual difference, 1 behaviour difference.",
+        "mui-pagination": "MUI Pagination, from @mui/material. 37.75% visual difference, 7 behaviour differences."
+      },
+      "popover": {
+        "name": "popover",
+        "what": "A panel tied to a button that opens beside it and holds anything, including things to press.",
+        "shadcn-popover": "shadcn/ui Popover, from @/components/ui/popover. 30.46% visual difference, 4 behaviour differences.",
+        "mui-popover": "MUI Popover, from @mui/material. 16.82% visual difference, 6 behaviour differences."
+      },
+      "segmented": {
+        "name": "segmented",
+        "what": "A few options joined in one row, of which exactly one is chosen."
+      },
+      "sidebar": {
+        "name": "sidebar",
+        "what": "A column of grouped links down the side of the page, which folds away on a narrow screen.",
+        "shadcn-sidebar": "shadcn/ui Sidebar, from @/components/ui/sidebar. Not measured yet."
+      },
+      "sidebar-group": {
+        "name": "sidebar-group",
+        "what": "One titled group of links inside a sidebar, which can be opened and closed.",
+        "shadcn-sidebargroup": "shadcn/ui SidebarGroup, from @/components/ui/sidebar. Not measured yet."
+      },
+      "sortable-list": {
+        "name": "sortable-list",
+        "what": "A list whose items are put in order by dragging, or by buttons for a person who cannot drag."
+      },
+      "tabs": {
+        "name": "tabs",
+        "what": "Panels shown one at a time, chosen from a row of tabs moved through with the arrow keys.",
+        "shadcn-tabs": "shadcn/ui Tabs, from @/components/ui/tabs. 23.98% visual difference, 1 behaviour difference.",
+        "mui-tabs": "MUI Tabs, from @mui/material. 73.02% visual difference, 2 behaviour differences."
+      },
+      "toast": {
+        "name": "toast",
+        "what": "A short note that goes by itself, waits while pointed at or focused, and has a close button.",
+        "shadcn-sonner": "shadcn/ui Toaster / toast(), from sonner. 82.91% visual difference, 6 behaviour differences.",
+        "mui-snackbar": "MUI Snackbar, from @mui/material. 35.76% visual difference, 2 behaviour differences."
+      },
+      "toggle-group": {
+        "name": "toggle-group",
+        "what": "A few toggle buttons joined in one row, of which at most one is pressed.",
+        "mui-toggle-button": "MUI ToggleButtonGroup, from @mui/material. 55.49% visual difference, 2 behaviour differences.",
+        "mui-bottom-navigation": "MUI BottomNavigation, from @mui/material. 66.9% visual difference, 1 behaviour difference."
+      },
+      "tooltip": {
+        "name": "tooltip",
+        "what": "A short note that appears when a control is pointed at or focused, and goes when it is not.",
+        "shadcn-tooltip": "shadcn/ui Tooltip, from @/components/ui/tooltip. 31.99% visual difference, 0 behaviour differences.",
+        "mui-tooltip": "MUI Tooltip, from @mui/material. 87.85% visual difference, 1 behaviour difference."
+      }
+    }
   }
 }

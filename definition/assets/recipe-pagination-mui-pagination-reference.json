@@ -1,0 +1,13 @@
+{
+  "name": "recipe-pagination-mui-pagination-reference",
+  "kind": "image",
+  "alt": "images.recipe-reference.alt",
+  "licence": "A screenshot of an MIT-licensed shadcn/ui or MUI component, and of the InRegisterAi recipe drawn to match it, taken by the parity harness.",
+  "variants": {
+    "default": {
+      "file": "3cf7aa6f4323157ae223bd9d695951f0782409eb09ca2aa4ce05e88d2092615d",
+      "width": 480,
+      "height": 30
+    }
+  }
+}

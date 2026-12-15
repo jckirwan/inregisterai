@@ -1,0 +1,13 @@
+{
+  "name": "recipe-toast-shadcn-sonner-reference",
+  "kind": "image",
+  "alt": "images.recipe-reference.alt",
+  "licence": "A screenshot of an MIT-licensed shadcn/ui or MUI component, and of the InRegisterAi recipe drawn to match it, taken by the parity harness.",
+  "variants": {
+    "default": {
+      "file": "996d9eaf70c94fca175802cdf064b911071d4d3a58a006b38650b56c5889f31b",
+      "width": 480,
+      "height": 337
+    }
+  }
+}

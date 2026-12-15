@@ -1,0 +1,13 @@
+{
+  "name": "recipe-toast-mui-snackbar-reference",
+  "kind": "image",
+  "alt": "images.recipe-reference.alt",
+  "licence": "A screenshot of an MIT-licensed shadcn/ui or MUI component, and of the InRegisterAi recipe drawn to match it, taken by the parity harness.",
+  "variants": {
+    "default": {
+      "file": "b244393f5771b536e8df2545dac73b04795ff2a8926b547e7d64d98f378a7a2f",
+      "width": 480,
+      "height": 337
+    }
+  }
+}

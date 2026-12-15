@@ -48,7 +48,8 @@ describe('an SVG that is safe', () => {
   test('the sample logos and picture are safe', () => {
     const root = join(import.meta.dir, '..', '..', '..', 'definition');
     const sample = loadDefinition(root);
-    for (const image of Object.values(sample.images)) {
+    // The recipe pictures on the atoms page (0062) are WebP screenshots, not SVG.
+    for (const image of Object.values(sample.images).filter(one => !one.name.startsWith('recipe-'))) {
       for (const variant of Object.values(image.variants)) {
         const stored = sample.assetFiles[variant.file];
         expect(stored).toBeDefined();
@@ -121,7 +122,10 @@ describe('images in the sample definition', () => {
   const sample = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
 
   test('the loader reads image entries and every kind of stored file', () => {
-    expect(Object.keys(sample.images).sort()).toEqual(['landscape', 'logo']);
+    expect(Object.keys(sample.images).filter(name => !name.startsWith('recipe-')).sort()).toEqual(['landscape', 'logo']);
+    // Each recipe's pictures are WebP files (0062).
+    const shot = Object.values(sample.images['recipe-dialog-shadcn-dialog-reference']?.variants ?? {})[0];
+    expect(sample.assetFiles[shot?.file ?? '']?.path.endsWith('.webp')).toBe(true);
     expect(sample.images['logo']?.variants['b']).toBeDefined();
     for (const variant of Object.values(sample.images['logo']?.variants ?? {})) expect(sample.assetFiles[variant.file]?.path.endsWith('.svg')).toBe(true);
   });

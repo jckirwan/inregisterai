@@ -1,0 +1,13 @@
+{
+  "name": "recipe-breadcrumb-mui-breadcrumb-reference",
+  "kind": "image",
+  "alt": "images.recipe-reference.alt",
+  "licence": "A screenshot of an MIT-licensed shadcn/ui or MUI component, and of the InRegisterAi recipe drawn to match it, taken by the parity harness.",
+  "variants": {
+    "default": {
+      "file": "2aefc096ffa96c86b025d400eefa70209ec36145e190c170fcaf3354005cc8a1",
+      "width": 480,
+      "height": 27
+    }
+  }
+}
