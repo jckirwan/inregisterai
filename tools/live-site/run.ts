@@ -29,6 +29,7 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { checkBadDefinitions } from './bad-definition.ts';
 import { checkSite, pageRoutes } from './pages.ts';
 import type { SiteResult } from './pages.ts';
 
@@ -162,6 +163,13 @@ async function buildAndWatch(): Promise<SiteResult> {
     await browser.close();
   }
   log(`Change signals sent for ${calls.join(', ') || 'no call'}: ${signals}.`);
+  // 4. A registry that sends a definition the site cannot draw: the site stays drawn and says so (issue 247).
+  const bad = await chromium.launch();
+  try {
+    failures.push(...(await checkBadDefinitions(bad, { base, route: routes[0] ?? '/', log })));
+  } finally {
+    await bad.close();
+  }
   return { ...result, failures: [...failures, ...result.failures] };
 }
 

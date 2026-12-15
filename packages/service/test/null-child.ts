@@ -14,6 +14,7 @@ cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
 cpSync(join(ROOT, 'recipes'), join(tmp, 'recipes'), { recursive: true });
 for (const [folder, from, to] of [
   [join(tmp, 'definition', 'blocks'), '"../../packages/', '"../../../../packages/'],
+  [join(tmp, 'definition', 'behaviours'), '"../../packages/', '"../../../../packages/'],
   [join(tmp, 'registered'), "'../../packages/", "'../../../../packages/"],
 ] as const) {
   for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.json') || name.endsWith('.ts'))) {

@@ -845,7 +845,12 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     // A host's own health check does not name the service's public address, so it is answered before the host is looked at.
-    if (url.pathname === '/health') return answer(response, 200, 'application/json', JSON.stringify({ ok: true, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
+    if (url.pathname === '/health') {
+      // A definition that fails the check is not served as fine: a deploy that waits on this stops before the site follows it (issue 247).
+      const failing = registry.problems.filter(problem => problem.severity === 'error');
+      const reason = failing[0] === undefined ? {} : { reason: `${failing[0].code}: ${failing[0].message} (${failing[0].where})`, problems: failing.length };
+      return answer(response, failing.length === 0 ? 200 : 503, 'application/json', JSON.stringify({ ok: failing.length === 0, ...reason, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
+    }
     if (!allowed(request)) return answer(response, 403, 'text/plain', hosted === undefined ? 'This service answers its own machine only.' : 'This service does not answer for that host name.');
     if (options.before !== undefined && (await options.before(request, response))) return;
     let parts: string[];
