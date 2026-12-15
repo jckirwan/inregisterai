@@ -58,6 +58,8 @@ export class IrSelect extends IrField<HTMLSelectElement> {
       first.value = '';
       first.textContent = words;
       first.disabled = true;
+      // A site's reset may give a disabled control its own pointer (Tailwind 3 does); this one keeps the select's.
+      first.className = 'ir:cursor-[inherit]';
       first.defaultSelected = true;
       lead.push(first);
     }
