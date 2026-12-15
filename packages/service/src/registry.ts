@@ -155,6 +155,12 @@ export type FileAnswer =
   | { readonly accepted: false; /** The HTTP status that fits: 413 too large, 415 not a font or an image, 500 could not be written. */ readonly status: 413 | 415 | 500; readonly message: string };
 
 const refusal = (message: string, where: string, fix?: string): Problem => ({ code: 'IR900', severity: 'error', message, where, ...(fix === undefined ? {} : { fix }) });
+/** A variant set the door takes is written here, and only a set written here may be replaced through the door. */
+const variantFile = (name: string): string => join('variants', `${name}.json`);
+/** The most a variant set may hold: the card as written, its variants, and the settings of each. */
+export const MAX_VARIANT_SET_BYTES = 64 * 1024;
+const MAX_VARIANTS_IN_SET = 64;
+const MAX_SETTINGS_IN_VARIANT = 32;
 const TIERS_FILE = 'state/tiers.json';
 const LOCKS_FILE = 'locks.json';
 const OWNER_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
@@ -327,6 +333,15 @@ export class Registry {
     return { ...result, found: result.found.map(item => (this.outsideRelease(item.name) ? { ...item, outsideRelease: true as const } : item)) };
   }
 
+  /** The variant sets (0063) whose name, block, purpose or variant names have every word of the search, for `find`. */
+  findVariants(words: string): { readonly name: string; readonly block: string; readonly purpose: string; readonly variants: readonly string[] }[] {
+    this.#catchUp();
+    const wanted = words.toLowerCase().split(/\s+/).filter(word => word !== '');
+    return Object.values(this.#definition.variants ?? {})
+      .map(set => ({ name: set.name, block: set.block, purpose: set.purpose, variants: Object.keys(set.variants ?? {}) }))
+      .filter(set => wanted.length > 0 && wanted.every(word => [set.name, set.block, set.purpose, ...set.variants].join(' ').toLowerCase().includes(word)));
+  }
+
   /**
    * True for a coded block that is registered here and is not in the release. With a library, the release is the
    * locked blocks. From source, the release is the product's own `blocks/` folder, and the rest came by `registerFrom`.
@@ -356,8 +371,14 @@ export class Registry {
   /** One card in the shorthand, or one placed block of it when `at` is given. `undefined` when there is no such thing. */
   get(name: string, at?: string): Got | undefined {
     this.#catchUp();
-    const entry = this.#definition.entries[name];
-    if (entry === undefined) return undefined;
+    const entry = Object.hasOwn(this.#definition.entries, name) ? this.#definition.entries[name] : undefined;
+    if (entry === undefined) {
+      // A variant set (0063) is read by its name like any card. It is never locked here: the door replaces only the ones it wrote.
+      const set = at === undefined || at === '' ? (Object.hasOwn(this.#definition.variants ?? {}, name) ? this.#definition.variants?.[name] : undefined) : undefined;
+      if (set === undefined) return undefined;
+      const { file: setFile, ...setCard } = set;
+      return { name, file: setFile, locked: false, card: setCard as unknown as Json };
+    }
     const { file, ...card } = entry;
     const locked = this.#definition.locked.includes(name);
     const composition = (entry.composition ?? []) as CompositionNode[];
@@ -405,6 +426,8 @@ export class Registry {
     const behaviourCards = new Map<string, WrittenCard>();
     // A sign-in adapter's card (0060). Its code runs in a site's gateway, so only the owner may add one or point it at code.
     const providerCards = new Map<string, WrittenCard>();
+    // A variant set (0063). It holds only names of a block's settings and steps, and the check holds it to that (IR174, IR175).
+    const variantCards = new Map<string, WrittenCard>();
     // The tiers file decides what loads on every page, so only the maintainer may change it. It is the door's first rule about which file.
     if (change.tiers !== undefined && options.maintainer !== true) {
       refused.push({ code: 'IR901', severity: 'error', message: `Only the maintainer may change ${TIERS_FILE}, which decides what loads on every page.`, where: TIERS_FILE, fix: `Leave ${TIERS_FILE} out of this change, and ask the maintainer (on a project, one of its owners) to make the tier change while signed in.` });
@@ -472,6 +495,11 @@ export class Registry {
           refused.push({ code: 'IR654', severity: 'error', message: `The sign-in adapter "${name}" names its ${target} code as ${JSON.stringify(path)}, which is not a file beside its card.`, where: `${file}: targets.${target}`, fix: `Give a path relative to the card with no "..", such as "${name}.ts", and put the file beside the card or in a folder named in "registerFrom".` });
         }
         if (unsafe.length === 0) providerCards.set(name, given);
+      }
+      else if (given['kind'] === 'variants') {
+        const problems = this.#variantSetProblems(name, given, before, variantCards);
+        if (problems.length > 0) refused.push(...problems);
+        else variantCards.set(name, given);
       }
       else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page, a composite, a behaviour or a sign-in provider. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
       else cards.set(name, given);
@@ -560,6 +588,7 @@ export class Registry {
       ...(behaviourCards.size === 0 ? {} : { behaviours: Object.fromEntries([...behaviourCards].map(([name, card]) => [name, card as unknown as Omit<BehaviourCard, 'file'>])) }),
       // Code a card newly names is read from where it now points, so the check sees that file, or says it is missing.
       ...(behaviourCards.size === 0 ? {} : { behaviourSources: this.#newBehaviourCode(before, behaviourCards) }),
+      ...(variantCards.size === 0 ? {} : { variants: Object.fromEntries(variantCards) }),
       ...(providerCards.size === 0 ? {} : { providers: Object.fromEntries(providerCards), providerSources: this.#providerCode(before, providerCards) }),
       ...(change.removeCards === undefined ? {} : { removeEntries: change.removeCards }),
       ...(change.words === undefined ? {} : { words: change.words }),
@@ -575,6 +604,8 @@ export class Registry {
       contract,
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
+    // A new set is named by the file it will be written to, so a problem says where to look.
+    if (variantCards.size > 0) candidate = { ...candidate, variants: Object.fromEntries(Object.entries(candidate.variants ?? {}).map(([name, set]) => [name, variantCards.has(name) ? { ...set, file: variantFile(name) } : set])) };
     if (languages.length !== before.manifest.languages.length) candidate = { ...candidate, manifest: { ...candidate.manifest, languages } };
     if (goneFiles.length > 0) candidate = { ...candidate, assetFiles: Object.fromEntries(Object.entries(candidate.assetFiles).filter(([hash]) => !goneFiles.some(gone => gone.hash === hash))) };
     // A font a brand still draws in would only bring a warning (IR816), so the door refuses its removal itself.
@@ -612,6 +643,7 @@ export class Registry {
       const { file: _file, ...long } = candidate.entries[name] as Card;
       writes.set(fileOf(name, card), print(shortenCard(long as unknown as WrittenCard, candidate.entries)));
     }
+    for (const [name, card] of variantCards) writes.set(variantFile(name), print(card as unknown as Json));
     for (const [name, card] of providerCards) writes.set(before.providers?.[name]?.file ?? join('providers', `${name}.json`), print(card as unknown as Json));
     for (const [name, card] of behaviourCards) writes.set(before.behaviours?.[name]?.file ?? join('behaviours', `${name}.json`), print(card as unknown as Json));
     for (const name of change.removeCards ?? []) {
@@ -921,6 +953,45 @@ export class Registry {
   }
 
   /** Mistakes in how a card was written, which the loader would say when it read the file. */
+  /**
+   * What a variant set must be before the check reads it (0063): a plain shape, a safe name, a size, and not a set someone else
+   * owns. Whether each setting and step is real is the check's work (IR174, IR175), and runs on the whole candidate after.
+   */
+  #variantSetProblems(name: string, given: WrittenCard, before: Definition, others: ReadonlyMap<string, WrittenCard>): Problem[] {
+    const here = variantFile(name);
+    const refuse = (message: string, fix: string, code = 'IR900'): Problem[] => [{ code, severity: 'error', message, where: here, fix }];
+    if (!SET_NAME.test(name) || name.length > 64) return refuse(`"${name}" is not a safe name for a variant set.`, 'Use lowercase letters, digits and hyphens, at most 64, such as "shadcn-badge-variants".');
+    if (others.has(name)) return refuse(`The variant set "${name}" is sent twice in this change.`, 'Send it once.');
+    if (Object.hasOwn(before.entries, name)) return refuse(`"${name}" is already the name of a block or a page, so a variant set cannot take it.`, 'Give the set another name, such as "<block>-variants".');
+    const had = Object.hasOwn(before.variants ?? {}, name) ? before.variants?.[name] : undefined;
+    // A set that came from the library or from a folder named in "registerFrom" is not this writer's to replace. Only a set that was registered here, through the door, is.
+    if (had !== undefined && had.file !== here) return refuse(`The variant set "${name}" comes from ${had.file}, not from a register call, so it cannot be replaced here.`, 'Register a set of your own with another name.');
+    const text = JSON.stringify(given);
+    if (text.length > MAX_VARIANT_SET_BYTES) return refuse(`The variant set "${name}" is too large. The most is 64 KB.`, 'Name fewer variants, or split them into more than one set.');
+    const extra = Object.keys(given).filter(key => !['name', 'kind', 'block', 'purpose', 'variants'].includes(key));
+    if (extra.length > 0) return refuse(`The variant set "${name}" has ${extra.map(key => `"${key}"`).join(', ')}, which a variant set does not take.`, 'A variant set has "name", "kind", "block", "purpose" and "variants" only.');
+    const block = given['block'];
+    if (typeof block !== 'string' || !SET_NAME.test(block) || block.length > 64) return refuse(`The variant set "${name}" needs "block": the plain name of one registered block.`, 'Name a registered block, such as "badge".', 'IR174');
+    const target = Object.hasOwn(before.entries, block) ? before.entries[block] : undefined;
+    if (target === undefined || target.level === 'page') return refuse(`The variant set "${name}" is for "${block}", which is not a block in this registry.`, 'Name a registered block in "block", or register the block first.', 'IR174');
+    if (typeof given['purpose'] !== 'string' || given['purpose'].length === 0 || given['purpose'].length > 400) return refuse(`The variant set "${name}" needs a "purpose": one short line of words.`, 'Say what the looks are for, in at most 400 characters.');
+    const variants = given['variants'];
+    if (!isObject(variants as Json) || Object.keys(variants as object).length === 0) return refuse(`The variant set "${name}" needs "variants": at least one named look.`, 'Give { "<name>": { "settings": { ... } } }.');
+    const entries = Object.entries(variants as Record<string, unknown>);
+    if (entries.length > MAX_VARIANTS_IN_SET) return refuse(`The variant set "${name}" has ${entries.length} variants. The most is ${MAX_VARIANTS_IN_SET}.`, 'Split them into more than one set.');
+    for (const [variant, body] of entries) {
+      const at = `${here}#variants.${variant}`;
+      if (!isObject(body as Json) || Object.keys(body as object).some(key => key !== 'purpose' && key !== 'settings')) return [{ code: 'IR900', severity: 'error', message: `The variant "${variant}" must be { "purpose"?, "settings" } and nothing else.`, where: at, fix: 'Give "settings" as { "<setting>": "<step>" }.' }];
+      const settings = (body as Record<string, unknown>)['settings'];
+      const purpose = (body as Record<string, unknown>)['purpose'];
+      if (purpose !== undefined && (typeof purpose !== 'string' || purpose.length > 400)) return [{ code: 'IR900', severity: 'error', message: `The purpose of the variant "${variant}" must be words, at most 400 characters.`, where: at, fix: 'Shorten it.' }];
+      if (!isObject(settings as Json) || Object.keys(settings as object).length > MAX_SETTINGS_IN_VARIANT) return [{ code: 'IR900', severity: 'error', message: `The variant "${variant}" needs "settings" with at most ${MAX_SETTINGS_IN_VARIANT} settings.`, where: at, fix: 'Give "settings" as { "<setting>": "<step>" }.' }];
+      // A name a setting or a variant could use to reach a prototype is never one.
+      if (['__proto__', 'constructor', 'prototype'].some(bad => variant === bad || Object.keys(settings as object).includes(bad))) return [{ code: 'IR174', severity: 'error', message: `The variant "${variant}" uses a name that is not allowed.`, where: at, fix: 'Use a plain name.' }];
+    }
+    return [];
+  }
+
   #writingProblems(cards: ReadonlyMap<string, WrittenCard>, candidate: Definition): Problem[] {
     const problems: string[] = [];
     for (const card of cards.values()) expandCardComposition(expandCardShapes(card, problems), candidate.entries, problems);

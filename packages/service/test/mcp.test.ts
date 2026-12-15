@@ -252,4 +252,17 @@ describe('the MCP server over stdio', () => {
     expect(answer.text).toContain('IR905');
     expect(existsSync(join(tmp, 'definition', 'locks.json'))).toBe(false);
   });
+
+  test('a variant set sent to register is refused for a raw value, then accepted, then shown by find and get', async () => {
+    const set = { name: 'mcp-probe-variants', kind: 'variants', block: 'badge', purpose: 'Probe looks for the badge.', variants: { calm: { settings: { wash: 'muted' } } } };
+    const bad = await call('register', { cards: [{ ...set, variants: { calm: { settings: { wash: '#ff0000' } } } }] });
+    expect(bad.isError).toBe(true);
+    expect(bad.text).toContain('IR175');
+    expect(existsSync(join(tmp, 'definition', 'variants', 'mcp-probe-variants.json'))).toBe(false);
+    const good = await call('register', { cards: [set] });
+    expect(good.isError).toBe(false);
+    expect(good.text).toContain('variants/mcp-probe-variants.json');
+    expect((await call('find', { query: 'mcp-probe' })).text).toContain('mcp-probe-variants: for badge, gives calm');
+    expect((await call('get', { names: ['mcp-probe-variants'] })).text).toContain('"block": "badge"');
+  });
 });
