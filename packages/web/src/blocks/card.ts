@@ -40,7 +40,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
 
 /**
  * `ir-card`: a framed surface that holds other blocks. Props: `emphasis`, `picked`, `react`, `tone`, `labelledby`, `gap`, `padding`,
- * `paddinginline`, `paddingblock`, `shadow` (a step of the shadow scale, #235). Slot: `body` (its children).
+ * `paddinginline`, `paddingblock`, `shadow` (a step of the shadow scale, issue 235). Slot: `body` (its children).
  *
  * A picked card is the one a person chose. It is drawn with the brand's own pick settings
  * (`--pick-surface` and `--pick-line`), whatever its emphasis.
