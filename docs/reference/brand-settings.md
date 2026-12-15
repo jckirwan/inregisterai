@@ -64,7 +64,7 @@ There are 96. A brand that leaves one out, or sets one the others do not, is ref
 | `--card-border-width` | `1px` | `4px` | `1px` |
 | `--card-top-width` | `4px` | `4px` | `1px` |
 | `--card-top-color` | `#2447F9` | `#000000` | `#635F3A` |
-| `--card-shadow` | `0 1px 2px rgb(17 26 51 / 0.05)` | `9px 9px 0 #000000` | `none` |
+| `--card-shadow` | `0 1px 2px rgb(17 26 51 / 0.05)` | `9px 9px 0 #000000` | `0 0 0 0 transparent` |
 
 ### Buttons
 
@@ -74,7 +74,7 @@ There are 96. A brand that leaves one out, or sets one the others do not, is ref
 | `--button-text` | `#FFFFFF` | `#000000` | `#C9A45C` |
 | `--button-border-width` | `0px` | `3px` | `1px` |
 | `--button-border-color` | `#2447F9` | `#000000` | `#C9A45C` |
-| `--button-shadow` | `none` | `4px 4px 0 #000000` | `none` |
+| `--button-shadow` | `0 0 0 0 transparent` | `4px 4px 0 #000000` | `0 0 0 0 transparent` |
 | `--button-case` | `none` | `uppercase` | `uppercase` |
 | `--button-tracking` | `0` | `0.04em` | `0.18em` |
 | `--button-weight` | `600` | `800` | `400` |
@@ -150,7 +150,7 @@ There are 96. A brand that leaves one out, or sets one the others do not, is ref
 | `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #000000` | `0 0 0 4px #C9A45C` |
 | `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(192 0 102 / 0.35)` | `0 0 16px 2px rgb(201 164 92 / 0.3)` |
 | `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(192 0 102 / 0.5)` | `0 0 32px 8px rgb(201 164 92 / 0.45)` |
-| `--shadow-none` | `none` | `none` | `none` |
+| `--shadow-none` | `0 0 0 0 transparent` | `0 0 0 0 transparent` | `0 0 0 0 transparent` |
 | `--shadow-low` | `0 1px 2px rgb(17 26 51 / 0.05)` | `4px 4px 0 #000000` | `0 1px 0 rgb(0 0 0 / 0.4)` |
 | `--shadow-raised` | `0 2px 8px -2px rgb(17 26 51 / 0.14)` | `6px 6px 0 #000000` | `0 8px 20px -10px rgb(0 0 0 / 0.5)` |
 | `--shadow-floating` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `9px 9px 0 #000000` | `0 16px 40px -12px rgb(0 0 0 / 0.6)` |
