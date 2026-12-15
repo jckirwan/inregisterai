@@ -77,7 +77,7 @@ beforeAll(async () => {
     extend: async () => {
       const projects = await Projects.open({
         root: join(scratch, 'projects'),
-        library,
+        library: join(library, 'library'),
         brand: { id: 'a', name: 'Calm and corporate', css: readFileSync(join(root, 'brands', 'a.css'), 'utf8') },
         store,
         hosts: [HOST],
@@ -131,8 +131,8 @@ describe('projects', () => {
     expect((await send('/p/acme/health', { key: keys['bolt'] as string })).status).toBe(401);
     expect((await send('/p/nobody/health', { key: keys['acme'] as string })).status).toBe(401);
     const own = await send('/p/acme/health', { key: keys['acme'] as string });
-    expect(own.status).not.toBe(401); // this fixture's library is not laid out as the check wants, so /health may say 503: only the key is under test
-    expect(JSON.parse(own.body)).toMatchObject({ release: '0.7.0' });
+    expect(own.status).toBe(200);
+    expect(JSON.parse(own.body)).toMatchObject({ ok: true, release: '0.7.0' });
   });
 
   test('a project starts with the release\'s blocks and none of the shared registry\'s own', async () => {
@@ -171,7 +171,7 @@ describe('projects', () => {
     expect(rotated.status).toBe(200);
     const fresh = (JSON.parse(rotated.body) as { key: string }).key;
     expect((await send('/p/bolt/health', { key: keys['bolt'] as string })).status).toBe(401);
-    expect((await send('/p/bolt/health', { key: fresh })).status).not.toBe(401);
+    expect((await send('/p/bolt/health', { key: fresh })).status).toBe(200);
     expect((await send('/projects/nobody/key', { method: 'POST', key: ADMIN })).status).toBe(404);
   });
 
@@ -179,7 +179,7 @@ describe('projects', () => {
     const seen: Registry[] = [];
     const again = await Projects.open({
       root: join(scratch, 'projects-again'),
-      library: join(scratch, 'library'),
+      library: join(scratch, 'library', 'library'),
       brand: { id: 'a', name: 'Calm and corporate', css: readFileSync(join(scratch, 'definition', 'brands', 'a.css'), 'utf8') },
       store,
       hosts: [HOST],
@@ -252,7 +252,7 @@ describe('the care a hosted registry takes with projects', () => {
     made.push(root);
     const projects = await Projects.open({
       root,
-      library: join(scratch, 'library'),
+      library: join(scratch, 'library', 'library'),
       brand: { id: 'a', name: 'Calm and corporate', css: readFileSync(join(scratch, 'definition', 'brands', 'a.css'), 'utf8') },
       store: saved,
       hosts: [HOST],
@@ -361,7 +361,7 @@ describe('who may make or rekey a project', () => {
     made.push(root);
     const projects = await Projects.open({
       root,
-      library: join(scratch, 'library'),
+      library: join(scratch, 'library', 'library'),
       brand: { id: 'a', name: 'Calm and corporate', css: readFileSync(join(scratch, 'definition', 'brands', 'a.css'), 'utf8') },
       store: new MemoryStore(),
       hosts: [HOST],
