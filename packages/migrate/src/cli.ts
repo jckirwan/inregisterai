@@ -20,7 +20,7 @@ const USAGE = [
   '  migrate capture <url> [--routes / /about ...] [--widths 390,1440 ...] [--out <folder>] [--library-release <folder>] [--base <definition>] [--name <text>]',
 ].join('\n');
 
-/** Every .json file under a folder, as paths from it with forward slashes, kept to those that start with `prefix`. Plain Node, so the npm package runs without Bun. */
+/** Every .json file under a folder, as paths from it with forward slashes, kept to those that start with `prefix`. Plain Node, so the npm package needs nothing more. */
 function jsonFilesUnder(folder: string, prefix: string): string[] {
   return (readdirSync(folder, { recursive: true }) as string[])
     .map((one) => one.split(sep).join('/'))

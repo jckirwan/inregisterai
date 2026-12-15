@@ -74,7 +74,7 @@ describe('the npm package', () => {
     expect(node(app, '.', '--no-report', '--baseline', 'base.json', '--ratchet').code).toBe(1);
     const sarif = JSON.parse(node(app, '.', '--format', 'sarif').out) as { version: string; runs: { tool: { driver: { version: string } } }[] };
     expect(sarif.version).toBe('2.1.0');
-    expect(sarif.runs[0]?.tool.driver.version).toBe('0.3.0');
+    expect(sarif.runs[0]?.tool.driver.version).toBe('0.4.0');
   });
 
   test('--help prints the npx usage and exits 0', () => {
