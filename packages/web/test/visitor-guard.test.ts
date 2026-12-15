@@ -107,3 +107,63 @@ describe('a sign-out wins over a call still on its way', () => {
     expect(layer.visitor.subject()).toBeUndefined();
   });
 });
+
+describe('kept visitor slices belong to the visitor who kept them (security review 1)', () => {
+  const memory = (): Storage => {
+    const items = new Map<string, string>();
+    return {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+      clear: () => items.clear(),
+      key: () => null,
+      get length() {
+        return items.size;
+      },
+    } as Storage;
+  };
+  const KEPT: Record<string, StateSlice> = { account: { ...(SLICES['account'] as StateSlice), keep: 'browser' } };
+  // The account owner activates when a page needs it, after the sign-in check, as on a real site.
+  const LATER: Plan = { ...PLAN, always: [] };
+  const layerAs = (subject: string, keepAs: string) =>
+    createContractLayer({ client: { call: async () => ({ name: 'fresh' }), session: async () => ({ signedIn: true, subject }), signOut: async () => undefined } as never, state: KEPT, actions: ACTIONS, calls: CALLS, apis: APIS, plan: LATER, keepAs });
+  const visit = async (subject: string, keepAs: string) => {
+    const layer = layerAs(subject, keepAs);
+    await layer.visitor.check();
+    await layer.need('account', 'a page');
+    return layer;
+  };
+
+  test('another visitor signing in on the same browser never sees what the last one kept', async () => {
+    const globals = globalThis as { localStorage?: unknown; sessionStorage?: unknown };
+    const before = { local: globals.localStorage, session: globals.sessionStorage };
+    const local = memory();
+    globals.localStorage = local;
+    globals.sessionStorage = memory();
+    try {
+      const keepAs = `kept-${Math.random()}`;
+      // Visitor A signed in and kept something, then closed the tab without signing out.
+      const first = await visit('a'.repeat(32), keepAs);
+      first.state.set(withStateAt(first.state.get(), 'account', { name: 'Ada' }));
+      expect(local.getItem(`${keepAs}:account`)).toBe('{"name":"Ada"}');
+      first.close();
+      // The same visitor comes back: their work is there.
+      const again = await visit('a'.repeat(32), keepAs);
+      expect(stateAt(again.state.get(), 'account.name')).toBe('Ada');
+      again.close();
+      // Visitor B signs in on the same browser: nothing of A's is read, and A's kept copy is gone.
+      const second = await visit('b'.repeat(32), keepAs);
+      expect(stateAt(second.state.get(), 'account.name')).toBe('');
+      expect(local.getItem(`${keepAs}:account`) ?? '').not.toContain('Ada');
+      second.close();
+      // A visitor whose subject the gateway does not give is treated as someone new.
+      local.setItem(`${keepAs}:account`, '{"name":"Ada"}');
+      const unnamed = await visit('', keepAs);
+      expect(stateAt(unnamed.state.get(), 'account.name')).toBe('');
+      unnamed.close();
+    } finally {
+      globals.localStorage = before.local;
+      globals.sessionStorage = before.session;
+    }
+  });
+});

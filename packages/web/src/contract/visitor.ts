@@ -101,11 +101,42 @@ export function createVisitor(options: VisitorOptions): Visitor {
   let channel: BroadcastChannel | undefined;
   let forgotten = 0;
   let subject: string | undefined;
+  /**
+   * Whose kept slices are in storage: the subject of the visitor who kept them, beside them. Kept slices are read back
+   * only for that same visitor. Storage can be read and changed by any script on the site, so this only ever leads to
+   * forgetting more, never to showing more.
+   */
+  const keptBy = `${keepAs}:visitor-subject`;
+  const storage = (): Storage | undefined => {
+    try {
+      return globalThis.localStorage;
+    } catch {
+      return undefined;
+    }
+  };
+  const readKeptBy = (): string | undefined => {
+    try {
+      return storage()?.getItem(keptBy) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const writeKeptBy = (who: string | undefined): void => {
+    try {
+      if (who === undefined) storage()?.removeItem(keptBy);
+      else storage()?.setItem(keptBy, who);
+    } catch {
+      // Storage that is switched off keeps nothing, so there is nothing to tell apart.
+    }
+  };
   /** Every answer and slice that was the visitor's is forgotten: the cache, the store and storage. Public content stays. */
   const forget = (next: 'signed-out' | 'expired', tell: boolean): void => {
     forgotten += 1;
     // A chosen sign-out forgets who it was. A session that ran out keeps it, so the same visitor can have their work back.
-    if (next === 'signed-out') subject = undefined;
+    if (next === 'signed-out') {
+      subject = undefined;
+      writeKeptBy(undefined);
+    }
     options.cache().forget(visitorCalls);
     let state = store.get();
     for (const name of visitorSlices) {
@@ -148,9 +179,12 @@ export function createVisitor(options: VisitorOptions): Visitor {
     }
     const before = status();
     if (signedIn) {
-      // Someone else signed in: nothing of the one before may stay, even what a page kept to give back.
-      if (subject !== undefined && who !== subject) forget('signed-out', false);
+      // Nothing of anyone else may stay, even what a page kept to give back: the slices kept in storage are this visitor's
+      // only when the gateway names the same subject as the one who kept them. No subject, or another one, forgets them all.
+      const same = before === 'signed-in' ? who === subject : who !== undefined && (subject ?? readKeptBy()) === who;
+      if (!same) forget('signed-out', false);
       subject = who;
+      writeKeptBy(who);
       setStatus('signed-in');
       if (before !== 'signed-in') {
         channel?.postMessage({ kind: 'signed-in' });

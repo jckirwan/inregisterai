@@ -75,6 +75,8 @@ const apiCalls: string[] = [];
 const gateway = createGateway({
   contract: { calls: definition.contract.calls, apis: definition.contract.apis, pages: { 'team-page': { needs: 'signed-in', data: { people: { call: 'account.people' } } } } },
   settings: { 'account.url': 'https://account.example' },
+  // One browser in this scenario. A real server gives the address its socket saw.
+  clientOf: () => 'the-one-browser',
   visitor: provider,
   fetch: async (url, init) => {
     apiCalls.push(url);
