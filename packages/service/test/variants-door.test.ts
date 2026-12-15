@@ -222,3 +222,42 @@ describe('review round 1: looks only, removal, names, caps, order, prototypes', 
     expect(codes(answer)).toContain('IR174');
   });
 });
+
+describe('re-review round: N1, N2, F3 residual', () => {
+  test('N1: a change that removes a set and sends it again is refused', () => {
+    expect(registry.register({ cards: [GOOD] as never }).accepted).toBe(true);
+    const answer = registry.register({ cards: [{ ...GOOD, purpose: 'Again.' }], removeCards: ['probe-badge-variants'] } as never);
+    expect(answer.accepted).toBe(false);
+    expect(existsSync(join(root, 'variants', 'probe-badge-variants.json'))).toBe(true);
+  });
+
+  test('F3: a set takes no name a behaviour has', () => {
+    const behaviour = Object.keys(registry.definition.behaviours ?? {})[0] as string;
+    expect(behaviour).toBeDefined();
+    expect(registry.register({ cards: [{ ...GOOD, name: behaviour }] as never }).accepted).toBe(false);
+    expect(existsSync(join(root, 'variants'))).toBe(false);
+  });
+
+  test('F3: a set takes no name a sign-in provider has', () => {
+    mkdirSync(join(root, 'providers'), { recursive: true });
+    writeFileSync(join(root, 'providers', 'probe-signin.json'), JSON.stringify({ name: 'probe-signin', kind: 'provider', purpose: 'Probe.', targets: {} }));
+    const fresh = new Registry(root);
+    expect(Object.keys(fresh.definition.providers ?? {})).toContain('probe-signin');
+    expect(fresh.register({ cards: [{ ...GOOD, name: 'probe-signin' }] as never }).accepted).toBe(false);
+  });
+
+  test('N2: the renderer reads a variant set by its own name only', () => {
+    const text = readFileSync(join(ROOT, 'packages', 'web', 'src', 'render', 'live.ts'), 'utf8');
+    expect(text).toContain("Object.hasOwn(drawing.source.variants ?? {}, now.node.use ?? '')");
+  });
+});
+
+describe('the per-block cap counts sets sent in the same change', () => {
+  test('three sets for one block in one change, past the most, are refused', () => {
+    const set = (n: number): unknown => ({ ...GOOD, name: `many-${n}`, variants: Object.fromEntries(Array.from({ length: 60 }, (_, index) => [`look-${n}-${index}`, { settings: { wash: 'muted' } }])) });
+    const answer = registry.register({ cards: [set(1), set(2), set(3)] as never });
+    expect(answer.accepted).toBe(false);
+    expect(answer.problems.map(problem => problem.message).join(' ')).toContain('more than');
+    expect(existsSync(join(root, 'variants'))).toBe(false);
+  });
+});

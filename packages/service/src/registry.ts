@@ -543,6 +543,9 @@ export class Registry {
       if (typeof result === 'string') refused.push(refusal(result, `${edit.card} at "${edit.at}"`, `Use get with the name "${edit.card}" to see its outline and addresses.`));
       else cards.set(edit.card, result);
     }
+    for (const name of change.removeCards ?? []) {
+      if (variantCards.has(name)) refused.push(refusal(`The variant set "${name}" is both removed and sent in this change.`, name, 'Send it to replace it, or remove it, not both.'));
+    }
     // Variant sets this change takes out: the ones named, and the door-written ones of a block that is being removed (0063).
     const goneSets = new Set<string>();
     for (const name of change.removeCards ?? []) {
@@ -1001,6 +1004,7 @@ export class Registry {
     const refuse = (message: string, fix: string, code = 'IR900'): Problem[] => [{ code, severity: 'error', message, where: here, fix }];
     if (!SET_NAME.test(name) || name.length > 64) return refuse(`"${name}" is not a safe name for a variant set.`, 'Use lowercase letters, digits and hyphens, at most 64, such as "shadcn-badge-variants".');
     if (others.has(name)) return refuse(`The variant set "${name}" is sent twice in this change.`, 'Send it once.');
+    if (Object.hasOwn(before.behaviours ?? {}, name) || Object.hasOwn(before.providers ?? {}, name)) return refuse(`"${name}" is already the name of a behaviour or a sign-in provider, so a variant set cannot take it.`, 'Give the set another name, such as "<block>-variants".');
     if (Object.hasOwn(before.entries, name)) return refuse(`"${name}" is already the name of a block or a page, so a variant set cannot take it.`, 'Give the set another name, such as "<block>-variants".');
     const had = Object.hasOwn(before.variants ?? {}, name) ? before.variants?.[name] : undefined;
     // A set that came from the library or from a folder named in "registerFrom" is not this writer's to replace. Only a set that was registered here, through the door, is.
@@ -1017,7 +1021,7 @@ export class Registry {
     if (target === undefined || target.level === 'page') return refuse(`The variant set "${name}" is for "${block}", which is not a block in this registry.`, 'Name a registered block in "block", or register the block first.', 'IR174');
     if (typeof given['purpose'] !== 'string' || given['purpose'].length === 0 || given['purpose'].length > 400) return refuse(`The variant set "${name}" needs a "purpose": one short line of words.`, 'Say what the looks are for, in at most 400 characters.');
     const variants = given['variants'];
-    const mine = written.filter(set => set.block === block).reduce((all, set) => all + Object.keys(set.variants ?? {}).length, 0);
+    const mine = [...written.filter(set => set.block === block), ...[...others.values()].filter(set => set['block'] === block) as unknown as typeof written].reduce((all, set) => all + Object.keys(set.variants ?? {}).length, 0);
     if (isObject(variants as Json) && mine + Object.keys(variants as object).length > MAX_VARIANTS_PER_BLOCK) return refuse(`"${block}" would have more than ${MAX_VARIANTS_PER_BLOCK} variants from registered sets, the most.`, 'Remove a set you no longer use, with removeCards.');
     if (!isObject(variants as Json) || Object.keys(variants as object).length === 0) return refuse(`The variant set "${name}" needs "variants": at least one named look.`, 'Give { "<name>": { "settings": { ... } } }.');
     const entries = Object.entries(variants as Record<string, unknown>);

@@ -367,7 +367,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     const props = settingsOf(now.node, now.scope);
     // A variant (0063) is a bundle of the block's own settings. What the use gives itself wins over the variant's.
     const variant = props['variant'];
-    if (typeof variant === 'string') for (const [name, value] of Object.entries(drawing.source.variants?.[now.node.use ?? '']?.[variant] ?? {})) if (!Object.hasOwn(props, name)) props[name] = value;
+    if (typeof variant === 'string') for (const [name, value] of Object.entries((Object.hasOwn(drawing.source.variants ?? {}, now.node.use ?? '') ? drawing.source.variants?.[now.node.use ?? ''] : undefined)?.[variant] ?? {})) if (!Object.hasOwn(props, name)) props[name] = value;
     // An overlay with a handle is on the overlay stack, which alone says whether it is open (0053).
     const key = stackKey(now.node, now.scope, drawing.source.entries[now.node.use ?? '']);
     if (key !== undefined && drawing.overlays !== undefined) {
