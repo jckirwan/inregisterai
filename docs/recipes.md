@@ -29,5 +29,5 @@ A recipe is the site's once registered. The product does not lock it, so a site 
 1. Write the composition card in `recipes/<name>/blocks/<name>.json` and run `bun run format definition` after registering it in the sample.
 2. Write `recipe.json`. Take the matches and the figures from the parity harness (`mappings.json` and `results/`).
 3. Add two pictures for each measured match, about 480 wide, under 60 KB each.
-4. If the sample site uses it, name its folder in `definition/inregister.json`. The atoms page shows every recipe with its pictures, so give the recipe words in `definition/content/atoms.*.json` in every language.
+4. If the sample site uses it, name its folder in `definition/inregister.json`. Recipes are not shown on the public site; MCP and this folder are where they are found.
 5. `bun run check`, `bun test packages/service` and `bun run live-site`.
