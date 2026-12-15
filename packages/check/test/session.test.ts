@@ -158,6 +158,11 @@ describe('the signed-in visitor in the definition (0060)', () => {
     ).toEqual([]);
   });
 
+  test('IR650 a provider cannot be named visitor, the name the site\'s own adapter has in a session cookie (security review 2)', () => {
+    const card = { name: 'visitor', kind: 'provider' as const, purpose: 'Signs a visitor in.', targets: { server: 'visitor.ts' }, file: 'providers/visitor.json', extra: [] as string[] };
+    expect(sessionCodes(d => void ((d.providers = { visitor: card }), (d.providerSources = { visitor: { server: PROVIDER_CODE } })))).toEqual(['IR650']);
+  });
+
   test('IR650 the name visitor is kept, and IR651 a visitor mark is yes or no', () => {
     expect(
       sessionCodes(d => {

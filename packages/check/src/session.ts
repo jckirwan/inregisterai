@@ -18,7 +18,7 @@ import { allCards } from './walk.ts';
  * IR647 a page that needs a signed-in visitor reads a call with no session source, which anyone could call directly
  * IR648 a page that does not need a signed-in visitor reads the visitor's own data (a warning: it fails when no one is signed in)
  * IR649 a provider's card or code is not the fixed shape: its fields, its one `server` target, and its three exports
- * IR650 an owner or a slice takes the name `visitor`, which the product keeps for the signed-in visitor
+ * IR650 an owner, a slice or a provider takes the name `visitor`, which the product keeps for the signed-in visitor
  * IR651 a `visitor` mark on a call or a slice is not true or false
  * IR652 a page needs a signed-in visitor, and no API has a visitor's session, so nothing can tell who is signed in
  * IR655 a session puts its token in a header that is not on the allowlist (headers of APIs and calls: contract.ts)
@@ -202,6 +202,9 @@ function checkMarks(definition: Definition, out: Problem[]): void {
   for (const [name, call] of Object.entries(definition.contract.calls)) {
     const mark: unknown = call.visitor;
     if (mark !== undefined && typeof mark !== 'boolean') out.push(error('IR651', `The call "${name}" has a "visitor" mark that is not true or false.`, `contract/calls.json: ${name}.visitor`, 'Write "visitor": true when the answer is the signed-in visitor\'s own, so sign-out clears it.'));
+  }
+  for (const [name, card] of Object.entries(definition.providers ?? {})) {
+    if (name === 'visitor') out.push(error('IR650', 'A provider is named "visitor", which is the name the site\'s own adapter has in a session cookie.', card.file, 'Give the provider another name, such as "company-id", so a session goes to the adapter that issued it.'));
   }
   for (const owner of Object.values(definition.owners)) {
     if (owner.name === 'visitor') out.push(error('IR650', 'An owner is named "visitor", which the product keeps for the signed-in visitor.', owner.file, 'Give the owner another name, such as "account". The contract layer reads the visitor as state.visitor.'));

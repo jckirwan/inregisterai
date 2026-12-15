@@ -233,7 +233,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR647 | `The page "account-page" needs a signed-in visitor, but its "me" data comes from "plans.list", which goes straight to the app's own backend.` Anyone could call it directly | Send it through the gateway: declare the API in `contract/apis.json` with a session source, and point the call at it |
 | IR648 | Warning: `The page "home-page" reads the visitor's own data from "account.me", but does not need a signed-in visitor. It fails for anyone who is not signed in.` | Mark the page `"needs": "signed-in"`, or read only public calls on it |
 | IR649 | `The code of the provider "company-id" exports "steal", which the fixed shape does not have.` Also a card with no `purpose` or another field, a target other than `server`, a path that is not beside the card, a missing file, or a missing export | Export exactly `token`, `refresh` and `signOut`, and `subject` if the adapter can say whose a session is. Each takes the session text and answers a promise |
-| IR650 | `An owner is named "visitor", which the product keeps for the signed-in visitor.` Also a slice of that name | Rename it, such as `account`. Read `@state.visitor.status` to know where the visitor is |
+| IR650 | `An owner is named "visitor", which the product keeps for the signed-in visitor.` Also a slice, or a provider, of that name (a provider called `visitor` would share the cookie name of the site's own adapter) | Rename it, such as `account`. Read `@state.visitor.status` to know where the visitor is |
 | IR651 | `The call "account.me" has a "visitor" mark that is not true or false.` Also for a slice | Write `"visitor": true` to mark a call or slice as the visitor's own, so sign-out clears it |
 | IR652 | `The page "account-page" needs a signed-in visitor, but no API takes a visitor's session, so nothing can tell who is signed in.` | Give the API that holds the visitor's data `"session": { "source": "visitor-session" }` or a provider |
 | IR655 | `The header "X-Forwarded-Host" is not one a call may send. Only headers about what is asked are sent, never where the request goes, how it is framed, or which method it is.` Also for an API's headers and a session's `header` | Use `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `If-None-Match`, `If-Modified-Since` or `User-Agent`, or a header of the API's own such as `X-Api-Version`. The gateway takes any other away, with a token in it |
@@ -254,7 +254,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 ### A site's own gateway
 
-- **It does not start: `The gateway cannot tell callers apart.`** Give `clientOf`, the address your server's socket saw (in Bun, `server.requestIP(request)?.address`), or your own `over`. The gateway never trusts a forwarding header on its own.
+- **It does not start: `The gateway cannot tell callers apart.`** Give `clientOf`, the address your server's socket saw (in Bun, `server.requestIP(request).address`; refuse a request with no address in your server, never give every such caller one shared name), or your own `over`. The gateway never trusts a forwarding header on its own.
 - **It does not start: a pass-through session needs `endSession`.** An API with `visitor-session` and no adapter passes your session through as it is. Give `endSession(session)` so sign-out can end it.
 - **It does not start: the cookie name.** A renamed cookie must start with `__Host-`.
 - **It does not start: `subjectKey`.** Give at least 32 bytes, or leave it out.
@@ -263,6 +263,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 - **Every route answers 429.** Each caller has `DEFAULT_CALLS_A_MINUTE` (300) a minute on every route. Check that `clientOf` gives each caller their own address, not your proxy's.
 - **A signed-in visitor is told they are signed out.** A session goes only to the adapter that issued it: set the cookie with `sessionCookie(session, { adapter: '<name>' })`. With two adapters, an unnamed session goes to neither.
 - **A revoked session still works for a moment.** The gateway keeps an adapter's answer at most two seconds. Call `gateway.forget(session)` when you revoke one.
+- **The log says more than one adapter can check a session, or a sign-out ended no session.** With two or more adapters, a cookie must name its issuer: set it with `sessionCookie(session, { adapter })`.
 - **A bearer caller gets `{ "error": "expired" }`.** It is never refreshed by the gateway: renew the session and call again.
 - **A visitor's kept slices are gone after sign-in.** They are read back only for the visitor who kept them, by the gateway's subject. Give your adapter a `subject` and keep `subjectKey` the same across restarts.
 

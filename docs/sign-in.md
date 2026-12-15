@@ -39,8 +39,9 @@ const gateway = createGateway({
   settings: { 'account.url': process.env.ACCOUNT_URL ?? '', 'orders.url': process.env.ORDERS_URL ?? '' },
   secrets: { 'cms.token': process.env.CMS_TOKEN ?? '' },
   adapters: { 'company-id': companyId },
-  // Who each caller is, for the limit on every route: the address your server's socket saw.
-  clientOf: request => server.requestIP(request)?.address ?? 'unknown',
+  // Who each caller is, for the limit on every route: the address your server's socket saw. Never one shared name:
+  // a request whose address you cannot read should be refused by your server before it reaches the gateway.
+  clientOf: request => (server.requestIP(request) as { address: string }).address,
   subjectKey: process.env.SUBJECT_KEY, // at least 32 bytes
 });
 
@@ -52,9 +53,9 @@ It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /s
 
 ### What the gateway asks of you
 
-- **`clientOf`, or your own `over`.** Every route, `/session` and `/sign-out` too, is limited to `DEFAULT_CALLS_A_MINUTE` (300) a minute per caller. The gateway never trusts `X-Forwarded-For` or any header a caller sends, and never puts every caller in one share, so it does not start without one of these. Behind your own proxy, give the entry that proxy adds.
+- **`clientOf`, or your own `over`.** Every route, `/session` and `/sign-out` too, is limited to `DEFAULT_CALLS_A_MINUTE` (300) a minute per caller, counted in a fixed one-minute window. An IPv6 caller is its /64, so it cannot take a new share for each address. Once a caller is over, nothing more is counted, so the limit costs the same few steps however much a caller sends. The gateway never trusts `X-Forwarded-For` or any header a caller sends, and never puts every caller in one share, so it does not start without one of these. Behind your own proxy, give the entry that proxy adds.
 - **`endSession`, when a session is passed through as it is.** An API with `visitor-session` and no adapter sends your own session to your backend. Only you can end it, so the gateway does not start until you give `endSession(session)`, which sign-out calls.
-- **`subjectKey` of at least 32 bytes**, kept the same across restarts, if you want the same visitor to get their typed work back. The subject is a keyed hash, not who they are, but every script on your pages can read it: never use it as proof.
+- **`subjectKey` of at least 32 bytes**, kept the same across restarts, if you want the same visitor to get their typed work back. The subject is a keyed hash, not who they are, but every script on your pages can read it: never use it as proof. With no `subject` in the adapter, the gateway gives a random id for each session instead, kept across its refresh, so the page can still tell one sign-in from the next.
 - **`gateway.forget(session)`** when your backend revokes a session. The gateway keeps an adapter's answer at most two seconds, and drops it as soon as the API answers 401 or 403.
 - **`https` addresses.** Plain `http` works only to this machine (`localhost`, `127.0.0.1`, `::1`), for trying the gateway out.
 
@@ -76,7 +77,7 @@ Read `@state.visitor.status` to know where the visitor is: `unknown`, `signed-in
 
 ## When a session runs out
 
-The gateway refreshes once and tries again. Calls refused at the same moment share that one refresh. If it fails, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. A password, a hidden value or a one-time code is never kept. Give your adapter a `subject` so the gateway can tell it is them.
+The gateway refreshes once and tries again. Calls refused at the same moment share that one refresh, and a call holding the old session that is refused a few seconds later is given the renewed one, not refreshed again. If it fails, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. A password, a hidden value or a one-time code is never kept. Give your adapter a `subject` so the gateway can tell it is them.
 
 A caller that sends its session as `Authorization: Bearer` (with `bearer: true`) is not a browser: it is never refreshed, and is told `{ "error": "expired" }` so it can renew the session itself.
 

@@ -95,6 +95,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'signed-in-page-reads-a-public-call.json': ['IR647'],
   'provider-wrong-shape.json': ['IR649'],
   'slice-named-visitor.json': ['IR650'],
+  'provider-named-visitor.json': ['IR650'],
   'call-sends-secret-in-address.json': ['IR634'],
   'map-for-unknown-call.json': ['IR635'],
   'map-shape-name-misspelled.json': ['IR100'],

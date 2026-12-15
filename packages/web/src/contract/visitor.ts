@@ -181,7 +181,8 @@ export function createVisitor(options: VisitorOptions): Visitor {
     if (signedIn) {
       // Nothing of anyone else may stay, even what a page kept to give back: the slices kept in storage are this visitor's
       // only when the gateway names the same subject as the one who kept them. No subject, or another one, forgets them all.
-      const same = before === 'signed-in' ? who === subject : who !== undefined && (subject ?? readKeptBy()) === who;
+      // No subject is never the same visitor, even on a page already signed in: a second sign-in cannot be told apart.
+      const same = who !== undefined && (before === 'signed-in' ? who === subject : (subject ?? readKeptBy()) === who);
       if (!same) forget('signed-out', false);
       subject = who;
       writeKeptBy(who);

@@ -115,6 +115,11 @@ const ADAPTER_FUNCTIONS = ['token', 'refresh', 'signOut'] as const;
 export const DEFAULT_CALLS_A_MINUTE = 300;
 /** The longest an adapter's answer about a session is kept, so asks made together make one. Short, so a revoked session ends soon. */
 export const CHECK_KEEP = 2_000;
+/**
+ * How long a refreshed session's new one is given to a call that still holds the old one, so a 401 that lands just after
+ * a refresh does not refresh, and sign out, a session that was already renewed. A few seconds, at most MOST_KEPT of them.
+ */
+export const RENEWED_KEEP = 10_000;
 /** The most sessions whose check is kept at once. */
 const MOST_KEPT = 10_000;
 const DEFAULT_BODY_WAIT = 10_000;
@@ -123,6 +128,8 @@ const HOST_ONLY = '__Host-';
 const ADAPTER_NAME = /^[a-z0-9-]+$/;
 /** Between the name of the adapter that issued a session and the session, in the cookie. */
 const ISSUER_MARK = '~';
+/** The name the site's own adapter, or the pass-through, has in a session cookie. No provider may take it. */
+const VISITOR_ADAPTER = 'visitor';
 
 /** The session source of the API a call goes to. The app's own backend, or an API with no session, is `none`. */
 export function sourceOf(contract: GatewayContract, call: Call): SessionSource {
@@ -228,17 +235,42 @@ function isLoopback(hostname: string): boolean {
   return host === 'localhost' || host === '::1' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
 }
 
-/** A per-caller window: how many requests each caller made in the last minute. */
+/**
+ * The caller an address stands for: an IPv4 address as it is (an IPv4-mapped IPv6 address as its IPv4), an IPv6 address
+ * as its /64, the block one home or one machine is given, so one caller cannot take a new share for each address in it.
+ */
+export function addressGroup(address: string): string {
+  const plain = address.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(plain);
+  if (mapped?.[1] !== undefined) return mapped[1];
+  if (!plain.includes(':')) return plain;
+  const [head = '', tail] = plain.split('::');
+  const first = head === '' ? [] : head.split(':');
+  const last = tail === undefined || tail === '' ? [] : tail.split(':');
+  const groups = tail === undefined ? first : [...first, ...Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
+  if (groups.length !== 8 || groups.some(group => !/^[0-9a-f]{1,4}$/.test(group))) return plain;
+  return `${groups.slice(0, 4).map(group => group.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
+/**
+ * A per-caller count in a fixed one-minute window. Each request is a few steps, whatever the caller sent: a count and the
+ * time its window began, never a list. Once a caller is over, nothing more is counted, so sending more never holds it
+ * back for longer. At most MOST_KEPT callers are held; the one seen longest ago goes first.
+ */
 function perCaller(most: number): (key: string) => boolean {
-  const seen = new Map<string, number[]>();
+  const seen = new Map<string, { start: number; count: number }>();
   return key => {
     const now = Date.now();
-    const recent = (seen.get(key) ?? []).filter(at => now - at < 60_000);
-    recent.push(now);
-    seen.delete(key);
-    seen.set(key, recent);
-    if (seen.size > MOST_KEPT) seen.delete(seen.keys().next().value as string);
-    return recent.length > most;
+    let entry = seen.get(key);
+    if (entry === undefined || now - entry.start >= 60_000) {
+      entry = { start: now, count: 0 };
+      seen.delete(key);
+      seen.set(key, entry);
+      if (seen.size > MOST_KEPT) seen.delete(seen.keys().next().value as string);
+    }
+    if (entry.count >= most) return true;
+    entry.count += 1;
+    return false;
   };
 }
 
@@ -265,6 +297,8 @@ export function createGateway(options: GatewayOptions): Gateway {
   const declared = new Set(contract.providers ?? []);
   const adapters = new Map<string, SessionAdapter>();
   for (const [name, adapter] of Object.entries(options.adapters ?? {})) {
+    // "visitor" is the name the site's own adapter has in a session cookie. A provider of that name could take its sessions.
+    if (name === VISITOR_ADAPTER) throw new Error(`A provider cannot be named "${VISITOR_ADAPTER}", the name the site's own adapter has in a session cookie. Choose another name.`);
     if (contract.providers !== undefined && !declared.has(name)) throw new Error(`The adapter "${name}" is not declared in providers/. Register its card through the door first.`);
     if (!isAdapter(adapter)) throw new Error(`The adapter "${name}" does not have the fixed shape: ${ADAPTER_FUNCTIONS.join(', ')}.`);
     adapters.set(name, adapter);
@@ -310,12 +344,15 @@ export function createGateway(options: GatewayOptions): Gateway {
   /** The name each adapter is known by in a session cookie: its provider name, or "visitor". */
   const nameOf = (adapter: SessionAdapter): string => (adapter === passThrough || adapter === options.visitor ? 'visitor' : ([...adapters].find(([, one]) => one === adapter)?.[0] ?? 'visitor'));
   const byName = (name: string): SessionAdapter | undefined => visitorAdapters().find(adapter => nameOf(adapter) === name);
+  if (!registry && verifiers().length > 1) {
+    log(`gateway: more than one adapter can check a session (${verifiers().map(nameOf).join(', ')}). Set each cookie with sessionCookie(session, { adapter }), or its session goes to none of them and sign-out cannot end it.`);
+  }
   const clientOf = options.clientOf;
   if (!registry && options.over === undefined && clientOf === undefined) {
     throw new Error('The gateway cannot tell callers apart. Give "clientOf", the address your server\'s socket saw, so each caller has its own share of DEFAULT_CALLS_A_MINUTE, or give your own "over".');
   }
   const counted = perCaller(DEFAULT_CALLS_A_MINUTE);
-  const over = options.over ?? ((request: Request): boolean => counted(clientOf === undefined ? '' : clientOf(request)));
+  const over = options.over ?? ((request: Request): boolean => counted(clientOf === undefined ? '' : addressGroup(clientOf(request))));
 
   /** The origin a browser called from, when it is one this gateway answers and not its own. */
   const otherOrigin = (request: Request): string | undefined => {
@@ -405,7 +442,25 @@ export function createGateway(options: GatewayOptions): Gateway {
   };
   const refreshes = new Map<string, Promise<string | undefined>>();
   const endings = new Map<string, Promise<void>>();
-  const refreshOnce = (adapter: SessionAdapter, session: string): Promise<string | undefined> => once(refreshes, keyOf(adapter, session), () => adapter.refresh(session).catch(() => undefined));
+  /** An old session to the one its refresh gave, for RENEWED_KEEP, so a 401 that lands after the refresh reuses it. */
+  const renewedFrom = new Map<string, { readonly renewed: string; readonly until: number }>();
+  const refreshOnce = (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
+    const key = keyOf(adapter, session);
+    const kept = renewedFrom.get(key);
+    if (kept !== undefined && kept.until > Date.now()) return Promise.resolve(kept.renewed);
+    renewedFrom.delete(key);
+    return once(refreshes, key, async () => {
+      const renewed = await adapter.refresh(session).catch(() => undefined);
+      if (renewed !== undefined) {
+        renewedFrom.set(key, { renewed, until: Date.now() + RENEWED_KEEP });
+        if (renewedFrom.size > MOST_KEPT) renewedFrom.delete(renewedFrom.keys().next().value as string);
+        // A session the adapter cannot name keeps its opaque id across a refresh.
+        const id = opaque.get(key);
+        if (id !== undefined) keepOpaque(keyOf(adapter, renewed), id);
+      }
+      return renewed;
+    });
+  };
   const endOnce = (adapter: SessionAdapter, session: string): Promise<void> => {
     forgetChecks(adapter, session);
     return once(endings, keyOf(adapter, session), () => adapter.signOut(session).catch(() => undefined));
@@ -424,19 +479,44 @@ export function createGateway(options: GatewayOptions): Gateway {
 
   /** A key made once per gateway, unless the site gives one, so the subject cannot be worked back from a guess. */
   const subjectKey = crypto.subtle.importKey('raw', options.subjectKey === undefined ? crypto.getRandomValues(new Uint8Array(32)) : new TextEncoder().encode(options.subjectKey), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  /** Whose session this is, as a keyed hash of what the adapter says, or `undefined` when it cannot say. */
+  /**
+   * For an adapter with no `subject`, a random made for each session the first time it is asked about, kept beside the
+   * session and carried over its refresh. Never the session itself. At most MOST_KEPT; one forgotten is made again, which
+   * only means the page forgets more.
+   */
+  const opaque = new Map<string, string>();
+  const keepOpaque = (key: string, id: string): void => {
+    opaque.delete(key);
+    opaque.set(key, id);
+    if (opaque.size > MOST_KEPT) opaque.delete(opaque.keys().next().value as string);
+  };
+  const hex = (bytes: Uint8Array): string => [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  /**
+   * Whose session this is, as a keyed hash: of what the adapter says, or, when it cannot say, of the issuer and a random
+   * kept for this session. So the page always has an id to tell one visitor from the next, and never one that two
+   * different sessions share by accident.
+   */
   const subjectOf = async (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
-    if (adapter.subject === undefined) return undefined;
     let who: string | undefined;
-    try {
-      who = await adapter.subject(session);
-    } catch {
-      return undefined;
+    if (adapter.subject !== undefined) {
+      try {
+        const said = await adapter.subject(session);
+        who = typeof said === 'string' && said !== '' ? `subject\u0000${said}` : undefined;
+      } catch {
+        who = undefined;
+      }
     }
-    if (typeof who !== 'string' || who === '') return undefined;
-    const adapterName = Object.entries(options.adapters ?? {}).find(([, one]) => one === adapter)?.[0] ?? 'visitor';
-    const signed = await crypto.subtle.sign('HMAC', await subjectKey, new TextEncoder().encode(`${adapterName}\u0000${who}`));
-    return [...new Uint8Array(signed)].map(byte => byte.toString(16).padStart(2, '0')).join('').slice(0, 32);
+    if (who === undefined) {
+      const key = keyOf(adapter, session);
+      let id = opaque.get(key);
+      if (id === undefined) {
+        id = hex(crypto.getRandomValues(new Uint8Array(16)));
+        keepOpaque(key, id);
+      }
+      who = `session\u0000${id}`;
+    }
+    const signed = await crypto.subtle.sign('HMAC', await subjectKey, new TextEncoder().encode(`${nameOf(adapter)}\u0000${who}`));
+    return hex(new Uint8Array(signed)).slice(0, 32);
   };
 
   const value = (given: Provided, what: string): string => {
@@ -685,6 +765,7 @@ export function createGateway(options: GatewayOptions): Gateway {
         // Only the adapter that issued the session is asked to end it.
         const adapter = held === undefined ? undefined : issuerOf(held);
         if (held !== undefined && adapter !== undefined) await endOnce(adapter, held.text);
+        else if (held !== undefined) log('gateway: sign-out cleared the cookie, but its session names no adapter and more than one could have issued it, so no session was ended. Set the cookie with sessionCookie(session, { adapter }).');
         return json(200, { signedIn: false }, { 'set-cookie': clearSessionCookie({ cookie }) });
       }
       return json(404, { error: 'Nothing is served at this address.' });

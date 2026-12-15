@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, setSystemTime, test } from 'bun:test';
 import type { Api, Call } from '@inregister/definition';
-import { CHECK_KEEP, DEFAULT_CALLS_A_MINUTE, MAX_INPUT, clearSessionCookie, createGateway, goesThroughGateway, sessionCookie } from '../src/index.ts';
+import { CHECK_KEEP, DEFAULT_CALLS_A_MINUTE, MAX_INPUT, RENEWED_KEEP, clearSessionCookie, createGateway, goesThroughGateway, sessionCookie } from '../src/index.ts';
 import type { GatewayContract, GatewayOptions, SessionAdapter } from '../src/index.ts';
 
 /**
@@ -256,10 +256,10 @@ describe('a page that needs a signed-in visitor cannot be reached by calling its
 });
 
 describe('session and sign-out', () => {
-  test('the session answer says signed in or not, and nothing else', async () => {
+  test('the session answer says signed in or not, with an opaque subject, and nothing else', async () => {
     const { gateway: made } = gateway();
     const yes = await made.handle(new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor('session-good') }));
-    expect(await yes.json()).toEqual({ signedIn: true });
+    expect(await yes.json()).toEqual({ signedIn: true, subject: expect.stringMatching(/^[0-9a-f]{32}$/) });
     const no = await made.handle(new Request(`${SITE}/ir-gateway/session`));
     expect(await no.json()).toEqual({ signedIn: false });
     expect(yes.headers.get('cache-control')).toBe('no-store');
@@ -432,9 +432,9 @@ describe('who is signed in, as an opaque subject (security review)', () => {
     expect(text).not.toContain(plain.slice(0, 16));
   });
 
-  test('an adapter that cannot say whose a session is gives no subject', async () => {
+  test('an adapter that cannot say whose a session is still gives an opaque subject, never the session (security review 2)', async () => {
     const { gateway: made } = gateway();
-    expect(await subjectOf(made, 'session-good')).toEqual({ signedIn: true });
+    expect(await subjectOf(made, 'session-good')).toEqual({ signedIn: true, subject: expect.stringMatching(/^[0-9a-f]{32}$/) });
   });
 });
 
@@ -506,7 +506,7 @@ describe('security review 1', () => {
     const two: GatewayContract = { ...contract, providers: ['stand-in-id', 'other-id'], apis: { ...apis, other: { purpose: 'Another.', base: { $setting: 'account.url' }, session: { source: 'provider', provider: 'other-id' } } } };
     const { gateway: made } = gateway({ contract: two, adapters: { 'stand-in-id': first, 'other-id': second } });
     const named = sessionCookie('session-good', { adapter: 'stand-in-id' }).split(';')[0] as string;
-    expect(await (await made.handle(sessionRequest({ cookie: named }))).json()).toEqual({ signedIn: true });
+    expect(await (await made.handle(sessionRequest({ cookie: named }))).json()).toMatchObject({ signedIn: true });
     await made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST', headers: { cookie: named } }));
     expect(second.asked).toEqual([]);
     // With two adapters, a session that does not say whose it is goes to neither.
@@ -581,13 +581,26 @@ describe('commit review of the gateway', () => {
     expect((await made.handle(sessionRequest())).status).toBe(200);
   });
 
-  test('a refresh is shared only while it runs: a later request with the old session refreshes for itself', async () => {
+  test('a 401 just after a refresh reuses the renewed session for a few seconds, and only then refreshes again (security review 2)', async () => {
     const provider = standInProvider();
     const api = standInApi(sent => ((sent.init.headers as Record<string, string>)['authorization'] === 'Bearer backend-token-old' ? new Response(null, { status: 401 }) : Response.json({ name: 'Ada' })));
     const { gateway: made } = gateway({}, api, provider);
-    expect((await made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).toBe(200);
-    await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
-    expect(provider.asked.filter(item => item === 'refresh:session-old')).toHaveLength(2);
+    const start = Date.now();
+    try {
+      expect((await made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).toBe(200);
+      // A call that started with the old cookie is refused after that refresh finished: it is given the renewed session.
+      const late = await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+      expect(late.status).toBe(200);
+      expect(late.headers.get('set-cookie')).toContain('session-new');
+      expect(provider.asked.filter(item => item === 'refresh:session-old')).toHaveLength(1);
+      expect(provider.asked).not.toContain('signOut:session-old');
+      // Long after, the old session is refreshed for itself again, as any other.
+      setSystemTime(new Date(start + RENEWED_KEEP + 1000));
+      await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+      expect(provider.asked.filter(item => item === 'refresh:session-old')).toHaveLength(2);
+    } finally {
+      setSystemTime();
+    }
   });
 
   test('a check is kept at most two seconds, is dropped on an upstream 401 or 403, and the site can revoke it', async () => {
@@ -605,5 +618,60 @@ describe('commit review of the gateway', () => {
     await made.handle(callRequest('account.me', {}, cookieFor('session-good')));
     await made.handle(sessionRequest(cookieFor('session-good')));
     expect(asks()).toBe(3);
+  });
+});
+
+describe('security review 2', () => {
+  const sessionRequest = (headers: Record<string, string> = {}): Request => new Request(`${SITE}/ir-gateway/session`, { headers });
+
+  test('a caller over its share is not counted further: a minute after its first call it may call again, however much it sent', async () => {
+    const start = Date.now();
+    try {
+      const { gateway: made } = gateway({ clientOf: () => '203.0.113.9' });
+      for (let index = 0; index < DEFAULT_CALLS_A_MINUTE; index += 1) await made.handle(sessionRequest());
+      // Half a minute on, the caller keeps sending. None of it is kept, so none of it holds the caller back later.
+      setSystemTime(new Date(start + 30_000));
+      for (let index = 0; index < 2000; index += 1) expect((await made.handle(sessionRequest())).status).toBe(429);
+      setSystemTime(new Date(start + 61_000));
+      expect((await made.handle(sessionRequest())).status).toBe(200);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  test('every address of one IPv6 /64 shares one share', async () => {
+    let next = 0;
+    const { gateway: made } = gateway({ clientOf: () => `2001:db8:1:2::${(next += 1).toString(16)}` });
+    for (let index = 0; index < DEFAULT_CALLS_A_MINUTE; index += 1) await made.handle(sessionRequest());
+    expect((await made.handle(sessionRequest())).status).toBe(429);
+    // Another /64 has its own.
+    const { gateway: other } = gateway({ clientOf: () => '2001:db8:1:3::1' });
+    expect((await other.handle(sessionRequest())).status).toBe(200);
+  });
+
+  test('with no subject() from the adapter, the gateway still gives an opaque id for each session', async () => {
+    const { gateway: made } = gateway();
+    const ask = async (session: string): Promise<{ signedIn: boolean; subject?: string }> => (await (await made.handle(sessionRequest(cookieFor(session)))).json()) as { signedIn: boolean; subject?: string };
+    const first = await ask('session-good');
+    expect(first.signedIn).toBe(true);
+    expect(first.subject).toMatch(/^[0-9a-f]{32}$/);
+    expect((await ask('session-good')).subject).toBe(first.subject);
+    expect((await ask('session-new')).subject).not.toBe(first.subject);
+    expect(JSON.stringify(first)).not.toContain('session-');
+  });
+
+  test('a provider cannot be named "visitor", the name the site\'s own adapter has in a cookie', () => {
+    const clash: GatewayContract = { ...contract, providers: ['stand-in-id', 'visitor'] };
+    expect(() => createGateway({ ...baseOptions(), contract: clash, adapters: { 'stand-in-id': standInProvider(), visitor: standInProvider() } })).toThrow(/"visitor"/);
+  });
+
+  test('with more than one adapter, a start warns that cookies must name their issuer, and a sign-out that cannot tell says so', async () => {
+    const lines: string[] = [];
+    const two: GatewayContract = { ...contract, providers: ['stand-in-id', 'other-id'], apis: { ...apis, other: { purpose: 'Another.', base: { $setting: 'account.url' }, session: { source: 'provider', provider: 'other-id' } } } };
+    const { gateway: made } = gateway({ contract: two, adapters: { 'stand-in-id': standInProvider(), 'other-id': standInProvider() }, log: (line: string) => void lines.push(line) });
+    expect(lines.some(line => line.includes('more than one') && line.includes('sessionCookie'))).toBe(true);
+    await made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST', headers: cookieFor('session-good') }));
+    expect(lines.some(line => line.includes('sign-out') && line.includes('names no adapter'))).toBe(true);
+    expect(lines.join('\n')).not.toContain('session-good');
   });
 });

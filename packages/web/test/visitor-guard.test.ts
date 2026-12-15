@@ -108,6 +108,21 @@ describe('a sign-out wins over a call still on its way', () => {
   });
 });
 
+describe('a second sign-in over a signed-in page (security review 2)', () => {
+  test('with no subject, a check that says signed in is never taken for the same visitor: what was theirs goes', async () => {
+    const client = { call: async () => ({ name: 'fresh' }), session: async () => ({ signedIn: true }), signOut: async () => undefined };
+    const layer = layerWith(client);
+    await layer.visitor.check();
+    layer.state.set(withStateAt(layer.state.get(), 'account', { name: 'Ada' }));
+    expect(stateAt(layer.state.get(), 'account.name')).toBe('Ada');
+    // Someone else signs in through the site's own sign-in, without signing Ada out, and the page checks again.
+    await layer.visitor.check();
+    expect(stateAt(layer.state.get(), 'account.name')).toBe('');
+    expect(layer.visitor.status()).toBe('signed-in');
+    layer.close();
+  });
+});
+
 describe('kept visitor slices belong to the visitor who kept them (security review 1)', () => {
   const memory = (): Storage => {
     const items = new Map<string, string>();

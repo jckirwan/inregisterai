@@ -89,6 +89,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `signed-in-page-reads-a-public-call.json` | A page for signed-in visitors reads a call anyone could make without signing in | IR647 |
 | `provider-wrong-shape.json` | A sign-in adapter has a browser target and the wrong exports | IR649 |
 | `slice-named-visitor.json` | A feature takes the name `visitor`, which the product keeps for the signed-in visitor | IR650 |
+| `provider-named-visitor.json` | A sign-in adapter is named `visitor`, the site's own adapter's name in a cookie | IR650 |
 | `call-sends-secret-in-address.json` | A call sends a secret as a fixed value, which would put it in the address | IR634 |
 | `map-for-unknown-call.json` | A map turns the answer of a call that does not exist | IR635 |
 | `map-shape-name-misspelled.json` | A map says it gives `"rich-txt"`, a named shape the product does not have | IR100 |

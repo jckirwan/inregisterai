@@ -1,0 +1,18 @@
+{
+  "story": "A sign-in adapter is named visitor, the name the site's own adapter has in a session cookie, so a session could go to the wrong one.",
+  "providers": {
+    "visitor": {
+      "name": "visitor",
+      "kind": "provider",
+      "purpose": "Signs a visitor in with the company's identity provider.",
+      "targets": {
+        "server": "visitor.ts"
+      }
+    }
+  },
+  "providerSources": {
+    "visitor": {
+      "server": "export async function token(session) { return session; }\nexport async function refresh(session) { return undefined; }\nexport async function signOut(session) {}\n"
+    }
+  }
+}
