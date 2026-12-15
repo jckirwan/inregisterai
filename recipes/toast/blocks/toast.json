@@ -8,6 +8,10 @@
     "shown?": {
       "type": "boolean",
       "description": "Whether the note shows. The page owns it: it sets it to true to show the note, and back to false when it hears dismiss."
+    },
+    "closebutton?": {
+      "enum": ["show", "none"],
+      "description": "Whether it draws its close button. With none, the note still goes by itself after a time. The default is show."
     }
   },
   "text": {
@@ -15,6 +19,11 @@
       "shape": "plain",
       "required": true,
       "purpose": "What happened, in a few words, such as \"Saved\". A screen reader says it as it shows."
+    },
+    "description": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A second line under the message, such as when it happened, in a quieter tone."
     },
     "closelabel": {
       "shape": "plain",
@@ -49,13 +58,30 @@
                     "align": "center",
                     "gap": 3,
                     "children": [
-                      { "text": { "size": "small", "text": "@text.message" } },
+                      {
+                        "stack": {
+                          "gap": 1,
+                          "align": "start",
+                          "children": [
+                            { "text": { "size": "small", "weight": "medium", "text": "@text.message" } },
+                            {
+                              "text": {
+                                "size": "small",
+                                "tone": "muted",
+                                "text": "@text.description",
+                                "when": "@text.description"
+                              }
+                            }
+                          ]
+                        }
+                      },
                       {
                         "row": { "fit": true, "gap": 2, "when": "@slots.action", "children": [{ "outlet": "action" }] }
                       },
                       {
                         "close-button": {
                           "label": "@text.closelabel",
+                          "when": { "@props.closebutton": "match", "to": "none", "then": false, "else": true },
                           "handle": "close",
                           "on press": { "raise": { "dismiss": { "reason": "close" } } }
                         }

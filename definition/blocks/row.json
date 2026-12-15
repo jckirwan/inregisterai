@@ -29,8 +29,8 @@
       "description": "Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container."
     },
     "look?": {
-      "enum": ["none", "brand", "segments", "tabs", "pills"],
-      "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none."
+      "enum": ["none", "brand", "segments", "tabs", "pills", "track"],
+      "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none."
     },
     "overflow?": {
       "enum": ["wrap", "scroll"],
@@ -62,17 +62,17 @@
     },
     {
       "if": "overflow",
-      "needs": { "look": ["tabs", "pills"] },
+      "needs": { "look": ["tabs", "pills", "track"] },
       "why": "Only a row of tabs scrolls sideways; any other row wraps or stacks by its narrow setting."
     },
     {
       "if": "numbers",
-      "needs": { "look": ["tabs", "pills"] },
+      "needs": { "look": ["tabs", "pills", "track"] },
       "why": "Numbers are drawn before the words of tabs, and only a row of tabs holds tabs."
     },
     {
       "if": "tabpadding",
-      "needs": { "look": ["tabs", "pills"] },
+      "needs": { "look": ["tabs", "pills", "track"] },
       "why": "The tab padding is the room to each side of a tab's words, and only a row of tabs holds tabs."
     },
     {

@@ -24,7 +24,11 @@
       "description": "Cuts the words at one line, with an ellipsis. The same as clamp 1."
     },
     "numbers?": "tabular | proportional",
-    "measure?": "scale:measure"
+    "measure?": "scale:measure",
+    "unseen?": {
+      "type": "boolean",
+      "description": "The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required."
+    }
   },
   "text": {
     "text": { "shape": "with-blanks", "required": true, "purpose": "The words. May have blanks filled from data." }

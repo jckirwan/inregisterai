@@ -16,7 +16,13 @@
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "wash?": "scale:wash",
+    "outline?": "scale:edge",
+    "iconalone?": {
+      "type": "boolean",
+      "description": "With true and an icon placed in it, only the icon shows. The label stays as the name a screen reader says, so it is still required."
+    }
   },
   "together": [
     {

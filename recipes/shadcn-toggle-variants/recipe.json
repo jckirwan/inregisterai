@@ -1,0 +1,17 @@
+{
+  "name": "shadcn-toggle-variants",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Toggle",
+      "importFrom": "@/components/ui/toggle",
+      "page": "shadcn-toggle",
+      "props": {
+        "variant=default": "toggle-button variant: ghost"
+      },
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "A variant set for the toggle button atom. A brand sets --wash-clear and --edge-none, or takes the defaults. Give iconalone for an icon with no words drawn."
+}

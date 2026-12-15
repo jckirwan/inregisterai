@@ -6,6 +6,9 @@ import { drawIcon } from './icons.ts';
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
 const ROOM = 'ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
 
+/** Where the label sits: above the field, or inside it as a floating label that lifts onto the border once the field has focus or words. */
+const PLACES = ['above', 'inside'] as const;
+
 const KINDS = ['text', 'email', 'search', 'tel', 'url', 'password'] as const;
 
 type Kind = (typeof KINDS)[number];
@@ -67,7 +70,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'paddingblock', 'labelsize', 'labelweight', 'labelleading'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading'] as const;
 
   declare label: string;
   declare name: string;
@@ -80,6 +83,7 @@ export class IrTextField extends IrBlock {
   #input: HTMLInputElement | undefined;
   #arrow: HTMLElement | undefined;
   #own = '';
+  #floating = false;
   #applied: string | null = null;
 
   /** What is typed in the field right now. */
@@ -91,11 +95,23 @@ export class IrTextField extends IrBlock {
     if (this.#input !== undefined) this.#input.value = next;
   }
 
+  /** A floating label rests in the field and lifts onto its border while the field has focus or words. A label above the field does not move. */
+  #lift(): void {
+    const label = this.#label;
+    const input = this.#input;
+    if (label === undefined || input === undefined || !this.#floating) return;
+    const lifted = document.activeElement === input || input.value !== '';
+    label.className = `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-ir-3 ir:-translate-y-1/2 ir:text-ir-size-body ${
+      lifted ? 'ir:top-0 ir:scale-75 ir:bg-ir-surface ir:px-ir-1 ir:text-ir-ink' : 'ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted'
+    }`;
+  }
+
   protected override update(): void {
     const expands = this.flag('expands');
     // A field that opens a list lays its input and its arrow in one grid cell, so the arrow is in the middle of the input
     // whatever its height, with nothing measured.
-    this.paint(`${expands ? 'ir:grid ir:min-w-0 ir:gap-ir-2' : 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2'} ${this.space(['maxwidth'])}`);
+    const inside = this.choice('labelplace', PLACES, 'above') === 'inside';
+    this.paint(`${expands ? 'ir:grid ir:min-w-0 ir:gap-ir-2' : 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2'} ${inside ? 'ir:relative' : ''} ${this.space(['maxwidth'])}`);
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
@@ -112,6 +128,7 @@ export class IrTextField extends IrBlock {
       label.className = 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink';
       const input = document.createElement('input');
       input.className = FIELD_CLASSES;
+      for (const name of ['focus', 'blur', 'input']) input.addEventListener(name, () => this.#lift());
       input.addEventListener('change', event => {
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
@@ -134,6 +151,8 @@ export class IrTextField extends IrBlock {
     if (block !== '') this.#input.classList.add(`ir-paddingblock-${block}`);
     const own = ['size', 'weight', 'leading'].map(name => (this.scaleStep(`label${name}`, '') === '' ? '' : `ir-${name}-${this.scaleStep(`label${name}`, '')}`));
     this.#label.className = `ir:font-ir-body ${own[0] === '' ? 'ir:text-ir-size-small' : ''} ${own[1] === '' ? 'ir:font-medium' : ''} ir:text-ir-ink ${own.join(' ')}`.replace(/\s+/g, ' ').trim();
+    this.#floating = inside;
+    this.#lift();
     this.pass(this.#input, 'list', this.getAttribute('suggestions'));
     // A placeholder is a short example in the empty field, never its name: the label is (issue 228).
     this.pass(this.#input, 'placeholder', this.getAttribute('placeholder'));

@@ -23,6 +23,7 @@
     "../recipes/shadcn-card-variants/blocks",
     "../recipes/shadcn-field-variants/blocks",
     "../recipes/mui-chip-variants/blocks",
+    "../recipes/shadcn-toggle-variants/blocks",
     "../recipes/mui-button-variants/blocks",
     "../recipes/drawer/blocks",
     "../recipes/lightbox/blocks",

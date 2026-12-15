@@ -9,7 +9,12 @@
       "type": "string",
       "description": "The value of the option chosen to start with. After a person picks, their choice is kept."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "labelunseen?": {
+      "type": "boolean",
+      "description": "The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does."
+    },
+    "maxwidth?": "scale:maxwidth"
   },
   "text": {
     "label": {
@@ -36,11 +41,20 @@
       "stack": {
         "gap": 1,
         "children": [
-          { "text": { "size": "small", "weight": "medium", "text": "@text.label", "handle": "name" } },
+          {
+            "text": {
+              "size": "small",
+              "weight": "medium",
+              "unseen": "@props.labelunseen",
+              "text": "@text.label",
+              "handle": "name"
+            }
+          },
           {
             "button": {
               "emphasis": "secondary",
               "tap": "@props.tap",
+              "maxwidth": "@props.maxwidth",
               "expands": true,
               "label": { "@local.words": "or", "else": "@text.placeholder" },
               "handle": "trigger",
