@@ -425,3 +425,7 @@ A block never types a colour, size or timing (the check refuses it: IR708, IR709
 4. Run `bun run check` and `bun run a11y`.
 
 See [the blocks guide](blocks-guide.md).
+
+## Variants
+
+A brand owns every value a variant points at. A variant names a look for one block from steps, so switching brand restyles every variant. The soft fills (`wash`) and edge colours (`edge`) it uses are optional brand settings with defaults. See [Variants](variants.md).

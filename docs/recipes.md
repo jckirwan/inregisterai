@@ -2,6 +2,8 @@
 
 A recipe is a ready composition, such as a dialog, tabs or a menu, that a site registers for itself. The product ships only atoms and behaviours ([0062](decisions/0062-the-product-ships-atoms-and-recipes.md)), so everything built from them is a recipe.
 
+A recipe may also be a variant set: named looks for one atom, not a composition. See [Variants](variants.md).
+
 ## What a recipe holds
 
 Each lives in `recipes/<name>/`:

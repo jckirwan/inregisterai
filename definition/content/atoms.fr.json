@@ -1,6 +1,6 @@
 {
   "title": "Chaque bloc dont un agent a besoin.",
-  "lede": "Un atome est le plus petit des blocs : une seule chose, avec une seule tâche. Chacun est ici avec un exemple vivant, et quand vous changez la marque ou la langue, chacun suit. C'est une version légère du design atomique qui garde quatre de ses cinq niveaux : atomes, molécules, organismes et pages. Chaque niveau est une fiche dans le registre, donc un agent d'IA trouve le plus petit bloc qui fait déjà le travail.",
+  "lede": "Un atome est le plus petit des blocs : une seule chose, avec une seule tâche. Chacun est ici avec un exemple vivant, et quand vous changez la marque ou la langue, chacun suit. C'est une version légère du design atomique qui garde quatre de ses cinq niveaux : atomes, molécules, organismes et pages. Chaque niveau est une fiche dans le registre, donc un agent d'IA trouve le plus petit bloc qui fait déjà le travail. Un bloc peut aussi avoir des variantes : un aspect nommé pour ce seul bloc, comme un badge discret ou une carte avec son propre espace. Une variante ne désigne que les réglages et les paliers de la marque, jamais une couleur ou une taille, donc quand on change de marque, toutes les variantes la suivent.",
   "ledes": {
     "words": "Le texte qui porte ce que la page a à dire.",
     "press": "Tout ce sur quoi une personne appuie pour qu'il se passe quelque chose.",

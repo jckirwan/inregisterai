@@ -1,6 +1,6 @@
 {
   "title": "Every block an agent needs.",
-  "lede": "An atom is the smallest kind of block: one thing, doing one job. Every one is here with a live example, and when you switch the brand or the language, each one follows. This is a light take on atomic design that keeps four of its five levels: atoms, molecules, organisms and pages. Each level is a card in the registry, so an AI agent finds the smallest block that already does the job.",
+  "lede": "An atom is the smallest kind of block: one thing, doing one job. Every one is here with a live example, and when you switch the brand or the language, each one follows. This is a light take on atomic design that keeps four of its five levels: atoms, molecules, organisms and pages. Each level is a card in the registry, so an AI agent finds the smallest block that already does the job. A block can also have variants: a named look for that one block, such as a quiet badge or a card with its own room. A variant only points at the brand's settings and steps, never at a colour or a size, so when you switch the brand, every variant follows.",
   "ledes": {
     "words": "The text that carries what the page has to say.",
     "press": "Everything a person presses to make something happen.",

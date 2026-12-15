@@ -1,0 +1,59 @@
+# Variants
+
+A variant is a named look for one block: a quiet badge, a card with its own room, a switch with a strong off track. It is a bundle of the block's own settings, and every value in it is a step of a brand scale. Record: [0063](decisions/0063-a-variant-is-a-named-look-for-one-block.md).
+
+## Why
+
+A page can set steps use by use, but then each use repeats the same bundle and nothing names it. A variant names it once. Because a variant holds only steps, the brand still owns every colour, size and shadow, so switching brand restyles every variant ([0059](decisions/0059-a-brand-is-a-whole-look-never-one-per-part.md) holds).
+
+## A variant set
+
+A variant set is a card of kind `variants`. It names one block and lists its variants.
+
+```json
+{
+  "name": "shadcn-badge-variants",
+  "kind": "variants",
+  "block": "badge",
+  "purpose": "The shadcn/ui badge looks.",
+  "variants": {
+    "secondary": { "settings": { "wash": "muted" } },
+    "destructive": { "settings": { "wash": "danger" } },
+    "outline": { "settings": { "wash": "clear", "outline": "faint" } }
+  }
+}
+```
+
+MUI works the same way: `mui-chip-variants` gives the tag `filled` and `outlined`, and `mui-button-variants` gives the button `text`, `outlined` and `contained`.
+
+## Registering one
+
+A variant set ships as a recipe ([recipes](recipes.md)). Name its `blocks` folder in `registerFrom` in `inregister.json`, such as `"../recipes/shadcn-badge-variants/blocks"`. `find` and `get` give it through MCP like any recipe.
+
+## Picking one
+
+A use writes `"variant": "secondary"`. The block gets a `variant` setting whose steps are its variant names, so an unknown name is IR105. A setting the use gives itself wins over the variant's.
+
+```json
+{ "badge": { "label": "#plans.new", "variant": "secondary" } }
+```
+
+## The guard
+
+A variant may only set a setting the block already takes, and only to a step of the setting's scale, a fixed choice or a boolean. Never a colour, a length, a shadow or any CSS.
+
+| Code | What it refuses | Fix |
+|---|---|---|
+| IR174 | A set for a block that is not registered, a setting the block does not take (or `variant` itself), a variant name that is not a plain lower-case name, or a variant two sets both give. | Name a registered block, use a setting the block accepts, give each variant one set. |
+| IR175 | A variant that holds a typed-in value, or a name its scale does not have. | Use a step of the scale the setting takes. The fix lists them. |
+| IR105 | A use that names a variant the block does not have. | Use one of the block's variant names. |
+
+`examples/mistakes/variant-with-a-raw-colour.json` shows IR175.
+
+## Room and the tap floor
+
+A variant may make a row compact only where nothing in it is pressed. A pressable target keeps the 24px floor ([0029](decisions/0029-tap-targets-the-aa-floor-and-a-brand-choice.md)).
+
+## Readability floors
+
+Floors still apply. A pale border or a faint off track is drawn darker where the floor needs it, so a variant can sit a little away from a library that draws it paler. That is on purpose.

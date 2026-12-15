@@ -51,7 +51,7 @@ Task skills live in `.claude/skills/`: `add-a-block`, `add-a-check-rule`, `chang
 | `packages/scan` | The drift scanner, independent of the rest |
 | `packages/migrate` | Drafts a definition from a scan and applies certain codemods, reading only `findings.json`; `capture` reads a running site in a browser, in its own module |
 | `apps/` | Demo apps, and `messy-app`, drifted code for the scanner |
-| `recipes/` | Every composition, as a recipe a site registers: the card, `recipe.json` (what it matches in shadcn/ui and MUI, parity), pictures ([0062](docs/decisions/0062-the-product-ships-atoms-and-recipes.md)) |
+| `recipes/` | Every composition, and variant sets ([0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md), [guide](docs/variants.md)), as a recipe a site registers: the card, `recipe.json` (what it matches in shadcn/ui and MUI, parity), pictures ([0062](docs/decisions/0062-the-product-ships-atoms-and-recipes.md)) |
 | `docs/` | Guides, reference (generated), decision records |
 
 ## Commands
