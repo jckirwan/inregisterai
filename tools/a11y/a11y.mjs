@@ -1102,7 +1102,7 @@ if (runs('panels')) {
       fail('panels', `${where}: two Escapes on the confirm window left it ${JSON.stringify({ firstOpen, ...twice, reopened, closedAgain })}; it must close, give focus back, and open and close again with one press each`);
     }
 
-    // The popover, a composition (0053): its panel opens in the top layer beside its button, Escape closes it and focus comes
+    // The popover, a composition (0053): its panel opens in the top layer beside its button as a dialog named by that button, Escape closes it and focus comes
     // back, and a press away closes it.
     const popper = page.locator('button:has-text("Open the panel")').first();
     await popper.scrollIntoViewIfNeeded();
@@ -1114,7 +1114,7 @@ if (runs('panels')) {
       if (!button || !panel) return undefined;
       const at = button.getBoundingClientRect();
       const box = panel.getBoundingClientRect();
-      return { top: panel.matches(':popover-open'), shown: panel.checkVisibility(), below: box.top >= at.bottom - 1, expanded: button.getAttribute('aria-expanded'), named: panel.getAttribute('role') === 'group' && panel.getAttribute('aria-label') === 'Open the panel', inside: box.left >= 0 && box.right <= window.innerWidth + 1 };
+      return { top: panel.matches(':popover-open'), shown: panel.checkVisibility(), below: box.top >= at.bottom - 1, expanded: button.getAttribute('aria-expanded'), named: (() => { const dialog = panel.matches('[role=dialog]') ? panel : panel.querySelector('[role=dialog]'); const by = dialog ? document.getElementById(dialog.getAttribute('aria-labelledby') ?? '') : null; return by !== null && by.textContent?.trim() === 'Open the panel'; })(), inside: box.left >= 0 && box.right <= window.innerWidth + 1 };
     });
     if (pop === undefined || !pop.top || !pop.shown || !pop.below || pop.expanded !== 'true' || !pop.named || !pop.inside) fail('panels', `${where}: the popover's panel did not open named, in the top layer, under its button and on the screen (${JSON.stringify(pop)})`);
     await page.keyboard.press('Escape');
