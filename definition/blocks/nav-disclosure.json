@@ -1,0 +1,47 @@
+{
+  "name": "nav-disclosure",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "A button in a site's navigation that shows a panel of links under it, such as \"Getting started\" opening its pages. It is for going to pages, not for actions: the button says whether its panel is open and the links stay links in a list, with no menu roles, so a screen reader reads them as the navigation they are. Enter or Space opens and closes it; Tab moves through the links; Escape, or a press outside, closes it and puts focus back on the button. Give it link blocks, and place it among a navigation's links. Use menu for a list of actions. It is made of a button, a card and a list, with the disclose, anchor-position, dismiss and focus-restore behaviours.",
+  "aliases": ["navigation-menu", "nav-dropdown", "mega-menu", "link-panel", "flyout-links"],
+  "props": { "tap?": "scale:tap" },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that opens the links says, such as \"Getting started\". Required, because the button must have a name."
+    }
+  },
+  "slots": ["links"],
+  "print": "hidden",
+  "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether the panel of links is shown." } },
+  "composition": [
+    {
+      "button": {
+        "emphasis": "text",
+        "tap": "@props.tap",
+        "expands": true,
+        "icon": "chevron-down",
+        "iconplace": "end",
+        "label": "@text.label",
+        "handle": "trigger",
+        "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.panel" } }],
+        "on expand": { "set": { "local.open": "@event.open" } }
+      }
+    },
+    {
+      "card": {
+        "emphasis": "overlay",
+        "padding": 2,
+        "handle": "panel",
+        "behaviours": [
+          { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open" } },
+          { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
+          { "focus-restore": { "active": "@local.open" } }
+        ],
+        "on dismiss": { "set": { "local.open": false } },
+        "children": [{ "list": { "kind": "bare", "children": [{ "outlet": "links" }] } }]
+      }
+    }
+  ]
+}

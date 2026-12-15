@@ -307,6 +307,44 @@
           "five": "string",
           "result": "string",
           "results": "string"
+        },
+        "listboxSelect": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "placeholder": "string",
+          "small": "string",
+          "medium": "string",
+          "large": "string"
+        },
+        "menubar": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "file": "string",
+          "newTab": "string",
+          "print": "string",
+          "view": "string",
+          "ruler": "string",
+          "zoom": "string",
+          "zoomIn": "string",
+          "zoomOut": "string"
+        },
+        "toggleGroup": {
+          "code": "string",
+          "body": "string",
+          "label": "string",
+          "start": "string",
+          "centre": "string",
+          "end": "string"
+        },
+        "navDisclosure": {
+          "code": "string",
+          "body": "string",
+          "nav": "string",
+          "label": "string",
+          "first": "string",
+          "second": "string"
         }
       },
       "organisms": {
@@ -2400,6 +2438,147 @@
                                               }
                                             },
                                             { "text": { "tone": "muted", "text": "@state.atoms.menuPicked" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.listboxSelect.code",
+                                    "what": "@content.molecules.listboxSelect.body",
+                                    "children": [
+                                      {
+                                        "listbox-select": {
+                                          "label": "@content.molecules.listboxSelect.label",
+                                          "placeholder": "@content.molecules.listboxSelect.placeholder",
+                                          "children": [
+                                            {
+                                              "option": {
+                                                "value": "small",
+                                                "label": "@content.molecules.listboxSelect.small"
+                                              }
+                                            },
+                                            {
+                                              "option": {
+                                                "value": "medium",
+                                                "label": "@content.molecules.listboxSelect.medium"
+                                              }
+                                            },
+                                            {
+                                              "option": {
+                                                "value": "large",
+                                                "label": "@content.molecules.listboxSelect.large"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.menubar.code",
+                                    "what": "@content.molecules.menubar.body",
+                                    "children": [
+                                      {
+                                        "menubar": {
+                                          "label": "@content.molecules.menubar.label",
+                                          "children": [
+                                            {
+                                              "menu": {
+                                                "label": "@content.molecules.menubar.file",
+                                                "children": [
+                                                  { "button": { "label": "@content.molecules.menubar.newTab" } },
+                                                  { "divider": {} },
+                                                  { "button": { "label": "@content.molecules.menubar.print" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "menu": {
+                                                "label": "@content.molecules.menubar.view",
+                                                "children": [
+                                                  {
+                                                    "checkbox": {
+                                                      "name": "ruler",
+                                                      "label": "@content.molecules.menubar.ruler"
+                                                    }
+                                                  },
+                                                  {
+                                                    "menu": {
+                                                      "side": "end",
+                                                      "label": "@content.molecules.menubar.zoom",
+                                                      "children": [
+                                                        { "button": { "label": "@content.molecules.menubar.zoomIn" } },
+                                                        { "button": { "label": "@content.molecules.menubar.zoomOut" } }
+                                                      ]
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.toggleGroup.code",
+                                    "what": "@content.molecules.toggleGroup.body",
+                                    "children": [
+                                      {
+                                        "toggle-group": {
+                                          "keep": true,
+                                          "label": "@content.molecules.toggleGroup.label",
+                                          "children": [
+                                            {
+                                              "toggle-button": {
+                                                "pressed": true,
+                                                "label": "@content.molecules.toggleGroup.start"
+                                              }
+                                            },
+                                            { "toggle-button": { "label": "@content.molecules.toggleGroup.centre" } },
+                                            { "toggle-button": { "label": "@content.molecules.toggleGroup.end" } }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.molecules.navDisclosure.code",
+                                    "what": "@content.molecules.navDisclosure.body",
+                                    "children": [
+                                      {
+                                        "region": {
+                                          "kind": "navigation",
+                                          "label": "@content.molecules.navDisclosure.nav",
+                                          "children": [
+                                            {
+                                              "nav-disclosure": {
+                                                "label": "@content.molecules.navDisclosure.label",
+                                                "children": [
+                                                  {
+                                                    "link": {
+                                                      "to": "/how-it-works",
+                                                      "label": "@content.molecules.navDisclosure.first"
+                                                    }
+                                                  },
+                                                  {
+                                                    "link": {
+                                                      "to": "/starting-from-a-scan",
+                                                      "label": "@content.molecules.navDisclosure.second"
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
                                           ]
                                         }
                                       }

@@ -19,12 +19,5 @@
     "reason": "Moving content that will not sit still cannot be read at the pace a person needs, pulls the eye from everything else, and can make some people unwell.",
     "instead": "Show the items in a list. If they must be shown one at a time, use a carousel that only moves when the person presses next or back (not built yet).",
     "use": ["list"]
-  },
-  {
-    "name": "custom-styled-select",
-    "aliases": ["custom-select", "styled-select", "fancy-dropdown"],
-    "reason": "A select drawn from other elements loses what the browser's own gives for free: the keyboard, the phone's picker, type-ahead, form sending and the screen reader's reading of it. It is very hard to get all of that right again.",
-    "instead": "Use the native select to pick one option from a list. Use combobox when the person needs to filter a long list, or the choices need a look of their own.",
-    "use": ["select", "combobox"]
   }
 ]

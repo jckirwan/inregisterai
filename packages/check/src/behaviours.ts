@@ -1,4 +1,4 @@
-import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind, stepsOf } from '@inregister/definition';
+import { BEHAVIOUR_PLACES, BEHAVIOUR_READ_TYPES, childLists, isActionRef, isBind, isWordRef, stepsOf } from '@inregister/definition';
 import type { BehaviourCard, BehaviourUse, BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -214,6 +214,11 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
       const shape = bindShape(scope, value, at, out);
       const kind = shape?.type;
       if (kind !== undefined && kind !== read.type && !(read.type === 'string' && (kind === 'number' || kind === 'integer'))) out.push(error('IR151', `"${card.name}" hands "${behaviour.name}" the value at "${value.$bind}" as "${name}", which is a ${String(kind)}, not a ${read.type}.`, at, `Bind "${name}" to a ${read.type}.`));
+      continue;
+    }
+    // A shared word fits a read of words: a string with no fixed list of values (#227). The text check finds a word that is missing.
+    if (isWordRef(value)) {
+      if (read.type !== 'string' || read.enum !== undefined) out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" a word as "${name}", which reads ${read.enum !== undefined ? `one of ${quoteList(read.enum)}` : `a ${read.type}`}, not words.`, at, read.enum !== undefined ? `Use one of ${quoteList(read.enum)}.` : `Give a ${read.type}, or bind it.`));
       continue;
     }
     const kind = typeof value;

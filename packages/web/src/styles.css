@@ -910,6 +910,22 @@
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: -4px;
   }
+  /* Toggle buttons joined the same way (#227): the row's edge is theirs, and the pressed one is marked as a picked segment. */
+  & > ir-toggle-button > button {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    min-block-size: 100%;
+  }
+  & > ir-toggle-button > button[aria-pressed='true'] {
+    background-color: var(--pick-surface);
+    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--pick-line);
+    font-weight: 700;
+  }
+  & > ir-toggle-button > button:focus-visible {
+    outline: var(--tier-border-width) solid var(--color-text);
+    outline-offset: -4px;
+  }
 }
 
 /* Lines of words kept before they are cut with an ellipsis. A fixed list, not a look. */
