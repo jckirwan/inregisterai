@@ -161,8 +161,10 @@ export function loadDefinition(root: string): Definition {
   const folders = [
     ...(libraryBlocks === undefined ? [] : [libraryBlocks]),
     ...(libraryBehaviours === undefined ? [] : [libraryBehaviours]),
-    ...['blocks', 'behaviours', 'compositions', 'pages', 'variants'].map(folder => join(root, folder)),
+    ...['blocks', 'behaviours', 'compositions', 'pages'].map(folder => join(root, folder)),
     ...(manifest.registerFrom ?? []).map(folder => resolve(root, folder)),
+    // Last, so a set the owner names in `registerFrom` wins over one the door wrote, as the door itself refuses the reverse (0063).
+    join(root, 'variants'),
   ];
   for (const folder of folders) {
     // A definition built on a library may have no coded blocks, composites or pages of its own yet.

@@ -159,8 +159,28 @@ const refusal = (message: string, where: string, fix?: string): Problem => ({ co
 const variantFile = (name: string): string => join('variants', `${name}.json`);
 /** The most a variant set may hold: the card as written, its variants, and the settings of each. */
 export const MAX_VARIANT_SET_BYTES = 64 * 1024;
+export const MAX_SETS = 128;
+const MAX_VARIANTS_PER_BLOCK = 128;
 const MAX_VARIANTS_IN_SET = 64;
 const MAX_SETTINGS_IN_VARIANT = 32;
+/** The definition with the named variant sets taken out, and their names taken off the `variant` setting of each block that is left (0063). */
+function withoutSets(candidate: Definition, before: Definition, gone: ReadonlySet<string>): Definition {
+  const names = new Map<string, Set<string>>();
+  for (const name of gone) {
+    const set = before.variants?.[name];
+    if (set !== undefined) names.set(set.block, new Set([...(names.get(set.block) ?? []), ...Object.keys(set.variants ?? {})]));
+  }
+  const entries = { ...candidate.entries };
+  for (const [block, taken] of names) {
+    const card = entries[block];
+    const have = card?.props?.properties?.['variant'];
+    if (card === undefined || have === undefined) continue;
+    const left = ((have.enum ?? []) as readonly string[]).filter(step => !taken.has(step));
+    const { variant: _variant, ...rest } = card.props?.properties ?? {};
+    entries[block] = { ...card, props: { type: 'object', ...card.props, properties: left.length === 0 ? rest : { ...rest, variant: { ...have, enum: left } } } } as typeof card;
+  }
+  return { ...candidate, entries, variants: Object.fromEntries(Object.entries(candidate.variants ?? {}).filter(([name]) => !gone.has(name))) };
+}
 const TIERS_FILE = 'state/tiers.json';
 const LOCKS_FILE = 'locks.json';
 const OWNER_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
@@ -426,6 +446,7 @@ export class Registry {
     const behaviourCards = new Map<string, WrittenCard>();
     // A sign-in adapter's card (0060). Its code runs in a site's gateway, so only the owner may add one or point it at code.
     const providerCards = new Map<string, WrittenCard>();
+    const sent = new Map<string, string>();
     // A variant set (0063). It holds only names of a block's settings and steps, and the check holds it to that (IR174, IR175).
     const variantCards = new Map<string, WrittenCard>();
     // The tiers file decides what loads on every page, so only the maintainer may change it. It is the door's first rule about which file.
@@ -462,6 +483,13 @@ export class Registry {
     // Whole cards first, then the small changes, which may build on them.
     for (const given of change.cards ?? []) {
       const name = typeof given['name'] === 'string' ? given['name'] : '';
+      // A variant set and a card of any other kind never share a name: not with one that is stored, and not within this change (0063).
+      const clash = given['kind'] === 'variants' ? sent.has(name) : Object.hasOwn(before.variants ?? {}, name) || sent.get(name) === 'variants';
+      if (name !== '' && clash) {
+        refused.push(refusal(`"${name}" is the name of a variant set and of another card, and a variant set shares its name with no card.`, name, 'Give one of them another name.'));
+        continue;
+      }
+      if (name !== '' && !sent.has(name)) sent.set(name, String(given['kind']));
       if (name === '') refused.push(refusal('A card needs a name.', '(the change)'));
       else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be changed.`, name, 'Register a card of your own with another name.'));
       else if (given['kind'] === 'behaviour') {
@@ -515,7 +543,16 @@ export class Registry {
       if (typeof result === 'string') refused.push(refusal(result, `${edit.card} at "${edit.at}"`, `Use get with the name "${edit.card}" to see its outline and addresses.`));
       else cards.set(edit.card, result);
     }
+    // Variant sets this change takes out: the ones named, and the door-written ones of a block that is being removed (0063).
+    const goneSets = new Set<string>();
     for (const name of change.removeCards ?? []) {
+      const set = Object.hasOwn(before.variants ?? {}, name) ? before.variants?.[name] : undefined;
+      if (before.entries[name] === undefined && set !== undefined) {
+        if (set.file === variantFile(name)) goneSets.add(name);
+        else refused.push(refusal(`The variant set "${name}" comes from ${set.file}, not from a register call, so it cannot be removed here.`, name));
+        continue;
+      }
+      for (const own of Object.values(before.variants ?? {})) if (own.block === name && own.file === variantFile(own.name)) goneSets.add(own.name);
       if (before.entries[name] === undefined) refused.push(refusal(`There is no entry called "${name}" to remove.`, name));
       else if (before.locked.includes(name)) refused.push(refusal(`"${name}" comes from the released library and cannot be removed.`, name));
     }
@@ -605,6 +642,7 @@ export class Registry {
     } as unknown as Overlay;
     let candidate = applyOverlay(before, overlay, '(registered)');
     // A new set is named by the file it will be written to, so a problem says where to look.
+    if (goneSets.size > 0) candidate = withoutSets(candidate, before, goneSets);
     if (variantCards.size > 0) candidate = { ...candidate, variants: Object.fromEntries(Object.entries(candidate.variants ?? {}).map(([name, set]) => [name, variantCards.has(name) ? { ...set, file: variantFile(name) } : set])) };
     if (languages.length !== before.manifest.languages.length) candidate = { ...candidate, manifest: { ...candidate.manifest, languages } };
     if (goneFiles.length > 0) candidate = { ...candidate, assetFiles: Object.fromEntries(Object.entries(candidate.assetFiles).filter(([hash]) => !goneFiles.some(gone => gone.hash === hash))) };
@@ -650,6 +688,7 @@ export class Registry {
       const file = before.entries[name]?.file;
       if (file !== undefined) removals.push(file);
     }
+    for (const name of goneSets) removals.push(variantFile(name));
     if (languages.length !== before.manifest.languages.length) {
       const manifest = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
       writes.set('inregister.json', print({ ...manifest, languages }));
@@ -967,7 +1006,9 @@ export class Registry {
     // A set that came from the library or from a folder named in "registerFrom" is not this writer's to replace. Only a set that was registered here, through the door, is.
     if (had !== undefined && had.file !== here) return refuse(`The variant set "${name}" comes from ${had.file}, not from a register call, so it cannot be replaced here.`, 'Register a set of your own with another name.');
     const text = JSON.stringify(given);
-    if (text.length > MAX_VARIANT_SET_BYTES) return refuse(`The variant set "${name}" is too large. The most is 64 KB.`, 'Name fewer variants, or split them into more than one set.');
+    if (Buffer.byteLength(text) > MAX_VARIANT_SET_BYTES) return refuse(`The variant set "${name}" is too large. The most is 64 KB.`, 'Name fewer variants, or split them into more than one set.');
+    const written = Object.values(before.variants ?? {}).filter(set => set.file === variantFile(set.name) && set.name !== name);
+    if (written.length + others.size >= MAX_SETS) return refuse(`This registry holds ${MAX_SETS} variant sets, the most.`, 'Remove one you no longer use, with removeCards.');
     const extra = Object.keys(given).filter(key => !['name', 'kind', 'block', 'purpose', 'variants'].includes(key));
     if (extra.length > 0) return refuse(`The variant set "${name}" has ${extra.map(key => `"${key}"`).join(', ')}, which a variant set does not take.`, 'A variant set has "name", "kind", "block", "purpose" and "variants" only.');
     const block = given['block'];
@@ -976,9 +1017,16 @@ export class Registry {
     if (target === undefined || target.level === 'page') return refuse(`The variant set "${name}" is for "${block}", which is not a block in this registry.`, 'Name a registered block in "block", or register the block first.', 'IR174');
     if (typeof given['purpose'] !== 'string' || given['purpose'].length === 0 || given['purpose'].length > 400) return refuse(`The variant set "${name}" needs a "purpose": one short line of words.`, 'Say what the looks are for, in at most 400 characters.');
     const variants = given['variants'];
+    const mine = written.filter(set => set.block === block).reduce((all, set) => all + Object.keys(set.variants ?? {}).length, 0);
+    if (isObject(variants as Json) && mine + Object.keys(variants as object).length > MAX_VARIANTS_PER_BLOCK) return refuse(`"${block}" would have more than ${MAX_VARIANTS_PER_BLOCK} variants from registered sets, the most.`, 'Remove a set you no longer use, with removeCards.');
     if (!isObject(variants as Json) || Object.keys(variants as object).length === 0) return refuse(`The variant set "${name}" needs "variants": at least one named look.`, 'Give { "<name>": { "settings": { ... } } }.');
     const entries = Object.entries(variants as Record<string, unknown>);
     if (entries.length > MAX_VARIANTS_IN_SET) return refuse(`The variant set "${name}" has ${entries.length} variants. The most is ${MAX_VARIANTS_IN_SET}.`, 'Split them into more than one set.');
+    // A look the block already has from its own card is not renamed by a set: only names that sets gave are the sets' to give.
+    const fromSets = new Set(Object.values(before.variants ?? {}).filter(set => set.block === block && set.name !== name).flatMap(set => Object.keys(set.variants ?? {})));
+    const coded = (((target.props?.properties?.['variant']?.enum ?? []) as readonly string[]).filter(step => !fromSets.has(step) && !Object.keys(had?.variants ?? {}).includes(step)));
+    const taken = entries.map(([variant]) => variant).filter(variant => coded.includes(variant));
+    if (taken.length > 0) return refuse(`"${block}" already has the look ${taken.map(step => `"${step}"`).join(', ')} in its own card, so a set cannot give it again.`, 'Give the variant another name.', 'IR174');
     for (const [variant, body] of entries) {
       const at = `${here}#variants.${variant}`;
       if (!isObject(body as Json) || Object.keys(body as object).some(key => key !== 'purpose' && key !== 'settings')) return [{ code: 'IR900', severity: 'error', message: `The variant "${variant}" must be { "purpose"?, "settings" } and nothing else.`, where: at, fix: 'Give "settings" as { "<setting>": "<step>" }.' }];

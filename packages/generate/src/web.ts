@@ -482,9 +482,11 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
 
 /** The variants of each block, by block then variant name, as the settings each one sets (0063). */
 function variantsOf(definition: Definition): Record<string, Record<string, Record<string, unknown>>> {
-  const out: Record<string, Record<string, Record<string, unknown>>> = {};
+  // Maps with no prototype, so a block or a variant named like something every object has is only a name.
+  const out: Record<string, Record<string, Record<string, unknown>>> = Object.create(null) as Record<string, Record<string, Record<string, unknown>>>;
   for (const set of Object.values(definition.variants ?? {})) {
-    for (const [name, body] of Object.entries(set.variants ?? {})) (out[set.block] ??= {})[name] = { ...body.settings };
+    const own = (out[set.block] ??= Object.create(null) as Record<string, Record<string, unknown>>);
+    for (const [name, body] of Object.entries(set.variants ?? {})) own[name] = { ...body.settings };
   }
   return out;
 }

@@ -1,9 +1,10 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { loadDefinition } from '@inregister/definition';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileStore } from '../src/file-store.ts';
-import { MAX_VARIANT_SET_BYTES, Registry } from '../src/registry.ts';
+import { MAX_SETS, MAX_VARIANT_SET_BYTES, Registry } from '../src/registry.ts';
 import { restore } from '../src/store.ts';
 import { webBundle as webDefinition } from '../../generate/src/web.ts';
 
@@ -145,5 +146,79 @@ describe('what the door refuses, with nothing written and the version unmoved', 
     }
     expect(existsSync(join(root, 'variants'))).toBe(false);
     expect(Object.keys(registry.definition.variants ?? {}).some(name => name.includes('probe'))).toBe(false);
+  });
+});
+
+describe('review round 1: looks only, removal, names, caps, order, prototypes', () => {
+  const disclosure = { name: 'probe-disclosure-variants', kind: 'variants', block: 'disclosure', purpose: 'Probe.', variants: { open: { settings: { open: true } } } };
+
+  test('F1: a variant sets looks only, never a flag that changes behaviour', () => {
+    const answer = registry.register({ cards: [disclosure] as never });
+    expect(answer.accepted).toBe(false);
+    expect(codes(answer)).toContain('IR175');
+    expect(existsSync(join(root, 'variants'))).toBe(false);
+  });
+
+  test('F2: a set can be removed through the door, and a removed block takes its sets with it', () => {
+    expect(registry.register({ cards: [GOOD] as never }).accepted).toBe(true);
+    const gone = registry.register({ removeCards: ['probe-badge-variants'] });
+    expect(gone.problems).toEqual([]);
+    expect(gone.accepted).toBe(true);
+    expect(existsSync(join(root, 'variants', 'probe-badge-variants.json'))).toBe(false);
+    expect(registry.get('probe-badge-variants')).toBeUndefined();
+    expect(registry.definition.entries['badge']?.props?.properties?.['variant']?.enum).not.toContain('quiet');
+    // A set that came from a recipe is not removed here.
+    const recipe = registry.register({ removeCards: ['shadcn-badge-variants'] });
+    expect(recipe.accepted).toBe(false);
+  });
+
+  test('F3: a set and a card of any kind never share a name, in either order or in one change', () => {
+    const composite = { name: 'probe-badge-variants', kind: 'composition', level: 'organism', purpose: 'A clash.', composition: [{ heading: { rank: 2, text: '#signup.name' } }] };
+    expect(registry.register({ cards: [GOOD, composite] as never }).accepted).toBe(false);
+    expect(registry.register({ cards: [composite, GOOD] as never }).accepted).toBe(false);
+    expect(registry.register({ cards: [GOOD] as never }).accepted).toBe(true);
+    const later = registry.register({ cards: [composite] as never });
+    expect(later.accepted).toBe(false);
+    expect(registry.get('probe-badge-variants')?.card).toMatchObject({ kind: 'variants' });
+  });
+
+  test('F5: sizes are counted in bytes, and a registry holds a bounded number of sets', () => {
+    const wide = registry.register({ cards: [{ ...GOOD, variants: Object.fromEntries(Array.from({ length: 60 }, (_, index) => [`look-${index}`, { purpose: '€'.repeat(399), settings: { wash: 'muted' } }])) }] as never });
+    expect(wide.accepted).toBe(false);
+    const folder = join(root, 'variants');
+    mkdirSync(folder, { recursive: true });
+    for (let index = 0; index < MAX_SETS; index++) {
+      writeFileSync(join(folder, `bulk-${index}.json`), JSON.stringify({ name: `bulk-${index}`, kind: 'variants', block: 'badge', purpose: 'Bulk.', variants: { [`bulk-${index}`]: { settings: { wash: 'muted' } } } }));
+    }
+    const full = new Registry(root).register({ cards: [GOOD] as never });
+    expect(full.accepted).toBe(false);
+    expect(full.problems.map(problem => problem.message).join(' ')).toContain('most');
+  });
+
+  test('F4: a set a maintainer names in registerFrom beats one the door wrote first', () => {
+    mkdirSync(join(root, 'variants'), { recursive: true });
+    mkdirSync(join(root, '..', 'extra'), { recursive: true });
+    const set = (wash: string): string => JSON.stringify({ name: 'squat-variants', kind: 'variants', block: 'badge', purpose: 'Squat.', variants: { quiet: { settings: { wash } } } });
+    writeFileSync(join(root, 'variants', 'squat-variants.json'), set('danger'));
+    writeFileSync(join(root, '..', 'extra', 'squat-variants.json'), set('muted'));
+    const manifest = JSON.parse(readFileSync(join(root, 'inregister.json'), 'utf8')) as { registerFrom: string[] };
+    writeFileSync(join(root, 'inregister.json'), JSON.stringify({ ...manifest, registerFrom: [...manifest.registerFrom, '../extra'] }));
+    const loaded = loadDefinition(root);
+    expect(loaded.variants?.['squat-variants']?.variants['quiet']?.settings).toEqual({ wash: 'muted' });
+  });
+
+  test('F6: a block with a name that is on every object does not reach the generator\'s prototypes', () => {
+    const base = registry.definition;
+    const made = { ...base, variants: { ...base.variants, hostile: { name: 'hostile', kind: 'variants', block: 'constructor', purpose: 'x', file: 'variants/hostile.json', variants: { polluted: { settings: { wash: 'muted' } } } } } } as never;
+    webDefinition(made, {});
+    expect((Object as unknown as Record<string, unknown>)['polluted']).toBeUndefined();
+  });
+
+  test('F7: a variant cannot take the name of a look the block already has', () => {
+    const block = { name: 'probe-chip', kind: 'composition', level: 'molecule', purpose: 'A chip.', props: { 'variant?': { enum: ['primary', 'plain'] } }, composition: [{ heading: { rank: 2, text: '#signup.name' } }] };
+    expect(registry.register({ cards: [block] as never }).accepted).toBe(true);
+    const answer = registry.register({ cards: [{ name: 'probe-chip-variants', kind: 'variants', block: 'probe-chip', purpose: 'Probe.', variants: { primary: { settings: {} } } }] as never });
+    expect(answer.accepted).toBe(false);
+    expect(codes(answer)).toContain('IR174');
   });
 });
