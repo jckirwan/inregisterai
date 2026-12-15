@@ -1,4 +1,4 @@
-import { PAGE_NEEDS, PROVIDER_EXPORTS, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage } from '@inregister/definition';
+import { PAGE_NEEDS, PROVIDER_EXPORTS, isRoutingHeader, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage } from '@inregister/definition';
 import type { Api, Call, Definition, PageCard } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -21,6 +21,8 @@ import { allCards } from './walk.ts';
  * IR650 an owner or a slice takes the name `visitor`, which the product keeps for the signed-in visitor
  * IR651 a `visitor` mark on a call or a slice is not true or false
  * IR652 a page needs a signed-in visitor, and no API has a visitor's session, so nothing can tell who is signed in
+ * IR655 a session puts its token in a header that routes or frames the request (headers of APIs and calls: contract.ts)
+ * IR656 a call to a site-token API does more than read: anyone who can reach the gateway could make it with the site's token
  */
 export function checkSession(definition: Definition, out: Problem[]): void {
   const apis = definition.contract.apis ?? {};
@@ -29,6 +31,20 @@ export function checkSession(definition: Definition, out: Problem[]): void {
   checkProviders(definition, out);
   checkMarks(definition, out);
   checkPages(definition, out);
+  checkSiteTokenReads(definition, out);
+}
+
+/**
+ * A site token is the site's, not a visitor's: whoever can reach the gateway can make a call with it. So a call to a
+ * site-token API only reads (0060).
+ */
+function checkSiteTokenReads(definition: Definition, out: Problem[]): void {
+  const apis = definition.contract.apis ?? {};
+  for (const [name, call] of Object.entries(definition.contract.calls)) {
+    const api = call.backend.api === undefined ? undefined : apis[call.backend.api];
+    if (api?.session?.source !== 'site-token' || call.backend.method === 'GET') continue;
+    out.push(error('IR656', `The call "${name}" ${call.backend.method}s to "${call.backend.api ?? ''}", which takes the site's own token. Anyone who can reach the gateway could make it.`, `contract/calls.json: ${name}.backend.method`, 'Make it a GET that only reads, or send writes to an API whose session is the visitor\'s ("visitor-session" or "provider").'));
+  }
 }
 
 /** The session sources whose token belongs to one visitor. */
@@ -68,6 +84,9 @@ function checkApiSession(definition: Definition, name: string, api: Api, out: Pr
   }
   for (const field of Object.keys(session).filter(field => !SESSION_FIELDS.includes(field))) {
     out.push(error('IR640', `The session of the API "${name}" has "${field}", which a session may not have.`, `${where}.${field}`, `A session has only ${quoteList(SESSION_FIELDS)}.`));
+  }
+  if (typeof session['header'] === 'string' && isRoutingHeader(session['header'])) {
+    out.push(error('IR655', `The session of the API "${name}" puts its token in "${session['header']}", which says where the request goes or how it is sent.`, `${where}.header`, 'Use a header of its own, such as "Authorization", or leave "header" out.'));
   }
   for (const field of ['header', 'prefix'] as const) {
     const value = session[field];

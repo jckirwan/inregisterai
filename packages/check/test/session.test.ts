@@ -6,7 +6,7 @@ import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
-const SESSION_CODES = /^IR6(4\d|5[0-2])$/;
+const SESSION_CODES = /^IR6(4\d|5[0-26])$/;
 
 const account: Api = { purpose: 'The account service.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } };
 const me: Call = { purpose: "The visitor's profile.", backend: { method: 'GET', path: '/me', api: 'account' }, returns: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } };
@@ -184,5 +184,25 @@ describe('reading tokens and exports', () => {
   test('exports read from code', () => {
     expect(exportsOf(PROVIDER_CODE).sort()).toEqual(['refresh', 'signOut', 'token']);
     expect(exportsOf('const a = 1; export { a as token, b };\nexport default 3;').sort()).toEqual(['b', 'default', 'token']);
+  });
+});
+
+describe('the gateway sends only what it should (security review 1)', () => {
+  const cms: Api = { purpose: 'Content.', base: { $setting: 'cms.url' }, session: { source: 'site-token', token: { $secret: 'cms.token' } } };
+  const entry: Call = { purpose: 'One entry.', backend: { method: 'GET', path: '/entries', api: 'cms' }, returns: { type: 'object' } };
+  const only = (code: string, change: Parameters<typeof checkWith>[0]): string[] => codes(checkWith(change)).filter(found => found === code);
+
+  test('IR655 a header that routes or frames the request is refused on an API, a call or a session', () => {
+    for (const header of ['Host', 'content-length', 'Transfer-Encoding', 'Connection', 'Upgrade', 'TE', 'Trailer', 'Keep-Alive', 'Proxy-Authorization', 'Forwarded', 'X-Forwarded-Host', 'X-Real-IP', 'Cookie']) {
+      expect([header, only('IR655', d => void ((d.contract.apis = { cms }), (d.contract.calls = { ...d.contract.calls, 'cms.entry': { ...entry, headers: { [header]: { $setting: 'h' } } } })))]).toEqual([header, ['IR655']]);
+    }
+    expect(only('IR655', d => void (d.contract.apis = { cms: { ...cms, headers: { Host: { $setting: 'h' } } } }))).toEqual(['IR655']);
+    expect(only('IR655', d => void (d.contract.apis = { cms: { ...cms, session: { source: 'site-token', token: { $secret: 'cms.token' }, header: 'Host' } } }))).toEqual(['IR655']);
+    expect(only('IR655', d => void ((d.contract.apis = { cms }), (d.contract.calls = { ...d.contract.calls, 'cms.entry': { ...entry, headers: { 'X-Api-Version': { $setting: 'v' } } } })))).toEqual([]);
+  });
+
+  test('IR656 a call to a site-token API only reads', () => {
+    expect(sessionCodes(d => void ((d.contract.apis = { cms }), (d.contract.calls = { ...d.contract.calls, 'cms.write': { ...entry, backend: { method: 'POST', path: '/entries', api: 'cms' } } })))).toEqual(['IR656']);
+    expect(sessionCodes(d => void ((d.contract.apis = { cms }), (d.contract.calls = { ...d.contract.calls, 'cms.entry': entry })))).toEqual([]);
   });
 });

@@ -727,6 +727,20 @@ export const PROVIDER_EXPORTS = ['token', 'refresh', 'signOut'] as const;
 export const PROVIDER_OPTIONAL_EXPORTS = ['subject'] as const;
 
 /**
+ * Header names that say where a request goes, or how it is framed, rather than what it asks (0060, IR655). A call or an
+ * API may never set one: the gateway sets them itself, so a definition cannot send a token to another host or break
+ * the connection it is sent on.
+ */
+export const ROUTING_HEADERS: readonly string[] = ['host', 'content-length', 'transfer-encoding', 'connection', 'upgrade', 'te', 'trailer', 'keep-alive', 'expect', 'forwarded', 'x-real-ip', 'cookie', 'set-cookie'];
+const ROUTING_HEADER_PREFIXES: readonly string[] = ['proxy-', 'x-forwarded-', 'sec-'];
+
+/** Is this a header name a definition may never set? Case does not matter. */
+export function isRoutingHeader(name: string): boolean {
+  const lower = name.toLowerCase();
+  return ROUTING_HEADERS.includes(lower) || ROUTING_HEADER_PREFIXES.some(prefix => lower.startsWith(prefix));
+}
+
+/**
  * A registered step that turns a call's answer into the shape a block draws, such as linked entries or a rich text
  * document. The code is registered by name with the contract layer; the definition says only what it takes and gives.
  */

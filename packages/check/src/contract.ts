@@ -1,4 +1,4 @@
-import { STATE_KEEPS, isBind, isPage, provides, schemaAt, sliceOfPath, validate } from '@inregister/definition';
+import { STATE_KEEPS, isBind, isPage, isRoutingHeader, provides, schemaAt, sliceOfPath, validate } from '@inregister/definition';
 import type { Action, Bind, Call, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -224,6 +224,8 @@ function checkHeaders(headers: unknown, where: string, out: Problem[]): void {
   for (const [header, value] of Object.entries(headers)) {
     if (!/^[A-Za-z0-9-]+$/.test(header)) {
       out.push(error('IR632', `"${header}" is not a header name.`, `${where}.${header}`, 'Use letters, digits and hyphens, such as "Authorization".'));
+    } else if (isRoutingHeader(header)) {
+      out.push(error('IR655', `The header "${header}" says where the request goes or how it is sent, which only the gateway sets.`, `${where}.${header}`, 'Take it out. The address comes from the API\'s "base"; send what the API needs in a header of its own, such as "X-Api-Version".'));
     } else if (providedKind(value, ['prefix']) === undefined) {
       out.push(
         error(

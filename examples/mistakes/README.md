@@ -79,6 +79,8 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `call-header-typed-in.json` | A call types its access token into the definition as a header | IR632 |
 | `call-to-unknown-api.json` | A call goes to an API that `contract/apis.json` does not declare | IR633 |
 | `session-source-unknown.json` | An API names a session source the product does not have | IR640 |
+| `call-sets-the-host-header.json` | A call sets the Host header, which would send the site token to another app | IR655 |
+| `site-token-call-writes.json` | A call deletes with the site's own token | IR656 |
 | `session-token-typed-in.json` | A content service's token is typed into the definition as the API's session token | IR641 |
 | `site-token-without-a-secret.json` | An API holds one token for the site but names no secret for it | IR642 |
 | `provider-not-registered.json` | An API takes the visitor's session from a provider whose adapter was never registered | IR643 |

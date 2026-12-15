@@ -1,0 +1,32 @@
+{
+  "story": "A call deletes content with the site's own token, so anyone who can reach the gateway could delete it.",
+  "contract": {
+    "apis": {
+      "cms": {
+        "purpose": "The content service.",
+        "base": {
+          "$setting": "cms.url"
+        },
+        "session": {
+          "source": "site-token",
+          "token": {
+            "$secret": "cms.token"
+          }
+        }
+      }
+    },
+    "calls": {
+      "cms.remove": {
+        "purpose": "Removes an entry from the content service.",
+        "backend": {
+          "method": "DELETE",
+          "path": "/entries",
+          "api": "cms"
+        },
+        "returns": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}
