@@ -1,6 +1,6 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|live|all]
-// Writes JSON into ./out (or $OUT). Exits 1 when any section finds a failure.
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|live|all][,more]
+// Writes JSON into ./out (or $OUT), and reads the lists run.ts wrote from $IN (or $OUT). Exits 1 when any section finds a failure.
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
@@ -12,11 +12,16 @@ const OUT = process.env.OUT ?? 'out';
 const failures = [];
 const fail = (section, text) => failures.push({ section, text });
 const ROUTES = ['/', '/how-it-works', '/demo/signup', '/demo/pricing', '/demo/team', '/atoms', '/starting-from-a-scan'];
-const BRANDS = ['a', 'b', 'c'];
+// A group may audit some brands only (A11Y_BRANDS=a,b), so a long section can be shared across groups by brand.
+const BRANDS = process.env.A11Y_BRANDS === undefined ? ['a', 'b', 'c'] : process.env.A11Y_BRANDS.split(',');
 const LANGS = ['en', 'es', 'fr'];
 const WIDTHS = [1440, 320];
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const mode = process.argv[2] ?? 'all';
+// One section, several joined by commas (`axe,bands`), or all of them. `bun run a11y` runs groups of sections side by side.
+const modes = new Set((process.argv[2] ?? 'all').split(','));
+const runs = (section) => modes.has(section) || modes.has('all');
+// The lists run.ts writes once for every group (atoms.json, live.json). Each group writes its own reports into OUT.
+const IN = process.env.IN ?? OUT;
 // Every wait below ends on a signal from the page, not after a set time, so a busy machine is slower but not wrong.
 // The limit is there only to end a run that has stuck. It is not how long anything is expected to take.
 const STUCK = 60_000;
@@ -103,7 +108,7 @@ function collect(store, res, ctxLabel) {
 const dump = (name, store) => fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(Object.values(store).map((e) => ({ ...e, seen: [...e.seen] })), null, 1));
 
 // ---------- 1. axe sweep ----------
-if (mode === 'axe' || mode === 'all') {
+if (runs('axe')) {
   const store = {};
   for (const route of ROUTES) for (const width of WIDTHS) for (const brand of BRANDS) for (const lang of LANGS) {
     const { ctx, page } = await open(route, width, brand, lang);
@@ -116,7 +121,7 @@ if (mode === 'axe' || mode === 'all') {
 }
 
 // ---------- 2. interactive states under axe ----------
-if (mode === 'states' || mode === 'all') {
+if (runs('states')) {
   const store = {};
   const triggers = [
     ['popover', 'button[aria-expanded=false]:not([aria-haspopup])'],
@@ -295,7 +300,7 @@ function newWindowLinks() {
   return bad;
 }
 
-if (mode === 'checks' || mode === 'all') {
+if (runs('checks')) {
   const out = [];
   const add = (r) => out.push(r);
   for (const route of ROUTES) for (const brand of BRANDS) {
@@ -440,7 +445,7 @@ if (mode === 'checks' || mode === 'all') {
 }
 
 // ---------- 4. controls: pixel samples of ticks, switches, sliders and field edges ----------
-if (mode === 'controls' || mode === 'all') {
+if (runs('controls')) {
   const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const sample = async (page, loc) => {
@@ -487,7 +492,7 @@ if (mode === 'controls' || mode === 'all') {
 }
 
 // ---------- 5. every block inside the strong and inverse tones of a band ----------
-if (mode === 'bands' || mode === 'all') {
+if (runs('bands')) {
   const store = {};
   for (const tone of ['strong', 'inverse']) for (const brand of BRANDS) for (const route of ['/atoms', '/demo/signup']) {
     const { ctx, page } = await open(route, 1440, brand);
@@ -514,7 +519,7 @@ if (mode === 'bands' || mode === 'all') {
 
 // ---------- 6. layout: what jsdom and happy-dom cannot see ----------
 // A row inside a row or a centred stack must not collapse, small items must share lines on a phone, and a centred stack must not shrink its rows.
-if (mode === 'layout' || mode === 'all') {
+if (runs('layout')) {
   for (const width of WIDTHS) {
     const { ctx, page } = await open('/atoms', width);
     const seen = await page.evaluate(() => {
@@ -800,7 +805,7 @@ if (mode === 'layout' || mode === 'all') {
 }
 
 // ---------- 7. motion: items that rise into view one after another, and stay still for a person who asked for less ----------
-if (mode === 'motion' || mode === 'all') {
+if (runs('motion')) {
   const STAGGERED = 'ir-badge[data-ir-enter][class*="ir-stagger-"]';
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion });
@@ -845,7 +850,7 @@ if (mode === 'motion' || mode === 'all') {
 }
 
 // ---------- 8. panels and pictures: what a real browser does with dialogs, drawers, tabs and pictures (#130, #131) ----------
-if (mode === 'panels' || mode === 'all') {
+if (runs('panels')) {
   for (const brand of BRANDS) for (const width of WIDTHS) {
     const { ctx, page } = await open('/atoms', width, brand);
     const where = `panels, brand ${brand}, ${width}px`;
@@ -1107,7 +1112,7 @@ if (mode === 'panels' || mode === 'all') {
 // Each button kind is hovered and pressed in every brand: it must draw the brand's own state settings, with its words readable
 // on the fill (4.5) and the edge of an edged kind seen on the page (3). The page backdrop must be drawn by the frame, and not
 // in print or forced colours. A toned divider's line must be seen (3) where it sits.
-if (mode === 'brand' || mode === 'all') {
+if (runs('brand')) {
   const KINDS = [['', '--button'], ['secondary', '--button-secondary'], ['quiet', '--button-quiet'], ['danger', '--button-danger']];
   for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', 1440, brand);
@@ -1189,7 +1194,7 @@ if (mode === 'brand' || mode === 'all') {
 // unless its use says show or only, and no control is left to press. The drawer marked print: show prints its words where it
 // sits, without its close button, though it is closed. The line marked print: only shows on paper and never on screen. Every
 // link that leads somewhere prints its address. The paper is white, and every word on it reads (4.5), under axe too.
-if (mode === 'print' || mode === 'all') {
+if (runs('print')) {
   const list = JSON.parse(fs.readFileSync(new URL('../../generated/registry/shared-list.json', import.meta.url), 'utf8'));
   const hidden = list.entries.filter((e) => e.print === 'hidden' && e.level !== 'page').map((e) => `ir-${e.name}`);
   if (!hidden.includes('ir-button') || !hidden.includes('ir-drawer')) fail('print', `the shared list does not say button and drawer are hidden in print (${hidden.length} hidden)`);
@@ -1269,7 +1274,7 @@ if (mode === 'print' || mode === 'all') {
 // canvas is the page's surface in the brand the page is drawn in. Selected words are readable on the selection (4.5). Where a
 // brand has a grain, every word on the page is readable where the grain is strongest, and the grain is gone in print and in
 // forced colours. A plain element given the backdrop has glows and no padding.
-if (mode === 'brand' || mode === 'all') {
+if (runs('brand')) {
   for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', 1440, brand);
     await page.evaluate(inPage.helpers);
@@ -1345,7 +1350,7 @@ if (mode === 'brand' || mode === 'all') {
 // The page at /part/ draws one sample page inside mountPart(host, { shadow: true }), with the release's blocks stylesheet and
 // the brand stylesheet adopted in the part and none on the page. axe looks inside shadow roots; a planted image with no text
 // inside a part proves it does, or the section fails.
-if (mode === 'part' || mode === 'all') {
+if (runs('part')) {
   const store = {};
   const openPart = async (route, width, brand, lang, plant = false) => {
     const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 } });
@@ -1380,8 +1385,8 @@ if (mode === 'part' || mode === 'all') {
 // Each atom is drawn with what its card requires, then every attribute it watches is set to each value worth trying and
 // taken off again, but for the settings its card says choose which element the control is (`remakes`). The control its card names (by tag, or `self`) must be the same element the whole time, so a behaviour
 // that writes to it is never writing to an element that has gone. The list comes from `atoms.json`, written by run.ts.
-if (mode === 'redraw' || mode === 'all') {
-  const atoms = JSON.parse(fs.readFileSync(`${OUT}/atoms.json`, 'utf8'));
+if (runs('redraw')) {
+  const atoms = JSON.parse(fs.readFileSync(`${IN}/atoms.json`, 'utf8'));
   const { ctx, page } = await open('/atoms', 1440);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -1442,8 +1447,8 @@ if (mode === 'redraw' || mode === 'all') {
 // page changes it by (the brand file's own name, or --ir-font-* for a font, record 0036). Every setting the page reads at rest,
 // on screen or on paper, must change something it draws. One read only in a state the page is not in (under a pointer, open,
 // another screen size) is counted, and written to live-<brand>.json, not failed. The list comes from `live.json`, by run.ts.
-if (mode === 'live' || mode === 'all') {
-  const lists = JSON.parse(fs.readFileSync(`${OUT}/live.json`, 'utf8'));
+if (runs('live')) {
+  const lists = JSON.parse(fs.readFileSync(`${IN}/live.json`, 'utf8'));
   for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', 1440, brand);
     await settle(page);

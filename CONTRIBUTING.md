@@ -16,12 +16,16 @@ bun install
 bun run format definition
 bun run check        # 0 errors, 0 warnings
 bun run typecheck
-bun test
+bun test             # or bun run test:shards: the same tests, split into shards that run side by side
 bun run a11y         # the WCAG 2.2 AA gate, for any change a person can see
 bun run live-site    # the site following a local registry over /live: no page error, no blank page
 ```
 
-Every pull request runs these checks on GitHub (`.github/workflows/checks.yml`), except the a11y gate: run that yourself. The `frameworks` job runs `bun run frameworks` in Chromium on every pull request too: the blocks under React and Vue, and the release stylesheet on four host pages (no CSS, Tailwind 3, Tailwind 4, modern-normalize). Branch protection on `main` requires the `checks` and `sign-off` jobs by name. The `live-site` job runs `bun run live-site`: it starts the registry here, builds the site to follow it, and loads every page in Chromium while values arrive on `/live`, including one for a `changed:` key just after the page lets go of it. Every other job builds the site without a registry, so only this one would see a page go blank from a value drawn wrongly. Requiring `frameworks` and `live-site` as well is a repository setting (Settings, Branches, the rule for `main`, required status checks), which only the maintainer can change.
+Every pull request runs these checks on GitHub (`.github/workflows/checks.yml`), the a11y gate included. A `setup` job runs the quick ones, then `bun test` runs in six shards and the a11y gate in its groups, each on a machine of its own. A failing shard keeps its output as an artifact of the run, named after the shard. The `checks` job passes only when the setup job and every shard passed.
+
+`bun run test:shards` and `bun run a11y` run their shards side by side on your machine too, at most about half your CPU cores at once (set `SHARD_JOBS` or `--jobs N` to change it, lower on a busy machine). Each shard's output goes to its own file, and the summary names any shard that failed. When test files are added or grow a lot, `bun run test:shards --save-times` times each file again so the shards stay even.
+
+The `frameworks` job runs `bun run frameworks` in Chromium on every pull request too: the blocks under React and Vue, and the release stylesheet on four host pages (no CSS, Tailwind 3, Tailwind 4, modern-normalize). Branch protection on `main` requires the `checks`, `sign-off` and `frameworks` jobs by name. The `live-site` job runs `bun run live-site`: it starts the registry here, builds the site to follow it, and loads every page in Chromium while values arrive on `/live`, including one for a `changed:` key just after the page lets go of it. Every other job builds the site without a registry, so only this one would see a page go blank from a value drawn wrongly. Requiring `live-site` as well is a repository setting (Settings, Branches, the rule for `main`, required status checks), which only the maintainer can change.
 
 In the pull request description, name the issue it settles with `Closes #N`. The [project board](https://github.com/users/jckirwan/projects/3) then moves that issue to In Code Review while the pull request waits, and to Done when it merges.
 
