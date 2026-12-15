@@ -19,7 +19,7 @@ describe('the recipes (0062)', () => {
     const inBase = Object.values(definition.entries).filter(card => card.kind === 'composition' && card.file.startsWith('blocks/'));
     expect(inBase.map(card => card.name)).toEqual([]);
     // A recipe is a composition, or a variant set (0063): named looks for one atom.
-    for (const recipe of recipes) expect(['composition', 'variants']).toContain(recipe.card['kind']);
+    for (const recipe of recipes) expect(['composition', 'variants']).toContain(String(recipe.card['kind']));
   });
 
   test('each recipe names what it matches, with figures from the harness, and two small pictures a match', () => {
