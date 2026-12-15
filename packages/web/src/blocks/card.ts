@@ -40,7 +40,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
 
 /**
  * `ir-card`: a framed surface that holds other blocks. Props: `emphasis`, `picked`, `react`, `tone`, `labelledby`, `gap`, `padding`,
- * `paddinginline`, `paddingblock`. Slot: `body` (its children).
+ * `paddinginline`, `paddingblock`, `shadow` (a step of the shadow scale, #235). Slot: `body` (its children).
  *
  * A picked card is the one a person chose. It is drawn with the brand's own pick settings
  * (`--pick-surface` and `--pick-line`), whatever its emphasis.
@@ -58,7 +58,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
  * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'label', 'maxwidth'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'label', 'maxwidth', 'shadow'] as const;
 
   /** Whether the card named itself last time, so the group goes when the name does. */
   #named = false;
@@ -78,7 +78,7 @@ export class IrCard extends IrBlock {
     const tip = tone === 'none' && emphasis === 'tip';
     const frame = tone !== 'none' ? `${TONE_FRAME} ${TONE_EDGES[tone]}` : tip ? EMPHASIS_CLASSES.tip : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
     const corners = tip ? 'ir:rounded-ir-control' : 'ir:rounded-ir-card';
-    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${corners} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])}`);
+    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${corners} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.space(['shadow'])}`);
     // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
     const label = this.getAttribute('label') ?? '';
     const labelledby = this.getAttribute('labelledby') ?? '';

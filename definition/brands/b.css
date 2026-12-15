@@ -27,13 +27,13 @@
 --card-border-width: 4px;
 --card-top-width: 4px;
 --card-top-color: var(--palette-black);
---card-shadow: 9px 9px 0 var(--palette-black);
+--card-shadow: var(--shadow-floating);
 
 --button-surface: var(--palette-pink);
 --button-text: var(--palette-black);
 --button-border-width: 3px;
 --button-border-color: var(--palette-black);
---button-shadow: 4px 4px 0 var(--palette-black);
+--button-shadow: var(--shadow-low);
 --button-case: uppercase;
 --button-tracking: 0.04em;
 --button-weight: 800;
@@ -76,7 +76,7 @@
 --motion-wait: 120ms;
 
 /* Added for floating panels and lists: the shadow under a panel, and the fill behind a hovered or active row. */
---overlay-shadow: 6px 6px 0 var(--palette-black);
+--overlay-shadow: var(--shadow-raised);
 --highlight-surface: var(--palette-white);
 
 /* Added for form controls: the colour scheme the browser draws its own parts in (picker icons, player controls, scrollbars). */
@@ -126,6 +126,12 @@
 --ring-thick: 0 0 0 4px var(--palette-black);
 --glow-soft: 0 0 16px 2px rgb(192 0 102 / 0.35);
 --glow-strong: 0 0 32px 8px rgb(192 0 102 / 0.5);
+
+/* The shadow scale: how high a surface sits. The per-part shadows above (card, button, overlay) point at a step. */
+--shadow-low: 4px 4px 0 var(--palette-black);
+--shadow-raised: 6px 6px 0 var(--palette-black);
+--shadow-floating: 9px 9px 0 var(--palette-black);
+--shadow-top: 12px 12px 0 var(--palette-black);
 
 /* Added for the text scales and the text button: line heights as plain numbers, letter spacing in em, and a button drawn as words alone. */
 --leading-tight: 1;

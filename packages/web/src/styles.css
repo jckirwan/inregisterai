@@ -159,7 +159,7 @@
   border-block-start: var(--card-top-width) solid var(--card-top-color);
   /* A picture drawn in the border, when the brand gives one. `none` keeps the plain border. */
   border-image: var(--card-border-image);
-  box-shadow: var(--card-shadow);
+  box-shadow: var(--ir-shadow, var(--card-shadow));
 }
 
 /*
@@ -218,7 +218,7 @@
 
 @utility ir-frame-button {
   border: var(--button-border-width) solid var(--button-border-color);
-  box-shadow: var(--button-shadow);
+  box-shadow: var(--ir-shadow, var(--button-shadow));
 }
 
 @utility ir-frame-field {
@@ -339,7 +339,7 @@
 /* A floating panel: a popover, a menu or the list of a combobox. Its edge and its shadow are brand settings. */
 @utility ir-frame-overlay {
   border: var(--rule-width) solid var(--color-line);
-  box-shadow: var(--overlay-shadow);
+  box-shadow: var(--ir-shadow, var(--overlay-shadow));
 }
 
 /* The same ring as `ir-focus`, drawn inside the box, so a row in a scrolling list does not clip it. */
@@ -471,7 +471,7 @@
 /* A strong edge: the card's edge width, at least 1px, in the brand's strong line colour, with the card's shadow. */
 @utility ir-frame-strong {
   border: max(1px, var(--card-border-width)) solid var(--color-line-strong);
-  box-shadow: var(--card-shadow);
+  box-shadow: var(--ir-shadow, var(--card-shadow));
 }
 
 /*
@@ -691,6 +691,15 @@
  * moves, so one animation drives the whole picture. It starts at 1: a browser that cannot run the animation, and a
  * person who asked for less motion, see the picture as it ends.
  */
+/*
+ * The shadow a use picked (a step of the shadow scale). It does not pass down to what the surface holds, so a card at one height
+ * does not lift the buttons and cards inside it. Left out, a surface draws its brand's per-part shadow.
+ */
+@property --ir-shadow {
+  syntax: '*';
+  inherits: false;
+}
+
 @property --ir-m {
   syntax: '<number>';
   inherits: true;

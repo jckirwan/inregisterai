@@ -10,7 +10,7 @@ const textWith = (props: Record<string, unknown>): CompositionNode => ({ use: 't
 
 describe('looks: size, weight, face and tone', () => {
   test('the sample has the four scales, and every brand sets what their steps read', () => {
-    expect(Object.keys(SAMPLE.scales).sort()).toEqual(['blur', 'density', 'emphasis', 'face', 'fill', 'frame', 'glow', 'icon', 'leading', 'maxwidth', 'measure', 'media', 'mediaheight', 'panel', 'panelheight', 'radius', 'ratio', 'ring', 'size', 'space', 'stagger', 'surface', 'tap', 'tone', 'tracking', 'weight']);
+    expect(Object.keys(SAMPLE.scales).sort()).toEqual(['blur', 'density', 'emphasis', 'face', 'fill', 'frame', 'glow', 'icon', 'leading', 'maxwidth', 'measure', 'media', 'mediaheight', 'panel', 'panelheight', 'radius', 'ratio', 'ring', 'shadow', 'size', 'space', 'stagger', 'surface', 'tap', 'tone', 'tracking', 'weight']);
     expect(SAMPLE.scales['size']?.steps).toEqual(['small', 'body', 'lede', 'title', 'heading', 'display', 'figure']);
   });
 
@@ -114,5 +114,30 @@ describe('button hover and press (#132)', () => {
       (d.brands['a'] as Record<string, string>)['--button-quiet-hover-border-color'] = '#FFFFFF';
     });
     expect(codes(problems)).toEqual([]);
+  });
+});
+
+describe('the shadow scale (#235)', () => {
+  const cardWith = (props: Record<string, unknown>): CompositionNode => ({ use: 'card', props }) as unknown as CompositionNode;
+
+  test('a card, a button and an overlay may take a step, and the sample brands set every step', () => {
+    expect(SAMPLE.scales['shadow']?.steps).toEqual(['none', 'low', 'raised', 'floating', 'top']);
+    expect(codes(checkPage([cardWith({ shadow: 'floating' }), { use: 'button', props: { shadow: 'low' }, text: { label: { $word: 'plans.choose' } } } as unknown as CompositionNode]))).toEqual([]);
+  });
+
+  test('a step that is not on the scale is an ordinary wrong value', () => {
+    expect(codes(checkPage([cardWith({ shadow: 'deep' })]))).toEqual(['IR105']);
+  });
+
+  test('IR125: a shadow typed into a use is refused', () => {
+    expect(codes(checkPage([cardWith({ shadow: '0 2px 4px red' })]))).toEqual(['IR125']);
+  });
+
+  test('IR501: a brand that leaves out a step is refused', () => {
+    const problems = checkWith(d => {
+      delete (d.brands['b'] as Record<string, string>)['--shadow-top'];
+    });
+    expect(codes(problems)).toContain('IR501');
+    expect(problems[0]?.message).toContain('--shadow-top');
   });
 });

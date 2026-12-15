@@ -8,7 +8,7 @@ Read [brands](../brands.md) for how to add or change a brand, and what each grou
 
 ## Settings every brand must set
 
-There are 91. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
+There are 95. A brand that leaves one out, or sets one the others do not, is refused (IR501, IR502).
 
 ### Colour
 
@@ -150,6 +150,10 @@ There are 91. A brand that leaves one out, or sets one the others do not, is ref
 | `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #000000` | `0 0 0 4px #C9A45C` |
 | `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(192 0 102 / 0.35)` | `0 0 16px 2px rgb(201 164 92 / 0.3)` |
 | `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(192 0 102 / 0.5)` | `0 0 32px 8px rgb(201 164 92 / 0.45)` |
+| `--shadow-low` | `0 1px 2px rgb(17 26 51 / 0.05)` | `4px 4px 0 #000000` | `0 1px 0 rgb(0 0 0 / 0.4)` |
+| `--shadow-raised` | `0 2px 8px -2px rgb(17 26 51 / 0.14)` | `6px 6px 0 #000000` | `0 8px 20px -10px rgb(0 0 0 / 0.5)` |
+| `--shadow-floating` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `9px 9px 0 #000000` | `0 16px 40px -12px rgb(0 0 0 / 0.6)` |
+| `--shadow-top` | `0 2px 4px rgb(17 26 51 / 0.08), 0 24px 48px -12px rgb(17 26 51 / 0.28)` | `12px 12px 0 #000000` | `0 28px 64px -16px rgb(0 0 0 / 0.75)` |
 
 ## Optional settings
 
@@ -391,6 +395,7 @@ The same in every brand. They live in `brands/shared.css`.
 | `--icon-size-huge` | `40px` |
 | `--ring-none` | `0 0 0 0 transparent` |
 | `--glow-none` | `0 0 0 0 transparent` |
+| `--shadow-none` | `none` |
 | `--frame-narrow` | `40rem` |
 | `--frame-regular` | `64rem` |
 | `--frame-wide` | `80rem` |

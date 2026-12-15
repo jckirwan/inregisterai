@@ -36,6 +36,9 @@
 --ring-none: 0 0 0 0 transparent;
 --glow-none: 0 0 0 0 transparent;
 
+/* No shadow under a surface, the lowest step of the shadow scale. */
+--shadow-none: none;
+
 /* How wide a frame or a set of columns grows, a step of the frame scale. A brand may set its own. */
 --frame-narrow: 40rem;
 --frame-regular: 64rem;

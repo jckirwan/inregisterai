@@ -16,6 +16,7 @@
     "size?": "scale:size",
     "padding?": "scale:space per screen",
     "round?": "scale:radius",
+    "shadow?": "scale:shadow",
     "edge?": {
       "enum": ["card", "line", "strong", "none"],
       "description": "The edge round it. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card."
