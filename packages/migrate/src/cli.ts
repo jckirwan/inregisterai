@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { draftDefinition, readFindingsFile } from './draft-definition.ts';
 import { FindingsError, parseFindings } from './findings.ts';
 import { formatDiff, planFixes, verifyCleared, writeFixes } from './fix.ts';
@@ -19,6 +19,14 @@ const USAGE = [
   '  migrate open-by-handle <definition> [--write]',
   '  migrate capture <url> [--routes / /about ...] [--widths 390,1440 ...] [--out <folder>] [--library-release <folder>] [--base <definition>] [--name <text>]',
 ].join('\n');
+
+/** Every .json file under a folder, as paths from it with forward slashes, kept to those that start with `prefix`. Plain Node, so the npm package needs nothing more. */
+function jsonFilesUnder(folder: string, prefix: string): string[] {
+  return (readdirSync(folder, { recursive: true }) as string[])
+    .map((one) => one.split(sep).join('/'))
+    .filter((one) => one.startsWith(prefix) && one.endsWith('.json'))
+    .sort();
+}
 
 function fail(message: string): never {
   console.error(message);
@@ -46,8 +54,15 @@ function flags(args: readonly string[], switches: readonly string[]): { position
 const [command, ...rest] = process.argv.slice(2);
 if (command === 'capture') {
   // Capture reads a running site in a browser. It is loaded only here, so draft, fix and verify never load one.
-  const { captureCommand } = await import('./capture/cli.ts');
-  await captureCommand(rest, fail);
+  // Playwright is an optional peer of the npm package, so say how to add it rather than show a module error.
+  let capture: typeof import('./capture/cli.ts');
+  try {
+    capture = await import('./capture/cli.ts');
+  } catch (error) {
+    if (String(error).includes('playwright')) fail('capture needs Playwright and Chromium: npm i playwright && npx playwright install chromium');
+    throw error;
+  }
+  await capture.captureCommand(rest, fail);
   process.exit();
 }
 const { positional, values, on } = flags(rest, ['--write']);
@@ -134,7 +149,7 @@ function runSidebarGroups(): void {
   const folder = positional[0];
   if (folder === undefined) fail(USAGE);
   let total = 0;
-  for (const file of new Bun.Glob('**/*.json').scanSync({ cwd: folder })) {
+  for (const file of jsonFilesUnder(folder, '')) {
     const path = resolve(folder, file);
     const text = readFileSync(path, 'utf8');
     if (!text.includes('"sidebar"')) continue;
@@ -153,14 +168,14 @@ function runEntries(): void {
   const folder = positional[0];
   if (folder === undefined) fail(USAGE);
   let total = 0;
-  for (const file of new Bun.Glob('pages/**/*.json').scanSync({ cwd: folder })) {
+  for (const file of jsonFilesUnder(folder, 'pages/')) {
     const path = resolve(folder, file);
     const text = readFileSync(path, 'utf8');
     if (!text.includes('"sortable-list"') && !text.includes('"tabs"')) continue;
     const page = JSON.parse(text) as { content?: { key?: unknown } };
     const key = typeof page.content?.key === 'string' ? page.content.key : undefined;
     const content: Record<string, unknown> = {};
-    if (key !== undefined) for (const one of new Bun.Glob(`content/${key}.*.json`).scanSync({ cwd: folder })) content[one] = JSON.parse(readFileSync(resolve(folder, one), 'utf8')) as unknown;
+    if (key !== undefined) for (const one of jsonFilesUnder(folder, 'content/').filter((one) => one.startsWith(`content/${key}.`) && !one.slice(`content/${key}.`.length).includes('/'))) content[one] = JSON.parse(readFileSync(resolve(folder, one), 'utf8')) as unknown;
     const result = slotsToEntries(page, content, file);
     for (const place of result.skipped) console.log(`  Left alone, not read with certainty: ${place}`);
     if (result.changed === 0) continue;

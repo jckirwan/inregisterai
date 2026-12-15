@@ -35,7 +35,7 @@ describe('only capture reads a running site', () => {
     const offenders = outside().filter(f => /from ['"][^'"]*capture\//.test(readFileSync(f, 'utf8')));
     expect(offenders).toEqual([]);
     const cli = readFileSync(join(HERE, 'cli.ts'), 'utf8');
-    expect(cli).toMatch(/if \(command === 'capture'\) \{\s*\/\/[^\n]*\n\s*const \{ captureCommand \} = await import\('\.\/capture\/cli\.ts'\);/);
+    expect(cli).toMatch(/if \(command === 'capture'\) \{\s*\/\/[^\n]*\n\s*[^\n]*\n\s*let capture[^\n]*\n\s*try \{\s*capture = await import\('\.\/capture\/cli\.ts'\);/);
     expect(readFileSync(join(HERE, 'index.ts'), 'utf8')).not.toMatch(/capture/);
   });
   test('capture never reads the scanned project: it does not import the project reader beyond its error type and library folder', () => {

@@ -1,0 +1,55 @@
+/**
+ * Builds the npm package @inregisterai/migrate into a folder (packages/migrate/dist by default):
+ * one bundled file for Node 22 or later, its package.json, the README and the licence.
+ * Publish from that folder: `cd packages/migrate/dist && npm publish --access public`.
+ */
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const here = import.meta.dir;
+const root = resolve(here, '..', '..');
+const out = resolve(process.argv[2] ?? join(here, 'dist'));
+const version = process.env['MIGRATE_VERSION'] ?? '0.1.0';
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(join(out, 'dist'), { recursive: true });
+
+const built = await Bun.build({
+  entrypoints: [join(here, 'src', 'cli.ts')],
+  target: 'node',
+  format: 'esm',
+  minify: false,
+  banner: '#!/usr/bin/env node',
+  outdir: join(out, 'dist'),
+  naming: { entry: 'cli.js', chunk: 'chunk-[hash].js' },
+  // capture needs a browser; it is loaded only when asked for, so playwright stays outside the bundle.
+  external: ['playwright'],
+  splitting: true,
+});
+if (!built.success) {
+  for (const log of built.logs) console.error(log);
+  process.exit(1);
+}
+
+const pkg = {
+  name: '@inregisterai/migrate',
+  version,
+  description: 'Move a frontend onto InRegisterAi from a drift scan: draft a definition, apply the fixes with one right answer, verify them, and read a running site.',
+  license: 'Apache-2.0',
+  type: 'module',
+  bin: { 'inregisterai-migrate': 'dist/cli.js' },
+  files: ['dist', 'README.md', 'LICENSE', 'NOTICE', 'CHANGELOG.md'],
+  engines: { node: '>=22' },
+  peerDependencies: { playwright: '>=1.40' },
+  peerDependenciesMeta: { playwright: { optional: true } },
+  keywords: ['design-system', 'migration', 'codemod', 'drift', 'inregisterai'],
+  homepage: 'https://www.inregisterai.dev',
+  repository: { type: 'git', url: 'git+https://github.com/jckirwan/inregisterai.git', directory: 'packages/migrate' },
+  bugs: { url: 'https://github.com/jckirwan/inregisterai/issues' },
+};
+writeFileSync(join(out, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
+copyFileSync(join(here, 'README.md'), join(out, 'README.md'));
+copyFileSync(join(here, 'CHANGELOG.md'), join(out, 'CHANGELOG.md'));
+copyFileSync(join(root, 'LICENSE'), join(out, 'LICENSE'));
+copyFileSync(join(root, 'NOTICE'), join(out, 'NOTICE'));
+console.log(`Built ${pkg.name}@${version} in ${out}`);

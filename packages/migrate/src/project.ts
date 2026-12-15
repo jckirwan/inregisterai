@@ -36,7 +36,8 @@ export function filesUnder(root: string, matches: (name: string) => boolean): st
   if (statSync(root).isFile()) return matches(root) ? [root] : [];
   const out: string[] = [];
   const walk = (dir: string): void => {
-    for (const entry of new Bun.Glob('*').scanSync({ cwd: dir, onlyFiles: false, dot: false })) {
+    for (const entry of readdirSync(dir)) {
+      if (entry.startsWith('.')) continue;
       if (IGNORED.includes(entry)) continue;
       const full = join(dir, entry);
       if (statSync(full).isDirectory()) walk(full);

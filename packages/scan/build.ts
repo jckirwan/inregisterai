@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 const here = import.meta.dir;
 const root = resolve(here, '..', '..');
 const out = resolve(process.argv[2] ?? join(here, 'dist'));
-const version = process.env['SCAN_VERSION'] ?? '0.3.0';
+const version = process.env['SCAN_VERSION'] ?? '0.4.0';
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'dist'), { recursive: true });
@@ -32,13 +32,13 @@ if (!built.success) {
 const pkg = {
   name: '@inregisterai/scan',
   version,
-  description: 'Scan a React codebase for design-system drift: hand-built controls, typed-in colours and words, hand-written backend calls, likely copies and accessibility gaps.',
+  description: 'Scan a frontend codebase (React, Vue, Angular, Svelte, server templates and more) for design-system drift: hand-built controls, typed-in colours and words, hand-written backend calls, likely copies and accessibility gaps.',
   license: 'Apache-2.0',
   type: 'module',
   bin: { 'inregisterai-scan': 'dist/cli.js' },
   files: ['dist', 'README.md', 'LICENSE', 'NOTICE', 'CHANGELOG.md'],
   engines: { node: '>=22' },
-  keywords: ['design-system', 'drift', 'react', 'lint', 'accessibility', 'scanner'],
+  keywords: ['design-system', 'drift', 'react', 'vue', 'angular', 'svelte', 'lint', 'accessibility', 'scanner'],
   homepage: 'https://www.inregisterai.dev',
   repository: { type: 'git', url: 'git+https://github.com/jckirwan/inregisterai.git', directory: 'packages/scan' },
   bugs: { url: 'https://github.com/jckirwan/inregisterai/issues' },
