@@ -320,6 +320,19 @@ export type BehaviourNeed =
  * A behaviour's card (0053): everything known about it without its code. A behaviour draws nothing and does one thing. It
  * attaches to an atom through a composition node's `behaviours` list, and writes only the ARIA its card names.
  */
+/**
+ * A set of named looks for one block (0063). Each variant is a bundle of that block's own settings, and each value is a
+ * step of a brand scale or a brand setting name: never a length, a colour, a shadow or any CSS. A use picks one with `"variant": "<name>"`.
+ */
+export interface VariantCard {
+  readonly name: string;
+  readonly kind: 'variants';
+  readonly block: string;
+  readonly purpose: string;
+  readonly variants: Readonly<Record<string, { readonly purpose?: string; readonly settings: Readonly<Record<string, unknown>> }>>;
+  readonly file: string;
+}
+
 export interface BehaviourCard {
   readonly name: string;
   readonly kind: 'behaviour';
@@ -900,6 +913,8 @@ export interface Definition {
    * named in `registerFrom`. Left out where a definition was made by hand with none.
    */
   readonly behaviours?: Readonly<Record<string, BehaviourCard>>;
+  /** Every variant set (0063), by card name: the named looks a recipe gives a block. Left out where there are none. */
+  readonly variants?: Readonly<Record<string, VariantCard>>;
   /** Sign-in adapters, by name (0060), from `providers/` and any `registerFrom` folder. Left out where there are none. */
   readonly providers?: Readonly<Record<string, ProviderCard>>;
   /** The code of each adapter: providerSources[name][target] is the text of the file. A file that is missing has no item. */

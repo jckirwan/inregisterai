@@ -1,0 +1,56 @@
+import { validate } from '@inregister/definition';
+import type { Definition, Schema } from '@inregister/definition';
+import { error, quoteList } from './problem.ts';
+import type { Problem } from './problem.ts';
+import { isTypedInLook } from './scales.ts';
+
+/**
+ * Variants (0063): named looks for one block, registered in a variant set and picked by a use with `"variant": "<name>"`.
+ *
+ * IR174 a variant set names a block that is not registered, a variant whose name is not a plain name, a setting the block does not
+ *       take (or `variant` itself), or a variant that two sets both give
+ * IR175 a variant holds a value that is not a step of the setting's scale: a typed-in colour, length, shadow or any CSS, or a name
+ *       the scale does not have. A variant points only at brand settings and steps, so the brand still owns every value.
+ *
+ * A use that names a variant the block does not have is IR105, because the loader gives the block a `variant` setting whose steps are its variant names.
+ */
+export function checkVariants(definition: Definition): Problem[] {
+  const out: Problem[] = [];
+  const given = new Map<string, string>();
+  for (const set of Object.values(definition.variants ?? {})) {
+    const at = set.file;
+    const block = definition.entries[set.block];
+    if (block === undefined || block.level === 'page') {
+      out.push(error('IR174', `The variant set "${set.name}" is for "${String(set.block)}", which is not a block in this registry.`, at, `Name a registered block in "block", or register the block first.`));
+      continue;
+    }
+    const known = block.props?.properties ?? {};
+    for (const [variant, body] of Object.entries(set.variants ?? {})) {
+      const here = `${at}#variants.${variant}`;
+      if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(variant)) out.push(error('IR174', `"${set.name}" has a variant called "${variant}". A variant name is a plain lower-case name such as "secondary" or "muted-track".`, here, `Rename it, for example "${variant.toLowerCase().replace(/[^a-z0-9]+/g, '-')}".`));
+      const twice = given.get(`${set.block}/${variant}`);
+      if (twice !== undefined) out.push(error('IR174', `"${set.block}" gets the variant "${variant}" from two sets: "${twice}" and "${set.name}".`, here, 'Keep one, or give the second a different name.'));
+      else given.set(`${set.block}/${variant}`, set.name);
+      for (const [name, value] of Object.entries(body.settings ?? {})) {
+        const place = `${here}.settings.${name}`;
+        const wanted: Schema | undefined = name === 'variant' ? undefined : known[name];
+        const settings = Object.keys(known).filter(other => other !== 'variant');
+        if (wanted === undefined) {
+          out.push(error('IR174', `The variant "${variant}" of "${set.block}" sets "${name}", which "${set.block}" does not take${name === 'variant' ? ' (a variant cannot name another)' : ''}.`, place, `"${set.block}" accepts ${quoteList(settings)}.`));
+          continue;
+        }
+        if (isTypedInLook(value)) {
+          out.push(error('IR175', `The variant "${variant}" of "${set.block}" gives "${name}" the typed-in value "${String(value)}". A variant points at a brand setting or a step, never a value.`, place, wanted.scale === undefined ? `Use a setting of "${set.block}" that takes a step.` : `Use one of the steps of the scale "${wanted.scale}": ${(wanted.enum ?? []).map(String).join(', ')}.`));
+          continue;
+        }
+        if (wanted.scale === undefined && wanted.enum === undefined && wanted.type !== 'boolean') {
+          out.push(error('IR175', `The variant "${variant}" of "${set.block}" sets "${name}", which does not take a step. A variant sets only settings that take a scale step or a fixed choice.`, place, `Leave "${name}" out of the variant.`));
+          continue;
+        }
+        const issues = validate(value, wanted, name);
+        if (issues.length > 0) out.push(error('IR175', `The variant "${variant}" of "${set.block}" gives "${name}" a value that does not fit: ${issues.join('; ')}.`, place, wanted.enum === undefined ? `Give "${name}" a value that "${set.block}" accepts.` : `Use one of ${quoteList(wanted.enum.map(String))}.`));
+      }
+    }
+  }
+  return out;
+}

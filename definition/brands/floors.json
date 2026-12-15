@@ -691,5 +691,33 @@
     "min": 4.5,
     "kind": "text",
     "why": "Words on a card inside an inverse panel must be readable on the card."
+  },
+  {
+    "text": "--wash-muted-text",
+    "on": "--wash-muted",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on the muted wash must be readable on it."
+  },
+  {
+    "text": "--wash-danger-text",
+    "on": "--wash-danger",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on the danger wash must be readable on it."
+  },
+  {
+    "text": "--wash-clear-text",
+    "on": "--wash-clear",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words on the clear wash must be readable on it."
+  },
+  {
+    "text": "--edge-strong",
+    "on": "--color-surface",
+    "min": 3,
+    "kind": "non-text",
+    "why": "The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page."
   }
 ]

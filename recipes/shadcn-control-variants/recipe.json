@@ -1,0 +1,37 @@
+{
+  "name": "shadcn-control-variants",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Checkbox",
+      "importFrom": "@/components/ui/checkbox",
+      "page": "shadcn-checkbox",
+      "props": {
+        "label (font-medium leading-none)": "checkbox variant: labelled"
+      },
+      "parity": null
+    },
+    {
+      "library": "shadcn",
+      "component": "RadioGroup",
+      "importFrom": "@/components/ui/radio-group",
+      "page": "shadcn-radio-group",
+      "props": {
+        "label": "radio variant: labelled"
+      },
+      "parity": null
+    },
+    {
+      "library": "shadcn",
+      "component": "Switch",
+      "importFrom": "@/components/ui/switch",
+      "page": "shadcn-switch",
+      "props": {
+        "label": "switch variant: labelled"
+      },
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "Three variant sets, one for each atom. Register the folder and write \"variant\": \"labelled\" on the use."
+}

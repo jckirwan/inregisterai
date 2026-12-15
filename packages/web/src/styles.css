@@ -483,6 +483,58 @@
  * fits inside with 2px round it. Browsers cut off what a field's ::before draws past its own box, so a knob larger than the
  * track is cut off: a knob that hangs over its track needs the track drawn inside a larger box (#228).
  */
+/* A checkbox or a radio drawn from the brand's settings instead of the browser's own (the `drawn` setting). */
+@utility ir-tick-drawn {
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  border: var(--tier-border-width) solid var(--pick-line);
+  background: var(--pick-surface);
+  &[type="checkbox"] {
+    border-radius: var(--tick-radius);
+  }
+  &[type="radio"] {
+    border-radius: 50%;
+  }
+  &:checked {
+    background: var(--color-action);
+    border-color: var(--color-action);
+  }
+  &[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: 30%;
+    inset-block-start: 8%;
+    inline-size: 30%;
+    block-size: 58%;
+    border: solid var(--button-text);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
+  &[type="checkbox"]:indeterminate {
+    background: var(--color-action);
+    border-color: var(--color-action);
+  }
+  &[type="checkbox"]:indeterminate::after {
+    content: "";
+    position: absolute;
+    inset: 45% 22%;
+    background: var(--button-text);
+  }
+  &[type="radio"]:checked::after {
+    content: "";
+    position: absolute;
+    inset: 33%;
+    border-radius: 50%;
+    background: var(--button-text);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
 @utility ir-switch {
   appearance: none;
   position: relative;
@@ -490,9 +542,9 @@
   inline-size: var(--switch-width);
   block-size: var(--switch-height);
   box-sizing: border-box;
-  border: var(--tier-border-width) solid var(--pick-line);
+  border: var(--tier-border-width) solid var(--ir-track, var(--pick-line));
   border-radius: calc(var(--radius-control) * 99);
-  background: var(--pick-surface);
+  background: var(--ir-track, var(--pick-surface));
   cursor: pointer;
   &::before {
     content: "";
@@ -502,7 +554,7 @@
     inline-size: var(--switch-thumb);
     block-size: var(--switch-thumb);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--pick-line);
+    background: var(--ir-thumb, var(--pick-line));
   }
   &:hover:not(:disabled):not(:checked) {
     background: var(--highlight-surface);

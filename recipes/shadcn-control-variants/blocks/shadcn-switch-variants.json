@@ -1,0 +1,21 @@
+{
+  "name": "shadcn-switch-variants",
+  "kind": "variants",
+  "block": "switch",
+  "purpose": "The shadcn/ui label of a switch, as a named look of the switch atom.",
+  "aliases": [
+    "switch variants",
+    "shadcn switch"
+  ],
+  "variants": {
+    "labelled": {
+      "purpose": "A medium-weight label on a tight line in the compact tap row, and a strong off track with a surface-coloured thumb.",
+      "settings": {
+        "weight": "medium",
+        "leading": "tight",
+        "tap": "compact",
+        "track": "strong"
+      }
+    }
+  }
+}

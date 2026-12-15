@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { LEGACY_OWNER, PROVIDER_FIELDS, addedSteps, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
-import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, WrittenCard } from '@inregister/definition';
+import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, VariantCard, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
@@ -35,6 +35,8 @@ export interface Overlay {
   readonly helpers?: Readonly<Record<string, Helper | null>>;
   /** sources[entry name][target]: the code that draws a coded entry, as text. */
   readonly sources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** variants[name]: a variant set (0063). A set with the name of an existing one replaces it. */
+  readonly variants?: Readonly<Record<string, Omit<VariantCard, 'file'>>>;
   /** behaviours[name]: a behaviour's card (0053). A card with the name of an existing one replaces it. */
   readonly behaviours?: Readonly<Record<string, Omit<BehaviourCard, 'file'> | null>>;
   /** behaviourSources[name][target]: a behaviour's code, as text. */
@@ -203,6 +205,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     helpers: merged(definition.helpers, overlay.helpers),
     sources: mergedDeep(definition.sources, overlay.sources),
     ownerSources: mergedDeep(definition.ownerSources ?? {}, overlay.ownerSources),
+    variants: overlay.variants === undefined ? definition.variants : { ...(definition.variants ?? {}), ...Object.fromEntries(Object.entries(overlay.variants).map(([name, card]) => [name, { ...card, kind: 'variants', file }])) },
     behaviours: merged(
       definition.behaviours ?? {},
       overlay.behaviours === undefined ? undefined : Object.fromEntries(Object.entries(overlay.behaviours).map(([name, card]) => [name, card === null ? null : ({ ...(expandCardShapes(card as unknown as WrittenCard) as unknown as BehaviourCard), file })])),

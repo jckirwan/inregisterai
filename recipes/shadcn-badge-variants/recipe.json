@@ -1,0 +1,20 @@
+{
+  "name": "shadcn-badge-variants",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Badge",
+      "importFrom": "@/components/ui/badge",
+      "page": "shadcn-badge",
+      "props": {
+        "variant=default": "badge, no variant",
+        "variant=secondary": "badge variant: secondary",
+        "variant=destructive": "badge variant: destructive",
+        "variant=outline": "badge variant: outline"
+      },
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "A variant set, not a composition: register it with the badge and use it as \"variant\": \"secondary\". Needs the brand to set --wash-muted, --wash-danger, --wash-clear and the edge steps, or take the defaults."
+}

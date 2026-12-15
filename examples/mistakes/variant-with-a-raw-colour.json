@@ -1,0 +1,14 @@
+{
+  "story": "An AI tool wanted a pale grey badge, so it wrote a variant for the badge that sets the fill to a hex colour. A variant may only point at a step of a brand scale, so the brand still owns every colour.",
+  "variants": {
+    "pale-grey": {
+      "name": "pale-grey",
+      "kind": "variants",
+      "block": "badge",
+      "purpose": "A pale grey badge.",
+      "variants": {
+        "grey": { "settings": { "wash": "#EEEEEE" } }
+      }
+    }
+  }
+}

@@ -16,6 +16,7 @@ import { checkHelpers } from './helpers.ts';
 import type { Problem } from './problem.ts';
 import { checkRegistry } from './registry.ts';
 import { checkScales } from './scales.ts';
+import { checkVariants } from './variants.ts';
 import { checkStructure } from './structure.ts';
 import { checkText } from './text.ts';
 import { checkUnusedAssets } from './unused-assets.ts';
@@ -58,6 +59,7 @@ export function check(definition: Definition): Problem[] {
     ...checkBrands(definition),
     ...checkBrandSections(definition),
     ...checkScales(definition),
+    ...checkVariants(definition),
     ...checkContract(definition),
     ...checkRegistry(definition),
     ...assetProblems(definition),

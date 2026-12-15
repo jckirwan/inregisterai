@@ -686,5 +686,45 @@
   "--inverse-line": {
     "purpose": "The colour of edges and rules between parts inside an inverse panel, such as a card's edge. The default is the page's muted colour.",
     "default": "var(--color-muted)"
+  },
+  "--wash-muted": {
+    "purpose": "The fill of the muted wash (a quiet fill for a secondary label). Words on it use --wash-muted-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-text) 6%, var(--color-surface))"
+  },
+  "--wash-muted-text": {
+    "purpose": "The words on the muted wash. At least 4.5 against --wash-muted.",
+    "default": "var(--color-text)"
+  },
+  "--wash-danger": {
+    "purpose": "The fill of the danger wash (a tint of the danger colour). Words on it use --wash-danger-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-danger) 12%, var(--color-surface))"
+  },
+  "--wash-danger-text": {
+    "purpose": "The words on the danger wash. At least 4.5 against --wash-danger.",
+    "default": "color-mix(in srgb, var(--color-danger) 70%, var(--color-text))"
+  },
+  "--wash-clear": {
+    "purpose": "The fill of the clear wash (no fill, for an outlined label). Words on it use --wash-clear-text, at least 4.5 against it.",
+    "default": "transparent"
+  },
+  "--wash-clear-text": {
+    "purpose": "The words on the clear wash. At least 4.5 against --wash-clear.",
+    "default": "var(--color-text)"
+  },
+  "--edge-none": {
+    "purpose": "The edge colour for the none step of the edge scale. No edge.",
+    "default": "transparent"
+  },
+  "--edge-faint": {
+    "purpose": "The edge colour for the faint step of the edge scale. The brand's line colour.",
+    "default": "var(--color-line)"
+  },
+  "--edge-strong": {
+    "purpose": "The edge colour for the strong step of the edge scale. The brand's stronger line colour.",
+    "default": "var(--color-line-strong)"
+  },
+  "--tick-radius": {
+    "purpose": "The corner radius of a drawn checkbox (a variant that asks the box to be drawn from the brand, not by the browser). A radio is always round.",
+    "default": "0.25rem"
   }
 }

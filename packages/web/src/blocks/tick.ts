@@ -45,7 +45,6 @@ export abstract class IrTick extends IrBlock {
     if (this.#label !== undefined && this.#label.parentElement !== this) this.replaceChildren(this.#label);
     if (this.#input === undefined || this.#words === undefined) {
       const label = document.createElement('label');
-      label.className = 'ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-ir-2 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
       const input = document.createElement('input');
       input.type = this.type;
       input.addEventListener('change', event => {
@@ -63,8 +62,14 @@ export abstract class IrTick extends IrBlock {
       this.#applied = null;
     }
 
+    // The words take a size, a weight and a leading when the page (or a variant) gives one: steps of the brand's scales (0063).
+    const label = this.#label;
+    if (label !== undefined) label.className = `ir:flex ir:w-fit ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-ir-2 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'gap'])}`.trim();
     const input = this.#input;
-    input.className = this.look;
+    // A checkbox or a radio the page asks to have drawn is drawn from the brand's settings, not the browser's (0063). A switch is always drawn.
+    input.className = this.flag('drawn') && this.type !== undefined && !this.look.includes('ir-switch') ? `${this.look} ir:ir-tick-drawn`.replace('ir:accent-ir-action', '') : this.look;
+    const track = this.looks(['track']);
+    if (track !== '') input.className = `${input.className} ${track}`;
     input.name = this.getAttribute('name') ?? '';
     const value = this.getAttribute('value');
     if (value !== null) input.value = value;

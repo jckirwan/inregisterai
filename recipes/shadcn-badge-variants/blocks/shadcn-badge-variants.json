@@ -1,0 +1,12 @@
+{
+  "name": "shadcn-badge-variants",
+  "kind": "variants",
+  "block": "badge",
+  "purpose": "The shadcn/ui badge looks: secondary, destructive and outline, as named looks of the badge atom. Each is a bundle of the badge's own settings, drawn from the brand's wash and edge steps.",
+  "aliases": ["badge variants", "shadcn badge"],
+  "variants": {
+    "secondary": { "purpose": "A quiet muted fill with the normal words.", "settings": { "wash": "muted" } },
+    "destructive": { "purpose": "A tint of the danger colour with danger words.", "settings": { "wash": "danger" } },
+    "outline": { "purpose": "No fill and a faint edge, with the normal words.", "settings": { "wash": "clear", "edge": "faint" } }
+  }
+}

@@ -18,6 +18,8 @@
     "../recipes/breadcrumb/blocks",
     "../recipes/combobox/blocks",
     "../recipes/dialog/blocks",
+    "../recipes/shadcn-badge-variants/blocks",
+    "../recipes/shadcn-control-variants/blocks",
     "../recipes/drawer/blocks",
     "../recipes/lightbox/blocks",
     "../recipes/listbox-select/blocks",
