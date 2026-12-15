@@ -36,7 +36,8 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `list-without-a-key.json` | A page repeats a plan card over a list with no key | IR144 |
 | `unknown-helper.json` | A bind is passed through a helper that was made up | IR310 |
 | `link-to-nowhere.json` | A page links to a route no page has | IR114 |
-| `asks-for-a-toast.json` | A page asks for a toast, which is left out on purpose | IR120 |
+| `asks-for-a-hover-card.json` | A page asks for a hover card, which is left out on purpose | IR120 |
+| `toast-too-quick.json` | A brand sets a toast's time under the 5s least | IR524 |
 | `tap-step-too-small.json` | A brand's compact tap step is under 24px | IR512 |
 | `brand-per-part.json` | A brand made for one part: a copy of brand a with two settings changed, put round a badge with `brand-section` (a warning) | IR240 |
 | `tap-step-not-set.json` | A brand leaves out the roomy tap step | IR501 |

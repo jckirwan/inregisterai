@@ -1,0 +1,28 @@
+{
+  "name": "hover-tip",
+  "kind": "behaviour",
+  "purpose": "Makes the atom a short note about another part, shown while that part is pointed at or has keyboard focus. Focus shows it at once; a resting pointer shows it after the brand's --tip-wait, so a pointer passing over does not flash it. Leaving waits as long before it goes, and the pointer may move onto the note meanwhile and keep it. Escape puts it away without moving focus or the pointer. It raises toggle with the open value it asks for, and the composition sets open. The note is tied to the part's first control, so a screen reader reads it after the control's own name.",
+  "aliases": ["tooltip-behaviour", "describe-on-hover", "hint-on-focus"],
+  "targets": { "web": "../../packages/web/src/behaviours/hover-tip.ts" },
+  "reads": {
+    "open": { "type": "boolean", "required": true, "description": "Whether the note is shown." },
+    "trigger": {
+      "type": "handle",
+      "required": true,
+      "description": "The part the note is about, as @handle.name: pointing at it or giving it focus shows the note."
+    }
+  },
+  "raises": { "toggle": { "open": "boolean" } },
+  "aria": { "control": ["role", "hidden"], "trigger": ["aria-describedby"] },
+  "keys": ["Escape"],
+  "gestures": ["hover"],
+  "wcag": [
+    {
+      "criterion": "1.4.13",
+      "name": "Content on Hover or Focus",
+      "how": "Escape puts it away without moving the pointer or focus, the pointer can move onto it without it going, and it stays until the pointer or focus leaves."
+    },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Focus shows it as a pointer does, so a keyboard reaches every word in it." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "It is a tooltip, and describes the control it is about." }
+  ]
+}

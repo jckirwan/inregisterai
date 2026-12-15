@@ -27,7 +27,7 @@ describe('the dialog and the drawer are compositions opened by their handles (00
       const props = Object.keys((card?.props as { properties?: object } | undefined)?.properties ?? {});
       expect(props).not.toContain('open');
       has(props, 'closetap', 'titlesize', 'titleleading', 'titleface', 'titlecase', 'titletracking', 'titletone', 'padding', 'round', 'backdropblur', 'width');
-      expect(Object.keys(card?.text ?? {})).toEqual(['title', 'closelabel']);
+      expect(Object.keys(card?.text ?? {})).toEqual(['title', 'description', 'closelabel']);
       expect(card?.print).toBe('hidden');
     }
     has(Object.keys((SAMPLE.entries['dialog']?.props as { properties?: object }).properties ?? {}), 'height', 'size', 'edge', 'scrolling', 'resettabs');

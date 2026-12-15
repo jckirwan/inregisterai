@@ -44,6 +44,11 @@ export interface BehaviourContext {
   motion(setting: string): number;
   /** Whether the person asked for less motion. */
   lessMotion(): boolean;
+  /**
+   * How long a brand timing setting lasts, in milliseconds, such as `notice-time`, or `fallback` when the brand does not set it.
+   * Unlike `motion`, a time to read or to wait is kept for a person who asked for less motion.
+   */
+  time(setting: string, fallback: number): number;
   /** Says something to a screen reader, politely. Only words the page already holds are said. */
   announce(text: string): void;
   /** Whether the atom sits in a language read right to left. */
@@ -100,6 +105,15 @@ export function setAttr(element: Element, name: string, value: string | undefine
   if (value === undefined) {
     if (element.hasAttribute(name)) element.removeAttribute(name);
   } else if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+}
+
+/**
+ * The items a person can act on. A block that only says something, such as words (`p`), a heading or a line (`hr`), may sit
+ * among the items of a list, such as a menu's group label or its separator: it is no stop for the keyboard, no menu item, and
+ * keeps its own role.
+ */
+export function actionable(items: readonly Item[]): Item[] {
+  return items.filter(item => !/^(p|hr|h[1-6])$/.test(item.control.localName));
 }
 
 /** A read as a boolean: only `true` is true. */

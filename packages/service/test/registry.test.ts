@@ -102,7 +102,7 @@ describe('reading', () => {
   });
 
   test('get of a registered block shows it came from the registered folder', () => {
-    expect(registry.get('tooltip')?.file).toBe('../registered/tooltip.json');
+    expect(registry.get('wordmark')?.file).toBe('../registered/wordmark.json');
   });
 
   test('get with at gives one placed block in the shorthand', () => {
@@ -208,9 +208,9 @@ describe('register: edits accepted', () => {
   });
 
   test('an edit may use a block that is registered from the folder beside the definition', () => {
-    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0.1.0', after: { tooltip: { text: '#signup.name', trigger: [{ heading: { rank: 3, text: '#signup.name' } }] } } }] });
+    const answer = registry.register({ edits: [{ card: 'home-page', at: '0.0.1.0', after: { wordmark: { name: '#signup.name' } } }] });
     expect(answer.accepted).toBe(true);
-    expect(page()).toContain('tooltip');
+    expect(page()).toContain('wordmark');
     expect(page()).not.toContain('"use":');
   });
 
@@ -663,9 +663,9 @@ describe('outside changes', () => {
   });
 
   test('a change from the registered folder is seen too', () => {
-    const path = join(tmp, 'registered', 'tooltip.json');
-    writeFileSync(path, readFileSync(path, 'utf8').replace('A short note', 'A tiny note'));
-    expect(JSON.stringify(registry.get('tooltip')?.card)).toContain('A tiny note');
+    const path = join(tmp, 'registered', 'wordmark.json');
+    writeFileSync(path, readFileSync(path, 'utf8').replace("The product's name", 'A tiny name'));
+    expect(JSON.stringify(registry.get('wordmark')?.card)).toContain('A tiny name');
   });
 
   test('register after an outside edit builds on the edited file', () => {

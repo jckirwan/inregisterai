@@ -135,7 +135,7 @@ describe('projects', () => {
   });
 
   test('a project starts with the release\'s blocks and none of the shared registry\'s own', async () => {
-    const found = await tool('acme', keys['acme'] as string, 'find', { query: 'tooltip' });
+    const found = await tool('acme', keys['acme'] as string, 'find', { query: 'wordmark' });
     expect(found).not.toContain('registered here');
     expect(found).not.toContain('band');
     const button = await tool('acme', keys['acme'] as string, 'find', { query: 'button' });

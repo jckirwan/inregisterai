@@ -518,9 +518,17 @@
     },
     "tooltip": {
       "code": "tooltip",
-      "body": "A short note for the thing it sits on. Point at the button, or move to it with the Tab key. Escape puts the note away. It holds words only, so there is never anything to press inside it. It is registered from a folder outside the product.",
+      "body": "A short note for the thing it sits on. Point at the button, or move to it with the Tab key. Escape puts the note away. It holds words only, so there is never anything to press inside it. It is made of atoms and the hover-tip behaviour.",
       "note": "Every atom, each with a live example",
       "trigger": "More information"
+    },
+    "toast": {
+      "code": "toast",
+      "body": "A short note that a thing is done, in a corner of the screen, said politely to a screen reader. It goes by itself after the brand's time, but waits while you point at it or move into it with the Tab key, and its close button puts it away at once. What it says should be on the page too.",
+      "save": "Save",
+      "message": "Saved",
+      "undo": "Undo",
+      "close": "Dismiss"
     },
     "lightbox": {
       "code": "lightbox",

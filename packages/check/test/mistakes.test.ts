@@ -45,7 +45,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'list-without-a-key.json': ['IR144'],
   'unknown-helper.json': ['IR310'],
   'link-to-nowhere.json': ['IR114'],
-  'asks-for-a-toast.json': ['IR120'],
+  'asks-for-a-hover-card.json': ['IR120'],
   'registered-block-rolls-a-button.json': ['IR706'],
   'icon-brand-b-lacks.json': ['IR803'],
   'icon-set-with-script.json': ['IR801'],
@@ -168,6 +168,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // their floors; and a use and a card that say what the product does not know about print.
   'print-ink-unreadable.json': ['IR522', 'IR522', 'IR522'],
   'print-too-small.json': ['IR523', 'IR523'],
+  // A toast that goes before a slow reader can read it (#226).
+  'toast-too-quick.json': ['IR524'],
   'print-not-a-choice.json': ['IR140', 'IR140'],
   // Several parts on one page (0051): a part boundary inside a form, and a hint pointing at its field across the part's edge.
   'part-splits-a-form.json': ['IR141', 'IR141'],

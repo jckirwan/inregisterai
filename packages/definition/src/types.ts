@@ -403,7 +403,7 @@ export interface BlockCard {
   readonly aliases?: readonly string[];
   /**
    * For a coded entry: the file that draws it on each target, by the target's name.
-   * The path is relative to the card's own file. Example: `{ "web": "tooltip.ts" }`.
+   * The path is relative to the card's own file. Example: `{ "web": "wordmark/web.ts" }`.
    * This and the card together are the registration.
    */
   readonly targets?: Readonly<Record<string, string>>;

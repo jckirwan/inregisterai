@@ -22,8 +22,8 @@ describe('the popover, a composition of atoms and behaviours (0053)', () => {
     expect(Object.keys(card?.text ?? {})).toEqual(['label']);
   });
 
-  test('is a button and a closed panel, tied to each other; the button takes its own tap step', () => {
-    expect(seen['before']).toEqual({ hidden: true, expanded: 'false', top: false, controls: true, role: 'group', name: 'Open panel', trigger: 'Open panel', tap: 'roomy' });
+  test('is a button and a closed panel that is a dialog named by the button (#226); the button takes its own tap step', () => {
+    expect(seen['before']).toEqual({ hidden: true, expanded: 'false', top: false, controls: true, role: 'dialog', name: null, trigger: 'Open panel', tap: 'roomy' });
   });
 
   test('is drawn as the coded one was: the overlay box, not a card, and a button as wide as its words with an arrow', () => {

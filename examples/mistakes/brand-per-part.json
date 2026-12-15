@@ -36,6 +36,8 @@
       "--motion-ease": "cubic-bezier(0.2, 0, 0, 1)",
       "--motion-rise": "4px",
       "--motion-wait": "150ms",
+      "--tip-wait": "300ms",
+      "--notice-time": "6s",
       "--icon-set": "lucide",
       "--ratio-cap": "100vh",
       "--space-1": "4px",

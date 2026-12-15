@@ -1,0 +1,27 @@
+{
+  "name": "timed-dismiss",
+  "kind": "behaviour",
+  "purpose": "Asks to put the atom away after the brand's --notice-time, by raising dismiss with the reason time, while active. The clock stops while the pointer is over the atom or focus is inside it, and goes on with the time that was left when both have gone, so a person reading it, or about to press something in it, is never cut off. It closes nothing itself: the page sets active back to false. The time is a time to read, not motion, so it is the same for a person who asked for less motion. It needs a way to put the atom away by hand beside it, such as a close button.",
+  "aliases": ["auto-dismiss", "auto-hide", "timeout-dismiss"],
+  "targets": { "web": "../../packages/web/src/behaviours/timed-dismiss.ts" },
+  "reads": {
+    "active": { "type": "boolean", "required": true, "description": "Whether the atom is shown, and its clock running." }
+  },
+  "raises": { "dismiss": { "reason": "string" } },
+  "gestures": ["hover"],
+  "needs": [
+    {
+      "wayOut": "active",
+      "why": "A person must be able to put it away before its time, and anything it holds must be reached before it goes: a close button beside it whose press sets active back to false."
+    }
+  ],
+  "wcag": [
+    {
+      "criterion": "2.2.1",
+      "name": "Timing Adjustable",
+      "how": "The time stops while the pointer is over it or focus is in it, and the brand cannot set it under the product's least (IR524).",
+      "alternative": "A close button beside it, and nothing in it that is only there: what it says is also on the page, or in the place its action leads to."
+    },
+    { "criterion": "2.2.4", "name": "Interruptions", "how": "It does not take focus, and goes by itself without a person having to deal with it." }
+  ]
+}

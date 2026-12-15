@@ -2,7 +2,7 @@
   "name": "popover",
   "level": "molecule",
   "kind": "composition",
-  "purpose": "A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Escape or a press away closes it, and focus goes back to the button. It is made of a button and a card, with the disclose, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds.",
+  "purpose": "A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Its panel is a dialog named by the button. Opening it moves focus into the panel, and Escape or a press away closes it, and focus goes back to the button. Its button may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. It is made of a button and a card, with the disclose, dialog-role, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds.",
   "aliases": ["flyout", "popout", "disclosure-panel"],
   "props": { "buttontap?": "scale:tap" },
   "text": {
@@ -29,12 +29,12 @@
       "card": {
         "emphasis": "overlay",
         "padding": 4,
-        "label": "@text.label",
         "handle": "panel",
         "behaviours": [
+          { "dialog-role": { "by": "@handle.trigger" } },
           { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open" } },
           { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
-          { "focus-restore": { "active": "@local.open" } }
+          { "focus-restore": { "active": "@local.open", "into": true } }
         ],
         "on dismiss": { "set": { "local.open": false } },
         "children": [{ "outlet": "body" }]

@@ -518,9 +518,17 @@
     },
     "tooltip": {
       "code": "tooltip",
-      "body": "Une courte note sur l'élément qui la porte. Pointez le bouton, ou allez-y avec la touche Tab. Échap range la note. Elle ne contient que des mots : il n'y a jamais rien à activer dedans. Elle est enregistrée depuis un dossier hors du produit.",
+      "body": "Une courte note sur l'élément qui la porte. Pointez le bouton, ou allez-y avec la touche Tab. Échap range la note. Elle ne contient que des mots : il n'y a jamais rien à activer dedans. Elle est faite d'atomes et du comportement hover-tip.",
       "note": "Tous les atomes, chacun avec un exemple réel",
       "trigger": "Plus d'informations"
+    },
+    "toast": {
+      "code": "toast",
+      "body": "Une courte note qui dit qu'une chose est faite, dans un coin de l'écran, lue sans hâte par un lecteur d'écran. Elle part seule après le temps de la marque, mais attend tant que vous la pointez ou y entrez avec la touche Tab, et son bouton de fermeture la range aussitôt. Ce qu'elle dit doit aussi être sur la page.",
+      "save": "Enregistrer",
+      "message": "Enregistré",
+      "undo": "Annuler",
+      "close": "Fermer la note"
     },
     "lightbox": {
       "code": "lightbox",

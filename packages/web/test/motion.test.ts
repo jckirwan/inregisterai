@@ -43,7 +43,7 @@ describe('motion is a brand setting', () => {
   test('the blocks carry the motion they were planned with', () => {
     const wanted: Readonly<Record<string, readonly string[]>> = {
       [join(BLOCKS, 'stack.ts')]: ['ir:ir-motion-overlay'],
-      [join(ROOT, 'registered', 'tooltip', 'web.ts')]: ['ir:ir-motion-overlay'],
+      [join(BLOCKS, 'card.ts')]: ['ir:ir-motion-overlay'],
       [join(BLOCKS, 'overlay.ts')]: ['ir:ir-motion-backdrop', 'ir:ir-motion-dialog', 'ir:ir-motion-drawer'],
       [join(BLOCKS, 'disclosure.ts')]: ['ir:ir-motion-disclosure', 'ir:ir-motion-turn'],
       [join(BLOCKS, 'region.ts')]: ['ir:ir-motion-reveal'],

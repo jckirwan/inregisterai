@@ -257,7 +257,10 @@ function checkNeeds(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour:
     const stacked = isOverlayCard(atom) && typeof node.handle === 'string';
     const dismissed = uses.some(one => one !== use && (definition.behaviours?.[one.use]?.raises?.['dismiss'] !== undefined) && same(one.with?.['active'])) && (stacked || node.on?.['dismiss'] !== undefined || (card.kind === 'composition' && card.level !== 'page' && card.events?.['dismiss'] !== undefined));
     const setsFalse = isBind(value) && falseSetters(definition, card).has(value.$bind);
-    if (!dismissed && !setsFalse) {
+    // A value the page passes in is the page's to set back. A press inside that raises one of the composition's own events asks
+    // the page to, as a toast's close button does (#226).
+    const asksPage = isBind(value) && value.$bind.startsWith('props.') && card.kind === 'composition' && card.level !== 'page' && [...nodesOf([node])].some(one => one !== node && stepsOf(one.on?.['press']).some(ref => typeof ref === 'object' && ref !== null && 'raise' in ref && card.events?.[ref.raise] !== undefined));
+    if (!dismissed && !setsFalse && !asksPage) {
       out.push(
         error(
           'IR153',

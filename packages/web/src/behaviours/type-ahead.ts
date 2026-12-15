@@ -1,4 +1,4 @@
-import type { Behaviour } from './behaviour.ts';
+import { actionable, type Behaviour } from './behaviour.ts';
 
 /**
  * How long the letters a person has typed are kept, so that typing "ed" finds "Edit" and not the first "e" and then the first "d".
@@ -20,7 +20,7 @@ export const behaviour: Behaviour = {
     let typedAt = 0;
     const onKey = (event: KeyboardEvent): void => {
       if (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || event.altKey) return;
-      const items = context.items();
+      const items = actionable(context.items());
       const from = items.findIndex(item => item.control === event.target || item.control.contains(event.target as Node));
       if (from < 0) return;
       const now = Date.now();

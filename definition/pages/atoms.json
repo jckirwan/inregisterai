@@ -217,6 +217,14 @@
           "lead": "string"
         },
         "tooltip": { "code": "string", "body": "string", "note": "string", "trigger": "string" },
+        "toast": {
+          "code": "string",
+          "body": "string",
+          "save": "string",
+          "message": "string",
+          "undo": "string",
+          "close": "string"
+        },
         "lightbox": { "code": "string", "body": "string", "open": "string" },
         "accordion": {
           "code": "string",
@@ -2180,6 +2188,22 @@
                                 },
                                 {
                                   "atom-example": {
+                                    "name": "@content.molecules.toast.code",
+                                    "what": "@content.molecules.toast.body",
+                                    "children": [
+                                      {
+                                        "saved-toast": {
+                                          "save": "@content.molecules.toast.save",
+                                          "message": "@content.molecules.toast.message",
+                                          "undo": "@content.molecules.toast.undo",
+                                          "closelabel": "@content.molecules.toast.close"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
                                     "name": "@content.molecules.accordion.code",
                                     "what": "@content.molecules.accordion.body",
                                     "children": [
@@ -2423,10 +2447,12 @@
                                               "closelabel": "#dialog.close",
                                               "print": "show",
                                               "handle": "drawer",
-                                              "children": [
+                                              "body": [
                                                 { "text": { "text": "@content.molecules.drawer.message" } },
                                                 { "divider": { "tone": "accent" } },
-                                                { "card": [{ "text": { "text": "@content.molecules.drawer.card" } }] },
+                                                { "card": [{ "text": { "text": "@content.molecules.drawer.card" } }] }
+                                              ],
+                                              "footer": [
                                                 {
                                                   "button": {
                                                     "label": "@content.molecules.drawer.done",

@@ -141,6 +141,12 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
       return milliseconds(getComputedStyle(element).getPropertyValue(`--${setting}`));
     },
     lessMotion,
+    time(setting, fallback) {
+      // A time is not motion: a person who asked for less motion still gets the whole time to read.
+      if (typeof getComputedStyle !== 'function') return fallback;
+      const value = getComputedStyle(element).getPropertyValue(`--${setting}`).trim();
+      return value === '' || !Number.isFinite(Number.parseFloat(value)) ? fallback : milliseconds(value);
+    },
     announce(words) {
       announce(options.root, words);
     },

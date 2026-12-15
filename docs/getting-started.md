@@ -65,13 +65,13 @@ dialog  (molecule, coded)
 `find` matches names, other names and purposes. For something that was left out on purpose, it says why:
 
 ```sh
-bun run find toast
+bun run find hover-card
 ```
 
 ```text
-"toast" is left out on purpose. A message that goes away by itself cannot be read by everyone. ...
-  instead: Show the message in the page, as a notice that stays until the person has dealt with it, and use "announce" so a screen reader says it.
-  use:     announce
+"hover-card" is left out on purpose. Content that shows only when the pointer rests on something cannot be reached by keyboard or by touch. ...
+  instead: Open the content from a button that a person presses, so a keyboard, a finger and a pointer all reach it the same way.
+  use:     popover
 ```
 
 ## 4. See the demos

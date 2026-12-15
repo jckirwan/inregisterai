@@ -5,11 +5,14 @@
 import { registerBehaviour, type Behaviour } from './behaviour.ts';
 import { behaviour as activeDescendant } from './active-descendant.ts';
 import { behaviour as anchorPosition } from './anchor-position.ts';
+import { behaviour as dialogRole } from './dialog-role.ts';
 import { behaviour as disclose } from './disclose.ts';
 import { behaviour as dismiss } from './dismiss.ts';
 import { behaviour as filter } from './filter.ts';
 import { behaviour as focusRestore } from './focus-restore.ts';
 import { behaviour as foldWhenNarrow } from './fold-when-narrow.ts';
+import { behaviour as hoverTip } from './hover-tip.ts';
+import { behaviour as liveRegion } from './live-region.ts';
 import { behaviour as liveValue } from './live-value.ts';
 import { behaviour as markCurrent } from './mark-current.ts';
 import { behaviour as menuRole } from './menu-role.ts';
@@ -19,10 +22,11 @@ import { behaviour as reorder } from './reorder.ts';
 import { behaviour as rovingFocus } from './roving-focus.ts';
 import { behaviour as selectOne } from './select-one.ts';
 import { behaviour as swipeDismiss } from './swipe-dismiss.ts';
+import { behaviour as timedDismiss } from './timed-dismiss.ts';
 import { behaviour as trapFocus } from './trap-focus.ts';
 import { behaviour as typeAhead } from './type-ahead.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, disclose, dismiss, filter, focusRestore, foldWhenNarrow, liveValue, markCurrent, menuRole, openAtLast, pickOne, reorder, rovingFocus, selectOne, swipeDismiss, trapFocus, typeAhead];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, dialogRole, disclose, dismiss, filter, focusRestore, foldWhenNarrow, hoverTip, liveRegion, liveValue, markCurrent, menuRole, openAtLast, pickOne, reorder, rovingFocus, selectOne, swipeDismiss, timedDismiss, trapFocus, typeAhead];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {
