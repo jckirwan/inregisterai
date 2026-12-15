@@ -13,7 +13,7 @@ export const BADGE_LOOK = 'ir:ir-frame-badge ir:ir-type-badge ir:bg-ir-badge-sur
  * A `paddingblock` step sets the room above and below, so the height then follows the words.
  * `step` reads a setting as a scale step, or gives an empty string.
  */
-export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badge-height)' | 'ir:min-h-(--badge-height)'): string {
+export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badge-height)' | 'ir:min-h-(--tag-height)'): string {
   const face = step('face');
   const size = step('size');
   const weight = step('weight');

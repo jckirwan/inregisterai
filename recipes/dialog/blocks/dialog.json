@@ -33,6 +33,7 @@
       "description": "With true, every set of tabs inside goes back to its first tab each time the dialog opens. Without it the dialog opens on the tab that was chosen last."
     },
     "closetap?": "scale:tap",
+    "closeemphasis?": "scale:emphasis",
     "closebutton?": {
       "enum": ["show", "none"],
       "description": "Whether it draws its close button. With none, Escape and the buttons the page puts in its footer still close it, and a press outside does too unless it is an alert. The default is show."
@@ -146,6 +147,7 @@
                 {
                   "close-button": {
                     "tap": "@props.closetap",
+                    "emphasis": "@props.closeemphasis",
                     "label": "@text.closelabel",
                     "when": { "@props.closebutton": "match", "to": "none", "then": false, "else": true },
                     "handle": "close",

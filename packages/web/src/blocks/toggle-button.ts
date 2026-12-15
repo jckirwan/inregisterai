@@ -2,14 +2,14 @@ import { IrBlock, reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
 
 /**
- * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
+ * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`, `wash`, `outline`, `iconalone`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
  * Event: `change` with `{ value }`, which is true when it is now pressed.
  *
  * It draws a real `<button>` with `aria-pressed`, so a screen reader says which state it is in.
  * Pressed is shown by a tick as well as by colour, and always by a heavier edge. With `mark` none the tick is left out.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'wash', 'outline', 'iconalone'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -50,8 +50,12 @@ export class IrToggleButton extends IrBlock {
     this.#button.setAttribute('aria-pressed', String(pressed));
     this.#button.className =
       'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-surface ir:px-ir-4 ir:py-ir-2 ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-pick-surface';
+    // A wash or an outline step, such as a variant gives, takes the place of the plain edge and surface. Its classes are outside the layers and so win.
+    this.#button.classList.add(...this.looks(['wash', 'outline']).split(' ').filter(name => name !== ''));
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
+    // With iconalone and something after the words, only that shows. The words stay as the name a screen reader says.
+    if (this.flag('iconalone') && this.#extras.length > 0) words.className = 'ir:sr-only';
     this.#button.replaceChildren(...(pressed && this.choice('mark', ['tick', 'none'] as const, 'tick') === 'tick' ? [drawIcon('check')] : []), words, ...this.#extras);
   }
 }

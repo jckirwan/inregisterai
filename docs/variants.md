@@ -26,6 +26,16 @@ A variant set is a card of kind `variants`. It names one block and lists its var
 
 MUI works the same way: `mui-chip-variants` gives the tag `filled` and `outlined`, and `mui-button-variants` gives the button `text`, `outlined` and `contained`.
 
+`shadcn-toggle-variants` gives the toggle button `ghost`, with no fill and no edge. A page that wants only the icon drawn adds `iconalone`, and the label stays as the name a screen reader says:
+
+```json
+{ "toggle-button": { "label": "#bold", "variant": "ghost", "iconalone": true, "content": [{ "icon": { "name": "bold" } }] } }
+```
+
+## Looks that are not variants
+
+Some looks need a setting the block did not have, not a variant. These are settings, each a step or a fixed choice, so a variant or a page may use them: `unseen` (words read aloud and not drawn), `overhang` on a layer, `labelplace: inside` on a text field, the `track` look of tabs, `panelgap` on tabs, `closeemphasis` on a dialog, `closebutton: none` and `description` on a toast. A brand that draws a count and a chip at two heights sets `--tag-height` apart from `--badge-height`.
+
 ## Registering one
 
 There are two ways in. Both reach the same check.
@@ -88,4 +98,4 @@ A variant may make a row compact only where nothing in it is pressed. A pressabl
 
 ## Readability floors
 
-Floors still apply. A pale border or a faint off track is drawn darker where the floor needs it, so a variant can sit a little away from a library that draws it paler. That is on purpose.
+Floors still apply. A pale border or a faint off track is drawn darker where the floor needs it, so a variant can sit a little away from a library that draws it paler. That is on purpose. In a side by side with a library, the pale edge of a button, a field or a select is the largest difference left, for this reason.

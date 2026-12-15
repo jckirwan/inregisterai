@@ -12,7 +12,7 @@ const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
  * `measure` is how long a line may run before it wraps. Left out it is the regular step, 70 characters in every sample brand.
  */
 export class IrText extends IrBlock {
-  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers'] as const;
+  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers', 'unseen'] as const;
 
   declare text: string;
   declare tone: string;
@@ -27,9 +27,10 @@ export class IrText extends IrBlock {
   declare truncate: string;
   declare numbers: string;
   declare measure: string;
+  declare unseen: string;
 
   protected override update(): void {
-    this.paint('ir:block');
+    this.paint(this.flag('unseen') ? 'ir:sr-only' : 'ir:block');
     const paragraph = this.inner('p');
     const size = this.scaleStep('size', '');
     // A step, or a step per screen such as "small lg:body" (0040, issue 145): each part reads the same brand setting at every screen.

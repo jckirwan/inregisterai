@@ -31,7 +31,7 @@ const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   stretch: 'ir:items-stretch',
 };
 
-const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills'] as const;
+const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track'] as const;
 
 /**
  * A look for what is placed in the row (0055). With brand it holds a site's name and mark: the words in the heading face,
@@ -44,6 +44,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   segments: '',
   tabs: '',
   pills: '',
+  track: '',
 };
 
 /**
@@ -62,7 +63,11 @@ const TABS_UNDERLINE =
 /** Pills: no rule. Each tab is a rounded shape in the control radius, the chosen one filled with the highlight surface. */
 const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-ir-highlight';
 
-const TAB_LOOKS: Readonly<Record<'tabs' | 'pills', string>> = { tabs: TABS_UNDERLINE, pills: TABS_PILL };
+/** Track: the tabs sit in one muted rounded track, the chosen one lifted onto the surface with the low shadow, as a segmented control is drawn. */
+const TABS_TRACK =
+  'ir:w-fit ir:rounded-ir-control ir:bg-ir-highlight ir:p-[3px] ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-ir-surface ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)';
+
+const TAB_LOOKS: Readonly<Record<'tabs' | 'pills' | 'track', string>> = { tabs: TABS_UNDERLINE, pills: TABS_PILL, track: TABS_TRACK };
 
 const OVERFLOWS = ['wrap', 'scroll'] as const;
 
@@ -174,7 +179,7 @@ export class IrRow extends IrBlock {
       this.paint(SEGMENTS);
       return;
     }
-    if (look === 'tabs' || look === 'pills') {
+    if (look === 'tabs' || look === 'pills' || look === 'track') {
       // Numbered tabs show 01, 02, 03 before their words, drawn by the stylesheet, so the row holds no words of its own.
       const numbered = this.flag('numbers');
       this.paint(
