@@ -1,0 +1,19 @@
+{
+  "name": "mui-button-variants",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "Button",
+      "importFrom": "@mui/material/Button",
+      "page": "mui-button",
+      "props": {
+        "variant=text": "button variant: text",
+        "variant=outlined": "button variant: outlined",
+        "variant=contained": "button variant: contained"
+      },
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "A variant set for the button atom. The emphasis steps are the brand's, so a brand restyles all three."
+}

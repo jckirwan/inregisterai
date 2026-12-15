@@ -1,6 +1,6 @@
 {
   "title": "Cada bloque que un agente necesita.",
-  "lede": "Un átomo es el bloque más pequeño: una sola cosa, con una sola tarea. Cada uno está aquí con un ejemplo vivo, y al cambiar la marca o el idioma, todos lo siguen. Es una versión ligera del diseño atómico que conserva cuatro de sus cinco niveles: átomos, moléculas, organismos y páginas. Cada nivel es una ficha en el registro, así un agente de IA encuentra el bloque más pequeño que ya hace el trabajo.",
+  "lede": "Un átomo es el bloque más pequeño: una sola cosa, con una sola tarea. Cada uno está aquí con un ejemplo vivo, y al cambiar la marca o el idioma, todos lo siguen. Es una versión ligera del diseño atómico que conserva cuatro de sus cinco niveles: átomos, moléculas, organismos y páginas. Cada nivel es una ficha en el registro, así un agente de IA encuentra el bloque más pequeño que ya hace el trabajo. Un bloque también puede tener variantes: un aspecto con nombre para ese único bloque, como una insignia discreta o una tarjeta con su propio espacio. Una variante solo apunta a los ajustes y pasos de la marca, nunca a un color o un tamaño, así que al cambiar de marca, todas las variantes la siguen.",
   "ledes": {
     "words": "El texto que lleva lo que la página tiene que decir.",
     "press": "Todo lo que una persona pulsa para que algo ocurra.",

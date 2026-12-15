@@ -1,0 +1,14 @@
+{
+  "name": "mui-chip-variants",
+  "kind": "variants",
+  "block": "tag",
+  "purpose": "The MUI chip looks as named looks of the tag atom: filled (a soft fill) and outlined (a faint edge), each with the chip's own room at the sides.",
+  "aliases": ["chip variants", "mui chip"],
+  "variants": {
+    "filled": { "purpose": "A soft muted fill.", "settings": { "wash": "muted", "paddinginline": 3 } },
+    "outlined": {
+      "purpose": "No fill and a faint edge.",
+      "settings": { "wash": "clear", "outline": "faint", "paddinginline": 3 }
+    }
+  }
+}

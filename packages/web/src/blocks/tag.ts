@@ -6,7 +6,7 @@ import { drawIcon } from './icons.ts';
 const TONE_LOOK = 'ir:ir-frame-badge-tone ir:ir-type-badge ir:leading-none';
 
 /**
- * `ir-tag`: a label, which may be removed. Settings: `fill`, `tone`, `size`, `face`, `weight`, `round`, `edge`, `paddinginline`, `paddingblock`, `tap`.
+ * `ir-tag`: a label, which may be removed. Settings: `fill`, `wash`, `outline`, `tone`, `size`, `face`, `weight`, `round`, `edge`, `paddinginline`, `paddingblock`, `tap`.
  * With `fill` it is filled with a data colour and its own words colour. With `tone` and no fill, its words and edge are drawn
  * in that step of the brand's tones on the surface behind it, where every tone is held readable.
  * With `edge: none` a filled tag has no edge: its data fill is held at 3:1 against the page, so the fill marks it. The check
@@ -21,11 +21,13 @@ const TONE_LOOK = 'ir:ir-frame-badge-tone ir:ir-type-badge ir:leading-none';
  * WCAG 2.5.8 asks for. With `tap`, a step of the tap scale, the button is at least that step's size each way instead.
  */
 export class IrTag extends IrBlock {
-  static readonly observedAttributes = ['label', 'removelabel', 'fill', 'tone', 'size', 'face', 'weight', 'round', 'edge', 'paddinginline', 'paddingblock', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'removelabel', 'fill', 'wash', 'outline', 'tone', 'size', 'face', 'weight', 'round', 'edge', 'paddinginline', 'paddingblock', 'tap'] as const;
 
   declare label: string;
   declare removelabel: string;
   declare fill: string;
+  declare wash: string;
+  declare outline: string;
   declare tone: string;
   declare size: string;
   declare face: string;
@@ -48,7 +50,7 @@ export class IrTag extends IrBlock {
     // No edge only where a data fill, held at 3:1 against the page, still marks the tag.
     const edgeless = filled && this.choice('edge', ['line', 'none'] as const, 'line') === 'none';
     const frame = edgeless ? BADGE_LOOK.replace('ir:ir-frame-badge ', '') : BADGE_LOOK;
-    const look = tone === '' ? `${frame} ${this.looks(['fill'])}` : `${TONE_LOOK} ${tone}`;
+    const look = tone === '' ? `${frame} ${this.looks(['fill', 'wash', 'outline'])}` : `${TONE_LOOK} ${tone}`;
     tag.className = `${look} ${badgeSteps(name => this.scaleStep(name, ''), 'ir:min-h-(--badge-height)')} ir:inline-flex ir:items-center ir:gap-ir-1 ir:whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
     const words = document.createElement('span');
     this.setText(words, this.getAttribute('label') ?? '');

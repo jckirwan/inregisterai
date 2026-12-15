@@ -18,7 +18,15 @@
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "leading?": "scale:leading",
+    "gap?": "scale:space",
+    "drawn?": {
+      "type": "boolean",
+      "description": "Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's."
+    }
   },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the choice. Pressing the words chooses it too." },

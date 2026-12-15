@@ -15,6 +15,8 @@
       },
       "props": {
         "fill?": "scale:fill",
+        "wash?": "scale:wash",
+        "outline?": "scale:edge",
         "size?": "scale:size",
         "face?": "scale:face",
         "weight?": "scale:weight",

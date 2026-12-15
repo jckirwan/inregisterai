@@ -14,11 +14,12 @@ describe('the recipes (0062)', () => {
   const recipes = loadRecipes(RECIPES);
 
   test('every composition the product once shipped is a recipe, and the product ships none in its base', () => {
-    expect(recipes.map(recipe => recipe.name)).toEqual(['accordion', 'alert', 'breadcrumb', 'combobox', 'dialog', 'drawer', 'lightbox', 'listbox-select', 'menu', 'menubar', 'nav-disclosure', 'navbar', 'pagination', 'popover', 'segmented', 'sidebar', 'sidebar-group', 'sortable-list', 'tabs', 'toast', 'toggle-group', 'tooltip']);
+    expect(recipes.map(recipe => recipe.name)).toEqual(['accordion', 'alert', 'breadcrumb', 'combobox', 'dialog', 'drawer', 'lightbox', 'listbox-select', 'menu', 'menubar', 'mui-button-variants', 'mui-chip-variants', 'nav-disclosure', 'navbar', 'pagination', 'popover', 'segmented', 'shadcn-badge-variants', 'shadcn-card-variants', 'shadcn-control-variants', 'shadcn-field-variants', 'sidebar', 'sidebar-group', 'sortable-list', 'tabs', 'toast', 'toggle-group', 'tooltip']);
     const definition = loadDefinition(join(ROOT, 'definition'));
     const inBase = Object.values(definition.entries).filter(card => card.kind === 'composition' && card.file.startsWith('blocks/'));
     expect(inBase.map(card => card.name)).toEqual([]);
-    for (const recipe of recipes) expect(recipe.card['kind']).toBe('composition');
+    // A recipe is a composition, or a variant set (0063): named looks for one atom.
+    for (const recipe of recipes) expect(['composition', 'variants']).toContain(String(recipe.card['kind']));
   });
 
   test('each recipe names what it matches, with figures from the harness, and two small pictures a match', () => {

@@ -29,7 +29,8 @@ describe('coded blocks on the web', () => {
 
   for (const card of coded) {
     test(`${card.name} watches every setting and text slot on its card, and nothing else`, () => {
-      const wanted = [...Object.keys(card.props?.properties ?? {}), ...Object.keys(card.text ?? {})];
+      // `variant` is given to a block by the loader when a variant set names it (0063); the renderer resolves it, so the block does not watch it.
+      const wanted = [...Object.keys(card.props?.properties ?? {}).filter(name => name !== 'variant'), ...Object.keys(card.text ?? {})];
       expect([...(blocks[card.name]?.observedAttributes ?? [])].sort()).toEqual(wanted.sort());
     });
   }

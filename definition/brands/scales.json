@@ -742,6 +742,46 @@
       "css": {
         "maxheight": "max-block-size"
       }
+    },
+    "wash": {
+      "purpose": "A soft fill for a label or a chip, with its own words colour: the brand's muted wash, a wash of the danger colour, or none at all (clear). Unlike a data fill it is a tint, so it is held only to its words, 4.5 against the wash, and not to the page behind it. Each step brings its own text colour.",
+      "steps": [
+        "muted",
+        "danger",
+        "clear"
+      ],
+      "reads": "--wash-{step}",
+      "floors": [
+        {
+          "text": "{setting}-text",
+          "on": "{setting}",
+          "min": 4.5
+        }
+      ],
+      "css": {
+        "wash": {
+          "background-color": "{setting}",
+          "color": "{setting}-text"
+        }
+      }
+    },
+    "edge": {
+      "purpose": "The colour of one block's edge: none (no line), faint (the brand's line colour) or strong (the brand's stronger line). The block draws its own edge width; this only picks the colour, so a variant can mark an outline. A faint edge is a mark, not the only cue: the words and the shape still say what the block is. A switch also takes it as the colour of its off track (the thumb is then the surface colour).",
+      "steps": [
+        "none",
+        "faint",
+        "strong"
+      ],
+      "reads": "--edge-{step}",
+      "css": {
+        "outline": {
+          "border-color": "{setting}"
+        },
+        "track": {
+          "--ir-track": "{setting}",
+          "--ir-thumb": "var(--pick-surface)"
+        }
+      }
     }
   },
   "renames": [

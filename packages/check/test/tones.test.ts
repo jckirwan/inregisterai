@@ -117,7 +117,7 @@ describe('tones and the data palette', () => {
       (d.brands['a'] as Record<string, string>)['--color-line-strong'] = '#EEEEEE';
     });
     // Brand A has a page backdrop, so an edge that fails on the page fails where its glows meet too.
-    expect(edge.filter(p => p.code === 'IR505').map(p => p.where)).toEqual(['brands/a.css: --color-line-strong on --color-surface', 'brands/a.css: --color-line-strong on --field-surface', 'brands/a.css: --color-line-strong on --page-backdrop-1 + --page-backdrop-2']);
+    expect(edge.filter(p => p.code === 'IR505' && !p.where.includes('--edge-strong')).map(p => p.where)).toEqual(['brands/a.css: --color-line-strong on --color-surface', 'brands/a.css: --color-line-strong on --field-surface', 'brands/a.css: --color-line-strong on --page-backdrop-1 + --page-backdrop-2']);
   });
 
   test('a data colour as words is held to the raised and overlay surfaces too (#81)', () => {

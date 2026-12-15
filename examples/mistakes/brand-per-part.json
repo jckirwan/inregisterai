@@ -16,6 +16,16 @@
   },
   "brands": {
     "chip": {
+      "--wash-muted": "color-mix(in srgb, var(--color-text) 6%, var(--color-surface))",
+      "--wash-muted-text": "var(--color-text)",
+      "--wash-danger": "color-mix(in srgb, var(--color-danger) 12%, var(--color-surface))",
+      "--wash-danger-text": "color-mix(in srgb, var(--color-danger) 70%, var(--color-text))",
+      "--wash-clear": "transparent",
+      "--wash-clear-text": "var(--color-text)",
+      "--edge-none": "transparent",
+      "--edge-faint": "var(--color-line)",
+      "--edge-strong": "var(--color-line-strong)",
+      "--tick-radius": "0.25rem",
       "--card-border-image": "none",
       "--title-fill": "none",
       "--title-fill-ink": "currentColor",

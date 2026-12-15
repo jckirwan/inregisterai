@@ -71,9 +71,9 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   notices: NOTICES,
 };
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `padding`, `paddinginline`, `paddingblock`. Slot: `items` (its children). */
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `padding`, `paddinginline`, `paddingblock`, `wash`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'padding', 'paddinginline', 'paddingblock', 'wash'] as const;
 
   declare gap: string;
   declare push: string;
@@ -85,7 +85,7 @@ export class IrStack extends IrBlock {
     const named = this.scaleStep('gap', '3');
     const gap = OLD_GAPS[named] ?? named;
     const push = this.choice('push', PUSHES, 'none');
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[this.choice('look', LOOKS, 'none')]}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ir-gap-${gap} ${PUSH_CLASSES[push]} ${ALIGN_CLASSES[this.choice('align', ALIGNS, 'start')]} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${this.looks(['wash'])} ${LOOK_CLASSES[this.choice('look', LOOKS, 'none')]}`);
   }
 }
 

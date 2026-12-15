@@ -16,7 +16,13 @@
     "disabled?": {
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
-    }
+    },
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "leading?": "scale:leading",
+    "gap?": "scale:space",
+    "tap?": "scale:tap",
+    "track?": "scale:edge"
   },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the switch. Pressing the words flips it too." },

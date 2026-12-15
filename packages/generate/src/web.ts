@@ -475,7 +475,18 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
     images: webImages(definition, cleanFontBase(options.fontBase)),
     // What each behaviour reads, so the runtime knows which reads are parts (0053).
     behaviours: Object.fromEntries(Object.entries(definition.behaviours ?? {}).map(([name, { file: _file, ...card }]) => [name, card])),
+    // The named looks of each block (0063): variants[block][name] is a bundle of that block's own settings, each a step.
+    ...(Object.keys(definition.variants ?? {}).length === 0 ? {} : { variants: variantsOf(definition) }),
   };
+}
+
+/** The variants of each block, by block then variant name, as the settings each one sets (0063). */
+function variantsOf(definition: Definition): Record<string, Record<string, Record<string, unknown>>> {
+  const out: Record<string, Record<string, Record<string, unknown>>> = {};
+  for (const set of Object.values(definition.variants ?? {})) {
+    for (const [name, body] of Object.entries(set.variants ?? {})) (out[set.block] ??= {})[name] = { ...body.settings };
+  }
+  return out;
 }
 
 /** Every setting's final value, per brand, as plain data. This is what other platforms read. */

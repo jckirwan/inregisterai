@@ -1,0 +1,13 @@
+{
+  "name": "shadcn-control-variants",
+  "kind": "variants",
+  "block": "checkbox",
+  "purpose": "The shadcn/ui look for the label of a checkbox, a radio and a switch, as named looks of each atom: medium weight, a tight line and the compact tap row.",
+  "aliases": ["checkbox variants", "shadcn checkbox"],
+  "variants": {
+    "labelled": {
+      "purpose": "A medium-weight label on a tight line in the compact tap row, and the box drawn from the brand.",
+      "settings": { "weight": "medium", "leading": "tight", "tap": "compact", "drawn": true }
+    }
+  }
+}

@@ -93,6 +93,8 @@ export interface WebDefinition {
   readonly images?: WebImages;
   /** Every behaviour's card, by name (0053): what each reads, so the runtime knows which reads are parts. Missing from a bundle written before behaviours. */
   readonly behaviours?: Readonly<Record<string, Omit<BehaviourCard, 'file'>>>;
+  /** The named looks of each block (0063): variants[block][name] is the settings that variant sets. Missing where no block has one. */
+  readonly variants?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>>;
 }
 
 /**

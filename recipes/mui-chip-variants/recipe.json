@@ -1,0 +1,18 @@
+{
+  "name": "mui-chip-variants",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "Chip",
+      "importFrom": "@mui/material/Chip",
+      "page": "mui-chip",
+      "props": {
+        "variant=filled": "tag variant: filled",
+        "variant=outlined": "tag variant: outlined"
+      },
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "A variant set for the tag atom. A brand sets --badge-height, --wash-muted, --wash-clear and the edge steps, or takes the defaults."
+}

@@ -11,6 +11,7 @@ InRegisterAi keeps a design system as plain files, checks every change against r
 | [Architecture](architecture.md) | The four layers, a diagram of their boxes and what holds each box today, the packages, and how data flows to every target and a live site |
 | [Using it in a site](using-in-a-site.md) | The release, blocks in plain HTML and React, drawing pages, the backend client, following a registry |
 | [Sign-in and the gateway](sign-in.md) | Session sources for an API, a gateway that holds every token, pages that need a signed-in visitor, sign-out |
+| [Variants](variants.md) | Named looks for one block, made only of brand steps; how to register and pick one |
 | [Brands](brands.md) | Add or change a brand, every setting by purpose, the readability floors, motion |
 | [Blocks guide](blocks-guide.md) | Add a coded block, register one from outside, write a composition, and test it |
 | [The registry service](registry.md) | `serve`, every flag and environment variable, every route, the three MCP tools, the live socket |
@@ -54,7 +55,7 @@ The five pages under `reference/` are written by `bun run docs` from the definit
 
 1. [Concepts](concepts.md)
 2. [The definition format](definition-format.md)
-3. [Brands](brands.md) and [Brand settings](reference/brand-settings.md)
+3. [Brands](brands.md) and [Brand settings](reference/brand-settings.md), then [Variants](variants.md)
 4. [Blocks guide](blocks-guide.md)
 5. [Accessibility](accessibility.md)
 6. [Scanning](scanning.md), to measure how far an app has drifted

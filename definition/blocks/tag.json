@@ -29,7 +29,9 @@
     },
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space",
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "wash?": "scale:wash",
+    "outline?": "scale:edge"
   },
   "together": [
     {

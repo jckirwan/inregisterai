@@ -1,0 +1,12 @@
+{
+  "name": "mui-button-variants",
+  "kind": "variants",
+  "block": "button",
+  "purpose": "The MUI button looks as named looks of the button atom: text, outlined and contained, each a step of the brand's button emphasis.",
+  "aliases": ["button variants", "mui button"],
+  "variants": {
+    "text": { "purpose": "No fill and no edge.", "settings": { "emphasis": "quiet", "shadow": "none" } },
+    "outlined": { "purpose": "An edge and no fill.", "settings": { "emphasis": "secondary", "shadow": "none" } },
+    "contained": { "purpose": "The brand's main filled button.", "settings": { "emphasis": "primary" } }
+  }
+}

@@ -8,7 +8,7 @@ import { addedSteps, mergeScales, resolveScales } from './scales.ts';
 import { PAGE_FRAMES, PROVIDER_FIELDS } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ProviderCard, ScaleFile, StateSlice, Tokens, Words } from './types.ts';
+import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ProviderCard, ScaleFile, StateSlice, Tokens, VariantCard, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -105,6 +105,8 @@ export function loadDefinition(root: string): Definition {
   // Behaviours (0053) come in through the same folders: a card whose kind is "behaviour" joins the behaviour registry, not the shared list.
   const behaviours: Record<string, BehaviourCard> = {};
   const behaviourSources: Record<string, Record<string, string>> = {};
+  // Variant sets (0063) come in through the same folders: a card whose kind is "variants".
+  const variants: Record<string, VariantCard> = {};
   const ownerSources: Record<string, Record<string, string>> = {};
   const locked: string[] = [];
   const libraryBlocks = libraryRoot === undefined ? undefined : join(libraryRoot, 'blocks');
@@ -178,6 +180,13 @@ export function loadDefinition(root: string): Definition {
         readBehaviour(file, false, written);
         continue;
       }
+      if (written['kind'] === 'variants') {
+        const card = { ...written, file: relative(root, file) } as unknown as VariantCard;
+        if (typeof card.name !== 'string' || card.name === '') loadProblems.push(`${card.file}: a variant set needs a "name"`);
+        else if (variants[card.name] !== undefined) loadProblems.push(`the variant set "${card.name}" is registered twice: ${variants[card.name]?.file ?? ''} and ${card.file}`);
+        else variants[card.name] = card;
+        continue;
+      }
       if (written['kind'] === 'provider') {
         readProvider(file, written);
         continue;
@@ -211,6 +220,19 @@ export function loadDefinition(root: string): Definition {
   // A setting that names a scale gets the scale's steps, so the checks that read an enum already refuse a step that is not there.
   for (const [name, card] of Object.entries(entries)) {
     if (card.props !== undefined) entries[name] = { ...card, props: resolveScales(card.props, scaleFile.scales) } as BlockCard | PageCard;
+  }
+
+  // A block with variants (0063) gets one more setting, `variant`, with the variants' names as its steps. Whether each variant's
+  // settings are steps is the check's work (IR174, IR175); here only the name list is made, so a use is held to it as to any step.
+  for (const card of Object.values(variants)) {
+    const target = entries[card.block];
+    if (target === undefined || typeof card.variants !== 'object' || card.variants === null) continue;
+    const have = target.props?.properties ?? {};
+    const named = [...new Set([...((have['variant']?.enum ?? []) as readonly string[]), ...Object.keys(card.variants)])];
+    entries[card.block] = {
+      ...target,
+      props: { type: 'object', ...target.props, properties: { ...have, variant: { enum: named, description: 'A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant\'s.' } } },
+    } as BlockCard;
   }
 
   // Placed blocks are turned once every card is known, because a card says which of a block's names are settings, words and slots.
@@ -306,6 +328,7 @@ export function loadDefinition(root: string): Definition {
     entries,
     behaviours,
     behaviourSources,
+    ...(Object.keys(variants).length === 0 ? {} : { variants }),
     ...(Object.keys(providers).length === 0 ? {} : { providers, providerSources }),
     words,
     content,
