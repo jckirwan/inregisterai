@@ -342,6 +342,10 @@ For something that should keep running, use `--public` (see [self-hosting](self-
 - Check the port: `curl http://127.0.0.1:4320/health`.
 - A page may take a moment to appear after a change: the live side works it out again just after the change is accepted.
 
+## A site logs "sent a definition this site cannot draw"
+
+The site follows its registry and the registry sent a definition the site cannot draw, such as `the shared list has no entry named "navbar"` (a composition or recipe left out of the registry's image), or a message that is not valid JSON. The site did not swap to it: it keeps drawing the last good definition (kept in this browser, else the one built into the site), and logs this one `console.error` for each bad definition. Visitors still see a working site. Fix the registry: see `/health`, which says `ok: false` with the reason when the definition fails the check. The next good definition is taken as normal.
+
 ## The registry's start-up messages
 
 These go to standard error when a hosted service starts (`--public`).
@@ -362,6 +366,7 @@ These go to standard error when a hosted service starts (`--public`).
 | `The site's build hook answered 404. The next accepted change will try again.` | The hook address is wrong or expired |
 | `store: dropped N saved file(s) because the repository's own copy has changed: ...` | You shipped a newer file than the saved copy. Yours won |
 | `N problems to fix` in the first line | The definition has errors already. A change that adds none is still accepted |
+| `/health` says `ok: false` with a `reason` (`503`) | The definition the registry loaded fails the check, such as a composition or recipe file missing from the image. The deploy workflow stops before the site is deployed, and a host that checks `/health` keeps the previous version running. Fix what `reason` names (run `bun run check` on the same files), and deploy again |
 | `auth: a sign-in change was NOT saved: ...` or a save that failed | The database is not reachable. The change holds until restart |
 
 ## Signing in and writing

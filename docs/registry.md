@@ -66,7 +66,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 
 | Route | Method | What it does |
 |---|---|---|
-| `/health` | GET | `{"ok":true,"version":1,"release":"0.7.0","saved":false}`. `version` is the registry's version, `release` is the product release (`0.0.0` from source), `saved` says whether changes are kept somewhere that outlasts the process. `commit` is the commit the service was built from, when the host gives it (`RENDER_GIT_COMMIT` on Render, or `INREGISTER_COMMIT`); the deploy workflow waits for it before it deploys the site. Answered before the host is checked, so a host's own health check works |
+| `/health` | GET | `{"ok":true,"version":1,"release":"0.7.0","saved":false}`. When the definition fails the check it answers `503` with `ok: false`, `problems` (how many errors) and `reason` (the first one, with its code), so a host's health check and the deploy workflow stop before the site follows it. `version` is the registry's version, `release` is the product release (`0.0.0` from source), `saved` says whether changes are kept somewhere that outlasts the process. `commit` is the commit the service was built from, when the host gives it (`RENDER_GIT_COMMIT` on Render, or `INREGISTER_COMMIT`); the deploy workflow waits for it before it deploys the site. Answered before the host is checked, so a host's own health check works |
 | `/` | GET | An index of every page, linked |
 | `/pages/<name>` | GET | One page as a whole HTML5 document, with its stylesheet. `?lang=es` picks a language, `?brand=b` a brand (an unknown brand is `404`), `?live=0` leaves out the script that follows changes. The `<title>` is the page's first rank 1 heading and the site's name |
 | `/stylesheet.css` | GET | The `stylesheet` key as CSS |
@@ -208,7 +208,7 @@ Hand over a change. It is checked first. A change that would add a problem is re
 | Input | What it is |
 |---|---|
 | `edits` | A list of small changes inside an existing page or composition. Each has `card`, `at` (an address from the outline, or `""` for the top list) and exactly one of `replace`, `before`, `after`, `append` (with `slot` for a block with several slots) or `remove: true` |
-| `cards` | Whole pages or compositions, new or replacing one of the same name. They must have `kind: "composition"`. A coded block cannot be registered here |
+| `cards` | Whole pages or compositions, new or replacing one of the same name. They must have `kind: "composition"`. A coded block cannot be registered here. A variant set is a card too, with `kind: "variants"` ([variants](variants.md)): it is written to `variants/<name>.json`, `find` lists it and `get` reads it. Only a set registered this way can be replaced |
 | `removeCards` | Names of pages or compositions to remove |
 | `words` | `words[language][key] = text`. A new key needs its text in every language. `null` removes a key |
 | `remove` | `remove.words`: word keys to take out of every language at once. A key that does not exist, or that a page still uses, is refused. The check warns about a word nothing uses (IR214). `remove.assets`: fonts, icon sets and images to take out, by name. `remove.files`: stored files to take out, by sha256. One that is still used is refused: a font a brand draws in, an icon set a brand picks or an icon pins, an image a page shows, a file a font face or an image names. An asset from a released library and the base icon set cannot be removed. The check warns about an asset nothing uses (IR825) and a file nothing names (IR826) |

@@ -163,6 +163,8 @@ export function loadDefinition(root: string): Definition {
     ...(libraryBehaviours === undefined ? [] : [libraryBehaviours]),
     ...['blocks', 'behaviours', 'compositions', 'pages'].map(folder => join(root, folder)),
     ...(manifest.registerFrom ?? []).map(folder => resolve(root, folder)),
+    // Last, so a set the owner names in `registerFrom` wins over one the door wrote, as the door itself refuses the reverse (0063).
+    join(root, 'variants'),
   ];
   for (const folder of folders) {
     // A definition built on a library may have no coded blocks, composites or pages of its own yet.
@@ -171,6 +173,8 @@ export function loadDefinition(root: string): Definition {
       for (const file of jsonFiles(folder)) readBehaviour(file, folder === libraryBehaviours);
       continue;
     }
+    // The folder the door writes variant sets to is there only once one has been registered (0063).
+    if (folder === join(root, 'variants') && !existsSync(folder)) continue;
     const named = folder === libraryBlocks || (manifest.registerFrom ?? []).some(other => resolve(root, other) === folder);
     if (!existsSync(folder) && (named || libraryRoot === undefined)) loadProblems.push(`the folder ${relative(root, folder)} is named in inregister.json but is missing`);
     for (const file of jsonFiles(folder)) {
@@ -223,17 +227,8 @@ export function loadDefinition(root: string): Definition {
   }
 
   // A block with variants (0063) gets one more setting, `variant`, with the variants' names as its steps. Whether each variant's
-  // settings are steps is the check's work (IR174, IR175); here only the name list is made, so a use is held to it as to any step.
-  for (const card of Object.values(variants)) {
-    const target = entries[card.block];
-    if (target === undefined || typeof card.variants !== 'object' || card.variants === null) continue;
-    const have = target.props?.properties ?? {};
-    const named = [...new Set([...((have['variant']?.enum ?? []) as readonly string[]), ...Object.keys(card.variants)])];
-    entries[card.block] = {
-      ...target,
-      props: { type: 'object', ...target.props, properties: { ...have, variant: { enum: named, description: 'A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant\'s.' } } },
-    } as BlockCard;
-  }
+  // settings are steps is the check's work (IR174, IR175).
+  withVariantSettings(entries, variants);
 
   // Placed blocks are turned once every card is known, because a card says which of a block's names are settings, words and slots.
   for (const [name, card] of Object.entries(entries)) entries[name] = expandCardComposition(card as unknown as WrittenCard, entries, loadProblems) as unknown as BlockCard | PageCard;
@@ -363,4 +358,21 @@ export function loadDefinition(root: string): Definition {
     ...(library === undefined ? {} : { library }),
     loadProblems,
   };
+}
+
+/**
+ * Gives each block that has a variant set (0063) one more setting, `variant`, whose steps are the variants' names, so a use is held
+ * to the names as to any step. Changes `entries` in place. A name already there stays, so doing it twice changes nothing.
+ */
+export function withVariantSettings(entries: Record<string, BlockCard | PageCard>, variants: Readonly<Record<string, VariantCard>>): void {
+  for (const card of Object.values(variants)) {
+    const target = entries[card.block];
+    if (target === undefined || typeof card.variants !== 'object' || card.variants === null) continue;
+    const have = target.props?.properties ?? {};
+    const named = [...new Set([...((have['variant']?.enum ?? []) as readonly string[]), ...Object.keys(card.variants)])];
+    entries[card.block] = {
+      ...target,
+      props: { type: 'object', ...target.props, properties: { ...have, variant: { enum: named, description: 'A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant\'s.' } } },
+    } as BlockCard;
+  }
 }

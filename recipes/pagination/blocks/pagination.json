@@ -9,7 +9,8 @@
       "type": "number",
       "description": "The place of the page being shown among the links, counted from 1. That link is marked as the current page."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "size?": "scale:size"
   },
   "text": {
     "label": {
@@ -30,6 +31,7 @@
             "list": {
               "look": "pages",
               "tap": "@props.tap",
+              "size": "@props.size",
               "behaviours": [{ "mark-current": { "current": "@props.current" } }],
               "children": [{ "outlet": "items" }]
             }

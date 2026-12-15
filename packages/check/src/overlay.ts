@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, PROVIDER_FIELDS, addedSteps, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
+import { LEGACY_OWNER, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
 import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, VariantCard, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
@@ -187,6 +187,9 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
   const entries = Object.fromEntries(
     Object.entries(overlayEntries(definition, overlay, file)).map(([name, card]) => [name, overlay.scales === undefined || card.props === undefined ? card : ({ ...card, props: resolveScales(card.props, scales) } as BlockCard | PageCard)]),
   );
+  // A block that gets variants in this overlay takes the `variant` setting, as the loader gives it, so a use in the same change can name one.
+  const variantSets = Object.fromEntries(Object.entries(overlay.variants ?? {}).map(([name, card]) => [name, { ...card, kind: 'variants' as const, file }]));
+  withVariantSettings(entries as Record<string, BlockCard | PageCard>, variantSets);
   return {
     ...definition,
     loadProblems: [...definition.loadProblems, ...shapeProblems, ...scaleProblems],

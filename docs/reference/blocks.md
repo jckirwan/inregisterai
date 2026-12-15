@@ -886,6 +886,7 @@ Names a field. Read aloud by screen readers.
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `align` | any | `start`, `center`, `end` | no |  |
+| `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
 
 **Words**
 
@@ -1203,6 +1204,7 @@ Draws blocks on top of each other in one place, such as a badge over a picture. 
 | `hug` | boolean |  | no | With true it is as wide as what it holds, not the whole width of its place, so what sits at a corner sits on the corner of what it holds, such as a button on a picture. A width step, when one is given, wins over it, so a composition may hand on a width that is sometimes left out. |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
 | `inset` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `overhang` | boolean |  | no | A block at a corner is moved so its middle sits on the corner of what it marks, as a count sits on the corner of an icon, instead of sitting inside the corner. |
 
 **Slots:** `fill`, `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, `bottom-end`
 
@@ -1820,7 +1822,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container. |
-| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
+| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
 | `overflow` | any | `wrap`, `scroll` | no | With a tabs look, what the row does when its tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways, and select-one brings the chosen tab into view. The default is wrap. |
 | `numbers` | boolean |  | no | With a tabs look, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. |
 | `tabpadding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
@@ -1836,9 +1838,9 @@ Places blocks side by side when there is room, and stacks them when there is not
 
 - `density` cannot go with `tap`. Both set the least height of the same controls, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall a control is drawn.
 - `spread` cannot go with `grow: first` or `grow: second` or `grow: third` or `grow: last`. A growing item takes the room that spread would share out, so only one of them can say where the items sit.
-- `overflow` needs `look: tabs` or `look: pills`. Only a row of tabs scrolls sideways; any other row wraps or stacks by its narrow setting.
-- `numbers` needs `look: tabs` or `look: pills`. Numbers are drawn before the words of tabs, and only a row of tabs holds tabs.
-- `tabpadding` needs `look: tabs` or `look: pills`. The tab padding is the room to each side of a tab's words, and only a row of tabs holds tabs.
+- `overflow` needs `look: tabs` or `look: pills` or `look: track`. Only a row of tabs scrolls sideways; any other row wraps or stacks by its narrow setting.
+- `numbers` needs `look: tabs` or `look: pills` or `look: track`. Numbers are drawn before the words of tabs, and only a row of tabs holds tabs.
+- `tabpadding` needs `look: tabs` or `look: pills` or `look: track`. The tab padding is the room to each side of a tab's words, and only a row of tabs holds tabs.
 - `numbertone` needs `numbers: true`. The number tone colours the numbers before the tabs' words, and only numbered tabs show numbers.
 - `numbergap` needs `numbers: true`. The number gap is the room after each tab's number, and only numbered tabs show numbers.
 
@@ -2224,6 +2226,7 @@ A line or paragraph of text.
 | `truncate` | boolean |  | no | Cuts the words at one line, with an ellipsis. The same as clamp 1. |
 | `numbers` | any | `tabular`, `proportional` | no |  |
 | `measure` | any | `narrow`, `regular`, `wide`, `none` | no |  |
+| `unseen` | boolean |  | no | The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required. |
 
 **Words**
 
@@ -2299,6 +2302,7 @@ One line of typed input. Its label is read aloud by screen readers.
 | `labelsize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `labelweight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `labelleading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `labelplace` | any | `above`, `inside` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. |
 | `variant` | any | `tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -2378,6 +2382,10 @@ A button that stays pressed or not pressed.
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `wash` | any | `muted`, `danger`, `clear` | no |  |
+| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `iconalone` | boolean |  | no | With true and an icon placed in it, only the icon shows. The label stays as the name a screen reader says, so it is still required. |
+| `variant` | any | `ghost` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 

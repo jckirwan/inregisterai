@@ -77,7 +77,7 @@ beforeAll(async () => {
     extend: async () => {
       const projects = await Projects.open({
         root: join(scratch, 'projects'),
-        library,
+        library: join(library, 'library'),
         brand: { id: 'a', name: 'Calm and corporate', css: readFileSync(join(root, 'brands', 'a.css'), 'utf8') },
         store,
         hosts: [HOST],
@@ -179,7 +179,7 @@ describe('projects', () => {
     const seen: Registry[] = [];
     const again = await Projects.open({
       root: join(scratch, 'projects-again'),
-      library: join(scratch, 'library'),
+      library: join(scratch, 'library', 'library'),
       brand: { id: 'a', name: 'Calm and corporate', css: readFileSync(join(scratch, 'definition', 'brands', 'a.css'), 'utf8') },
       store,
       hosts: [HOST],
@@ -252,7 +252,7 @@ describe('the care a hosted registry takes with projects', () => {
     made.push(root);
     const projects = await Projects.open({
       root,
-      library: join(scratch, 'library'),
+      library: join(scratch, 'library', 'library'),
       brand: { id: 'a', name: 'Calm and corporate', css: readFileSync(join(scratch, 'definition', 'brands', 'a.css'), 'utf8') },
       store: saved,
       hosts: [HOST],
@@ -361,7 +361,7 @@ describe('who may make or rekey a project', () => {
     made.push(root);
     const projects = await Projects.open({
       root,
-      library: join(scratch, 'library'),
+      library: join(scratch, 'library', 'library'),
       brand: { id: 'a', name: 'Calm and corporate', css: readFileSync(join(scratch, 'definition', 'brands', 'a.css'), 'utf8') },
       store: new MemoryStore(),
       hosts: [HOST],

@@ -20,8 +20,8 @@
     },
     "density?": "scale:density",
     "look?": {
-      "enum": ["underline", "pill"],
-      "description": "How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline."
+      "enum": ["underline", "pill", "track"],
+      "description": "How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline."
     },
     "labels?": {
       "enum": ["plain", "numbered"],
@@ -42,7 +42,8 @@
       "enum": ["wrap", "scroll"],
       "description": "What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "panelgap?": "scale:space"
   },
   "together": [
     {
@@ -80,12 +81,17 @@
   "composition": [
     {
       "stack": {
-        "gap": 4,
+        "gap": { "@props.panelgap": "or", "else": 4 },
         "children": [
           { "hidden-text": { "text": "@text.label", "handle": "name" } },
           {
             "row": {
-              "look": { "@props.look": "match", "to": "pill", "then": "pills", "else": "tabs" },
+              "look": {
+                "@props.look": "match",
+                "to": "pill",
+                "then": "pills",
+                "else": { "@props.look": "match", "to": "track", "then": "track", "else": "tabs" }
+              },
               "overflow": "@props.overflow",
               "numbers": { "@props.labels": "match", "to": "numbered", "then": true, "else": false },
               "gap": "@props.gap",

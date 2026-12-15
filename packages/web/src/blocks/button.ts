@@ -77,7 +77,9 @@ export class IrButton extends IrBlock {
     const bare = this.scaleStep('emphasis', '') === 'text';
     // A button that opens a box beside it says so with `expands` (a composition, 0053) or `data-ir-opens` (a coded block).
     const opens = this.hasAttribute('data-ir-opens') || this.flag('expands');
-    this.paint(`${opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.space(['maxwidth'])}`);
+    // A button that opens something hugs its words, unless it is given a width step: then it is that wide, never wider than its place.
+    const wide = opens && !bare && this.scaleStep('maxwidth', '') !== '';
+    this.paint(`${wide ? 'ir:block ir:w-full' : opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.space(['maxwidth'])}`);
     // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
     if (this.#button !== undefined && this.#button.parentElement !== this) this.inner('button');
     if (this.#button === undefined) {
@@ -108,7 +110,7 @@ export class IrButton extends IrBlock {
     const stepped = this.scaleStep('density', '') !== '';
     const room = bare ? (compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2') : compact ? 'ir:px-ir-button-x-compact ir:py-ir-button-y' : stepped ? 'ir:px-ir-button-x ir:py-ir-button-y' : 'ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y';
     const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['face', 'tracking', 'shadow'])} ${this.letterCase()}`;
-    this.#button.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${sized ? BUTTON_FRAME : BUTTON_LOOK} ir:relative ${opens || bare ? '' : 'ir:w-full'} ${room} ${this.emphasisClass()} ${look}`;
+    this.#button.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${sized ? BUTTON_FRAME : BUTTON_LOOK} ir:relative ${wide || !(opens || bare) ? 'ir:w-full' : ''} ${room} ${this.emphasisClass()} ${look}`;
     // The words sit in a span of their own, so the spinner can take their place to the eye while they stay for a screen reader.
     const said = this.#words ?? document.createElement('span');
     said.textContent = this.getAttribute('label') ?? '';
@@ -131,6 +133,8 @@ export class IrButton extends IrBlock {
     if (opens && !alone) {
       const arrow = drawIcon('down');
       arrow.classList.add('ir:ir-motion-turn');
+      // Given a width, the arrow rests at the far end and the words at the start.
+      if (this.scaleStep('maxwidth', '') !== '') arrow.classList.add('ir:ms-auto');
       this.#button.replaceChildren(...label, arrow);
     } else this.#button.replaceChildren(...label);
     this.#hold.paint();

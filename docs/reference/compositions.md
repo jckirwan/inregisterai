@@ -299,6 +299,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `scrolling` | any | `dialog`, `body` | no | What scrolls when the dialog holds more than fits. With dialog the whole dialog scrolls, and the title and the footer stick to its top and bottom. With body only the body scrolls: the title, what is in the head, and the footer stay where they are, and the body is a region a person can reach and scroll with the keyboard. The default is dialog. |
 | `resettabs` | boolean |  | no | With true, every set of tabs inside goes back to its first tab each time the dialog opens. Without it the dialog opens on the tab that was chosen last. |
 | `closetap` | any | `compact`, `roomy` | no |  |
+| `closeemphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `closebutton` | any | `show`, `none` | no | Whether it draws its close button. With none, Escape and the buttons the page puts in its footer still close it, and a press outside does too unless it is an alert. The default is show. |
 | `alert` | boolean |  | no | With true it is an alert window (role alertdialog), for a question the person must answer, such as whether to delete something. A press outside does not close it; Escape and its own buttons do. |
 | `firstfocus` | any | `start`, `body`, `footer`, `window` | no | Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start. |
@@ -498,6 +499,8 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 |---|---|---|---|---|
 | `value` | string |  | no | The value of the option chosen to start with. After a person picks, their choice is kept. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Words**
 
@@ -669,6 +672,7 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 |---|---|---|---|---|
 | `current` | number |  | no | The place of the page being shown among the links, counted from 1. That link is marked as the current page. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 
 **Words**
 
@@ -1137,7 +1141,7 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 | `tabs` | list of { key: string, label: string } |  | yes | The tabs, in order, each with a key and the words on it. The blocks placed in panels with a tab's key are its panel. |
 | `selected` | string |  | no | The key of the chosen tab. Given, the page owns it and sets it from change. Left out, the tabs keep their own choice, starting at the first. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
-| `look` | any | `underline`, `pill` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
+| `look` | any | `underline`, `pill`, `track` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
 | `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
 | `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `numbergap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
@@ -1149,6 +1153,7 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 | `tabpadding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `overflow` | any | `wrap`, `scroll` | no | What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `panelgap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1217,12 +1222,14 @@ A short note that a thing is done, such as "Saved", shown in a corner of the scr
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `shown` | boolean |  | no | Whether the note shows. The page owns it: it sets it to true to show the note, and back to false when it hears dismiss. |
+| `closebutton` | any | `show`, `none` | no | Whether it draws its close button. With none, the note still goes by itself after a time. The default is show. |
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `message` | plain | yes | What happened, in a few words, such as "Saved". A screen reader says it as it shows. |
+| `description` | plain | no | A second line under the message, such as when it happened, in a quieter tone. |
 | `closelabel` | plain | yes | What a screen reader says for the close button, such as "Dismiss". |
 
 **Slots:** `action`

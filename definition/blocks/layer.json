@@ -12,7 +12,11 @@
       "description": "With true it is as wide as what it holds, not the whole width of its place, so what sits at a corner sits on the corner of what it holds, such as a button on a picture. A width step, when one is given, wins over it, so a composition may hand on a width that is sometimes left out."
     },
     "width?": "scale:media",
-    "inset?": "scale:space"
+    "inset?": "scale:space",
+    "overhang?": {
+      "type": "boolean",
+      "description": "A block at a corner is moved so its middle sits on the corner of what it marks, as a count sits on the corner of an icon, instead of sitting inside the corner."
+    }
   },
   "children": "free",
   "slots": ["fill", "top-start", "top", "top-end", "start", "center", "end", "bottom-start", "bottom", "bottom-end"]

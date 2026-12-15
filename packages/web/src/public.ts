@@ -20,8 +20,10 @@ export type { ActionRequest, DrawnPage, RenderPageOptions } from './render/rende
 export { IrPage, definePage } from './render/page-element.ts';
 export type { DataDetail } from './render/page-element.ts';
 export type { CallStatus } from './render/bindings.ts';
-export { cardsReached, pageFingerprint } from './render/uses.ts';
-export { resolveBind, resolveText, resolveValue } from './render/resolve.ts';
+export { cardsReached, pageFingerprint, whyNotDrawable } from './render/uses.ts';
+export { KEEP_LIMIT, keep, kept, keptKey, take } from './last-good.ts';
+export type { Drawable, Keeper } from './last-good.ts';
+export { resolveBind,resolveText, resolveValue } from './render/resolve.ts';
 export type { Language, Scope } from './render/resolve.ts';
 
 export { createContractLayer } from './contract/layer.ts';

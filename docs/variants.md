@@ -26,9 +26,51 @@ A variant set is a card of kind `variants`. It names one block and lists its var
 
 MUI works the same way: `mui-chip-variants` gives the tag `filled` and `outlined`, and `mui-button-variants` gives the button `text`, `outlined` and `contained`.
 
+`shadcn-toggle-variants` gives the toggle button `ghost`, with no fill and no edge. A page that wants only the icon drawn adds `iconalone`, and the label stays as the name a screen reader says:
+
+```json
+{ "toggle-button": { "label": "#bold", "variant": "ghost", "iconalone": true, "content": [{ "icon": { "name": "bold" } }] } }
+```
+
+## Looks that are not variants
+
+Some looks need a setting the block did not have, not a variant. These are settings, each a step or a fixed choice, so a variant or a page may use them: `unseen` (words read aloud and not drawn), `overhang` on a layer, `labelplace: inside` on a text field, the `track` look of tabs, `panelgap` on tabs, `closeemphasis` on a dialog, `closebutton: none` and `description` on a toast. A brand that draws a count and a chip at two heights sets `--tag-height` apart from `--badge-height`.
+
 ## Registering one
 
-A variant set ships as a recipe ([recipes](recipes.md)). Name its `blocks` folder in `registerFrom` in `inregister.json`, such as `"../recipes/shadcn-badge-variants/blocks"`. `find` and `get` give it through MCP like any recipe.
+There are two ways in. Both reach the same check.
+
+A variant set ships as a recipe ([recipes](recipes.md)). Name its `blocks` folder in `registerFrom` in `inregister.json`, such as `"../recipes/shadcn-badge-variants/blocks"`.
+
+Or send the card over MCP, in `cards` of `register`, the same call that takes a page or a composite. A recipe's card works as it is.
+
+```json
+{
+  "cards": [
+    {
+      "name": "acme-badge-variants",
+      "kind": "variants",
+      "block": "badge",
+      "purpose": "The badge looks for our product.",
+      "variants": { "quiet": { "settings": { "wash": "muted" } } }
+    }
+  ]
+}
+```
+
+It goes through the one door, so it needs the same key or sign-in as any write, and a refused card writes nothing and keeps the version. An accepted one is written to `variants/<name>.json`, the block gets its `variant` setting at once (a page in the same call may use it), and every site following `/live` restyles. `find` lists the set with its block and its looks, and `get` gives its card.
+
+The door adds a few rules of its own:
+
+- The name is lower-case letters, digits and hyphens, at most 64, and is not the name of a block or a page.
+- The card holds `name`, `kind`, `block`, `purpose`, optional `aliases` and `variants`, and nothing else. A variant holds `purpose` and `settings` only.
+- At most 64 KB (counted in bytes), 64 variants, and 32 settings in a variant; at most 128 registered sets in a registry and 128 registered variants for one block.
+- A variant sets looks only: settings that take a brand scale, and flags that change only how the block is drawn (`drawn`). A flag that changes what a block does, such as `open`, `disabled` or `stacking`, is IR175.
+- A variant cannot take the name of a look the block already has in its own card, and a set shares its name with no other card, in any order.
+- Remove a set with `removeCards`, giving its name. Removing a block removes the sets registered for it. A set from a recipe or the library is not removed here.
+- A set the owner names in `registerFrom` wins over a registered set of the same name.
+- A set can be replaced only if it was registered this way. A set that came from a recipe or the library is not yours to replace: register a set with another name. Two sets cannot give the same variant of one block (IR174).
+- A value that is not a step the setting takes is IR175, so no CSS can get in through a variant: the brand still owns every value.
 
 ## Picking one
 
@@ -56,4 +98,4 @@ A variant may make a row compact only where nothing in it is pressed. A pressabl
 
 ## Readability floors
 
-Floors still apply. A pale border or a faint off track is drawn darker where the floor needs it, so a variant can sit a little away from a library that draws it paler. That is on purpose.
+Floors still apply. A pale border or a faint off track is drawn darker where the floor needs it, so a variant can sit a little away from a library that draws it paler. That is on purpose. In a side by side with a library, the pale edge of a button, a field or a select is the largest difference left, for this reason.

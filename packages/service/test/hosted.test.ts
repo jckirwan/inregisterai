@@ -26,6 +26,7 @@ function copySample(): string {
   cpSync(join(ROOT, 'recipes'), join(tmp, 'recipes'), { recursive: true });
   for (const [folder, from, to] of [
     [join(tmp, 'definition', 'blocks'), '"../../packages/', '"../../../../packages/'],
+    [join(tmp, 'definition', 'behaviours'), '"../../packages/', '"../../../../packages/'],
     [join(tmp, 'registered'), "'../../packages/", "'../../../../packages/"],
   ] as const) {
     for (const file of readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.json') || name.endsWith('.ts'))) {
@@ -105,6 +106,22 @@ describe('/health', () => {
     lives.push(live);
     const reply = await send(live, '/health', {});
     expect(JSON.parse(reply.body)).toEqual({ ok: true, version: 1, release: '0.5.0', saved: false, commit: 'abc1234' });
+  });
+
+  test('says not ok, with the reason, when the definition fails the check, so a deploy stops before the site follows it (issue 247)', async () => {
+    const folder = copySample();
+    rmSync(join(folder, 'compositions'), { recursive: true, force: true });
+    const registry = new Registry(folder);
+    expect(registry.problems.some(problem => problem.severity === 'error')).toBe(true);
+    const live = await startLiveFor(registry, SOURCE_LIVE, { version: '0.5.0', commit: 'abc1234' });
+    lives.push(live);
+    const reply = await send(live, '/health', {});
+    expect(reply.status).toBe(503);
+    const body = JSON.parse(reply.body) as { ok: boolean; reason: string; problems: number; commit: string };
+    expect(body.ok).toBe(false);
+    expect(body.problems).toBeGreaterThan(0);
+    expect(body.reason).toMatch(/^IR\d{3}/);
+    expect(body.commit).toBe('abc1234');
   });
 
   test('answers 200 JSON for any Host, hosted and local', async () => {

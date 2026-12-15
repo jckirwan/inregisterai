@@ -14,6 +14,9 @@ import { isTypedInLook } from './scales.ts';
  *
  * A use that names a variant the block does not have is IR105, because the loader gives the block a `variant` setting whose steps are its variant names.
  */
+/** Boolean settings that change how a block is drawn and nothing else, so a variant may set them. */
+const LOOK_FLAGS: ReadonlySet<string> = new Set(['drawn']);
+
 export function checkVariants(definition: Definition): Problem[] {
   const out: Problem[] = [];
   const given = new Map<string, string>();
@@ -26,6 +29,7 @@ export function checkVariants(definition: Definition): Problem[] {
     }
     const known = block.props?.properties ?? {};
     for (const [variant, body] of Object.entries(set.variants ?? {})) {
+      if (typeof body !== 'object' || body === null) continue;
       const here = `${at}#variants.${variant}`;
       if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(variant)) out.push(error('IR174', `"${set.name}" has a variant called "${variant}". A variant name is a plain lower-case name such as "secondary" or "muted-track".`, here, `Rename it, for example "${variant.toLowerCase().replace(/[^a-z0-9]+/g, '-')}".`));
       const twice = given.get(`${set.block}/${variant}`);
@@ -43,8 +47,10 @@ export function checkVariants(definition: Definition): Problem[] {
           out.push(error('IR175', `The variant "${variant}" of "${set.block}" gives "${name}" the typed-in value "${String(value)}". A variant points at a brand setting or a step, never a value.`, place, wanted.scale === undefined ? `Use a setting of "${set.block}" that takes a step.` : `Use one of the steps of the scale "${wanted.scale}": ${(wanted.enum ?? []).map(String).join(', ')}.`));
           continue;
         }
-        if (wanted.scale === undefined && wanted.enum === undefined && wanted.type !== 'boolean') {
-          out.push(error('IR175', `The variant "${variant}" of "${set.block}" sets "${name}", which does not take a step. A variant sets only settings that take a scale step or a fixed choice.`, place, `Leave "${name}" out of the variant.`));
+        // Looks only: a setting that takes a brand scale, or one of the few flags that only change how a block is drawn. A flag that
+        // changes what a block does (open, disabled, stacking) is never set by a variant, because a use cannot see it.
+        if (wanted.scale === undefined && !(wanted.type === 'boolean' && LOOK_FLAGS.has(name))) {
+          out.push(error('IR175', `The variant "${variant}" of "${set.block}" sets "${name}", which does not take a step. A variant sets looks only: settings that take a scale step, and flags that change only how the block is drawn.`, place, `Leave "${name}" out of the variant.`));
           continue;
         }
         const issues = validate(value, wanted, name);

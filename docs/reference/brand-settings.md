@@ -391,6 +391,7 @@ The same in every brand. They live in `brands/shared.css`.
 | `--row-height` | `2.25rem` |
 | `--group-label-height` | `2rem` |
 | `--badge-height` | `1.375rem` |
+| `--tag-height` | `1.375rem` |
 | `--text-badge` | `0.75rem` |
 | `--badge-icon-size` | `0.875rem` |
 | `--meter-height` | `0.5rem` |

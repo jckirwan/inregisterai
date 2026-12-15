@@ -19,6 +19,11 @@ import { printStylesheet } from './print.ts';
  * so it never meets a site's own font variables: `--font-body` and `--font-display` are what most framework font loaders
  * name theirs. A brand file still writes `--font-body`; only the stylesheet, and the blocks that read it, use the prefix.
  */
+/** A property reads a setting by its name. A value that is already a var(...) is left as it is, so it is never wrapped twice. */
+function readOf(value: string): string {
+  return value.startsWith('var(') ? value : `var(${webSettingName(value)})`;
+}
+
 export function webSettingName(name: string): string {
   return name.startsWith('--font-') ? `--ir-${name.slice(2)}` : name;
 }
@@ -389,7 +394,7 @@ export function scaleRules(definition: Definition): string {
       for (const step of scale.steps) {
         const own = stepSetting(scale, step);
         // A string is one or more properties that read the step's setting. An object says what each property reads.
-        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:var(${webSettingName(read.replaceAll('{setting}', own))})`);
+        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', own))}`);
         rules.push(`.ir-${setting}-${step}{${declarations.join(';')}}`);
         // A setting some card takes per screen (0040) gets a class for each screen size too: `ir:md:ir-padding-6`, from md up.
         if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}{${declarations.join(';')}}`);
@@ -482,9 +487,11 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
 
 /** The variants of each block, by block then variant name, as the settings each one sets (0063). */
 function variantsOf(definition: Definition): Record<string, Record<string, Record<string, unknown>>> {
-  const out: Record<string, Record<string, Record<string, unknown>>> = {};
+  // Maps with no prototype, so a block or a variant named like something every object has is only a name.
+  const out: Record<string, Record<string, Record<string, unknown>>> = Object.create(null) as Record<string, Record<string, Record<string, unknown>>>;
   for (const set of Object.values(definition.variants ?? {})) {
-    for (const [name, body] of Object.entries(set.variants ?? {})) (out[set.block] ??= {})[name] = { ...body.settings };
+    const own = (out[set.block] ??= Object.create(null) as Record<string, Record<string, unknown>>);
+    for (const [name, body] of Object.entries(set.variants ?? {})) own[name] = { ...body.settings };
   }
   return out;
 }

@@ -83,7 +83,7 @@ const changeShape = {
     )
     .optional()
     .describe('Small changes inside existing pages and composites. Each does one of: replace, before, after, append, remove. Prefer these to sending a whole card'),
-  cards: z.array(items).optional().describe('Whole pages or composites, new or replacing one of the same name'),
+  cards: z.array(items).optional().describe('Whole pages or composites, new or replacing one of the same name. A variant set is a card too: { name, kind: "variants", block, purpose, variants: { <name>: { settings: { <setting>: <step> } } } }. Each value is a step of the setting\'s scale, never a colour or a length. It is written to variants/<name>.json, and only a set written this way can be replaced'),
   removeCards: z.array(z.string()).optional(),
   words: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('words[language][key] = text. A new key needs its text in every language. null removes a key'),
   remove: z
@@ -130,7 +130,10 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     // The release comes first, so an agent that expects a block this registry lacks can see why.
     async ({ query }) => {
       const recipes = formatRecipes(registry.findRecipes(query), name => registry.definition.entries[name] !== undefined);
-      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}`);
+      // A variant set is not a block, so it is listed apart: the block it is for, and the looks it gives (0063).
+      const sets = registry.findVariants(query).filter(set => !registry.recipes.some(recipe => recipe.name === set.name));
+      const setLines = sets.length === 0 ? '' : `\n\nVariant sets (read with get, register with kind "variants"):\n${sets.map(set => `- ${set.name}: for ${set.block}, gives ${set.variants.join(', ')}. ${set.purpose}`).join('\n')}`;
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${setLines}`);
     },
   );
 

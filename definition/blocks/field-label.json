@@ -12,7 +12,11 @@
     "weight?": "scale:weight",
     "face?": "scale:face",
     "tone?": "scale:tone",
-    "align?": "start | center | end"
+    "align?": "start | center | end",
+    "unseen?": {
+      "type": "boolean",
+      "description": "The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required."
+    }
   },
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The name of the field." } },
   "print": "hidden"

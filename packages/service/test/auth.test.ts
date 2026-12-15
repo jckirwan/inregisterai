@@ -426,6 +426,18 @@ describe('sign-in: reading and writing without a token', () => {
     expect(setup.registry.version).toBe(before);
   });
 
+  test('registering a variant set with no sign-in is 401 and writes nothing, as for any card', async () => {
+    const before = setup.registry.version;
+    const set = { name: 'probe-badge-variants', kind: 'variants', block: 'badge', purpose: 'Probe.', variants: { quiet: { settings: { wash: 'muted' } } } };
+    const { reply } = await rpc(setup.live, 'tools/call', { name: 'register', arguments: { cards: [set] } });
+    expect(reply.status).toBe(401);
+    expect(setup.registry.version).toBe(before);
+    expect(setup.registry.definition.variants?.['probe-badge-variants']).toBeUndefined();
+    const wrong = await rpc(setup.live, 'tools/call', { name: 'register', arguments: { cards: [set] } }, 'not-a-token');
+    expect(wrong.reply.status).toBe(401);
+    expect(setup.registry.definition.variants?.['probe-badge-variants']).toBeUndefined();
+  });
+
   test('with sign-in set up but no key, a client can still be sent the metadata the 401 points at', async () => {
     const reply = await send(setup.live, '/.well-known/oauth-protected-resource/mcp');
     expect(reply.status).toBe(200);

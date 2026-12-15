@@ -14,17 +14,26 @@ const PLACES: Readonly<Record<string, string>> = {
   'bottom-end': 'ir:self-end ir:justify-self-end ir:m-(--ir-inset)',
 };
 
+/** With `overhang`, a corner slot is moved so its middle sits on the corner, as a count sits on the corner of an icon, and it adds nothing to the size of the layer. Written out whole for the stylesheet builder. */
+const OVERHANG: Readonly<Record<string, string>> = {
+  'top-start': 'ir:absolute ir:start-0 ir:top-0 ir:-translate-x-1/2 ir:-translate-y-1/2 ir:rtl:translate-x-1/2',
+  'top-end': 'ir:absolute ir:end-0 ir:top-0 ir:translate-x-1/2 ir:-translate-y-1/2 ir:rtl:-translate-x-1/2',
+  'bottom-start': 'ir:absolute ir:start-0 ir:bottom-0 ir:-translate-x-1/2 ir:translate-y-1/2 ir:rtl:translate-x-1/2',
+  'bottom-end': 'ir:absolute ir:end-0 ir:bottom-0 ir:translate-x-1/2 ir:translate-y-1/2 ir:rtl:-translate-x-1/2',
+};
+
 /**
  * `ir-layer`: draws blocks on top of each other in one place. Slots: `fill`, `top-start`, `top`, `top-end`, `start`, `center`,
  * `end`, `bottom-start`, `bottom`, `bottom-end`. The first block sets the size of the place, and the others sit over it at the
  * spot their slot names. Blocks drawn later are on top. Reading order is the order the blocks were given. With `hug` it is as wide as what it holds, and with `width` as wide as a step of the media scale, never wider than its place; with `inset`, every block but the fill stands back from the edge by that step.
  */
 export class IrLayer extends IrBlock {
-  static readonly observedAttributes = ['hug', 'width', 'inset'] as const;
+  static readonly observedAttributes = ['hug', 'width', 'inset', 'overhang'] as const;
 
   declare hug: string;
   declare inset: string;
   declare width: string;
+  declare overhang: string;
 
   #watch: MutationObserver | undefined;
 
@@ -42,7 +51,8 @@ export class IrLayer extends IrBlock {
   #place(): void {
     for (const child of [...this.children]) {
       if (!(child instanceof HTMLElement)) continue;
-      const classes = (PLACES[child.dataset['irSlot'] ?? ''] ?? PLACES['fill'] ?? '').split(' ');
+      const slot = child.dataset['irSlot'] ?? '';
+      const classes = `${PLACES[slot] ?? PLACES['fill'] ?? ''} ${this.flag('overhang') ? (OVERHANG[slot] ?? '') : ''}`.trim().split(' ');
       const earlier = (child.dataset['irPlace'] ?? '').split(' ').filter(one => one !== '');
       if (earlier.join(' ') === classes.join(' ')) continue;
       child.classList.remove(...earlier);
