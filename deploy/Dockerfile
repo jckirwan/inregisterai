@@ -19,6 +19,7 @@ COPY --from=build --chown=node:node /src/definition ./definition
 # code file, which the sample definition keeps in packages/web/src. Both come from the build context, so the
 # dependencies the build stage installed are not copied in. Without them the check refuses the definition.
 COPY --chown=node:node registered ./registered
+COPY --chown=node:node recipes ./recipes
 COPY --chown=node:node packages ./packages
 # The folder a SQLite or file store can use. Mount a named volume here and it keeps the node user's ownership.
 RUN mkdir -p /data && chown node:node /data
