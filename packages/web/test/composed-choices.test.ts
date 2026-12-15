@@ -84,6 +84,11 @@ describe('menus and choices are compositions of atoms and behaviours (#227, 0053
     expect(seen['navEscape']).toEqual({ hidden: true, back: true });
   });
 
+  test('the select button draws one arrow, and a pressed toggle shows its tick unless it says mark none', () => {
+    expect(seen['arrows']).toEqual({ select: 1 });
+    expect(seen['ticks']).toEqual({ plain: 0, left: 1, plainPressed: 'true' });
+  });
+
   test('a behaviour read given a shared word is handed its words in the page language', () => {
     expect(seen['worded']).toBe('Choisir');
   });

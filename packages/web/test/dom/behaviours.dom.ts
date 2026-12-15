@@ -207,6 +207,18 @@ await tick();
   const open = { position: card.style.position, top: card.style.top !== '', left: card.style.left !== '' };
   set({ note: false });
   seen['anchor'] = { open, closed: card.style.position, hidden: card.hidden };
+
+  // Closing while the box is still fading out: it stays where it was, not at the corner of the screen, until the fade ends.
+  set({ note: true });
+  let finish: () => void = () => {};
+  const fade = { finished: new Promise<void>(done => (finish = done)) };
+  Reflect.set(card, 'getAnimations', () => [fade]);
+  set({ note: false });
+  const held = { position: card.style.position, top: card.style.top !== '', left: card.style.left !== '' };
+  finish();
+  await new Promise(done => setTimeout(done, 10));
+  Reflect.deleteProperty(card, 'getAnimations');
+  seen['anchorFading'] = { held, after: card.style.position };
 }
 
 // mark-current.

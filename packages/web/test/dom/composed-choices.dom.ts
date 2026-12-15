@@ -70,6 +70,7 @@ const page = {
       on: { pick: { action: 'align', args: { key: { $bind: 'event.key' }, index: { $bind: 'event.index' } } } },
       slots: { items: ['Left', 'Centre', 'Right'].map((label, index) => ({ use: 'toggle-button', props: { pressed: index === 0 }, text: { label } })) },
     },
+    { use: 'toggle-button', props: { pressed: true, mark: 'none' }, text: { label: 'Plain' }, handle: 'plain' },
     {
       use: 'nav-disclosure',
       text: { label: 'Getting started' },
@@ -193,6 +194,12 @@ press(' ');
 await tick();
 seen['selectPick'] = { down, typed, shows: trigger.textContent?.trim(), closed: (listbox.closest('ir-card') as HTMLElement).hidden, back: document.activeElement === trigger, selected: options().map(one => attr(one, 'aria-selected')), changes: [...changes] };
 changes.length = 0;
+
+// One arrow on the select's button, not two; a pressed toggle shows a tick unless it says mark none (parity polish).
+seen['arrows'] = { select: trigger.querySelectorAll('[data-ir-icon]').length };
+const plain = [...target.querySelectorAll<HTMLButtonElement>('ir-toggle-button > button')].find(one => one.textContent?.trim() === 'Plain');
+const ticked = [...target.querySelectorAll<HTMLButtonElement>('ir-toggle-button > button')].find(one => one.textContent?.trim() === 'Left');
+seen['ticks'] = { plain: plain?.querySelectorAll('[data-ir-icon]').length, left: ticked?.querySelectorAll('[data-ir-icon]').length, plainPressed: plain?.getAttribute('aria-pressed') };
 
 // The toggle group.
 const group = target.querySelector('ir-toggle-group [role=group], [role=group][aria-label=Alignment]') as HTMLElement;

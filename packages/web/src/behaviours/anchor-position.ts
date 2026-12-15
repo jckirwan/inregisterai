@@ -50,7 +50,14 @@ export const behaviour: Behaviour = {
       const anchor = partAt(element, anchorId);
       if (!active || anchor === null || view === null) {
         layer(false);
-        for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin', 'width']) element.style.removeProperty(name);
+        const letGo = (): void => {
+          if (active && anchor !== null) return;
+          for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin', 'width']) element.style.removeProperty(name);
+        };
+        // A box fading out keeps its place until the fade ends, so it does not jump to the corner of the screen while it goes.
+        const fading = typeof element.getAnimations === 'function' ? element.getAnimations({ subtree: false }) : [];
+        if (fading.length === 0) letGo();
+        else void Promise.allSettled(fading.map(one => one.finished)).then(letGo);
         return;
       }
       layer(!element.hidden);
