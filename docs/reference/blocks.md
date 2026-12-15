@@ -347,6 +347,7 @@ Starts an action when pressed.
 | `tap` | any | `compact`, `roomy` | no |  |
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
+| `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -399,6 +400,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
+| `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1547,6 +1549,7 @@ The browser's own modal window, drawn once and kept, with three parts for what i
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
+| `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
 | `edge` | any | `card`, `line`, `strong`, `none` | no | The edge round it. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card. |
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
 | `labelledby` | string |  | no | The id of the heading inside that names it, by that heading's handle: "@handle.title". Give this or a label (IR149). |

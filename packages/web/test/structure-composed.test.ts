@@ -14,12 +14,12 @@ beforeAll(() => {
 }, 60_000);
 
 describe('the structure group is composed (0055)', () => {
-  test('alert, breadcrumb and navbar are compositions in blocks/, with their public words, settings and slots kept', () => {
+  test('alert, breadcrumb and navbar are recipes (0062), with their public words, settings and slots kept', () => {
     const card = (name: string) => SAMPLE.entries[name];
     expect(['alert', 'breadcrumb', 'navbar'].map(name => [name, card(name)?.kind, card(name)?.level, card(name)?.file])).toEqual([
-      ['alert', 'composition', 'molecule', 'blocks/alert.json'],
-      ['breadcrumb', 'composition', 'molecule', 'blocks/breadcrumb.json'],
-      ['navbar', 'composition', 'organism', 'blocks/navbar.json'],
+      ['alert', 'composition', 'molecule', '../recipes/alert/blocks/alert.json'],
+      ['breadcrumb', 'composition', 'molecule', '../recipes/breadcrumb/blocks/breadcrumb.json'],
+      ['navbar', 'composition', 'organism', '../recipes/navbar/blocks/navbar.json'],
     ]);
     expect(Object.keys(card('alert')?.props?.properties ?? {}).sort()).toEqual(['announce', 'tone']);
     expect(Object.keys(card('alert')?.text ?? {}).sort()).toEqual(['headline', 'toneword']);

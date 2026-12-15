@@ -14,7 +14,7 @@ Always ask the list first: `bun run find <words>`. What you want may exist. The 
 
 Put a file in `definition/compositions/` or `definition/pages/`. A composition's card has a name, a level, a purpose, the settings and words it takes, and a `composition`: a list of placed blocks.
 
-A block the product itself ships, made of its atoms and behaviours, such as `popover`, is a composition card in `definition/blocks/` instead ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). A release ships it there, locked, beside the coded atoms, so a site built on a release can use it. `definition/compositions/` holds the sample's own.
+A composition made of the product's atoms and behaviours, such as `popover`, is a recipe, not a block the product ships ([0062](decisions/0062-the-product-ships-atoms-and-recipes.md), [recipes](recipes.md)): its card is in `recipes/<name>/blocks/`, and a site registers it from there. The sample's own compositions are in `definition/compositions/`.
 
 ```json
 {

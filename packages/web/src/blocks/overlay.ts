@@ -175,7 +175,7 @@ export class IrOverlay extends IrBlock {
   protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow'] as const;
 
   declare open: string;
   declare width: string;
@@ -388,7 +388,7 @@ export class IrOverlay extends IrBlock {
 
     const scrollsBody = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
     const fill = paintSurface(this, dialog, this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
-    dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', blurClasses(this.scaleStep('backdropblur', ''))]
+    dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', this.space(['shadow']), blurClasses(this.scaleStep('backdropblur', ''))]
       .join(' ')
       .replace(/\s+/g, ' ')
       .trim();

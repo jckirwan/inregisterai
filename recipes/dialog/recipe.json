@@ -1,0 +1,95 @@
+{
+  "name": "dialog",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Dialog",
+      "importFrom": "@/components/ui/dialog",
+      "page": "shadcn-dialog",
+      "props": {
+        "open/defaultOpen": "the overlay stack: { open: <handle> } / { close: <handle> }, read as @open.<handle>",
+        "DialogTitle": "word `title`",
+        "DialogDescription": "text with tone muted in body (gap: not tied by aria-describedby)",
+        "DialogContent className sm:max-w-[425px]": "width: small (24rem panel step)",
+        "showCloseButton=false": "gap: the close button is always drawn",
+        "DialogClose": "button with on press { close: <handle> }"
+      },
+      "events": {
+        "onOpenChange": "none needed: the stack owns open"
+      },
+      "parity": {
+        "visual": 27.34,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G064"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-dialog-reference.webp",
+        "inregisterai": "shots/shadcn-dialog-inregisterai.webp"
+      }
+    },
+    {
+      "library": "shadcn",
+      "component": "AlertDialog",
+      "importFrom": "@/components/ui/alert-dialog",
+      "page": "shadcn-alert-dialog",
+      "props": {
+        "AlertDialogTitle": "heading with handle, overlay labelledby=@handle",
+        "AlertDialogDescription": "text tone muted (gap: no aria-describedby)",
+        "role alertdialog": "gap: overlay has no alert kind",
+        "AlertDialogCancel": "button secondary, on press { close }",
+        "AlertDialogAction": "button, on press [action, { close }]",
+        "no press-outside close": "dismiss outside: false"
+      },
+      "events": {
+        "onOpenChange": "none: the stack owns open"
+      },
+      "parity": {
+        "visual": 27.22,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G065"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-alert-dialog-reference.webp",
+        "inregisterai": "shots/shadcn-alert-dialog-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Dialog",
+      "importFrom": "@mui/material",
+      "page": "mui-dialog",
+      "props": {
+        "open": "the overlay stack",
+        "DialogTitle": "word `title`, titlesize title",
+        "DialogContentText": "text tone muted",
+        "DialogActions": "footer slot",
+        "no close button": "gap: dialog always draws a close button",
+        "autoFocus on an action": "gap: no first-focus target",
+        "maxWidth=sm": "width: regular (600px panel step in the mui brand)"
+      },
+      "events": {
+        "onClose": "none: the stack owns open; buttons use { close: <handle> }"
+      },
+      "parity": {
+        "visual": 59.2,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G085"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-dialog-reference.webp",
+        "inregisterai": "shots/mui-dialog-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 59.2,
+    "behaviourDiffs": 0
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}

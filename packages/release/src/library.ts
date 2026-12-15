@@ -21,16 +21,6 @@ export function productBlocks(definition: Definition): (BlockCard | PageCard)[] 
 }
 
 /**
- * The product's own composed blocks (0053): composition cards in the definition's `blocks/` folder, such as `popover`, made of
- * the product's atoms and behaviours. They carry no code, so a release ships their cards alone, locked, beside the coded ones.
- */
-export function productCompositions(definition: Definition): (BlockCard | PageCard)[] {
-  return Object.values(definition.entries)
-    .filter(card => card.kind === 'composition' && card.level !== 'page' && card.file.startsWith('blocks/'))
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/**
  * The brand settings the product's blocks read, worked out from their code and the one stylesheet.
  * Raw palette values, shared settings and optional settings are not on the list: a brand must set every other one.
  */
@@ -57,8 +47,8 @@ function json(value: unknown): string {
 }
 
 /**
- * The `library/` folder of a release: what a definition built on the release reads.
- * The blocks' cards (locked), the settings a brand must give and may give, the shared settings, the floors
+ * The `library/` folder of a release (0062: atoms and behaviours only; every composition is a recipe, kept in `recipes/`): what a definition built on the release reads.
+ * The atoms' cards (locked), the settings a brand must give and may give, the shared settings, the floors
  * that apply to those settings, the helpers, what was left out on purpose, and the shared list for `find`.
  */
 export function libraryFiles(definition: Definition, styles: string): OutputFile[] {
@@ -68,8 +58,7 @@ export function libraryFiles(definition: Definition, styles: string): OutputFile
   const floors: Floor[] = definition.floors.filter(floor => known.has(floor.text) && known.has(floor.on));
   const optional: Record<string, OptionalSetting> = { ...definition.optionalSettings };
   const shared = Object.entries(definition.sharedTokens).map(([name, value]) => `${name}: ${value};`);
-  const composed = productCompositions(definition);
-  const names = new Set([...blocks, ...composed].map(card => card.name));
+  const names = new Set(blocks.map(card => card.name));
   const list = sharedList(definition);
 
   const files: OutputFile[] = [
@@ -80,16 +69,13 @@ export function libraryFiles(definition: Definition, styles: string): OutputFile
     { path: 'library/brands/scales.json', content: json({ scales: definition.scales, renames: definition.renames }) },
     { path: 'library/brands/shared.css', content: `/* Settings every brand shares, from ${RELEASE.name} ${RELEASE.version}. A brand may not change these. */\n${shared.join('\n')}\n` },
     { path: 'library/helpers.json', content: json(definition.helpers) },
-    { path: 'library/left-out.json', content: json(definition.leftOut) },
+    // A left-out entry may point at a recipe (0062). The library holds no recipe, so it keeps only the names that are in it.
+    { path: 'library/left-out.json', content: json(definition.leftOut.map(item => ({ ...item, use: (item.use ?? []).filter(name => names.has(name)) }))) },
     { path: 'library/shared-list.json', content: json({ ...list, entries: list.entries.filter(entry => names.has(entry.name)) }) },
   ];
   for (const card of blocks) {
     const { file: _file, ...rest } = card;
     files.push({ path: `library/blocks/${card.name}.json`, content: json({ ...rest, targets: Object.fromEntries(Object.keys(card.targets ?? {}).map(target => [target, WEB_CODE])) }) });
-  }
-  for (const card of composed) {
-    const { file: _file, ...rest } = card;
-    files.push({ path: `library/blocks/${card.name}.json`, content: json(rest) });
   }
   // The behaviours base (0053): its cards, locked, so a definition built on the release checks a use of one. Their code is in
   // the release's web core, which registers them whenever the runtime is.

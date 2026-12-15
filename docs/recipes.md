@@ -1,0 +1,33 @@
+# Recipes
+
+A recipe is a ready composition, such as a dialog, tabs or a menu, that a site registers for itself. The product ships only atoms and behaviours ([0062](decisions/0062-the-product-ships-atoms-and-recipes.md)), so everything built from them is a recipe.
+
+## What a recipe holds
+
+Each lives in `recipes/<name>/`:
+
+| File | What it is |
+|---|---|
+| `blocks/<name>.json` | The composition card. Register this one. |
+| `recipe.json` | The shadcn/ui, MUI or MUI X components it matches (`library`, `component`, `importFrom`), how close it measured, and notes. |
+| `shots/` | Two small pictures for each measured match: the library's own on the left, InRegisterAi's on the right. |
+
+`recipe.json` says `parity` as the worst figures over its measured matches: `visual` is the ink difference at 1280 wide in percent (lower is closer), and `behaviourDiffs` is the number of keyboard and ARIA differences in the harness's press script. Each match also carries its own figures, the settings it maps and the harness gaps still open. A match with `parity: null` has not been measured. A recipe with no matches has no library component to measure against.
+
+## Using one
+
+A site registers a recipe in one of three ways:
+
+- **From a folder.** Name the recipe's `blocks` folder in `registerFrom` in `inregister.json`, such as `"../recipes/dialog/blocks"`. A release carries the same folders under `recipes/`.
+- **Through MCP.** `find` lists recipes beside blocks, saying whether this registry has each. `get` on a recipe's name gives what it matches, how close it is and its card. Send that card with `register`, as one of `cards`.
+- **By hand.** Copy the card into `compositions/`.
+
+A recipe is the site's once registered. The product does not lock it, so a site may change it, and the check holds it to the same rules as any of its own compositions. A recipe is made only of atoms and behaviours the product ships, so it needs no code.
+
+## Adding or changing one
+
+1. Write the composition card in `recipes/<name>/blocks/<name>.json` and run `bun run format definition` after registering it in the sample.
+2. Write `recipe.json`. Take the matches and the figures from the parity harness (`mappings.json` and `results/`).
+3. Add two pictures for each measured match, about 480 wide, under 60 KB each.
+4. If the sample site uses it, name its folder in `definition/inregister.json`. The atoms page shows every recipe with its pictures, so give the recipe words in `definition/content/atoms.*.json` in every language.
+5. `bun run check`, `bun test packages/service` and `bun run live-site`.

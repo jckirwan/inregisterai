@@ -1,0 +1,13 @@
+{
+  "name": "sidebar",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Sidebar",
+      "importFrom": "@/components/ui/sidebar",
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "Not measured in the parity harness yet. The matches are the library components this recipe is meant to stand in for."
+}

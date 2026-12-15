@@ -10,7 +10,7 @@ The list is `left-out.json`. See [concepts](../concepts.md#things-left-out-on-pu
 
 - **Other names:** `hovercard`, `preview-card`, `hover-popover`
 - **Why it is left out:** Content that shows only when the pointer rests on something cannot be reached by keyboard or by touch, and it vanishes when a person moves toward it or magnifies the screen.
-- **What to do instead:** Open the content from a button that a person presses, so a keyboard, a finger and a pointer all reach it the same way.
+- **What to do instead:** Open the content from a button that a person presses, so a keyboard, a finger and a pointer all reach it the same way. The popover recipe does this.
 - **Use:** [popover](compositions.md#popover)
 
 ## auto-playing-carousel

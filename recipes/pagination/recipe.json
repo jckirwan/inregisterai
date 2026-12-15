@@ -1,0 +1,69 @@
+{
+  "name": "pagination",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Pagination",
+      "importFrom": "@/components/ui/pagination",
+      "page": "shadcn-pagination",
+      "props": {
+        "PaginationLink isActive": "current: place of that link counted from 1",
+        "PaginationPrevious/Next": "link with icon chevron-left / chevron-right iconplace end",
+        "PaginationEllipsis": "text with an ellipsis word (gap: no ellipsis item)"
+      },
+      "events": {},
+      "parity": {
+        "visual": 48.33,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G005",
+          "G109",
+          "G110"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-pagination-reference.webp",
+        "inregisterai": "shots/shadcn-pagination-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Pagination",
+      "importFrom": "@mui/material",
+      "page": "mui-pagination",
+      "props": {
+        "count": "gap: no page-range generation; each link is written out",
+        "page": "current",
+        "shape=rounded, variant=outlined, color": "gap",
+        "items are buttons in MUI": "links here (IR uses addresses)"
+      },
+      "events": {
+        "onChange": "none: links navigate"
+      },
+      "parity": {
+        "visual": 37.75,
+        "behaviourDiffs": 7,
+        "gaps": [
+          "G004",
+          "G124",
+          "G125",
+          "G126",
+          "G127",
+          "G128",
+          "G129",
+          "G130",
+          "G131"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-pagination-reference.webp",
+        "inregisterai": "shots/mui-pagination-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 48.33,
+    "behaviourDiffs": 7
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}

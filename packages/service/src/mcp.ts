@@ -10,6 +10,7 @@ import { print, printDefault } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import type { Change, Registry } from './registry.ts';
 import { migrationSteps } from './migrate.ts';
+import { formatRecipe, formatRecipes, matchLine } from './recipes.ts';
 
 const text = (said: string, isError = false): { content: { type: 'text'; text: string }[]; isError?: boolean } => ({ content: [{ type: 'text', text: said }], ...(isError ? { isError: true } : {}) });
 
@@ -122,19 +123,22 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
   server.registerTool(
     'find',
     {
-      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link". Use this before building anything: the block may already exist.',
+      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"). Use this before building anything: the block may already exist, or a recipe may cover it.',
       inputSchema: z.object({ query: z.string() }),
       annotations: { readOnlyHint: true },
     },
     // The release comes first, so an agent that expects a block this registry lacks can see why.
-    async ({ query }) => text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}`),
+    async ({ query }) => {
+      const recipes = formatRecipes(registry.findRecipes(query), name => registry.definition.entries[name] !== undefined);
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}`);
+    },
   );
 
   server.registerTool(
     'get',
     {
       description:
-        'Read entries of the shared list by name, several at once. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
+        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card, to send with register. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
       inputSchema: z.object({
         names: z.array(z.string()).optional(),
         words: z.array(z.string()).optional().describe('Look up words instead: a whole key such as "nav.pricing", or a start such as "nav." or "nav.*". Gives the text and the languages that lack it. Use this in place of opening the words file'),
@@ -154,17 +158,21 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       if (names.length === 0) return text('Give names to read, or words to look up.', true);
       const parts = names.map(name => {
         const got = registry.get(name, names.length === 1 ? at : undefined);
+        // A recipe is given by its name, whether or not the site has registered it (0062).
+        const recipe = at === undefined || names.length > 1 ? registry.recipe(name) : undefined;
+        if (recipe !== undefined && (got === undefined || full === true)) return formatRecipe(recipe, got !== undefined);
         if (got === undefined) {
           const near = registry.find(name);
           return `There is no ${at === undefined || names.length > 1 ? `entry called "${name}"` : `placed block at "${at}" in "${name}"`}.${near.found.length === 0 ? '' : `\n${formatFound(near)}`}`;
         }
         const head = `${got.name} (${got.file})${got.locked ? ', from the released library: it can be used, not changed' : registry.outsideRelease(got.name) ? `, registered here, not in release ${version}: a site built on the release cannot draw it` : ''}`;
         // Every use of a block takes print: show, hide or only (0032). The card, or the blocks it is made from, says what a use that says nothing does.
+        const note = recipe === undefined ? '' : `\nThis is the ${recipe.name} recipe (0062). It ${matchLine(recipe)}.`;
         const paper = (got.card as { level?: unknown }).level === 'page' || registry.definition.entries[got.name] === undefined ? '' : `\nOn paper: ${printDefault(registry.definition, got.name) === 'hidden' ? 'hidden in print' : 'prints'} (a use may say print: show, hide or only)`;
-        if (got.outline === undefined) return [`${head}${paper}`, print(got.card).trimEnd()].join('\n');
+        if (got.outline === undefined) return [`${head}${paper}${note}`, print(got.card).trimEnd()].join('\n');
         const purpose = typeof (got.card as { purpose?: unknown }).purpose === 'string' ? [(got.card as { purpose: string }).purpose] : [];
         if (liveUrl !== undefined && (got.card as { level?: unknown }).level === 'page') purpose.push(`As HTML5: ${liveUrl}/pages/${encodeURIComponent(got.name)}`);
-        return [`${head}${paper}`, ...purpose, 'Outline:', got.outline, ...(got.words === undefined ? [] : ['Words it uses:', print(got.words).trimEnd()]), ...(full === true ? [print(got.card).trimEnd()] : [])].join('\n');
+        return [`${head}${paper}${note}`, ...purpose, 'Outline:', got.outline, ...(got.words === undefined ? [] : ['Words it uses:', print(got.words).trimEnd()]), ...(full === true ? [print(got.card).trimEnd()] : [])].join('\n');
       });
       return text(parts.join('\n\n'), parts.every(part => part.startsWith('There is no ')));
     },

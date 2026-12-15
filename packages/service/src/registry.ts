@@ -20,6 +20,8 @@ import { find } from '../../generate/src/find.ts';
 import type { FindResult } from '../../generate/src/find.ts';
 import { writeGenerated } from '../../generate/src/index.ts';
 import { sharedList } from '../../generate/src/web.ts';
+import { findRecipes, loadRecipes, recipeFolders } from './recipes.ts';
+import type { Recipe } from './recipes.ts';
 
 type Json = unknown;
 type Card = BlockCard | PageCard;
@@ -138,6 +140,8 @@ export interface RegistryOptions {
    * Answer a sentence to refuse the change, with nothing written.
    */
   readonly room?: (added: { readonly bytes: number; readonly files: number }) => string | undefined;
+  /** The folder of recipes (0062) `find` and `get` give. Left out, a `recipes` folder beside the definition, inside it, or beside its library. */
+  readonly recipes?: string;
 }
 
 /** How long a `postGenerate` command may run. */
@@ -236,6 +240,7 @@ export class Registry {
   // after an outside edit must stay cheap: a `get` needs the files, not the whole check (#217).
   #problems: Problem[] | undefined;
   #version = 1;
+  #recipes: readonly Recipe[] | undefined;
   #stamp = 0;
   readonly #outDir: string | undefined;
   readonly #runPostGenerate: boolean;
@@ -297,6 +302,22 @@ export class Registry {
     this.#definition = loadDefinition(this.root);
     this.#problems = undefined;
     this.#stamp = this.#stampNow();
+  }
+
+  /** Every recipe (0062) this registry can give, whether or not the site has registered it. Read once. */
+  get recipes(): readonly Recipe[] {
+    this.#recipes ??= (this.#options.recipes === undefined ? recipeFolders(this.root, this.#definition.manifest.library) : [this.#options.recipes]).flatMap(folder => loadRecipes(folder)).filter((one, index, all) => all.findIndex(other => other.name === one.name) === index);
+    return this.#recipes;
+  }
+
+  /** Recipes that fit a search, best first. */
+  findRecipes(words: string): Recipe[] {
+    return findRecipes(this.recipes, words);
+  }
+
+  /** One recipe by name, or undefined. */
+  recipe(name: string): Recipe | undefined {
+    return this.recipes.find(one => one.name === name);
   }
 
   /** Searches the shared list by name, other name and purpose. */

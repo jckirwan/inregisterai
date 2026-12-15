@@ -1,0 +1,66 @@
+{
+  "name": "toggle-group",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "ToggleButtonGroup",
+      "importFrom": "@mui/material",
+      "page": "mui-toggle-button",
+      "props": {
+        "exclusive": "segmented of radios (pick-one); gap: radios, not buttons with aria-pressed",
+        "value": "checked on the matching radio",
+        "ToggleButton aria-label": "word `label` on radio",
+        "non-exclusive": "row of toggle-button"
+      },
+      "events": {
+        "onChange": "on change on each radio"
+      },
+      "parity": {
+        "visual": 55.49,
+        "behaviourDiffs": 2,
+        "gaps": [
+          "G061",
+          "G062",
+          "G063"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-toggle-button-reference.webp",
+        "inregisterai": "shots/mui-toggle-button-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "BottomNavigation",
+      "importFrom": "@mui/material",
+      "page": "mui-bottom-navigation",
+      "props": {
+        "showLabels": "labels drawn by radio",
+        "BottomNavigationAction icon": "icon in radio content",
+        "value": "checked"
+      },
+      "events": {
+        "onChange": "on change"
+      },
+      "parity": {
+        "visual": 66.9,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G006",
+          "G010",
+          "G133",
+          "G134"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-bottom-navigation-reference.webp",
+        "inregisterai": "shots/mui-bottom-navigation-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 66.9,
+    "behaviourDiffs": 2
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}

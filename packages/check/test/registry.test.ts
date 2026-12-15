@@ -40,8 +40,8 @@ function checkRegistered(body: string, card: Partial<Omit<BlockCard, 'file'>> = 
 const PLAIN = `    const box = this.inner('div');\n    box.textContent = this.getAttribute('text') ?? '';`;
 
 describe('the registry: one way in', () => {
-  test('the sample passes, with a block registered inside the product and one from outside it', () => {
-    expect(SAMPLE.entries['dialog']?.file).toBe('blocks/dialog.json');
+  test('the sample passes, with a recipe, a block registered inside the product and one from outside it', () => {
+    expect(SAMPLE.entries['dialog']?.file).toBe('../recipes/dialog/blocks/dialog.json');
     expect(SAMPLE.entries['wordmark']?.file).toBe('../registered/wordmark.json');
     expect(SAMPLE.sources['wordmark']?.['web']).toContain('export class IrWordmark');
   });

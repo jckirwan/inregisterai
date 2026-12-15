@@ -21,6 +21,7 @@ beforeEach(() => {
   made.push(tmp);
   cpSync(join(ROOT, 'definition'), join(tmp, 'definition'), { recursive: true });
   cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
+  cpSync(join(ROOT, 'recipes'), join(tmp, 'recipes'), { recursive: true });
   root = join(tmp, 'definition');
   registry = new Registry(root);
 });

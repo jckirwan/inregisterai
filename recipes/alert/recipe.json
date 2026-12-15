@@ -1,0 +1,19 @@
+{
+  "name": "alert",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Alert",
+      "importFrom": "@/components/ui/alert",
+      "parity": null
+    },
+    {
+      "library": "mui",
+      "component": "Alert",
+      "importFrom": "@mui/material/Alert",
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "Not measured in the parity harness yet. The matches are the library components this recipe is meant to stand in for."
+}

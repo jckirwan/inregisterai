@@ -13,6 +13,7 @@ function copySample(): string {
   made.push(tmp);
   cpSync(join(ROOT, 'definition'), join(tmp, 'definition'), { recursive: true });
   cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
+  cpSync(join(ROOT, 'recipes'), join(tmp, 'recipes'), { recursive: true });
   return join(tmp, 'definition');
 }
 

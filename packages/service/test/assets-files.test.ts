@@ -29,6 +29,7 @@ function copySample(): string {
   made.push(tmp);
   cpSync(join(ROOT, 'definition'), join(tmp, 'definition'), { recursive: true });
   cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
+  cpSync(join(ROOT, 'recipes'), join(tmp, 'recipes'), { recursive: true });
   for (const [folder, from, to] of [
     [join(tmp, 'definition', 'blocks'), '"../../packages/', '"../../../../packages/'],
     [join(tmp, 'registered'), "'../../packages/", "'../../../../packages/"],
@@ -147,7 +148,7 @@ describe('PUT /assets/files', () => {
     const reply = await put(big);
     expect(reply.status).toBe(413);
     expect(JSON.parse(reply.bytes.toString()).error).toMatch(/too large/);
-    expect(stored().every(name => /^[0-9a-f]{64}\.(woff2|svg)$/.test(name))).toBe(true);
+    expect(stored().every(name => /^[0-9a-f]{64}\.(woff2|svg|webp)$/.test(name))).toBe(true);
     expect(stored()).not.toContain(`${sha(big)}.woff2`);
   });
 

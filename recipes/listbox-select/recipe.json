@@ -1,0 +1,69 @@
+{
+  "name": "listbox-select",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Select",
+      "importFrom": "@/components/ui/select",
+      "page": "shadcn-select",
+      "props": {
+        "SelectTrigger": "select (the browser's own control; gap: the custom listbox popup is left out)",
+        "SelectValue placeholder": "word `placeholder` on select (a first choice that cannot be picked)",
+        "SelectGroup + SelectLabel": "option-group with word `label`",
+        "SelectItem value": "option value + word `label`",
+        "defaultValue/value": "value",
+        "SelectSeparator": "gap: no separator inside a select"
+      },
+      "events": {
+        "onValueChange": "on change -> @event.value"
+      },
+      "parity": {
+        "visual": 43.35,
+        "behaviourDiffs": 2,
+        "gaps": [
+          "G047",
+          "G048",
+          "G049"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-select-reference.webp",
+        "inregisterai": "shots/shadcn-select-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Select",
+      "importFrom": "@mui/material",
+      "page": "mui-select",
+      "props": {
+        "InputLabel / label": "field-label tied by handle (gap: not floating)",
+        "value": "value",
+        "MenuItem value": "option value + word `label`",
+        "multiple": "gap: one value only",
+        "native": "select is always native"
+      },
+      "events": {
+        "onChange": "on change"
+      },
+      "parity": {
+        "visual": 86.44,
+        "behaviourDiffs": 2,
+        "gaps": [
+          "G057",
+          "G058",
+          "G059"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-select-reference.webp",
+        "inregisterai": "shots/mui-select-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 86.44,
+    "behaviourDiffs": 2
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}

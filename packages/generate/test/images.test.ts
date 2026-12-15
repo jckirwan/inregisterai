@@ -22,7 +22,7 @@ function blockOf(source: string, selector: string): string {
 
 describe('the images in the web bundle', () => {
   test('each registered image is carried by name, with each picture, its address and its size', () => {
-    expect(Object.keys(images.items).sort()).toEqual(['landscape', 'logo']);
+    expect(Object.keys(images.items).filter(name => !name.startsWith('recipe-')).sort()).toEqual(['landscape', 'logo']);
     const logo = images.items['logo'];
     expect(logo?.alt).toBe('images.logo.alt');
     expect(Object.keys(logo?.variants ?? {}).sort()).toEqual(['b', 'c', 'default']);
@@ -44,9 +44,9 @@ describe('the images in the web bundle', () => {
       change(image);
       return { ...SAMPLE, images: { ...SAMPLE.images, logo: image as never } };
     };
-    expect([...usedImages(broken(image => delete image['alt']), '').keys()]).toEqual(['landscape']);
-    expect([...usedImages(broken(image => (image['decorative'] = true)), '').keys()]).toEqual(['landscape']);
-    expect([...usedImages(broken(image => delete (image['variants'] as Record<string, unknown>)['default']), '').keys()]).toEqual(['landscape']);
+    expect([...usedImages(broken(image => delete image['alt']), '').keys()].filter(name => !name.startsWith('recipe-'))).toEqual(['landscape']);
+    expect([...usedImages(broken(image => (image['decorative'] = true)), '').keys()].filter(name => !name.startsWith('recipe-'))).toEqual(['landscape']);
+    expect([...usedImages(broken(image => delete (image['variants'] as Record<string, unknown>)['default']), '').keys()].filter(name => !name.startsWith('recipe-'))).toEqual(['landscape']);
   });
 
   test('a picture for a brand that does not exist, a file not stored, or a size that is not whole pixels is left out, and the rest stays', () => {

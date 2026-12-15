@@ -448,6 +448,25 @@
         }
       }
     },
+    "shadow": {
+      "purpose": "How high a surface sits above the page, drawn as a shadow. Each step reads its own brand setting, so a brand sets how deep each height looks (a soft blur, a hard offset, or none). A card, a button or a window left without a step keeps its brand's per-part shadow, which points at a step.",
+      "steps": [
+        "none",
+        "low",
+        "raised",
+        "floating",
+        "top"
+      ],
+      "reads": "--shadow-{step}",
+      "css": {
+        "shadow": {
+          "--ir-shadow": "{setting}"
+        }
+      },
+      "owns": [
+        "shadow"
+      ]
+    },
     "tone": {
       "purpose": "The colour of words. Every step but a data step is readable on the page, on a field, and on a raised and an overlay surface, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
       "steps": [

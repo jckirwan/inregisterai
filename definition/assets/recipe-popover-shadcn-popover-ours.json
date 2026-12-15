@@ -1,0 +1,13 @@
+{
+  "name": "recipe-popover-shadcn-popover-ours",
+  "kind": "image",
+  "alt": "images.recipe-ours.alt",
+  "licence": "A screenshot of an MIT-licensed shadcn/ui or MUI component, and of the InRegisterAi recipe drawn to match it, taken by the parity harness.",
+  "variants": {
+    "default": {
+      "file": "be27dde26c2657fbb327879a6ce9cc215da09ea145b83abe68bdd5b2c0ee3eb8",
+      "width": 480,
+      "height": 337
+    }
+  }
+}

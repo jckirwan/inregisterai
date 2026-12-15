@@ -11,6 +11,7 @@ const tmp = join(ROOT, 'generated', process.argv[2] ?? 'test-hosted-null');
 mkdirSync(tmp, { recursive: true });
 cpSync(join(ROOT, 'definition'), join(tmp, 'definition'), { recursive: true });
 cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
+cpSync(join(ROOT, 'recipes'), join(tmp, 'recipes'), { recursive: true });
 for (const [folder, from, to] of [
   [join(tmp, 'definition', 'blocks'), '"../../packages/', '"../../../../packages/'],
   [join(tmp, 'registered'), "'../../packages/", "'../../../../packages/"],

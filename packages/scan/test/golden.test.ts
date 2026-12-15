@@ -29,7 +29,7 @@ function golden(name: string): string {
 
 describe('golden: messy-app output is unchanged', () => {
   beforeAll(() => {
-    for (const name of ['definition', 'registered', 'packages']) symlinkSync(join(ROOT, name), join(HERE, name));
+    for (const name of ['definition', 'registered', 'recipes', 'packages']) symlinkSync(join(ROOT, name), join(HERE, name));
     mkdirSync(join(HERE, 'apps'));
     symlinkSync(join(ROOT, 'apps', 'messy-app'), join(HERE, 'apps', 'messy-app'));
     const made = Bun.spawnSync(['bun', join(ROOT, 'packages', 'generate', 'src', 'cli.ts'), 'definition', 'generated'], { cwd: HERE, stdout: 'pipe', stderr: 'pipe' });

@@ -38,6 +38,8 @@ export function isTypedInLook(value: unknown): boolean {
     /^-?\d*\.?\d+(px|rem|em|%|vh|vw|vmin|vmax|svh|dvh|ch|ex|pt|cm|mm|in|fr)$/i.test(text) ||
     /^#[0-9a-f]{3,8}$/i.test(text) ||
     /^(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|hwb|color|var|calc|min|max|clamp|url)\(/i.test(text) ||
+    // A shadow written out: `0 2px 4px red`, `4px 4px 0 black` or `inset 0 1px 2px`.
+    /^(inset\s|-?\d*\.?\d+(px|rem|em)\s+-?\d|0\s+-?\d*\.?\d+(px|rem|em))/i.test(text) ||
     /[:;{}]/.test(text)
   );
 }

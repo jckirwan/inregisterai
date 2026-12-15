@@ -1,0 +1,13 @@
+{
+  "name": "recipe-tabs-mui-tabs-reference",
+  "kind": "image",
+  "alt": "images.recipe-reference.alt",
+  "licence": "A screenshot of an MIT-licensed shadcn/ui or MUI component, and of the InRegisterAi recipe drawn to match it, taken by the parity harness.",
+  "variants": {
+    "default": {
+      "file": "865ba769bc732585f986a44586b0d14a61611b3976af514b9045af8b97ceaf08",
+      "width": 480,
+      "height": 63
+    }
+  }
+}

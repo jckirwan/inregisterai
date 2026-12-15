@@ -27,6 +27,7 @@ beforeAll(async () => {
   tmp = mkdtempSync(join(tmpdir(), 'inregister-mcp-'));
   cpSync(join(ROOT, 'definition'), join(tmp, 'definition'), { recursive: true });
   cpSync(join(ROOT, 'registered'), join(tmp, 'registered'), { recursive: true });
+  cpSync(join(ROOT, 'recipes'), join(tmp, 'recipes'), { recursive: true });
   transport = new StdioClientTransport({ command: process.execPath, args: [CLI, join(tmp, 'definition')], stderr: 'ignore' });
   client = new Client({ name: 'service-test', version: '0.0.0' });
   await client.connect(transport);

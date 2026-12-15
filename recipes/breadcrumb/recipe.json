@@ -1,0 +1,68 @@
+{
+  "name": "breadcrumb",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Breadcrumb",
+      "importFrom": "@/components/ui/breadcrumb",
+      "page": "shadcn-breadcrumb",
+      "props": {
+        "BreadcrumbLink href": "link to (a route)",
+        "BreadcrumbPage": "the last link, marked current by mark-current last",
+        "BreadcrumbSeparator": "the brand's next symbol (gap: no per-use separator)",
+        "BreadcrumbEllipsis": "gap: no collapsed-items menu"
+      },
+      "events": {},
+      "parity": {
+        "visual": 52.24,
+        "behaviourDiffs": 4,
+        "gaps": [
+          "G012",
+          "G104",
+          "G105",
+          "G106",
+          "G107",
+          "G108"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-breadcrumb-reference.webp",
+        "inregisterai": "shots/shadcn-breadcrumb-inregisterai.webp"
+      }
+    },
+    {
+      "library": "mui",
+      "component": "Breadcrumbs",
+      "importFrom": "@mui/material",
+      "page": "mui-breadcrumb",
+      "props": {
+        "Link underline=hover color=inherit": "link tone muted (gap: no underline-on-hover setting)",
+        "Typography last item": "last link, marked current",
+        "separator": "gap: the brand's next symbol; MUI uses '/'",
+        "maxItems": "gap"
+      },
+      "events": {},
+      "parity": {
+        "visual": 53.3,
+        "behaviourDiffs": 4,
+        "gaps": [
+          "G003",
+          "G119",
+          "G120",
+          "G121",
+          "G122",
+          "G123"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-breadcrumb-reference.webp",
+        "inregisterai": "shots/mui-breadcrumb-inregisterai.webp"
+      }
+    }
+  ],
+  "parity": {
+    "visual": 53.3,
+    "behaviourDiffs": 4
+  },
+  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+}

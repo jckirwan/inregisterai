@@ -13,6 +13,7 @@ describe('scales in the output', () => {
     const css = scaleRules(SAMPLE);
     expect(css).toContain('.ir-gap-0{gap:var(--space-0)}');
     expect(css).toContain('.ir-gap-4{gap:var(--space-4)}');
+    expect(css).toContain('.ir-shadow-raised{--ir-shadow:var(--shadow-raised)}');
     expect(css).toContain('.ir-gap-x-8{column-gap:var(--space-8)}');
     expect(css).toContain('.ir-paddinginline-3{padding-inline:var(--space-3)}');
     expect(css).not.toMatch(/\d+px/);
