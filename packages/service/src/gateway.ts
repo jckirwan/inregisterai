@@ -96,34 +96,57 @@ export function siteTokenNames(definition: Definition): { secrets: Set<string>; 
 }
 
 /**
- * Where a secret goes and what it is used to ask: each API that uses it, with its address, session and headers, and every
- * call to that API, with its method, path, fixed values and headers, each setting by its value as it stands. A token is
- * bound to this when it is set; any change to any of it clears the token, so a writer cannot widen what it reads or
- * where it goes without the token being given again (0060).
+ * The fields of a call card the token binding leaves out: words and what the answer looks like, which the gateway never
+ * reads to make the request. Every other field is bound, so a field the gateway reads now or later is bound without
+ * anyone adding it here. A test watches every field the gateway reads and fails if one is in this list.
+ *
+ * What the gateway reads today, for the record: `backend.api`, `backend.method` and `backend.path` (where it goes),
+ * `takes` (which input fields are sent), `fixed` (values that win over the input), `headers`, and `wait`; and of the
+ * API, `base`, `headers` and `session` (`source`, `token`, `header`, `prefix`).
+ */
+export const UNBOUND_CALL_FIELDS: readonly string[] = ['purpose', 'returns', 'fresh', 'changes'];
+/** The fields of an API card the token binding leaves out. */
+export const UNBOUND_API_FIELDS: readonly string[] = ['purpose'];
+
+/** A value as the binding holds it: keys in order at every depth, each setting with its value, each secret by name only. */
+function canonical(value: unknown, settings: ReadonlyMap<string, string>): unknown {
+  if (Array.isArray(value)) return value.map(item => canonical(item, settings));
+  if (typeof value !== 'object' || value === null) return value;
+  const record = value as Record<string, unknown>;
+  if (typeof record['$setting'] === 'string') return { setting: record['$setting'], value: settings.get(record['$setting']) ?? null, prefix: record['prefix'] ?? '' };
+  if (typeof record['$secret'] === 'string') return { secret: record['$secret'], prefix: record['prefix'] ?? '' };
+  return Object.fromEntries(
+    Object.keys(record)
+      .sort()
+      .map(key => [key, canonical(record[key], settings)]),
+  );
+}
+
+/** Does this secret appear anywhere in these cards, at any depth? */
+function usesSecret(value: unknown, secret: string): boolean {
+  if (Array.isArray(value)) return value.some(item => usesSecret(item, secret));
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return record['$secret'] === secret || Object.values(record).some(item => usesSecret(item, secret));
+}
+
+/** A card without the fields the binding leaves out. */
+function bound(card: object, unbound: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([field]) => !unbound.includes(field)));
+}
+
+/**
+ * Where a secret goes and what it is used to ask: each API that uses it, and every call to that API, each card whole
+ * but for UNBOUND_*_FIELDS, with each setting by its value as it stands. A token is bound to this when it is set; any
+ * change to any of it clears the token, so a writer cannot widen what it reads, what it sends or where it goes without
+ * the token being given again (0060).
  */
 function bindingOf(definition: Definition, secret: string, settings: ReadonlyMap<string, string>): string {
-  const shown = (value: unknown): unknown => {
-    const provided = providedOf(value);
-    if (typeof provided.$setting === 'string') return { setting: provided.$setting, value: settings.get(provided.$setting) ?? null, prefix: (value as { prefix?: string }).prefix ?? '' };
-    if (typeof provided.$secret === 'string') return { secret: provided.$secret, prefix: (value as { prefix?: string }).prefix ?? '' };
-    return value;
-  };
-  const each = (record: Readonly<Record<string, unknown>> | undefined): unknown => Object.entries(record ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => [key.toLowerCase(), shown(value)]);
   const uses: string[] = [];
   for (const [name, api] of Object.entries(definition.contract.apis ?? {})) {
-    const calls = Object.entries(definition.contract.calls).filter(([, call]) => call.backend.api === name).sort(([a], [b]) => a.localeCompare(b));
-    const own = [api.session?.token, ...Object.values(api.headers ?? {}), ...calls.flatMap(([, call]) => [...Object.values(call.headers ?? {}), ...Object.values(call.fixed ?? {})])];
-    if (!own.some(value => providedOf(value).$secret === secret)) continue;
-    uses.push(
-      JSON.stringify({
-        api: name,
-        source: api.session?.source ?? 'none',
-        base: shown(api.base),
-        session: { header: api.session?.header ?? null, prefix: api.session?.prefix ?? null, token: shown(api.session?.token) ?? null },
-        headers: each(api.headers),
-        calls: calls.map(([callName, call]) => ({ name: callName, method: call.backend.method, path: call.backend.path, fixed: each(call.fixed), headers: each(call.headers) })),
-      }),
-    );
+    const calls = Object.entries(definition.contract.calls).filter(([, call]) => call.backend.api === name);
+    if (!usesSecret([api, ...calls.map(([, call]) => call)], secret)) continue;
+    uses.push(JSON.stringify(canonical({ api: name, card: bound(api, UNBOUND_API_FIELDS), calls: Object.fromEntries(calls.map(([callName, call]) => [callName, bound(call, UNBOUND_CALL_FIELDS)])) }, settings)));
   }
   return uses.sort().join('\n');
 }

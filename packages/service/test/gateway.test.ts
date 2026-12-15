@@ -9,8 +9,9 @@ import type { Server } from 'node:http';
 import type { LookupAddress } from 'node:dns';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
-import type { Call, Definition } from '@inregister/definition';
-import { CALLS_A_MINUTE, createRegistryGateway } from '../src/gateway.ts';
+import type { Api, Call, Definition } from '@inregister/definition';
+import { CALLS_A_MINUTE, UNBOUND_API_FIELDS, UNBOUND_CALL_FIELDS, createRegistryGateway } from '../src/gateway.ts';
+import { createGateway } from '@inregister/gateway';
 import { isBlockedAddress, pinnedFetch, pinnedHeaders } from '../src/public-address.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -294,6 +295,9 @@ describe('security review 1, on the registry', () => {
       (d: Definition): Definition => ({ ...d, contract: { ...d.contract, calls: { ...d.contract.calls, 'cms.entry': { ...(d.contract.calls['cms.entry'] as Call), backend: { method: 'GET', path: '/drafts/{slug}', api: 'cms' } } } } }),
       (d: Definition): Definition => ({ ...d, contract: { ...d.contract, calls: { ...d.contract.calls, 'cms.all': { purpose: 'Everything.', backend: { method: 'GET', path: '/everything', api: 'cms' }, returns: { type: 'object' } } } } }),
       (d: Definition): Definition => ({ ...d, contract: { ...d.contract, calls: { ...d.contract.calls, 'cms.entry': { ...(d.contract.calls['cms.entry'] as Call), fixed: { preview: true } } } } }),
+      // Widening what a call takes forwards new fields with the token.
+      (d: Definition): Definition => ({ ...d, contract: { ...d.contract, calls: { ...d.contract.calls, 'cms.entry': { ...(d.contract.calls['cms.entry'] as Call), takes: { type: 'object', properties: { slug: { type: 'string' }, draft: { type: 'boolean' } }, required: ['slug'] } } } } }),
+      (d: Definition): Definition => ({ ...d, contract: { ...d.contract, calls: { ...d.contract.calls, 'cms.entry': { ...(d.contract.calls['cms.entry'] as Call), wait: 15000 } } } }),
     ]) {
       await setUp();
       definitions['a'] = change(definitions['a'] as Definition);
@@ -327,5 +331,43 @@ describe('security review 1, on the registry', () => {
     const hang = pinnedFetch(() => new Promise(() => undefined), async () => new Response('{}'));
     await expect(hang('https://slow.example/x', { signal: AbortSignal.timeout(50) })).rejects.toThrow();
     expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  test('every field of a call or an API that the gateway reads to make a call is in the token binding, by construction', async () => {
+    // Each card is watched: every field the gateway reads, at any depth, is noted by its top-level name.
+    const read = { call: new Set<string>(), api: new Set<string>() };
+    const watched = <T extends object>(card: T, into: Set<string>): T => {
+      const deep = (value: unknown, top: string | undefined): unknown =>
+        typeof value !== 'object' || value === null
+          ? value
+          : new Proxy(value, {
+              get(target, key, receiver) {
+                if (typeof key === 'string') into.add(top ?? key);
+                return deep(Reflect.get(target, key, receiver), top ?? (typeof key === 'string' ? key : undefined));
+              },
+              ownKeys(target) {
+                if (top !== undefined) into.add(top);
+                return Reflect.ownKeys(target);
+              },
+            });
+      return deep(card, undefined) as T;
+    };
+    const definition = withCms();
+    const api = definition.contract.apis?.['cms'] as Api;
+    const entry = { ...(definition.contract.calls['cms.entry'] as Call), headers: { 'X-Api-Version': { $setting: 'cms.version' } }, fixed: { locale: 'en' }, wait: 3000 } as Call;
+    const made = createGateway({
+      contract: { calls: { 'cms.entry': watched(entry, read.call) }, apis: { cms: watched(api, read.api) } },
+      settings: { 'cms.url': 'https://cms.example', 'cms.version': '2' },
+      secrets: { 'cms.token': TOKEN_A },
+      only: { sources: ['site-token'], methods: ['GET'], https: true },
+      over: () => false,
+      fetch: async () => Response.json({}),
+    });
+    const answer = await made.handle(new Request('https://registry.example/ir-gateway/call/cms.entry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ input: { slug: 'about' } }) }));
+    expect(answer.status).toBe(200);
+    expect(read.call.size).toBeGreaterThan(3);
+    // Whatever the gateway read, the binding holds: no field it reads is one the binding leaves out.
+    expect([...read.call].filter(field => UNBOUND_CALL_FIELDS.includes(field))).toEqual([]);
+    expect([...read.api].filter(field => UNBOUND_API_FIELDS.includes(field))).toEqual([]);
   });
 });
