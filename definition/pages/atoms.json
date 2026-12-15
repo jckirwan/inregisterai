@@ -2089,6 +2089,30 @@
                                       { "card": [{ "text": { "text": "@content.samples.sentence" } }] },
                                       {
                                         "card": {
+                                          "shadow": "low",
+                                          "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      },
+                                      {
+                                        "card": {
+                                          "shadow": "none",
+                                          "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      },
+                                      {
+                                        "card": {
+                                          "shadow": "raised",
+                                          "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      },
+                                      {
+                                        "card": {
+                                          "shadow": "top",
+                                          "children": [{ "text": { "text": "@content.samples.sentence" } }]
+                                        }
+                                      },
+                                      {
+                                        "card": {
                                           "react": "lift",
                                           "children": [
                                             { "text": { "text": "@content.samples.sentence" } },
