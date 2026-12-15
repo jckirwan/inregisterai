@@ -397,3 +397,43 @@ describe('fixes from the security review', () => {
     expect(api.sent[0]?.url).toBe('https://cms.example/entries?limit=3&order=title');
   });
 });
+
+describe('who is signed in, as an opaque subject (security review)', () => {
+  /** The stand-in provider, now able to say whose each session is: two sessions of one person, and one of another. */
+  function withSubjects(): SessionAdapter {
+    const sessions: Record<string, string> = { 'session-a1': 'ana@example.com', 'session-a2': 'ana@example.com', 'session-b': 'ben@example.com' };
+    return {
+      token: async session => (sessions[session] === undefined ? undefined : `backend-token-${session}`),
+      refresh: async () => undefined,
+      signOut: async () => undefined,
+      subject: async session => sessions[session],
+    };
+  }
+  const subjectOf = async (made: ReturnType<typeof createGateway>, session: string): Promise<{ signedIn: boolean; subject?: string }> =>
+    (await (await made.handle(new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor(session) }))).json()) as { signedIn: boolean; subject?: string };
+
+  test('the session answer carries the same subject for two sessions of one visitor, another for anyone else', async () => {
+    const { gateway: made } = gateway({ adapters: { 'stand-in-id': withSubjects() } });
+    const first = await subjectOf(made, 'session-a1');
+    const again = await subjectOf(made, 'session-a2');
+    const other = await subjectOf(made, 'session-b');
+    expect(first.signedIn).toBe(true);
+    expect(typeof first.subject).toBe('string');
+    expect(again.subject).toBe(first.subject);
+    expect(other.subject).not.toBe(first.subject);
+  });
+
+  test('the subject is a keyed hash: never the email, the session or the token, and not a plain hash of the email', async () => {
+    const { gateway: made } = gateway({ adapters: { 'stand-in-id': withSubjects() } });
+    const answer = await made.handle(new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor('session-a1') }));
+    const text = await everything(answer);
+    for (const secret of ['ana@example.com', 'session-a1', 'backend-token-session-a1']) expect(text).not.toContain(secret);
+    const plain = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ana@example.com'))).toString('hex');
+    expect(text).not.toContain(plain.slice(0, 16));
+  });
+
+  test('an adapter that cannot say whose a session is gives no subject', async () => {
+    const { gateway: made } = gateway();
+    expect(await subjectOf(made, 'session-good')).toEqual({ signedIn: true });
+  });
+});

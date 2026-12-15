@@ -723,6 +723,8 @@ export interface ProviderCard {
 export const PROVIDER_FIELDS = ['name', 'kind', 'purpose', 'targets'] as const;
 /** What a provider's code must export, and nothing it must not. */
 export const PROVIDER_EXPORTS = ['token', 'refresh', 'signOut'] as const;
+/** What a provider may also export: whose a session is, which the gateway hashes before a page sees it (0060). */
+export const PROVIDER_OPTIONAL_EXPORTS = ['subject'] as const;
 
 /**
  * A registered step that turns a call's answer into the shape a block draws, such as linked entries or a rich text

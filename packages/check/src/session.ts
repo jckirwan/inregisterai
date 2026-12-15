@@ -1,4 +1,4 @@
-import { PAGE_NEEDS, PROVIDER_EXPORTS, PROVIDER_FIELDS, SESSION_SOURCES, isPage } from '@inregister/definition';
+import { PAGE_NEEDS, PROVIDER_EXPORTS, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage } from '@inregister/definition';
 import type { Api, Call, Definition, PageCard } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -157,9 +157,9 @@ function checkProviders(definition: Definition, out: Problem[]): void {
     }
     const exported = exportsOf(source);
     const missing = PROVIDER_EXPORTS.filter(fn => !exported.includes(fn));
-    const extra = exported.filter(fn => !(PROVIDER_EXPORTS as readonly string[]).includes(fn));
+    const extra = exported.filter(fn => !([...PROVIDER_EXPORTS, ...PROVIDER_OPTIONAL_EXPORTS] as readonly string[]).includes(fn));
     if (missing.length > 0) out.push(error('IR649', `The code of the provider "${name}" does not export ${quoteList(missing)}.`, `${where}: targets.server`, `Export the three functions the gateway calls: ${quoteList(PROVIDER_EXPORTS)}. Each takes the session text and answers a promise.`));
-    if (extra.length > 0) out.push(error('IR649', `The code of the provider "${name}" exports ${quoteList(extra)}, which the fixed shape does not have.`, `${where}: targets.server`, `Export only ${quoteList(PROVIDER_EXPORTS)}. Keep anything else inside the file.`));
+    if (extra.length > 0) out.push(error('IR649', `The code of the provider "${name}" exports ${quoteList(extra)}, which the fixed shape does not have.`, `${where}: targets.server`, `Export only ${quoteList(PROVIDER_EXPORTS)}, and "subject" if the adapter can say whose a session is. Keep anything else inside the file.`));
   }
 }
 

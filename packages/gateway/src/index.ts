@@ -36,6 +36,12 @@ export interface SessionAdapter {
   refresh(session: string): Promise<string | undefined>;
   /** Ends the session where it was made. */
   signOut(session: string): Promise<void>;
+  /**
+   * Whose session this is: any text that stays the same for one person across sessions, such as the provider's user id.
+   * Optional. The page never sees it: the gateway answers only a keyed hash of it, so a page can tell the same visitor
+   * came back, and nothing more. Left out, the page cannot tell, and gives nothing of one session to the next.
+   */
+  subject?(session: string): Promise<string | undefined>;
 }
 
 export interface GatewayOptions {
@@ -63,6 +69,12 @@ export interface GatewayOptions {
   readonly fetch?: (input: string, init: RequestInit) => Promise<Response>;
   /** Told what happened to each call, by name and status. Never a token, a session or an input. */
   readonly log?: (line: string) => void;
+  /**
+   * The key the visitor's subject is hashed with. Give the same one to every copy of the site's server, so they answer the
+   * same subject. Left out, each gateway makes its own at start, and a visitor whose session ran out across a restart is
+   * treated as someone new.
+   */
+  readonly subjectKey?: string;
 }
 
 export interface Gateway {
@@ -244,17 +256,36 @@ export function createGateway(options: GatewayOptions): Gateway {
     return undefined;
   };
 
-  /** Is someone signed in on this session? Asks each adapter that can check, and keeps no token. */
-  const signedIn = async (session: string | undefined): Promise<boolean> => {
-    if (session === undefined) return false;
+  /** The adapter that knows this session, if any can check it. Keeps no token. */
+  const whoKnows = async (session: string | undefined): Promise<SessionAdapter | undefined> => {
+    if (session === undefined) return undefined;
     for (const adapter of verifiers()) {
       try {
-        if ((await adapter.token(session)) !== undefined) return true;
+        if ((await adapter.token(session)) !== undefined) return adapter;
       } catch {
         // An adapter that fails says no one is signed in. Nothing of why is passed on.
       }
     }
-    return false;
+    return undefined;
+  };
+  /** Is someone signed in on this session? */
+  const signedIn = async (session: string | undefined): Promise<boolean> => (await whoKnows(session)) !== undefined;
+
+  /** A key made once per gateway, unless the site gives one, so the subject cannot be worked back from a guess. */
+  const subjectKey = crypto.subtle.importKey('raw', options.subjectKey === undefined ? crypto.getRandomValues(new Uint8Array(32)) : new TextEncoder().encode(options.subjectKey), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  /** Whose session this is, as a keyed hash of what the adapter says, or `undefined` when it cannot say. */
+  const subjectOf = async (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
+    if (adapter.subject === undefined) return undefined;
+    let who: string | undefined;
+    try {
+      who = await adapter.subject(session);
+    } catch {
+      return undefined;
+    }
+    if (typeof who !== 'string' || who === '') return undefined;
+    const adapterName = Object.entries(options.adapters ?? {}).find(([, one]) => one === adapter)?.[0] ?? 'visitor';
+    const signed = await crypto.subtle.sign('HMAC', await subjectKey, new TextEncoder().encode(`${adapterName}\u0000${who}`));
+    return [...new Uint8Array(signed)].map(byte => byte.toString(16).padStart(2, '0')).join('').slice(0, 32);
   };
 
   const value = (given: Provided, what: string): string => {
@@ -454,7 +485,11 @@ export function createGateway(options: GatewayOptions): Gateway {
       if (registry) return json(404, { error: 'Nothing is served at this address.' });
       if (rest === '/session') {
         if (request.method !== 'GET') return json(405, { error: 'Ask with GET.' }, { allow: 'GET' });
-        return json(200, { signedIn: await signedIn(sessionOf(request)) });
+        const session = sessionOf(request);
+        const adapter = await whoKnows(session);
+        if (adapter === undefined || session === undefined) return json(200, { signedIn: false });
+        const subject = await subjectOf(adapter, session);
+        return json(200, { signedIn: true, ...(subject === undefined ? {} : { subject }) });
       }
       if (rest === '/sign-out') {
         if (request.method !== 'POST') return json(405, { error: 'Sign out with POST.' }, { allow: 'POST' });

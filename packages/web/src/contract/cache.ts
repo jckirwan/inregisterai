@@ -58,6 +58,8 @@ export interface CacheOptions {
   readonly follow?: (key: string, onSignal: () => void) => () => void;
   /** The registry's salt for entry hashes, from the plan `/live` gives. Read each time an entry starts following. */
   readonly salt?: () => string | undefined;
+  /** May this call be made, and its answer kept, now? Asked before each fetch and again when the answer comes (0060). */
+  readonly mayHold?: (call: string) => boolean;
   /** How long a failed call waits before it is asked again, in milliseconds: the first wait, doubled each failure up to the most. Default 1 second to 1 minute. */
   readonly backoff?: { readonly first: number; readonly most: number };
 }
@@ -261,6 +263,8 @@ export function createCache(options: CacheOptions): Cache {
       fail(entry, call === undefined ? `There is no call named "${entry.call}".` : 'There is no client to make the call.');
       return Promise.resolve();
     }
+    // A visitor's call while no one is signed in is not made. It is fetched when someone signs in.
+    if (options.mayHold?.(entry.call) === false) return Promise.resolve();
     started += 1;
     publish(entry, { fetching: true });
     const turn = entry.turn;
@@ -273,6 +277,11 @@ export function createCache(options: CacheOptions): Cache {
         const value = await Promise.race([client.call(entry.call, entry.input), limit]);
         // Forgotten while it was on its way (a sign-out): the answer is not kept.
         if (entry.turn !== turn) return;
+        // No one is signed in now: a visitor's answer is not kept.
+        if (options.mayHold?.(entry.call) === false) {
+          entry.snapshot = { status: 'pending', stale: false, fetching: false };
+          return;
+        }
         // An answer is checked against what the call says it returns before it is kept, so a backend change never reaches a block silently.
         const issues = validate(value, call.returns, entry.call);
         if (issues.length > 0) {

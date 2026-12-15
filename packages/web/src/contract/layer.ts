@@ -178,9 +178,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   // Shared state lives here, above any one page, so it is the same whichever page is showing.
   // The store holds only the slices of owners that are active. Each slice is kept and shared across tabs as its owner says.
   const keepAs = options.keepAs ?? 'inregister';
-  const state = createStore<ContractState>({});
+  const held = createStore<ContractState>({});
+  // While no one is signed in, no write reaches a slice marked as the visitor's: not an action, an owner, another tab,
+  // storage or /live (0060). Every write goes through this one store, so this one guard holds for all of them.
+  const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(visitor === undefined ? next : visitor.screen(next)) };
   let plan = options.plan ?? fallbackPlan(options);
-  const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, ...(options.follow === undefined ? {} : { follow: options.follow }) });
+  const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }) });
   const activation = createActivation({
     plan,
     slices: options.state,
@@ -295,8 +298,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     // Calls of one action can finish in another order than they began. Only the latest call may set state.
     const turn = (turns.get(action) ?? 0) + 1;
     turns.set(action, turn);
+    // A sign-out while the call is on its way makes its answer the old visitor's: nothing of it is set or run (0060).
+    const forgotten = visitor?.turn() ?? 0;
+    if (!(visitor?.mayHold(known.call) ?? true)) return tell({ action, status: 'failed', error: new Error('No visitor is signed in.') });
     try {
       const result = await client.call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
+      if ((visitor?.turn() ?? 0) !== forgotten) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
       if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
       // The answers this action made old are marked so, and fetched again where someone is listening.

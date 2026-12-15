@@ -40,6 +40,14 @@ describe('a page that needs a signed-in visitor', () => {
     expect(seen['back']).toEqual({ status: 'signed-in', shown: 'team-page', people: true, typedKept: 'kept@example.com' });
   });
 
+  test('someone else signing in on the same browser is not given what the first visitor typed (security review)', () => {
+    expect(seen['other']).toEqual({ typedKept: '', shown: 'team-page' });
+  });
+
+  test('what was typed is given back only for a short time (security review)', () => {
+    expect(seen['late']).toEqual({ typedKept: '' });
+  });
+
   test('a chosen sign-out leaves no visitor data in any cache, slice, storage or cookie; public answers stay', () => {
     expect(seen['signOut']).toEqual({ status: 'signed-out', visitorCached: 'nothing', publicCached: 'something', chosen: '', stored: [], cookie: null, providerSignedOut: true, shown: 'home-page', tokenSeen: false });
   });

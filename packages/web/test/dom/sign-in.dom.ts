@@ -27,6 +27,8 @@ const { createGateway } = await import('../../../gateway/src/index.ts');
 // Stand-ins only. None of these is a real token.
 const BACKEND_TOKEN = 'stand-in-backend-token';
 const SESSION = 'stand-in-session';
+/** Another person's session, on the same browser after the first one's ran out. */
+const OTHER = 'stand-in-other-session';
 const PEOPLE = [{ id: 'p1', name: 'Ana Reyes', role: 'owner' }];
 
 const sample = loadDefinition(join(ROOT, 'definition'));
@@ -56,7 +58,10 @@ const asked: string[] = [];
 const provider = {
   async token(given: string) {
     asked.push('token');
-    return given === SESSION ? BACKEND_TOKEN : undefined;
+    return given === SESSION || given === OTHER ? BACKEND_TOKEN : undefined;
+  },
+  async subject(given: string) {
+    return { [SESSION]: 'stand-in-user-1', [OTHER]: 'stand-in-user-2' }[given];
   },
   async refresh() {
     asked.push('refresh');
@@ -198,6 +203,39 @@ try {
     people: page.textContent?.includes('Ana Reyes') ?? false,
     typedKept: (page.querySelector('input') as HTMLInputElement | null)?.value ?? null,
   };
+
+  /** Types into the page, lets the session run out, then signs in with `session`. Answers what the field holds then. */
+  const typeExpireAndSignIn = async (session: string, typed: string, later = 0): Promise<string | null> => {
+    const field = page.querySelector('input');
+    if (field !== null) {
+      field.value = typed;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    refuseAll = true;
+    const again = layer.query('account.people');
+    const stopAgain = again.subscribe(() => undefined);
+    again.refetch();
+    await settle();
+    await settle();
+    stopAgain();
+    refuseAll = false;
+    const realNow = Date.now;
+    if (later > 0) Date.now = () => realNow() + later;
+    try {
+      jar = session;
+      await layer.visitor.check();
+      await settle();
+      await settle();
+    } finally {
+      Date.now = realNow;
+    }
+    return (page.querySelector('input') as HTMLInputElement | null)?.value ?? null;
+  };
+  // Someone else signs in on this browser: the first visitor's typing is not theirs to see.
+  report['other'] = { typedKept: await typeExpireAndSignIn(OTHER, 'first@example.com'), shown: page.dataset.irPage };
+  // The same visitor, but long after: what was typed is no longer kept.
+  await typeExpireAndSignIn(OTHER, 'mine@example.com');
+  report['late'] = { typedKept: await typeExpireAndSignIn(OTHER, 'old@example.com', 60 * 60_000) };
 
   // Signed out by choice: every visitor answer and slice goes; a public answer stays.
   const plans = layer.query('plans.list');

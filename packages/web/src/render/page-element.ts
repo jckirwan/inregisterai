@@ -41,6 +41,9 @@ export interface DataDetail {
  * and a message from its words when it fails. A failed call ends its wait: it never leaves a part busy. Each call that
  * answers or fails raises `ir-data` (see `DataDetail`), and a failure is also said on the console, naming the call.
  */
+/** How long what a visitor typed is kept after their session ran out, for them to have back when they sign in again. */
+export const TYPED_KEEP = 15 * 60_000;
+
 export class IrPage extends HTMLElement {
   static readonly observedAttributes = ['page', 'route', 'lang'] as const;
 
@@ -66,7 +69,7 @@ export class IrPage extends HTMLElement {
    * What the visitor had typed on a page whose session ran out (0060), kept in memory while the sign-in step is shown in its
    * place, and given back to the same fields when they sign in again. A sign-out by choice drops it.
    */
-  #typed: { readonly page: string; readonly typed: Typed } | undefined;
+  #typed: { readonly page: string; readonly typed: Typed; readonly subject: string; readonly at: number } | undefined;
   /** The visitor's status the last drawing used. */
   #visitorShown: string | undefined;
   /** True while this element said it is busy, waiting to hear who is signed in. Only then does it take `aria-busy` away. */
@@ -283,7 +286,9 @@ export class IrPage extends HTMLElement {
    */
   #holdForSignIn(page: WebPageCard, status: string): void {
     const open = this.#drawn !== undefined && this.#drawn.page.name === page.name;
-    if (open && status === 'expired') this.#typed = { page: page.name, typed: keepTyped(this) };
+    // Kept only for the same visitor (the gateway's opaque subject) and only for a while. With no subject, nothing is kept.
+    const subject = this.#contract?.visitor.subject();
+    if (open && status === 'expired' && subject !== undefined) this.#typed = { page: page.name, typed: keepTyped(this), subject, at: Date.now() };
     // A sign-out by choice takes everything of the visitor's away, what they typed included.
     if (status === 'signed-out') this.#typed = undefined;
     this.#drawn = undefined;
@@ -317,6 +322,11 @@ export class IrPage extends HTMLElement {
   /** Gives back what the visitor typed before their session ran out, to the same fields, once the page is drawn again. */
   #giveBackTyped(page: string, pending: boolean): void {
     if (this.#typed?.page !== page) return;
+    // Someone else signed in, or it was too long ago: what was typed is dropped, never shown.
+    if (this.#typed.subject !== this.#contract?.visitor.subject() || Date.now() - this.#typed.at > TYPED_KEEP) {
+      this.#typed = undefined;
+      return;
+    }
     restoreTyped(this, this.#typed.typed);
     if (!pending) this.#typed = undefined;
   }

@@ -147,6 +147,15 @@ describe('the signed-in visitor in the definition (0060)', () => {
     expect(sessionCodes(d => void ((d.providers = { 'company-id': card }), (d.providerSources = {})))).toEqual(['IR649']);
     expect(sessionCodes(d => void ((d.providers = { 'company-id': card }), (d.providerSources = { 'company-id': { server: `${PROVIDER_CODE}export function steal() {}\n` } })))).toEqual(['IR649']);
     expect(sessionCodes(d => void ((d.providers = { 'company-id': card }), (d.providerSources = { 'company-id': { server: 'export async function token() {}\n' } })))).toEqual(['IR649']);
+    // Whose a session is may also be said, so the gateway can hash it for the page; nothing else.
+    const withSubject = `${PROVIDER_CODE}export async function subject(session: string) { return session; }\n`;
+    expect(
+      sessionCodes(d => {
+        d.providers = { 'company-id': card };
+        d.providerSources = { 'company-id': { server: withSubject } };
+        d.contract.apis = { account: { ...account, session: { source: 'provider', provider: 'company-id' } } };
+      }),
+    ).toEqual([]);
   });
 
   test('IR650 the name visitor is kept, and IR651 a visitor mark is yes or no', () => {
