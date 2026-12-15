@@ -85,7 +85,8 @@ const roomy = make('button', { label: 'Big', tap: 'roomy' });
 const tap: Record<string, unknown> = {
   plain: tapClasses(plain),
   roomy: tapClasses(roomy),
-  innerReadsTap: roomy.querySelector('button')?.classList.contains('ir:min-h-ir-tap'),
+  // The button reads the brand's button height, which a tap step's class sets to its own size (issue 228).
+  innerReadsTap: roomy.querySelector('button')?.classList.contains('ir:min-h-ir-button'),
   typed: tapClasses(make('button', { label: 'Typed', tap: '48px' })),
   field: tapClasses(make('text-field', { label: 'Who', name: 'who2', field: 'who2', tap: 'compact' })),
 };

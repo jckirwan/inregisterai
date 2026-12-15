@@ -27,7 +27,8 @@
     "gap?": "scale:space",
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "paddingblock?": "scale:space",
+    "maxwidth?": "scale:maxwidth"
   },
   "together": [
     {

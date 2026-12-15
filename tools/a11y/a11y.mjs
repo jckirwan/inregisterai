@@ -1,7 +1,7 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
 // Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|live|all][,more]
 // Writes JSON into ./out (or $OUT), and reads the lists run.ts wrote from $IN (or $OUT). Exits 1 when any section finds a failure.
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import { PNG } from 'pngjs';
@@ -800,6 +800,40 @@ if (runs('layout')) {
     const shown = seen.after.map((content) => content.includes('·'));
     if (JSON.stringify(shown) !== JSON.stringify([true, true, false])) fail('layout', `${where}: an inline list's separator is not after every item but the last (${seen.after.join(' | ')})`);
     await ctx.close();
+  }
+  // Every field on the atoms page stays inside its card on a phone, in WebKit, the engine of Safari on a phone (#228, 1.4.10).
+  // iOS Safari draws a date or a time input at its own width, past its card, while it keeps the browser's own look, and
+  // desktop WebKit does not: so the gate also measures that those two have the look taken off, which is what holds them.
+  {
+    const wk = await webkit.launch();
+    try {
+      for (const brand of BRANDS) {
+        const ctx = await wk.newContext({ viewport: { width: 390, height: 800 } });
+        const page = await ctx.newPage();
+        page.setDefaultTimeout(STUCK);
+        await page.goto(BASE + '/atoms');
+        await page.waitForSelector('select[name=brand]');
+        if (brand !== 'a') await page.selectOption('select[name=brand]', brand);
+        await page.waitForFunction((brand) => (document.querySelector(`[data-brand="${brand}"] [data-ir-page]`)?.childElementCount ?? 0) > 0, brand);
+        await page.waitForSelector('[data-ir-page] ir-date-field input');
+        const seen = await page.evaluate(() => [...document.querySelectorAll('[data-ir-page] :is(ir-text-field, ir-number-field, ir-text-area, ir-select, ir-date-field, ir-time-field, ir-file-field, ir-colour-field, ir-slider)')].map((block) => {
+          const control = block.querySelector('input, select, textarea');
+          if (!control) return null;
+          const own = control.getBoundingClientRect();
+          const room = block.parentElement.getBoundingClientRect();
+          return { block: block.localName, left: own.left, right: own.right, roomLeft: room.left, roomRight: room.right, appearance: getComputedStyle(control).webkitAppearance || getComputedStyle(control).appearance };
+        }).filter((one) => one !== null));
+        const where = `fields in WebKit, brand ${brand}, 390px`;
+        if (seen.length === 0) fail('layout', `${where}: no fields found on the atoms page`);
+        for (const one of seen) {
+          if (one.right > one.roomRight + 0.5 || one.left < one.roomLeft - 0.5) fail('layout', `${where}: ${one.block} reaches past its card (${one.left.toFixed(1)} to ${one.right.toFixed(1)}, room ${one.roomLeft.toFixed(1)} to ${one.roomRight.toFixed(1)})`);
+          if (['ir-date-field', 'ir-time-field'].includes(one.block) && one.appearance !== 'none') fail('layout', `${where}: ${one.block} keeps the browser's own look (${one.appearance}), so a phone's Safari draws it past its card`);
+        }
+        await ctx.close();
+      }
+    } finally {
+      await wk.close();
+    }
   }
   console.log('layout done');
 }

@@ -45,7 +45,12 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
 
 /**
  * `ir-text-field`: one line of typed input with a real `<label>` tied to the `<input>`.
- * Props: `name`, `kind`, `autocomplete`, `field`, `suggestions`. Text slot: `label` (required). Event: `change` with `{ value }`.
+ * Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `maxwidth`. Text slots: `label` (required), `placeholder`.
+ * Event: `change` with `{ value }`.
+ *
+ * `value` is what the field holds to start with. It is handed to the input only when the page changes it, so what a person
+ * typed is kept through any other change. `placeholder` is a short example shown in the empty field; the label names it.
+ * `maxwidth`, a step of the brand's maxwidth scale, stops the field short of its row (issue 228).
  *
  * `kind` is `text`, `email`, `search`, `tel`, `url` or `password`. Each one sets the input's own type, the keyboard a phone
  * shows (`inputmode`) and what autofill may fill in (`autocomplete`). A password is hidden as it is typed and offered to
@@ -62,7 +67,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth'] as const;
 
   declare label: string;
   declare name: string;
@@ -75,6 +80,7 @@ export class IrTextField extends IrBlock {
   #input: HTMLInputElement | undefined;
   #arrow: HTMLElement | undefined;
   #own = '';
+  #applied: string | null = null;
 
   /** What is typed in the field right now. */
   get value(): string {
@@ -89,7 +95,7 @@ export class IrTextField extends IrBlock {
     const expands = this.flag('expands');
     // A field that opens a list lays its input and its arrow in one grid cell, so the arrow is in the middle of the input
     // whatever its height, with nothing measured.
-    this.paint(expands ? 'ir:grid ir:min-w-0 ir:gap-ir-2' : 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2');
+    this.paint(`${expands ? 'ir:grid ir:min-w-0 ir:gap-ir-2' : 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2'} ${this.space(['maxwidth'])}`);
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
@@ -122,6 +128,14 @@ export class IrTextField extends IrBlock {
     this.#label.htmlFor = id;
     this.#label.textContent = text;
     this.pass(this.#input, 'list', this.getAttribute('suggestions'));
+    // A placeholder is a short example in the empty field, never its name: the label is (issue 228).
+    this.pass(this.#input, 'placeholder', this.getAttribute('placeholder'));
+    // The starting value is handed over only when the page changes it, so what a person typed is kept.
+    const value = this.getAttribute('value');
+    if (value !== this.#applied) {
+      this.#applied = value;
+      if (value !== null) this.#input.value = value;
+    }
     this.#input.name = this.getAttribute('name') ?? '';
     this.#input.required = this.flag('required');
     this.#input.classList.toggle('ir:row-start-2', expands);

@@ -441,9 +441,13 @@ interface BlockClass {
   readonly prototype: HTMLElement;
 }
 
-/** Gives a block one property per watched attribute, so `el.label = x` and `label="x"` are the same thing. */
+/**
+ * Gives a block one property per watched attribute, so `el.label = x` and `label="x"` are the same thing. A property the
+ * block's class defines itself is kept: a text field's `value` is what is typed now, and its `value` setting is where it starts.
+ */
 export function reflect(block: BlockClass): void {
   for (const name of block.observedAttributes) {
+    if (Object.hasOwn(block.prototype, name)) continue;
     Object.defineProperty(block.prototype, name, {
       configurable: true,
       enumerable: true,
