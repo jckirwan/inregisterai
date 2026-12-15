@@ -2,16 +2,9 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-Some things are kept off the shared list on purpose, each with a written reason. A page that asks for one is refused (IR120) and told what to use instead. A company may still register its own block under one of these names. This definition leaves out 3.
+Some things are kept off the shared list on purpose, each with a written reason. A page that asks for one is refused (IR120) and told what to use instead. A company may still register its own block under one of these names. This definition leaves out 2.
 
 The list is `left-out.json`. See [concepts](../concepts.md#things-left-out-on-purpose).
-
-## toast
-
-- **Other names:** `snackbar`, `notification-toast`
-- **Why it is left out:** A message that goes away by itself cannot be read by everyone. Some people read slowly, some use a screen magnifier and never see it, and some are looking somewhere else when it shows.
-- **What to do instead:** Show the message in the page, as a notice that stays until the person has dealt with it, and use "announce" so a screen reader says it.
-- **Use:** [announce](blocks.md#announce)
 
 ## hover-card
 

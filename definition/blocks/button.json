@@ -26,6 +26,10 @@
       "enum": ["start", "end"],
       "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
     },
+    "iconalone?": {
+      "type": "boolean",
+      "description": "With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, use icon-button."
+    },
     "iconsize?": "scale:icon",
     "icontone?": "scale:tone",
     "cardhover?": {
@@ -49,6 +53,7 @@
   },
   "together": [
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
+    { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
     { "if": { "cardhover": "nudge" }, "needs": "icon", "why": "Only the icon moves, so with no icon nothing would." },
     {
       "if": "density",

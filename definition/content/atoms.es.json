@@ -520,9 +520,17 @@
     },
     "tooltip": {
       "code": "tooltip",
-      "body": "Una nota breve sobre aquello en lo que se apoya. Señala el botón, o llega a él con la tecla Tab. Escape oculta la nota. Solo contiene palabras, así que dentro nunca hay nada que pulsar. Está registrada desde una carpeta fuera del producto.",
+      "body": "Una nota breve sobre aquello en lo que se apoya. Señala el botón, o llega a él con la tecla Tab. Escape oculta la nota. Solo contiene palabras, así que dentro nunca hay nada que pulsar. Está hecha de átomos y del comportamiento hover-tip.",
       "note": "Todos los átomos, cada uno con un ejemplo real",
       "trigger": "Más información"
+    },
+    "toast": {
+      "code": "toast",
+      "body": "Una nota breve de que algo está hecho, en una esquina de la pantalla, que un lector de pantalla lee con calma. Se va sola tras el tiempo de la marca, pero espera mientras la señalas o entras en ella con la tecla Tab, y su botón de cerrar la quita al momento. Lo que dice también debe estar en la página.",
+      "save": "Guardar",
+      "message": "Guardado",
+      "undo": "Deshacer",
+      "close": "Descartar"
     },
     "lightbox": {
       "code": "lightbox",

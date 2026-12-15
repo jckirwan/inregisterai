@@ -1,10 +1,18 @@
 {
   "name": "focus-restore",
   "kind": "behaviour",
-  "purpose": "Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were.",
+  "purpose": "Puts focus back where it was. When active turns true it notes the control that had focus; when active turns false it moves focus back to that control, if it is still on the page. A person who closes a window or a menu carries on from where they were. With into, it also moves focus into the atom when active turns true: onto the atom itself when it can take focus, such as a popover's panel that is a dialog, else to the first thing inside to press.",
   "aliases": ["return-focus", "restore-focus"],
   "targets": { "web": "../../packages/web/src/behaviours/focus-restore.ts" },
-  "reads": { "active": { "type": "boolean", "required": true, "description": "Whether the atom has taken a person somewhere else." } },
-  "focus": "Back to the control that had it before active turned true, when active turns false.",
-  "wcag": [{ "criterion": "2.4.3", "name": "Focus Order", "how": "Focus returns to the control that opened the atom, so the order a person moves in stays the order of the page." }]
+  "reads": {
+    "active": { "type": "boolean", "required": true, "description": "Whether the atom has taken a person somewhere else." },
+    "into": {
+      "type": "boolean",
+      "description": "With true, focus moves into the atom when active turns true, so Tab and Escape start from inside it. Left out, focus stays where it was."
+    }
+  },
+  "focus": "Into the atom when active turns true and into is set; back to the control that had it before, when active turns false.",
+  "wcag": [
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus returns to the control that opened the atom, so the order a person moves in stays the order of the page." }
+  ]
 }

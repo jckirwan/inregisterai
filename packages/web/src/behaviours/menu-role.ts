@@ -15,7 +15,7 @@ const opensMenu = (control: Element): boolean => control.getAttribute('aria-hasp
  * It keeps `role="menu"` and `aria-labelledby` (the part `by` points at, the button that opens it) on the atom's control, and the
  * role of each item's control, by what the item is (#227): a checkbox is a `menuitemcheckbox` and a radio a `menuitemradio`, each
  * keeping its own real input, so the browser says whether it is ticked; any other control is a `menuitem`, and the button of a menu
- * placed among the items opens that menu as a submenu. Words, rules and boxes that only hold others are not items: a divider stays a
+ * placed among the items opens that menu as a submenu. Words, rules and boxes that only hold others are not items: words take `role="none"`, a divider stays a
  * separator, and a named `option-group` stays a group whose own blocks are items.
  *
  * Pressing a menu item raises `done` with the reason `press`, after the item's own action has been asked for. Ticking a box or
@@ -55,7 +55,11 @@ export const behaviour: Behaviour = {
       const control = context.control();
       setAttr(control, 'role', 'menu');
       setAttr(control, 'aria-labelledby', partAt(element, by)?.id);
-      for (const item of choicesOf(context)) setAttr(item.control, 'role', kindOf(item.control));
+      const choices = choicesOf(context);
+      for (const item of choices) setAttr(item.control, 'role', kindOf(item.control));
+      // Words among the items, such as a group's label, are read as words with no role of their own, which a menu allows (#226).
+      const chosen = new Set(choices.map(item => item.control));
+      for (const item of context.items()) if (!chosen.has(item.control) && /^(p|h[1-6])$/.test(item.control.localName)) setAttr(item.control, 'role', 'none');
     };
     let by: unknown;
     return {

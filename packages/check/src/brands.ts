@@ -26,6 +26,7 @@ import type { Problem } from './problem.ts';
  * IR522 a floor fails on paper: with the brand's print inks on white, words or an edge are not readable enough (0032)
  * IR523 a print size or margin is under the product's least, or cannot be read: body text under 10.5pt (14px), a margin
  *       under 5mm, or a margin that is not one to four lengths (0032)
+ * IR524 a toast time (`--notice-time`) is under 5s, or is not one plain time (#226)
  */
 export function checkBrands(definition: Definition): Problem[] {
   const out: Problem[] = [];
@@ -41,6 +42,7 @@ export function checkBrands(definition: Definition): Problem[] {
     for (const floor of definition.floors) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     checkBackdrop(id, tokens, definition, out);
     checkPaper(id, tokens, definition, out);
+    checkTimes(id, tokens, out);
   }
   return out;
 }
@@ -305,6 +307,20 @@ function checkFloor(id: string, tokens: Tokens, shared: Tokens, floor: Floor, ou
       `Pick a darker or lighter colour for one of the two, until the contrast is at least ${floor.min}.`,
     ),
   );
+}
+
+/** The least time a toast may stay, in ms, so a slow reader has time to read it before it goes (WCAG 2.2.1, #226). */
+export const LEAST_NOTICE_TIME = 5000;
+
+/** IR524: the time a toast stays, when a brand sets it, is one plain time and not under the product's least. */
+function checkTimes(id: string, tokens: Tokens, out: Problem[]): void {
+  const value = tokens['--notice-time'];
+  if (value === undefined) return;
+  const where = `brands/${id}.css: --notice-time`;
+  const match = /^(\d*\.?\d+)(ms|s)$/.exec(value.trim());
+  const ms = match === null ? undefined : Number(match[1]) * (match[2] === 's' ? 1000 : 1);
+  if (ms === undefined) out.push(error('IR524', `In brand "${id}", --notice-time (${value}) is not one plain time, so the check cannot prove a toast stays long enough to read.`, where, 'Write --notice-time as one time in s or ms, of at least 5s, such as 6s.'));
+  else if (ms < LEAST_NOTICE_TIME) out.push(error('IR524', `In brand "${id}", --notice-time (${value}) is under 5s, the least a toast may stay, so a slow reader may not finish it before it goes.`, where, 'Make --notice-time at least 5s, such as 6s.'));
 }
 
 /** The least body text may be on paper, in px: the same 14px (10.5pt) floor as on screen (record 0030). */

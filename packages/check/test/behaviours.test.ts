@@ -30,8 +30,8 @@ const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNu
 });
 
 describe('behaviours (0053)', () => {
-  test('the sample has twenty-one behaviours and its seven sample compositions pass', () => {
-    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'live-value', 'mark-current', 'menu-role', 'menubar-role', 'open-at-last', 'pick-one', 'pick-option', 'press-one', 'reorder', 'roving-focus', 'select-one', 'swipe-dismiss', 'trap-focus', 'type-ahead']);
+  test('the sample has twenty-five behaviours and its seven sample compositions pass', () => {
+    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'dialog-role', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'hover-tip', 'live-region', 'live-value', 'mark-current', 'menu-role', 'menubar-role', 'open-at-last', 'pick-one', 'pick-option', 'press-one', 'reorder', 'roving-focus', 'select-one', 'swipe-dismiss', 'timed-dismiss', 'trap-focus', 'type-ahead']);
     expect(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }])])).toEqual([]);
   });
 
@@ -117,6 +117,22 @@ describe('behaviours (0053)', () => {
       addPage(definition, [panel([{ use: 'trap-focus', with: { active: shown } }], {}, [{ use: 'button', text: { label: words }, on: { press: { action: 'atoms.hideMore' } } }])], { activates: ['atoms'] });
     });
     expect(hiding).toEqual([]);
+  });
+
+  test('IR153 a note the page shows goes by a press inside that raises an event the page answers (#226)', () => {
+    const note = (inside: CompositionNode[]): ReturnType<typeof checkWith> =>
+      checkWith(d => {
+        addComposite(d, {
+          name: 'note',
+          level: 'molecule',
+          props: { type: 'object', properties: { shown: { type: 'boolean' } } },
+          events: { dismiss: { type: 'object', properties: { reason: { type: 'string' } } } },
+          composition: [{ use: 'card', behaviours: [{ use: 'timed-dismiss', with: { active: { $bind: 'props.shown' } } }], on: { dismiss: { raise: 'dismiss' } }, slots: { body: inside } }],
+        });
+      });
+    // Going by itself is no way out a person chose: a press inside must ask the page to put it away.
+    expect(codes(note([{ use: 'text', text: { text: words } }]))).toEqual(['IR153']);
+    expect(note([{ use: 'close-button', text: { label: words }, on: { press: { raise: 'dismiss' } } }])).toEqual([]);
   });
 
   test('IR154 a behaviour on an atom whose remakes setting is bound', () => {

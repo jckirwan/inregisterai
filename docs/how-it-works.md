@@ -132,7 +132,7 @@ The product does not simply build a block such as a dialog. It builds the regist
 A registration is a card plus the code that draws it on a target. The card names the code:
 
 ```json
-{ "name": "tooltip", "level": "molecule", "kind": "coded", "targets": { "web": "tooltip/web.ts" }, "madeFrom": [] }
+{ "name": "wordmark", "level": "atom", "kind": "coded", "targets": { "web": "wordmark/web.ts" }, "control": "self" }
 ```
 
 There is one way in, and it is the same for everyone.
@@ -141,17 +141,17 @@ There is one way in, and it is the same for everyone.
 2. The check reads both halves. See below.
 3. The generator writes `generated/web/registered.ts`: `registerOwnBlocks()`, one `register` call for each coded card. The web target calls it and nothing else. No list is kept by hand.
 
-The atoms come in this way. So does `combobox`, which lives in the product (`definition/blocks/combobox.json` and `packages/web/src/blocks/combobox.ts`). So does `tooltip`, which lives in `registered/`, outside the product's packages, the way a company's own block would.
+The atoms come in this way. So does `combobox`, which lives in the product (`definition/blocks/combobox.json` and `packages/web/src/blocks/combobox.ts`). So does `wordmark`, which lives in `registered/`, outside the product's packages, the way a company's own block would.
 
 **What the check asks of a coded group.** An atom is built on a browser element. Anything bigger must be made from the blocks on the list. So a coded entry above atom level says what it is made from (`madeFrom`) and, if it has a surface of its own, the one browser element it is built on (`builtOn`). Its code may make that element, plain wrappers, and blocks from the list. If it makes its own `<button>`, the check refuses it (IR706) and names the `button` block. A registered dialog cannot hand-roll its own close button. The code may not hold words or colours either, and `madeFrom` must match what the code uses.
 
 `dialog` is the browser's own `<dialog>`, opened with `showModal()`. The browser keeps focus inside it and closes it on Escape. Its heading and its close button are the `heading` and `close-button` atoms. A page can open it with a button that asks for a named action which sets shared state, and pass that state to the dialog's `open` setting. When the dialog closes it raises `close`, and the page ties that to another action. Nothing on the page is drawn again, so the button that asked is still there, and the browser puts focus back on it.
 
-`tooltip` is a plain box with the `popover` attribute. Where the browser supports CSS anchor positioning, the browser places it. Elsewhere a few lines of script measure and place it. It takes words only, so nothing inside it can be pressed.
+`tooltip` is a composition (#226): a row holding what it describes, and a card with the tip look that the `hover-tip` behaviour shows on focus and on a resting pointer, and `anchor-position` places in the browser's top layer. It takes words only, so nothing inside it can be pressed.
 
 **Other names.** A card can list other names people use, such as `modal` for `dialog` and `skeleton` for `placeholder`. A page that asks for one is told the real name.
 
-**Left out on purpose.** `definition/left-out.json` lists what the list does not have, and why. The product has no toast: a message that goes away by itself cannot be read by everyone. A page that asks for one is told the reason and what to use (IR120). A company may still register its own toast. Three more are left out the same way: a hover card (use a `popover`), an auto-playing carousel (use a `list`) and a custom-styled select (use `select`, or `combobox` to filter).
+**Left out on purpose.** `definition/left-out.json` lists what the list does not have, and why. The product has no hover card: content that shows only while the pointer rests on something cannot be reached by keyboard or touch. A page that asks for one is told the reason and what to use, a `popover` (IR120). A company may still register its own. Two more are left out the same way: an auto-playing carousel (use a `list`) and a custom-styled select (use `select`, or `combobox` to filter). The toast was on this list until [0061](decisions/0061-a-toast-that-waits-for-the-reader.md): it came back as a composition whose clock waits for the reader.
 
 **Asking the list.** `bun run find modal` searches the shared list by name, other name and purpose, and says which targets can draw each answer. `--json` gives the answer as data for an AI tool.
 

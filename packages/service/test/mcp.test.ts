@@ -66,11 +66,11 @@ describe('the MCP server over stdio', () => {
   });
 
   test('find marks a block the release does not carry, and leaves a released block unmarked', async () => {
-    const outside = await call('find', { query: 'tooltip' });
+    const outside = await call('find', { query: 'wordmark' });
     expect(outside.text).toContain('registered here, not in the release');
     const inside = await call('get', { names: ['button'] });
     expect(inside.text.split('\n')[0]).not.toContain('not in release');
-    const got = await call('get', { names: ['tooltip'] });
+    const got = await call('get', { names: ['wordmark'] });
     expect(got.text.split('\n')[0]).toContain('registered here, not in release 0.0.0');
   });
 

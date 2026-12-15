@@ -1,0 +1,32 @@
+{
+  "name": "saved-toast",
+  "level": "organism",
+  "kind": "composition",
+  "purpose": "A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own.",
+  "aliases": ["toast-example"],
+  "text": {
+    "save": { "shape": "plain", "required": true, "purpose": "The words on the button that saves." },
+    "message": { "shape": "plain", "required": true, "purpose": "What the toast says once it is saved." },
+    "undo": { "shape": "plain", "required": true, "purpose": "The words on the toast's action that takes it back." },
+    "closelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the toast's close button."
+    }
+  },
+  "local": { "shown": { "shape": "boolean", "start": false, "purpose": "Whether the toast shows." } },
+  "composition": [
+    { "button": { "emphasis": "secondary", "label": "@text.save", "on press": { "set": { "local.shown": true } } } },
+    {
+      "toast": {
+        "shown": "@local.shown",
+        "message": "@text.message",
+        "closelabel": "@text.closelabel",
+        "on dismiss": { "set": { "local.shown": false } },
+        "children": [
+          { "button": { "emphasis": "text", "label": "@text.undo", "on press": { "set": { "local.shown": false } } } }
+        ]
+      }
+    }
+  ]
+}

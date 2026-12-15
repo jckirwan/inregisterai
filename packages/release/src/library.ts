@@ -12,7 +12,7 @@ const WEB_CODE = '../../web/index.js';
 
 /**
  * The product's own coded blocks: the cards in the definition's `blocks/` folder.
- * Blocks a company registers from its own folder (such as the sample's `tooltip`) are not part of a release.
+ * Blocks a company registers from its own folder (such as the sample's `wordmark`) are not part of a release.
  */
 export function productBlocks(definition: Definition): (BlockCard | PageCard)[] {
   return Object.values(definition.entries)

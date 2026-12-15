@@ -1,0 +1,73 @@
+{
+  "name": "toast",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "A short note that a thing is done, such as \"Saved\", shown in a corner of the screen over the page, with an action such as \"Undo\" beside it. It goes by itself after the brand's --notice-time, which no brand may set under the product's least, and waits while the pointer is over it or focus is in it, so a person reading it or about to press its action is never cut off. Its close button puts it away at once. A screen reader says it politely, without moving focus, from a live region that is on the page before it shows. It is for news a person can miss: what it says must also be on the page or where its action leads, and a message that needs an answer is an alert or a dialog. The page owns whether it shows: set shown, and hear dismiss, with the reason time or close, to set it back. It is made of a stack with the notices look and the live-region behaviour, holding a card with the timed-dismiss behaviour, its words, the page's action and a close button.",
+  "aliases": ["snackbar", "notification-toast", "sonner"],
+  "props": {
+    "shown?": {
+      "type": "boolean",
+      "description": "Whether the note shows. The page owns it: it sets it to true to show the note, and back to false when it hears dismiss."
+    }
+  },
+  "text": {
+    "message": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What happened, in a few words, such as \"Saved\". A screen reader says it as it shows."
+    },
+    "closelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the close button, such as \"Dismiss\"."
+    }
+  },
+  "slots": ["action"],
+  "events": { "dismiss": { "reason": "string" } },
+  "print": "hidden",
+  "composition": [
+    {
+      "stack": {
+        "look": "notices",
+        "gap": 2,
+        "handle": "region",
+        "behaviours": ["live-region"],
+        "children": [
+          {
+            "card": {
+              "emphasis": "overlay",
+              "padding": 3,
+              "when": "@props.shown",
+              "handle": "note",
+              "behaviours": [{ "timed-dismiss": { "active": "@props.shown" } }],
+              "on dismiss": { "raise": { "dismiss": { "reason": "@event.reason" } } },
+              "children": [
+                {
+                  "row": {
+                    "grow": "first",
+                    "narrow": "keep",
+                    "align": "center",
+                    "gap": 3,
+                    "children": [
+                      { "text": { "size": "small", "text": "@text.message" } },
+                      {
+                        "row": { "fit": true, "gap": 2, "when": "@slots.action", "children": [{ "outlet": "action" }] }
+                      },
+                      {
+                        "close-button": {
+                          "label": "@text.closelabel",
+                          "handle": "close",
+                          "on press": { "raise": { "dismiss": { "reason": "close" } } }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

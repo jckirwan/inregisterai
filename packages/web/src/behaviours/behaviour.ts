@@ -44,6 +44,11 @@ export interface BehaviourContext {
   motion(setting: string): number;
   /** Whether the person asked for less motion. */
   lessMotion(): boolean;
+  /**
+   * How long a brand timing setting lasts, in milliseconds, such as `notice-time`, or `fallback` when the brand does not set it.
+   * Unlike `motion`, a time to read or to wait is kept for a person who asked for less motion.
+   */
+  time(setting: string, fallback: number): number;
   /** Says something to a screen reader, politely. Only words the page already holds are said. */
   announce(text: string): void;
   /** Whether the atom sits in a language read right to left. */

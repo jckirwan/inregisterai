@@ -176,7 +176,7 @@ Every block, composite and page has a card. All the cards together are the share
 | `composition` | For `kind: "composition"`: the list of nodes that make it up |
 | `distinctFrom` | Optional. `[{ "name": "...", "reason": "..." }]` says why this is not a copy of another entry |
 | `aliases` | Optional. Other names people search for, such as `["modal"]` on `dialog` |
-| `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "tooltip/web.ts" }`. The path is read from the folder the card is in |
+| `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "wordmark/web.ts" }`. The path is read from the folder the card is in |
 | `madeFrom` | For a coded entry above atom level: the names of the entries its code uses. Use `[]` when it uses none |
 | `builtOn` | For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `"dialog"` |
 | `control` | For an atom: the one element it makes once and keeps, by tag, such as `"button"`, or `"self"` when it draws on its own element. A redraw never replaces it, so a behaviour can write to it (IR714, [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
@@ -226,7 +226,7 @@ Everything above an atom gets onto the shared list by being registered. A regist
 { "targets": ["web"], "registerFrom": ["../registered"] }
 ```
 
-Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/tooltip.json` is the card and `registered/tooltip/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `tooltip` is `IrTooltip`, and `close-button` is `IrCloseButton`.
+Each folder is read like `blocks/`: every `.json` file in it is a card. In the sample, `registered/wordmark.json` is the card and `registered/wordmark/web.ts` is its web code, in a folder of its own so nothing else shares its name. The element is exported under a name made from the card's name: `wordmark` is `IrWordmark`, and `close-button` is `IrCloseButton`.
 
 `pictureHosts` in `inregister.json` lists the hosts a picture's address may come from when content supplies it, such as `["pictures.example.com"]`: exact host names, with no scheme, port, path or wildcard (IR829). Left out, no content picture is drawn. See [pictures from content](brands.md#pictures-from-content) and [0031](decisions/0031-content-may-supply-a-picture-address-from-listed-hosts.md).
 
@@ -269,11 +269,11 @@ The check reads the code as text, with patterns. It does not run it.
 ```json
 [
   {
-    "name": "toast",
-    "aliases": ["snackbar", "notification-toast"],
-    "reason": "A message that goes away by itself cannot be read by everyone.",
-    "instead": "Show the message in the page, and use \"announce\" so a screen reader says it.",
-    "use": ["announce"]
+    "name": "hover-card",
+    "aliases": ["hovercard", "preview-card", "hover-popover"],
+    "reason": "Content that shows only when the pointer rests on something cannot be reached by keyboard or by touch.",
+    "instead": "Open the content from a button that a person presses.",
+    "use": ["popover"]
   }
 ]
 ```
@@ -775,7 +775,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
       "events": ["close"]
     }
   ],
-  "leftOut": [{ "name": "toast", "aliases": ["snackbar", "notification-toast"], "reason": "...", "instead": "...", "use": ["announce"] }]
+  "leftOut": [{ "name": "hover-card", "aliases": ["hovercard", "preview-card", "hover-popover"], "reason": "...", "instead": "...", "use": ["popover"] }]
 }
 ```
 

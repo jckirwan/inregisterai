@@ -22,6 +22,8 @@ export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
  * no density and no tap step, and the WCAG gate measures the spacing on every page (0029, 0048).
  * `iconsize` and `icontone` are steps of the icon and tone scales for the icon alone. A tone is held readable on the brand's
  * surfaces, so it is not drawn on a filled button (primary, danger, or no emphasis).
+ * With `iconalone` and an icon, only the icon shows: the label stays as the name a screen reader says, and a button that opens
+ * something draws no arrow.
  * With `cardhover` set to `nudge`, its icon slides toward the reading end when its card is hovered or has focus inside it.
  *
  * With `submits`, it is the button that sends the form it sits in, so pressing Enter in a field of that form works too.
@@ -36,7 +38,7 @@ export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth'] as const;
+  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone'] as const;
 
   declare label: string;
   declare density: string;
@@ -121,8 +123,12 @@ export class IrButton extends IrBlock {
       if (hover !== '') icon.classList.add(hover);
     }
     this.#icon = icon;
+    // With iconalone the icon is all that shows: the words stay, out of sight, as the button's name for a screen reader.
+    const alone = icon !== undefined && this.flag('iconalone');
+    said.classList.toggle('ir:sr-only', alone);
+    if (alone) this.#button.className = `${this.#button.className.replace(/\bir:px-ir-[34]\b/g, '')} ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     const label: Node[] = icon === undefined ? [said] : this.choice('iconplace', ['start', 'end'] as const, 'start') === 'end' ? [said, icon] : [icon, said];
-    if (opens) {
+    if (opens && !alone) {
       const arrow = drawIcon('down');
       arrow.classList.add('ir:ir-motion-turn');
       this.#button.replaceChildren(...label, arrow);

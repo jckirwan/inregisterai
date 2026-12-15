@@ -1,0 +1,21 @@
+import { setAttr, text, type Behaviour } from './behaviour.ts';
+
+/**
+ * `live-region`: the atom is a live region, so a screen reader says what arrives in it without moving focus. It keeps `role` and
+ * `aria-live` on the atom's control: `status` and `polite` (said when the reader is free), or with `urgency` set to `assertive`,
+ * `alert` and `assertive` (said at once). It is on the page before anything arrives in it, as a screen reader needs.
+ */
+export const behaviour: Behaviour = {
+  name: 'live-region',
+  attach(context) {
+    return {
+      update(reads) {
+        const assertive = text(reads['urgency']) === 'assertive';
+        const control = context.control();
+        setAttr(control, 'role', assertive ? 'alert' : 'status');
+        setAttr(control, 'aria-live', assertive ? 'assertive' : 'polite');
+      },
+      detach() {},
+    };
+  },
+};

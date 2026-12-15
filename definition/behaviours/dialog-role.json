@@ -1,0 +1,15 @@
+{
+  "name": "dialog-role",
+  "kind": "behaviour",
+  "purpose": "Makes the atom a dialog that does not hold the page, such as the panel a popover opens, so a screen reader says what it is and what names it. It is named by the button that opens it, and focus may rest on it when it holds nothing to press. It moves no focus itself: put focus-restore with into beside it.",
+  "aliases": ["non-modal-dialog", "popover-dialog", "panel-role"],
+  "targets": { "web": "../../packages/web/src/behaviours/dialog-role.ts" },
+  "reads": {
+    "by": { "type": "handle", "description": "The part that names the dialog, as @handle.name: the button that opens it." }
+  },
+  "aria": { "control": ["role", "aria-labelledby", "tabindex"] },
+  "wcag": [
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The panel says it is a dialog, named by its button." },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus can rest on the panel itself, so opening it can move focus into it in order." }
+  ]
+}

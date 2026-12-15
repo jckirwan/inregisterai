@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool wanted toasts out of the way sooner, so it set brand a's toast time to one second, too short for a slow reader to read one before it goes.",
+  "brands": {
+    "a": { "--notice-time": "1s" }
+  }
+}
