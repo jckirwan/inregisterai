@@ -96,7 +96,7 @@
     },
     "text-field": {
       "name": "text-field",
-      "what": "One line of typed input."
+      "what": "One line of typed input. It can show a short example while empty, and stop short of its row."
     },
     "number-field": {
       "name": "number-field",
@@ -108,7 +108,7 @@
     },
     "select": {
       "name": "select",
-      "what": "Pick one from a list."
+      "what": "Pick one from a list. It can show a word until a person picks."
     },
     "option": {
       "name": "option",
@@ -132,7 +132,7 @@
     },
     "date-field": {
       "name": "date-field",
-      "what": "A date."
+      "what": "A date. This one stops at the narrow width step."
     },
     "time-field": {
       "name": "time-field",
@@ -329,9 +329,11 @@
     "skip": "Skip to the main content",
     "skipNote": "The link shows when the keyboard reaches it.",
     "name": "Your name",
+    "namePlaceholder": "For example, Sam Rivera",
     "quantity": "How many",
     "notes": "Notes",
     "size": "Size",
+    "sizePlaceholder": "Choose a size",
     "small": "Small",
     "medium": "Medium",
     "large": "Large",

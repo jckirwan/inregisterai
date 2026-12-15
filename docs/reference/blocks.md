@@ -330,7 +330,7 @@ Starts an action when pressed.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `submits` | boolean |  | no | Makes this the button that sends the form it sits in. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
@@ -346,6 +346,7 @@ Starts an action when pressed.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -397,6 +398,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -651,6 +653,7 @@ A field for a date. It uses the browser's own date control.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Words**
 
@@ -919,6 +922,7 @@ Choose a file to send. It uses the browser's own file control.
 | `accept` | string |  | no | The kinds of file allowed, such as image/* or .pdf. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Events**
 
@@ -1058,7 +1062,7 @@ A button that shows only an icon. Its spoken label is required. The icon is name
 |---|---|---|---|---|
 | `icon` | string (icon) |  | no |  |
 | `move` | any | `up`, `down` | no | Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. Give icon or move, not both. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
@@ -1396,6 +1400,7 @@ A field for a number.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Words**
 
@@ -1802,7 +1807,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `numbergap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
@@ -1868,9 +1873,10 @@ Pick one from a list.
 | `name` | string |  | yes | The name the value is sent under. |
 | `value` | string |  | no | The value of the option picked to start with. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -1880,6 +1886,7 @@ Pick one from a list.
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
+| `placeholder` | plain | no | Shown as a first choice that cannot be picked, until a person picks one, such as Choose a size. With required set, the form is not sent while it is shown. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Slots:** `options`
@@ -1940,6 +1947,7 @@ A value picked along a line.
 | `max` | number |  | no |  |
 | `step` | number |  | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Events**
 
@@ -2214,6 +2222,7 @@ Several lines of typed input. It grows with what is typed.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Words**
 
@@ -2244,15 +2253,17 @@ One line of typed input. Its label is read aloud by screen readers.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `name` | string |  | yes |  |
+| `value` | string |  | no | What the field holds to start with. What a person types is kept until the page gives a new value. |
 | `kind` | any | `text`, `email`, `search`, `tel`, `url`, `password` | no |  |
 | `autocomplete` | any | `name`, `given-name`, `family-name`, `organization`, `organization-title`, `email`, `tel`, `url`, `username`, `new-password`, `current-password`, `street-address`, `postal-code`, `country-name`, `off` | no | What the field asks for, so the browser can fill it in (WCAG 1.3.5). Use it for any field that asks about the person: their name, company, email or phone. A kind of email, tel, url or password already sets one. |
 | `field` | string |  | no | The name of the field on the page. A field-hint or field-error with the same "for" is tied to it. |
 | `suggestions` | string |  | no | The "name" setting of a suggestions block whose choices the field offers as you type. |
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `expands` | boolean |  | no | The field opens a list of choices, as a combobox's does: the brand's down symbol is drawn at its end, hidden from a screen reader, with room so typed words never run under it. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2263,6 +2274,7 @@ One line of typed input. Its label is read aloud by screen readers.
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `label` | plain | yes | Names the field. Required, so a field can never be unlabelled. |
+| `placeholder` | plain | no | A short example of what to type, shown in the empty field in a quieter colour. It is never the field's name: the label is. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Events**
@@ -2295,6 +2307,7 @@ A field for a time. It uses the browser's own time control.
 | `required` | boolean |  | no | The field must be filled in before the form is sent. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 
 **Words**
 
@@ -2325,7 +2338,7 @@ A button that stays pressed or not pressed.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `pressed` | boolean |  | no | Whether it starts pressed. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 

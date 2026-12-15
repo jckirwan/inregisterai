@@ -125,9 +125,11 @@
         "skip": "string",
         "skipNote": "string",
         "name": "string",
+        "namePlaceholder": "string",
         "quantity": "string",
         "notes": "string",
         "size": "string",
+        "sizePlaceholder": "string",
         "small": "string",
         "medium": "string",
         "large": "string",
@@ -931,7 +933,14 @@
                                     "name": "@content.atoms.text-field.name",
                                     "what": "@content.atoms.text-field.what",
                                     "children": [
-                                      { "text-field": { "name": "sample-name", "label": "@content.samples.name" } }
+                                      {
+                                        "text-field": {
+                                          "name": "sample-name",
+                                          "maxwidth": "wide",
+                                          "label": "@content.samples.name",
+                                          "placeholder": "@content.samples.namePlaceholder"
+                                        }
+                                      }
                                     ]
                                   }
                                 },
@@ -1110,7 +1119,8 @@
                                         "date-field": {
                                           "field": "atoms-date",
                                           "name": "start-date",
-                                          "value": "2026-12-07"
+                                          "value": "2026-12-07",
+                                          "maxwidth": "narrow"
                                         }
                                       }
                                     ]
@@ -1164,6 +1174,7 @@
                                         "select": {
                                           "field": "@handle.labelled",
                                           "name": "labelled-size",
+                                          "placeholder": "@content.samples.sizePlaceholder",
                                           "handle": "labelled",
                                           "children": [
                                             { "option": { "value": "s", "label": "@content.samples.small" } },

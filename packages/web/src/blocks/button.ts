@@ -38,7 +38,7 @@ export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'iconalone'] as const;
+  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone'] as const;
 
   declare label: string;
   declare density: string;
@@ -77,7 +77,7 @@ export class IrButton extends IrBlock {
     const bare = this.scaleStep('emphasis', '') === 'text';
     // A button that opens a box beside it says so with `expands` (a composition, 0053) or `data-ir-opens` (a coded block).
     const opens = this.hasAttribute('data-ir-opens') || this.flag('expands');
-    this.paint(opens || bare ? 'ir:inline-block' : 'ir:block');
+    this.paint(`${opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.space(['maxwidth'])}`);
     // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
     if (this.#button !== undefined && this.#button.parentElement !== this) this.inner('button');
     if (this.#button === undefined) {
@@ -103,7 +103,10 @@ export class IrButton extends IrBlock {
     // but at the compact density it is only as tall as the brand's compact height (set by the density class) or its words.
     // With reach set to words it is only as tall as its words, held by the spacing exception the gate measures (0048).
     const words = bare && this.choice('reach', ['tap', 'words'] as const, 'tap') === 'words';
-    const room = bare ? (compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2') : compact ? 'ir:px-ir-3 ir:py-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2';
+    // A button's height and padding are the brand's (issue 228): with no density step it is the brand's button height, and a
+    // density step sets the height itself, so the button adds none of its own.
+    const stepped = this.scaleStep('density', '') !== '';
+    const room = bare ? (compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2') : compact ? 'ir:px-ir-button-x-compact ir:py-ir-button-y' : stepped ? 'ir:px-ir-button-x ir:py-ir-button-y' : 'ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y';
     const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['face', 'tracking'])} ${this.letterCase()}`;
     this.#button.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${sized ? BUTTON_FRAME : BUTTON_LOOK} ir:relative ${opens || bare ? '' : 'ir:w-full'} ${room} ${this.emphasisClass()} ${look}`;
     // The words sit in a span of their own, so the spinner can take their place to the eye while they stay for a screen reader.

@@ -217,15 +217,17 @@
       ]
     },
     "density": {
-      "purpose": "How tall a control is. Compact is for dense forms and tables, and may not be under 24px. Regular is the tap size.",
+      "purpose": "How tall a control is. Compact is for dense forms and tables, and may not be under 24px. Regular is the tap size, and roomy is for a large button or field.",
       "steps": [
         "compact",
-        "regular"
+        "regular",
+        "roomy"
       ],
       "reads": "--control-height-{step}",
       "settings": {
         "regular": "--control-height",
-        "compact": "--control-height-compact"
+        "compact": "--control-height-compact",
+        "roomy": "--control-height-roomy"
       },
       "ramp": true,
       "minPixels": 24,
@@ -237,7 +239,7 @@
       }
     },
     "tap": {
-      "purpose": "How large the target of one use of a pressed block is, when it should differ from the brand's tap size (--tap-min). Compact is for a dense row of controls, roomy for a target that must be easy to hit. Unset, a block reads --tap-min. A block that draws a control of its own beside what the page puts in it names that control's setting by the control (closetap, toggletap, movetap, buttontap), so one use can size that control alone. No step may be under 24px, the WCAG 2.2 AA floor (record 0029), and the steps must not shrink as they go up.",
+      "purpose": "How large the target of one use of a pressed block is, when it should differ from the brand's tap size (--tap-min). Compact is for a dense row of controls, roomy for a target that must be easy to hit. Unset, a block reads --tap-min, and a button or a field reads the brand's button or field height. A block that draws a control of its own beside what the page puts in it names that control's setting by the control (closetap, toggletap, movetap, buttontap), so one use can size that control alone. No step may be under 24px, the WCAG 2.2 AA floor (record 0029), and the steps must not shrink as they go up.",
       "steps": [
         "compact",
         "roomy"
@@ -254,7 +256,9 @@
       ],
       "css": {
         "tap": {
-          "--tap-min": "{setting}"
+          "--tap-min": "{setting}",
+          "--button-height": "{setting}",
+          "--field-height": "{setting}"
         }
       }
     },
@@ -358,6 +362,23 @@
       ],
       "css": {
         "frame": "max-inline-size"
+      }
+    },
+    "maxwidth": {
+      "purpose": "How wide a field, a button or a card may grow at its widest, so one placed alone need not stretch across its row: a short field, a 384px input, a button its own width. Each step reads its own brand setting. A block is never wider than the room it is given, and with no step it takes the whole width. The steps must not shrink as they go up.",
+      "steps": [
+        "narrow",
+        "regular",
+        "wide",
+        "full"
+      ],
+      "reads": "--max-width-{step}",
+      "ramp": true,
+      "owns": [
+        "maxwidth"
+      ],
+      "css": {
+        "maxwidth": "max-inline-size"
       }
     },
     "measure": {

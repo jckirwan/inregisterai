@@ -16,7 +16,8 @@
     "min?": "number",
     "max?": "number",
     "step?": "number",
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "maxwidth?": "scale:maxwidth"
   },
   "events": { "change": { "value": "number" } },
   "print": "hidden"

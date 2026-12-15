@@ -36,7 +36,25 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
   });
 
   test('the floors are the product\'s, held in the check', () => {
-    expect(Object.fromEntries(Object.entries(LEAST_SETTINGS).map(([name, least]) => [name, least.pixels]))).toEqual({ '--tap-min': 24, '--text-body': 14, '--text-small': 12 });
+    expect(Object.fromEntries(Object.entries(LEAST_SETTINGS).map(([name, least]) => [name, least.pixels]))).toEqual({ '--tap-min': 24, '--text-body': 14, '--text-small': 12, '--button-height': 24, '--field-height': 24 });
+  });
+
+  test('a brand may make its buttons 32px tall and its fields 56px, apart from the tap size (#228)', () => {
+    expect(brandWith('b', { '--button-height': '32px', '--button-padding-inline': '10px', '--button-padding-block': '0px', '--field-height': '56px' }).codes).toEqual([]);
+  });
+
+  test('IR512: a button or a field under 24px tall (#228)', () => {
+    const found = brandWith('a', { '--button-height': '20px', '--field-height': '1rem' });
+    expect(found.codes).toEqual(['IR512', 'IR512']);
+    expect(found.wheres).toEqual(['brands/a.css: --button-height', 'brands/a.css: --field-height']);
+  });
+
+  test('the tick, switch and slider sizes are brand settings now, not shared ones (#228)', () => {
+    for (const name of ['--tick-size', '--switch-width', '--switch-height', '--switch-thumb', '--slider-track', '--slider-thumb']) {
+      expect(SAMPLE.sharedTokens[name]).toBeUndefined();
+      expect(SAMPLE.optionalSettings[name]?.default).toBeDefined();
+    }
+    expect(brandWith('c', { '--tick-size': '16px', '--switch-width': '2rem', '--switch-height': '1.15rem', '--switch-thumb': '1rem', '--slider-track': '4px', '--slider-thumb': '12px' }).codes).toEqual([]);
   });
 
   test('a brand may pick any tap size at or above 24px', () => {
@@ -45,10 +63,11 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
     expect(brandWith('b', { '--tap-min': '3rem' }).codes).toEqual([]);
   });
 
-  test('IR512: a tap size under 24px, which also pulls the regular control under it', () => {
+  test('IR512: a tap size under 24px, which also pulls the regular control, the button and the field under it', () => {
     const found = brandWith('b', { '--tap-min': '20px', '--control-height-compact': '20px' });
-    expect(found.codes.sort()).toEqual(['IR512', 'IR512', 'IR512']);
+    expect(found.codes.sort()).toEqual(['IR512', 'IR512', 'IR512', 'IR512', 'IR512']);
     expect(found.wheres).toContain('brands/b.css: --tap-min');
+    expect(found.wheres).toEqual(expect.arrayContaining(['brands/b.css: --button-height', 'brands/b.css: --field-height']));
   });
 
   test('IR512: a tap size the check cannot read', () => {

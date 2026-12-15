@@ -738,7 +738,7 @@ One choice out of a few, drawn as joined segments, such as month or year. Give i
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -1029,7 +1029,7 @@ A row of tabs that chooses one panel to show out of several. Give it its tabs, e
 |---|---|---|---|---|
 | `tabs` | list of { key: string, label: string } |  | yes | The tabs, in order, each with a key and the words on it. The blocks placed in panels with a tab's key are its panel. |
 | `selected` | string |  | no | The key of the chosen tab. Given, the page owns it and sets it from change. Left out, the tabs keep their own choice, starting at the first. |
-| `density` | any | `compact`, `regular` | no |  |
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `look` | any | `underline`, `pill` | no | How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour. Pill fills the chosen one with the brand's highlight surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline. |
 | `labels` | any | `plain`, `numbered` | no | With numbered, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. The default is plain. |
 | `numbertone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
