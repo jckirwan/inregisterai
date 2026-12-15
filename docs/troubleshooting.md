@@ -223,10 +223,31 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 | IR622 | `The action "team.invite" says it makes "team.members" out of date, but there is no call named that.` | Name a reading (GET) call from `contract/calls.json` |
 | IR623 | `The call "plans.list" has "fresh" set to 604800, which is outside 0 to 86400 seconds.` | Use `fresh` from 0 to 86400 seconds and `wait` from 100 to 15000 milliseconds |
 | IR629 | `inregister.json still has "rtk": true` | Take `"rtk"` out. Read calls with `useQuery` from `@inregister/web/react` |
+| IR640 | `The API "account" names the session source "cookie", which the product does not have.` Also a session that is not an object, or has a field other than `source`, `token`, `provider`, `header`, `prefix` (record [0060](decisions/0060-the-signed-in-visitor-and-the-gateway.md)) | Use `none`, `site-token`, `visitor-session` or `provider`. Leave `session` out for a public API |
+| IR641 | `The token of the API "cms" is typed into the definition, where everyone who reads it can see it.` Also `A value in the definition reads as a token.`, for such text in an API, a call's `fixed`, a slice's `initial` or a page's data | Name a secret instead: `"token": { "$secret": "cms.token" }`, and give its value to the gateway, never in a file |
+| IR642 | `The API "cms" holds one token for the whole site, but does not say which secret it is.` Also a `token` on a source that does not use one, or a `provider` on a source other than `provider` | Add `"token": { "$secret": "<name>" }` to a `site-token` session, and keep each field on its own source |
+| IR643 | `The API "account" names the provider "company-id", which providers/ does not have.` Also a `provider` source that names none | Register the provider through the door as `providers/<name>.json` |
+| IR644 | `The page "account-page" needs "admin", which a page cannot need.` | Use `"needs": "signed-in"`, or leave `needs` out for a public page |
+| IR645 | `The page "account-page" needs a signed-in visitor, but inregister.json names no sign-in step to show in its place.` | Add `"signIn": "<page>"` to `inregister.json`: the public page shown until the visitor signs in |
+| IR646 | `The sign-in step is "login", which is not a page.` Also `The sign-in step "login" itself needs a signed-in visitor, so no one could ever reach it.` | Name a public page as `signIn` |
+| IR647 | `The page "account-page" needs a signed-in visitor, but its "me" data comes from "plans.list", which goes straight to the app's own backend.` Anyone could call it directly | Send it through the gateway: declare the API in `contract/apis.json` with a session source, and point the call at it |
+| IR648 | Warning: `The page "home-page" reads the visitor's own data from "account.me", but does not need a signed-in visitor. It fails for anyone who is not signed in.` | Mark the page `"needs": "signed-in"`, or read only public calls on it |
+| IR649 | `The code of the provider "company-id" exports "steal", which the fixed shape does not have.` Also a card with no `purpose` or another field, a target other than `server`, a path that is not beside the card, a missing file, or a missing export | Export exactly `token`, `refresh` and `signOut`, and `subject` if the adapter can say whose a session is. Each takes the session text and answers a promise |
+| IR650 | `An owner is named "visitor", which the product keeps for the signed-in visitor.` Also a slice of that name | Rename it, such as `account`. Read `@state.visitor.status` to know where the visitor is |
+| IR651 | `The call "account.me" has a "visitor" mark that is not true or false.` Also for a slice | Write `"visitor": true` to mark a call or slice as the visitor's own, so sign-out clears it |
+| IR652 | `The page "account-page" needs a signed-in visitor, but no API takes a visitor's session, so nothing can tell who is signed in.` | Give the API that holds the visitor's data `"session": { "source": "visitor-session" }` or a provider |
 
 ### The door (IR901)
 
 `IR901: Only the maintainer may change state/tiers.json, which decides what loads on every page.` The write key, and a signed-in writer who is not on `INREGISTER_MAINTAINERS` as `login:id` (a bare login matches no one), cannot change the tiers file. Leave `state/tiers.json` out of the change, and ask the maintainer to make the tier change while signed in. On a project (`/p/<name>`), the project's key is refused too: ask one of the project's owners, signed in (record [0059](decisions/0058-a-project-has-owners-who-sign-in.md)).
+
+### The door (IR653, IR654)
+
+`IR653: Only the maintainer may add the sign-in adapter "company-id" or change its code, which runs in every gateway that signs a visitor in with it.` A provider card (`kind: "provider"`) is registered by name through the door. The write key and a writer who is not the maintainer cannot add one or change its `targets`. On a project, ask one of the project's owners, signed in. `IR654` says the adapter's code is not a file beside its card: give a path relative to the card with no `..`, such as `company-id.ts`.
+
+### The registry's gateway
+
+`PUT /gateway/tokens` answers 403 for an API's address unless you are the project's owner or the maintainer. It answers 400 for an address that is not `https`, holds a user name, does not resolve, or resolves to a private, loopback, link-local or metadata address. When an answer lists `cleared`, a token was taken away because the address it goes to changed: set it again in the same request as the new address. A call answers 404 with `There is no such call.` both for a project and for a call that is not there, and 429 after 120 calls a minute from one address.
 
 ### The door (IR902)
 

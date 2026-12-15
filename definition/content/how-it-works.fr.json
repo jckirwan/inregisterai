@@ -30,7 +30,7 @@
     },
     "doorway": {
       "title": "Une seule porte vers le serveur.",
-      "body": "Un écran demande un appel par son nom. Il n'écrit jamais l'appel lui-même. Chaque appel est écrit une seule fois, dans un seul fichier. Voici l'entrée pour la liste des offres.",
+      "body": "Un écran demande un appel par son nom. Il n'écrit jamais l'appel lui-même. Chaque appel est écrit une seule fois, dans un seul fichier. Voici l'entrée pour la liste des offres. Un appel qui a besoin d'un jeton passe, sous le même nom, par une passerelle qui ajoute le jeton sur le serveur.",
       "code": "\"plans.list\": {\n  \"purpose\": \"The plans someone can choose from.\",\n  \"backend\": { \"method\": \"GET\", \"path\": \"/v2/pricing/plans\" },\n  \"returns\": [{ \"id\": \"string\", \"name\": \"string\", \"features\": [\"string\"] }]\n}"
     },
     "fit": {
