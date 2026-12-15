@@ -83,6 +83,12 @@ export interface GatewayOptions {
   readonly maxAge?: number;
   /** The most a caller's body may take to arrive, in milliseconds. Default 10 seconds. */
   readonly bodyWait?: number;
+  /**
+   * The site runs one copy of its server. Without it, a gateway whose adapters have no `subject()` warns at start: the id
+   * it makes for each session lives in one process, so with several copies the page cannot tell one visitor from the
+   * next, and forgets their kept work (it fails safe). Give the adapter a `subject()` when the site runs several copies.
+   */
+  readonly singleCopy?: boolean;
   /** For the registry's own gateway: only these sources and methods, only `https:` APIs, no cookie and no visitor. */
   readonly only?: { readonly sources: readonly SessionSource[]; readonly methods: readonly string[]; readonly https: true };
   readonly fetch?: (input: string, init: RequestInit) => Promise<Response>;
@@ -126,6 +132,8 @@ export const ROTATED_KEEP = 10_000;
  * generated client sends such a call once more, and only once; the browser then sends the cookie the refresh set.
  */
 export const RETRY_STATUS = 409;
+/** A session rotated a moment ago and shown this many times since is taken as stolen, and ended. */
+export const THEFT_SHOWINGS = 3;
 /** The most sessions whose check is kept at once. */
 const MOST_KEPT = 10_000;
 const DEFAULT_BODY_WAIT = 10_000;
@@ -350,6 +358,9 @@ export function createGateway(options: GatewayOptions): Gateway {
   /** The name each adapter is known by in a session cookie: its provider name, or "visitor". */
   const nameOf = (adapter: SessionAdapter): string => (adapter === passThrough || adapter === options.visitor ? 'visitor' : ([...adapters].find(([, one]) => one === adapter)?.[0] ?? 'visitor'));
   const byName = (name: string): SessionAdapter | undefined => visitorAdapters().find(adapter => nameOf(adapter) === name);
+  if (!registry && verifiers().length > 0 && verifiers().every(adapter => adapter.subject === undefined) && options.singleCopy !== true) {
+    log('gateway: no adapter has subject(), so the id the gateway gives each session lives in this process only. With several copies of the server, give the adapter a subject(); with one, set singleCopy: true.');
+  }
   if (!registry && verifiers().length > 1) {
     log(`gateway: more than one adapter can check a session (${verifiers().map(nameOf).join(', ')}). Set each cookie with sessionCookie(session, { adapter }), or its session goes to none of them and sign-out cannot end it.`);
   }
@@ -453,14 +464,18 @@ export function createGateway(options: GatewayOptions): Gateway {
    * a request that was not waiting on that refresh is never handed what it gave, so an old session someone copied cannot
    * pick up the new one. Cleared when the session is ended or forgotten.
    */
-  const rotated = new Map<string, number>();
-  const wasRotated = (adapter: SessionAdapter, session: string): boolean => {
+  const rotated = new Map<string, { until: number; shown: number }>();
+  /** How many times a session rotated a moment ago has now been shown, or 0 when it is not marked. */
+  const shownRotated = (adapter: SessionAdapter, session: string): number => {
     const key = keyOf(adapter, session);
-    const until = rotated.get(key);
-    if (until === undefined) return false;
-    if (until > Date.now()) return true;
-    rotated.delete(key);
-    return false;
+    const mark = rotated.get(key);
+    if (mark === undefined) return 0;
+    if (mark.until <= Date.now()) {
+      rotated.delete(key);
+      return 0;
+    }
+    mark.shown += 1;
+    return mark.shown;
   };
   const refreshOnce = (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
     const key = keyOf(adapter, session);
@@ -468,7 +483,7 @@ export function createGateway(options: GatewayOptions): Gateway {
       const renewed = await adapter.refresh(session).catch(() => undefined);
       if (renewed !== undefined) {
         rotated.delete(key);
-        rotated.set(key, Date.now() + ROTATED_KEEP);
+        rotated.set(key, { until: Date.now() + ROTATED_KEEP, shown: 0 });
         if (rotated.size > MOST_KEPT) rotated.delete(rotated.keys().next().value as string);
         // A session the adapter cannot name keeps its opaque id across a refresh.
         const id = opaque.get(key);
@@ -708,8 +723,16 @@ export function createGateway(options: GatewayOptions): Gateway {
       if (!held.fromCookie) return refused(json, name, 'the bearer session ran out', {}, 'expired');
       // Rotated a moment ago by a refresh this call was not waiting on: it is told to try again, so the browser sends the
       // cookie that refresh set. It is never given the new session, and nothing is refreshed or ended a second time.
-      if (wasRotated(adapter, held.text) && !refreshes.has(keyOf(adapter, held.text))) {
-        log(`gateway: ${name} ${RETRY_STATUS} (its session was just renewed)`);
+      const shown = refreshes.has(keyOf(adapter, held.text)) ? 0 : shownRotated(adapter, held.text);
+      if (shown >= THEFT_SHOWINGS) {
+        // A browser shows a rotated session once or twice, for calls already on their way. More is someone else holding a
+        // copy: the session is ended at the adapter, which for a provider that rotates ends the family it belongs to.
+        log(`gateway: ${name} 401 (likely theft: a session ${nameOf(adapter)} renewed was shown ${shown} times since)`);
+        await endOnce(adapter, held.text);
+        return refused(json, name, 'a renewed session shown again and again', signOut);
+      }
+      if (shown > 0) {
+        log(`gateway: ${name} ${RETRY_STATUS} (a session ${nameOf(adapter)} just renewed; told to retry)`);
         return json(RETRY_STATUS, { error: 'retry' }, { 'ir-retry': 'once' });
       }
       // Refused once: refresh once and try once more. Calls refused at the same moment share one refresh. Never a second, so it can never loop.

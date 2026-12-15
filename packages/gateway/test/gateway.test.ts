@@ -699,3 +699,44 @@ describe('security review 2', () => {
     expect(lines.join('\n')).not.toContain('session-good');
   });
 });
+
+describe('security review 3', () => {
+  const rotatingWith = (lines: string[]) => {
+    const provider = standInProvider();
+    const api = standInApi(sent => ((sent.init.headers as Record<string, string>)['authorization'] === 'Bearer backend-token-old' ? new Response(null, { status: 401 }) : Response.json({ name: 'Ada' })));
+    return { provider, made: gateway({ log: (line: string) => void lines.push(line) }, api, provider).gateway };
+  };
+
+  test('a start warns when no adapter can say whose a session is, unless the site runs as one copy', () => {
+    const warned = (extra: Partial<GatewayOptions>, provider = standInProvider()): boolean => {
+      const lines: string[] = [];
+      gateway({ ...extra, log: (line: string) => void lines.push(line) }, standInApi(), provider);
+      return lines.some(line => line.includes('subject()') && line.includes('singleCopy'));
+    };
+    expect(warned({})).toBe(true);
+    expect(warned({ singleCopy: true })).toBe(false);
+    expect(warned({}, { ...standInProvider(), subject: async () => 'ada' })).toBe(false);
+  });
+
+  test('each "retry" is logged by call name and issuer, never the session', async () => {
+    const lines: string[] = [];
+    const { made } = rotatingWith(lines);
+    await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    expect((await made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).toBe(RETRY_STATUS);
+    expect(lines.some(line => line.includes('account.me') && line.includes('stand-in-id') && line.includes(String(RETRY_STATUS)))).toBe(true);
+    expect(lines.join('\n')).not.toContain('session-');
+  });
+
+  test('a rotated session shown three times in its window is taken as theft: it is ended at the adapter and refused', async () => {
+    const lines: string[] = [];
+    const { provider, made } = rotatingWith(lines);
+    await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    expect((await made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).toBe(RETRY_STATUS);
+    expect((await made.handle(callRequest('account.me', {}, cookieFor('session-old')))).status).toBe(RETRY_STATUS);
+    const third = await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    expect(third.status).toBe(401);
+    expect(provider.asked).toContain('signOut:session-old');
+    expect(lines.some(line => line.includes('likely theft') && line.includes('stand-in-id'))).toBe(true);
+    expect(lines.join('\n')).not.toContain('session-');
+  });
+});
