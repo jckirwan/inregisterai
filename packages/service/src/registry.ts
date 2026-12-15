@@ -232,7 +232,9 @@ function within(folder: string, path: string): boolean {
 export class Registry {
   readonly root: string;
   #definition: Definition;
-  #problems: Problem[];
+  // Worked out from the definition the first time something asks, then kept until the files are read again. Reading
+  // after an outside edit must stay cheap: a `get` needs the files, not the whole check (#217).
+  #problems: Problem[] | undefined;
   #version = 1;
   #stamp = 0;
   readonly #outDir: string | undefined;
@@ -249,7 +251,7 @@ export class Registry {
     this.#runPostGenerate = options.runPostGenerate === true;
     this.#options = options;
     this.#definition = loadDefinition(this.root);
-    this.#problems = check(this.#definition);
+    this.#problems = undefined;
     this.#stamp = this.#stampNow();
   }
 
@@ -275,6 +277,12 @@ export class Registry {
 
   /** What is wrong with the definition as it stands. */
   get problems(): readonly Problem[] {
+    return this.#checked();
+  }
+
+  /** The check over the definition as it stands, run once per read of the files. */
+  #checked(): Problem[] {
+    this.#problems ??= check(this.#definition);
     return this.#problems;
   }
 
@@ -287,7 +295,7 @@ export class Registry {
   /** Reads the files again. For when something outside the service changed them. */
   reload(): void {
     this.#definition = loadDefinition(this.root);
-    this.#problems = check(this.#definition);
+    this.#problems = undefined;
     this.#stamp = this.#stampNow();
   }
 
@@ -565,7 +573,7 @@ export class Registry {
 
     // Every page is checked again, so a lock that would break a use that already sets it is refused (IR308).
     const after = check(candidate);
-    const fresh = after.filter(problem => problem.severity === 'error' && !this.#problems.some(old => sameProblem(old, problem)));
+    const fresh = after.filter(problem => problem.severity === 'error' && !this.#checked().some(old => sameProblem(old, problem)));
     const added = [
       ...shapeProblems.map(problem => refusal(problem, '(the change)')),
       ...this.#writingProblems(cards, candidate),
@@ -573,7 +581,7 @@ export class Registry {
       ...fresh,
     ];
     if (added.length > 0) return { accepted: false, version: this.#version, problems: added, written: [] };
-    const warnings = after.filter(problem => problem.severity === 'warning' && !this.#problems.some(old => sameProblem(old, problem)));
+    const warnings = after.filter(problem => problem.severity === 'warning' && !this.#checked().some(old => sameProblem(old, problem)));
     if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [] };
 
     // Accepted: work out every write and removal first, then put them all in place or none of them.

@@ -688,6 +688,18 @@ describe('outside changes', () => {
       expect(JSON.stringify(registry.get('home-page')?.card)).toContain(`Round ${index}.`);
     }
   });
+
+  test('problems follow an outside change, though the check runs only when asked (#217)', () => {
+    const named = (): boolean => registry.problems.some(problem => problem.message.includes('no-such-block'));
+    expect(named()).toBe(false);
+    const extra = join(root, 'pages', 'broken.json');
+    writeFileSync(extra, JSON.stringify({ name: 'broken-page', level: 'page', kind: 'composition', route: '/demo/broken', purpose: 'Probe.', composition: [{ 'no-such-block': {} }] }));
+    expect(registry.get('broken-page')).toBeDefined();
+    expect(named()).toBe(true);
+    rmSync(extra);
+    expect(registry.get('broken-page')).toBeUndefined();
+    expect(named()).toBe(false);
+  });
 });
 
 describe('words in get', () => {
