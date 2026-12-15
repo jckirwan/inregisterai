@@ -50,7 +50,14 @@ jobs:
           # it holds this commit too. GitHub's compare says so without a checkout.
           deadline=$(( $(date +%s) + 25 * 60 ))
           while [ "$(date +%s)" -lt "$deadline" ]; do
-            running=$(curl --silent --max-time 10 "$REGISTRY_URL/health" | jq -r '.commit // empty' || true)
+            health=$(curl --silent --max-time 10 "$REGISTRY_URL/health" || true)
+            running=$(printf '%s' "$health" | jq -r '.commit // empty' || true)
+            # A registry whose definition fails the check says ok false and why. The site must not follow it (issue 247).
+            if [ "$(printf '%s' "$health" | jq -r '.ok // empty' || true)" = "false" ]; then
+              reason=$(printf '%s' "$health" | jq -r '.reason // "no reason given"' | tr -d '\r\n' | cut -c1-300)
+              echo "::error::The registry at $REGISTRY_URL says its definition fails the check, so the site was not deployed: $reason"
+              exit 1
+            fi
             # Only a commit id is used, never whatever else the reply might hold.
             if [[ "$running" =~ ^[0-9a-f]{7,40}$ ]]; then
               if [ "$running" = "$COMMIT" ]; then echo "The registry runs $COMMIT."; exit 0; fi
