@@ -205,7 +205,7 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
     helpers: merged(definition.helpers, overlay.helpers),
     sources: mergedDeep(definition.sources, overlay.sources),
     ownerSources: mergedDeep(definition.ownerSources ?? {}, overlay.ownerSources),
-    variants: overlay.variants === undefined ? definition.variants : { ...(definition.variants ?? {}), ...Object.fromEntries(Object.entries(overlay.variants).map(([name, card]) => [name, { ...card, kind: 'variants', file }])) },
+    ...(overlay.variants === undefined && definition.variants === undefined ? {} : { variants: { ...(definition.variants ?? {}), ...Object.fromEntries(Object.entries(overlay.variants ?? {}).map(([name, card]) => [name, { ...card, kind: 'variants', file }])) } }),
     behaviours: merged(
       definition.behaviours ?? {},
       overlay.behaviours === undefined ? undefined : Object.fromEntries(Object.entries(overlay.behaviours).map(([name, card]) => [name, card === null ? null : ({ ...(expandCardShapes(card as unknown as WrittenCard) as unknown as BehaviourCard), file })])),

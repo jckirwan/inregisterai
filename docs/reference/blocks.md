@@ -211,6 +211,9 @@ A short label that marks a status or a role.
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `wash` | any | `muted`, `danger`, `clear` | no |  |
+| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `variant` | any | `secondary`, `destructive`, `outline` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -348,6 +351,7 @@ Starts an action when pressed.
 | `expands` | boolean |  | no | Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
+| `variant` | any | `text`, `outlined`, `contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -401,6 +405,7 @@ A framed surface that holds other blocks, named as a group when it has a label. 
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
+| `variant` | any | `panel` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -468,6 +473,12 @@ One yes or no.
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
+| `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -1683,6 +1694,12 @@ One choice out of a few. Radios with the same name work as a set.
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
+| `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -1997,6 +2014,7 @@ Places blocks one under another.
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `wash` | any | `muted`, `danger`, `clear` | no |  |
 
 **Slots:** `items`
 
@@ -2068,6 +2086,13 @@ Something that is on or off, and takes effect at once.
 | `checked` | boolean |  | no | Whether it starts on. |
 | `field` | string |  | no | The name of the field on the page. A field-label, field-hint or field-error with the same "for" is tied to it. |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `tap` | any | `compact`, `roomy` | no |  |
+| `track` | any | `none`, `faint`, `strong` | no |  |
+| `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Words**
 
@@ -2135,6 +2160,9 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 | `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `wash` | any | `muted`, `danger`, `clear` | no |  |
+| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `variant` | any | `filled`, `outlined` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2267,6 +2295,11 @@ One line of typed input. Its label is read aloud by screen readers.
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `labelsize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `labelweight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `labelleading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `variant` | any | `tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 

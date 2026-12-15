@@ -16,7 +16,8 @@
     },
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "paddingblock?": "scale:space",
+    "wash?": "scale:wash"
   },
   "slots": ["items"],
   "children": "free"

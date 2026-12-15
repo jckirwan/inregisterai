@@ -67,7 +67,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'required', 'expands', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'paddingblock', 'labelsize', 'labelweight', 'labelleading'] as const;
 
   declare label: string;
   declare name: string;
@@ -127,6 +127,13 @@ export class IrTextField extends IrBlock {
     wireControl(this.#input, id);
     this.#label.htmlFor = id;
     this.#label.textContent = text;
+    // The room above and below the words, and the label's own size, weight and leading, are steps of the brand's scales (0063).
+    const block = this.scaleStep('paddingblock', '');
+    for (const name of [...this.#input.classList]) if (name.startsWith('ir-paddingblock-')) this.#input.classList.remove(name);
+    this.#input.classList.toggle('ir:py-ir-2', block === '');
+    if (block !== '') this.#input.classList.add(`ir-paddingblock-${block}`);
+    const own = ['size', 'weight', 'leading'].map(name => (this.scaleStep(`label${name}`, '') === '' ? '' : `ir-${name}-${this.scaleStep(`label${name}`, '')}`));
+    this.#label.className = `ir:font-ir-body ${own[0] === '' ? 'ir:text-ir-size-small' : ''} ${own[1] === '' ? 'ir:font-medium' : ''} ir:text-ir-ink ${own.join(' ')}`.replace(/\s+/g, ' ').trim();
     this.pass(this.#input, 'list', this.getAttribute('suggestions'));
     // A placeholder is a short example in the empty field, never its name: the label is (issue 228).
     this.pass(this.#input, 'placeholder', this.getAttribute('placeholder'));

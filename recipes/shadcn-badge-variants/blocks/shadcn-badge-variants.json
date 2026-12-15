@@ -7,6 +7,9 @@
   "variants": {
     "secondary": { "purpose": "A quiet muted fill with the normal words.", "settings": { "wash": "muted" } },
     "destructive": { "purpose": "A tint of the danger colour with danger words.", "settings": { "wash": "danger" } },
-    "outline": { "purpose": "No fill and a faint edge, with the normal words.", "settings": { "wash": "clear", "edge": "faint" } }
+    "outline": {
+      "purpose": "No fill and a faint edge, with the normal words.",
+      "settings": { "wash": "clear", "outline": "faint" }
+    }
   }
 }

@@ -22,6 +22,7 @@
           {
             "list": {
               "look": "trail",
+              "size": "@props.size",
               "behaviours": [{ "mark-current": { "last": true } }],
               "children": [{ "outlet": "items" }]
             }
@@ -29,5 +30,6 @@
         ]
       }
     }
-  ]
+  ],
+  "props": { "size?": "scale:size" }
 }

@@ -334,6 +334,16 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--inverse-accent` | `var(--color-surface)` | The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is the page's surface colour, the panel's own words. | `#5EEAD4` | `#FFE600` | `#10261E` |
 | `--inverse-raised` | `var(--inverse-panel)` | The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are the page's surface colour, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour. | `#1F2B4F` | `#000000` | `#F3EBDD` |
 | `--inverse-line` | `var(--color-muted)` | The colour of edges and rules between parts inside an inverse panel, such as a card's edge. The default is the page's muted colour. | `#3B4A75` | `#1C1C1C` | `#B9B4A6` |
+| `--wash-muted` | `color-mix(in srgb, var(--color-text) 6%, var(--color-surface))` | The fill of the muted wash (a quiet fill for a secondary label). Words on it use --wash-muted-text, at least 4.5 against it. | `color-mix(in srgb, #111A33 6%, #FFFFFF)` | `color-mix(in srgb, #000000 6%, #FFE600)` | `color-mix(in srgb, #F3EBDD 6%, #10261E)` |
+| `--wash-muted-text` | `var(--color-text)` | The words on the muted wash. At least 4.5 against --wash-muted. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--wash-danger` | `color-mix(in srgb, var(--color-danger) 12%, var(--color-surface))` | The fill of the danger wash (a tint of the danger colour). Words on it use --wash-danger-text, at least 4.5 against it. | `color-mix(in srgb, #B3261E 12%, #FFFFFF)` | `color-mix(in srgb, #9E0031 12%, #FFE600)` | `color-mix(in srgb, #F2A08C 12%, #10261E)` |
+| `--wash-danger-text` | `color-mix(in srgb, var(--color-danger) 70%, var(--color-text))` | The words on the danger wash. At least 4.5 against --wash-danger. | `color-mix(in srgb, #B3261E 70%, #111A33)` | `color-mix(in srgb, #9E0031 70%, #000000)` | `color-mix(in srgb, #F2A08C 70%, #F3EBDD)` |
+| `--wash-clear` | `transparent` | The fill of the clear wash (no fill, for an outlined label). Words on it use --wash-clear-text, at least 4.5 against it. | `transparent` | `transparent` | `transparent` |
+| `--wash-clear-text` | `var(--color-text)` | The words on the clear wash. At least 4.5 against --wash-clear. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--edge-none` | `transparent` | The edge colour for the none step of the edge scale. No edge. | `transparent` | `transparent` | `transparent` |
+| `--edge-faint` | `var(--color-line)` | The edge colour for the faint step of the edge scale. The brand's line colour. | `#C5CEE6` | `#000000` | `#635F3A` |
+| `--edge-strong` | `var(--color-line-strong)` | The edge colour for the strong step of the edge scale. The brand's stronger line colour. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--tick-radius` | `0.25rem` | The corner radius of a drawn checkbox (a variant that asks the box to be drawn from the brand, not by the browser). A radio is always round. | `0.25rem` | `0.25rem` | `0.25rem` |
 
 ## Palette
 
@@ -534,3 +544,7 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--inverse-panel` | `--color-surface` | 4.5 | text | Words on an inverse panel are the page's surface colour, and must be readable on the panel. | 17.22 | 16.57 | 13.46 |
 | `--inverse-accent` | `--inverse-panel` | 4.5 | text | Accent words, titles and rules inside an inverse panel must be readable on it. | 11.64 | 16.57 | 13.46 |
 | `--color-surface` | `--inverse-raised` | 4.5 | text | Words on a card inside an inverse panel must be readable on the card. | 13.85 | 16.57 | 13.46 |
+| `--wash-muted-text` | `--wash-muted` | 4.5 | text | The words on the muted wash must be readable on it. | not measurable | not measurable | not measurable |
+| `--wash-danger-text` | `--wash-danger` | 4.5 | text | The words on the danger wash must be readable on it. | not measurable | not measurable | not measurable |
+| `--wash-clear-text` | `--wash-clear` | 4.5 | text | The words on the clear wash must be readable on it. | not measurable | not measurable | not measurable |
+| `--edge-strong` | `--color-surface` | 3 | non-text | The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page. | 17.22 | 16.57 | 13.46 |

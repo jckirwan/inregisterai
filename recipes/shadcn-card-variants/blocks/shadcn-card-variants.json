@@ -1,0 +1,13 @@
+{
+  "name": "shadcn-card-variants",
+  "kind": "variants",
+  "block": "card",
+  "purpose": "The shadcn/ui card as a named look of the card atom: a 24rem panel whose sections hold their own room, so a header, a body and a footer with its own wash can run to its edges.",
+  "aliases": ["card variants", "shadcn card"],
+  "variants": {
+    "panel": {
+      "purpose": "A narrow card with no room of its own: each section stack gives its own padding.",
+      "settings": { "maxwidth": "wide", "padding": 0, "gap": 0 }
+    }
+  }
+}

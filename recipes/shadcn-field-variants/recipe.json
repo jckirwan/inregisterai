@@ -1,0 +1,17 @@
+{
+  "name": "shadcn-field-variants",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Input",
+      "importFrom": "@/components/ui/input",
+      "page": "shadcn-input",
+      "props": {
+        "Label + Input": "text-field variant: tight"
+      },
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "A variant set for the text-field atom."
+}

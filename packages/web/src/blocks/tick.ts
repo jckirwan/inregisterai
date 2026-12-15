@@ -64,7 +64,7 @@ export abstract class IrTick extends IrBlock {
 
     // The words take a size, a weight and a leading when the page (or a variant) gives one: steps of the brand's scales (0063).
     const label = this.#label;
-    if (label !== undefined) label.className = `ir:flex ir:w-fit ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-ir-2 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'gap'])}`.trim();
+    if (label !== undefined) label.className = `${this.hasAttribute('leading') ? 'ir:flex ir:w-fit' : 'ir:inline-flex'} ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-ir-2 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'gap'])}`.trim();
     const input = this.#input;
     // A checkbox or a radio the page asks to have drawn is drawn from the brand's settings, not the browser's (0063). A switch is always drawn.
     input.className = this.flag('drawn') && this.type !== undefined && !this.look.includes('ir-switch') ? `${this.look} ir:ir-tick-drawn`.replace('ir:accent-ir-action', '') : this.look;

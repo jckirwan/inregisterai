@@ -172,6 +172,12 @@ The way back up from this page to the front of the site: a navigation holding a 
 - **Made from:** [region](blocks.md#region), [list](blocks.md#list)
 - **Defined in:** `recipes/breadcrumb/blocks/breadcrumb.json`
 
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+
 **Words**
 
 | Name | Shape | Needed | What it is for |

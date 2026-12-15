@@ -1,0 +1,18 @@
+{
+  "name": "shadcn-card-variants",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "Card",
+      "importFrom": "@/components/ui/card",
+      "page": "shadcn-card",
+      "props": {
+        "CardHeader, CardContent, CardFooter": "stack sections with their own padding, a divider, and a wash on the footer stack",
+        "max-w-sm": "card variant: panel"
+      },
+      "parity": null
+    }
+  ],
+  "parity": null,
+  "notes": "A variant set. Pair the card variant panel with sections that are stacks: stack takes padding and a wash step. The shadcn footer fill is the muted wash."
+}

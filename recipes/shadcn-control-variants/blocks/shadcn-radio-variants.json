@@ -3,19 +3,11 @@
   "kind": "variants",
   "block": "radio",
   "purpose": "The shadcn/ui label of a radio, as a named look of the radio atom.",
-  "aliases": [
-    "radio variants",
-    "shadcn radio"
-  ],
+  "aliases": ["radio variants", "shadcn radio"],
   "variants": {
     "labelled": {
       "purpose": "A medium-weight label on a tight line in the compact tap row, and the box drawn from the brand.",
-      "settings": {
-        "weight": "medium",
-        "leading": "tight",
-        "tap": "compact",
-        "drawn": true
-      }
+      "settings": { "weight": "medium", "leading": "tight", "tap": "compact", "drawn": true }
     }
   }
 }

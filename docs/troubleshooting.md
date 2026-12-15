@@ -69,6 +69,8 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR171 | `"mark-current" on "list" in "trail-marked-twice" is given both "current" and "last", so two things say which item is current.` Or neither | Give it `current`, the key of the current item, or `"last": true` when the last item is current, as in a trail. See [0055](decisions/0055-looks-for-slotted-content-on-atoms.md) |
 | IR172 | `"fold-when-narrow" on "row" in "folded-links" folds within a container, but nothing around it in "folded-links" is marked as one.` | Mark a node around it with `"container": true`, such as the composition's root, so the fold measures that width. Or fold within the screen. See [0055](decisions/0055-looks-for-slotted-content-on-atoms.md) |
 | IR173 | `An "icon" in "bare-symbol" is given neither a "name" nor a "tone", so nothing says which symbol to draw.` | Give it a `name` from the brand's icon set, or a `tone` (`info`, `success`, `warning` or `danger`), which draws that tone's own symbol. See [0055](decisions/0055-looks-for-slotted-content-on-atoms.md) |
+| IR174 | `The variant set "x" is for "y", which is not a block in this registry.` (or a setting the block does not take, a bad variant name, or a variant two sets both give) | Name a registered block, use a setting the block accepts, and give each variant one set. See [0063](decisions/0063-a-variant-is-a-named-look-for-one-block.md). |
+| IR175 | `The variant "x" of "y" gives "z" the typed-in value "...". A variant points at a brand setting or a step, never a value.` | Use a step of the scale the setting takes. The brand owns every value. |
 
 ### Words and text (IR2xx)
 

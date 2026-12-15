@@ -774,7 +774,7 @@
       ],
       "reads": "--edge-{step}",
       "css": {
-        "edge": {
+        "outline": {
           "border-color": "{setting}"
         },
         "track": {
