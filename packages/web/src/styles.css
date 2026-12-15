@@ -69,6 +69,11 @@
   --spacing-ir-7: var(--space-7);
   --spacing-ir-8: var(--space-8);
   --spacing-ir-tap: var(--tap-min);
+  --spacing-ir-button: var(--button-height);
+  --spacing-ir-field: var(--field-height);
+  --spacing-ir-button-x: var(--button-padding-inline);
+  --spacing-ir-button-x-compact: var(--button-padding-inline-compact);
+  --spacing-ir-button-y: var(--button-padding-block);
   --spacing-ir-icon: var(--icon-size);
   --spacing-ir-avatar: var(--avatar-size);
   --spacing-ir-dot: var(--dot-size);
@@ -256,8 +261,18 @@
   }
 }
 
-/* The picker icon of a date or time field: quiet at rest, full strength under a pointer. Its colour follows the colour scheme. */
+/*
+ * A date or time field. Safari on a phone draws one at its own width, past the box it is given, while it keeps the browser's
+ * own look, so the look is taken off and the field takes its width like every other field (#228). The browser's own picker
+ * still opens on a press. The value starts where a text field's does, where that browser would centre it.
+ * The picker icon is quiet at rest and full strength under a pointer. Its colour follows the colour scheme.
+ */
 @utility ir-picker-icon {
+  appearance: none;
+  min-inline-size: 0;
+  &::-webkit-date-and-time-value {
+    text-align: start;
+  }
   &::-webkit-calendar-picker-indicator {
     cursor: pointer;
     opacity: 0.7;
@@ -464,6 +479,8 @@
  * brand's line colour. On, the track fills with the action colour and the knob goes to the other end, so on is
  * shown by where the knob sits as well as by colour. Where the brand rounds its controls the track is a pill,
  * and where it does not the track is square. The knob travels the track's width less its height, whatever the border width.
+ * The knob is the brand's --switch-thumb, centred on the track. By default it fits inside with 2px round it; a knob larger
+ * than the track hangs over its edges by the same amount at each end, so it still travels the width less the height (#228).
  */
 @utility ir-switch {
   appearance: none;
@@ -479,10 +496,10 @@
   &::before {
     content: "";
     position: absolute;
-    inset-block-start: 2px;
-    inset-inline-start: 2px;
-    inline-size: calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px);
-    block-size: calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px);
+    inset-block-start: calc((var(--switch-height) - var(--tier-border-width) * 2 - var(--switch-thumb)) / 2);
+    inset-inline-start: calc((var(--switch-height) - var(--tier-border-width) * 2 - var(--switch-thumb)) / 2);
+    inline-size: var(--switch-thumb);
+    block-size: var(--switch-thumb);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--pick-line);
   }

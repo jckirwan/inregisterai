@@ -59,7 +59,7 @@ describe('buttons take emphasis and density steps', () => {
 });
 
 describe('a tap step on one use (0029)', () => {
-  test('unset, a button adds no tap class and its control reads the brand\'s --tap-min', () => {
+  test('unset, a button adds no tap class and its control reads the brand\'s button height, which a tap step sets', () => {
     expect(seen.tap['plain']).toEqual([]);
     expect(seen.tap['innerReadsTap']).toBe(true);
   });
