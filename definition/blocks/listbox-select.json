@@ -42,8 +42,6 @@
               "emphasis": "secondary",
               "tap": "@props.tap",
               "expands": true,
-              "icon": "chevron-down",
-              "iconplace": "end",
               "label": { "@local.words": "or", "else": "@text.placeholder" },
               "handle": "trigger",
               "behaviours": [

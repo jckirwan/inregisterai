@@ -2338,6 +2338,7 @@ A button that stays pressed or not pressed.
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `pressed` | boolean |  | no | Whether it starts pressed. |
+| `mark` | any | `tick`, `none` | no | Whether a pressed button shows a tick before its words. Tick is the default, so the state never rests on colour. Use none where the pressed state shows another way that is not colour alone, such as the heavier edge a segmented row draws round the pressed segment. |
 | `density` | any | `compact`, `regular`, `roomy` | no |  |
 | `disabled` | boolean |  | no | The control cannot be used. It stays in the Tab order and says why, in its reason. |
 | `tap` | any | `compact`, `roomy` | no |  |

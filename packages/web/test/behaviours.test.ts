@@ -43,6 +43,10 @@ describe('the behaviours base (0053), on the sample compositions, by keyboard an
     expect(seen['anchor']).toEqual({ open: { position: 'fixed', top: true, left: true }, closed: '', hidden: true });
   });
 
+  test('anchor-position: closing while the box fades out leaves it where it was until the fade ends (no jump to the corner)', () => {
+    expect(seen['anchorFading']).toEqual({ held: { position: 'fixed', top: true, left: true }, after: '' });
+  });
+
   test('mark-current: only the current item is marked, with the kind asked for', () => {
     expect(seen['mark']).toEqual({ first: [null, 'step', null], after: [null, null, 'step'] });
   });

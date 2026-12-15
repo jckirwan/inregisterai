@@ -7,6 +7,10 @@
   "control": "button",
   "props": {
     "pressed?": { "type": "boolean", "description": "Whether it starts pressed." },
+    "mark?": {
+      "enum": ["tick", "none"],
+      "description": "Whether a pressed button shows a tick before its words. Tick is the default, so the state never rests on colour. Use none where the pressed state shows another way that is not colour alone, such as the heavier edge a segmented row draws round the pressed segment."
+    },
     "density?": "scale:density",
     "disabled?": {
       "type": "boolean",
