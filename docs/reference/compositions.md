@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 42 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 43 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -36,6 +36,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [reorder-list](#reorder-list) | molecule | A list a person can put in another order, made of atoms and the reorder behaviour. Alt with an arrow key moves the item with focus, and a drag moves one with the pointer. The page owns the order. |
 | [sample-note](#sample-note) | organism | Says at the top of a demo page that it is a sample screen for a made-up company, drawn from the registry, so nobody takes its plans or people for real ones. |
 | [saved-toast](#saved-toast) | organism | A button that saves, and a toast that says it is saved, with an action to take it back. The toast goes by itself after the brand's time, waits while pointed at or focused, and its close button puts it away at once. Made of a button and the toast, holding whether the toast shows as a value of its own. |
+| [segmented](#segmented) | molecule | One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them. |
 | [select-field](#select-field) | molecule | A select with its label, tied together by a handle, so it can be used more than once on a page with no id typed in. |
 | [show-more](#show-more) | molecule | A button that shows and hides a few more words beside it, made of atoms and the disclose behaviour. The page owns whether they are shown. |
 | [sidebar](#sidebar) | organism | A navigation down the side of a page, with its links in groups that have headings, and the page being shown marked. A button folds it away. Give it sidebar-group blocks, each with its heading and its links. It starts open on a wide screen and folded on a narrow one, or as collapsed says, then follows the person; Escape in it folds it and puts focus back on the button. Its fold button is drawn compact, or at its own tap size, a step of the tap scale, without changing the links the page puts in it. |
@@ -823,6 +824,35 @@ A button that saves, and a toast that says it is saved, with an action to take i
 | Name | Type | Starts at | What it is for |
 |---|---|---|---|
 | `shown` | boolean | `false` | Whether the toast shows. |
+
+### segmented
+
+One choice out of a few, drawn as joined segments, such as month or year. Give it radio blocks with the same name. The chosen segment is marked by a heavier edge and bold words as well as by colour. A row with the segments look and the pick-one behaviour, which makes it a named radio group; the radios keep their real inputs, so the arrow keys move between them.
+
+- **Level:** molecule
+- **Other names:** `segmented-control`, `button-group`, `choice-bar`
+- **Drawn by:** web
+- **Made from:** [row](blocks.md#row)
+- **Defined in:** `recipes/segmented/blocks/segmented.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `density` | any | `compact`, `regular`, `roomy` | no |  |
+| `tap` | any | `compact`, `roomy` | no |  |
+
+**Settings that go together** (the check refuses a use that breaks one, IR136)
+
+- `density` cannot go with `tap`. Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn.
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the set of choices, such as "Billing". Required, because a page can hold more than one set. |
+
+**Slots:** `items`
 
 ### select-field
 
