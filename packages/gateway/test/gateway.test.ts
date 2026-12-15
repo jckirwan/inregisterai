@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Api, Call } from '@inregister/definition';
-import { MAX_INPUT, clearSessionCookie, createGateway, goesThroughGateway, sessionCookie } from '../src/index.ts';
+import { DEFAULT_CALLS_A_MINUTE, MAX_INPUT, clearSessionCookie, createGateway, goesThroughGateway, sessionCookie } from '../src/index.ts';
 import type { GatewayContract, GatewayOptions, SessionAdapter } from '../src/index.ts';
 
 /**
@@ -70,15 +70,15 @@ function standInApi(answer: (sent: Sent) => Response = () => Response.json({ nam
   };
 }
 
+const SETTINGS = { 'cms.url': 'https://cms.example', 'account.url': 'https://account.example', 'own.url': 'https://own.example', 'open.url': 'https://open.example' };
+
+/** What every test gateway is given: the stand-in provider, and a sign-out hook for the session passed through to "own". */
+function baseOptions(api = standInApi(), provider = standInProvider()): GatewayOptions {
+  return { contract, settings: SETTINGS, secrets: { 'cms.token': SITE_TOKEN }, adapters: { 'stand-in-id': provider }, endSession: async () => undefined, fetch: api.fetch };
+}
+
 function gateway(extra: Partial<GatewayOptions> = {}, api = standInApi(), provider = standInProvider()) {
-  const made = createGateway({
-    contract,
-    settings: { 'cms.url': 'https://cms.example', 'account.url': 'https://account.example', 'own.url': 'https://own.example', 'open.url': 'https://open.example' },
-    secrets: { 'cms.token': SITE_TOKEN },
-    adapters: { 'stand-in-id': provider },
-    fetch: api.fetch,
-    ...extra,
-  });
+  const made = createGateway({ ...baseOptions(api, provider), ...extra });
   return { gateway: made, api, provider };
 }
 
@@ -356,7 +356,7 @@ describe('fixes from the security review', () => {
   });
 
   test('with only the pass-through and no page needing sign-in, the session answer never says signed in', async () => {
-    const made = createGateway({ contract: { calls: ownOnly.calls, apis: apis['own'] === undefined ? {} : { own: apis['own'] } }, settings: { 'own.url': 'https://own.example' }, fetch: standInApi().fetch });
+    const made = createGateway({ contract: { calls: ownOnly.calls, apis: apis['own'] === undefined ? {} : { own: apis['own'] } }, settings: { 'own.url': 'https://own.example' }, endSession: async () => undefined, fetch: standInApi().fetch });
     expect(await (await made.handle(new Request(`${SITE}/ir-gateway/session`, { headers: cookieFor('anything-at-all') }))).json()).toEqual({ signedIn: false });
   });
 
@@ -392,7 +392,7 @@ describe('fixes from the security review', () => {
       calls: { ...calls, 'cms.list': { purpose: 'A list.', backend: { method: 'GET', path: '/entries', api: 'cms' }, takes: { type: 'object', properties: { order: { type: 'string' }, limit: { type: 'integer' } } }, fixed: { order: 'title' }, returns: returnsName } },
     };
     const api = standInApi();
-    const made = createGateway({ contract: fixedContract, settings: { 'cms.url': 'https://cms.example' }, secrets: { 'cms.token': SITE_TOKEN }, adapters: { 'stand-in-id': standInProvider() }, fetch: api.fetch });
+    const made = createGateway({ contract: fixedContract, settings: { 'cms.url': 'https://cms.example' }, secrets: { 'cms.token': SITE_TOKEN }, adapters: { 'stand-in-id': standInProvider() }, endSession: async () => undefined, fetch: api.fetch });
     expect((await made.handle(callRequest('cms.list', { order: 'date', limit: 3 }))).status).toBe(200);
     expect(api.sent[0]?.url).toBe('https://cms.example/entries?limit=3&order=title');
   });
@@ -435,5 +435,130 @@ describe('who is signed in, as an opaque subject (security review)', () => {
   test('an adapter that cannot say whose a session is gives no subject', async () => {
     const { gateway: made } = gateway();
     expect(await subjectOf(made, 'session-good')).toEqual({ signedIn: true });
+  });
+});
+
+describe('security review 1', () => {
+  const sessionRequest = (headers: Record<string, string> = {}): Request => new Request(`${SITE}/ir-gateway/session`, { headers });
+
+  test('only allowed headers leave the gateway: a routing, framing or method header is taken away, with the token in it', async () => {
+    const api = standInApi();
+    const refused = ['Host', 'Content-Length', 'Transfer-Encoding', 'Connection', 'X-HTTP-Method-Override', 'X-Original-URL', 'X-Forwarded-Host', 'Via', 'True-Client-IP', 'Cookie'];
+    const many: GatewayContract = { ...contract, calls: { ...calls, 'cms.entry': { ...(calls['cms.entry'] as Call), headers: Object.fromEntries([...refused, 'X-Api-Version'].map(name => [name, { $setting: 'cms.url' }])) } } };
+    expect((await gateway({ contract: many }, api).gateway.handle(callRequest('cms.entry', { slug: 'about' }))).status).toBe(200);
+    const sent = Object.keys(api.sent[0]?.init.headers as Record<string, string>).sort();
+    expect(sent).toEqual(['authorization', 'x-api-version']);
+    const sessionHeader: GatewayContract = { ...contract, apis: { ...apis, cms: { ...(apis['cms'] as Api), session: { source: 'site-token', token: { $secret: 'cms.token' }, header: 'X-Forwarded-Host' } } } };
+    await gateway({ contract: sessionHeader }, api).gateway.handle(callRequest('cms.entry', { slug: 'about' }));
+    expect(JSON.stringify(api.sent[1]?.init.headers)).not.toContain(SITE_TOKEN);
+  });
+
+  test('a site-token call that does more than read is refused on a site gateway too', async () => {
+    const { gateway: made, api } = gateway();
+    expect((await made.handle(callRequest('cms.write', { name: 'x' }))).status).toBe(403);
+    expect(api.sent).toHaveLength(0);
+  });
+
+  test(`every route has a default limit per caller: ${DEFAULT_CALLS_A_MINUTE} a minute`, async () => {
+    const { gateway: made } = gateway({ clientOf: () => 'one-caller' });
+    const statuses: number[] = [];
+    for (let index = 0; index < DEFAULT_CALLS_A_MINUTE; index += 1) statuses.push((await made.handle(sessionRequest())).status);
+    expect(statuses.every(status => status === 200)).toBe(true);
+    expect((await made.handle(sessionRequest())).status).toBe(429);
+    expect((await made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST' }))).status).toBe(429);
+    expect((await made.handle(callRequest('cms.entry', { slug: 'x' }))).status).toBe(429);
+    // Another caller has its own share.
+    const other = gateway({ clientOf: request => request.headers.get('x-test-client') ?? '' }).gateway;
+    expect((await other.handle(sessionRequest({ 'x-test-client': 'two' }))).status).toBe(200);
+  });
+
+  test('a session is checked once for many asks at the same time, and the answer is kept a little while', async () => {
+    const provider = standInProvider();
+    const { gateway: made } = gateway({}, standInApi(), provider);
+    await Promise.all(Array.from({ length: 5 }, () => made.handle(sessionRequest(cookieFor('session-good')))));
+    await made.handle(sessionRequest(cookieFor('session-good')));
+    expect(provider.asked.filter(item => item === 'token:session-good')).toHaveLength(1);
+  });
+
+  test('two calls refused at once refresh once, both go through, and the visitor stays signed in', async () => {
+    const provider = standInProvider();
+    let refreshed = 0;
+    const slow: SessionAdapter = { ...provider, refresh: async session => (refreshed += 1, await new Promise(done => setTimeout(done, 20)), provider.refresh(session)) };
+    const api = standInApi(sent => ((sent.init.headers as Record<string, string>)['authorization'] === 'Bearer backend-token-old' ? new Response(null, { status: 401 }) : Response.json({ name: 'Ada' })));
+    const { gateway: made } = gateway({ adapters: { 'stand-in-id': slow } }, api);
+    const answers = await Promise.all([made.handle(callRequest('account.me', {}, cookieFor('session-old'))), made.handle(callRequest('account.me', {}, cookieFor('session-old')))]);
+    expect(answers.map(answer => answer.status)).toEqual([200, 200]);
+    expect(refreshed).toBe(1);
+    expect(provider.asked.filter(item => item.startsWith('signOut'))).toEqual([]);
+  });
+
+  test('a bearer caller is never refreshed: it is told its session ran out', async () => {
+    const provider = standInProvider();
+    const api = standInApi(() => new Response(null, { status: 401 }));
+    const { gateway: made } = gateway({ bearer: true }, api, provider);
+    expect((await made.handle(callRequest('account.me', {}, { authorization: 'Bearer session-old' }))).status).toBe(401);
+    expect(provider.asked.filter(item => item.startsWith('refresh'))).toEqual([]);
+  });
+
+  test('a session goes only to the adapter that issued it', async () => {
+    const first = standInProvider();
+    const second = standInProvider();
+    const two: GatewayContract = { ...contract, providers: ['stand-in-id', 'other-id'], apis: { ...apis, other: { purpose: 'Another.', base: { $setting: 'account.url' }, session: { source: 'provider', provider: 'other-id' } } } };
+    const { gateway: made } = gateway({ contract: two, adapters: { 'stand-in-id': first, 'other-id': second } });
+    const named = sessionCookie('session-good', { adapter: 'stand-in-id' }).split(';')[0] as string;
+    expect(await (await made.handle(sessionRequest({ cookie: named }))).json()).toEqual({ signedIn: true });
+    await made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST', headers: { cookie: named } }));
+    expect(second.asked).toEqual([]);
+    // With two adapters, a session that does not say whose it is goes to neither.
+    expect(await (await made.handle(sessionRequest(cookieFor('session-good')))).json()).toEqual({ signedIn: false });
+    expect(second.asked).toEqual([]);
+  });
+
+  test('a session passed through as it is needs a sign-out hook, which sign-out calls', async () => {
+    const { endSession: _given, ...without } = baseOptions();
+    expect(() => createGateway(without)).toThrow(/sign-out/);
+    const ended: string[] = [];
+    const { gateway: made } = gateway({ endSession: async session => void ended.push(session) });
+    await made.handle(new Request(`${SITE}/ir-gateway/sign-out`, { method: 'POST', headers: { cookie: sessionCookie('own-session', { adapter: 'visitor' }).split(';')[0] as string } }));
+    expect(ended).toEqual(['own-session']);
+  });
+
+  test('an http address is refused unless it is this machine', async () => {
+    const api = standInApi();
+    expect((await gateway({ settings: { ...SETTINGS, 'cms.url': 'http://cms.example' } }, api).gateway.handle(callRequest('cms.entry', { slug: 'x' }))).status).toBe(500);
+    expect(api.sent).toHaveLength(0);
+    for (const local of ['http://localhost:8080', 'http://127.0.0.1:8080', 'http://[::1]:8080']) {
+      expect((await gateway({ settings: { ...SETTINGS, 'cms.url': local } }, api).gateway.handle(callRequest('cms.entry', { slug: 'x' }))).status).toBe(200);
+    }
+  });
+
+  test('a subject key shorter than 32 bytes is refused', () => {
+    expect(() => createGateway({ ...baseOptions(), subjectKey: 'secret' })).toThrow(/32/);
+    expect(() => createGateway({ ...baseOptions(), subjectKey: 'x'.repeat(32) })).not.toThrow();
+  });
+
+  test('a session cookie must be a __Host- cookie, and a renewed one keeps its Max-Age', async () => {
+    expect(() => createGateway({ ...baseOptions(), cookie: 'session' })).toThrow(/__Host-/);
+    const api = standInApi(sent => ((sent.init.headers as Record<string, string>)['authorization'] === 'Bearer backend-token-old' ? new Response(null, { status: 401 }) : Response.json({ name: 'Ada' })));
+    const { gateway: made } = gateway({ maxAge: 3600 }, api);
+    const answer = await made.handle(callRequest('account.me', {}, cookieFor('session-old')));
+    expect(answer.headers.get('set-cookie')).toContain('Max-Age=3600');
+  });
+
+  test('a refused origin and a signed-out call are logged by name and host, never the session', async () => {
+    const lines: string[] = [];
+    const { gateway: made } = gateway({ log: line => void lines.push(line) });
+    await made.handle(callRequest('account.me', {}, { origin: 'https://evil.example', ...cookieFor('session-good') }));
+    await made.handle(callRequest('account.me', {}, cookieFor('session-nobody')));
+    expect(lines.some(line => line.includes('evil.example') && line.includes('403'))).toBe(true);
+    expect(lines.some(line => line.includes('account.me') && line.includes('401'))).toBe(true);
+    expect(lines.join('\n')).not.toContain('session-');
+  });
+
+  test('a body that never ends is cut off after its wait', async () => {
+    const { gateway: made } = gateway({ bodyWait: 50 });
+    const stream = new ReadableStream<Uint8Array>({ start: controller => controller.enqueue(new TextEncoder().encode('{"input":')) });
+    const answer = await made.handle(new Request(`${SITE}/ir-gateway/call/cms.entry`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: stream, duplex: 'half' } as RequestInit));
+    expect(answer.status).toBe(408);
   });
 });

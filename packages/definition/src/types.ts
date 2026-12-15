@@ -727,17 +727,23 @@ export const PROVIDER_EXPORTS = ['token', 'refresh', 'signOut'] as const;
 export const PROVIDER_OPTIONAL_EXPORTS = ['subject'] as const;
 
 /**
- * Header names that say where a request goes, or how it is framed, rather than what it asks (0060, IR655). A call or an
- * API may never set one: the gateway sets them itself, so a definition cannot send a token to another host or break
- * the connection it is sent on.
+ * The header names a call or an API may send (0060, IR655), as an allowlist: a list of what is refused would always
+ * miss one. Each is about what is asked, never where the request goes, how it is framed, or which method it really is.
  */
-export const ROUTING_HEADERS: readonly string[] = ['host', 'content-length', 'transfer-encoding', 'connection', 'upgrade', 'te', 'trailer', 'keep-alive', 'expect', 'forwarded', 'x-real-ip', 'cookie', 'set-cookie'];
-const ROUTING_HEADER_PREFIXES: readonly string[] = ['proxy-', 'x-forwarded-', 'sec-'];
+export const ALLOWED_HEADERS: readonly string[] = ['accept', 'accept-language', 'authorization', 'content-type', 'if-none-match', 'if-modified-since', 'user-agent'];
+/**
+ * An `x-` name the API card lists is allowed too, unless it is one that proxies and frameworks read as the host, the
+ * address, the client or the method.
+ */
+const REFUSED_X_HEADERS: readonly string[] = ['x-host', 'x-original-host', 'x-original-url', 'x-rewrite-url', 'x-http-host-override', 'x-http-method-override', 'x-http-method', 'x-method-override', 'x-forwarded', 'x-real-ip', 'x-client-ip', 'x-cluster-client-ip', 'x-originating-ip', 'x-remote-ip', 'x-remote-addr', 'x-proxyuser-ip', 'x-envoy-original-path'];
+const REFUSED_X_PREFIXES: readonly string[] = ['x-forwarded-', 'x-original-', 'x-envoy-', 'x-amz-', 'x-goog-', 'x-ms-', 'x-middleware-', 'x-vercel-', 'x-nf-'];
 
-/** Is this a header name a definition may never set? Case does not matter. */
-export function isRoutingHeader(name: string): boolean {
+/** May a call or an API send a header of this name? Case does not matter. */
+export function isAllowedHeader(name: string): boolean {
   const lower = name.toLowerCase();
-  return ROUTING_HEADERS.includes(lower) || ROUTING_HEADER_PREFIXES.some(prefix => lower.startsWith(prefix));
+  if (!/^[a-z0-9-]+$/.test(lower)) return false;
+  if (ALLOWED_HEADERS.includes(lower)) return true;
+  return lower.startsWith('x-') && lower.length > 2 && !REFUSED_X_HEADERS.includes(lower) && !REFUSED_X_PREFIXES.some(prefix => lower.startsWith(prefix));
 }
 
 /**

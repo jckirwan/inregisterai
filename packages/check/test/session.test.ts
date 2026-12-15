@@ -193,16 +193,16 @@ describe('the gateway sends only what it should (security review 1)', () => {
   const only = (code: string, change: Parameters<typeof checkWith>[0]): string[] => codes(checkWith(change)).filter(found => found === code);
 
   test('IR655 a header that routes or frames the request is refused on an API, a call or a session', () => {
-    for (const header of ['Host', 'content-length', 'Transfer-Encoding', 'Connection', 'Upgrade', 'TE', 'Trailer', 'Keep-Alive', 'Proxy-Authorization', 'Forwarded', 'X-Forwarded-Host', 'X-Real-IP', 'Cookie']) {
-      expect([header, only('IR655', d => void ((d.contract.apis = { cms }), (d.contract.calls = { ...d.contract.calls, 'cms.entry': { ...entry, headers: { [header]: { $setting: 'h' } } } })))]).toEqual([header, ['IR655']]);
+    for (const header of ['Host', 'content-length', 'Transfer-Encoding', 'Connection', 'Upgrade', 'TE', 'Trailer', 'Keep-Alive', 'Proxy-Authorization', 'Forwarded', 'X-Forwarded-Host', 'X-Real-IP', 'Cookie', 'X-HTTP-Method-Override', 'X-Original-URL', 'X-Rewrite-URL', 'X-Host', 'X-HTTP-Host-Override', 'X-Forwarded', 'Via', 'True-Client-IP', 'X-Client-IP', 'Origin', 'Referer']) {
+      expect([header, only('IR655', d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': { ...entry, headers: { [header]: { $setting: 'h' } } } })))]).toEqual([header, ['IR655']]);
     }
     expect(only('IR655', d => void (d.contract.apis = { cms: { ...cms, headers: { Host: { $setting: 'h' } } } }))).toEqual(['IR655']);
     expect(only('IR655', d => void (d.contract.apis = { cms: { ...cms, session: { source: 'site-token', token: { $secret: 'cms.token' }, header: 'Host' } } }))).toEqual(['IR655']);
-    expect(only('IR655', d => void ((d.contract.apis = { cms }), (d.contract.calls = { ...d.contract.calls, 'cms.entry': { ...entry, headers: { 'X-Api-Version': { $setting: 'v' } } } })))).toEqual([]);
+    expect(only('IR655', d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': { ...entry, headers: { 'X-Api-Version': { $setting: 'v' } } } })))).toEqual([]);
   });
 
   test('IR656 a call to a site-token API only reads', () => {
-    expect(sessionCodes(d => void ((d.contract.apis = { cms }), (d.contract.calls = { ...d.contract.calls, 'cms.write': { ...entry, backend: { method: 'POST', path: '/entries', api: 'cms' } } })))).toEqual(['IR656']);
-    expect(sessionCodes(d => void ((d.contract.apis = { cms }), (d.contract.calls = { ...d.contract.calls, 'cms.entry': entry })))).toEqual([]);
+    expect(sessionCodes(d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.write': { ...entry, backend: { method: 'POST', path: '/entries', api: 'cms' } } })))).toEqual(['IR656']);
+    expect(sessionCodes(d => void ((d.contract.apis = { cms }), (d.contract.calls = <never>{ ...d.contract.calls, 'cms.entry': entry })))).toEqual([]);
   });
 });

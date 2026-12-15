@@ -1,4 +1,4 @@
-import { PAGE_NEEDS, PROVIDER_EXPORTS, isRoutingHeader, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage } from '@inregister/definition';
+import { PAGE_NEEDS, PROVIDER_EXPORTS, isAllowedHeader, PROVIDER_FIELDS, PROVIDER_OPTIONAL_EXPORTS, SESSION_SOURCES, isPage } from '@inregister/definition';
 import type { Api, Call, Definition, PageCard } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -21,7 +21,7 @@ import { allCards } from './walk.ts';
  * IR650 an owner or a slice takes the name `visitor`, which the product keeps for the signed-in visitor
  * IR651 a `visitor` mark on a call or a slice is not true or false
  * IR652 a page needs a signed-in visitor, and no API has a visitor's session, so nothing can tell who is signed in
- * IR655 a session puts its token in a header that routes or frames the request (headers of APIs and calls: contract.ts)
+ * IR655 a session puts its token in a header that is not on the allowlist (headers of APIs and calls: contract.ts)
  * IR656 a call to a site-token API does more than read: anyone who can reach the gateway could make it with the site's token
  */
 export function checkSession(definition: Definition, out: Problem[]): void {
@@ -85,8 +85,8 @@ function checkApiSession(definition: Definition, name: string, api: Api, out: Pr
   for (const field of Object.keys(session).filter(field => !SESSION_FIELDS.includes(field))) {
     out.push(error('IR640', `The session of the API "${name}" has "${field}", which a session may not have.`, `${where}.${field}`, `A session has only ${quoteList(SESSION_FIELDS)}.`));
   }
-  if (typeof session['header'] === 'string' && isRoutingHeader(session['header'])) {
-    out.push(error('IR655', `The session of the API "${name}" puts its token in "${session['header']}", which says where the request goes or how it is sent.`, `${where}.header`, 'Use a header of its own, such as "Authorization", or leave "header" out.'));
+  if (typeof session['header'] === 'string' && /^[A-Za-z0-9-]+$/.test(session['header']) && !isAllowedHeader(session['header'])) {
+    out.push(error('IR655', `The session of the API "${name}" puts its token in "${session['header']}", which is not a header a call may send.`, `${where}.header`, 'Use "Authorization", or a header of the API\'s own such as "X-Api-Key", or leave "header" out.'));
   }
   for (const field of ['header', 'prefix'] as const) {
     const value = session[field];
