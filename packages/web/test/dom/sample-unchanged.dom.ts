@@ -11,6 +11,10 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Window } from 'happy-dom';
 
+// The pin must hold on every machine. A time atom shows its moment in the machine's own zone, so the zone is fixed here,
+// before anything is drawn (the pin first differed between a machine at UTC+13 and CI at UTC). Pages say their language.
+process.env.TZ = 'UTC';
+
 const ROOT = resolve(process.argv[2] ?? join(import.meta.dir, '..', '..', '..', '..'));
 const window = new Window({ url: 'http://localhost/' });
 const names = ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'matchMedia', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'HTMLDetailsElement', 'HTMLIFrameElement', 'HTMLDialogElement', 'HTMLImageElement', 'SVGElement', 'DocumentFragment'] as const;

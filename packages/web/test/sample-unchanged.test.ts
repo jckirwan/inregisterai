@@ -5,9 +5,14 @@ import { join } from 'node:path';
 
 /**
  * Record 0060 must change nothing for a public site with no sign-in: no gateway hop, no cookie, no new request and the
- * same bytes on the page. The pin was made by `dom/sample-unchanged.dom.ts` run on a copy of the code before 0060
- * (`bun packages/web/test/dom/sample-unchanged.dom.ts <that copy>`, then `pinOf` below). Here the same script runs on this
+ * same bytes on the page. The pin was made by `dom/sample-unchanged.dom.ts` run on a copy of the product code before 0060
+ * (main at 02a32f9), holding this site's own content: copy `definition/` and `registered/` into it, run `bun run
+ * generate` there, then `bun packages/web/test/dom/sample-unchanged.dom.ts <that copy>` and `pinOf` below. Words and the
+ * site's own blocks may change; the product code drawing them may not change a byte. Here the same script runs on this
  * code, and every page must send the same requests and draw the same HTML.
+ *
+ * The pin holds on every machine: the script fixes the time zone (a time atom shows its moment in the zone it runs in),
+ * and each page names its language. Checked the same at UTC, UTC+13 and UTC-8, in English, French and German locales.
  */
 interface Run {
   readonly pages: Readonly<Record<string, { readonly requests: readonly unknown[]; readonly html: string } | readonly string[]>>;
