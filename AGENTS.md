@@ -8,7 +8,7 @@ InRegisterAi is **not a component library**. It is a design system delivered as 
 
 | Layer | Boxes |
 |---|---|
-| **State** | UI only (with local state and the overlay stack), API, WebSocket, derivations, effects and timing, constraints, the state registry (everything registers here, just in time) |
+| **State** | UI only (with local state and the overlay stack), API, the gateway and the signed-in visitor (0060), WebSocket, derivations, effects and timing, constraints, the state registry (everything registers here, just in time) |
 | **UI config and brand** | Base UI config with conditions, assets (fonts, icons, images), the UI config registry, the assets registry, a subscription |
 | **Components** | Atoms, the only coded blocks; behaviours and the behaviour registry ([0053](docs/decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)); the block registry, which holds compositions; the page registry; a subscription |
 | **Content, language and region** | Words and languages, formatters, messages, the content registry, a subscription |
@@ -45,7 +45,8 @@ Task skills live in `.claude/skills/`: `add-a-block`, `add-a-check-rule`, `chang
 | `packages/check` | The check: every rule, each problem with a code, a place and a fix |
 | `packages/generate` | Writes what each platform needs, plus `find` and the docs reference |
 | `packages/web` | The web target: blocks as custom elements, the page drawer, the contract layer, `followRegistry` |
-| `packages/service` | The registry: the door, MCP, HTTP, `/live`, sign-in, storage |
+| `packages/service` | The registry: the door, MCP, HTTP, `/live`, sign-in, storage, its gateway for site tokens |
+| `packages/gateway` | The gateway a site mounts: calls by name, every token held on the server (0060) |
 | `packages/release` | A release a site can use without this source |
 | `packages/scan` | The drift scanner, independent of the rest |
 | `packages/migrate` | Drafts a definition from a scan and applies certain codemods, reading only `findings.json`; `capture` reads a running site in a browser, in its own module |

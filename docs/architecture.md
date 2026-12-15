@@ -10,7 +10,8 @@ InRegisterAi has two paths. The build path turns the definition into what each p
 | check | `packages/check` | The check. Walks the definition and returns problems, each with a code, a place and a fix |
 | generate | `packages/generate` | Writes what each platform needs. Also holds `find`, the card schema, and the code behind `bun run docs` |
 | web | `packages/web` | The web target: the blocks as custom elements, the page drawer, the backend contract layer, `followRegistry`, drawing on a server |
-| service | `packages/service` | The registry: one door for every change, the MCP server, the HTTP pages, the WebSocket, sign-in, storage |
+| service | `packages/service` | The registry: one door for every change, the MCP server, the HTTP pages, the WebSocket, sign-in, storage, and its own gateway for site tokens |
+| gateway | `packages/gateway` | The gateway a site mounts on its server: calls by name, every token held on the server, the visitor's session in an HttpOnly cookie ([0060](decisions/0060-the-signed-in-visitor-and-the-gateway.md)) |
 | release | `packages/release` | Builds a release a site can use with none of this source |
 | scan | `packages/scan` | Reads ordinary app code and finds what should have come from the definition |
 
@@ -25,6 +26,8 @@ flowchart TB
     subgraph State["State layer"]
         UIOnly["UI only<br/>local state, overlay stack"]
         API["API"]
+        Gateway["Gateway<br/>holds every token"]
+        Visitor["Signed-in visitor"]
         WS["WebSocket"]
         Deriv["Derivations"]
         Effects["Effects and timing"]
@@ -60,6 +63,8 @@ flowchart TB
     BehaviourReg --> StateReg
     ContentReg --> StateReg
     StateReg --> WS
+    API -- calls by name --> Gateway
+    Visitor -. clears on sign-out .-> API
     WS --> BrandSub
     WS --> CompSub
     WS --> ContentSub
@@ -74,6 +79,8 @@ Arrows into the state registry are registrations. Arrows out of the WebSocket ar
 | State | API | Partial | `definition/contract/` calls and actions, the generated typed client, `createContractLayer`, the stand-in backend. One shared cache in the core, and actions that name the calls they make out of date with `invalidates` (`packages/web/src/contract/cache.ts`, `layer.ts`; [0023](decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)) | Technologies beyond REST | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
 | State | Tiers file and the maintainer-only door rule | Built | `definition/state/tiers.json` lists the `always` owners. The door refuses a change to it unless the writer is a signed-in maintainer (`INREGISTER_MAINTAINERS`, IR901, `packages/service/src/registry.ts`) ([0023](decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)) | | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
 | State | Backend change signal | Built | The backend posts to `POST /changed` with its own key. `/live` sends the signal only to sites subscribed to that entry (`packages/service/src/live.ts`) ([0023](decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)) | | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
+| State | Gateway | Built | `packages/gateway`: a site mounts it; calls to an API with a session source go to it by name, and it adds the token on the server. Refreshes once on 401, then signs out. The registry's own, for `site-token` only: named reads to the API's own public address, rate-limited, per project, tokens never shown back (`packages/service/src/gateway.ts`). Session sources in `contract/apis.json`, rules IR640 to IR654 ([0060](decisions/0060-the-signed-in-visitor-and-the-gateway.md)) | Tokens on the registry kept beyond memory | [#114](https://github.com/jckirwan/inregisterai/issues/114) |
+| State | Signed-in visitor | Built (web) | The product's `visitor` slice (`packages/web/src/contract/visitor.ts`), only when an API takes a visitor's session. Sign-out clears every visitor answer and slice; `ir-page` holds a page that `needs: signed-in` and draws the `signIn` step ([0060](decisions/0060-the-signed-in-visitor-and-the-gateway.md)) | Other targets | [#114](https://github.com/jckirwan/inregisterai/issues/114) |
 | State | WebSocket | Built | `/live` in `packages/service/src/live.ts`: sends only keys whose value changed | | |
 | State | State registry (JIT) | Partial | The registry service holds the definition and serves keys live (`stylesheet`, `brands`, `definition`, pages, `plan`). Tiers, and the four answers *ready*, *pending*, *absent* and *error*, in `packages/web/src/contract/activation.ts`. Pages list what they `activates` and `warms` ([0013](decisions/0013-just-in-time-activation.md), [0023](decisions/0023-state-pieces-tiers-file-and-one-api-cache.md)) | App state registering into the registry service as keys | [#23](https://github.com/jckirwan/inregisterai/issues/23) |
 | UI config and brand | Base UI config | Built | `definition/brands/shared.css`, `floors.json`, `optional.json` | | |

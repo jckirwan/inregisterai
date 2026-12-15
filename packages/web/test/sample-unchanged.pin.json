@@ -1,0 +1,50 @@
+{
+  "atoms-page": {
+    "requests": [],
+    "html": "cc3d717e01296f5a8637561412b4175abc44b8a717506ce4113804036296d2cc"
+  },
+  "home-page": {
+    "requests": [],
+    "html": "9d6e4edfdf6124d1a267b1ee1b8b35c858e1f2aa02deb8167e0efcc213bfc1d0"
+  },
+  "how-it-works-page": {
+    "requests": [
+      {
+        "url": "https://backend.example/v2/pricing/plans",
+        "method": "GET",
+        "headers": null,
+        "body": null,
+        "credentials": null
+      },
+      {
+        "url": "https://backend.example/v2/team/members",
+        "method": "GET",
+        "headers": null,
+        "body": null,
+        "credentials": null
+      }
+    ],
+    "html": "edf641aa98fd3a08ccfd845ffc3c0790867998b33ebdb332f6c8eff1dba33d5c"
+  },
+  "landing-page": {
+    "requests": [],
+    "html": "831c574759eae64f32e75480169bc5d8cef00a1040f23ed33066981cd7532c3e"
+  },
+  "pricing-page": {
+    "requests": [],
+    "html": "1500525e2b153e770c3a6d468d86419133063528ca124fe8edfc5cc4171e80d3"
+  },
+  "starting-from-a-scan-page": {
+    "requests": [],
+    "html": "c6c742036f17792354e4c97a0010da3fbaa84b95c8151b284c1a1fd8ebf1d3cd"
+  },
+  "team-page": {
+    "requests": [],
+    "html": "4e500a3c67531eebef35c32b9648ae30208c473f983766f2c48bda4d2d77e1bb"
+  },
+  "state": [
+    "atoms",
+    "session",
+    "trial"
+  ]
+}

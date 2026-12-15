@@ -1,0 +1,37 @@
+{
+  "story": "A writer adds a Host header to a call on a site-token API, so the site's token would reach whatever app answers for that host.",
+  "contract": {
+    "apis": {
+      "cms": {
+        "purpose": "The content service.",
+        "base": {
+          "$setting": "cms.url"
+        },
+        "session": {
+          "source": "site-token",
+          "token": {
+            "$secret": "cms.token"
+          }
+        }
+      }
+    },
+    "calls": {
+      "cms.entry": {
+        "purpose": "One entry from the content service.",
+        "backend": {
+          "method": "GET",
+          "path": "/entries",
+          "api": "cms"
+        },
+        "headers": {
+          "Host": {
+            "$setting": "cms.host"
+          }
+        },
+        "returns": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

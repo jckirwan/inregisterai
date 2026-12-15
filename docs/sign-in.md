@@ -1,0 +1,113 @@
+# Sign-in and the gateway
+
+How a site shows a visitor their own data without a token ever reaching the page. The reasons are in record [0060](decisions/0060-the-signed-in-visitor-and-the-gateway.md).
+
+## A public site does nothing
+
+Every API's session source is `none` unless you say otherwise. With no session source and no page that needs a signed-in visitor, nothing changes: calls go straight to their API as before, with no gateway, no cookie and no new request. Stop reading here if your site has no sign-in and no secret key.
+
+## The four sources
+
+Give an API a `session` in `contract/apis.json`, beside its headers:
+
+```json
+{
+  "cms": { "purpose": "Our content.", "base": { "$setting": "cms.url" }, "session": { "source": "site-token", "token": { "$secret": "cms.token" } } },
+  "account": { "purpose": "Our own backend.", "base": { "$setting": "account.url" }, "session": { "source": "visitor-session" } },
+  "orders": { "purpose": "Orders, behind our sign-in service.", "base": { "$setting": "orders.url" }, "session": { "source": "provider", "provider": "company-id" } }
+}
+```
+
+| Source | Use it when |
+|---|---|
+| `none` | The API is public. Leave `session` out |
+| `site-token` | You read the API with one key of your own, such as a content service |
+| `visitor-session` | Your own backend reads the visitor's session cookie |
+| `provider` | A sign-in service turns the session into a token, through an adapter |
+
+A call to an API with a source goes to the gateway by its name. The generated client does this for you. Never type a token into the definition: the check refuses it (IR641).
+
+## Mount the gateway on your server
+
+```ts
+import { createGateway } from '@inregister/gateway';
+import { GATEWAY_CONTRACT } from './generated/contract/gateway.ts';
+import * as companyId from './providers/company-id.ts';
+
+const gateway = createGateway({
+  contract: GATEWAY_CONTRACT,
+  settings: { 'account.url': process.env.ACCOUNT_URL ?? '', 'orders.url': process.env.ORDERS_URL ?? '' },
+  secrets: { 'cms.token': process.env.CMS_TOKEN ?? '' },
+  adapters: { 'company-id': companyId },
+  // Who each caller is, for the limit on every route: the address your server's socket saw. Never one shared name:
+  // a request whose address you cannot read should be refused by your server before it reaches the gateway.
+  clientOf: request => (server.requestIP(request) as { address: string }).address,
+  subjectKey: process.env.SUBJECT_KEY, // at least 32 bytes
+});
+
+// In any server that speaks Request and Response:
+if (gateway.owns(request.url)) return gateway.handle(request);
+```
+
+It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /sign-out`. The visitor's session is an `HttpOnly; Secure; SameSite=Lax` cookie, `__Host-ir-session`, which page code cannot read. Your own sign-in sets it with `sessionCookie(session, { adapter: 'company-id' })`, so the gateway gives the session only to the adapter that issued it. A cookie you rename must still start with `__Host-`. Give `maxAge` (seconds) if your cookie has one: a renewed cookie keeps it.
+
+### What the gateway asks of you
+
+- **`clientOf`, or your own `over`.** Every route, `/session` and `/sign-out` too, is limited to `DEFAULT_CALLS_A_MINUTE` (300) a minute per caller, counted in a fixed one-minute window. An IPv6 caller is its /64, so it cannot take a new share for each address. Once a caller is over, nothing more is counted, so the limit costs the same few steps however much a caller sends. The gateway never trusts `X-Forwarded-For` or any header a caller sends, and never puts every caller in one share, so it does not start without one of these. Behind your own proxy, give the entry that proxy adds.
+- **`endSession`, when a session is passed through as it is.** An API with `visitor-session` and no adapter sends your own session to your backend. Only you can end it, so the gateway does not start until you give `endSession(session)`, which sign-out calls.
+- **`subjectKey` of at least 32 bytes**, kept the same across restarts, if you want the same visitor to get their typed work back. The subject is a keyed hash, not who they are, but every script on your pages can read it: never use it as proof. With no `subject` in the adapter, the gateway gives a random id for each session instead, kept across its refresh, so the page can still tell one sign-in from the next. That id lives in one server process. **If your site runs several copies of its server, give the adapter a `subject()`**: otherwise a request that lands on another copy gets another id, and the page forgets the visitor's kept work (it fails safe). The gateway warns at start about this; with one copy, set `singleCopy: true`.
+- **`gateway.forget(session)`** when your backend revokes a session. The gateway keeps an adapter's answer at most two seconds, and drops it as soon as the API answers 401 or 403.
+- **`https` addresses.** Plain `http` works only to this machine (`localhost`, `127.0.0.1`, `::1`), for trying the gateway out.
+
+### What it sends
+
+Only headers about what is asked: `accept`, `accept-language`, `authorization`, `content-type`, `if-none-match`, `if-modified-since`, `user-agent`, and `x-` names your API card lists. A name that says where the request goes, how it is framed, who the client is or which method it is (`Host`, `Content-Length`, `Cookie`, `X-Forwarded-*`, `X-Original-URL`, `X-HTTP-Method-Override` and the like) is refused by the check (IR655) and taken away by the gateway if it reaches it. A call to a `site-token` API only reads (`GET`, IR656): anyone who can reach your gateway can make it.
+
+It logs a refused origin by its host only, and each 401 by call name and why. It never logs a session.
+
+## A page that needs a visitor
+
+```json
+{ "name": "account-page", "level": "page", "needs": "signed-in", "data": { "me": { "call": "account.me" } } }
+```
+
+Name the page shown in its place in `inregister.json`: `"signIn": "login-page"`. Until the visitor is signed in, `ir-page` draws that step and makes none of the page's calls, and the gateway refuses them too. After your sign-in sets the cookie, call `layer.visitor.check()`.
+
+Read `@state.visitor.status` to know where the visitor is: `unknown`, `signed-in`, `signed-out` or `expired`. It holds nothing else about them.
+
+## When a session runs out
+
+The gateway refreshes once and tries again. Calls refused at the same moment share that one refresh. A call that was already on its way with the old session, and is refused just after, is told to try again (`409`, `ir-retry: once`). The generated client sends it once more with the new cookie; it is never handed the new session. Each retry is logged. An old session shown three times after it was renewed is taken as stolen, ended at the adapter, and refused. If it fails, the visitor is signed out, the sign-in step shows, and what they typed is kept for 15 minutes, for the same visitor only. A password, a hidden value or a one-time code is never kept. Give your adapter a `subject` so the gateway can tell it is them.
+
+A caller that sends its session as `Authorization: Bearer` (with `bearer: true`) is not a browser: it is never refreshed, and is told `{ "error": "expired" }` so it can renew the session itself.
+
+## Sign-out
+
+`layer.visitor.signOut()` ends the session at the adapter that issued it, clears the cookie, and forgets every answer of a visitor call and every slice marked `"visitor": true`, in every tab. Public answers stay.
+
+Slices marked `"visitor": true` and kept in storage carry the subject of the visitor who kept them. When someone else signs in on the same browser, or the gateway gives no subject, they are forgotten before any page reads them.
+
+## An adapter
+
+A provider is a card, `providers/company-id.json`, and its code beside it, registered through the door by the maintainer or a project's owner (IR653):
+
+```json
+{ "name": "company-id", "kind": "provider", "purpose": "Signs a visitor in with our sign-in service.", "targets": { "server": "company-id.ts" } }
+```
+
+The code exports exactly `token(session)`, `refresh(session)` and `signOut(session)`, each answering a promise, and may export `subject(session)` (IR649).
+
+## No server: the registry's gateway
+
+A static site can still read an API with its own key. Name `site-token` on that API, then set the token on the registry:
+
+```sh
+curl -X PUT https://<registry>/gateway/tokens -H "Authorization: Bearer <owner sign-in>" \
+  -H "content-type: application/json" -d '{ "settings": { "cms.url": "https://cms.example.com" } }'
+curl -X PUT https://<registry>/gateway/tokens -H "Authorization: Bearer <write key>" \
+  -H "content-type: application/json" -d '{ "secrets": { "cms.token": "<the token>" } }'
+```
+
+Only the project's owner or the maintainer sets the address, or takes every value away with `DELETE`; any writer sets the token. The registry forwards only named `GET` calls of `site-token` APIs to that address, from any site, at most 120 a minute from one caller. Any other call or method gets the same 404 as a project that is not there. It never shows a token back.
+
+A token is bound to everything that uses it: the whole API card and every call card to that API (method, path, what it takes, fixed values, headers, wait), with each setting's value. Only a call's words and the shape of its answer are left out. Change any of it, and the token is cleared and must be given again. The registry's gateway never handles a visitor's session.

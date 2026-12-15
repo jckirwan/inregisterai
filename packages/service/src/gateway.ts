@@ -1,0 +1,328 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { Readable } from 'node:stream';
+import { createGateway, readLimited } from '@inregister/gateway';
+import type { GatewayContract } from '@inregister/gateway';
+import type { Definition, PageCard } from '@inregister/definition';
+import { pinnedFetch, refusedHost, resolveHost } from './public-address.ts';
+import type { Connect, Resolve } from './public-address.ts';
+import { RateWindow, addressGroup, clientAddress } from './rate.ts';
+
+/**
+ * The registry's own gateway (record 0060, decision 1), for `site-token` APIs only.
+ *
+ * - `POST /gateway/call/<name>`: open to any site, with no cookie. It forwards only calls the definition names, to a
+ *   `site-token` API, only `GET`, only to that API's own `https` address, at most `CALLS_A_MINUTE` a minute from one caller.
+ *   The address is resolved on every call, refused when it is private, loopback, link-local or a metadata address, and
+ *   the connection is pinned to the address that was checked.
+ * - `PUT /gateway/tokens` with `{ "secrets": { ... }, "settings": { ... } }`: a writer of this registry sets the site's
+ *   token by the names the definition gives. An API's address is set only by a project's owner or the maintainer (0058).
+ *   `GET` lists the names that are set, never a value. `DELETE` takes them all away.
+ *
+ * Each stored token is bound to the addresses of the APIs that use it when it was set. When any of those changes, in the
+ * settings or in the definition, the token is cleared, unless the same request sets it again: a changed address never
+ * receives a token that was given for another.
+ *
+ * Each registry has its own, and each project is a registry of its own: a token works only for the project that set it.
+ * Tokens are held in this process only: never written to the definition, the store, the snapshot or `/live`, and never
+ * shown back. A registry that starts again has none until they are set again.
+ */
+export const CALLS_A_MINUTE = 120;
+const MOST_VALUE = 4096;
+const MOST_TOKENS_BODY = 16 * 1024;
+
+/** Who is asking: any writer of this registry, and whether they are its owner or the maintainer. */
+export interface GatewayAccess {
+  readonly writer: boolean;
+  readonly owner: boolean;
+}
+
+export interface RegistryGateway {
+  /** Answers a request under `/gateway`. */
+  handle(request: IncomingMessage, response: ServerResponse, rest: readonly string[], access: GatewayAccess): Promise<void>;
+}
+
+const NO_SUCH_CALL = JSON.stringify({ error: 'There is no such call.' });
+/**
+ * The one answer for a call that is not there: the same bytes whether the project, or only the call, is unknown, so the
+ * answer never tells which projects exist.
+ */
+export function noSuchCall(response: ServerResponse): void {
+  response.writeHead(404, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*', 'content-length': String(Buffer.byteLength(NO_SUCH_CALL)) });
+  response.end(NO_SUCH_CALL);
+}
+
+/** What the gateway needs of a definition: names only. */
+export function gatewayContractOf(definition: Definition): GatewayContract {
+  const pages: Record<string, { needs?: string; data?: Record<string, { call: string }> }> = {};
+  for (const card of Object.values(definition.entries)) {
+    if (card.level !== 'page') continue;
+    const page = card as PageCard;
+    pages[page.name] = { ...(page.needs === undefined ? {} : { needs: page.needs }), data: Object.fromEntries(Object.entries(page.data ?? {}).map(([key, item]) => [key, { call: item.call }])) };
+  }
+  return { calls: definition.contract.calls, apis: definition.contract.apis ?? {}, pages, providers: Object.keys(definition.providers ?? {}) };
+}
+
+interface Provided {
+  readonly $secret?: string;
+  readonly $setting?: string;
+}
+const providedOf = (value: unknown): Provided => (typeof value === 'object' && value !== null ? (value as Provided) : {});
+
+/** The secret and setting names a `site-token` API of this definition uses: the only names the registry takes a value for. */
+export function siteTokenNames(definition: Definition): { secrets: Set<string>; settings: Set<string>; bases: Set<string> } {
+  const secrets = new Set<string>();
+  const settings = new Set<string>();
+  const bases = new Set<string>();
+  const add = (value: unknown): void => {
+    const provided = providedOf(value);
+    if (typeof provided.$secret === 'string') secrets.add(provided.$secret);
+    if (typeof provided.$setting === 'string') settings.add(provided.$setting);
+  };
+  const apis = definition.contract.apis ?? {};
+  for (const [name, api] of Object.entries(apis)) {
+    if (api.session?.source !== 'site-token') continue;
+    add(api.session.token);
+    add(api.base);
+    const base = providedOf(api.base).$setting;
+    if (typeof base === 'string') bases.add(base);
+    for (const value of Object.values(api.headers ?? {})) add(value);
+    for (const call of Object.values(definition.contract.calls)) {
+      if (call.backend.api !== name) continue;
+      for (const value of Object.values(call.headers ?? {})) add(value);
+      for (const value of Object.values(call.fixed ?? {})) add(value);
+    }
+  }
+  return { secrets, settings, bases };
+}
+
+/**
+ * The fields of a call card the token binding leaves out: words and what the answer looks like, which the gateway never
+ * reads to make the request. Every other field is bound, so a field the gateway reads now or later is bound without
+ * anyone adding it here. A test watches every field the gateway reads and fails if one is in this list.
+ *
+ * What the gateway reads today, for the record: `backend.api`, `backend.method` and `backend.path` (where it goes),
+ * `takes` (which input fields are sent), `fixed` (values that win over the input), `headers`, and `wait`; and of the
+ * API, `base`, `headers` and `session` (`source`, `token`, `header`, `prefix`).
+ */
+export const UNBOUND_CALL_FIELDS: readonly string[] = ['purpose', 'returns', 'fresh', 'changes'];
+/** The fields of an API card the token binding leaves out. */
+export const UNBOUND_API_FIELDS: readonly string[] = ['purpose'];
+
+/**
+ * A value as the binding holds it, every key kept, in order at every depth. Each node is tagged by what it is, so no
+ * value a writer types can look like another: a list `{ l }`, an object `{ o }`, anything else `{ v }`. An object that
+ * names a setting also carries the setting's value as it stands (`s`); a secret is held by its name only, never its value.
+ */
+function canonical(value: unknown, settings: ReadonlyMap<string, string>): unknown {
+  if (Array.isArray(value)) return { l: value.map(item => canonical(item, settings)) };
+  if (typeof value !== 'object' || value === null) return { v: value ?? null };
+  const record = value as Record<string, unknown>;
+  const o = Object.fromEntries(
+    Object.keys(record)
+      .sort()
+      .map(key => [key, canonical(record[key], settings)]),
+  );
+  return typeof record['$setting'] === 'string' ? { o, s: settings.get(record['$setting']) ?? null } : { o };
+}
+
+/** Does this secret appear anywhere in these cards, at any depth? */
+function usesSecret(value: unknown, secret: string): boolean {
+  if (Array.isArray(value)) return value.some(item => usesSecret(item, secret));
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return record['$secret'] === secret || Object.values(record).some(item => usesSecret(item, secret));
+}
+
+/** A card without the fields the binding leaves out. */
+function bound(card: object, unbound: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([field]) => !unbound.includes(field)));
+}
+
+/**
+ * Where a secret goes and what it is used to ask: each API that uses it, and every call to that API, each card whole
+ * but for UNBOUND_*_FIELDS, with each setting by its value as it stands. A token is bound to this when it is set; any
+ * change to any of it clears the token, so a writer cannot widen what it reads, what it sends or where it goes without
+ * the token being given again (0060).
+ */
+function bindingOf(definition: Definition, secret: string, settings: ReadonlyMap<string, string>): string {
+  const uses: string[] = [];
+  for (const [name, api] of Object.entries(definition.contract.apis ?? {})) {
+    const calls = Object.entries(definition.contract.calls).filter(([, call]) => call.backend.api === name);
+    if (!usesSecret([api, ...calls.map(([, call]) => call)], secret)) continue;
+    uses.push(JSON.stringify(canonical({ api: name, card: bound(api, UNBOUND_API_FIELDS), calls: Object.fromEntries(calls.map(([callName, call]) => [callName, bound(call, UNBOUND_CALL_FIELDS)])) }, settings)));
+  }
+  return uses.sort().join('\n');
+}
+
+/**
+ * Is this a call the registry's gateway makes: one the definition names, to a site-token API, that only reads? Everything
+ * else answers `noSuchCall`, the same bytes as a call or a project that is not there.
+ */
+export function isRegistryGatewayCall(definition: Definition, name: string): boolean {
+  const call = Object.hasOwn(definition.contract.calls, name) ? definition.contract.calls[name] : undefined;
+  const api = call?.backend.api === undefined ? undefined : definition.contract.apis?.[call.backend.api];
+  return call !== undefined && api?.session?.source === 'site-token' && call.backend.method === 'GET';
+}
+
+export interface RegistryGatewayOptions {
+  readonly definition: () => Definition;
+  readonly behindProxy?: boolean;
+  readonly log?: (line: string) => void;
+  /** How a host is resolved. A test gives a stand-in; the default asks DNS. */
+  readonly resolve?: Resolve;
+  /** How the checked address is called. A test gives a stand-in; the default is HTTPS pinned to that address. */
+  readonly connect?: Connect;
+}
+
+export function createRegistryGateway(options: RegistryGatewayOptions): RegistryGateway {
+  const log = options.log ?? ((): void => undefined);
+  const resolve = options.resolve ?? resolveHost;
+  const fetchPinned = pinnedFetch(resolve, options.connect);
+  const secrets = new Map<string, { readonly value: string; readonly binding: string }>();
+  const settings = new Map<string, string>();
+  const rate = new RateWindow(CALLS_A_MINUTE, 60_000);
+
+  const say = (response: ServerResponse, status: number, body: unknown, extra: Record<string, string> = {}): void => {
+    response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*', ...extra });
+    response.end(JSON.stringify(body));
+  };
+
+  /** Clears every token whose APIs or addresses changed since it was set. Says which, by name. */
+  const unbindChanged = (definition: Definition, keep: ReadonlySet<string> = new Set()): string[] => {
+    const cleared: string[] = [];
+    for (const [name, stored] of secrets) {
+      if (keep.has(name) || bindingOf(definition, name, settings) === stored.binding) continue;
+      secrets.delete(name);
+      cleared.push(name);
+    }
+    if (cleared.length > 0) log(`gateway: ${cleared.length} token(s) cleared, because where they go changed`);
+    return cleared;
+  };
+
+  /** The Node request as a web Request: its address, method, headers and body, nothing else. */
+  const asRequest = (request: IncomingMessage, path: string): Request => {
+    const headers = new Headers();
+    for (const [name, value] of Object.entries(request.headers)) {
+      if (value === undefined) continue;
+      for (const one of Array.isArray(value) ? value : [value]) headers.append(name, one);
+    }
+    const method = request.method ?? 'GET';
+    const body = method === 'GET' || method === 'HEAD' ? undefined : (Readable.toWeb(request) as unknown as ReadableStream<Uint8Array>);
+    return new Request(`https://registry.invalid${path}`, { method, headers, ...(body === undefined ? {} : { body, duplex: 'half' }) } as RequestInit);
+  };
+
+  const tokens = async (request: IncomingMessage, response: ServerResponse, access: GatewayAccess): Promise<void> => {
+    if (!access.writer) {
+      request.resume();
+      return say(response, 401, { error: 'Setting the gateway\'s tokens needs the write key, or a writer\'s sign-in.' }, { 'www-authenticate': 'Bearer' });
+    }
+    const definition = options.definition();
+    const named = siteTokenNames(definition);
+    unbindChanged(definition);
+    const listed = (): { secrets: string[]; settings: string[] } => ({ secrets: [...secrets.keys()].filter(name => named.secrets.has(name)).sort(), settings: [...settings.keys()].filter(name => named.settings.has(name)).sort() });
+    if (request.method === 'GET') return say(response, 200, listed());
+    if (request.method === 'DELETE') {
+      request.resume();
+      // Taking every value away takes the addresses too, which only the owner sets.
+      if (!access.owner) return say(response, 403, { error: "Only the project's owner or the maintainer may take every value away, the addresses included." });
+      secrets.clear();
+      settings.clear();
+      log('gateway: every token was taken away');
+      return say(response, 200, { secrets: [], settings: [] });
+    }
+    if (request.method !== 'PUT') {
+      request.resume();
+      return say(response, 405, { error: 'GET, PUT or DELETE.' }, { allow: 'GET, PUT, DELETE' });
+    }
+    const text = await readLimited(asRequest(request, '/gateway/tokens'), MOST_TOKENS_BODY);
+    if (text === 'too-large') return say(response, 413, { error: 'The body is too large.' }, { connection: 'close' });
+    if (text === 'too-slow') return say(response, 408, { error: 'The body took too long to arrive.' }, { connection: 'close' });
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return say(response, 400, { error: 'Send JSON such as { "secrets": { "cms.token": "..." }, "settings": { "cms.url": "https://..." } }.' });
+    }
+    const given = typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+    const values = (kind: 'secrets' | 'settings'): Record<string, unknown> | string => {
+      const found = given[kind];
+      if (found === undefined) return {};
+      if (typeof found !== 'object' || found === null || Array.isArray(found)) return `"${kind}" must be an object of names.`;
+      return found as Record<string, unknown>;
+    };
+    const newSecrets = values('secrets');
+    const newSettings = values('settings');
+    if (typeof newSecrets === 'string') return say(response, 400, { error: newSecrets });
+    if (typeof newSettings === 'string') return say(response, 400, { error: newSettings });
+
+    // Every value is checked before any is kept, so a refused request changes nothing. A value is never said back.
+    for (const [kind, entries, allowed] of [['secret', newSecrets, named.secrets], ['setting', newSettings, named.settings]] as const) {
+      for (const [name, value] of Object.entries(entries)) {
+        if (!allowed.has(name)) return say(response, 400, { error: `"${name}" is not a ${kind} a site-token API of this definition names.` });
+        if (value !== null && (typeof value !== 'string' || value === '' || value.length > MOST_VALUE)) return say(response, 400, { error: `The value of "${name}" must be text of at most ${MOST_VALUE} characters, or null to take it away.` });
+      }
+    }
+    for (const [name, value] of Object.entries(newSettings)) {
+      if (!named.bases.has(name)) continue;
+      // Where a token is sent is the owner's to say, not any writer's (0058).
+      if (!access.owner) return say(response, 403, { error: `Only the project's owner or the maintainer may set "${name}", the address a token is sent to.` });
+      if (value === null) continue;
+      let url: URL;
+      try {
+        url = new URL(value as string);
+      } catch {
+        return say(response, 400, { error: `"${name}" is an API's address, and must be a full https:// address.` });
+      }
+      if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') return say(response, 400, { error: `"${name}" is an API's address, and must start with https:// and hold no user name or password.` });
+      const checked = await refusedHost(url.hostname, resolve);
+      if ('reason' in checked) return say(response, 400, { error: `"${name}" is refused: ${checked.reason}.` });
+    }
+
+    for (const [name, value] of Object.entries(newSettings)) {
+      if (value === null) settings.delete(name);
+      else settings.set(name, value as string);
+    }
+    // A token is bound to where it goes as that stands now, after this request's addresses.
+    for (const [name, value] of Object.entries(newSecrets)) {
+      if (value === null) secrets.delete(name);
+      else secrets.set(name, { value: value as string, binding: bindingOf(definition, name, settings) });
+    }
+    const cleared = unbindChanged(definition, new Set(Object.keys(newSecrets)));
+    log(`gateway: tokens set (${secrets.size} secret(s), ${settings.size} setting(s))`);
+    return say(response, 200, { ...listed(), ...(cleared.length === 0 ? {} : { cleared: cleared.sort() }) });
+  };
+
+  return {
+    async handle(request, response, rest, access) {
+      if (rest.length === 1 && rest[0] === 'tokens') return tokens(request, response, access);
+      if (rest[0] !== 'call') {
+        request.resume();
+        return say(response, 404, { error: 'Nothing is served at this address.' });
+      }
+      const definition = options.definition();
+      // Anything but a site-token read, asked with POST (or its preflight), gets the same answer as a project that is not there.
+      if (rest.length !== 2 || !isRegistryGatewayCall(definition, rest[1] as string) || (request.method !== 'POST' && request.method !== 'OPTIONS')) {
+        request.resume();
+        return noSuchCall(response);
+      }
+      // A token whose API or address changed since it was set is never sent.
+      unbindChanged(definition);
+      const gateway = createGateway({
+        contract: gatewayContractOf(definition),
+        settings: Object.fromEntries(settings),
+        secrets: Object.fromEntries([...secrets].map(([name, stored]) => [name, stored.value])),
+        only: { sources: ['site-token'], methods: ['GET'], https: true },
+        over: () => rate.over(addressGroup(clientAddress(request, options.behindProxy === true))),
+        log,
+        fetch: fetchPinned,
+      });
+      const answer = await gateway.handle(asRequest(request, `/ir-gateway/${rest.map(encodeURIComponent).join('/')}`));
+      const headers: Record<string, string> = {};
+      answer.headers.forEach((value, name) => {
+        headers[name] = value;
+      });
+      response.writeHead(answer.status, headers);
+      response.end(Buffer.from(await answer.arrayBuffer()));
+    },
+  };
+}

@@ -14,6 +14,7 @@ import { SOURCE_LIVE } from '../src/cli.ts';
 import type { Live } from '../src/live.ts';
 import { Projects, PROJECT_PREFIX } from '../src/projects.ts';
 import type { ProjectsOptions } from '../src/projects.ts';
+import { CALLS_A_MINUTE } from '../src/gateway.ts';
 import { Registry } from '../src/registry.ts';
 import { projectAccess, startLiveFor } from '../src/serve.ts';
 import { MemoryAuthStore, MemoryStore } from '../src/store.ts';
@@ -330,5 +331,33 @@ describe('after a restart', () => {
     expect(logs.some(line => line.includes('bolt has a stored list of owners that is not valid'))).toBe(true);
     expect(logs.some(line => line.includes('acme has a stored list'))).toBe(false);
     await again.close();
+  });
+});
+
+describe("a project's gateway tells nothing about which projects exist (0060, security review)", () => {
+  const without = (reply: Reply): unknown => ({ status: reply.status, body: reply.body, headers: Object.fromEntries(Object.entries(reply.headers).filter(([name]) => name !== 'date')) });
+  const call = (project: string, name: string, from?: string): Promise<Reply> =>
+    send(`/p/${project}/gateway/call/${name}`, { method: 'POST', body: JSON.stringify({ input: {} }), headers: from === undefined ? {} : { 'x-forwarded-for': from } });
+
+  test('an unknown project and an unknown call of a known one answer the very same bytes', async () => {
+    const unknownProject = await call('no-such-project', 'plans.list');
+    const unknownCall = await call('acme', 'no.such.call');
+    expect(unknownProject.status).toBe(404);
+    expect(without(unknownCall)).toEqual(without(unknownProject));
+  });
+
+  test('another method on a known project answers those same bytes (security review 1)', async () => {
+    // Which calls the route makes is the registry gateway's isRegistryGatewayCall, proved on real calls in gateway.test.ts.
+    const unknownProject = without(await call('no-such-project', 'plans.list'));
+    expect(without(await call('acme', 'plans.list'))).toEqual(unknownProject);
+    expect(without(await send('/p/acme/gateway/call/plans.list', { method: 'GET' }))).toEqual(without(await send('/p/no-such-project/gateway/call/plans.list', { method: 'GET' })));
+    expect(without(await send('/p/acme/gateway/call/plans.list', { method: 'GET' }))).toEqual(unknownProject);
+  });
+
+  test('tries count against the caller before any project is looked up', async () => {
+    const statuses: number[] = [];
+    for (let index = 0; index < CALLS_A_MINUTE + 3; index += 1) statuses.push((await call(`guess-${index}`, 'plans.list', '10.77.0.1')).status);
+    expect(statuses.slice(0, CALLS_A_MINUTE).every(status => status === 404)).toBe(true);
+    expect(statuses.slice(CALLS_A_MINUTE)).toEqual([429, 429, 429]);
   });
 });

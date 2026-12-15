@@ -131,7 +131,7 @@ function leftOutIn(value: unknown, at: string): { at: string; what: string }[] {
  * The runtime adopts such a page's elements (issue 184); when it cannot, it draws the page once, and this puts back what the
  * person did on it meanwhile.
  */
-interface Typed {
+export interface Typed {
   readonly values: ReadonlyMap<string, { readonly value: string; readonly checked: boolean | undefined }>;
   readonly focused: string | undefined;
 }
@@ -150,19 +150,31 @@ function fieldKeys(target: HTMLElement): Map<string, Control> {
   return keyed;
 }
 
-function keepTyped(target: HTMLElement): Typed {
+/** Autocomplete tokens that mark a secret: what was typed there is never kept, even for a moment. */
+const SECRET_AUTOCOMPLETE = ['current-password', 'new-password', 'one-time-code'];
+
+/** Is this a field whose value is a secret, or not the visitor's to see: a password, a hidden value or a one-time code? */
+function isSecretField(input: Control): boolean {
+  if (input instanceof HTMLInputElement && (input.type === 'password' || input.type === 'hidden')) return true;
+  const tokens = (input.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/);
+  return tokens.some(token => SECRET_AUTOCOMPLETE.includes(token));
+}
+
+export function keepTyped(target: HTMLElement): Typed {
   const values = new Map<string, { value: string; checked: boolean | undefined }>();
   let focused: string | undefined;
   for (const [key, input] of fieldKeys(target)) {
     // A file control cannot be given its file back, so it is left alone.
     if (input instanceof HTMLInputElement && input.type === 'file') continue;
+    // A password, a hidden value or a one-time code is never kept: the visitor types it again (security review 1).
+    if (isSecretField(input)) continue;
     values.set(key, { value: input.value, checked: input instanceof HTMLInputElement ? input.checked : undefined });
     if (input === focusedIn(target)) focused = key;
   }
   return { values, focused };
 }
 
-function restoreTyped(target: HTMLElement, typed: Typed): void {
+export function restoreTyped(target: HTMLElement, typed: Typed): void {
   for (const [key, input] of fieldKeys(target)) {
     const kept = typed.values.get(key);
     if (kept !== undefined) {

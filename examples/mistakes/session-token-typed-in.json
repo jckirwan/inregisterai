@@ -1,0 +1,17 @@
+{
+  "story": "A site types its content service's delivery token into the definition, where everyone who reads it can see it.",
+  "contract": {
+    "apis": {
+      "cms": {
+        "purpose": "The content service.",
+        "base": {
+          "$setting": "cms.url"
+        },
+        "session": {
+          "source": "site-token",
+          "token": "Bearer 9f8e7d6c5b4a39281706f5e4d3c2b1a0"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "story": "A feature names its own slice \"visitor\", the name the product keeps for the signed-in visitor.",
+  "owners": {
+    "visitor": {
+      "purpose": "Who is looking.",
+      "slices": {
+        "visitor": {
+          "purpose": "Who is looking.",
+          "shape": {
+            "name": "string"
+          },
+          "initial": {
+            "name": ""
+          }
+        }
+      }
+    }
+  }
+}

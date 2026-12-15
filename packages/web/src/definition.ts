@@ -1,4 +1,4 @@
-import type { Action, AnswerMap, BehaviourCard, BlockCard, Call, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
+import type { Action, AnswerMap, Api, BehaviourCard, BlockCard, Call, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
 import type { Plan } from '@inregister/definition/plan';
 import bundle from '../../../generated/web/definition.json';
 import { useDefinition } from './defaults.ts';
@@ -15,6 +15,8 @@ export interface WebContract {
   readonly state: Readonly<Record<string, StateSlice>>;
   /** The registered maps from an answer to a block's shape: what each is for and what it gives. Their code comes from the site. */
   readonly maps?: Readonly<Record<string, AnswerMap>>;
+  /** The other APIs and their session sources (0060). Only in a bundle whose definition uses a gateway or sign-in. */
+  readonly apis?: Readonly<Record<string, Api>>;
 }
 
 /** One icon set as the web bundle carries it: only the icons the definition draws, keyed by shared name (a pin by `set:name`). */

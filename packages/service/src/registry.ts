@@ -382,6 +382,8 @@ export class Registry {
     const cards = new Map<string, WrittenCard>();
     // A behaviour's card (0053). Its code is never sent through the door: it lives in a folder named in "registerFrom".
     const behaviourCards = new Map<string, WrittenCard>();
+    // A sign-in adapter's card (0060). Its code runs in a site's gateway, so only the owner may add one or point it at code.
+    const providerCards = new Map<string, WrittenCard>();
     // The tiers file decides what loads on every page, so only the maintainer may change it. It is the door's first rule about which file.
     if (change.tiers !== undefined && options.maintainer !== true) {
       refused.push({ code: 'IR901', severity: 'error', message: `Only the maintainer may change ${TIERS_FILE}, which decides what loads on every page.`, where: TIERS_FILE, fix: `Leave ${TIERS_FILE} out of this change, and ask the maintainer (on a project, one of its owners) to make the tier change while signed in.` });
@@ -435,7 +437,22 @@ export class Registry {
         }
         if (unsafe.length === 0) behaviourCards.set(name, given);
       }
-      else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page, a composite or a behaviour. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
+      else if (given['kind'] === 'provider') {
+        const had = before.providers?.[name];
+        const file = had?.file ?? join('providers', `${name}.json`);
+        const targets = isObject(given['targets']) ? (given['targets'] as Record<string, unknown>) : {};
+        if (options.maintainer !== true && (had === undefined || stableJson(had.targets) !== stableJson(targets))) {
+          refused.push({ code: 'IR653', severity: 'error', message: `Only the maintainer may add the sign-in adapter "${name}" or change its code, which runs in every gateway that signs a visitor in with it.`, where: `${file}: targets`, fix: 'Leave the adapter out of this change, and ask the maintainer (on a project, one of its owners) to register it while signed in.' });
+          continue;
+        }
+        const folders = [dirname(resolve(this.root, file)), ...(before.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder))];
+        const unsafe = Object.entries(targets).filter(([, path]) => typeof path !== 'string' || path === '' || isAbsolute(path) || path.split(/[\\/]/).includes('..') || !folders.some(folder => within(folder, resolve(dirname(resolve(this.root, file)), path))));
+        for (const [target, path] of unsafe) {
+          refused.push({ code: 'IR654', severity: 'error', message: `The sign-in adapter "${name}" names its ${target} code as ${JSON.stringify(path)}, which is not a file beside its card.`, where: `${file}: targets.${target}`, fix: `Give a path relative to the card with no "..", such as "${name}.ts", and put the file beside the card or in a folder named in "registerFrom".` });
+        }
+        if (unsafe.length === 0) providerCards.set(name, given);
+      }
+      else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page, a composite, a behaviour or a sign-in provider. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
       else cards.set(name, given);
     }
     for (const edit of change.edits ?? []) {
@@ -522,6 +539,7 @@ export class Registry {
       ...(behaviourCards.size === 0 ? {} : { behaviours: Object.fromEntries([...behaviourCards].map(([name, card]) => [name, card as unknown as Omit<BehaviourCard, 'file'>])) }),
       // Code a card newly names is read from where it now points, so the check sees that file, or says it is missing.
       ...(behaviourCards.size === 0 ? {} : { behaviourSources: this.#newBehaviourCode(before, behaviourCards) }),
+      ...(providerCards.size === 0 ? {} : { providers: Object.fromEntries(providerCards), providerSources: this.#providerCode(before, providerCards) }),
       ...(change.removeCards === undefined ? {} : { removeEntries: change.removeCards }),
       ...(change.words === undefined ? {} : { words: change.words }),
       ...(change.brands === undefined ? {} : { brands: change.brands }),
@@ -573,6 +591,7 @@ export class Registry {
       const { file: _file, ...long } = candidate.entries[name] as Card;
       writes.set(fileOf(name, card), print(shortenCard(long as unknown as WrittenCard, candidate.entries)));
     }
+    for (const [name, card] of providerCards) writes.set(before.providers?.[name]?.file ?? join('providers', `${name}.json`), print(card as unknown as Json));
     for (const [name, card] of behaviourCards) writes.set(before.behaviours?.[name]?.file ?? join('behaviours', `${name}.json`), print(card as unknown as Json));
     for (const name of change.removeCards ?? []) {
       const file = before.entries[name]?.file;
@@ -858,6 +877,17 @@ export class Registry {
       const targets = (isObject(card['targets']) ? card['targets'] : {}) as Record<string, string>;
       if (stableJson(had?.targets ?? {}) === stableJson(targets)) continue;
       const folder = dirname(resolve(this.root, had?.file ?? join('behaviours', `${name}.json`)));
+      sources[name] = Object.fromEntries(Object.entries(targets).flatMap(([target, path]) => (existsSync(resolve(folder, path)) ? [[target, readFileSync(resolve(folder, path), 'utf8')]] : [])));
+    }
+    return sources;
+  }
+
+  /** The code each provider card names, read from beside its card, so the check holds it to the fixed shape (IR649). */
+  #providerCode(before: Definition, cards: ReadonlyMap<string, WrittenCard>): Record<string, Record<string, string>> {
+    const sources: Record<string, Record<string, string>> = {};
+    for (const [name, card] of cards) {
+      const folder = dirname(resolve(this.root, before.providers?.[name]?.file ?? join('providers', `${name}.json`)));
+      const targets = (isObject(card['targets']) ? card['targets'] : {}) as Record<string, string>;
       sources[name] = Object.fromEntries(Object.entries(targets).flatMap(([target, path]) => (existsSync(resolve(folder, path)) ? [[target, readFileSync(resolve(folder, path), 'utf8')]] : [])));
     }
     return sources;

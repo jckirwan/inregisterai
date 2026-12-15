@@ -51,6 +51,7 @@ import { fontHeadTags } from '../../web/src/server/font-links.ts';
 import type { WebFonts } from '../../web/src/definition.ts';
 import type { Auth } from './auth.ts';
 import { readLimited } from './body.ts';
+import { createRegistryGateway } from './gateway.ts';
 import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { MAX_ASSET_BYTES } from './registry.ts';
 import type { Registry } from './registry.ts';
@@ -262,6 +263,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   let trial: Readonly<Record<string, string>> = {};
   let trialTimer: ReturnType<typeof setTimeout> | undefined;
   const tries = new RateWindow(TRIAL_RATE, TRIAL_WINDOW);
+  // The registry's own gateway, for site tokens only (0060). Its tokens are this registry's: a project has its own.
+  const gateway = createRegistryGateway({ definition: () => registry.definition, behindProxy: options.behindProxy === true, log });
   const hosted = options.public;
   const hosts = (hosted?.hosts ?? []).map(host => host.toLowerCase());
   // Font addresses point at this registry's own origin when it knows it, so a site that does not proxy still loads them.
@@ -855,6 +858,12 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
 
     // The trial of a brand colour, apart from every real change.
     if (parts.length === 1 && parts[0] === 'changed') return changed(request, response);
+    if (parts[0] === 'gateway') {
+      const who = identify(request);
+      // Any writer may set a token; only a project's owner or the maintainer may say where it is sent (0058).
+      const owner = who.kind === 'writer' && (who.owner === true || isMaintainer(who.who, who.id));
+      return gateway.handle(request, response, parts.slice(1), { writer: who.kind === 'writer', owner });
+    }
     if (parts.length === 2 && parts[0] === 'try' && parts[1] === 'brand') return tryBrand(request, response, false);
     if (parts.length === 3 && parts[0] === 'backend' && `/${parts.slice(1).join('/')}` === TRIAL_ADDRESS) return tryBrand(request, response, true);
 

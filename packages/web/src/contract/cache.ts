@@ -58,6 +58,8 @@ export interface CacheOptions {
   readonly follow?: (key: string, onSignal: () => void) => () => void;
   /** The registry's salt for entry hashes, from the plan `/live` gives. Read each time an entry starts following. */
   readonly salt?: () => string | undefined;
+  /** May this call be made, and its answer kept, now? Asked before each fetch and again when the answer comes (0060). */
+  readonly mayHold?: (call: string) => boolean;
   /** How long a failed call waits before it is asked again, in milliseconds: the first wait, doubled each failure up to the most. Default 1 second to 1 minute. */
   readonly backoff?: { readonly first: number; readonly most: number };
 }
@@ -68,6 +70,11 @@ export interface Cache {
   read(call: string, input?: unknown): Promise<unknown>;
   /** Marks every entry of these calls old, and fetches again those someone is listening to. */
   invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>): void;
+  /**
+   * Forgets every answer of these calls, at once (0060: sign-out). No value is kept, an answer still on its way is thrown
+   * away when it comes, and nothing is fetched again until someone asks.
+   */
+  forget(calls: readonly string[]): void;
   /** After a connection was lost: marks every entry of every call that declares `changes` old, because a signal may have been missed. */
   catchUp(): void;
   /** The registry's salt changed (it started again): every entry follows its key again under the new salt. A reconnect's `catchUp` covers any signal missed meanwhile. */
@@ -112,6 +119,8 @@ interface Entry {
   unwatch: (() => void) | undefined;
   /** Tries a failed entry again when its back-off is over, while someone listens. */
   retryTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Goes up each time the entry is forgotten, so an answer to an older fetch is not kept. */
+  turn: number;
 }
 
 interface Group {
@@ -210,7 +219,7 @@ export function createCache(options: CacheOptions): Cache {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
-      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, again: false, dropTimer: undefined, unwatch: undefined, retryTimer: undefined };
+      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, again: false, dropTimer: undefined, unwatch: undefined, retryTimer: undefined, turn: 0 };
       entries.set(key, entry);
       watch(entry);
       scheduleDrop(key, entry);
@@ -254,8 +263,11 @@ export function createCache(options: CacheOptions): Cache {
       fail(entry, call === undefined ? `There is no call named "${entry.call}".` : 'There is no client to make the call.');
       return Promise.resolve();
     }
+    // A visitor's call while no one is signed in is not made. It is fetched when someone signs in.
+    if (options.mayHold?.(entry.call) === false) return Promise.resolve();
     started += 1;
     publish(entry, { fetching: true });
+    const turn = entry.turn;
     const work = (async (): Promise<void> => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -263,6 +275,13 @@ export function createCache(options: CacheOptions): Cache {
           timer = setTimeout(() => reject(new Error(`The call "${entry.call}" took longer than ${call.wait ?? DEFAULT_CALL_WAIT} milliseconds.`)), call.wait ?? DEFAULT_CALL_WAIT);
         });
         const value = await Promise.race([client.call(entry.call, entry.input), limit]);
+        // Forgotten while it was on its way (a sign-out): the answer is not kept.
+        if (entry.turn !== turn) return;
+        // No one is signed in now: a visitor's answer is not kept.
+        if (options.mayHold?.(entry.call) === false) {
+          entry.snapshot = { status: 'pending', stale: false, fetching: false };
+          return;
+        }
         // An answer is checked against what the call says it returns before it is kept, so a backend change never reaches a block silently.
         const issues = validate(value, call.returns, entry.call);
         if (issues.length > 0) {
@@ -274,11 +293,13 @@ export function createCache(options: CacheOptions): Cache {
           for (const listener of [...entry.listeners]) listener();
         }
       } catch (problem) {
-        fail(entry, problem instanceof Error ? problem.message : String(problem));
+        if (entry.turn === turn) fail(entry, problem instanceof Error ? problem.message : String(problem));
       } finally {
         if (timer !== undefined) clearTimeout(timer);
-        entry.inflight = undefined;
+        // A forgotten entry may already have a newer fetch on its way, which this one must not unset.
+        if (entry.turn === turn) entry.inflight = undefined;
       }
+      if (entry.turn !== turn) return;
       if (entry.again && !closed) {
         entry.again = false;
         // One more fetch, for those still listening. The rest fetch on their next ask.
@@ -330,6 +351,22 @@ export function createCache(options: CacheOptions): Cache {
         if (!calls.includes(entry.call)) continue;
         if (where !== undefined && !Object.entries(where).every(([field, wanted]) => (entry.input as Record<string, unknown> | undefined)?.[field] === wanted)) continue;
         markOld(entry);
+      }
+    },
+    forget(calls) {
+      for (const [key, entry] of [...entries]) {
+        if (!calls.includes(entry.call)) continue;
+        entry.turn += 1;
+        entry.again = false;
+        entry.inflight = undefined;
+        if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
+        entry.retryTimer = undefined;
+        entry.snapshot = { status: 'pending', stale: false, fetching: false };
+        for (const listener of [...entry.listeners]) listener();
+        if (entry.listeners.size === 0) {
+          if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
+          drop(key, entry);
+        }
       }
     },
     catchUp() {

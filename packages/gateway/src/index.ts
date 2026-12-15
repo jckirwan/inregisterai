@@ -1,0 +1,831 @@
+import { validate } from '@inregister/definition/schema';
+import { isAllowedHeader } from '@inregister/definition';
+import type { Api, Call, SessionSource } from '@inregister/definition';
+
+/**
+ * The gateway (record 0060): the one place a token is added to a call.
+ *
+ * A site mounts it in its own server. It takes a plain `Request` and gives a plain `Response`, so any server that speaks
+ * the web's own Request and Response can host it. The page calls it by call name; the gateway adds the site's token or
+ * turns the visitor's session cookie into the backend's token, sends the call to the API's own address, and answers with
+ * the API's answer. The browser never holds a token, and page code never sees one.
+ *
+ * It answers three paths under its prefix (`/ir-gateway` by default):
+ * - `POST <prefix>/call/<name>` with `{ "input": { ... } }`: makes the named call.
+ * - `GET <prefix>/session`: `{ "signedIn": true | false }`, and nothing else about the visitor.
+ * - `POST <prefix>/sign-out`: ends the session at the provider and clears the cookie.
+ */
+
+/** What the gateway needs of the definition: the calls, the APIs, and which pages need a signed-in visitor. No token is in it. */
+export interface GatewayContract {
+  readonly calls: Readonly<Record<string, Call>>;
+  readonly apis?: Readonly<Record<string, Api>>;
+  /** Each page's `needs` and the calls in its `data`, so the gateway refuses a signed-in page's calls with no session. */
+  readonly pages?: Readonly<Record<string, { readonly needs?: string; readonly data?: Readonly<Record<string, { readonly call: string }>> }>>;
+  /** The sign-in adapters the definition declares in `providers/`. Only these may be given as `adapters`. */
+  readonly providers?: readonly string[];
+}
+
+/**
+ * A sign-in adapter, by its fixed shape (0060, IR649). Each function is given the session text from the visitor's cookie
+ * and never sees anything else of the request.
+ */
+export interface SessionAdapter {
+  /** The backend's token for this session, or `undefined` when it is not a session. */
+  token(session: string): Promise<string | undefined>;
+  /** A new session after the backend refused the token once, or `undefined` when there is none to be had. */
+  refresh(session: string): Promise<string | undefined>;
+  /** Ends the session where it was made. */
+  signOut(session: string): Promise<void>;
+  /**
+   * Whose session this is: any text that stays the same for one person across sessions, such as the provider's user id.
+   * Optional. The page never sees it: the gateway answers only a keyed hash of it, so a page can tell the same visitor
+   * came back, and nothing more. Left out, the page cannot tell, and gives nothing of one session to the next.
+   */
+  subject?(session: string): Promise<string | undefined>;
+}
+
+export interface GatewayOptions {
+  readonly contract: GatewayContract;
+  /** Values anyone may see, such as each API's address, by the names the definition gives. */
+  readonly settings?: Readonly<Record<string, string>>;
+  /** Tokens and keys, by the names the definition gives. They stay in this process. */
+  readonly secrets?: Readonly<Record<string, string>>;
+  /** For `visitor-session` APIs: turns the visitor's session into a backend token. Left out, the session is the token. */
+  readonly visitor?: SessionAdapter;
+  /** For `provider` APIs: the site's adapters, by the names in `providers/`. */
+  readonly adapters?: Readonly<Record<string, SessionAdapter>>;
+  /** Where the gateway answers. Default `/ir-gateway`. */
+  readonly prefix?: string;
+  /** The cookie that holds the visitor's session. Default `__Host-ir-session`, which a browser only takes over HTTPS on this host. */
+  readonly cookie?: string;
+  /** Also read the session from `Authorization: Bearer`, for a caller that is not a browser. Default off. */
+  readonly bearer?: boolean;
+  /** Origins other than the gateway's own that may call it. A browser on any other origin is refused. Default none. */
+  readonly origins?: readonly string[];
+  /**
+   * Asked once per request, on every route, before anything else is done. True refuses it with 429. Left out, each
+   * caller (see `clientOf`) gets `DEFAULT_CALLS_A_MINUTE` a minute across /call, /session and /sign-out.
+   */
+  readonly over?: (request: Request) => boolean;
+  /**
+   * Which caller a request is from, for the default limit: the address your server's socket saw (for example Bun's
+   * `server.requestIP(request)`), or the entry your own proxy adds. A request alone does not carry it, and a header a
+   * caller sends can be forged, so a site gateway does not start without this or `over`.
+   */
+  readonly clientOf?: (request: Request) => string;
+  /**
+   * For a `visitor-session` API with no `visitor` adapter, where the session is passed through as it is: ends that
+   * session on your backend at sign-out. Required then, because clearing the cookie alone leaves a copied session working.
+   */
+  readonly endSession?: (session: string) => Promise<void>;
+  /** How long a session cookie the gateway sets again after a refresh lasts, in seconds. Give what your sign-in gives. */
+  readonly maxAge?: number;
+  /** The most a caller's body may take to arrive, in milliseconds. Default 10 seconds. */
+  readonly bodyWait?: number;
+  /**
+   * The site runs one copy of its server. Without it, a gateway whose adapters have no `subject()` warns at start: the id
+   * it makes for each session lives in one process, so with several copies the page cannot tell one visitor from the
+   * next, and forgets their kept work (it fails safe). Give the adapter a `subject()` when the site runs several copies.
+   */
+  readonly singleCopy?: boolean;
+  /** For the registry's own gateway: only these sources and methods, only `https:` APIs, no cookie and no visitor. */
+  readonly only?: { readonly sources: readonly SessionSource[]; readonly methods: readonly string[]; readonly https: true };
+  readonly fetch?: (input: string, init: RequestInit) => Promise<Response>;
+  /** Told what happened to each call, by name and status. Never a token, a session or an input. */
+  readonly log?: (line: string) => void;
+  /**
+   * The key the visitor's subject is hashed with. Give the same one to every copy of the site's server, so they answer the
+   * same subject. Left out, each gateway makes its own at start, and a visitor whose session ran out across a restart is
+   * treated as someone new. At least 32 bytes. The subject it makes is a pseudonym every script on the page can read.
+   */
+  readonly subjectKey?: string;
+}
+
+export interface Gateway {
+  /** Answers one request. A path outside the prefix is answered 404. */
+  handle(request: Request): Promise<Response>;
+  /** Does this address belong to the gateway? For a server that hosts other routes too. */
+  owns(url: string | URL): boolean;
+  /** Forgets what is known about a session at once: call it when your backend or provider revokes one. */
+  forget(session: string): void;
+}
+
+/** The most a call's input may be, in bytes. */
+export const MAX_INPUT = 64 * 1024;
+const DEFAULT_WAIT = 10_000;
+const VISITOR_SOURCES: readonly string[] = ['visitor-session', 'provider'];
+const IN_THE_ADDRESS = new Set(['GET', 'HEAD', 'DELETE']);
+const ADAPTER_FUNCTIONS = ['token', 'refresh', 'signOut'] as const;
+/** Calls, session asks and sign-outs one caller may make in a minute when the site gives no `over`. */
+export const DEFAULT_CALLS_A_MINUTE = 300;
+/** The longest an adapter's answer about a session is kept, so asks made together make one. Short, so a revoked session ends soon. */
+export const CHECK_KEEP = 2_000;
+/**
+ * How long the gateway remembers that a session was just rotated by a refresh: only that it was, never what it became.
+ * A 401 for such a session in that time is answered RETRY_STATUS, so a call that was on its way is sent again with the
+ * browser's current cookie, and nothing is refreshed or ended twice. A few seconds, at most MOST_KEPT marks.
+ */
+export const ROTATED_KEEP = 10_000;
+/**
+ * The answer to a call whose session was rotated a moment ago: `409`, `{ "error": "retry" }` and `ir-retry: once`. The
+ * generated client sends such a call once more, and only once; the browser then sends the cookie the refresh set.
+ */
+export const RETRY_STATUS = 409;
+/** A session rotated a moment ago and shown this many times since is taken as stolen, and ended. */
+export const THEFT_SHOWINGS = 3;
+/** The most sessions whose check is kept at once. */
+const MOST_KEPT = 10_000;
+const DEFAULT_BODY_WAIT = 10_000;
+/** The name a session cookie must have: a browser keeps a `__Host-` cookie to this host only, so a sibling cannot plant one. */
+const HOST_ONLY = '__Host-';
+const ADAPTER_NAME = /^[a-z0-9-]+$/;
+/** Between the name of the adapter that issued a session and the session, in the cookie. */
+const ISSUER_MARK = '~';
+/** The name the site's own adapter, or the pass-through, has in a session cookie. No provider may take it. */
+const VISITOR_ADAPTER = 'visitor';
+
+/** The session source of the API a call goes to. The app's own backend, or an API with no session, is `none`. */
+export function sourceOf(contract: GatewayContract, call: Call): SessionSource {
+  const api = call.backend.api === undefined ? undefined : contract.apis?.[call.backend.api];
+  return api?.session?.source ?? 'none';
+}
+
+/** The calls a page that needs a signed-in visitor reads. The gateway refuses each of them with no session. */
+export function signedInCalls(contract: GatewayContract): Set<string> {
+  const out = new Set<string>();
+  for (const page of Object.values(contract.pages ?? {})) {
+    if (page.needs !== 'signed-in') continue;
+    for (const item of Object.values(page.data ?? {})) out.add(item.call);
+  }
+  return out;
+}
+
+/** Does this call go through a gateway? Only when its API names a session source other than `none`. Every other call goes as it always did. */
+export function goesThroughGateway(contract: GatewayContract, name: string): boolean {
+  const call = Object.hasOwn(contract.calls, name) ? contract.calls[name] : undefined;
+  return call !== undefined && sourceOf(contract, call) !== 'none';
+}
+
+/**
+ * A `Set-Cookie` value for the visitor's session: HttpOnly, Secure, SameSite=Lax, for the whole site. For a site's own
+ * sign-in route. `adapter` names who issued it (a provider's name, or "visitor"), so the gateway gives the session to that
+ * adapter only. It is needed when the site has more than one adapter that can check a session.
+ */
+export function sessionCookie(session: string, options: { readonly cookie?: string; readonly maxAge?: number; readonly adapter?: string } = {}): string {
+  const name = options.cookie ?? DEFAULT_COOKIE;
+  if (options.adapter !== undefined && !ADAPTER_NAME.test(options.adapter)) throw new Error(`"${options.adapter}" is not an adapter's name.`);
+  const value = options.adapter === undefined ? session : `${options.adapter}${ISSUER_MARK}${session}`;
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax${options.maxAge === undefined ? '' : `; Max-Age=${Math.max(0, Math.floor(options.maxAge))}`}`;
+}
+
+/** A `Set-Cookie` value that takes the session cookie away. */
+export function clearSessionCookie(options: { readonly cookie?: string } = {}): string {
+  return `${options.cookie ?? DEFAULT_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+}
+
+const DEFAULT_COOKIE = '__Host-ir-session';
+
+function readCookie(header: string | null, name: string): string | undefined {
+  for (const part of (header ?? '').split(';')) {
+    const at = part.indexOf('=');
+    if (at < 0 || part.slice(0, at).trim() !== name) continue;
+    try {
+      const value = decodeURIComponent(part.slice(at + 1).trim());
+      return value === '' ? undefined : value;
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * A request's body as text, counted in bytes as it arrives. Past `most`, the rest is not read: the stream is cancelled and
+ * 'too-large' is answered, whatever length the caller said. Past `wait` milliseconds, 'too-slow' is answered the same way.
+ */
+export async function readLimited(request: Request, most: number, wait = DEFAULT_BODY_WAIT): Promise<string | 'too-large' | 'too-slow'> {
+  const reader = request.body?.getReader();
+  if (reader === undefined) return '';
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<'late'>(done => {
+    timer = setTimeout(() => done('late'), wait);
+  });
+  for (;;) {
+    const next = await Promise.race([reader.read(), late]);
+    if (next === 'late') {
+      await reader.cancel().catch(() => undefined);
+      return 'too-slow';
+    }
+    const { done, value } = next;
+    if (done) break;
+    size += value.byteLength;
+    if (size > most) {
+      clearTimeout(timer);
+      await reader.cancel().catch(() => undefined);
+      return 'too-large';
+    }
+    parts.push(value);
+  }
+  clearTimeout(timer);
+  const whole = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    whole.set(part, at);
+    at += part.byteLength;
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(whole);
+}
+
+function isAdapter(value: unknown): value is SessionAdapter {
+  return typeof value === 'object' && value !== null && ADAPTER_FUNCTIONS.every(name => typeof (value as Record<string, unknown>)[name] === 'function');
+}
+
+/** Is this host this machine? Only then may an API's address be plain http. */
+function isLoopback(hostname: string): boolean {
+  const host = hostname.replace(/^\[|\]$/g, '');
+  return host === 'localhost' || host === '::1' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+}
+
+/**
+ * The caller an address stands for: an IPv4 address as it is (an IPv4-mapped IPv6 address as its IPv4), an IPv6 address
+ * as its /64, the block one home or one machine is given, so one caller cannot take a new share for each address in it.
+ */
+export function addressGroup(address: string): string {
+  const plain = address.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(plain);
+  if (mapped?.[1] !== undefined) return mapped[1];
+  if (!plain.includes(':')) return plain;
+  const [head = '', tail] = plain.split('::');
+  const first = head === '' ? [] : head.split(':');
+  const last = tail === undefined || tail === '' ? [] : tail.split(':');
+  const groups = tail === undefined ? first : [...first, ...Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0'), ...last];
+  if (groups.length !== 8 || groups.some(group => !/^[0-9a-f]{1,4}$/.test(group))) return plain;
+  return `${groups.slice(0, 4).map(group => group.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
+/**
+ * A per-caller count in a fixed one-minute window. Each request is a few steps, whatever the caller sent: a count and the
+ * time its window began, never a list. Once a caller is over, nothing more is counted, so sending more never holds it
+ * back for longer. At most MOST_KEPT callers are held; the one seen longest ago goes first.
+ */
+function perCaller(most: number): (key: string) => boolean {
+  const seen = new Map<string, { start: number; count: number }>();
+  return key => {
+    const now = Date.now();
+    let entry = seen.get(key);
+    if (entry === undefined || now - entry.start >= 60_000) {
+      entry = { start: now, count: 0 };
+      seen.delete(key);
+      seen.set(key, entry);
+      if (seen.size > MOST_KEPT) seen.delete(seen.keys().next().value as string);
+    }
+    if (entry.count >= most) return true;
+    entry.count += 1;
+    return false;
+  };
+}
+
+
+type Provided = { readonly $setting?: string; readonly $secret?: string; readonly prefix?: string };
+
+/** Makes a gateway. Throws when an adapter is missing, undeclared, or not the fixed shape, so a wrong start fails at once and not on a visitor's call. */
+export function createGateway(options: GatewayOptions): Gateway {
+  const { contract } = options;
+  /** The session text is the token, as is: for a `visitor-session` API whose backend reads the site's own session. Sign-out ends it with the site's hook. */
+  const passThrough: SessionAdapter = {
+    token: async session => session,
+    refresh: async () => undefined,
+    signOut: async session => {
+      await options.endSession?.(session);
+    },
+  };
+  const prefix = (options.prefix ?? '/ir-gateway').replace(/\/+$/, '');
+  const cookie = options.cookie ?? DEFAULT_COOKIE;
+  const send = options.fetch ?? ((input: string, init: RequestInit) => fetch(input, init));
+  const log = options.log ?? ((): void => undefined);
+  const registry = options.only !== undefined;
+  const needSession = signedInCalls(contract);
+  const declared = new Set(contract.providers ?? []);
+  const adapters = new Map<string, SessionAdapter>();
+  for (const [name, adapter] of Object.entries(options.adapters ?? {})) {
+    // "visitor" is the name the site's own adapter has in a session cookie. A provider of that name could take its sessions.
+    if (name === VISITOR_ADAPTER) throw new Error(`A provider cannot be named "${VISITOR_ADAPTER}", the name the site's own adapter has in a session cookie. Choose another name.`);
+    if (contract.providers !== undefined && !declared.has(name)) throw new Error(`The adapter "${name}" is not declared in providers/. Register its card through the door first.`);
+    if (!isAdapter(adapter)) throw new Error(`The adapter "${name}" does not have the fixed shape: ${ADAPTER_FUNCTIONS.join(', ')}.`);
+    adapters.set(name, adapter);
+  }
+  if (options.visitor !== undefined && !isAdapter(options.visitor)) throw new Error(`The visitor adapter does not have the fixed shape: ${ADAPTER_FUNCTIONS.join(', ')}.`);
+  if (!registry) {
+    for (const [name, api] of Object.entries(contract.apis ?? {})) {
+      const provider = api.session?.provider;
+      if (api.session?.source === 'provider' && (provider === undefined || !adapters.has(provider))) throw new Error(`The API "${name}" takes the visitor's session from the provider "${provider ?? ''}", whose adapter was not given.`);
+    }
+  }
+
+  /** The adapter that reads a visitor's session for this API. */
+  const adapterFor = (api: Api | undefined): SessionAdapter | undefined => {
+    const session = api?.session;
+    if (session?.source === 'visitor-session') return options.visitor ?? passThrough;
+    if (session?.source === 'provider' && session.provider !== undefined) return adapters.get(session.provider);
+    return undefined;
+  };
+  /** Every adapter the definition uses, to sign a visitor out everywhere. */
+  const visitorAdapters = (): SessionAdapter[] => {
+    const found = new Set<SessionAdapter>();
+    for (const api of Object.values(contract.apis ?? {})) {
+      const adapter = adapterFor(api);
+      if (adapter !== undefined) found.add(adapter);
+    }
+    return [...found];
+  };
+  /**
+   * The adapters that can check a session: the site's own `visitor` and every provider. The pass-through cannot: it takes
+   * any text as a token, so it is never proof that anyone is signed in.
+   */
+  const verifiers = (): SessionAdapter[] => visitorAdapters().filter(adapter => adapter !== passThrough);
+  const needsSignIn = needSession.size > 0 || Object.values(contract.pages ?? {}).some(page => page.needs === 'signed-in');
+  if (!registry && needsSignIn && verifiers().length === 0) {
+    throw new Error('A page needs a signed-in visitor, but the gateway cannot check a session: the visitor\'s session is passed through as it is. Give "visitor", an adapter whose token() answers undefined for a session that is not real, or use a provider.');
+  }
+  if (!registry && visitorAdapters().includes(passThrough) && options.endSession === undefined) {
+    throw new Error('A visitor-session API passes the session through as it is, and the gateway was given no sign-out hook. Give "endSession", which ends the session on your backend, or a "visitor" adapter: clearing the cookie alone leaves a copied session working.');
+  }
+  if (!registry && !cookie.startsWith(HOST_ONLY)) throw new Error(`The session cookie "${cookie}" must start with ${HOST_ONLY}, so a browser keeps it to this host and a sibling site cannot plant one.`);
+  if (options.subjectKey !== undefined && new TextEncoder().encode(options.subjectKey).byteLength < 32) throw new Error('The subject key must be at least 32 bytes, so the subject cannot be worked back from a guess.');
+  /** The name each adapter is known by in a session cookie: its provider name, or "visitor". */
+  const nameOf = (adapter: SessionAdapter): string => (adapter === passThrough || adapter === options.visitor ? 'visitor' : ([...adapters].find(([, one]) => one === adapter)?.[0] ?? 'visitor'));
+  const byName = (name: string): SessionAdapter | undefined => visitorAdapters().find(adapter => nameOf(adapter) === name);
+  if (!registry && verifiers().length > 0 && verifiers().every(adapter => adapter.subject === undefined) && options.singleCopy !== true) {
+    log('gateway: no adapter has subject(), so the id the gateway gives each session lives in this process only. With several copies of the server, give the adapter a subject(); with one, set singleCopy: true.');
+  }
+  if (!registry && verifiers().length > 1) {
+    log(`gateway: more than one adapter can check a session (${verifiers().map(nameOf).join(', ')}). Set each cookie with sessionCookie(session, { adapter }), or its session goes to none of them and sign-out cannot end it.`);
+  }
+  const clientOf = options.clientOf;
+  if (!registry && options.over === undefined && clientOf === undefined) {
+    throw new Error('The gateway cannot tell callers apart. Give "clientOf", the address your server\'s socket saw, so each caller has its own share of DEFAULT_CALLS_A_MINUTE, or give your own "over".');
+  }
+  const counted = perCaller(DEFAULT_CALLS_A_MINUTE);
+  const over = options.over ?? ((request: Request): boolean => counted(clientOf === undefined ? '' : addressGroup(clientOf(request))));
+
+  /** The origin a browser called from, when it is one this gateway answers and not its own. */
+  const otherOrigin = (request: Request): string | undefined => {
+    const origin = request.headers.get('origin');
+    return origin !== null && origin !== new URL(request.url).origin && (options.origins ?? []).includes(origin) ? origin : undefined;
+  };
+  const corsFor = (request: Request): Record<string, string> => {
+    if (registry) return { 'access-control-allow-origin': '*' };
+    const origin = otherOrigin(request);
+    return origin === undefined ? {} : { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true', vary: 'origin' };
+  };
+  type Reply = (status: number, body: unknown, headers?: Record<string, string>) => Response;
+  /** Answers one request in JSON, never cached, with the CORS headers that request may have. */
+  const replyTo =
+    (request: Request): Reply =>
+    (status, body, headers = {}) =>
+      new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...corsFor(request), ...headers } });
+
+  /** A visitor's session as the request holds it, with the adapter that issued it when the cookie says. */
+  interface Held {
+    readonly text: string;
+    readonly issuer: string | undefined;
+    readonly fromCookie: boolean;
+  }
+  const parse = (value: string, fromCookie: boolean): Held => {
+    const at = value.indexOf(ISSUER_MARK);
+    const named = at > 0 ? value.slice(0, at) : '';
+    if (ADAPTER_NAME.test(named) && byName(named) !== undefined) return { text: value.slice(at + 1), issuer: named, fromCookie };
+    return { text: value, issuer: undefined, fromCookie };
+  };
+  const sessionOf = (request: Request): Held | undefined => {
+    if (registry) return undefined;
+    const fromCookie = readCookie(request.headers.get('cookie'), cookie);
+    if (fromCookie !== undefined) return parse(fromCookie, true);
+    if (options.bearer === true) {
+      const bearer = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1];
+      if (bearer !== undefined) return parse(bearer, false);
+    }
+    return undefined;
+  };
+  /**
+   * The one adapter a session goes to: the one the cookie names, or, when the cookie names none, the only adapter that can
+   * check a session (or the pass-through when there is none). With more than one, a session that does not say goes nowhere.
+   */
+  const issuerOf = (held: Held): SessionAdapter | undefined => {
+    if (held.issuer !== undefined) return byName(held.issuer);
+    const checking = verifiers();
+    if (checking.length === 1) return checking[0];
+    if (checking.length === 0 && visitorAdapters().includes(passThrough)) return passThrough;
+    return undefined;
+  };
+
+  /** What an adapter said about a session, kept a little while and shared by every ask made meanwhile. */
+  const checks = new Map<string, { readonly answer: Promise<string | undefined>; readonly until: number }>();
+  const keyOf = (adapter: SessionAdapter, session: string): string => `${nameOf(adapter)}\u0000${session}`;
+  const tokenOf = (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
+    const key = keyOf(adapter, session);
+    const kept = checks.get(key);
+    if (kept !== undefined && kept.until > Date.now()) return kept.answer;
+    const answer = (async () => {
+      try {
+        return await adapter.token(session);
+      } catch {
+        // An adapter that fails says no one is signed in. Nothing of why is passed on.
+        return undefined;
+      }
+    })();
+    checks.delete(key);
+    checks.set(key, { answer, until: Date.now() + CHECK_KEEP });
+    if (checks.size > MOST_KEPT) checks.delete(checks.keys().next().value as string);
+    return answer;
+  };
+  const forgetChecks = (adapter: SessionAdapter, session: string): void => {
+    checks.delete(keyOf(adapter, session));
+  };
+  /**
+   * Something that runs once for a session while it runs: asks that come meanwhile wait for it and share its result. Once
+   * it is done it is forgotten, so a later ask with the same old session runs it for itself.
+   */
+  const once = <T>(store: Map<string, Promise<T>>, key: string, work: () => Promise<T>): Promise<T> => {
+    const running = store.get(key);
+    if (running !== undefined) return running;
+    const started = work();
+    store.set(key, started);
+    void started.finally(() => store.delete(key)).catch(() => undefined);
+    return started;
+  };
+  const refreshes = new Map<string, Promise<string | undefined>>();
+  const endings = new Map<string, Promise<void>>();
+  /**
+   * Sessions a refresh rotated a moment ago, each to the time its mark ends. Only the mark is kept, never the new session:
+   * a request that was not waiting on that refresh is never handed what it gave, so an old session someone copied cannot
+   * pick up the new one. Cleared when the session is ended or forgotten.
+   */
+  const rotated = new Map<string, { until: number; shown: number }>();
+  /** How many times a session rotated a moment ago has now been shown, or 0 when it is not marked. */
+  const shownRotated = (adapter: SessionAdapter, session: string): number => {
+    const key = keyOf(adapter, session);
+    const mark = rotated.get(key);
+    if (mark === undefined) return 0;
+    if (mark.until <= Date.now()) {
+      rotated.delete(key);
+      return 0;
+    }
+    mark.shown += 1;
+    return mark.shown;
+  };
+  const refreshOnce = (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
+    const key = keyOf(adapter, session);
+    return once(refreshes, key, async () => {
+      const renewed = await adapter.refresh(session).catch(() => undefined);
+      if (renewed !== undefined) {
+        rotated.delete(key);
+        rotated.set(key, { until: Date.now() + ROTATED_KEEP, shown: 0 });
+        if (rotated.size > MOST_KEPT) rotated.delete(rotated.keys().next().value as string);
+        // A session the adapter cannot name keeps its opaque id across a refresh.
+        const id = opaque.get(key);
+        if (id !== undefined) keepOpaque(keyOf(adapter, renewed), id);
+      }
+      return renewed;
+    });
+  };
+  const endOnce = (adapter: SessionAdapter, session: string): Promise<void> => {
+    forgetChecks(adapter, session);
+    rotated.delete(keyOf(adapter, session));
+    return once(endings, keyOf(adapter, session), () => adapter.signOut(session).catch(() => undefined));
+  };
+
+  /** The adapter that knows this session, if it can check it. Keeps no token. */
+  const whoKnows = async (held: Held | undefined): Promise<SessionAdapter | undefined> => {
+    if (held === undefined) return undefined;
+    const adapter = issuerOf(held);
+    // The pass-through takes any text as a token, so it is never proof that anyone is signed in.
+    if (adapter === undefined || adapter === passThrough) return undefined;
+    return (await tokenOf(adapter, held.text)) === undefined ? undefined : adapter;
+  };
+  /** Is someone signed in on this session? */
+  const signedIn = async (held: Held | undefined): Promise<boolean> => (await whoKnows(held)) !== undefined;
+
+  /** A key made once per gateway, unless the site gives one, so the subject cannot be worked back from a guess. */
+  const subjectKey = crypto.subtle.importKey('raw', options.subjectKey === undefined ? crypto.getRandomValues(new Uint8Array(32)) : new TextEncoder().encode(options.subjectKey), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  /**
+   * For an adapter with no `subject`, a random made for each session the first time it is asked about, kept beside the
+   * session and carried over its refresh. Never the session itself. At most MOST_KEPT; one forgotten is made again, which
+   * only means the page forgets more.
+   */
+  const opaque = new Map<string, string>();
+  const keepOpaque = (key: string, id: string): void => {
+    opaque.delete(key);
+    opaque.set(key, id);
+    if (opaque.size > MOST_KEPT) opaque.delete(opaque.keys().next().value as string);
+  };
+  const hex = (bytes: Uint8Array): string => [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  /**
+   * Whose session this is, as a keyed hash: of what the adapter says, or, when it cannot say, of the issuer and a random
+   * kept for this session. So the page always has an id to tell one visitor from the next, and never one that two
+   * different sessions share by accident.
+   */
+  const subjectOf = async (adapter: SessionAdapter, session: string): Promise<string | undefined> => {
+    let who: string | undefined;
+    if (adapter.subject !== undefined) {
+      try {
+        const said = await adapter.subject(session);
+        who = typeof said === 'string' && said !== '' ? `subject\u0000${said}` : undefined;
+      } catch {
+        who = undefined;
+      }
+    }
+    if (who === undefined) {
+      const key = keyOf(adapter, session);
+      let id = opaque.get(key);
+      if (id === undefined) {
+        id = hex(crypto.getRandomValues(new Uint8Array(16)));
+        keepOpaque(key, id);
+      }
+      who = `session\u0000${id}`;
+    }
+    const signed = await crypto.subtle.sign('HMAC', await subjectKey, new TextEncoder().encode(`${nameOf(adapter)}\u0000${who}`));
+    return hex(new Uint8Array(signed)).slice(0, 32);
+  };
+
+  const value = (given: Provided, what: string): string => {
+    const secret = given.$secret !== undefined;
+    const name = secret ? given.$secret : given.$setting;
+    const from = secret ? options.secrets : options.settings;
+    const found = name !== undefined && from !== undefined && Object.hasOwn(from, name) ? from[name] : undefined;
+    // Only the name is said, never a value.
+    if (found === undefined) throw new GatewayProblem(500, `The gateway was not given the ${secret ? 'secret' : 'setting'} "${name ?? ''}" for ${what}.`);
+    return `${given.prefix ?? ''}${found}`;
+  };
+
+  /** The request to the API, as the generated client builds it, with the token added here. */
+  const build = (name: string, call: Call, input: Readonly<Record<string, unknown>>, token: string | undefined): { url: string; init: RequestInit } => {
+    const api = call.backend.api === undefined ? undefined : contract.apis?.[call.backend.api];
+    if (api === undefined) throw new GatewayProblem(404, `The call "${name}" does not go to an API the gateway knows.`);
+    const base = value(api.base, `the address of "${call.backend.api ?? ''}"`).replace(/\/+$/, '');
+    let origin: URL;
+    try {
+      origin = new URL(base);
+    } catch {
+      throw new GatewayProblem(500, `The address of "${call.backend.api ?? ''}" is not an address.`);
+    }
+    // Plain http only to this machine, for a site trying its gateway out. Never on the registry's gateway.
+    if (origin.protocol !== 'https:' && (registry || origin.protocol !== 'http:' || !isLoopback(origin.hostname))) throw new GatewayProblem(500, `The address of "${call.backend.api ?? ''}" must be https.`);
+    const fixed = Object.fromEntries(Object.entries(call.fixed ?? {}).map(([field, given]) => [field, typeof given === 'object' && given !== null && '$setting' in given ? value(given as Provided, `the fixed value "${field}"`) : given]));
+    // Only the fields the call takes are sent, each the input's own, and a fixed value wins over what the page sent.
+    const takes = call.takes?.properties ?? {};
+    const rest: Record<string, unknown> = {};
+    for (const field of Object.keys(input)) {
+      if (Object.hasOwn(takes, field) && !Object.hasOwn(fixed, field)) rest[field] = input[field];
+    }
+    for (const [field, given] of Object.entries(fixed)) rest[field] = given;
+    const headers: Record<string, string> = {};
+    for (const [header, given] of Object.entries({ ...api.headers, ...call.headers })) headers[header.toLowerCase()] = value(given, `the header "${header}"`);
+    if (token !== undefined) headers[(api.session?.header ?? 'authorization').toLowerCase()] = `${api.session?.prefix ?? 'Bearer '}${token}`;
+    // Only headers about what is asked go out (IR655): one that says where the request goes, how it is framed or which
+    // method it is, is taken away here, whatever the definition says. A token whose header is taken away is not sent.
+    for (const header of Object.keys(headers)) {
+      if (!isAllowedHeader(header)) {
+        delete headers[header];
+        log(`gateway: ${name} sent without the header "${header}", which a call may not send`);
+      }
+    }
+    const path = call.backend.path.replace(/\{([^}]*)\}/g, (_blank: string, field: string) => {
+      const filled = rest[field];
+      if (typeof filled !== 'string' && typeof filled !== 'number') throw new GatewayProblem(400, `The call "${name}" needs "${field}" to fill its path.`);
+      const text = String(filled);
+      if (text === '' || text === '.' || text === '..') throw new GatewayProblem(400, `The call "${name}" cannot put "${text}" in its path.`);
+      delete rest[field];
+      return encodeURIComponent(text);
+    });
+    const left = Object.entries(rest).filter(([, item]) => item !== undefined);
+    let url = `${base}${path}`;
+    let body: string | undefined;
+    if (left.length > 0 && !IN_THE_ADDRESS.has(call.backend.method)) {
+      headers['content-type'] = 'application/json';
+      body = JSON.stringify(Object.fromEntries(left));
+    } else if (left.length > 0) {
+      const query = new URLSearchParams();
+      for (const [field, item] of left) {
+        if (item === null) continue;
+        for (const one of Array.isArray(item) ? item : [item]) query.append(field, typeof one === 'object' && one !== null ? JSON.stringify(one) : String(one));
+      }
+      const text = query.toString();
+      if (text !== '') url = `${url}?${text}`;
+    }
+    // Whatever the input was, the call goes to the API's own origin and nowhere else.
+    if (new URL(url).origin !== origin.origin) throw new GatewayProblem(400, `The call "${name}" would leave its API's address.`);
+    return { url, init: { method: call.backend.method, headers, redirect: 'manual', ...(body === undefined ? {} : { body }) } };
+  };
+
+  const forward = async (name: string, call: Call, input: Readonly<Record<string, unknown>>, token: string | undefined): Promise<Response> => {
+    const { url, init } = build(name, call, input, token);
+    const wait = call.wait ?? DEFAULT_WAIT;
+    try {
+      return await send(url, { ...init, signal: AbortSignal.timeout(wait) });
+    } catch {
+      throw new GatewayProblem(504, `The call "${name}" did not answer within ${wait} milliseconds.`);
+    }
+  };
+
+  /** The API's answer, passed on as JSON only. Its headers, cookies included, never reach the page. */
+  const answerOf = async (json: Reply, name: string, upstream: Response, extra: Record<string, string>): Promise<Response> => {
+    if (upstream.status >= 300 && upstream.status < 400) return json(502, { error: `The API for "${name}" tried to send the call elsewhere. The gateway does not follow.` }, extra);
+    if (!upstream.ok) return json(upstream.status >= 500 ? 502 : upstream.status, { error: `The API answered "${name}" with ${upstream.status}.`, status: upstream.status }, extra);
+    let body: unknown;
+    try {
+      body = await upstream.json();
+    } catch {
+      return json(502, { error: `The API's answer to "${name}" was not JSON.` }, extra);
+    }
+    return json(200, body, extra);
+  };
+
+  /** A 401, said in the log by call name and why. Never the session. */
+  const refused = (json: Reply, name: string, why: string, headers: Record<string, string> = {}, error = 'signed-out'): Response => {
+    log(`gateway: ${name} 401 (${why})`);
+    return json(401, { error }, headers);
+  };
+
+  const call = async (request: Request, name: string): Promise<Response> => {
+    const json = replyTo(request);
+    if (request.method !== 'POST') return json(405, { error: 'Calls are made with POST.' }, { allow: 'POST' });
+    if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) return json(415, { error: 'Send the input as JSON.' });
+    const known = Object.hasOwn(contract.calls, name) ? contract.calls[name] : undefined;
+    if (known === undefined) return json(404, { error: `There is no call named "${name}".` });
+    const source = sourceOf(contract, known);
+    // Only calls whose API names a session source come here. A public call is made by the page itself, as it always was.
+    if (source === 'none') return json(404, { error: `The call "${name}" does not go through the gateway.` });
+    if (options.only !== undefined && (!options.only.sources.includes(source) || !options.only.methods.includes(known.backend.method))) {
+      return json(403, { error: `The call "${name}" cannot go through this gateway. It forwards only ${options.only.methods.join(', ')} calls to ${options.only.sources.join(', ')} APIs.` });
+    }
+    // A site token is the site's, not a visitor's: anyone who reaches the gateway can use it. So it only reads (IR656).
+    if (source === 'site-token' && known.backend.method !== 'GET') return json(403, { error: `The call "${name}" does more than read, and its API takes the site's own token. Only GET calls go with a site token.` });
+    // A page that needs a signed-in visitor is held here as well as in the page: its calls need a session (0060).
+    if (registry && needSession.has(name)) return refused(json, name, 'the registry has no visitor');
+    // The length a caller says is not trusted: the body is counted as it arrives, and cut off once it passes the most or takes too long.
+    const text = await readLimited(request, MAX_INPUT, options.bodyWait ?? DEFAULT_BODY_WAIT);
+    if (text === 'too-large') return json(413, { error: `The input is too large. The most is ${MAX_INPUT} bytes.` }, { connection: 'close' });
+    if (text === 'too-slow') return json(408, { error: 'The input took too long to arrive.' }, { connection: 'close' });
+    let parsed: unknown;
+    try {
+      parsed = text === '' ? {} : JSON.parse(text);
+    } catch {
+      return json(400, { error: 'The body must be JSON such as { "input": { } }.' });
+    }
+    const given = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as { input?: unknown }).input : undefined;
+    const input = given === undefined || given === null ? {} : given;
+    if (typeof input !== 'object' || Array.isArray(input)) return json(400, { error: 'The input must be an object of fields.' });
+    if (known.takes !== undefined) {
+      const named = known.takes.properties ?? {};
+      const unknown = Object.keys(input).filter(field => !Object.hasOwn(named, field));
+      if (unknown.length > 0) return json(400, { error: `The call "${name}" does not take ${unknown.map(field => JSON.stringify(field)).join(', ')}.` });
+      const issues = validate(input, known.takes, name);
+      if (issues.length > 0) return json(400, { error: `The input of "${name}" does not fit what it takes: ${issues.slice(0, 3).join('; ')}.` });
+    } else if (Object.keys(input).length > 0) return json(400, { error: `The call "${name}" takes nothing.` });
+    const fields = input as Readonly<Record<string, unknown>>;
+    const api = known.backend.api === undefined ? undefined : contract.apis?.[known.backend.api];
+    const held = sessionOf(request);
+    const signOut = held?.fromCookie === true ? { 'set-cookie': clearSessionCookie({ cookie }) } : {};
+
+    try {
+      if (source === 'site-token') {
+        if (needSession.has(name) && !(await signedIn(held))) return refused(json, name, 'not signed in', signOut);
+        const token = api?.session?.token === undefined ? undefined : value(api.session.token, `the token of "${known.backend.api ?? ''}"`);
+        const upstream = await forward(name, known, fields, token);
+        log(`gateway: ${name} ${upstream.status}`);
+        // A site token the API refuses is the site's to fix. The visitor stays signed in.
+        if (upstream.status === 401) return json(502, { error: `The API refused the site's token for "${name}".` });
+        return await answerOf(json, name, upstream, {});
+      }
+      if (!VISITOR_SOURCES.includes(source)) return json(404, { error: `The call "${name}" does not go through the gateway.` });
+      const adapter = adapterFor(api);
+      if (adapter === undefined) return json(500, { error: `The gateway has no adapter for "${name}".` });
+      if (held === undefined) return refused(json, name, 'no session');
+      // The session goes only to the adapter that issued it, never to another to try.
+      if (issuerOf(held) !== adapter) return refused(json, name, 'the session is not this API\'s');
+      // A signed-in page's call needs a session an adapter has checked. A session passed through as it is proves nothing.
+      if (needSession.has(name) && !(await signedIn(held))) return refused(json, name, 'not signed in', signOut);
+      const token = await tokenOf(adapter, held.text);
+      if (token === undefined) return refused(json, name, 'not signed in', signOut);
+      const first = await forward(name, known, fields, token);
+      // The API refused this session: what was known about it is not trusted any longer.
+      if (first.status === 401 || first.status === 403) forgetChecks(adapter, held.text);
+      if (first.status !== 401) {
+        log(`gateway: ${name} ${first.status}`);
+        return await answerOf(json, name, first, {});
+      }
+      forgetChecks(adapter, held.text);
+      // A caller that is not a browser holds its own session: it is told it ran out, and renews it itself.
+      if (!held.fromCookie) return refused(json, name, 'the bearer session ran out', {}, 'expired');
+      // Rotated a moment ago by a refresh this call was not waiting on: it is told to try again, so the browser sends the
+      // cookie that refresh set. It is never given the new session, and nothing is refreshed or ended a second time.
+      const shown = refreshes.has(keyOf(adapter, held.text)) ? 0 : shownRotated(adapter, held.text);
+      if (shown >= THEFT_SHOWINGS) {
+        // A browser shows a rotated session once or twice, for calls already on their way. More is someone else holding a
+        // copy: the session is ended at the adapter, which for a provider that rotates ends the family it belongs to.
+        log(`gateway: ${name} 401 (likely theft: a session ${nameOf(adapter)} renewed was shown ${shown} times since)`);
+        await endOnce(adapter, held.text);
+        return refused(json, name, 'a renewed session shown again and again', signOut);
+      }
+      if (shown > 0) {
+        log(`gateway: ${name} ${RETRY_STATUS} (a session ${nameOf(adapter)} just renewed; told to retry)`);
+        return json(RETRY_STATUS, { error: 'retry' }, { 'ir-retry': 'once' });
+      }
+      // Refused once: refresh once and try once more. Calls refused at the same moment share one refresh. Never a second, so it can never loop.
+      const renewed = await refreshOnce(adapter, held.text);
+      const again = renewed === undefined ? undefined : await tokenOf(adapter, renewed);
+      const second = again === undefined ? undefined : await forward(name, known, fields, again);
+      if (second !== undefined && second.status !== 401 && renewed !== undefined) {
+        log(`gateway: ${name} ${second.status} after one refresh`);
+        return await answerOf(json, name, second, { 'set-cookie': sessionCookie(renewed, { cookie, ...(held.issuer === undefined ? {} : { adapter: held.issuer }), ...(options.maxAge === undefined ? {} : { maxAge: options.maxAge }) }) });
+      }
+      await endOnce(adapter, renewed ?? held.text);
+      return refused(json, name, 'refused after one refresh', signOut);
+    } catch (problem) {
+      if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message });
+      log(`gateway: ${name} failed`);
+      return json(502, { error: `The call "${name}" failed at the gateway.` });
+    }
+  };
+
+  /** A browser always says where a call comes from. A gateway that reads cookies answers its own site, and the origins it was given, only. */
+  const sameSite = (request: Request): boolean => {
+    const origin = request.headers.get('origin');
+    return origin === null || origin === new URL(request.url).origin || otherOrigin(request) !== undefined;
+  };
+
+  return {
+    forget(session) {
+      for (const key of [...checks.keys()]) if (key.endsWith(`\u0000${session}`)) checks.delete(key);
+      for (const key of [...rotated.keys()]) if (key.endsWith(`\u0000${session}`)) rotated.delete(key);
+    },
+    owns(url) {
+      const path = new URL(url, 'http://localhost').pathname;
+      return path === prefix || path.startsWith(`${prefix}/`);
+    },
+    async handle(request) {
+      const json = replyTo(request);
+      const path = new URL(request.url).pathname;
+      if (!this.owns(path)) return json(404, { error: 'Nothing is served at this address.' });
+      // The registry's gateway takes no cookie, so any site may call it. A site's own gateway answers its own pages only.
+      // Refused before it is counted, so another site's page cannot spend a visitor's share.
+      if (!registry && !sameSite(request)) {
+        let host = 'an unreadable origin';
+        try {
+          host = new URL(request.headers.get('origin') ?? '').host;
+        } catch {
+          // The host is all that is said.
+        }
+        log(`gateway: refused a call from ${host} (403)`);
+        return json(403, { error: 'This gateway answers its own site only.' });
+      }
+      // Every route counts against the caller, before anything is read, checked or sent.
+      if (over(request)) return json(429, { error: 'Too many calls. Wait a little and try again.' }, { 'retry-after': '30' });
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...corsFor(request), 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' } });
+      const rest = path.slice(prefix.length);
+      const named = /^\/call\/([^/]+)$/.exec(rest);
+      if (named?.[1] !== undefined) {
+        let name: string;
+        try {
+          name = decodeURIComponent(named[1]);
+        } catch {
+          return json(404, { error: 'There is no such call.' });
+        }
+        return call(request, name);
+      }
+      if (registry) return json(404, { error: 'Nothing is served at this address.' });
+      if (rest === '/session') {
+        if (request.method !== 'GET') return json(405, { error: 'Ask with GET.' }, { allow: 'GET' });
+        const held = sessionOf(request);
+        const adapter = await whoKnows(held);
+        if (adapter === undefined || held === undefined) return json(200, { signedIn: false });
+        const subject = await subjectOf(adapter, held.text);
+        return json(200, { signedIn: true, ...(subject === undefined ? {} : { subject }) });
+      }
+      if (rest === '/sign-out') {
+        if (request.method !== 'POST') return json(405, { error: 'Sign out with POST.' }, { allow: 'POST' });
+        const held = sessionOf(request);
+        // Only the adapter that issued the session is asked to end it.
+        const adapter = held === undefined ? undefined : issuerOf(held);
+        if (held !== undefined && adapter !== undefined) await endOnce(adapter, held.text);
+        else if (held !== undefined) log('gateway: sign-out cleared the cookie, but its session names no adapter and more than one could have issued it, so no session was ended. Set the cookie with sessionCookie(session, { adapter }).');
+        return json(200, { signedIn: false }, { 'set-cookie': clearSessionCookie({ cookie }) });
+      }
+      return json(404, { error: 'Nothing is served at this address.' });
+    },
+  };
+}
+
+/** A refusal the gateway says plainly. Its message names things, never a value. */
+class GatewayProblem extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, addedSteps, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
-import type { BehaviourCard, Owner, OwnerFile, ScaleFile, WrittenCard } from '@inregister/definition';
+import { LEGACY_OWNER, PROVIDER_FIELDS, addedSteps, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom } from '@inregister/definition';
+import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice } from '@inregister/definition';
 
 type Operation = { readonly takes?: Schema; readonly returns: Schema };
@@ -39,6 +39,10 @@ export interface Overlay {
   readonly behaviours?: Readonly<Record<string, Omit<BehaviourCard, 'file'> | null>>;
   /** behaviourSources[name][target]: a behaviour's code, as text. */
   readonly behaviourSources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** providers[name]: a sign-in adapter's card (0060). A card with the name of an existing one replaces it. */
+  readonly providers?: Readonly<Record<string, Readonly<Record<string, unknown>> | null>>;
+  /** providerSources[name][target]: a sign-in adapter's code, as text. */
+  readonly providerSources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** ownerSources[owner name][target]: the code of an owner of state, as text. */
   readonly ownerSources?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** What `app-words.json` holds: word keys the app's own code reads. Replaces the definition's list. `null` takes the file away. */
@@ -208,6 +212,17 @@ export function applyOverlay(definition: Definition, overlay: Overlay, file: str
       Object.fromEntries(Object.entries(definition.behaviourSources ?? {}).filter(([name]) => !targetsChanged(definition, overlay, name))),
       overlay.behaviourSources,
     ),
+    ...(overlay.providers === undefined && definition.providers === undefined
+      ? {}
+      : {
+          providers: merged(
+            definition.providers ?? {},
+            overlay.providers === undefined
+              ? undefined
+              : Object.fromEntries(Object.entries(overlay.providers).map(([name, card]) => [name, card === null ? null : ({ ...card, name: typeof card['name'] === 'string' ? card['name'] : name, file, extra: Object.keys(card).filter(key => !(PROVIDER_FIELDS as readonly string[]).includes(key)) } as unknown as ProviderCard)])),
+          ),
+          providerSources: mergedDeep(definition.providerSources ?? {}, overlay.providerSources),
+        }),
     leftOut: [...definition.leftOut, ...(overlay.leftOut ?? [])],
     ...(overlay.locks === undefined ? {} : { locks: merged(definition.locks, overlay.locks) }),
     ...(overlay.appWords === undefined ? {} : { appWords: overlay.appWords ?? [] }),

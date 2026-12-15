@@ -1,0 +1,239 @@
+import type { Api, Call, StateSlice } from '@inregister/definition';
+import type { Cache } from './cache.ts';
+import { forgetKept } from './keep.ts';
+import { stateAt, withStateAt } from './store.ts';
+import type { ContractState, Store } from './store.ts';
+
+/**
+ * The signed-in visitor as state (record 0060).
+ *
+ * The product's own slice, `visitor`, says only where the visitor is: `unknown` until the gateway answers, `signed-in`,
+ * `signed-out`, or `expired` when a call was refused after the gateway's one refresh. It never holds a token, a name or
+ * anything else about the visitor: who they are is the backend's to say, through a call. It joins the one store only
+ * when an API takes a visitor's session; a site with no sign-in has no such slice and makes no new request.
+ */
+export type VisitorStatus = 'unknown' | 'signed-in' | 'signed-out' | 'expired';
+
+/** The name of the product's slice. The check keeps it from every owner (IR650). */
+export const VISITOR_SLICE = 'visitor';
+
+/** The shape of the product's slice, so a page can bind `@state.visitor.status`. */
+export const VISITOR_SHAPE: StateSlice = {
+  purpose: 'Where the visitor is: unknown, signed in, signed out, or signed out because the session ran out.',
+  shape: { type: 'object', properties: { status: { enum: ['unknown', 'signed-in', 'signed-out', 'expired'] } }, required: ['status'] },
+  initial: { status: 'unknown' },
+};
+
+const VISITOR_SOURCES: readonly string[] = ['visitor-session', 'provider'];
+/** The longest the layer waits for the gateway to say whether anyone is signed in. Nothing waits for ever. */
+export const SESSION_WAIT = 5000;
+
+/** What the session needs of the client: the two gateway calls the generated client has. */
+export interface SessionClient {
+  session?(): Promise<{ signedIn: boolean; subject?: string }>;
+  signOut?(): Promise<void>;
+}
+
+export interface VisitorOptions {
+  readonly apis: Readonly<Record<string, Api>> | undefined;
+  readonly calls: Readonly<Record<string, Call>>;
+  readonly slices: Readonly<Record<string, StateSlice>>;
+  readonly store: Store<ContractState>;
+  readonly cache: () => Cache;
+  readonly client: SessionClient | undefined;
+  readonly keepAs: string;
+  readonly wait?: number;
+}
+
+/** The signed-in visitor, as the contract layer offers it. */
+export interface Visitor {
+  /** True when some API takes a visitor's session. False, and every other method does nothing, for a public site. */
+  readonly used: boolean;
+  status(): VisitorStatus;
+  /** Asks the gateway whether anyone is signed in, and sets the status. Call it after the site's own sign-in step. */
+  check(): Promise<VisitorStatus>;
+  /** Signs out by choice: ends the session at the gateway, then forgets every answer and slice that was the visitor's. */
+  signOut(): Promise<void>;
+  /** A call the gateway refused after its one refresh: the visitor is signed out, and the page's own work is kept. */
+  refused(call: string): void;
+  /** Is this call's answer the visitor's own? */
+  isVisitorCall(call: string): boolean;
+  /** May this call be made and its answer kept now? A visitor's call only while someone is signed in. */
+  mayHold(call: string): boolean;
+  /** Counts every forgetting. A call that began under one count and ends under another is the old visitor's, and is dropped. */
+  turn(): number;
+  /** The state as it may be: while no one is signed in, every slice marked as the visitor's is its initial value. */
+  screen(next: ContractState): ContractState;
+  /**
+   * The gateway's opaque subject for the visitor signed in now, or last, when their session ran out. Never a token or a
+   * name: only a keyed hash, so the page can tell the same visitor came back. A chosen sign-out forgets it.
+   */
+  subject(): string | undefined;
+  close(): void;
+}
+
+/** Is an error the gateway's 401, which means the visitor is signed out? */
+export function isSignedOut(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { status?: unknown }).status === 401;
+}
+
+export function createVisitor(options: VisitorOptions): Visitor {
+  const { apis = {}, calls, slices, store, keepAs } = options;
+  const used = Object.values(apis).some(api => VISITOR_SOURCES.includes(api.session?.source ?? 'none'));
+  // A site with no sign-in: nothing is read, nothing joins the store, nothing is asked.
+  if (!used) {
+    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, close: () => undefined };
+  }
+  const sourceOfCall = (name: string): string => {
+    const api = calls[name]?.backend?.api;
+    return (api === undefined ? undefined : apis[api]?.session?.source) ?? 'none';
+  };
+  const visitorCalls = Object.keys(calls).filter(name => calls[name]?.visitor === true || VISITOR_SOURCES.includes(sourceOfCall(name)));
+  /** Calls that go through the gateway. Its 401 means the visitor is signed out; a public API's 401 is that API's own business. */
+  const gatewayCalls = Object.keys(calls).filter(name => sourceOfCall(name) !== 'none');
+  const visitorSlices = Object.keys(slices).filter(name => slices[name]?.visitor === true);
+  const status = (): VisitorStatus => (stateAt(store.get(), `${VISITOR_SLICE}.status`) as VisitorStatus | undefined) ?? 'unknown';
+  const setStatus = (next: VisitorStatus): void => store.set(withStateAt(store.get(), VISITOR_SLICE, { status: next }));
+
+  // The product's slice joins the one store. A value already there (the layer made again) is kept.
+  if (stateAt(store.get(), VISITOR_SLICE) === undefined) store.set(withStateAt(store.get(), VISITOR_SLICE, VISITOR_SHAPE.initial));
+
+  let channel: BroadcastChannel | undefined;
+  let forgotten = 0;
+  let subject: string | undefined;
+  /**
+   * Whose kept slices are in storage: the subject of the visitor who kept them, beside them. Kept slices are read back
+   * only for that same visitor. Storage can be read and changed by any script on the site, so this only ever leads to
+   * forgetting more, never to showing more.
+   */
+  const keptBy = `${keepAs}:visitor-subject`;
+  const storage = (): Storage | undefined => {
+    try {
+      return globalThis.localStorage;
+    } catch {
+      return undefined;
+    }
+  };
+  const readKeptBy = (): string | undefined => {
+    try {
+      return storage()?.getItem(keptBy) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const writeKeptBy = (who: string | undefined): void => {
+    try {
+      if (who === undefined) storage()?.removeItem(keptBy);
+      else storage()?.setItem(keptBy, who);
+    } catch {
+      // Storage that is switched off keeps nothing, so there is nothing to tell apart.
+    }
+  };
+  /** Every answer and slice that was the visitor's is forgotten: the cache, the store and storage. Public content stays. */
+  const forget = (next: 'signed-out' | 'expired', tell: boolean): void => {
+    forgotten += 1;
+    // A chosen sign-out forgets who it was. A session that ran out keeps it, so the same visitor can have their work back.
+    if (next === 'signed-out') {
+      subject = undefined;
+      writeKeptBy(undefined);
+    }
+    options.cache().forget(visitorCalls);
+    let state = store.get();
+    for (const name of visitorSlices) {
+      if (stateAt(state, name) !== undefined) state = withStateAt(state, name, slices[name]?.initial);
+    }
+    state = withStateAt(state, VISITOR_SLICE, { status: next });
+    store.set(state);
+    forgetKept(visitorSlices, keepAs);
+    if (tell) channel?.postMessage({ kind: next });
+  };
+
+  if (typeof BroadcastChannel !== 'undefined') {
+    channel = new BroadcastChannel(`${keepAs}:visitor`);
+    channel.onmessage = (event: MessageEvent<unknown>) => {
+      const kind = typeof event.data === 'object' && event.data !== null ? (event.data as { kind?: unknown }).kind : undefined;
+      // Another tab signed out: this tab forgets too. Another tab signed in: this tab asks the gateway, and believes only it.
+      if (kind === 'signed-out' || kind === 'expired') forget(kind, false);
+      else if (kind === 'signed-in') void check();
+    };
+  }
+
+  const check = async (): Promise<VisitorStatus> => {
+    const ask = options.client?.session;
+    let signedIn = false;
+    let who: string | undefined;
+    if (ask !== undefined) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const limit = new Promise<{ signedIn: boolean; subject?: string }>(resolve => {
+          timer = setTimeout(() => resolve({ signedIn: false }), options.wait ?? SESSION_WAIT);
+        });
+        const answer = await Promise.race([ask.call(options.client), limit]);
+        signedIn = answer.signedIn === true;
+        who = signedIn && typeof answer.subject === 'string' ? answer.subject : undefined;
+      } catch {
+        signedIn = false;
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+      }
+    }
+    const before = status();
+    if (signedIn) {
+      // Nothing of anyone else may stay, even what a page kept to give back: the slices kept in storage are this visitor's
+      // only when the gateway names the same subject as the one who kept them. No subject, or another one, forgets them all.
+      // No subject is never the same visitor, even on a page already signed in: a second sign-in cannot be told apart.
+      const same = who !== undefined && (before === 'signed-in' ? who === subject : (subject ?? readKeptBy()) === who);
+      if (!same) forget('signed-out', false);
+      subject = who;
+      writeKeptBy(who);
+      setStatus('signed-in');
+      if (before !== 'signed-in') {
+        channel?.postMessage({ kind: 'signed-in' });
+        // What waited for a visitor is fetched now.
+        options.cache().invalidate(visitorCalls);
+      }
+    } else if (before === 'signed-in') {
+      // The session ended somewhere else. What was the visitor's goes, as at any sign-out.
+      forget('expired', true);
+    } else if (before === 'unknown') {
+      // No one is signed in: anything of a visitor's left in storage from before is old, and goes.
+      forget('signed-out', false);
+    }
+    return status();
+  };
+
+  return {
+    used,
+    status,
+    check,
+    async signOut() {
+      try {
+        await options.client?.signOut?.();
+      } finally {
+        // Even when the gateway cannot be reached, this page forgets everything that was the visitor's.
+        forget('signed-out', true);
+      }
+    },
+    refused(call) {
+      // The gateway already refreshed once and tried again. The layer never retries, so a refusal can never loop.
+      if (!gatewayCalls.includes(call) || status() !== 'signed-in') return;
+      forget('expired', true);
+    },
+    isVisitorCall: call => visitorCalls.includes(call),
+    mayHold: call => !visitorCalls.includes(call) || status() === 'signed-in',
+    turn: () => forgotten,
+    screen(next) {
+      if (stateAt(next, `${VISITOR_SLICE}.status`) === 'signed-in') return next;
+      let state = next;
+      for (const name of visitorSlices) {
+        const initial = slices[name]?.initial;
+        if (stateAt(state, name) !== undefined && JSON.stringify(stateAt(state, name)) !== JSON.stringify(initial)) state = withStateAt(state, name, initial);
+      }
+      return state;
+    },
+    subject: () => subject,
+    close() {
+      channel?.close();
+    },
+  };
+}
