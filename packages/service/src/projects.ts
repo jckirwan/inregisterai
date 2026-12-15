@@ -22,7 +22,7 @@ import type { Duplex } from 'node:stream';
 import { readLimited } from './body.ts';
 import { mayMaintain, sameKey } from './live.ts';
 import type { Live } from './live.ts';
-import { CALLS_A_MINUTE, noSuchCall } from './gateway.ts';
+import { CALLS_A_MINUTE, isRegistryGatewayCall, noSuchCall } from './gateway.ts';
 import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { Registry } from './registry.ts';
 import { restore } from './store.ts';
@@ -373,7 +373,7 @@ export class Projects {
         call = '';
       }
       // An unknown project and an unknown call of a known one give the very same answer.
-      if (project === undefined || project.live.handle === undefined || !Object.hasOwn(project.registry.definition.contract.calls, call)) {
+      if (project === undefined || project.live.handle === undefined || !isRegistryGatewayCall(project.registry.definition, call) || (request.method !== 'POST' && request.method !== 'OPTIONS')) {
         request.resume();
         noSuchCall(response);
         return true;

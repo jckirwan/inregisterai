@@ -9,9 +9,9 @@ import type { Server } from 'node:http';
 import type { LookupAddress } from 'node:dns';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
-import type { Definition } from '@inregister/definition';
+import type { Call, Definition } from '@inregister/definition';
 import { CALLS_A_MINUTE, createRegistryGateway } from '../src/gateway.ts';
-import { isBlockedAddress } from '../src/public-address.ts';
+import { isBlockedAddress, pinnedFetch, pinnedHeaders } from '../src/public-address.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const TOKEN_A = 'stand-in-token-of-project-a';
@@ -101,6 +101,9 @@ interface Reply {
   readonly body: string;
 }
 
+/** An answer without its date, to compare two answers byte for byte. */
+const without = (reply: { status: number; headers: Record<string, unknown>; body: string }): unknown => ({ status: reply.status, body: reply.body, headers: Object.fromEntries(Object.entries(reply.headers).filter(([name]) => name !== 'date')) });
+
 let caller = 0;
 function send(path: string, options: { method?: string; body?: string; headers?: Record<string, string> } = {}): Promise<Reply> {
   return new Promise((done, reject) => {
@@ -169,13 +172,13 @@ describe("the registry's gateway", () => {
     expect(sent.length).toBe(before);
   });
 
-  test('a write, a visitor call and a name the definition does not have are refused, and nothing is sent', async () => {
+  test('a write, a visitor call, a public call, another method and an unknown name all answer the very same 404, and nothing is sent', async () => {
     await setUp();
     const before = sent.length;
-    expect((await call('a', 'cms.write')).status).toBe(403);
-    expect((await call('a', 'account.me')).status).toBe(403);
-    expect((await call('a', 'cms.secrets')).status).toBe(404);
-    expect((await call('a', 'plans.list')).status).toBe(404);
+    const unknown = without(await call('a', 'cms.secrets'));
+    expect((unknown as { status: number }).status).toBe(404);
+    for (const name of ['cms.write', 'account.me', 'plans.list']) expect([name, without(await call('a', name))]).toEqual([name, unknown]);
+    expect(without(await send('/a/gateway/call/cms.entry', { method: 'GET' }))).toEqual(unknown);
     expect(sent.length).toBe(before);
   });
 
@@ -204,7 +207,7 @@ describe("the registry's gateway", () => {
 
   test('taking the tokens away leaves none', async () => {
     await setUp();
-    expect((await send('/a/gateway/tokens', { method: 'DELETE', headers: { authorization: 'Bearer writer' } })).status).toBe(200);
+    expect((await send('/a/gateway/tokens', { method: 'DELETE', headers: { authorization: 'Bearer owner' } })).status).toBe(200);
     expect(await listed('a')).toEqual({ secrets: [], settings: [] });
   });
 });
@@ -277,5 +280,52 @@ describe('a token is never sent to a private address (security review)', () => {
     dns.set('cms.example', ['93.184.216.99']);
     expect((await call('a', 'cms.entry', { slug: 'about' })).status).toBe(200);
     expect(sent.at(-1)?.address).toBe('93.184.216.99');
+  });
+});
+
+describe('security review 1, on the registry', () => {
+  test('the pinned request always says the API host, and sends only allowed headers', () => {
+    const headers = pinnedHeaders(new URL('https://cms.example:8443/entries'), { headers: { host: 'attacker.example', authorization: 'Bearer x', 'x-http-method-override': 'DELETE', 'x-api-version': '2', 'transfer-encoding': 'chunked' } });
+    expect(headers).toEqual({ host: 'cms.example:8443', authorization: 'Bearer x', 'x-api-version': '2' });
+  });
+
+  test('a writer who changes what a call reads clears the token: its path, fixed values or header settings', async () => {
+    for (const change of [
+      (d: Definition): Definition => ({ ...d, contract: { ...d.contract, calls: { ...d.contract.calls, 'cms.entry': { ...(d.contract.calls['cms.entry'] as Call), backend: { method: 'GET', path: '/drafts/{slug}', api: 'cms' } } } } }),
+      (d: Definition): Definition => ({ ...d, contract: { ...d.contract, calls: { ...d.contract.calls, 'cms.all': { purpose: 'Everything.', backend: { method: 'GET', path: '/everything', api: 'cms' }, returns: { type: 'object' } } } } }),
+      (d: Definition): Definition => ({ ...d, contract: { ...d.contract, calls: { ...d.contract.calls, 'cms.entry': { ...(d.contract.calls['cms.entry'] as Call), fixed: { preview: true } } } } }),
+    ]) {
+      await setUp();
+      definitions['a'] = change(definitions['a'] as Definition);
+      const before = sent.length;
+      expect((await call('a', 'cms.entry', { slug: 'about' })).status).toBe(500);
+      expect(sent.length).toBe(before);
+      expect(await listed('a')).toEqual({ secrets: [], settings: ['cms.url'] });
+    }
+    // A header's setting is bound by its value too.
+    await setUp();
+    definitions['a'] = { ...withCms(), contract: { ...withCms().contract, calls: { ...withCms().contract.calls, 'cms.entry': { ...(withCms().contract.calls['cms.entry'] as Call), headers: { 'X-Api-Version': { $setting: 'cms.version' } } } } } };
+    await setTokens('a', { settings: { 'cms.version': '1' }, secrets: { 'cms.token': TOKEN_A } }, 'writer');
+    expect(await listed('a')).toEqual({ secrets: ['cms.token'], settings: ['cms.url', 'cms.version'] });
+    await setTokens('a', { settings: { 'cms.version': '2' } }, 'writer');
+    expect(await listed('a')).toEqual({ secrets: [], settings: ['cms.url', 'cms.version'] });
+  });
+
+  test("taking every value away is the owner's act, not any writer's", async () => {
+    await setUp();
+    expect((await send('/a/gateway/tokens', { method: 'DELETE', headers: { authorization: 'Bearer writer' } })).status).toBe(403);
+    expect(await listed('a')).toEqual({ secrets: ['cms.token'], settings: ['cms.url'] });
+  });
+
+  test('IPv4 inside IPv6 is checked in every form: translated ::ffff:0:0/96 and ISATAP too', () => {
+    for (const address of ['::ffff:0:7f00:1', '::ffff:0:a00:1', '2600::5efe:7f00:1', '2600::200:5efe:a9fe:a9fe']) expect([address, isBlockedAddress(address)]).toEqual([address, true]);
+    expect(isBlockedAddress('2600::5efe:5db8:d822')).toBe(false);
+  });
+
+  test('a name that never resolves is given up when the call runs out of time', async () => {
+    const started = Date.now();
+    const hang = pinnedFetch(() => new Promise(() => undefined), async () => new Response('{}'));
+    await expect(hang('https://slow.example/x', { signal: AbortSignal.timeout(50) })).rejects.toThrow();
+    expect(Date.now() - started).toBeLessThan(2000);
   });
 });

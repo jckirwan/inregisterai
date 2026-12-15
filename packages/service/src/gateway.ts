@@ -96,19 +96,46 @@ export function siteTokenNames(definition: Definition): { secrets: Set<string>; 
 }
 
 /**
- * Where a secret goes: each API that uses it, by name, with its address as it stands. A token is bound to this when it is
- * set; any change to it clears the token.
+ * Where a secret goes and what it is used to ask: each API that uses it, with its address, session and headers, and every
+ * call to that API, with its method, path, fixed values and headers, each setting by its value as it stands. A token is
+ * bound to this when it is set; any change to any of it clears the token, so a writer cannot widen what it reads or
+ * where it goes without the token being given again (0060).
  */
 function bindingOf(definition: Definition, secret: string, settings: ReadonlyMap<string, string>): string {
+  const shown = (value: unknown): unknown => {
+    const provided = providedOf(value);
+    if (typeof provided.$setting === 'string') return { setting: provided.$setting, value: settings.get(provided.$setting) ?? null, prefix: (value as { prefix?: string }).prefix ?? '' };
+    if (typeof provided.$secret === 'string') return { secret: provided.$secret, prefix: (value as { prefix?: string }).prefix ?? '' };
+    return value;
+  };
+  const each = (record: Readonly<Record<string, unknown>> | undefined): unknown => Object.entries(record ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => [key.toLowerCase(), shown(value)]);
   const uses: string[] = [];
   for (const [name, api] of Object.entries(definition.contract.apis ?? {})) {
-    const own = [api.session?.token, ...Object.values(api.headers ?? {}), ...Object.values(definition.contract.calls).filter(call => call.backend.api === name).flatMap(call => [...Object.values(call.headers ?? {}), ...Object.values(call.fixed ?? {})])];
+    const calls = Object.entries(definition.contract.calls).filter(([, call]) => call.backend.api === name).sort(([a], [b]) => a.localeCompare(b));
+    const own = [api.session?.token, ...Object.values(api.headers ?? {}), ...calls.flatMap(([, call]) => [...Object.values(call.headers ?? {}), ...Object.values(call.fixed ?? {})])];
     if (!own.some(value => providedOf(value).$secret === secret)) continue;
-    const base = providedOf(api.base).$setting;
-    const address = typeof api.base === 'string' ? api.base : base === undefined ? '' : `${base}=${settings.get(base) ?? ''}`;
-    uses.push(`${name}|${api.session?.source ?? 'none'}|${address}`);
+    uses.push(
+      JSON.stringify({
+        api: name,
+        source: api.session?.source ?? 'none',
+        base: shown(api.base),
+        session: { header: api.session?.header ?? null, prefix: api.session?.prefix ?? null, token: shown(api.session?.token) ?? null },
+        headers: each(api.headers),
+        calls: calls.map(([callName, call]) => ({ name: callName, method: call.backend.method, path: call.backend.path, fixed: each(call.fixed), headers: each(call.headers) })),
+      }),
+    );
   }
   return uses.sort().join('\n');
+}
+
+/**
+ * Is this a call the registry's gateway makes: one the definition names, to a site-token API, that only reads? Everything
+ * else answers `noSuchCall`, the same bytes as a call or a project that is not there.
+ */
+export function isRegistryGatewayCall(definition: Definition, name: string): boolean {
+  const call = Object.hasOwn(definition.contract.calls, name) ? definition.contract.calls[name] : undefined;
+  const api = call?.backend.api === undefined ? undefined : definition.contract.apis?.[call.backend.api];
+  return call !== undefined && api?.session?.source === 'site-token' && call.backend.method === 'GET';
 }
 
 export interface RegistryGatewayOptions {
@@ -170,6 +197,8 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     if (request.method === 'GET') return say(response, 200, listed());
     if (request.method === 'DELETE') {
       request.resume();
+      // Taking every value away takes the addresses too, which only the owner sets.
+      if (!access.owner) return say(response, 403, { error: "Only the project's owner or the maintainer may take every value away, the addresses included." });
       secrets.clear();
       settings.clear();
       log('gateway: every token was taken away');
@@ -181,6 +210,7 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     }
     const text = await readLimited(asRequest(request, '/gateway/tokens'), MOST_TOKENS_BODY);
     if (text === 'too-large') return say(response, 413, { error: 'The body is too large.' }, { connection: 'close' });
+    if (text === 'too-slow') return say(response, 408, { error: 'The body took too long to arrive.' }, { connection: 'close' });
     let body: unknown;
     try {
       body = JSON.parse(text);
@@ -239,13 +269,13 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
   return {
     async handle(request, response, rest, access) {
       if (rest.length === 1 && rest[0] === 'tokens') return tokens(request, response, access);
-      if (!(rest.length === 2 && rest[0] === 'call') && !(request.method === 'OPTIONS' && rest[0] === 'call')) {
+      if (rest[0] !== 'call') {
         request.resume();
         return say(response, 404, { error: 'Nothing is served at this address.' });
       }
       const definition = options.definition();
-      // A name the definition does not have gets the same answer as a project that is not there.
-      if (rest.length === 2 && !Object.hasOwn(definition.contract.calls, rest[1] as string)) {
+      // Anything but a site-token read, asked with POST (or its preflight), gets the same answer as a project that is not there.
+      if (rest.length !== 2 || !isRegistryGatewayCall(definition, rest[1] as string) || (request.method !== 'POST' && request.method !== 'OPTIONS')) {
         request.resume();
         return noSuchCall(response);
       }

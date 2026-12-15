@@ -346,6 +346,14 @@ describe("a project's gateway tells nothing about which projects exist (0060, se
     expect(without(unknownCall)).toEqual(without(unknownProject));
   });
 
+  test('another method on a known project answers those same bytes (security review 1)', async () => {
+    // Which calls the route makes is the registry gateway's isRegistryGatewayCall, proved on real calls in gateway.test.ts.
+    const unknownProject = without(await call('no-such-project', 'plans.list'));
+    expect(without(await call('acme', 'plans.list'))).toEqual(unknownProject);
+    expect(without(await send('/p/acme/gateway/call/plans.list', { method: 'GET' }))).toEqual(without(await send('/p/no-such-project/gateway/call/plans.list', { method: 'GET' })));
+    expect(without(await send('/p/acme/gateway/call/plans.list', { method: 'GET' }))).toEqual(unknownProject);
+  });
+
   test('tries count against the caller before any project is looked up', async () => {
     const statuses: number[] = [];
     for (let index = 0; index < CALLS_A_MINUTE + 3; index += 1) statuses.push((await call(`guess-${index}`, 'plans.list', '10.77.0.1')).status);

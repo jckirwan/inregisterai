@@ -1,4 +1,5 @@
 import { lookup } from 'node:dns/promises';
+import { isAllowedHeader } from '@inregister/definition';
 import { request as httpsRequest } from 'node:https';
 import type { LookupAddress } from 'node:dns';
 
@@ -79,6 +80,9 @@ export function isBlockedAddress(address: string): boolean {
   if (v6 === undefined) return true;
   const zeros = (from: number, to: number): boolean => v6.slice(from, to).every(byte => byte === 0);
   const [b0 = 0, b1 = 0, b2 = 0, b3 = 0] = v6;
+  // IPv4 translated (::ffff:0:a.b.c.d, ::ffff:0:0/96) and ISATAP (any prefix, then 0000:5efe or 0200:5efe, then IPv4).
+  if (zeros(0, 8) && v6[8] === 0xff && v6[9] === 0xff && v6[10] === 0 && v6[11] === 0) return blockedV4(v6.slice(12));
+  if ((v6[8] === 0x00 || v6[8] === 0x02) && v6[9] === 0x00 && v6[10] === 0x5e && v6[11] === 0xfe && blockedV4(v6.slice(12))) return true;
   // IPv4 inside IPv6: mapped (::ffff:a.b.c.d), compatible (::a.b.c.d, which takes in :: and ::1), translated (64:ff9b::/96).
   if (zeros(0, 10) && v6[10] === 0xff && v6[11] === 0xff) return blockedV4(v6.slice(12));
   if (zeros(0, 12)) return true;
@@ -122,13 +126,23 @@ export async function refusedHost(host: string, resolve: Resolve = resolveHost):
 
 const MOST_ANSWER = 1024 * 1024;
 
+/**
+ * The headers a pinned request sends: only those a call may send (IR655), and `Host` always the API's own, so nothing a
+ * definition or a caller gives can point the request at another app on the same address.
+ */
+export function pinnedHeaders(url: URL, init: RequestInit): Record<string, string> {
+  const headers: Record<string, string> = {};
+  new Headers(init.headers).forEach((value, name) => {
+    if (isAllowedHeader(name)) headers[name] = value;
+  });
+  return { host: url.host, ...headers };
+}
+
 /** Makes one HTTPS request to the address already checked, keeping the host's name for TLS. Follows no redirect. */
 export const connectPinned: Connect = (url, address, init) =>
   new Promise((resolve, reject) => {
-    const headers: Record<string, string> = {};
-    new Headers(init.headers).forEach((value, name) => {
-      headers[name] = value;
-    });
+    const headers = pinnedHeaders(url, init);
+    if (typeof init.body === 'string') headers['content-length'] = String(Buffer.byteLength(init.body));
     const request = httpsRequest(
       url,
       {
@@ -169,7 +183,12 @@ export function pinnedFetch(resolve: Resolve = resolveHost, connect: Connect = c
   return async (input, init) => {
     const url = new URL(input);
     if (url.protocol !== 'https:') throw new Error('Only an https address is called.');
-    const checked = await refusedHost(url.hostname, resolve);
+    // Resolving the name counts against the call's wait too: a slow resolver cannot hold the request past it.
+    const stopped = new Promise<never>((_resolve, reject) => {
+      if (init.signal?.aborted === true) reject(new Error('The call took too long.'));
+      init.signal?.addEventListener('abort', () => reject(new Error('The call took too long.')), { once: true });
+    });
+    const checked = await Promise.race([refusedHost(url.hostname, resolve), stopped]);
     if ('reason' in checked) throw new Error(`The API's address is refused: ${checked.reason}.`);
     return connect(url, checked.address, init);
   };
