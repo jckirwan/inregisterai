@@ -369,6 +369,10 @@ INREGISTER_URL=https://registry.example.com bun run demo:react
 
 A site that follows a registry still loads only the blocks it was built with. A change that needs a new block needs a new build. Set `INREGISTER_BUILD_HOOK` on the registry and each accepted change asks the host to build again. See [the registry service](registry.md#the-build-hook).
 
+## Sign-in and the gateway on a server
+
+A site with sign-in, or with a secret key of its own, mounts the gateway on its own server. A release carries it: `import { createGateway } from '@inregister/release/gateway'` (`web/gateway.js`, or `web/gateway.cjs`, with types). It is Node only and sits in no browser entry, so a token or a visitor's session never reaches a page. The whole guide, and the options it asks for, are in [sign-in and the gateway](sign-in.md#mount-the-gateway-on-your-server).
+
 ## Drawing on a server
 
 `web/server.js` draws a page to HTML under Node with the same blocks and drawer, so the first view arrives as real HTML before any script runs:

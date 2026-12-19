@@ -8,6 +8,7 @@
  *   web/manifest.json the script and the stylesheet as a matched pair, each with its hash and a copy named by it
  *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
  *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `useName`), with React left to the site
+ *   web/gateway.js   the gateway a site's own server mounts (0060), for Node only: ES module, CommonJS and types. In no browser entry
  *   cli.mjs          check, generate and find, for plain Node
  *   library/         the cards and settings a definition built on the release reads
  *   package.json, README.md
@@ -170,6 +171,9 @@ writeFileSync(
 const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true });
 if (!server.success) throw new AggregateError(server.logs, 'The server drawer did not build.');
 
+// 2a0. The gateway's entry file (0060), built below in 2c2 and given types with the others.
+writeFileSync(join(entryDir, 'gateway.ts'), [NOTE, `export * from '${from(entryDir, join(ROOT, 'packages', 'gateway', 'src', 'index.ts'))}';`, ''].join('\n'));
+
 // 2a. The React adapter, on its own so a site without React never loads it. React is the site's own: it is left out of
 //     the build, so the site's one copy of React is the one the hooks use. The adapter only reads the layer it is given.
 writeFileSync(join(entryDir, 'react.ts'), [NOTE, `export * from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'react.ts'))}';`, ''].join('\n'));
@@ -191,7 +195,7 @@ for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], 
 const DEFINITION_SRC = join(ROOT, 'packages', 'definition', 'src');
 writeFileSync(
   join(entryDir, 'definition-types.ts'),
-  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
+  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export { isAllowedHeader } from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
 );
 writeFileSync(
   join(entryDir, 'tsconfig.types.json'),
@@ -207,7 +211,7 @@ writeFileSync(
       baseUrl: '.',
       paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'], react: [relative(entryDir, join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react'))] },
     },
-    files: ['core.ts', 'server.ts', 'react.ts'],
+    files: ['core.ts', 'server.ts', 'react.ts', 'gateway.ts'],
   }),
 );
 const tsc = Bun.spawnSync([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(entryDir, 'tsconfig.types.json')], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
@@ -243,6 +247,8 @@ write('web/server.d.ts', `${note}\nexport * from './types/${typeEntry}/server.js
 write('web/core.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/core.cjs';\n`);
 write('web/index.d.cts', `${note}\nexport * from './core.cjs';\n`);
 write('web/server.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/server.cjs';\n`);
+write('web/gateway.d.ts', `${note}\nexport * from './types/${typeEntry}/gateway.js';\n`);
+write('web/gateway.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/gateway.cjs';\n`);
 write('web/react.d.ts', `${note}\nexport * from './types/${typeEntry}/react.js';\n`);
 write('web/react.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/react.cjs';\n`);
 
@@ -261,6 +267,14 @@ writeFileSync(
 );
 const drawWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-worker.ts')], outdir: join(out, 'web'), naming: 'draw-worker.js', target: 'node', format: 'esm', minify: true });
 if (!drawWorker.success) throw new AggregateError(drawWorker.logs, 'The drawing process did not build.');
+
+// 2c2. The gateway (0060), for a site's own server: `web/gateway.js` and `web/gateway.cjs`, for Node only. It holds a visitor's
+//      session and every token on the server, so it is its own entry and nothing else imports it: no browser entry, no block
+//      and no drawer reaches it, and a test checks that. It is built for Node, so a bundler cannot take it for a page by mistake.
+for (const [format, naming] of [['esm', 'gateway.js'], ['cjs', 'gateway.cjs']] as const) {
+  const built = await Bun.build({ entrypoints: [join(entryDir, 'gateway.ts')], outdir: join(out, 'web'), naming, target: 'node', format, minify: true });
+  if (!built.success) throw new AggregateError(built.logs, `The gateway (${naming}) did not build.`);
+}
 
 // 2d. A site that keeps the release in its own folder compiles every file again with its own compiler. Next.js's
 //     compiler refuses a private member the minifier named `#_`, so each one gets another name (see private-names.ts).
@@ -346,6 +360,8 @@ write(
             require: { types: `./web/${name}.d.cts`, default: `./web/${name}.cjs` },
           },
         ]),
+        // The gateway holds tokens and sessions, so it is for Node only: a bundler building for a browser is told there is no such entry (`browser: null`, first).
+        ['./gateway', { browser: null, import: { types: './web/gateway.d.ts', default: './web/gateway.js' }, require: { types: './web/gateway.d.cts', default: './web/gateway.cjs' } }],
         // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
         ['./blocks/*', './web/blocks/*.js'],
         ['./blocks.css', './web/blocks.css'],
@@ -353,7 +369,7 @@ write(
         ['./tailwind.css', './web/tailwind.css'],
         ['./package.json', './package.json'],
       ]),
-      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'] } },
+      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'], gateway: ['./web/gateway.d.ts'] } },
       bin: { inregister: './cli.mjs' },
       // Only `./react` needs it, and it uses the site's own copy.
       peerDependencies: { react: '>=18' },

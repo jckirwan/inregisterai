@@ -29,8 +29,10 @@ A call to an API with a source goes to the gateway by its name. The generated cl
 
 ## Mount the gateway on your server
 
+A release carries the gateway as its own entry, `@inregister/release/gateway` (`web/gateway.js`, with `web/gateway.cjs` and types beside it). It is for Node, on your server. It is in no browser entry: importing `@inregister/release` or `@inregister/release/core` in a page never brings it, and no block or drawer imports it. Never import it from code that is built for a page, because it holds your tokens and every visitor's session.
+
 ```ts
-import { createGateway } from '@inregister/gateway';
+import { createGateway } from '@inregister/release/gateway';
 import { GATEWAY_CONTRACT } from './generated/contract/gateway.ts';
 import * as companyId from './providers/company-id.ts';
 
