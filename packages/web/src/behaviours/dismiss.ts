@@ -6,6 +6,9 @@ import { partAt, text, truth, type Behaviour } from './behaviour.ts';
  * stays open until the page says, and the page stays the one owner of whether it is open. `besides` names a part that counts as
  * inside too, such as the button that opened it: a press on it is not a press outside, and Escape on it puts the atom away.
  *
+ * With focus nowhere (a person tabbed out of it, or the page took focus away), Escape on the page still asks to put it away, so an
+ * open atom is never stuck until a press outside.
+ *
  * With `side` at `end` the atom sits beside what opened it, as a submenu does (#227): the arrow toward the start (Left, or Right in
  * a language read right to left) inside it puts it away too, with the reason `back`, and goes no further, so the menu it came from
  * keeps the key.
@@ -40,6 +43,14 @@ export const behaviour: Behaviour = {
       event.preventDefault();
       context.raise('dismiss', { reason: 'escape' });
     };
+    // Focus nowhere: the key lands on the page itself, not inside the atom, so it is heard on the document.
+    const onPageKey = (event: KeyboardEvent): void => {
+      const at = element.ownerDocument.activeElement;
+      if (!active || event.defaultPrevented || event.key !== 'Escape' || dialog() !== null) return;
+      if (at !== null && at !== element.ownerDocument.body) return;
+      event.preventDefault();
+      context.raise('dismiss', { reason: 'escape' });
+    };
     // Pointer down, not click: the press that opened the atom has ended before it is active, so it never counts as outside.
     const onPointer = (event: PointerEvent): void => {
       if (!active || !outside) return;
@@ -57,6 +68,7 @@ export const behaviour: Behaviour = {
     };
     const doc = element.ownerDocument;
     doc.addEventListener('pointerdown', onPointer, true);
+    doc.addEventListener('keydown', onPageKey);
     element.addEventListener('keydown', onKey);
     element.addEventListener('cancel', onCancel, true);
     return {
@@ -74,6 +86,7 @@ export const behaviour: Behaviour = {
       detach() {
         besides?.removeEventListener('keydown', onKey);
         doc.removeEventListener('pointerdown', onPointer, true);
+        doc.removeEventListener('keydown', onPageKey);
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('cancel', onCancel, true);
       },

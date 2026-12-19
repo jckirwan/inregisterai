@@ -1,0 +1,145 @@
+import type { Page } from 'playwright';
+
+export interface Case {
+  readonly name: string;
+  readonly page: Record<string, unknown>;
+  /** Presses keys and returns what went wrong, one line each. */
+  readonly run: (page: Page) => Promise<string[]>;
+}
+
+const base = { level: 'page', kind: 'composition', purpose: 'Keyboard test page.', frame: 'plain' };
+const focus = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const at = document.activeElement;
+    if (at === null || at === document.body) return '(nothing)';
+    return `${at.localName}|${at.getAttribute('role') ?? ''}|${at.getAttribute('aria-label') ?? at.textContent?.trim().slice(0, 30) ?? ''}`;
+  });
+const expectFocus = async (page: Page, step: string, want: RegExp, said: string[]): Promise<void> => {
+  const got = await focus(page);
+  if (!want.test(got)) said.push(`${step}: focus is ${got}, wanted ${want}`);
+};
+const settle = (page: Page): Promise<void> => page.waitForTimeout(150);
+
+export const CASES: readonly Case[] = [
+  {
+    name: 'switch toggles on Space and Enter',
+    page: { ...base, name: 'k-switch', route: '/k-switch', composition: [{ use: 'switch', props: { name: 's' }, text: { label: 'Wifi' } }] },
+    async run(page) {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      const state = (): Promise<boolean> => page.evaluate(() => (document.querySelector('input[role=switch]') as HTMLInputElement).checked);
+      const role = await page.evaluate(() => document.querySelector('input[role=switch]')?.getAttribute('role'));
+      if (role !== 'switch') said.push(`role is ${role}`);
+      await page.keyboard.press('Space');
+      if (!(await state())) said.push('Space did not turn it on');
+      await page.keyboard.press('Enter');
+      if (await state()) said.push('Enter did not turn it off');
+      await page.keyboard.press('Enter');
+      if (!(await state())) said.push('Enter did not turn it on');
+      return said;
+    },
+  },
+  {
+    name: 'popover: Tab goes into the panel, Escape gives focus back',
+    page: {
+      ...base,
+      name: 'k-popover',
+      route: '/k-popover',
+      composition: [
+        { use: 'popover', text: { label: 'Open popover' }, slots: { body: [{ use: 'text', text: { text: 'Inside words' } }, { use: 'button', text: { label: 'Inside button' } }] } },
+        { use: 'button', text: { label: 'After' } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await expectFocus(page, 'Enter', /dialog|Inside button/, said);
+      // Back to the button with the panel still open: Tab goes into the panel, which sits after its button.
+      await page.keyboard.press('Shift+Tab');
+      await settle(page);
+      await expectFocus(page, 'Shift+Tab', /Open popover/, said);
+      await page.keyboard.press('Tab');
+      await settle(page);
+      await expectFocus(page, 'Tab from the button', /Inside button|dialog/, said);
+      await page.keyboard.press('Escape');
+      await settle(page);
+      await expectFocus(page, 'Escape in the panel', /Open popover/, said);
+      // Tab out of the panel, then Escape: the open panel still goes away, and focus comes back to its button.
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press('Escape');
+      await settle(page);
+      await expectFocus(page, 'Escape with focus nowhere', /Open popover/, said);
+      const open = await page.evaluate(() => document.querySelector('ir-button button[aria-expanded="true"]') !== null);
+      if (open) said.push('the panel is still open');
+      return said;
+    },
+  },
+  {
+    name: 'menu: Enter goes in, Tab carries on, Escape gives focus back',
+    page: {
+      ...base,
+      name: 'k-menu',
+      route: '/k-menu',
+      composition: [
+        { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }, { use: 'button', text: { label: 'Copy' } }] } },
+        { use: 'button', text: { label: 'After' } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await expectFocus(page, 'Enter', /menuitem.*Edit/, said);
+      await page.keyboard.press('Escape');
+      await settle(page);
+      await expectFocus(page, 'Escape', /Actions/, said);
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press('Escape');
+      await settle(page);
+      await expectFocus(page, 'Escape with focus nowhere', /Actions/, said);
+      const open = await page.evaluate(() => document.querySelector('ir-button button[aria-expanded="true"]') !== null);
+      if (open) said.push('the menu is still open');
+      return said;
+    },
+  },
+  {
+    name: 'pagination-pages: links and an ellipsis made from a count and a place',
+    page: {
+      ...base,
+      name: 'k-pages',
+      route: '/k-pages',
+      composition: [
+        { use: 'pagination-pages', props: { count: 10, current: 5, to: '/list?page=' }, text: { label: 'Pages', previous: 'Previous', next: 'Next', gap: '…' } },
+        { use: 'pagination-pages', props: { count: 10, current: 1, to: '/list?page=' }, text: { label: 'More pages', previous: 'Previous', next: 'Next', gap: '…' } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      const read = (label: string): Promise<string[]> =>
+        page.evaluate(name => [...document.querySelectorAll(`nav[aria-label="${name}"] [role=listitem]`)].map(item => {
+          const link = item.querySelector('a');
+          return link === null ? `text:${item.textContent?.trim()}` : `${link.textContent?.trim()}${link.getAttribute('aria-current') !== null ? '*' : ''}`;
+        }), label);
+      if (process.env['DUMP']) console.log(await page.evaluate(() => document.body.innerHTML.slice(0, 3000)));
+      const first = (await read('Pages')).join(' ');
+      if (first !== 'Previous 1 text:… 4 5* 6 text:… 10 Next') said.push(`current 5: ${first}`);
+      const second = (await read('More pages')).join(' ');
+      if (second !== '1* 2 3 4 5 text:… 10 Next') said.push(`current 1: ${second}`);
+      const hrefs = await page.evaluate(() => [...document.querySelectorAll('nav[aria-label="Pages"] a')].map(link => link.getAttribute('href')).join(' '));
+      if (!hrefs.startsWith('/list?page=4 /list?page=1 ')) said.push(`addresses: ${hrefs}`);
+      // The keyboard reaches the links and passes over the gap.
+      await page.keyboard.press('Tab');
+      for (let step = 0; step < 6; step += 1) await page.keyboard.press('Tab');
+      const at = await focus(page);
+      if (!/Next/.test(at)) said.push(`six Tabs from the start reach ${at}, wanted Next`);
+      return said;
+    },
+  },
+];

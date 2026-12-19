@@ -65,6 +65,7 @@ bun run docs --check        # the generated reference is current
 bun run typecheck
 bun test                    # or bun run test:shards: the same tests in shards side by side
 bun run a11y                # WCAG 2.2 AA gate, for any change a person can see; its groups run side by side
+bun run keys                # keyboard and ARIA of switch, popover, menu and pagination in Chromium
 bun run live-site           # the site following a local registry over /live, in Chromium: no page error, no blank page
 ```
 

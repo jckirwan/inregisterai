@@ -23,6 +23,7 @@
     "test:shards": "bun tools/shards/test.ts",
     "a11y": "bun tools/a11y/run.ts",
     "frameworks": "bun tools/frameworks/run.ts",
+    "keys": "bun tools/keys/run.ts",
     "live-site": "bun tools/live-site/run.ts"
   },
   "devDependencies": {

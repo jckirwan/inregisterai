@@ -1,0 +1,155 @@
+{
+  "name": "pagination-pages",
+  "level": "molecule",
+  "kind": "composition",
+  "purpose": "Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current.",
+  "aliases": ["page-numbers", "numbered-pagination", "pagination-with-ellipsis"],
+  "props": {
+    "count": { "type": "number", "description": "How many pages there are." },
+    "current": {
+      "type": "number",
+      "description": "The page being shown, counted from 1. That link is marked as the current page."
+    },
+    "to": {
+      "type": "string",
+      "description": "The address of a page with its number put after it, such as /list?page=. Each link goes to this and its number."
+    },
+    "tap?": "scale:tap",
+    "size?": "scale:size"
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the navigation, such as \"Pages\". Required, because a page can hold more than one navigation."
+    },
+    "previous": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the link to the page before says, such as \"Previous\"."
+    },
+    "next": { "shape": "plain", "required": true, "purpose": "What the link to the page after says, such as \"Next\"." },
+    "gap": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What stands where pages are left out, such as an ellipsis. It is words, never a link."
+    }
+  },
+  "print": "hidden",
+  "composition": [
+    {
+      "region": {
+        "kind": "navigation",
+        "label": "@text.label",
+        "children": [
+          {
+            "list": {
+              "look": "pages",
+              "tap": "@props.tap",
+              "size": "@props.size",
+              "behaviours": [{ "mark-current": { "current": "@props.current" } }],
+              "children": [
+                {
+                  "link": {
+                    "to": "@step.to",
+                    "label": "@text.previous",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "previous",
+                      "to": "@props.to"
+                    },
+                    "as": "step",
+                    "key": "@step.key"
+                  }
+                },
+                {
+                  "link": {
+                    "to": "@page.to",
+                    "label": "@page.label",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "first",
+                      "to": "@props.to"
+                    },
+                    "as": "page",
+                    "key": "@page.key"
+                  }
+                },
+                {
+                  "text": {
+                    "text": "@text.gap",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "gap-start",
+                      "to": "@props.to"
+                    },
+                    "as": "gap",
+                    "key": "@gap.key"
+                  }
+                },
+                {
+                  "link": {
+                    "to": "@page.to",
+                    "label": "@page.label",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "middle",
+                      "to": "@props.to"
+                    },
+                    "as": "page",
+                    "key": "@page.key"
+                  }
+                },
+                {
+                  "text": {
+                    "text": "@text.gap",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "gap-end",
+                      "to": "@props.to"
+                    },
+                    "as": "gap",
+                    "key": "@gap.key"
+                  }
+                },
+                {
+                  "link": {
+                    "to": "@page.to",
+                    "label": "@page.label",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "last",
+                      "to": "@props.to"
+                    },
+                    "as": "page",
+                    "key": "@page.key"
+                  }
+                },
+                {
+                  "link": {
+                    "to": "@step.to",
+                    "label": "@text.next",
+                    "each": {
+                      "@props.current": "page-window",
+                      "count": "@props.count",
+                      "part": "next",
+                      "to": "@props.to"
+                    },
+                    "as": "step",
+                    "key": "@step.key"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
