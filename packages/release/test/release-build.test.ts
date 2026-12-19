@@ -58,6 +58,14 @@ describe('a release as a site receives it', () => {
     for (const file of files) expect({ file, at: reservedPrivateNames(readFileSync(join(web, file), 'utf8'), file) }).toEqual({ file, at: [] });
   });
 
+  test('web/server.js leaves globalThis alone under real Node: import, draw, draw again (#255)', () => {
+    const ran = run(['node', join(ROOT, 'packages', 'web', 'test', 'dom', 'scoped-probe.mjs'), join(out, 'release', 'web', 'server.js'), join(ROOT, 'generated', 'web', 'definition.json')]);
+    // The sample's own pages may warn about their layout; nothing may throw.
+    expect(ran.stderr.toString()).not.toMatch(/Error|is not defined/);
+    const lines = ran.stdout.toString().trim().split('\n');
+    expect(JSON.parse(lines[lines.length - 1] ?? '{}')).toEqual({ errors: [], drawnPages: true, afterTurns: true, hadWindow: 'undefined', afterImport: true, afterRegister: true, afterRender: true, windowAfter: 'undefined', drewFields: true, repeatable: true, otherDiffers: true });
+  });
+
   test('loads as CommonJS, so Jest can use it, and registers every block', () => {
     const script = join(out, 'load.cjs');
     const happyDom = require.resolve('happy-dom', { paths: [join(ROOT, 'packages', 'release')] });
