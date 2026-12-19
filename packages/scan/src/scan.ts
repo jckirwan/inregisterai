@@ -39,6 +39,17 @@ const INLINE_WRAPPERS = new Set(['span', 'strong', 'b', 'em', 'i', 'small', ''])
 const BUTTON_INPUT_TYPES =new Set(['submit', 'button', 'reset', 'image']);
 const NO_BLOCK_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'file', 'color', 'date', 'time', 'datetime-local', 'month', 'week']);
 
+/** The role of the shared piece that does the job of a native field, by input type. Types not here have no role. */
+const INPUT_TYPE_ROLES: Readonly<Record<string, Role>> = {
+  checkbox: 'checkbox',
+  radio: 'radio',
+  range: 'slider',
+  file: 'file-field',
+  color: 'colour-field',
+  date: 'date-field',
+  time: 'time-field',
+};
+
 
 function listFiles(folder: string, include: readonly string[], exclude: readonly string[]): { files: string[]; unreadable: string[] } {
   const found: string[] = [];
@@ -386,6 +397,17 @@ function describeCall(matched: string, after: string): { readonly method: string
 }
 
 
+/** Attributes that say nothing a person sees or a keyboard uses, so an element with only these has no look and no label. */
+const BARE_ATTRIBUTE = /^(?:ref|id|key|data-[\w-]+|on[-:@(\[]?click.*|@click.*|\(click\).*|v-on:click.*)$/i;
+
+/**
+ * An empty element with a click handler and nothing else a person could see or reach: no class, style, role, label,
+ * tab stop or content. It is a container that catches clicks bubbling up from what is drawn inside it, not a control.
+ */
+function isBareCatcher(tag: Tag): boolean {
+  return tag.selfClosing && tag.attrs.every(candidate => BARE_ATTRIBUTE.test(candidate.name));
+}
+
 /** Says whether a file sits inside one of the folders. */
 function inFolders(path: string, folders: readonly string[]): boolean {
   const full = resolve(path);
@@ -731,10 +753,10 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       } else if (lower === 'input' && BUTTON_INPUT_TYPES.has(type)) {
         made = button(`<input type="${type}">`);
       } else if (lower === 'input' && type !== 'hidden') {
-        if (NO_BLOCK_INPUT_TYPES.has(type)) handRolled(tag, `An input of type ${type} built by hand.`, say.noMatch);
+        if (NO_BLOCK_INPUT_TYPES.has(type)) handRolled(tag, `An input of type ${type} built by hand.`, INPUT_TYPE_ROLES[type] === undefined ? say.noMatch : useRole(INPUT_TYPE_ROLES[type]));
         else handRolled(tag, 'A text input built by hand.', useRole('text-field'));
       } else if (lower === 'select' || lower === 'textarea') {
-        handRolled(tag, `A <${lower}> built by hand.`, say.noMatch);
+        handRolled(tag, `A <${lower}> built by hand.`, useRole(lower === 'select' ? 'select' : 'text-area'));
       } else if (lower === 'a') {
         const styledAsButton = classes.some(className => /btn|button|cta/i.test(className));
         if (role === 'button') made = button('<a role="button">');
@@ -742,7 +764,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
         else if (styledAsButton) made = button('<a> styled as a button');
       } else if (role === 'button' && !INTERACTIVE.has(lower)) {
         made = button(`<${lower} role="button">`);
-      } else if (hasClick && !INTERACTIVE.has(lower)) {
+      } else if (hasClick && !INTERACTIVE.has(lower) && !isBareCatcher(tag)) {
         made = button(`<${lower}> with a click handler`);
       } else if (/^h[1-6]$/.test(lower)) {
         handRolled(tag, `A heading built by hand: <${lower}>.`, useRole('heading'));
@@ -778,7 +800,7 @@ export function scanInDetail(folder: string, sharedList: readonly SharedEntry[],
       }
       if (lower === 'a' && hasClick && attr(tag, 'href') === undefined) {
         gap(tag, 'A link with a click handler and no address. A keyboard cannot reach it.', useRole('button'));
-      } else if ((hasClick || role === 'button') && !INTERACTIVE.has(lower) && !(focusable && hasKeys)) {
+      } else if ((hasClick || role === 'button') && !INTERACTIVE.has(lower) && !(focusable && hasKeys) && !(role !== 'button' && isBareCatcher(tag))) {
         const button = roleOf('button');
         gap(tag, `A click handler on a <${lower}>. It cannot be reached or pressed with a keyboard.`, button === undefined ? say.realButton : say.keyboardButton(button));
       }
