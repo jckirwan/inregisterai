@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 // The tutorial is the source. This test reads docs/getting-started.md, runs its commands, and
 // holds what it shows to what really happens. When the sample changes and the doc does not,
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 setDefaultTimeout(120_000);
 
-const ROOT = join(import.meta.dir, '..', '..', '..');
+const ROOT = realpathSync(join(import.meta.dir, '..', '..', '..'));
 const DOC = readFileSync(join(ROOT, 'docs', 'getting-started.md'), 'utf8');
 
 type Block = { lang: string; text: string };
@@ -48,9 +48,41 @@ async function run(cmd: string[]): Promise<{ out: string; code: number }> {
 
 /** `bun run find modal` as shown in the doc, run for real. The first lines are the runner's echo. */
 async function bunRun(command: string): Promise<{ out: string; code: number }> {
-  const result = await run(command.split(/\s+/));
+  const result = await run(inTemp(command.split(/\s+/)));
   return { out: result.out.split('\n').filter(l => !l.startsWith('$ ') && !l.startsWith('error: script')).join('\n'), code: result.code };
 }
+
+/**
+ * Nothing here writes into the repository. The doc's `bun run generate` and `bun run find` use the repo's own
+ * `generated/`, so the test runs the same programs with the output folder in a private temp folder.
+ */
+const TEMP = realpathSync(mkdtempSync(join(tmpdir(), 'getting-started-')));
+const SITE = join(TEMP, 'site');
+const GENERATED = join(SITE, 'generated');
+function inTemp(cmd: string[]): string[] {
+  if (cmd.join(' ') === 'bun run generate') return ['bun', 'packages/generate/src/cli.ts', join(SITE, 'definition'), GENERATED];
+  if (cmd[0] === 'bun' && cmd[1] === 'run' && cmd[2] === 'find') return ['bun', 'packages/generate/src/find-cli.ts', ...cmd.slice(3), '--list', join(GENERATED, 'registry', 'shared-list.json')];
+  return cmd;
+}
+
+/** A private copy of the sample's folders, with each card's path into the product made absolute so it still reaches it from here. */
+function copySampleInto(folder: string): string {
+  for (const name of ['definition', 'registered', 'recipes']) cpSync(join(ROOT, name), join(folder, name), { recursive: true });
+  for (const name of ['definition', 'registered']) {
+    for (const file of readdirSync(join(folder, name), { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.json') || f.endsWith('.ts'))) {
+      const path = join(folder, name, file);
+      const text = readFileSync(path, 'utf8');
+      // A path in a card or an import in a source file is read from the folder of the file that holds it.
+      const from = dirname(path);
+      const fixed = text.replace(/(["'])(?:\.\.\/)+packages\//g, `$1${relative(from, join(ROOT, 'packages'))}/`);
+      if (fixed !== text) writeFileSync(path, fixed);
+    }
+  }
+  return join(folder, 'definition');
+}
+
+mkdirSync(SITE);
+copySampleInto(SITE);
 
 async function freePort(): Promise<number> {
   return await new Promise(resolve => {
@@ -63,6 +95,8 @@ async function freePort(): Promise<number> {
 }
 
 describe('docs/getting-started.md', () => {
+  afterAll(() => rmSync(TEMP, { recursive: true, force: true }));
+
   test('step 2: the check passes and the mistake is refused as shown', async () => {
     const ok = step('bun run check');
     const pass = await bunRun('bun run check');
@@ -110,18 +144,17 @@ describe('docs/getting-started.md', () => {
       (await fetch(`http://127.0.0.1:${port}/health`)).json() as never;
 
     beforeAll(async () => {
-      // The doc serves with `--out generated`, which step 3 wrote.
       expect((await bunRun('bun run generate')).code).toBe(0);
       port = await freePort();
-      work = mkdtempSync(join(tmpdir(), 'getting-started-'));
+      work = TEMP;
       // The doc copies `definition` to `definition-copy` in the top folder, beside `registered`. Same here, in a private folder.
       const cp = step('cp -R definition definition-copy').command;
       expect(cp).toContain('cp -R definition definition-copy');
-      // The sample's cards reach the product by `../../packages`, so the copy sits in the top folder, as the doc says.
-      copy = join(ROOT, `definition-copy-test-${crypto.randomUUID().slice(0, 8)}`);
-      cpSync(join(ROOT, 'definition'), copy, { recursive: true });
+      // The doc copies `definition` beside `registered`. Same here, in the private folder, under the doc's name.
+      copy = join(SITE, 'definition-copy');
+      cpSync(join(SITE, 'definition'), copy, { recursive: true });
       const serve = step('bun run serve definition-copy').command.split('\n').find(l => l.startsWith('bun run serve'))!;
-      const args = serve.replace('bun run serve', '').trim().split(/\s+/).map(a => (a === 'definition-copy' ? copy : a === '4320' ? String(port) : a));
+      const args = serve.replace('bun run serve', '').trim().split(/\s+/).map(a => (a === 'definition-copy' ? copy : a === 'generated' ? GENERATED : a === '4320' ? String(port) : a));
       proc = Bun.spawn(['bun', 'packages/service/src/cli.ts', ...args], { cwd: ROOT, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
       const reader = (proc.stderr as ReadableStream<Uint8Array>).getReader();
       const decoder = new TextDecoder();
@@ -136,8 +169,6 @@ describe('docs/getting-started.md', () => {
 
     afterAll(() => {
       proc?.kill();
-      if (work) rmSync(work, { recursive: true, force: true });
-      if (copy) rmSync(copy, { recursive: true, force: true });
     });
 
     test('step 5: the banner and /health are as shown', async () => {
