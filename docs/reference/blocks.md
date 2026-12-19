@@ -76,7 +76,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [stack](#stack) | atom | Places blocks one under another. |
 | [status-dot](#status-dot) | atom | A small mark for online, away or offline. The marks differ in shape, never in colour alone. |
 | [suggestions](#suggestions) | atom | A list of suggestions a text-field can offer as you type. The browser draws the list, so it is the simple choice for a short list with nothing to style. For a long list, or one that needs a look of its own, use combobox. |
-| [switch](#switch) | atom | Something that is on or off, and takes effect at once. |
+| [switch](#switch) | atom | Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. |
 | [table](#table) | atom | Facts in rows and columns. It has a caption and a header for every column. It scrolls sideways inside its own box on a narrow screen. |
 | [tag](#tag) | atom | A label, which may be removed. Without a remove action it is a plain filled chip. With a fill it takes a data colour and the words that go with it. With a tone and no fill, its words and edge take a step of the brand's tones on the surface behind it, such as accent for skill chips. Its remove button is at least 24px each way, or at least a step of the tap scale. |
 | [term-list](#term-list) | atom | Pairs of a name and its value. |
@@ -2070,7 +2070,7 @@ A list of suggestions a text-field can offer as you type. The browser draws the 
 
 ### switch
 
-Something that is on or off, and takes effect at once.
+Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing.
 
 - **Level:** atom
 - **Web element:** `<ir-switch>`, exported as `IrSwitch`

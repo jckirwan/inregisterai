@@ -1,10 +1,16 @@
 import { partAt, text, truth, type Behaviour } from './behaviour.ts';
 
+/** The atoms in each document that are open and listening, oldest first, so a key meant for the page reaches only the newest. */
+const OPEN = new WeakMap<Document, HTMLElement[]>();
+
 /**
  * `dismiss`: Escape, or a press outside the atom, raises `dismiss` with its reason. It closes nothing: the page sets the
  * value that shows the atom back to false. On the browser's own modal window the browser's `cancel` is held, so the window
  * stays open until the page says, and the page stays the one owner of whether it is open. `besides` names a part that counts as
  * inside too, such as the button that opened it: a press on it is not a press outside, and Escape on it puts the atom away.
+ *
+ * With focus nowhere (a person tabbed out of it, or the page took focus away), Escape on the page still asks to put it away, so an
+ * open atom is never stuck until a press outside.
  *
  * With `side` at `end` the atom sits beside what opened it, as a submenu does (#227): the arrow toward the start (Left, or Right in
  * a language read right to left) inside it puts it away too, with the reason `back`, and goes no further, so the menu it came from
@@ -40,6 +46,19 @@ export const behaviour: Behaviour = {
       event.preventDefault();
       context.raise('dismiss', { reason: 'escape' });
     };
+    // Focus nowhere: the key lands on the page itself, not inside the atom, so it is heard on the document.
+    const onPageKey = (event: KeyboardEvent): void => {
+      const at = element.ownerDocument.activeElement;
+      if (!active || event.defaultPrevented || event.key !== 'Escape' || dialog() !== null) return;
+      if (at !== null && at !== element.ownerDocument.body) return;
+      // Only the newest open atom answers, so one Escape puts one thing away.
+      // An atom taken out of the page without being walked is not newest: it could never answer.
+      const open = (OPEN.get(element.ownerDocument) ?? []).filter(one => one.isConnected);
+      OPEN.set(element.ownerDocument, open);
+      if (open[open.length - 1] !== element) return;
+      event.preventDefault();
+      context.raise('dismiss', { reason: 'escape' });
+    };
     // Pointer down, not click: the press that opened the atom has ended before it is active, so it never counts as outside.
     const onPointer = (event: PointerEvent): void => {
       if (!active || !outside) return;
@@ -57,11 +76,18 @@ export const behaviour: Behaviour = {
     };
     const doc = element.ownerDocument;
     doc.addEventListener('pointerdown', onPointer, true);
+    doc.addEventListener('keydown', onPageKey);
     element.addEventListener('keydown', onKey);
     element.addEventListener('cancel', onCancel, true);
     return {
       update(reads) {
+        const was = active;
         active = truth(reads['active']);
+        if (active !== was) {
+          const open = (OPEN.get(doc) ?? []).filter(one => one !== element);
+          if (active) open.push(element);
+          OPEN.set(doc, open);
+        }
         outside = reads['outside'] !== false;
         beside = text(reads['side']) === 'end';
         const part = partAt(element, reads['besides']);
@@ -72,8 +98,10 @@ export const behaviour: Behaviour = {
         }
       },
       detach() {
+        OPEN.set(doc, (OPEN.get(doc) ?? []).filter(one => one !== element));
         besides?.removeEventListener('keydown', onKey);
         doc.removeEventListener('pointerdown', onPointer, true);
+        doc.removeEventListener('keydown', onPageKey);
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('cancel', onCancel, true);
       },

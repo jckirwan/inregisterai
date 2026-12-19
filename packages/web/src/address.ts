@@ -1,9 +1,24 @@
+import { isSitePath as sitePath } from '@inregister/definition/address';
+
 /**
  * An address a link may go to: `https:`, `http:`, `mailto:`, `tel:`, a path on this site, or a place on the page.
  * Anything else, such as `javascript:`, `data:` or an address starting `//`, is refused.
  */
 export function isSafeAddress(address: string): boolean {
-  return /^(?:https?:|mailto:|tel:|#|\/(?!\/))/i.test(address.trim());
+  const trimmed = address.trim();
+  // A backslash or a control character after the first slash is read by a browser as another place ("/\\other.example").
+  if (trimmed.startsWith('/') && /[\\\u0000-\u001f\u007f]/.test(trimmed)) return false;
+  if (!/^(?:https?:|mailto:|tel:|#|\/(?!\/))/i.test(trimmed)) return false;
+  // An http or https address that carries a name or a password is how a link hides where it goes ("https://bank.example@evil.example").
+  if (/^https?:/i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.username === '' && parsed.password === '';
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -24,3 +39,6 @@ export function pictureAddressProblem(src: string, hosts: readonly string[]): st
   if (!hosts.includes(address.hostname)) return hosts.length === 0 ? 'is on a host, and the definition lists no picture hosts' : `is on "${address.hostname}", which the definition does not list in pictureHosts`;
   return undefined;
 }
+
+/** A path on this site, by the one rule the check also holds (`@inregister/definition/address`). Wrapped, so a release's types need no other package. */
+export const isSitePath = (value: string): boolean => sitePath(value);

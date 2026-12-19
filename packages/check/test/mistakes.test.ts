@@ -45,6 +45,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'list-without-a-key.json': ['IR144'],
   'unknown-helper.json': ['IR310'],
   'link-to-nowhere.json': ['IR114'],
+  'pagination-to-a-script.json': ['IR137'],
   'asks-for-a-hover-card.json': ['IR120'],
   'registered-block-rolls-a-button.json': ['IR706'],
   'atom-rolls-a-button.json': ['IR706'],

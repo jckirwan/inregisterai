@@ -1,3 +1,11 @@
+import { isSitePath } from './address.ts';
+
+/** The most pages a list may say it has. More than this is a mistake, and draws no links. */
+const MOST_PAGES = 1_000_000;
+/** Refused addresses already said on the console, so one wrong bound value is said once, not on every draw. */
+const said = new Set<string>();
+/** The most refused addresses kept and said, so a stream of different bad values cannot grow memory or flood the console. */
+const MOST_SAID = 50;
 import type { HelperName } from '../../../generated/contract/names.ts';
 
 /** The code behind one named helper: the value it is passed, and its args. It must be pure. */
@@ -16,6 +24,16 @@ function same(a: unknown, b: unknown): boolean {
 
 /** A part of `join`: words as they are, a number as its digits, anything else as nothing. */
 const words = (value: unknown): string => (typeof value === 'string' ? value.trim() : typeof value === 'number' && Number.isFinite(value) ? String(value) : '');
+
+/** The pages of a long list: the runs of page numbers that are drawn, and whether a gap sits before and after the middle run. */
+function pageRuns(current: number, count: number): { first: number[]; middle: number[]; last: number[]; gapStart: boolean; gapEnd: boolean } {
+  const range = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index);
+  // Seven places once there are more pages than that, so the row keeps its width as the person moves.
+  if (count <= 7) return { first: range(1, count), middle: [], last: [], gapStart: false, gapEnd: false };
+  if (current <= 4) return { first: range(1, 5), middle: [], last: [count], gapStart: false, gapEnd: true };
+  if (current >= count - 3) return { first: [1], middle: [], last: range(count - 4, count), gapStart: true, gapEnd: false };
+  return { first: [1], middle: [current - 1, current, current + 1], last: [count], gapStart: true, gapEnd: true };
+}
 
 /**
  * The web's code for every helper the definition names.
@@ -54,6 +72,44 @@ export const HELPERS = {
     const keyOf = (item: unknown): string | undefined => (typeof item === 'object' && item !== null && 'key' in item ? String((item as { key: unknown }).key) : undefined);
     const placed = [...new Set(by)].flatMap(key => list.filter(item => keyOf(item) === key).slice(0, 1));
     return [...placed, ...list.filter(item => !placed.includes(item))];
+  },
+  // The page links of a long list: one part at a time, from the place of the page shown and the number of pages.
+  'page-window': (value, args) => {
+    // Only a whole number of pages, up to a cap: Infinity, 1e308, NaN, a negative or a fraction draws no links.
+    const wanted = typeof args['count'] === 'number' || typeof args['count'] === 'string' ? Number(args['count']) : Number.NaN;
+    const count = Number.isSafeInteger(wanted) && wanted >= 1 && wanted <= MOST_PAGES ? wanted : 0;
+    const asked = typeof value === 'number' || typeof value === 'string' ? Number(value) : Number.NaN;
+    const current = count === 0 ? 0 : Math.min(count, Math.max(1, Number.isSafeInteger(asked) ? asked : 1));
+    // Only a path on this site: a script, data or another site's address draws no links at all.
+    const base = typeof args['to'] === 'string' && isSitePath(args['to']) ? args['to'] : undefined;
+    if (base === undefined) {
+      const refused = String(args['to']).slice(0, 80);
+      if (said.size < MOST_SAID && !said.has(refused)) {
+        said.add(refused);
+        console.warn(`InRegisterAi: page-window left out the address ${JSON.stringify(refused)}. Only a path on this site, starting with one /, is used.`);
+      }
+      return [];
+    }
+    const link = (page: number): { key: string; label: string; to: string } => ({ key: String(page), label: String(page), to: `${base}${page}` });
+    const runs = pageRuns(current, count);
+    switch (args['part']) {
+      case 'first':
+        return runs.first.map(link);
+      case 'middle':
+        return runs.middle.map(link);
+      case 'last':
+        return runs.last.map(link);
+      case 'gap-start':
+        return runs.gapStart ? [{ key: 'gap-start' }] : [];
+      case 'gap-end':
+        return runs.gapEnd ? [{ key: 'gap-end' }] : [];
+      case 'previous':
+        return current > 1 ? [{ key: 'previous', to: `${base}${current - 1}` }] : [];
+      case 'next':
+        return current > 0 && current < count ? [{ key: 'next', to: `${base}${current + 1}` }] : [];
+      default:
+        return [];
+    }
   },
 } as const satisfies Readonly<Record<HelperName, HelperCode>>;
 
