@@ -188,7 +188,7 @@ export class IrRow extends IrBlock {
       return;
     }
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.
-    const box = this.flag('fit') ? 'ir:flex-none ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
+    const box = this.flag('fit') ? 'ir:flex-none ir:w-fit ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
     this.paint(
       `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]}`,
     );

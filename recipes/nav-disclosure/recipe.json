@@ -16,10 +16,10 @@
         "visual": 22.21,
         "behaviourDiffs": 3,
         "gaps": [
+          "G110",
           "G111",
           "G112",
-          "G113",
-          "G114"
+          "G113"
         ]
       },
       "screenshots": {

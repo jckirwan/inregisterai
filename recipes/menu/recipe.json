@@ -20,12 +20,13 @@
       },
       "parity": {
         "visual": 34.32,
+        "visualOpen": 22.96,
         "behaviourDiffs": 1,
         "gaps": [
           "G008",
           "G040",
-          "G072",
-          "G073"
+          "G071",
+          "G072"
         ]
       },
       "screenshots": {
@@ -48,10 +49,11 @@
       },
       "parity": {
         "visual": 1.27,
+        "visualOpen": 32.57,
         "behaviourDiffs": 1,
         "gaps": [
-          "G095",
-          "G096"
+          "G092",
+          "G093"
         ]
       },
       "screenshots": {
@@ -76,7 +78,7 @@
         "visual": 11.62,
         "behaviourDiffs": 0,
         "gaps": [
-          "G115"
+          "G114"
         ]
       },
       "screenshots": {

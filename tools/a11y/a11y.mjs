@@ -209,8 +209,10 @@ const nonText = () => {
           if (!__vis(e) || e.disabled) continue;
           const s = getComputedStyle(e); const parent = __bg(e.parentElement);
           if (s.appearance === 'auto' || s.webkitAppearance === 'auto') { continue; }
-          const border = __edge(e, parent);
-          const fill = __cr(__over(__rgba(s.backgroundColor), parent), parent);
+          // A switch draws its track on ::before, so the track is what is measured; the knob and the input itself carry no edge.
+          const track = e.getAttribute('role') === 'switch' ? getComputedStyle(e, '::before') : s;
+          const border = __edge(e, parent, e.getAttribute('role') === 'switch' ? '::before' : undefined);
+          const fill = __cr(__over(__rgba(track.backgroundColor), parent), parent);
           if (Math.max(border, fill) < 3) bad.push({ sel: __sel(e), what: e.getAttribute('role') === 'switch' ? 'switch boundary' : e.type + ' boundary (unchecked)', ratio: +Math.max(border, fill).toFixed(2), border: +border.toFixed(2), fill: +fill.toFixed(2) });
         }
         for (const e of document.querySelectorAll('input[type=range]')) {
@@ -250,7 +252,7 @@ const inPage = {
     window.__bg = (el) => { const chain = []; for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); const c = __rgba(s.backgroundColor); if (c[3] > 0) chain.push(c); if (c[3] >= 1) break; } let r = [255,255,255,1]; for (const c of chain.reverse()) r = __over(c, r); return r; };
     window.__sel = (e) => { const p = []; for (; e && e.nodeType === 1 && p.length < 4; e = e.parentElement) { let s = e.tagName.toLowerCase(); if (e.id) s += '#' + e.id; else if (e.getAttribute('name')) s += '[name=' + e.getAttribute('name') + ']'; else if (e.getAttribute('role')) s += '[role=' + e.getAttribute('role') + ']'; p.unshift(s); } return p.join(' > '); };
     // The best contrast of any drawn side of a box's border against what is behind it. A brand may draw only one side (Brand C's fields have a bottom line only).
-    window.__edge = (e, parent) => { const s = getComputedStyle(e); let best = 0; for (const side of ['Top', 'Right', 'Bottom', 'Left']) { if (parseFloat(s['border' + side + 'Width']) > 0 && s['border' + side + 'Style'] !== 'none') best = Math.max(best, __cr(__over(__rgba(s['border' + side + 'Color']), parent), parent)); } return best; };
+    window.__edge = (e, parent, pseudo) => { const s = getComputedStyle(e, pseudo); let best = 0; for (const side of ['Top', 'Right', 'Bottom', 'Left']) { if (parseFloat(s['border' + side + 'Width']) > 0 && s['border' + side + 'Style'] !== 'none') best = Math.max(best, __cr(__over(__rgba(s['border' + side + 'Color']), parent), parent)); } return best; };
     // Text kept for a screen reader only (1px box): it has no visual layout to break.
     window.__srOnly = (e) => e.clientWidth <= 1 || e.clientHeight <= 1;
     window.__vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };

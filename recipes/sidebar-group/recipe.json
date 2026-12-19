@@ -5,9 +5,11 @@
       "library": "shadcn",
       "component": "SidebarGroup",
       "importFrom": "@/components/ui/sidebar",
-      "parity": null
+      "parity": null,
+      "reason": "the harness has no page for this component, so there is nothing to measure against"
     }
   ],
   "parity": null,
+  "reason": "the harness has no page for the shadcn/ui sidebar group, so there is nothing to measure against",
   "notes": "Not measured in the parity harness yet. The matches are the library components this recipe is meant to stand in for."
 }

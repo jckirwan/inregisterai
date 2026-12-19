@@ -13,10 +13,11 @@
       "events": {},
       "parity": {
         "visual": 31.99,
+        "visualOpen": 25.37,
         "behaviourDiffs": 0,
         "gaps": [
           "G007",
-          "G071"
+          "G070"
         ]
       },
       "screenshots": {
@@ -36,10 +37,11 @@
       "events": {},
       "parity": {
         "visual": 87.85,
+        "visualOpen": 37.28,
         "behaviourDiffs": 1,
         "gaps": [
-          "G093",
-          "G094"
+          "G090",
+          "G091"
         ]
       },
       "screenshots": {

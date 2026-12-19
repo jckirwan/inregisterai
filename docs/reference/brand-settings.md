@@ -212,7 +212,12 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--tick-size` | `20px` | How wide and tall the box of a checkbox or a radio is. The row it sits in keeps the tap height, so the target stays as large. The default is 20px. | `20px` | `20px` | `20px` |
 | `--switch-width` | `2.75rem` | How wide a switch's track is. The knob travels the width less the height. | `2.75rem` | `2.75rem` | `2.75rem` |
 | `--switch-height` | `1.5rem` | How tall a switch's track is. The row it sits in keeps the tap height, so the target stays as large. | `1.5rem` | `1.5rem` | `1.5rem` |
-| `--switch-thumb` | `calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px)` | How big a switch's knob is. The default fits inside the track with 2px round it. A smaller knob leaves more track round it. Keep it within the track: the browser does not draw past the switch's own box, so a knob larger than the track is cut off. | `calc(1.5rem - 2px * 2 - 4px)` | `calc(1.5rem - 3px * 2 - 4px)` | `calc(1.5rem - 1px * 2 - 4px)` |
+| `--switch-thumb` | `calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px)` | How big a switch's knob is. The default fits inside the track with 2px round it. A knob larger than the track hangs over it: the switch grows by the part that hangs over, so nothing is cut off. | `calc(1.5rem - 2px * 2 - 4px)` | `calc(1.5rem - 3px * 2 - 4px)` | `calc(1.5rem - 1px * 2 - 4px)` |
+| `--switch-thumb-shadow` | `var(--shadow-none)` | The shadow under a switch's knob, as a box-shadow value. The default is no shadow. | `0 0 0 0 transparent` | `0 0 0 0 transparent` | `0 0 0 0 transparent` |
+| `--switch-thumb-on` | `var(--pick-surface)` | The colour of a switch's knob when the switch is on. The default is the surface colour of a tick box. | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--switch-track-on-mix` | `100%` | How much of the action colour an on switch's track is drawn in, as a percentage. 100% is the full colour; a lower share is a tint of it. The knob still shows where the switch is. | `100%` | `100%` | `100%` |
+| `--halo-size` | `0px` | How far a circle drawn round a drawn checkbox or radio, and round a switch's knob, reaches past it on hover and keyboard focus. 0px draws none. The focus ring is drawn as well, so focus stays as clear as it is. | `0px` | `0px` | `0px` |
+| `--halo-tint` | `transparent` | The colour of that halo. Use a faint tint of the action colour; it is drawn behind the box and never carries a word. | `transparent` | `transparent` | `transparent` |
 | `--slider-track` | `0.375rem` | How thick a slider's track is. | `0.375rem` | `0.375rem` | `0.375rem` |
 | `--slider-thumb` | `1.25rem` | How big a slider's thumb is. The slider keeps the tap height, so the target stays as large. | `1.25rem` | `1.25rem` | `1.25rem` |
 | `--max-width-narrow` | `12rem` | The most a field, a button or a card given the narrow step of the maxwidth scale may be wide, such as a short field on its own. It may not be wider than the regular step. | `12rem` | `12rem` | `12rem` |
@@ -344,6 +349,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--edge-faint` | `var(--color-line)` | The edge colour for the faint step of the edge scale. The brand's line colour. | `#C5CEE6` | `#000000` | `#635F3A` |
 | `--edge-strong` | `var(--color-line-strong)` | The edge colour for the strong step of the edge scale. The brand's stronger line colour. | `#111A33` | `#000000` | `#F3EBDD` |
 | `--tick-radius` | `0.25rem` | The corner radius of a drawn checkbox (a variant that asks the box to be drawn from the brand, not by the browser). A radio is always round. | `0.25rem` | `0.25rem` | `0.25rem` |
+| `--tip-arrow-size` | `0px` | How wide the arrow of a tooltip's note is, drawn on the side that faces the part it describes, in the note's own surface so it keeps the same contrast. 0px draws no arrow. | `0px` | `0px` | `0px` |
 
 ## Palette
 

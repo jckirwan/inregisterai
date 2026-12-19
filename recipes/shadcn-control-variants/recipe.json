@@ -9,7 +9,17 @@
       "props": {
         "label (font-medium leading-none)": "checkbox variant: labelled"
       },
-      "parity": null
+      "parity": {
+        "visual": 3.46,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G043"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-checkbox-reference.webp",
+        "inregisterai": "shots/shadcn-checkbox-inregisterai.webp"
+      }
     },
     {
       "library": "shadcn",
@@ -19,7 +29,17 @@
       "props": {
         "label": "radio variant: labelled"
       },
-      "parity": null
+      "parity": {
+        "visual": 4.39,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G044"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-radio-group-reference.webp",
+        "inregisterai": "shots/shadcn-radio-group-inregisterai.webp"
+      }
     },
     {
       "library": "shadcn",
@@ -29,9 +49,24 @@
       "props": {
         "label": "switch variant: labelled"
       },
-      "parity": null
+      "parity": {
+        "visual": 26.26,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G024",
+          "G045",
+          "G046"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-switch-reference.webp",
+        "inregisterai": "shots/shadcn-switch-inregisterai.webp"
+      }
     }
   ],
-  "parity": null,
+  "parity": {
+    "visual": 26.26,
+    "behaviourDiffs": 1
+  },
   "notes": "Three variant sets, one for each atom. Register the folder and write \"variant\": \"labelled\" on the use."
 }

@@ -12,7 +12,7 @@ const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   overlay: 'ir:ir-frame-overlay ir:ir-motion-overlay ir:bg-ir-overlay ir:w-72 ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]',
   // A tooltip's note: the brand's tip surface, with its tip words as the colour of every word inside, held readable by their floor.
   // Small room round short words, the control's corners, no edge, and as wide as its words up to the overlay's width.
-  tip: 'ir:ir-motion-overlay ir:m-0 ir:w-max ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))] ir:border-0 ir:bg-(--tip-surface) ir:text-(--tip-text) ir:[&_*]:text-(--tip-text) ir:px-ir-2 ir:py-ir-1',
+  tip: 'ir:ir-motion-overlay ir:ir-tip-arrow ir:m-0 ir:w-max ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))] ir:border-0 ir:bg-(--tip-surface) ir:text-(--tip-text) ir:[&_*]:text-(--tip-text) ir:px-ir-2 ir:py-ir-1',
 };
 
 const REACTS = ['none', 'lift'] as const;

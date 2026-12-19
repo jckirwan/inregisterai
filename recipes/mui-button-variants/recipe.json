@@ -11,9 +11,24 @@
         "variant=outlined": "button variant: outlined",
         "variant=contained": "button variant: contained"
       },
-      "parity": null
+      "parity": {
+        "visual": 18.16,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G013",
+          "G033",
+          "G051"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-button-reference.webp",
+        "inregisterai": "shots/mui-button-inregisterai.webp"
+      }
     }
   ],
-  "parity": null,
+  "parity": {
+    "visual": 18.16,
+    "behaviourDiffs": 0
+  },
   "notes": "A variant set for the button atom. The emphasis steps are the brand's, so a brand restyles all three."
 }

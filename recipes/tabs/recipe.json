@@ -18,13 +18,13 @@
         "onValueChange": "on change -> @event.key"
       },
       "parity": {
-        "visual": 23.98,
+        "visual": 23.32,
         "behaviourDiffs": 1,
         "gaps": [
           "G001",
           "G002",
-          "G102",
-          "G103"
+          "G101",
+          "G102"
         ]
       },
       "screenshots": {
@@ -52,9 +52,9 @@
         "visual": 73.02,
         "behaviourDiffs": 2,
         "gaps": [
+          "G115",
           "G116",
-          "G117",
-          "G118"
+          "G117"
         ]
       },
       "screenshots": {

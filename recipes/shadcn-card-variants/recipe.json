@@ -10,9 +10,23 @@
         "CardHeader, CardContent, CardFooter": "stack sections with their own padding, a divider, and a wash on the footer stack",
         "max-w-sm": "card variant: panel"
       },
-      "parity": null
+      "parity": {
+        "visual": 16.29,
+        "behaviourDiffs": 1,
+        "gaps": [
+          "G137",
+          "G138"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-card-reference.webp",
+        "inregisterai": "shots/shadcn-card-inregisterai.webp"
+      }
     }
   ],
-  "parity": null,
+  "parity": {
+    "visual": 16.29,
+    "behaviourDiffs": 1
+  },
   "notes": "A variant set. Pair the card variant panel with sections that are stacks: stack takes padding and a wash step. The shadcn footer fill is the muted wash."
 }

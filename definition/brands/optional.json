@@ -200,8 +200,28 @@
     "default": "1.5rem"
   },
   "--switch-thumb": {
-    "purpose": "How big a switch's knob is. The default fits inside the track with 2px round it. A smaller knob leaves more track round it. Keep it within the track: the browser does not draw past the switch's own box, so a knob larger than the track is cut off.",
+    "purpose": "How big a switch's knob is. The default fits inside the track with 2px round it. A knob larger than the track hangs over it: the switch grows by the part that hangs over, so nothing is cut off.",
     "default": "calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px)"
+  },
+  "--switch-thumb-shadow": {
+    "purpose": "The shadow under a switch's knob, as a box-shadow value. The default is no shadow.",
+    "default": "var(--shadow-none)"
+  },
+  "--switch-thumb-on": {
+    "purpose": "The colour of a switch's knob when the switch is on. The default is the surface colour of a tick box.",
+    "default": "var(--pick-surface)"
+  },
+  "--switch-track-on-mix": {
+    "purpose": "How much of the action colour an on switch's track is drawn in, as a percentage. 100% is the full colour; a lower share is a tint of it. The knob still shows where the switch is.",
+    "default": "100%"
+  },
+  "--halo-size": {
+    "purpose": "How far a circle drawn round a drawn checkbox or radio, and round a switch's knob, reaches past it on hover and keyboard focus. 0px draws none. The focus ring is drawn as well, so focus stays as clear as it is.",
+    "default": "0px"
+  },
+  "--halo-tint": {
+    "purpose": "The colour of that halo. Use a faint tint of the action colour; it is drawn behind the box and never carries a word.",
+    "default": "transparent"
   },
   "--slider-track": {
     "purpose": "How thick a slider's track is.",
@@ -726,5 +746,9 @@
   "--tick-radius": {
     "purpose": "The corner radius of a drawn checkbox (a variant that asks the box to be drawn from the brand, not by the browser). A radio is always round.",
     "default": "0.25rem"
+  },
+  "--tip-arrow-size": {
+    "purpose": "How wide the arrow of a tooltip's note is, drawn on the side that faces the part it describes, in the note's own surface so it keeps the same contrast. 0px draws no arrow.",
+    "default": "0px"
   }
 }
