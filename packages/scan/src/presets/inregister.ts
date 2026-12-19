@@ -26,7 +26,11 @@ export const INREGISTER_RULES = {
   /** Names the page renderer may go by. A use of any of them counts as coming from the shared list. */
   rendererTags: ['ir-page', 'ir-app', 'IrPage', 'PageRenderer', 'InRegisterPage'],
   rendererCalls: ['renderPage', 'mountPage'],
-  roles: { button: 'button', 'text-field': 'text-field', heading: 'heading', card: 'card' },
+  roles: {
+    button: 'button', 'text-field': 'text-field', heading: 'heading', card: 'card',
+    select: 'select', 'text-area': 'text-area', checkbox: 'checkbox', radio: 'radio', slider: 'slider',
+    'file-field': 'file-field', 'colour-field': 'colour-field', 'date-field': 'date-field', 'time-field': 'time-field',
+  },
   /** The element and class prefixes a host rule must not reach into. `ir:` is a class written with a colon. */
   overrideClassPrefixes: ['ir-', 'ir:'],
   /** What generate and the release write out. They are the product's own files, not the site's. */
