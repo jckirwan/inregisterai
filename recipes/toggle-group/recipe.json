@@ -19,9 +19,9 @@
         "visual": 55.49,
         "behaviourDiffs": 2,
         "gaps": [
+          "G060",
           "G061",
-          "G062",
-          "G063"
+          "G062"
         ]
       },
       "screenshots": {
@@ -48,8 +48,8 @@
         "gaps": [
           "G006",
           "G010",
-          "G133",
-          "G134"
+          "G132",
+          "G133"
         ]
       },
       "screenshots": {

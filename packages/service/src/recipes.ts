@@ -16,8 +16,10 @@ export interface RecipeMatch {
   readonly page?: string;
   readonly props?: Readonly<Record<string, string>>;
   readonly events?: Readonly<Record<string, string>>;
-  /** Null when the match has not been measured yet. */
-  readonly parity: { readonly visual: number; readonly behaviourDiffs: number; readonly gaps?: readonly string[] } | null;
+  /** Null when the match has no harness page to measure. `reason` then says why. */
+  readonly parity: { readonly visual: number; readonly visualOpen?: number; readonly behaviourDiffs: number; readonly gaps?: readonly string[] } | null;
+  /** Why `parity` is null: what stops it being measured. */
+  readonly reason?: string;
   /** Picture paths inside the recipe's folder: the library's, and InRegisterAi's. */
   readonly screenshots?: { readonly reference: string; readonly inregisterai: string };
 }
@@ -28,6 +30,8 @@ export interface RecipeFile {
   readonly matches: readonly RecipeMatch[];
   /** The worst figures over the measured matches, or null when none was measured. */
   readonly parity: { readonly visual: number; readonly behaviourDiffs: number } | null;
+  /** Why `parity` is null: what stops it being measured. */
+  readonly reason?: string;
   readonly notes: string;
 }
 
@@ -117,7 +121,7 @@ export function formatRecipes(found: readonly Recipe[], registered: (name: strin
 /** One recipe in full for `get`: what it matches, how close, the card to register, and the call to make. */
 export function formatRecipe(recipe: Recipe, registered: boolean): string {
   const matches = recipe.matches.map(match => {
-    const figures = match.parity === null ? 'not measured yet' : `${match.parity.visual}% visual difference, ${match.parity.behaviourDiffs} behaviour differences${match.parity.gaps === undefined || match.parity.gaps.length === 0 ? '' : `, open gaps ${match.parity.gaps.join(', ')}`}`;
+    const figures = match.parity === null ? (match.reason === undefined ? 'not measured yet' : `not measured: ${match.reason}`) : `${match.parity.visual}% visual difference${match.parity.visualOpen === undefined ? '' : ` (${match.parity.visualOpen}% open)`}, ${match.parity.behaviourDiffs} behaviour differences${match.parity.gaps === undefined || match.parity.gaps.length === 0 ? '' : `, open gaps ${match.parity.gaps.join(', ')}`}`;
     const props = match.props === undefined ? [] : Object.entries(match.props).map(([from, to]) => `    ${from} -> ${to}`);
     return [`- ${LIBRARY_NAMES[match.library] ?? match.library} ${match.component} (import from ${match.importFrom}): ${figures}.`, ...(props.length === 0 ? [] : ['  Settings:', ...props])].join('\n');
   });

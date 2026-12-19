@@ -5,15 +5,18 @@
       "library": "shadcn",
       "component": "Alert",
       "importFrom": "@/components/ui/alert",
-      "parity": null
+      "parity": null,
+      "reason": "the harness has no page for this component, so there is nothing to measure against"
     },
     {
       "library": "mui",
       "component": "Alert",
       "importFrom": "@mui/material/Alert",
-      "parity": null
+      "parity": null,
+      "reason": "the harness has no page for this component, so there is nothing to measure against"
     }
   ],
   "parity": null,
+  "reason": "the harness has no page for the shadcn/ui or MUI alert, so there is nothing to measure against",
   "notes": "Not measured in the parity harness yet. The matches are the library components this recipe is meant to stand in for."
 }

@@ -52,7 +52,8 @@ export const behaviour: Behaviour = {
         layer(false);
         const letGo = (): void => {
           if (active && anchor !== null) return;
-          for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin', 'width']) element.style.removeProperty(name);
+          for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin', 'width', '--ir-arrow-at']) element.style.removeProperty(name);
+          delete element.dataset.irSide;
         };
         // A box fading out keeps its place until the fade ends, so it does not jump to the corner of the screen while it goes.
         const fading = typeof element.getAnimations === 'function' ? element.getAnimations({ subtree: false }) : [];
@@ -84,12 +85,23 @@ export const behaviour: Behaviour = {
       };
       const fits = (where: { top: number; left: number }): boolean => where.top >= 0 && where.left >= 0 && where.top + own.height <= room.height && where.left + own.width <= room.width;
       let where = spot(side);
-      if (!fits(where) && fits(spot(OTHER[side]))) where = spot(OTHER[side]);
+      let used: Side = side;
+      if (!fits(where) && fits(spot(OTHER[side]))) {
+        where = spot(OTHER[side]);
+        used = OTHER[side];
+      }
       // Never off an edge: slid back inside, the top and the start edge winning on a screen too small for it.
       const left = Math.max(0, Math.min(where.left, room.width - own.width));
       const top = Math.max(0, Math.min(where.top, room.height - own.height));
       element.style.left = `${Math.round(left)}px`;
       element.style.top = `${Math.round(top)}px`;
+      // Where the atom sits, and where the part's middle falls along it, so a tip can draw an arrow that points at the part (the brand's --tip-arrow-size).
+      const physicalUsed = physical(used);
+      element.dataset.irSide = used;
+      const flat = physicalUsed === 'above' || physicalUsed === 'below';
+      // Measured from the reading start, so the arrow lands right in a language read right to left too.
+      const from = flat ? (backwards ? left + own.width - (at.left + at.width / 2) : at.left + at.width / 2 - left) : at.top + at.height / 2 - top;
+      element.style.setProperty('--ir-arrow-at', `${Math.round(Math.max(0, Math.min(from, flat ? own.width : own.height)))}px`);
     };
     const follow = (): void => place();
     view?.addEventListener('scroll', follow, { capture: true, passive: true });

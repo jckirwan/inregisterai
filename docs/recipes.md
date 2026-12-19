@@ -14,7 +14,7 @@ Each lives in `recipes/<name>/`:
 | `recipe.json` | The shadcn/ui, MUI or MUI X components it matches (`library`, `component`, `importFrom`), how close it measured, and notes. |
 | `shots/` | Two small pictures for each measured match: the library's own on the left, InRegisterAi's on the right. |
 
-`recipe.json` says `parity` as the worst figures over its measured matches: `visual` is the ink difference at 1280 wide in percent (lower is closer), and `behaviourDiffs` is the number of keyboard and ARIA differences in the harness's press script. Each match also carries its own figures, the settings it maps and the harness gaps still open. A match with `parity: null` has not been measured. A recipe with no matches has no library component to measure against.
+`recipe.json` says `parity` as the worst figures over its measured matches: `visual` is the ink difference at 1280 wide in percent (lower is closer), and `behaviourDiffs` is the number of keyboard and ARIA differences in the harness's press script. Each match also carries its own figures, the settings it maps and the harness gaps still open. A match also carries `visualOpen`, the same figure with the overlay open, where the component opens. A match or a recipe with `parity: null` has nothing to measure, and its `reason` says why: the harness has no page for it, or the libraries have no such component. A recipe with no matches has no library component to measure against. The figures are the harness's: they move with the brand, so read them beside the readability floors a brand keeps (a pale border the library draws may be drawn darker here).
 
 ## Using one
 
