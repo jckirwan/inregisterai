@@ -29,20 +29,25 @@ A call to an API with a source goes to the gateway by its name. The generated cl
 
 ## Mount the gateway on your server
 
+A release carries the gateway as its own entry, `@inregister/release/gateway` (`web/gateway.js`, with `web/gateway.cjs` and types beside it). It is for Node, on your server. It is in no browser entry: importing `@inregister/release` or `@inregister/release/core` in a page never brings it, and no block or drawer imports it. The package marks `./gateway` with `browser: null`, so a bundler building for a browser finds no such entry. That guard does not apply when your bundler sets its own conditions, when server output that holds the gateway is shipped to a page, or when you import a file by its deep path. So import it only from server code, and never from anything a page loads, because it holds your tokens and every visitor's session. The registry's own mode (`only`) is not in the release: `createGateway` has no such option and throws if you give one.
+
 ```ts
-import { createGateway } from '@inregister/gateway';
+import { createGateway } from '@inregister/release/gateway';
 import { GATEWAY_CONTRACT } from './generated/contract/gateway.ts';
 import * as companyId from './providers/company-id.ts';
 
+// Stop the server at start when a value is missing, rather than send a call with an empty token.
+const need = (name: string): string => process.env[name] || (() => { throw new Error(`${name} is not set.`); })();
+
 const gateway = createGateway({
   contract: GATEWAY_CONTRACT,
-  settings: { 'account.url': process.env.ACCOUNT_URL ?? '', 'orders.url': process.env.ORDERS_URL ?? '' },
-  secrets: { 'cms.token': process.env.CMS_TOKEN ?? '' },
+  settings: { 'account.url': need('ACCOUNT_URL'), 'orders.url': need('ORDERS_URL') },
+  secrets: { 'cms.token': need('CMS_TOKEN') },
   adapters: { 'company-id': companyId },
   // Who each caller is, for the limit on every route: the address your server's socket saw. Never one shared name:
   // a request whose address you cannot read should be refused by your server before it reaches the gateway.
   clientOf: request => (server.requestIP(request) as { address: string }).address,
-  subjectKey: process.env.SUBJECT_KEY, // at least 32 bytes
+  subjectKey: need('SUBJECT_KEY'), // at least 32 bytes
 });
 
 // In any server that speaks Request and Response:
@@ -57,11 +62,14 @@ It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /s
 - **`endSession`, when a session is passed through as it is.** An API with `visitor-session` and no adapter sends your own session to your backend. Only you can end it, so the gateway does not start until you give `endSession(session)`, which sign-out calls.
 - **`subjectKey` of at least 32 bytes**, kept the same across restarts, if you want the same visitor to get their typed work back. The subject is a keyed hash, not who they are, but every script on your pages can read it: never use it as proof. With no `subject` in the adapter, the gateway gives a random id for each session instead, kept across its refresh, so the page can still tell one sign-in from the next. That id lives in one server process. **If your site runs several copies of its server, give the adapter a `subject()`**: otherwise a request that lands on another copy gets another id, and the page forgets the visitor's kept work (it fails safe). The gateway warns at start about this; with one copy, set `singleCopy: true`.
 - **`gateway.forget(session)`** when your backend revokes a session. The gateway keeps an adapter's answer at most two seconds, and drops it as soon as the API answers 401 or 403.
+- **Secrets that are set.** The gateway does not start with an empty secret (`""`), which would send `Bearer ` and look like a refused token. Read them as above, so a missing one stops the server at start.
 - **`https` addresses.** Plain `http` works only to this machine (`localhost`, `127.0.0.1`, `::1`), for trying the gateway out.
 
 ### What it sends
 
 Only headers about what is asked: `accept`, `accept-language`, `authorization`, `content-type`, `if-none-match`, `if-modified-since`, `user-agent`, and `x-` names your API card lists. A name that says where the request goes, how it is framed, who the client is or which method it is (`Host`, `Content-Length`, `Cookie`, `X-Forwarded-*`, `X-Original-URL`, `X-HTTP-Method-Override` and the like) is refused by the check (IR655) and taken away by the gateway if it reaches it. A call to a `site-token` API only reads (`GET`, IR656): anyone who can reach your gateway can make it.
+
+The gateway passes an API's response body on as the API sent it, so an API that echoes its own token shows it to that visitor. It drops the API's headers and cookies.
 
 It logs a refused origin by its host only, and each 401 by call name and why. It never logs a session.
 
