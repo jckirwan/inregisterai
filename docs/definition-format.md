@@ -745,6 +745,11 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `tokens/tokens.json` | Every setting's final value, per brand |
 | `registry/shared-list.json` | The shared list on its own, for looking things up. See below |
 | `web/registered.ts` | The web target's list of registrations: `registerOwnBlocks()`, with one `register` call for each coded card |
+| `web/plan.json` | What each owner of state provides, which slices it holds, whether it has code, and how long to wait for it. The loader reads it |
+| `web/owners.ts` | Where each owner's code is served from (`chunks`), to warm it and to load it |
+| `web/owners/<name>.js` | The code of an owner of state that has some, loaded when the owner activates |
+| `web/jsx.d.ts` | Types so every coded block's element, `<ir-button>` and the rest, type-checks in a React app |
+| `web/assets/files/` | The picture and font files the registry holds, named by their hash, so a site that serves a folder as it stands serves them at the same address |
 | `web/release.ts` | Only when the definition is built on a released library: the release re-exported from inside the output folder, so the definition's own code can import it from here |
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |

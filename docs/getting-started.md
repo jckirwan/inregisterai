@@ -44,7 +44,7 @@ Shared list and structure
 Check failed: 1 error, 0 warnings. The definition is refused until the errors are fixed.
 ```
 
-The check refuses, says where, and says what to use. The exit code is 1. The files in `definition/` are not changed. The mistake is laid on top in memory. There are twelve of them in `examples/mistakes/`, listed in [its README](../examples/mistakes/README.md).
+The check refuses, says where, and says what to use. The exit code is 1. The files in `definition/` are not changed. The mistake is laid on top in memory. There is one for each kind of mistake in `examples/mistakes/`, listed in [its README](../examples/mistakes/README.md).
 
 ## 3. Ask the shared list
 
@@ -56,11 +56,14 @@ bun run find modal
 ```
 
 ```text
-dialog  (molecule, coded)
-  A window over the page that must be dealt with before going on. It has a title, a close button and a body.
+dialog  (molecule, composition)
+  A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. ...
   also called: modal, modal-dialog, popup
   drawn by:    web
+  ...
 ```
+
+The dialog is a composition: it is made of an overlay, a heading and a close button, with behaviours. `find` also lists the atoms and behaviours it is made of, after it (cut here). Each result has its own page of settings, words and slots.
 
 `find` matches names, other names and purposes. For something that was left out on purpose, it says why:
 
@@ -69,9 +72,10 @@ bun run find hover-card
 ```
 
 ```text
-"hover-card" is left out on purpose. Content that shows only when the pointer rests on something cannot be reached by keyboard or by touch. ...
-  instead: Open the content from a button that a person presses, so a keyboard, a finger and a pointer all reach it the same way.
+"hover-card" is left out on purpose. Content that shows only when the pointer rests on something cannot be reached by keyboard or by touch, and it vanishes when a person moves toward it or magnifies the screen.
+  instead: Open the content from a button that a person presses, so a keyboard, a finger and a pointer all reach it the same way. The popover recipe does this.
   use:     popover
+  ...
 ```
 
 ## 4. See the demos
@@ -93,7 +97,7 @@ bun run serve definition-copy --out generated --port 4320
 ```
 
 ```text
-InRegisterAi registry for Sample company: 104 entries.
+InRegisterAi registry for Sample company: 127 entries.
 Pages are served at http://127.0.0.1:4320/ and changes are sent on ws://127.0.0.1:4320/live.
 ```
 
@@ -117,7 +121,7 @@ Open <http://127.0.0.1:4320/pages/how-it-works-page> in a browser. Leave the tab
 
 The service speaks MCP over HTTP at `/mcp`. In a real setup an AI tool does the talking (see [AI tools](ai-tools.md)). Here you will do it by hand with `curl`, so you can see the messages.
 
-First a change the check will refuse. It sets a button's text colour to the same colour as its background:
+First a change the check will refuse. It sets a button's text colour to nearly the same colour as the button itself:
 
 ```sh
 curl -s -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
@@ -126,18 +130,18 @@ curl -s -H 'content-type: application/json' -H 'accept: application/json, text/e
 
 ```text
 Refused. Nothing was written.
-- IR505 brands/a.css: --button-text on --button-surface: In brand "a", "--button-text" (#c2185b) on "--button-surface" (#c2185b) has a contrast of 1.00. The least allowed is 4.5. A button's label must be readable on the button. Fix: Pick a darker or lighter colour for one of the two, until the contrast is at least 4.5.
+- IR505 brands/a.css: --button-text on --button-surface: In brand "a", "--button-text" (#c2185b) on "--button-surface" (#2447F9) has a contrast of 1.07. The least allowed is 4.5. A button's label must be readable on the button. Fix: Pick a darker or lighter colour for one of the two, until the contrast is at least 4.5.
 ```
 
 (The real answer wraps the text in a JSON envelope. The part above is the tool's `text`.) Nothing was written, and the version did not change.
 
-Now a change that passes. It adds a line of words in all three languages, and places a text block after the page's intro:
+Now a change that passes. It adds a line of words in all three languages, and places a text block after the page's intro line:
 
 ```sh
 curl -s -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
   http://127.0.0.1:4320/mcp -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"register","arguments":{
     "words":{"en":{"docs.hello":"Hello from the registry"},"es":{"docs.hello":"Hola desde el registro"},"fr":{"docs.hello":"Bonjour depuis le registre"}},
-    "edits":[{"card":"how-it-works-page","at":"0.0.1","after":{"text":{"tone":"muted","text":"#docs.hello"}}}]}}}'
+    "edits":[{"card":"how-it-works-page","at":"0.0.0.0.1","after":{"text":{"tone":"muted","text":"#docs.hello"}}}]}}}'
 ```
 
 ```text
@@ -146,7 +150,7 @@ Accepted. The registry is at version 2. Wrote pages/how-it-works.json, words/en.
 
 Look at the browser tab. The line "Hello from the registry" is on the page. You did not reload it.
 
-Where did `0.0.1` come from? The `get` tool shows a page as an outline, one placed block per line with an address. The agent reads that, then edits at an address:
+Where did `0.0.0.0.1` come from? The `get` tool shows a page as an outline, one placed block per line with an address. The agent reads that, then edits at an address:
 
 ```sh
 curl -s -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
@@ -159,9 +163,11 @@ Explains how the system works, step by step, with a live example for each step.
 As HTML5: http://127.0.0.1:4320/pages/how-it-works-page
 Outline:
 0  page-shell
-  0.0  stack  {"gap":"small"}
-    0.0.0  heading  {"rank":1,"text":"@content.title"}
-    0.0.1  text  {"tone":"muted","text":"@content.intro"}
+  0.0  band  {"tone":"strong"}
+    0.0.0  container  {"max":"xl"}
+      0.0.0.0  stack  {"gap":5}
+        0.0.0.0.0  heading  {"rank":1,"size":"display","text":"@content.title"}
+        0.0.0.0.1  text  {"size":"lede","text":"@content.intro"}
   ...
 ```
 
@@ -188,9 +194,9 @@ curl -s -H 'content-type: application/json' -H 'accept: application/json, text/e
 This is what the script printed when this was run:
 
 ```text
-state stylesheet version 1 77691 chars
-state page:how-it-works-page:en version 1 37338 chars
-state stylesheet version 2 77691 chars
+state stylesheet version 1 281104 chars
+state page:how-it-works-page:en version 1 65111 chars
+state stylesheet version 2 281104 chars
 ```
 
 The first two lines are the values the socket sends at once on subscribing. The third is the change. Only the stylesheet changed: the page's HTML does not hold a colour, so its version stayed at 1. That is the point of keeping every colour as a brand setting. The full list of messages is in [the registry service](registry.md#the-live-socket).

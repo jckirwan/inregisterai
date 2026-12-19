@@ -395,7 +395,7 @@ write(
       // Only `./react` needs it, and it uses the site's own copy.
       peerDependencies: { react: '>=18' },
       peerDependenciesMeta: { react: { optional: true } },
-      engines: { node: '>=18' },
+      engines: { node: '>=20' },
       license: 'Apache-2.0',
     },
     null,

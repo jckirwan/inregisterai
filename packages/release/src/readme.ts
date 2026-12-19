@@ -4,7 +4,7 @@ import { RELEASE } from './library.ts';
 export function readme(blockCount: number): string {
   return `# ${RELEASE.name} ${RELEASE.version}
 
-A release of InRegisterAi: the web runtime, ${blockCount} blocks, and the check. It needs no product source, no Tailwind setup and no bun. Node 18 or later runs the tool.
+A release of InRegisterAi: the web runtime, ${blockCount} blocks, and the check. It needs no product source, no Tailwind setup and no bun. Node 20 or later runs the tool.
 
 ## What is here
 
