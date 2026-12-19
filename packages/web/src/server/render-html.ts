@@ -1,5 +1,6 @@
 import type { Responsive } from '@inregister/definition';
-import { resetIds } from '../blocks/ids.ts';
+import { withIds } from '../blocks/ids.ts';
+import { withServerDom } from './scope.ts';
 import { drawPage } from '../render/render-page.ts';
 import { markMade } from '../render/adopt.ts';
 import { createOverlayStack } from '../contract/overlays.ts';
@@ -82,11 +83,15 @@ function partsAsShadowRoots(root: Element, stylesheets: readonly string[], layou
  * (issue 184) and takes over: actions, shared state and measuring all work from then on.
  */
 export function renderPageToHtml(options: ServerPageOptions): string {
+  // The server document is global for this drawing only, and each drawing numbers its ids from the start: the same page gives
+  // the same HTML every time, however many are drawn in one process.
+  return withServerDom(() => withIds(() => draw(options)));
+}
+
+function draw(options: ServerPageOptions): string {
   const host = document.createElement('div');
   document.body.append(host);
   try {
-    // The same page must give the same HTML every time, or a redraw that changed nothing would look like a change.
-    resetIds();
     // Nothing opens on a server: a stack of its own for this one drawing, so no drawing stays subscribed to a shared one.
     drawPage(host, { ...options, overlays: createOverlayStack() });
     // Each element the runtime made is marked, so the browser's runtime adopts it instead of drawing it again (issue 184).

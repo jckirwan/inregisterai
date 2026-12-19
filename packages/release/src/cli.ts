@@ -151,12 +151,12 @@ const web = await Bun.build({
 if (!web.success) throw new AggregateError(web.logs, 'The web runtime did not build.');
 
 // 2b. Drawing on the server: web/server.js, for Node. It draws a page with the same blocks and the same drawer into a
-//     server-side document, and gives its HTML. The document comes first, because blocks extend HTMLElement.
+//     server-side document, and gives its HTML. The document is global only while blocks are defined (they extend HTMLElement) and while a page is drawn.
 writeFileSync(
   join(entryDir, 'server.ts'),
   [
     NOTE,
-    `import '${from(entryDir, join(WEB_SOURCE, 'server', 'dom.ts'))}';`,
+    `import '${from(entryDir, join(WEB_SOURCE, 'server', 'scope-open.ts'))}';`,
     "import './index.ts';",
     `export { renderPageToHtml } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
     `export type { ServerPageOptions } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
@@ -164,6 +164,8 @@ writeFileSync(
     `export { ownerHeadTags } from '${from(entryDir, join(WEB_SOURCE, 'server', 'owner-links.ts'))}';`,
     `export { fromContentfulAsset, fromContentfulRichText } from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'contentful.ts'))}';`,
     `export { contentProblems } from '${from(entryDir, join(WEB_SOURCE, 'render', 'render-page.ts'))}';`,
+    // Last: once every block is defined, the server document leaves globalThis. Drawing brings it back for its own time.
+    `import '${from(entryDir, join(WEB_SOURCE, 'server', 'scope-close.ts'))}';`,
     '',
   ].join('\n'),
 );
