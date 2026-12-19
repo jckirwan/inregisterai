@@ -21,7 +21,7 @@ import type { Card } from './walk.ts';
  * IR703 a coded block above atom level does not say what it is made from
  * IR704 `madeFrom` names something that is not in the shared list, or not at a lower level
  * IR705 `builtOn` names an element that an atom already covers, or a plain wrapper
- * IR706 the code makes a browser element that an atom already covers
+ * IR706 the code makes a browser element that another atom already covers (an atom may make its own `control` and what it covers itself; any other goes in `alsoMakes`, with a reason)
  * IR707 the code makes an element it has not declared, or in a way that cannot be read
  * IR708 the code has words typed in
  * IR709 the code has a colour typed in
@@ -42,7 +42,7 @@ export function checkRegistry(definition: Definition): Problem[] {
     if (card.kind !== 'coded' || definition.locked.includes(card.name)) continue;
     checkCode(definition, card, out);
     checkControl(card, out);
-    if (card.level !== 'atom') checkMadeFrom(definition, card, out);
+    checkMadeFrom(definition, card, out);
   }
   checkTargets(definition, out);
   return out;
@@ -357,6 +357,7 @@ function checkControl(card: Card, out: Problem[]): void {
 
 /** Rules for a coded block above atom level: what it is made from, and what its code may make. */
 function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void {
+  if (card.level === 'atom') return checkAtomElements(definition, card, out);
   const lower = LEVELS.slice(0, LEVELS.indexOf(card.level));
   if (card.madeFrom === undefined) {
     out.push(
@@ -425,6 +426,39 @@ function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void
   for (const name of madeFrom) {
     if (made.blocks.includes(name) || definition.entries[name] === undefined) continue;
     out.push(error('IR711', `"${card.name}" says it is made from "${name}", but its web code never uses it.`, `${card.file}: madeFrom`, `Use "${name}" in the code, or remove it from "madeFrom".`));
+  }
+}
+
+/**
+ * An atom draws native elements, since atoms are what the rest is made from. It may make an element it covers itself
+ * (a heading makes <h2>) and the control its card names. It may not invent a control that another block already is:
+ * a card that must do so says which element and why in `alsoMakes`, as the left-out list does elsewhere.
+ */
+function checkAtomElements(definition: Definition, card: Card, out: Problem[]): void {
+  const source = definition.sources[card.name]?.['web'];
+  if (source === undefined) return;
+  const at = `${card.file}: targets.web`;
+  const made = madeBy(withoutComments(source));
+  const own = new Set<string>([card.control ?? '', ...Object.keys(card.alsoMakes ?? {})]);
+  for (const tag of made.elements) {
+    if (own.has(tag) || PLAIN_WRAPPERS.includes(tag)) continue;
+    const covering = coveredBy(definition, tag);
+    if (covering.length === 0 || covering.includes(card.name)) continue;
+    out.push(
+      error(
+        'IR706',
+        `The web code for atom "${card.name}" makes its own <${tag}>, which ${quoteList(covering.slice(0, 3))} already ${covering.length === 1 ? 'is' : 'are'}.`,
+        at,
+        `Make it from that block instead. If this atom must draw a <${tag}> itself, add "alsoMakes": { "${tag}": "why" } to its card, with the reason.`,
+      ),
+    );
+  }
+  for (const [tag, why] of Object.entries(card.alsoMakes ?? {})) {
+    if (typeof why !== 'string' || why.trim() === '') {
+      out.push(error('IR706', `"${card.name}" lists <${tag}> in "alsoMakes" without a reason.`, `${card.file}.alsoMakes`, 'Say in one sentence why this atom must draw the element itself.'));
+    } else if (!made.elements.includes(tag)) {
+      out.push(error('IR706', `"${card.name}" lists <${tag}> in "alsoMakes", but its web code never makes one.`, `${card.file}.alsoMakes`, `Take <${tag}> out of "alsoMakes".`));
+    }
   }
 }
 

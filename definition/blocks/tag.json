@@ -6,6 +6,9 @@
   "aliases": ["chip"],
   "targets": { "web": "../../packages/web/src/blocks/tag.ts" },
   "control": "span",
+  "alsoMakes": {
+    "button": "The remove button of a tag is the tag's own part, drawn at its own size so it sits inside the tag. It must not take a button's padding and look."
+  },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the tag says." },
     "removelabel": {

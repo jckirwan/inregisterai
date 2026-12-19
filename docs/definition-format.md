@@ -245,7 +245,7 @@ A coded group must be made from the blocks on the list. The check reads its card
 | IR703 | A coded entry above atom level with no `madeFrom` |
 | IR704 | `madeFrom` names something that is not on the list, or not at a lower level |
 | IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
-| IR706 | The code makes a browser element that an atom covers, such as `button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img` or `label`. The message names the atom to use |
+| IR706 | The code makes a browser element that another atom covers (this holds for atoms too: an atom may make its own `control`, and any other it lists in `alsoMakes` with a reason), such as `button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img` or `label`. The message names the atom to use |
 | IR707 | The code makes an element the card does not declare, or makes one in a way the check cannot read (a name worked out while the page runs, or markup written as text) |
 | IR708 | The code has words typed in. This holds for atoms too |
 | IR709 | The code has a colour typed in. This holds for atoms too |

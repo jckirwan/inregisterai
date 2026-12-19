@@ -6,6 +6,9 @@
   "aliases": ["dropdown", "picker"],
   "targets": { "web": "../../packages/web/src/blocks/select.ts" },
   "control": "select",
+  "alsoMakes": {
+    "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those."
+  },
   "props": {
     "field": {
       "type": "string",
