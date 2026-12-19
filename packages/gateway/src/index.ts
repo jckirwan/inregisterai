@@ -293,6 +293,12 @@ type Provided = { readonly $setting?: string; readonly $secret?: string; readonl
 
 /** Makes a gateway. Throws when an adapter is missing, undeclared, or not the fixed shape, so a wrong start fails at once and not on a visitor's call. */
 export function createGateway(options: GatewayOptions): Gateway {
+  // An empty token would be sent as "Bearer " and the API's refusal would look like a bad token. A site reads its secrets from its
+  // environment, where a missing one is an empty string, so it is refused here, naming the secret and never a value. (The registry's
+  // own gateway is given only secrets that were set.)
+  if (options.only === undefined) {
+    for (const [name, secret] of Object.entries(options.secrets ?? {})) if (secret === '') throw new Error(`The secret "${name}" is empty. Give the gateway its value, or leave it out, so a missing one stops the server when it starts.`);
+  }
   const { contract } = options;
   /** The session text is the token, as is: for a `visitor-session` API whose backend reads the site's own session. Sign-out ends it with the site's hook. */
   const passThrough: SessionAdapter = {

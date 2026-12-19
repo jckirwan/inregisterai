@@ -171,8 +171,26 @@ writeFileSync(
 const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true });
 if (!server.success) throw new AggregateError(server.logs, 'The server drawer did not build.');
 
-// 2a0. The gateway's entry file (0060), built below in 2c2 and given types with the others.
-writeFileSync(join(entryDir, 'gateway.ts'), [NOTE, `export * from '${from(entryDir, join(ROOT, 'packages', 'gateway', 'src', 'index.ts'))}';`, ''].join('\n'));
+// 2a0. The gateway's entry file (0060), built below in 2c2 and given types with the others. The registry's own mode (`only`: every
+//      origin allowed, no cookie checks, one shared limit) is not for a site, so the release's `createGateway` has no such option
+//      and throws if one is given. Everything else the gateway exports is passed on as it is.
+const GATEWAY_SRC = from(entryDir, join(ROOT, 'packages', 'gateway', 'src', 'index.ts'));
+writeFileSync(
+  join(entryDir, 'gateway.ts'),
+  [
+    NOTE,
+    `import { createGateway as createAnyGateway } from '${GATEWAY_SRC}';`,
+    `import type { Gateway, GatewayOptions as AnyGatewayOptions } from '${GATEWAY_SRC}';`,
+    `export * from '${GATEWAY_SRC}';`,
+    '/** What a site gives its gateway. The registry mode, `only`, is not a site option. */',
+    "export type GatewayOptions = Omit<AnyGatewayOptions, 'only'>;",
+    'export function createGateway(options: GatewayOptions): Gateway {',
+    "  if ('only' in options) throw new Error('The release gateway has no only option. That mode belongs to the registry; a site gateway checks every origin and cookie.');",
+    '  return createAnyGateway(options);',
+    '}',
+    '',
+  ].join('\n'),
+);
 
 // 2a. The React adapter, on its own so a site without React never loads it. React is the site's own: it is left out of
 //     the build, so the site's one copy of React is the one the hooks use. The adapter only reads the layer it is given.
@@ -270,7 +288,10 @@ if (!drawWorker.success) throw new AggregateError(drawWorker.logs, 'The drawing 
 
 // 2c2. The gateway (0060), for a site's own server: `web/gateway.js` and `web/gateway.cjs`, for Node only. It holds a visitor's
 //      session and every token on the server, so it is its own entry and nothing else imports it: no browser entry, no block
-//      and no drawer reaches it, and a test checks that. It is built for Node, so a bundler cannot take it for a page by mistake.
+//      and no drawer reaches it, and a test checks that. Building it for Node does not stop a bundler by itself. The guard is the
+//      package's `browser: null` condition on `./gateway`, and it does not apply when a site's bundler sets its own conditions, when
+//      server output that holds the gateway is shipped to a page, or when a file is imported by its deep path. A site imports the
+//      gateway only from server code.
 for (const [format, naming] of [['esm', 'gateway.js'], ['cjs', 'gateway.cjs']] as const) {
   const built = await Bun.build({ entrypoints: [join(entryDir, 'gateway.ts')], outdir: join(out, 'web'), naming, target: 'node', format, minify: true });
   if (!built.success) throw new AggregateError(built.logs, `The gateway (${naming}) did not build.`);

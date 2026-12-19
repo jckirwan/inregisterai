@@ -18,6 +18,25 @@ beforeAll(() => {
 }, 180_000);
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
+/** A site folder in the system's temporary folder holding only the release, installed as a package. No product source is on its path. */
+function installedSite(name: string): string {
+  const site = join(out, name);
+  const installed = join(site, 'node_modules', '@inregister', 'release');
+  mkdirSync(installed, { recursive: true });
+  cpSync(release, installed, { recursive: true });
+  writeFileSync(join(site, 'package.json'), JSON.stringify({ name: 'a-site', private: true, type: 'module' }));
+  return site;
+}
+
+/** Runs a script of a site under plain Node and gives what it printed as JSON. */
+function node<T>(site: string, file: string, source: string): T {
+  writeFileSync(join(site, file), source);
+  const ran = run(['node', file], site);
+  expect(ran.stderr.toString()).toBe('');
+  expect(ran.success).toBe(true);
+  return JSON.parse(ran.stdout.toString()) as T;
+}
+
 /** The files a browser could be given: every script of the release except the ones made for a server. */
 function browserFiles(): string[] {
   const web = join(release, 'web');
@@ -178,4 +197,126 @@ describe('the gateway in a release', () => {
       expect(ran.success).toBe(true);
     });
   }
+
+  test('does not carry the registry-only mode: the release type has no `only`, and giving one throws', () => {
+    const site = installedSite('only');
+    const result = node<{ threw: string; fine: boolean }>(
+      site,
+      'only.mjs',
+      [
+        "import { createGateway } from '@inregister/release/gateway';",
+        "const contract = { apis: {}, calls: {} };",
+        'let threw = "";',
+        "try { createGateway({ contract, only: { sources: ['site-token'], methods: ['GET'], https: true } }); } catch (problem) { threw = String(problem.message); }",
+        'let fine = false;',
+        "try { createGateway({ contract, clientOf: () => 'a' }); fine = true; } catch {}",
+        'console.log(JSON.stringify({ threw, fine }));',
+      ].join('\n'),
+    );
+    expect(result.threw).toContain('only');
+    expect(result.fine).toBe(true);
+    // The shipped types: every declaration the entry reaches. The one named by the entry has no `only`, and a site that gives one fails to compile.
+    const entry = readFileSync(join(release, 'web', 'types', 'generated', 'release', 'entries', 'gateway.d.ts'), 'utf8');
+    expect(entry).toContain('Omit<');
+    expect(entry).not.toMatch(/\bonly\??:/);
+    writeFileSync(
+      join(site, 'only.ts'),
+      ["import { createGateway } from '@inregister/release/gateway';", "export const bad = createGateway({ contract: { calls: {}, apis: {} }, only: { sources: ['site-token'], methods: ['GET'], https: true } });", ''].join('\n'),
+    );
+    writeFileSync(join(site, 'tsconfig.json'), JSON.stringify({ compilerOptions: { noEmit: true, strict: true, types: [], target: 'es2022', lib: ['es2022', 'dom'], module: 'esnext', moduleResolution: 'bundler' }, files: ['only.ts'] }));
+    const ran = run([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(site, 'tsconfig.json')]);
+    expect(ran.success).toBe(false);
+    expect(ran.stdout.toString()).toContain("'only' does not exist");
+  });
+
+  test('refuses an empty secret when it is made, naming it and never a value', () => {
+    const site = installedSite('empty');
+    const result = node<{ threw: string }>(
+      site,
+      'empty.mjs',
+      [
+        "import { createGateway } from '@inregister/release/gateway';",
+        "const contract = { apis: { cms: { purpose: 'c', base: { $setting: 'cms.url' }, session: { source: 'site-token', token: { $secret: 'cms.token' } } } }, calls: {} };",
+        'let threw = "";',
+        "try { createGateway({ contract, settings: { 'cms.url': 'https://cms.example' }, secrets: { 'cms.token': '' }, clientOf: () => 'a' }); } catch (problem) { threw = String(problem.message); }",
+        'console.log(JSON.stringify({ threw }));',
+      ].join('\n'),
+    );
+    expect(result.threw).toContain('cms.token');
+    expect(result.threw).toContain('empty');
+  });
+
+  test('a bundle for a browser never holds the gateway', async () => {
+    const site = installedSite('browser');
+    writeFileSync(join(site, 'page.mjs'), "import { createGateway } from '@inregister/release/gateway';\nconsole.log(createGateway);\n");
+    const bundle = async (target: 'browser' | 'node'): Promise<string | undefined> => {
+      try {
+        const built = await Bun.build({ entrypoints: [join(site, 'page.mjs')], target, root: site });
+        return built.success ? (await Promise.all(built.outputs.map(output => output.text()))).join('\n') : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+    // The control: for Node the same file bundles and holds the gateway, so the setup resolves the package.
+    expect(await bundle('node')).toContain('subjectKey');
+    // For a browser the bundler is told there is no such entry (`browser: null`), so nothing is made.
+    expect(await bundle('browser')).toBeUndefined();
+  });
+
+  test('on every failure no body, header or log line holds a backend token, a site token or a session', () => {
+    const site = installedSite('errors');
+    const result = node<{ texts: string[]; statuses: number[] }>(
+      site,
+      'errors.mjs',
+      [
+        "import { createGateway } from '@inregister/release/gateway';",
+        "const BACKEND = 'backend-token-zq81'; const SITE = 'site-token-zq82'; const GOOD = 'session-good-zq83'; const BAD = 'session-bad-zq84';",
+        "const returns = { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] };",
+        "const contract = {",
+        "  apis: { cms: { purpose: 'c', base: { $setting: 'cms.url' }, session: { source: 'site-token', token: { $secret: 'cms.token' } } }, account: { purpose: 'a', base: { $setting: 'account.url' }, session: { source: 'provider', provider: 'p' } } },",
+        "  calls: { 'cms.entry': { purpose: 'e', backend: { method: 'GET', path: '/e', api: 'cms' }, returns }, 'account.me': { purpose: 'm', backend: { method: 'GET', path: '/me', api: 'account' }, returns } },",
+        "  providers: ['p'], pages: {} };",
+        'const logs = [];',
+        'let mode = "ok";',
+        "const provider = { token: async s => (s === GOOD ? BACKEND : undefined), refresh: async () => undefined, signOut: async () => { if (mode === 'signout-throws') throw new Error('sign-out failed for ' + BACKEND + ' ' + GOOD); } };",
+        'const gateway = createGateway({ contract, settings: { "cms.url": "https://cms.example", "account.url": "https://account.example" }, secrets: { "cms.token": SITE }, adapters: { p: provider }, clientOf: () => "one", over: () => false, singleCopy: true, log: line => logs.push(line),',
+        "  fetch: async (url, init) => {",
+        "    const sent = new Headers(init.headers).get('authorization') ?? '';",
+        "    if (mode === 'throws') throw new Error('connect to ' + url + ' failed, sent ' + sent);",
+        "    if (mode === '502') return new Response('bad gateway ' + sent, { status: 502 });",
+        "    if (mode === '401') return new Response('no ' + sent, { status: 401 });",
+        "    return Response.json({ name: 'Ada' }); } });",
+        'const texts = []; const statuses = [];',
+        'const record = async response => { statuses.push(response.status); texts.push(JSON.stringify([...response.headers]) + (await response.text())); };',
+        "const call = (name, session) => new Request('http://localhost/ir-gateway/call/' + name, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://localhost', ...(session ? { cookie: '__Host-ir-session=p~' + session } : {}) }, body: JSON.stringify({ input: {} }) });",
+        "for (const m of ['ok', 'throws', '502', '401']) { mode = m; await record(await gateway.handle(call('cms.entry'))); await record(await gateway.handle(call('account.me', GOOD))); }",
+        "mode = 'ok'; await record(await gateway.handle(call('account.me', BAD)));",
+        "await record(await gateway.handle(call('account.me', 'p~' + BAD)));",
+        "mode = 'signout-throws'; await record(await gateway.handle(new Request('http://localhost/ir-gateway/sign-out', { method: 'POST', headers: { origin: 'http://localhost', cookie: '__Host-ir-session=p~' + GOOD } })));",
+        "console.log(JSON.stringify({ texts: [...texts, ...logs], statuses }));",
+      ].join('\n'),
+    );
+    expect(result.statuses.length).toBeGreaterThan(10);
+    expect(result.statuses.some(status => status >= 400)).toBe(true);
+    const all = result.texts.join('\n');
+    for (const secret of ['backend-token-zq81', 'site-token-zq82', 'session-good-zq83', 'session-bad-zq84']) expect(all).not.toContain(secret);
+  });
+
+  test('imports nothing but node:path, so a later file-system or network import in what it bundles fails here', () => {
+    const specifiers = new Set<string>();
+    for (const file of ['gateway.js', 'gateway.cjs']) {
+      const text = readFileSync(join(release, 'web', file), 'utf8');
+      for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']([^"']+)["']/g)) specifiers.add(match[1] ?? '');
+    }
+    expect([...specifiers].sort()).toEqual(['node:path']);
+  });
+
+  test('no other script of the release holds a literal only the gateway has', () => {
+    const found: string[] = [];
+    for (const file of browserFiles()) {
+      const text = readFileSync(join(release, 'web', file), 'utf8');
+      for (const mark of ['ir-session', '__Host-', 'HttpOnly', 'hmac', 'HMAC']) if (text.includes(mark)) found.push(`${file}: ${mark}`);
+    }
+    expect(found).toEqual([]);
+  });
 });

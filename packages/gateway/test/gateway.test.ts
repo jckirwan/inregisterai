@@ -740,3 +740,9 @@ describe('security review 3', () => {
     expect(lines.join('\n')).not.toContain('session-');
   });
 });
+
+describe('a secret must be given', () => {
+  test('an empty secret stops a site gateway when it is made, naming the secret and no value', () => {
+    expect(() => createGateway({ ...baseOptions(), secrets: { 'cms.token': '' } })).toThrow('"cms.token" is empty');
+  });
+});
