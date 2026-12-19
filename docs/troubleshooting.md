@@ -26,7 +26,8 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR113 | What is handed to an action does not fit what it takes | Make the args match the action's `takes` |
 | IR114 | A link points at a route no page has | Fix the route, or add the page. When a page's route changes, the check names every link that still uses the old one |
 | IR115 | A setting with format `brand` names a brand that does not exist | Use a brand in `inregister.json` |
-| IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field` or `columns`, on a string |
+| IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field`, `columns` or `path`, on a string |
+| IR137 | A setting with format `path` (such as the address `pagination-pages` puts page numbers after) is not a path on this site: it holds a scheme such as `javascript:` or `data:`, starts `//`, or has a backslash, space or control character | Start it with one `/`, such as `/results?page=`. An address on another site belongs in an outside-link |
 | IR117 | A `field-label`, `field-hint` or `field-error` points at a field that is not in the same card | Make `for` match a field's `field` setting |
 | IR118 | A field with no label of its own has no `field-label` pointing at it | Add a `field-label` for it |
 | IR119 | Another name is already a name or another name of something else | Keep it on the one block people mean by it |

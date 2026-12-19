@@ -3,7 +3,10 @@
  * Anything else, such as `javascript:`, `data:` or an address starting `//`, is refused.
  */
 export function isSafeAddress(address: string): boolean {
-  return /^(?:https?:|mailto:|tel:|#|\/(?!\/))/i.test(address.trim());
+  const trimmed = address.trim();
+  // A backslash or a control character after the first slash is read by a browser as another place ("/\\other.example").
+  if (trimmed.startsWith('/') && /[\\\u0000-\u001f\u007f]/.test(trimmed)) return false;
+  return /^(?:https?:|mailto:|tel:|#|\/(?!\/))/i.test(trimmed);
 }
 
 /**
@@ -24,3 +27,6 @@ export function pictureAddressProblem(src: string, hosts: readonly string[]): st
   if (!hosts.includes(address.hostname)) return hosts.length === 0 ? 'is on a host, and the definition lists no picture hosts' : `is on "${address.hostname}", which the definition does not list in pictureHosts`;
   return undefined;
 }
+
+/** A path on this site: one `/` first (not `//`), and no backslash, space or control character, which a browser reads as another place. */
+export const isSitePath = (value: string): boolean => /^\/(?![/\\])[^\s\\\u0000-\u001f\u007f]*$/.test(value);

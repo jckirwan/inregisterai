@@ -120,7 +120,7 @@
     ]
   },
   "page-window": {
-    "purpose": "The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end). Each link has a key, its number as words, and its address, which is the address given with the number after it.",
+    "purpose": "The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end). Each link has a key, its number as words, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links.",
     "takes": {
       "type": "object",
       "properties": {
@@ -240,7 +240,37 @@
         "args": { "count": 3, "part": "previous", "to": "/p?page=" },
         "gives": [{ "key": "previous", "to": "/p?page=2" }]
       },
-      { "value": 2, "args": { "count": 0, "part": "first", "to": "/p?page=" }, "gives": [] }
+      { "value": 2, "args": { "count": 0, "part": "first", "to": "/p?page=" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "first", "to": "javascript:alert(1)//" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "previous", "to": "javascript:alert(1)//" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "next", "to": "javascript:alert(1)//" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "first", "to": "data:text/html,x" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "previous", "to": "data:text/html,x" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "next", "to": "data:text/html,x" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "first", "to": "//evil.example/" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "previous", "to": "//evil.example/" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "next", "to": "//evil.example/" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "first", "to": "/\\evil.example" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "previous", "to": "/\\evil.example" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "next", "to": "/\\evil.example" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "first", "to": " JaVaScRiPt:alert(1)" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "previous", "to": " JaVaScRiPt:alert(1)" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "next", "to": " JaVaScRiPt:alert(1)" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "first", "to": "/ x" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "previous", "to": "/ x" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "next", "to": "/ x" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "first", "to": "/\t/evil.example" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "previous", "to": "/\t/evil.example" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "next", "to": "/\t/evil.example" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "first", "to": "https://evil.example/?p=" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "previous", "to": "https://evil.example/?p=" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "next", "to": "https://evil.example/?p=" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "first", "to": "list?page=" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "previous", "to": "list?page=" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "next", "to": "list?page=" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "first", "to": "" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "previous", "to": "" }, "gives": [] },
+      { "value": 2, "args": { "count": 5, "part": "next", "to": "" }, "gives": [] }
     ]
   }
 }

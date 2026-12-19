@@ -12,6 +12,7 @@ import type { Card, Visit } from './walk.ts';
  * IR115 a setting with the format "brand" is given a brand that does not exist
  * IR116 a card gives a setting a format the check does not know, or puts a format on a setting that is not a string
  * IR122 a setting with the format "columns" is given a count of columns that cannot be read
+ * IR137 a setting with the format "path" is given something that is not a path on this site
  * IR124 a count of columns follows a named container that no page or composite names
  *
  * The format "field" (IR117) is checked in fields.ts, because it looks at a whole card at once.
@@ -36,6 +37,19 @@ function routeProblem(visit: Visit, used: Card, name: string, value: string, at:
         ? `Use the route of a page that exists. The routes are ${quoteList(routes)}.`
         : 'Add the page first, then link to its route.';
   return error('IR114', `"${visit.card.name}" gives "${used.name}" the route "${value}" as "${name}", but no page has that route.`, at, fix);
+}
+
+/** A path on this site: one `/` first (not `//`), and no backslash, space or control character, which a browser reads as another place. */
+export const isSitePath = (value: string): boolean => /^\/(?![/\\])[^\s\\\u0000-\u001f\u007f]*$/.test(value);
+
+function pathProblem(visit: Visit, used: Card, name: string, value: string, at: string): Problem | undefined {
+  if (isSitePath(value)) return undefined;
+  return error(
+    'IR137',
+    `"${visit.card.name}" gives "${used.name}" the address "${value}" as "${name}", but it is not a path on this site. An address such as "javascript:", "data:" or "//other.example" would send a person, or run a script, somewhere this site does not own.`,
+    at,
+    'Use a path that starts with one "/", such as "/results?page=". Words that make an address on another site belong in an outside-link.',
+  );
 }
 
 function brandProblem(visit: Visit, used: Card, name: string, value: string, at: string): Problem | undefined {
@@ -102,7 +116,9 @@ export function checkLiteralFormat(visit: Visit, used: Card, name: string, value
       ? routeProblem(visit, used, name, value, at)
       : wanted.format === 'brand'
         ? brandProblem(visit, used, name, value, at)
-        : wanted.format === 'columns'
+        : wanted.format === 'path'
+          ? pathProblem(visit, used, name, value, at)
+          : wanted.format === 'columns'
           ? columnsProblem(visit, used, name, value, at)
           : undefined;
   if (problem !== undefined) out.push(problem);

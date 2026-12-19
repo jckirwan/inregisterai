@@ -1,3 +1,4 @@
+import { isSitePath } from './address.ts';
 import type { HelperName } from '../../../generated/contract/names.ts';
 
 /** The code behind one named helper: the value it is passed, and its args. It must be pure. */
@@ -70,7 +71,9 @@ export const HELPERS = {
     const count = Math.max(0, Math.floor(Number(args['count'])) || 0);
     const asked = Math.floor(Number(value));
     const current = count === 0 ? 0 : Math.min(count, Math.max(1, Number.isFinite(asked) ? asked : 1));
-    const base = typeof args['to'] === 'string' ? args['to'] : '';
+    // Only a path on this site: a script, data or another site's address draws no links at all.
+    const base = typeof args['to'] === 'string' && isSitePath(args['to']) ? args['to'] : undefined;
+    if (base === undefined) return [];
     const link = (page: number): { key: string; label: string; to: string } => ({ key: String(page), label: String(page), to: `${base}${page}` });
     const runs = pageRuns(current, count);
     switch (args['part']) {

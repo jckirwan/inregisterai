@@ -1,3 +1,4 @@
+import { isSafeAddress } from '../address.ts';
 import { routeOf } from '../routing.ts';
 import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
@@ -43,9 +44,13 @@ export class IrLink extends IrBlock {
   protected override update(): void {
     this.paint('ir:inline-block');
     const link = this.inner('a');
-    const to = this.getAttribute('to');
+    const asked = this.getAttribute('to');
+    // The same rule as an outside link and rich text: a script or another place in disguise gets no address.
+    const safe = asked === null || asked === '' || isSafeAddress(asked);
+    if (!safe) console.warn(`InRegisterAi: link left out the address ${JSON.stringify(asked)}. Only https:, http:, mailto:, tel:, / and # addresses are used.`);
+    const to = safe ? asked : null;
     if (to === null || to === '') link.removeAttribute('href');
-    else link.setAttribute('href', to);
+    else link.setAttribute('href', to.trim());
     // One owner per ARIA attribute (0055): a behaviour that marks the current item, such as mark-current, says so on the
     // link with `data-ir-current-by`, and the link then leaves `aria-current` to it.
     if (this.dataset.irCurrentBy === undefined) {
@@ -67,6 +72,7 @@ export class IrLink extends IrBlock {
       // A client router listens for `navigate` and takes the link. A plain click is the only one offered: new tab, middle click and the like stay the browser's.
       link.addEventListener('click', event => {
         const route = this.getAttribute('to') ?? '';
+        if (route !== '' && !isSafeAddress(route)) return;
         if (route === '' || opensNew(this) || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const asked = new CustomEvent('navigate', { bubbles: true, composed: true, cancelable: true, detail: { to: route } });
         if (!this.dispatchEvent(asked)) event.preventDefault();

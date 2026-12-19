@@ -699,7 +699,7 @@ Page links made from a number of pages and the page being shown, with previous a
 |---|---|---|---|---|
 | `count` | number |  | yes | How many pages there are. |
 | `current` | number |  | yes | The page being shown, counted from 1. That link is marked as the current page. |
-| `to` | string |  | yes | The address of a page with its number put after it, such as /list?page=. Each link goes to this and its number. |
+| `to` | string (path) |  | yes | The path of a page on this site with its number put after it, such as /list?page=. It must start with one /; anything else (a script, another site) is refused by the check and draws no links. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 

@@ -12,7 +12,8 @@
     },
     "to": {
       "type": "string",
-      "description": "The address of a page with its number put after it, such as /list?page=. Each link goes to this and its number."
+      "description": "The path of a page on this site with its number put after it, such as /list?page=. It must start with one /; anything else (a script, another site) is refused by the check and draws no links.",
+      "format": "path"
     },
     "tap?": "scale:tap",
     "size?": "scale:size"

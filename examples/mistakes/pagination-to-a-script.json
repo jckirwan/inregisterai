@@ -1,0 +1,31 @@
+{
+  "story": "An AI tool drew numbered pagination and gave it a script address as the place page numbers go after, so every page link would run the script when pressed.",
+  "entries": [
+    {
+      "name": "results-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/results",
+      "purpose": "Shows a long list of results with numbered pages.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "pagination-pages",
+                "props": { "count": 10, "current": 3, "to": "javascript:alert(1)//" },
+                "text": {
+                  "label": { "$word": "nav.pricing" },
+                  "previous": { "$word": "nav.pricing" },
+                  "next": { "$word": "nav.pricing" },
+                  "gap": { "$word": "nav.pricing" }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

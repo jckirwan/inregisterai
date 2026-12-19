@@ -689,6 +689,7 @@ A string setting on a card may also have `format`. It says the text must name so
 | `"route"` | The `route` of a page in `pages/` | `link`, for its `to` | IR114 |
 | `"brand"` | One of the `brands` in `inregister.json` | `brand-section`, for its `brand` | IR115 |
 | `"field"` | The `field` setting of a field placed in the same card | `field-label`, `field-hint` and `field-error`, for their `for` | IR117 |
+| `"path"` | A path on this site: one `/` first, not `//`, and no scheme, backslash, space or control character | `pagination-pages`, for its `to` | IR137 |
 | `"columns"` | A number of columns from 1 to 6 that may change at Tailwind's breakpoints, written the Tailwind way: `"1 md:2 xl:3"` | `masonry` and `columns`, for their `columns` | IR122 |
 
 ```json

@@ -142,4 +142,29 @@ export const CASES: readonly Case[] = [
       return said;
     },
   },
+  {
+    name: 'link: a script address draws no href and runs nothing',
+    page: {
+      ...base,
+      name: 'k-unsafe',
+      route: '/k-unsafe',
+      composition: [
+        { use: 'link', props: { to: ' JaVaScRiPt:window.ran=1' }, text: { label: 'Script link' } },
+        { use: 'link', props: { to: '//evil.example/x' }, text: { label: 'Other site link' } },
+        { use: 'link', props: { to: '/k-unsafe' }, text: { label: 'Own link' } },
+        { use: 'pagination-pages', props: { count: 10, current: 3, to: 'javascript:window.ran=1//' }, text: { label: 'Pages', previous: 'Previous', next: 'Next', gap: '…' } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      const hrefs = await page.evaluate(() => [...document.querySelectorAll('a')].map(link => `${link.textContent?.trim()}=${link.getAttribute('href') ?? ''}`));
+      for (const line of hrefs) if (/=.*(evil|javascript)/i.test(line)) said.push(`an unsafe address was drawn: ${line}`);
+      if (!hrefs.some(line => line === 'Own link=/k-unsafe')) said.push(`a path on this site lost its href: ${hrefs.join(' | ')}`);
+      if (hrefs.some(line => !line.startsWith('Script') && !line.startsWith('Other') && !line.startsWith('Own'))) said.push(`pagination drew links from a script address: ${hrefs.join(' | ')}`);
+      await page.getByText('Script link').click({ force: true }).catch(() => undefined);
+      const ran = await page.evaluate(() => Reflect.get(window, 'ran'));
+      if (ran !== undefined) said.push('a script address ran when pressed');
+      return said;
+    },
+  },
 ];
