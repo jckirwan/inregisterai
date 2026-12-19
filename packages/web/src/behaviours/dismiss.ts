@@ -52,7 +52,9 @@ export const behaviour: Behaviour = {
       if (!active || event.defaultPrevented || event.key !== 'Escape' || dialog() !== null) return;
       if (at !== null && at !== element.ownerDocument.body) return;
       // Only the newest open atom answers, so one Escape puts one thing away.
-      const open = OPEN.get(element.ownerDocument) ?? [];
+      // An atom taken out of the page without being walked is not newest: it could never answer.
+      const open = (OPEN.get(element.ownerDocument) ?? []).filter(one => one.isConnected);
+      OPEN.set(element.ownerDocument, open);
       if (open[open.length - 1] !== element) return;
       event.preventDefault();
       context.raise('dismiss', { reason: 'escape' });

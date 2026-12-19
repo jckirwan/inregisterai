@@ -4,6 +4,8 @@ import { isSitePath } from './address.ts';
 const MOST_PAGES = 1_000_000;
 /** Refused addresses already said on the console, so one wrong bound value is said once, not on every draw. */
 const said = new Set<string>();
+/** The most refused addresses kept and said, so a stream of different bad values cannot grow memory or flood the console. */
+const MOST_SAID = 50;
 import type { HelperName } from '../../../generated/contract/names.ts';
 
 /** The code behind one named helper: the value it is passed, and its args. It must be pure. */
@@ -81,10 +83,10 @@ export const HELPERS = {
     // Only a path on this site: a script, data or another site's address draws no links at all.
     const base = typeof args['to'] === 'string' && isSitePath(args['to']) ? args['to'] : undefined;
     if (base === undefined) {
-      const refused = String(args['to']);
-      if (!said.has(refused)) {
+      const refused = String(args['to']).slice(0, 80);
+      if (said.size < MOST_SAID && !said.has(refused)) {
         said.add(refused);
-        console.warn(`InRegisterAi: page-window left out the address ${JSON.stringify(args['to'])}. Only a path on this site, starting with one /, is used.`);
+        console.warn(`InRegisterAi: page-window left out the address ${JSON.stringify(refused)}. Only a path on this site, starting with one /, is used.`);
       }
       return [];
     }

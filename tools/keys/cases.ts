@@ -241,4 +241,37 @@ export const CASES: readonly Case[] = [
       return said;
     },
   },
+  {
+    name: 'dismiss: an atom taken out of the page does not swallow Escape',
+    page: {
+      ...base,
+      name: 'k-removed',
+      route: '/k-removed',
+      composition: [{ use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }] } }],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.evaluate(card => (Reflect.get(window, 'mountBeside') as (card: unknown, id: string) => void)(card, 'beside'), {
+        ...base,
+        name: 'k-beside',
+        route: '/k-beside',
+        composition: [{ use: 'popover', text: { label: 'Open popover' }, slots: { body: [{ use: 'text', text: { text: 'Inside words' } }] } }],
+      });
+      await settle(page);
+      await page.getByRole('button', { name: 'Actions' }).click();
+      await page.getByRole('button', { name: 'Open popover' }).focus();
+      await page.keyboard.press('Enter');
+      await settle(page);
+      // The newest (the popover, in its own host) is taken out with no walk of the page, as a framework may do.
+      await page.evaluate(() => {
+        document.getElementById('beside')?.remove();
+        (document.activeElement as HTMLElement | null)?.blur();
+      });
+      await page.keyboard.press('Escape');
+      await settle(page);
+      const open = await page.evaluate(() => [...document.querySelectorAll('ir-button button[aria-expanded="true"]')].map(button => button.textContent?.trim() ?? ''));
+      if (open.length !== 0) said.push(`Escape left open: ${open.join(', ')}`);
+      return said;
+    },
+  },
 ];

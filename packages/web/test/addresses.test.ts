@@ -79,3 +79,16 @@ describe('the page-window helper with odd numbers', () => {
     }
   });
 });
+
+describe('the refused-address warning stays small', () => {
+  test('10,000 different bad addresses say at most 50 things, each cut short', () => {
+    const said = spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      for (let index = 0; index < 10_000; index += 1) runHelper('page-window', 1, { count: 5, part: 'first', to: `javascript:${'x'.repeat(500)}${index}` });
+      expect(said.mock.calls.length).toBeLessThanOrEqual(50);
+      for (const call of said.mock.calls) expect(String(call[0]).length).toBeLessThan(260);
+    } finally {
+      said.mockRestore();
+    }
+  });
+});
