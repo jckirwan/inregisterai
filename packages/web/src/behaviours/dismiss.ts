@@ -1,5 +1,8 @@
 import { partAt, text, truth, type Behaviour } from './behaviour.ts';
 
+/** The atoms in each document that are open and listening, oldest first, so a key meant for the page reaches only the newest. */
+const OPEN = new WeakMap<Document, HTMLElement[]>();
+
 /**
  * `dismiss`: Escape, or a press outside the atom, raises `dismiss` with its reason. It closes nothing: the page sets the
  * value that shows the atom back to false. On the browser's own modal window the browser's `cancel` is held, so the window
@@ -48,6 +51,9 @@ export const behaviour: Behaviour = {
       const at = element.ownerDocument.activeElement;
       if (!active || event.defaultPrevented || event.key !== 'Escape' || dialog() !== null) return;
       if (at !== null && at !== element.ownerDocument.body) return;
+      // Only the newest open atom answers, so one Escape puts one thing away.
+      const open = OPEN.get(element.ownerDocument) ?? [];
+      if (open[open.length - 1] !== element) return;
       event.preventDefault();
       context.raise('dismiss', { reason: 'escape' });
     };
@@ -73,7 +79,13 @@ export const behaviour: Behaviour = {
     element.addEventListener('cancel', onCancel, true);
     return {
       update(reads) {
+        const was = active;
         active = truth(reads['active']);
+        if (active !== was) {
+          const open = (OPEN.get(doc) ?? []).filter(one => one !== element);
+          if (active) open.push(element);
+          OPEN.set(doc, open);
+        }
         outside = reads['outside'] !== false;
         beside = text(reads['side']) === 'end';
         const part = partAt(element, reads['besides']);
@@ -84,6 +96,7 @@ export const behaviour: Behaviour = {
         }
       },
       detach() {
+        OPEN.set(doc, (OPEN.get(doc) ?? []).filter(one => one !== element));
         besides?.removeEventListener('keydown', onKey);
         doc.removeEventListener('pointerdown', onPointer, true);
         doc.removeEventListener('keydown', onPageKey);

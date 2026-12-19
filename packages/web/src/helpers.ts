@@ -1,4 +1,9 @@
 import { isSitePath } from './address.ts';
+
+/** The most pages a list may say it has. More than this is a mistake, and draws no links. */
+const MOST_PAGES = 1_000_000;
+/** Refused addresses already said on the console, so one wrong bound value is said once, not on every draw. */
+const said = new Set<string>();
 import type { HelperName } from '../../../generated/contract/names.ts';
 
 /** The code behind one named helper: the value it is passed, and its args. It must be pure. */
@@ -68,12 +73,21 @@ export const HELPERS = {
   },
   // The page links of a long list: one part at a time, from the place of the page shown and the number of pages.
   'page-window': (value, args) => {
-    const count = Math.max(0, Math.floor(Number(args['count'])) || 0);
-    const asked = Math.floor(Number(value));
-    const current = count === 0 ? 0 : Math.min(count, Math.max(1, Number.isFinite(asked) ? asked : 1));
+    // Only a whole number of pages, up to a cap: Infinity, 1e308, NaN, a negative or a fraction draws no links.
+    const wanted = typeof args['count'] === 'number' || typeof args['count'] === 'string' ? Number(args['count']) : Number.NaN;
+    const count = Number.isSafeInteger(wanted) && wanted >= 1 && wanted <= MOST_PAGES ? wanted : 0;
+    const asked = typeof value === 'number' || typeof value === 'string' ? Number(value) : Number.NaN;
+    const current = count === 0 ? 0 : Math.min(count, Math.max(1, Number.isSafeInteger(asked) ? asked : 1));
     // Only a path on this site: a script, data or another site's address draws no links at all.
     const base = typeof args['to'] === 'string' && isSitePath(args['to']) ? args['to'] : undefined;
-    if (base === undefined) return [];
+    if (base === undefined) {
+      const refused = String(args['to']);
+      if (!said.has(refused)) {
+        said.add(refused);
+        console.warn(`InRegisterAi: page-window left out the address ${JSON.stringify(args['to'])}. Only a path on this site, starting with one /, is used.`);
+      }
+      return [];
+    }
     const link = (page: number): { key: string; label: string; to: string } => ({ key: String(page), label: String(page), to: `${base}${page}` });
     const runs = pageRuns(current, count);
     switch (args['part']) {

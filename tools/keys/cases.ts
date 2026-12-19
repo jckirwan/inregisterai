@@ -167,4 +167,78 @@ export const CASES: readonly Case[] = [
       return said;
     },
   },
+  {
+    name: 'switch: a held Enter and a composing Enter do not flip it, and none submit a form',
+    page: { ...base, name: 'k-switch-repeat', route: '/k-switch-repeat', composition: [{ use: 'switch', props: { name: 's' }, text: { label: 'Wifi' } }] },
+    async run(page) {
+      const said: string[] = [];
+      const result = await page.evaluate(() => {
+        const input = document.querySelector('input[role=switch]') as HTMLInputElement;
+        const send = (init: KeyboardEventInit): { prevented: boolean; checked: boolean } => {
+          const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init });
+          input.dispatchEvent(event);
+          return { prevented: event.defaultPrevented, checked: input.checked };
+        };
+        return { repeat: send({ repeat: true }), composing: send({ isComposing: true }), plain: send({}) };
+      });
+      if (result.repeat.checked) said.push('a held Enter flipped it');
+      if (result.composing.checked) said.push('an Enter that picks a composed character flipped it');
+      if (!result.repeat.prevented || !result.plain.prevented) said.push('Enter was left to submit a form');
+      if (!result.plain.checked) said.push('a plain Enter did not flip it');
+      return said;
+    },
+  },
+  {
+    name: 'dismiss: Escape with focus nowhere closes only the newest open atom',
+    page: {
+      ...base,
+      name: 'k-two-open',
+      route: '/k-two-open',
+      composition: [
+        { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }] } },
+        { use: 'popover', text: { label: 'Open popover' }, slots: { body: [{ use: 'text', text: { text: 'Inside words' } }] } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      const expanded = (): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('ir-button button[aria-expanded="true"]')].map(button => button.textContent?.trim() ?? ''));
+      await page.getByRole('button', { name: 'Actions' }).click();
+      // By the keyboard, so no press outside puts the menu away first.
+      await page.getByRole('button', { name: 'Open popover' }).focus();
+      await page.keyboard.press('Enter');
+      await settle(page);
+      const both = await expanded();
+      if (both.length !== 2) return [`both should be open first, saw ${both.join(', ')}`];
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press('Escape');
+      await settle(page);
+      const one = await expanded();
+      if (one.length !== 1) said.push(`one Escape left ${one.length} open: ${one.join(', ')}`);
+      else if (!/Actions/.test(one[0] ?? '')) said.push(`the wrong one was closed: still open ${one[0]}`);
+      return said;
+    },
+  },
+  {
+    name: 'image: a full-size link only goes to an address a link may go to',
+    page: { ...base, name: 'k-image', route: '/k-image', composition: [{ use: 'text', text: { text: 'Pictures' } }] },
+    async run(page) {
+      const said: string[] = [];
+      const seen = await page.evaluate(async () => {
+        const draw = async (src: string): Promise<{ images: number; hrefs: string[] }> => {
+          const block = document.createElement('ir-image');
+          block.setAttribute('fullsize', 'true');
+          (block as unknown as { picture: unknown }).picture = { src, alt: 'A shot' };
+          document.body.append(block);
+          await new Promise(done => setTimeout(done, 50));
+          const result = { images: block.querySelectorAll('img').length, hrefs: [...block.querySelectorAll('a')].map(link => link.getAttribute('href') ?? '') };
+          block.remove();
+          return result;
+        };
+        return { good: await draw('https://pictures.example.com/a.png'), script: await draw('javascript:alert(1)'), other: await draw('https://evil.example.com/a.png') };
+      });
+      if (seen.good.hrefs[0] !== 'https://pictures.example.com/a.png') said.push(`a listed picture was not linked: ${JSON.stringify(seen.good)}`);
+      for (const [name, one] of Object.entries({ script: seen.script, other: seen.other })) if (one.images > 0 || one.hrefs.length > 0) said.push(`${name}: drew ${JSON.stringify(one)}`);
+      return said;
+    },
+  },
 ];

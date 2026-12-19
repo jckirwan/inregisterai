@@ -7,6 +7,7 @@ import { IrTick } from './tick.ts';
  *
  * It is a real checkbox with the role of a switch, so a screen reader says on or off. On is shown by where the knob sits as well as by colour.
  * Space flips it, as on any checkbox, and Enter flips it too, which the switch pattern allows and people used to a switch button expect.
+ * Enter never submits a form from a switch (a switch drawn as a button does not either), and a held or composing Enter does nothing.
  */
 export class IrSwitch extends IrTick {
   static readonly observedAttributes = ['label', 'name', 'checked', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'gap', 'track'] as const;
@@ -31,8 +32,10 @@ export class IrSwitch extends IrTick {
     this.#keyed.add(input);
     input.addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.defaultPrevented) return;
-      // Not a form's implicit submit: Enter here is the switch's own key.
+      // Not a form's implicit submit: Enter here is the switch's own key, as on a switch drawn as a button.
       event.preventDefault();
+      // A held key repeats, and an Enter that picks a composed character is not a press: neither flips it.
+      if (event.repeat || event.isComposing) return;
       input.click();
     });
   }

@@ -1,5 +1,6 @@
 import { childLists, FORMATS, isPage, parseResponsive } from '@inregister/definition';
 import type { CompositionNode, Definition, Schema } from '@inregister/definition';
+import { isSitePath } from '@inregister/definition/address';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
@@ -38,9 +39,6 @@ function routeProblem(visit: Visit, used: Card, name: string, value: string, at:
         : 'Add the page first, then link to its route.';
   return error('IR114', `"${visit.card.name}" gives "${used.name}" the route "${value}" as "${name}", but no page has that route.`, at, fix);
 }
-
-/** A path on this site: one `/` first (not `//`), and no backslash, space or control character, which a browser reads as another place. */
-export const isSitePath = (value: string): boolean => /^\/(?![/\\])[^\s\\\u0000-\u001f\u007f]*$/.test(value);
 
 function pathProblem(visit: Visit, used: Card, name: string, value: string, at: string): Problem | undefined {
   if (isSitePath(value)) return undefined;

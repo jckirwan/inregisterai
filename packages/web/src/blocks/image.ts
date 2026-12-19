@@ -1,3 +1,4 @@
+import { isSafeAddress } from '../address.ts';
 import { IrBlock, reflect } from './base.ts';
 import { markOpens, newWindowWords, opensNew } from './opens.ts';
 import { HELD_SRC, contentPicture, followBrand, holdOtherBrands, holdPictures, registeredPictures } from './pictures.ts';
@@ -203,7 +204,8 @@ export class IrImage extends IrBlock {
     const fresh = opensNew(this);
     return pictures.map(picture => {
       const src = picture.getAttribute('src') ?? '';
-      if (picture.alt.trim() === '' || src === '') return picture;
+      // A picture is only linked to an address a link may go to: a registered image's own file, or a content picture that passed the host list.
+      if (picture.alt.trim() === '' || src === '' || !isSafeAddress(src)) return picture;
       const link = document.createElement('a');
       link.href = src;
       markOpens(link, fresh);

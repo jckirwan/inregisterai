@@ -1,3 +1,5 @@
+import { isSitePath as sitePath } from '@inregister/definition/address';
+
 /**
  * An address a link may go to: `https:`, `http:`, `mailto:`, `tel:`, a path on this site, or a place on the page.
  * Anything else, such as `javascript:`, `data:` or an address starting `//`, is refused.
@@ -6,7 +8,17 @@ export function isSafeAddress(address: string): boolean {
   const trimmed = address.trim();
   // A backslash or a control character after the first slash is read by a browser as another place ("/\\other.example").
   if (trimmed.startsWith('/') && /[\\\u0000-\u001f\u007f]/.test(trimmed)) return false;
-  return /^(?:https?:|mailto:|tel:|#|\/(?!\/))/i.test(trimmed);
+  if (!/^(?:https?:|mailto:|tel:|#|\/(?!\/))/i.test(trimmed)) return false;
+  // An http or https address that carries a name or a password is how a link hides where it goes ("https://bank.example@evil.example").
+  if (/^https?:/i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.username === '' && parsed.password === '';
+    } catch {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -28,5 +40,5 @@ export function pictureAddressProblem(src: string, hosts: readonly string[]): st
   return undefined;
 }
 
-/** A path on this site: one `/` first (not `//`), and no backslash, space or control character, which a browser reads as another place. */
-export const isSitePath = (value: string): boolean => /^\/(?![/\\])[^\s\\\u0000-\u001f\u007f]*$/.test(value);
+/** A path on this site, by the one rule the check also holds (`@inregister/definition/address`). Wrapped, so a release's types need no other package. */
+export const isSitePath = (value: string): boolean => sitePath(value);
