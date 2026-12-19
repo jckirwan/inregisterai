@@ -6,6 +6,9 @@
   "aliases": ["img", "picture", "photo"],
   "targets": { "web": "../../packages/web/src/blocks/image.ts" },
   "control": "img",
+  "alsoMakes": {
+    "a": "The image links to its full size and opens in a new tab. The link atom draws words, not a picture, so the picture sits inside the anchor the image makes."
+  },
   "props": {
     "name?": "string:image",
     "picture?": {

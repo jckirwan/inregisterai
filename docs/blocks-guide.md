@@ -149,7 +149,7 @@ For a coded block above atom level, the check reads the card and the code, with 
 | IR703 | A coded block above atom level with no `madeFrom` |
 | IR704 | `madeFrom` names something not on the list, or not at a lower level |
 | IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
-| IR706 | The code makes a browser element that an atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`...). The message names the atom to use |
+| IR706 | The code makes a browser element that another atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`...). The message names the atom to use. An atom may make its own control (`control`) and the elements it covers itself; any other it must name in `alsoMakes` with the reason, such as `"alsoMakes": { "button": "why" }` |
 | IR707 | The code makes an element the card does not declare, or in a way the check cannot read (a name worked out while it runs, or markup written as text) |
 | IR708 | The code has words typed in. This holds for atoms too |
 | IR709 | The code has a colour typed in. This holds for atoms too |

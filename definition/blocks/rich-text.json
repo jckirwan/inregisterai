@@ -12,6 +12,11 @@
   ],
   "targets": { "web": "../../packages/web/src/blocks/rich-text.ts" },
   "control": "self",
+  "alsoMakes": {
+    "p": "Rich text draws the paragraphs, items and links of a document that arrives as one value. Each one must sit in the order it came, which separate blocks cannot do.",
+    "li": "Rich text draws the items of lists that arrive inside a document, in the order they came.",
+    "a": "Rich text draws the links that arrive inside a document, in the order they came."
+  },
   "props": {
     "size?": "scale:size",
     "value": {

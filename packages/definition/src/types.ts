@@ -438,6 +438,11 @@ export interface BlockCard {
    */
   readonly remakes?: readonly string[];
   /**
+   * For an atom: other native elements its code draws that another atom already covers, each with the reason (IR706).
+   * A deliberate left-out, in the way the left-out list is: said once, with why.
+   */
+  readonly alsoMakes?: Readonly<Record<string, string>>;
+  /**
    * A block that a person can drag says so here: what dragging does, and the block or setting that does the same without
    * dragging (WCAG 2.5.7). The check refuses a card whose code drags and says nothing here (IR130).
    */

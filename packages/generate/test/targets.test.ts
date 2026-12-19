@@ -54,4 +54,22 @@ describe('targets decide what is written', () => {
     expect(readFileSync(join(out, 'elsewhere', 'file.txt'), 'utf8')).toBe('keep');
     expect(existsSync(join(out, 'web', 'definition.json'))).toBe(true);
   });
+
+  test('a file the generator has retired is removed from a folder it writes to, and a folder it does not write to is left alone (#257)', () => {
+    const out = mkdtempSync(join(tmpdir(), 'ir-retired-'));
+    made.push(out);
+    writeGenerated(named(undefined), out);
+    writeFileSync(join(out, 'contract', 'rtk.ts'), 'old');
+    mkdirSync(join(out, 'web', 'old-part'), { recursive: true });
+    writeFileSync(join(out, 'web', 'old-part', 'gone.ts'), 'old');
+    mkdirSync(join(out, 'elsewhere'));
+    writeFileSync(join(out, 'elsewhere', 'file.txt'), 'keep');
+    writeFileSync(join(out, 'NOTES.txt'), 'keep');
+    writeGenerated(named(undefined), out);
+    expect(existsSync(join(out, 'contract', 'rtk.ts'))).toBe(false);
+    expect(existsSync(join(out, 'web', 'old-part'))).toBe(false);
+    expect(readFileSync(join(out, 'elsewhere', 'file.txt'), 'utf8')).toBe('keep');
+    expect(readFileSync(join(out, 'NOTES.txt'), 'utf8')).toBe('keep');
+    expect(existsSync(join(out, 'web', 'definition.json'))).toBe(true);
+  });
 });
