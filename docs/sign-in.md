@@ -69,6 +69,8 @@ It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /s
 
 Only headers about what is asked: `accept`, `accept-language`, `authorization`, `content-type`, `if-none-match`, `if-modified-since`, `user-agent`, and `x-` names your API card lists. A name that says where the request goes, how it is framed, who the client is or which method it is (`Host`, `Content-Length`, `Cookie`, `X-Forwarded-*`, `X-Original-URL`, `X-HTTP-Method-Override` and the like) is refused by the check (IR655) and taken away by the gateway if it reaches it. A call to a `site-token` API only reads (`GET`, IR656): anyone who can reach your gateway can make it.
 
+The gateway passes an API's response body on as the API sent it, so an API that echoes its own token shows it to that visitor. It drops the API's headers and cookies.
+
 It logs a refused origin by its host only, and each 401 by call name and why. It never logs a session.
 
 ## A page that needs a visitor
