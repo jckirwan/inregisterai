@@ -5,6 +5,9 @@ import { pathToFileURL } from 'node:url';
 const NAMES = ['window', 'document', 'navigator', 'customElements', 'HTMLElement', 'Element', 'Node', 'Event', 'CustomEvent', 'getComputedStyle', 'matchMedia', 'requestAnimationFrame', 'ResizeObserver'];
 const snapshot = () => Object.fromEntries(NAMES.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
 const same = (a, b) => NAMES.every(name => a[name]?.value === b[name]?.value && a[name]?.get === b[name]?.get && (a[name] === undefined) === (b[name] === undefined));
+const errors = [];
+process.on('uncaughtException', error => errors.push(`uncaught: ${error?.message ?? error}`));
+process.on('unhandledRejection', error => errors.push(`rejected: ${error?.message ?? error}`));
 const before = snapshot();
 const hadWindow = typeof globalThis.window;
 
@@ -48,4 +51,42 @@ if (server.withServerDom !== undefined) {
   nested = { outerSame: outer === a1, innerSame: inner === a1, outerKeepsCount: outerNext === 'outer-2', restored: same(before, snapshot()) };
 }
 
-console.log(JSON.stringify({ hadWindow, afterImport, afterRegister, afterRender, windowAfter: typeof globalThis.window, drewFields: ids.length >= 2, repeatable: a1 === a2, otherDiffers: a1 !== b1, nested }));
+// Every page of the definition, drawn with the blocks that defer work (frames, timers, observers, microtasks).
+let drawn = 0;
+for (const entry of Object.values(bundle.entries)) {
+  if (entry?.level !== 'page') continue;
+  try {
+    server.renderPageToHtml({ definition, page: entry.name, content: bundle.content[entry.content?.key]?.en ?? {} });
+    drawn += 1;
+  } catch {
+    // A page that needs content it was not given is not a failure here.
+  }
+}
+const heavy = { ...page('deferring-page', []), composition: [{ use: 'container', container: 'page', props: { max: 'xl' }, slots: { body: [{ use: 'masonry', props: { columns: '1 @3xl/page:2', fill: 'in-turn' }, slots: { items: [{ use: 'text', text: { text: { $bind: 'content.title' } } }] } }, { use: 'row', slots: { items: [{ use: 'text', text: { text: { $bind: 'content.title' } } }] } }] } }] };
+try {
+  server.renderPageToHtml({ definition: { ...bundle, entries: { ...bundle.entries, 'deferring-page': heavy } }, page: 'deferring-page', content: { title: 'T', one: 'One', two: 'Two' } });
+} catch {}
+// Wait several turns: a callback left behind by a drawing would run now, with no document, and throw.
+await new Promise(resolve => setTimeout(resolve, 50));
+for (let turn = 0; turn < 5; turn += 1) await new Promise(resolve => setImmediate(resolve));
+await Promise.resolve();
+const afterTurns = same(before, snapshot());
+
+// A block that throws while a page is drawn still gives back the globals, and the next drawing works.
+let thrown;
+if (server.withServerDom !== undefined) {
+  try {
+    server.withServerDom(() => {
+      class Boom extends HTMLElement {
+        connectedCallback() {
+          throw new Error('boom');
+        }
+      }
+      customElements.define('ir-boom-probe', Boom);
+      document.body.append(document.createElement('ir-boom-probe'));
+    });
+  } catch {}
+  thrown = { restored: same(before, snapshot()), nextDraws: draw('first-page', 'A') === a1 };
+}
+
+console.log(JSON.stringify({ errors, drawnPages: drawn > 0, afterTurns, thrown, hadWindow, afterImport, afterRegister, afterRender, windowAfter: typeof globalThis.window, drewFields: ids.length >= 2, repeatable: a1 === a2, otherDiffers: a1 !== b1, nested }));

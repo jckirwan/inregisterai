@@ -7,4 +7,4 @@ import { Window } from 'happy-dom';
 import { enterServerDom, provideServerWindow } from './scope.ts';
 
 provideServerWindow(new Window({ url: 'http://localhost/' }));
-enterServerDom();
+enterServerDom(true);

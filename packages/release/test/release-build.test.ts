@@ -60,9 +60,10 @@ describe('a release as a site receives it', () => {
 
   test('web/server.js leaves globalThis alone under real Node: import, draw, draw again (#255)', () => {
     const ran = run(['node', join(ROOT, 'packages', 'web', 'test', 'dom', 'scoped-probe.mjs'), join(out, 'release', 'web', 'server.js'), join(ROOT, 'generated', 'web', 'definition.json')]);
-    expect(ran.stderr.toString()).toBe('');
+    // The sample's own pages may warn about their layout; nothing may throw.
+    expect(ran.stderr.toString()).not.toMatch(/Error|is not defined/);
     const lines = ran.stdout.toString().trim().split('\n');
-    expect(JSON.parse(lines[lines.length - 1] ?? '{}')).toEqual({ hadWindow: 'undefined', afterImport: true, afterRegister: true, afterRender: true, windowAfter: 'undefined', drewFields: true, repeatable: true, otherDiffers: true });
+    expect(JSON.parse(lines[lines.length - 1] ?? '{}')).toEqual({ errors: [], drawnPages: true, afterTurns: true, hadWindow: 'undefined', afterImport: true, afterRegister: true, afterRender: true, windowAfter: 'undefined', drewFields: true, repeatable: true, otherDiffers: true });
   });
 
   test('loads as CommonJS, so Jest can use it, and registers every block', () => {

@@ -16,6 +16,10 @@ describe('the server renderer leaves globalThis alone (#255)', () => {
   test('importing it, registering blocks and drawing leave the globals as they were; drawing is repeatable and nests', () => {
     const seen = probe('bun', join(import.meta.dir, 'dom', 'scoped-entry.ts'));
     expect(seen).toEqual({
+      errors: [],
+      drawnPages: true,
+      afterTurns: true,
+      thrown: { restored: true, nextDraws: true },
       hadWindow: 'undefined',
       afterImport: true,
       afterRegister: true,
