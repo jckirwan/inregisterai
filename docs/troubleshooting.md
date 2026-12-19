@@ -321,7 +321,7 @@ The runtime says these in the browser console (record [0051](decisions/0051-seve
 | `Say what to look for.` | `find` with no words | `bun run find modal` |
 | `generated/registry/shared-list.json is missing. Run generate first.` | `find` before `generate` | `bun run generate` |
 | `No release was made: the definition does not pass the check.` | `bun run release` refuses a failing sample | Fix the check first |
-| `serve needs Node 20 or later. This is Node 18...` | A release's `serve` on an old Node | Use Node 20 or later. The other commands work on 18 |
+| `serve needs Node 20 or later. This is Node 18...` | A release's `serve` on an old Node | Use Node 20 or later |
 | `nothing is written` after `Refused` | Working as meant | Read the problems, fix, send again |
 | `A card needs a name.`, `"x" is not a page or a composite. Only those can be registered here.` | `register` cannot take a coded block | A block with its own code is registered from a folder named in `inregister.json` |
 | `Nothing was rewritten. Fix these first.` | `format` found a file it cannot read | Fix what it printed above |

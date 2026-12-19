@@ -9,10 +9,10 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.7.0 to dist/release/ with 84 blocks.
+Wrote InRegisterAi 0.7.0 to dist/release/ with 71 blocks.
 ```
 
-It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/release/src/library.ts`.
+The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/release/src/library.ts`.
 
 What `dist/release/` holds:
 
@@ -28,11 +28,12 @@ What `dist/release/` holds:
 | `web/core.d.cts`, `web/index.d.cts`, `web/server.d.cts`, `web/react.d.cts`, `web/types-cjs/` | The same declarations for a CommonJS file under `node16` or `nodenext`, which imports the `.cjs` files |
 | `web/blocks.css` | The blocks' stylesheet as plain CSS, in its own cascade layer, with its own reset. It holds no brand, needs no CSS framework, and touches only the blocks' own elements (see "Beside a site's own styles"). The build parses it, so a site's CSS tools can too |
 | `web/tailwind.css` | The same look as a Tailwind v4 preset, for a site's own coded blocks. See below |
-| `cli.mjs` | The tool, for plain Node 18 or later: `check`, `generate`, `find`, `format`, `serve` |
+| `cli.mjs` | The tool, for plain Node 20 or later: `check`, `generate`, `find`, `format`, `serve` |
+| `recipes/<name>/` | Every recipe (0062): its card, `recipe.json` and blocks, as plain files a site registers from with `registerFrom`. Pictures are left out |
 | `library/` | The blocks' cards (locked), the settings every brand must set, the optional ones, the floors, the helpers, the shared list |
 | `package.json`, `README.md` | The package. The README is a short guide, written by `packages/release/src/readme.ts` |
 
-`serve` needs Node 20 or later. The other commands work on Node 18.
+The release needs Node 20 or later, and its `package.json` says so in `engines`. The `sqlite:` store of a served registry needs Node 22.5 or later (see [the registry service](registry.md#storage)).
 
 A site can keep the release in its own folder (say `vendor/inregister`) or install it as a package. In its own folder, a framework's compiler reads every file again. The build names no private class member `#_`, because Next.js's compiler refuses one in a class with a static field. The release test holds that, and a Next.js 15 build of a page that imports `web/core.js` from such a folder passes. Load the blocks in the browser only (for example with `import()` inside an effect), since they extend `HTMLElement`.
 
