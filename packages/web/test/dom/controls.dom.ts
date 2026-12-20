@@ -47,6 +47,10 @@ const bareClose = make('close-button', { label: 'Close', emphasis: 'text', icont
 const quietClose = make('close-button', { label: 'Close', emphasis: 'quiet' });
 const shortText = make('button', { label: 'View details', emphasis: 'text', reach: 'words' });
 const shortLoud = make('button', { label: 'View details', reach: 'words' });
+// #283 (0065): a link keeps its underline class and adds only a rule keyed on a nav; the arrow of a button that opens a box reads the brand's size and gap.
+const navLink = make('link', { label: 'Docs', to: '/docs' });
+const opener = make('button', { label: 'Open', expands: 'true' });
+const bareOpener = make('button', { label: 'Open', emphasis: 'text', expands: 'true' });
 // #149: weight, corners and no edge on a tag and a badge.
 const softTag = make('tag', { label: 'Design', fill: 'data-2', weight: 'regular', round: 'control', edge: 'none' });
 const edgeNoFill = make('tag', { label: 'Design', edge: 'none' });
@@ -90,6 +94,12 @@ console.log(
     quietClose: classes(quietClose.querySelector('button')),
     shortText: classes(shortText.querySelector('button')),
     shortLoud: classes(shortLoud.querySelector('button')),
+    navLink: classes(navLink.querySelector('a')),
+    opener: classes(opener.querySelector('[data-ir-icon]')),
+    bareArrow: classes(bareOpener.querySelector('[data-ir-icon]')),
+    bareOpenerHost: classes(bareOpener),
+    navLinkHost: classes(navLink),
+    openerHost: classes(opener),
     softTag: classes(softTag.querySelector('span')),
     edgeNoFill: classes(edgeNoFill.querySelector('span')),
     plainTag: classes(plainTag.querySelector('span')),

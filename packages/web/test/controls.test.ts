@@ -27,6 +27,12 @@ interface Seen {
   quietClose: string[];
   shortText: string[];
   shortLoud: string[];
+  navLink: string[];
+  opener: string[];
+  bareArrow: string[];
+  bareOpenerHost: string[];
+  navLinkHost: string[];
+  openerHost: string[];
   softTag: string[];
   edgeNoFill: string[];
   plainTag: string[];
@@ -102,6 +108,25 @@ describe('button looks (#141)', () => {
     expect(seen.shortText).not.toContain('ir:min-h-ir-tap');
     expect(seen.shortText).not.toContain('ir:py-ir-2');
     expect(seen.shortLoud).toContain('ir:min-h-ir-button');
+  });
+});
+
+describe('a navigation may drop a link\'s line and give its items room; the arrow has its own gap and size (#283, 0065)', () => {
+  test('a link keeps its underline class, and a rule keyed on a nav reads the brand line colour', () => {
+    expect(seen.navLink).toContain('ir:underline');
+    expect(seen.navLink).toContain('ir:[:where(nav)_&]:decoration-(color:--nav-link-line-colour)');
+  });
+  test('a link and a words-only button that opens a box get the item room on their own block; a filled one does not', () => {
+    expect(seen.navLinkHost).toContain('ir:[nav>ir-row>&]:px-(--nav-item-room)');
+    expect(seen.bareOpenerHost).toContain('ir:[nav>ir-row>&]:px-(--nav-item-room)');
+    expect(seen.openerHost).not.toContain('ir:[nav>ir-row>&]:px-(--nav-item-room)');
+  });
+  test('the arrow reads the brand arrow size, and adds only what its gap differs from the button gap', () => {
+    expect(seen.opener).toContain('ir:size-(--arrow-size)');
+    expect(seen.opener).toContain('ir:-me-[var(--arrow-outset)]');
+    expect(seen.opener).not.toContain('ir:size-ir-icon');
+    expect(seen.bareArrow).not.toContain('ir:-me-[var(--arrow-outset)]');
+    expect(seen.opener).toContain('ir:ms-[calc(var(--arrow-gap)_-_var(--space-2))]');
   });
 });
 

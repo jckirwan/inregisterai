@@ -1076,8 +1076,24 @@
     "default": "34%"
   },
   "--arrow-outset": {
-    "purpose": "How far the arrow of a button that opens a box sits toward the button's edge, past its side room. 0px keeps it at the side room. A brand whose select draws its arrow close to the edge sets it.",
+    "purpose": "How far the arrow of a button that opens a box sits toward the button's edge, past its side room. 0px keeps it at the side room. A brand whose select draws its arrow close to the edge sets it. A button of words alone has no side room, so it keeps its arrow where it is.",
     "default": "0px"
+  },
+  "--arrow-gap": {
+    "purpose": "The room between the words of a button that opens a box and the small arrow after them (0065). The default is the second space step, the gap a button keeps between an icon and its words.",
+    "default": "var(--space-2)"
+  },
+  "--arrow-size": {
+    "purpose": "The width and height of the small arrow after the words of a button that opens a box (0065). The default is the icon size.",
+    "default": "var(--icon-size)"
+  },
+  "--nav-item-room": {
+    "purpose": "The room at each side of a link, and of a words-only button that opens a box, when it is placed straight in a row of a navigation (a nav region), as the items of a site's menu are. A list of links, such as a breadcrumb, keeps its own room. It is added to the room a look already gives. 0px, the default, adds none. It never reaches a link in running text (0065).",
+    "default": "0px"
+  },
+  "--nav-link-line-colour": {
+    "purpose": "The colour of the line under a link in a navigation (a nav region): currentColor, the default, draws it in the colour of the words, and transparent draws no line. It never reaches a link in running text, and a navigation look that draws no line already keeps none (0065, which amends 0024).",
+    "default": "currentColor"
   },
   "--link-underline-offset": {
     "purpose": "How far below its words the line under a link is drawn. A length such as 2px, or auto to leave it to the typeface. The default is the first space step.",

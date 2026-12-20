@@ -3,10 +3,18 @@ import { CARD_HOVER_CLASSES } from './card-hover.ts';
 import { Hold } from './hold.ts';
 import { drawIcon, stepIcon } from './icons.ts';
 import { ROW_LOOK } from './floating.ts';
+import { NAV_ROOM } from './nav-look.ts';
 
 /** The look every kind of button shares, but for the size of its words. Each value is a brand setting. */
 export const BUTTON_FRAME =
   'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink';
+
+/**
+ * The room the arrow of a button that opens a box adds to the button's own gap, so its distance from the words is the brand's
+ * `--arrow-gap` (0065). The button's gap is the second space step. A use that names a gap step of its own keeps that gap before
+ * the arrow, since one class per step would grow the stylesheet for a look no brand has asked for.
+ */
+const ARROW_GAP = 'ir:ms-[calc(var(--arrow-gap)_-_var(--space-2))]';
 
 /** The look every kind of button shares, with the brand's button size for its words. */
 export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
@@ -92,7 +100,7 @@ export class IrButton extends IrBlock {
     const opens = this.hasAttribute('data-ir-opens') || this.flag('expands');
     // A button that opens something hugs its words, unless it is given a width step: then it is that wide, never wider than its place.
     const wide = opens && !bare && this.scaleStep('maxwidth', '') !== '';
-    this.paint(`${wide ? 'ir:block ir:w-full' : opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.flag('nowrap') ? 'ir:shrink-0' : ''} ${this.space(['maxwidth'])}`);
+    this.paint(`${wide ? 'ir:block ir:w-full' : opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.flag('nowrap') ? 'ir:shrink-0' : ''} ${bare ? NAV_ROOM : ''} ${this.space(['maxwidth'])}`);
     // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
     if (this.#button !== undefined && this.#button.parentElement !== this) this.inner('button');
     if (this.#button === undefined) {
@@ -154,9 +162,16 @@ export class IrButton extends IrBlock {
     const label: Node[] = icon === undefined ? [said] : this.choice('iconplace', ['start', 'end'] as const, 'start') === 'end' ? [said, icon] : [icon, said];
     if (opens && !alone && this.choice('arrow', ['show', 'none'] as const, 'show') === 'show') {
       const arrow = drawIcon(this.getAttribute('arrowicon') || 'down');
-      arrow.classList.add('ir:ir-motion-turn', 'ir:-me-[var(--arrow-outset)]');
+      // The arrow is drawn at the brand's arrow size, which is the icon size unless the brand sets its own.
+      arrow.classList.remove('ir:size-ir-icon');
+      arrow.classList.add('ir:ir-motion-turn', 'ir:size-(--arrow-size)');
+      // The outset is past the button's side room, and a button of words alone has none, so it keeps its arrow where it is.
+      if (!bare) arrow.classList.add('ir:-me-[var(--arrow-outset)]');
       // Given a width, the arrow rests at the far end and the words at the start.
       if (this.scaleStep('maxwidth', '') !== '') arrow.classList.add('ir:ms-auto');
+      // The room between the words and the arrow is the brand's `--arrow-gap`. The button's own gap is already between them, so the
+      // arrow adds only the difference, which is nothing while the brand keeps the default (the second space step).
+      else if (this.scaleStep('gap', '') === '') arrow.classList.add(ARROW_GAP);
       this.#button.replaceChildren(...label, arrow);
     } else this.#button.replaceChildren(...label);
     this.#hold.paint();
