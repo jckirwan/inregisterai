@@ -62,7 +62,7 @@ export const behaviour: Behaviour = {
         layer(false);
         const letGo = (): void => {
           if (active && anchor !== null) return;
-          for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin', 'width', '--ir-arrow-at']) element.style.removeProperty(name);
+          for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin', 'width', 'max-height', 'overflow-y', 'overscroll-behavior', '--ir-arrow-at']) element.style.removeProperty(name);
           delete element.dataset.irSide;
         };
         // A box fading out keeps its place until the fade ends, so it does not jump to the corner of the screen while it goes.
@@ -81,7 +81,17 @@ export const behaviour: Behaviour = {
       else element.style.removeProperty('width');
       const room = { width: view.innerWidth, height: view.innerHeight };
       const at = anchor.getBoundingClientRect();
-      const own = element.getBoundingClientRect();
+      // Never taller than the window: one that would be scrolls inside itself, so none of it is out of reach, at any zoom (WCAG 1.4.10).
+      element.style.removeProperty('max-height');
+      element.style.removeProperty('overflow-y');
+      element.style.removeProperty('overscroll-behavior');
+      const natural = element.getBoundingClientRect();
+      if (natural.height > room.height) {
+        element.style.maxHeight = `${room.height}px`;
+        element.style.overflowY = 'auto';
+        element.style.overscrollBehavior = 'contain';
+      }
+      const own = { width: natural.width, height: Math.min(natural.height, room.height) };
       const gap = pixels(element, DISTANCES[distance] ?? '--space-2');
       const backwards = context.rightToLeft();
       // Start and end are the reading sides: in a language read right to left, start is on the right.

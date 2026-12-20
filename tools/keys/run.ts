@@ -51,7 +51,7 @@ export async function focusLine(page: Page): Promise<string> {
 
 const only = process.argv[2];
 const failures: string[] = [];
-const browser = await chromium.launch();
+const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 try {
   for (const one of CASES.filter((item: Case) => only === undefined || item.name.includes(only))) {
     const page = await browser.newPage();

@@ -391,3 +391,12 @@ These go to standard error when a hosted service starts (`--public`).
 | A failure line such as `axe` or `checks` with a brand and a selector | Find the block, fix it in all three brands, run that section again: `bun run a11y checks --skip-build` |
 
 See [accessibility](accessibility.md).
+
+## Boxes that open beside a control (#276)
+
+| You see | Fix |
+|---|---|
+| `bun run keys` says `frame N: box drawn at x,y (relative), not at x,y` | A placed box (tooltip, popover, menu, select list) was drawn for a frame before it reached its place. Look for a transition that includes `overlay` or `display` on the way in: those two belong on the closed state only, where they keep the box in place while it fades out. |
+| `bun run keys` says `leaving, frame N: box drawn at ...` | The box jumped as it faded out. `anchor-position` must keep its place until the fade ends. |
+| An open menu lets the page scroll behind it | The brand set `--menu-hold-page` to `free`. Leave it out, or set `hold`, to hold the page still while a menu is open. The menu fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. |
+
