@@ -17,6 +17,7 @@
     "tone?": "scale:tone",
     "face?": "scale:face",
     "tracking?": "scale:tracking",
+    "leading?": "scale:leading",
     "case?": {
       "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader."
@@ -62,7 +63,23 @@
       "description": "Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open."
     },
     "maxwidth?": "scale:maxwidth",
-    "shadow?": "scale:shadow"
+    "shadow?": "scale:shadow",
+    "nowrap?": {
+      "type": "boolean",
+      "description": "Keeps the label on one line and keeps the button its own width, so a button beside a block that grows is not squeezed until its words break. Without it the words wrap when the room is short."
+    },
+    "align?": {
+      "enum": ["center", "start"],
+      "description": "Where the words sit across the button. Center is the default. Start sets them at the start, as the row of a list does."
+    },
+    "gap?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingblock?": "scale:space",
+    "arrowicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle."
+    }
   },
   "together": [
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
@@ -103,7 +120,22 @@
     },
     { "if": { "reach": "words" }, "needs": { "emphasis": "text" }, "why": "Only a text button may be that short." },
     { "if": { "reach": "words" }, "refuses": "density", "why": "Both set how tall the button is." },
-    { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." }
+    { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." },
+    {
+      "if": "paddinginline",
+      "needs": { "emphasis": "text" },
+      "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
+    },
+    {
+      "if": "paddingblock",
+      "needs": { "emphasis": "text" },
+      "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
+    },
+    {
+      "if": "arrowicon",
+      "needs": "expands",
+      "why": "The arrow is the cue that a button opens a box, so there is no arrow to change without expands."
+    }
   ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the button says." },

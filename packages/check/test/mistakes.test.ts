@@ -21,7 +21,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'app-word-renamed.json': ['IR214', 'IR217'],
   'unreadable-brand.json': ['IR505'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(43).fill('IR506'), 'IR509', 'IR514'],
+  'brand-value-with-css.json': [...Array(44).fill('IR506'), 'IR509', 'IR509', 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
   // has a page backdrop, so the two pale edges fail again where its glows meet.
@@ -32,7 +32,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(43).fill('IR509'),
+  'see-through-page-colour.json': Array(45).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'wrong-level.json': ['IR103'],
@@ -151,7 +151,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'compact-too-small.json': ['IR512'],
   'line-height-in-pixels.json': ['IR516'],
   // The tap size, and the regular control height that reads it, are both under 24px.
-  'tap-size-too-small.json': ['IR512', 'IR512', 'IR512', 'IR512', 'IR512'],
+  'tap-size-too-small.json': ['IR512', 'IR512', 'IR512', 'IR512', 'IR512', 'IR512'],
   'button-too-short.json': ['IR512'],
   // Per-use tap steps (0029): a step under 24px, a step a brand leaves out (said once as a brand setting, once as a step), a step not on the scale.
   'tap-step-too-small.json': ['IR512'],

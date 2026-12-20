@@ -4,7 +4,13 @@
   "kind": "composition",
   "purpose": "A bar of menus side by side, as an editor's File, Edit and View. Give it menu blocks. The bar is one stop for the Tab key: Left and Right move between the menus' buttons, Home and End go to the ends, and with a menu open Left and Right carry it to the next. Each menu opens with Enter, Space or Down and works as a menu always does. It is for a set of menus of actions that belong together, not for going to pages (use a navbar). It is made of a row with the menubar-role behaviour.",
   "aliases": ["menu-bar", "application-menu", "file-menu-bar"],
-  "props": { "gap?": "scale:space per screen" },
+  "props": {
+    "gap?": "scale:space per screen",
+    "look?": {
+      "enum": ["plain", "bar"],
+      "description": "How the bar is drawn. Plain is a row of menus. Bar holds them in one edge, as an editor's menu bar does. The default is plain."
+    }
+  },
   "text": {
     "label": {
       "shape": "plain",
@@ -17,6 +23,7 @@
   "composition": [
     {
       "row": {
+        "look": { "@props.look": "match", "to": "bar", "then": "bar", "else": "none" },
         "gap": { "@props.gap": "or", "else": 1 },
         "narrow": "wrap",
         "behaviours": [{ "menubar-role": { "label": "@text.label" } }],

@@ -60,6 +60,9 @@
     "labelsize?": "scale:size",
     "labelweight?": "scale:weight",
     "labelleading?": "scale:leading",
+    "gap?": "scale:space",
+    "size?": "scale:size per screen",
+    "tracking?": "scale:tracking",
     "labelplace?": {
       "enum": ["above", "inside"],
       "description": "Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it."

@@ -23,7 +23,26 @@
     "rowheader?": {
       "type": "boolean",
       "description": "Makes the first cell of every row its header, so a screen reader names the row."
-    }
+    },
+    "look?": {
+      "enum": ["plain", "grid"],
+      "description": "How the table is drawn. Plain is the default. Grid draws a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, a thin mark at the end of each header cell, and a rule under every row."
+    },
+    "minheight?": "scale:mediaheight",
+    "firstweight?": "scale:weight",
+    "widths?": {
+      "type": "string",
+      "description": "The width of each column from the first, written with spaces as steps of the column scale, such as \"narrow wide wide regular\". A grid with columns is drawn in fixed columns, and the rest of the width is left empty."
+    },
+    "numbers?": {
+      "enum": ["tabular", "proportional"],
+      "description": "Whether the digits of the number columns are all one width, so they line up (tabular, the default), or drawn at their own widths (proportional)."
+    },
+    "nowrap?": {
+      "type": "boolean",
+      "description": "Keeps the words of every cell on one line. The table then scrolls sideways inside its box on a narrow screen, as it does when it is wider than its room."
+    },
+    "minwidth?": "scale:frame"
   },
   "text": {
     "caption": {

@@ -1,0 +1,19 @@
+{
+  "name": "mui-field-variants",
+  "kind": "variants",
+  "block": "text-field",
+  "purpose": "The MUI outlined text field as a named look of the text-field atom: the words take the brand's own tracking. A page adds labelplace: inside for the label that rests in the field and lifts onto its edge.",
+  "aliases": [
+    "mui text field",
+    "outlined text field",
+    "text field variants"
+  ],
+  "variants": {
+    "outlined": {
+      "purpose": "Words in the brand's own tracking. A page that wants the label resting inside the field adds labelplace: inside.",
+      "settings": {
+        "tracking": "normal"
+      }
+    }
+  }
+}

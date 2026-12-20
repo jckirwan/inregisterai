@@ -181,6 +181,9 @@ A person's picture, or their initials.
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `outline` | any | `none`, `faint`, `strong` | no |  |
 
 **Words**
 
@@ -342,6 +345,7 @@ Starts an action when pressed.
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `face` | any | `body`, `heading`, `code`, `display` | no |  |
 | `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `icon` | string (icon) |  | no | An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label. |
 | `iconplace` | any | `start`, `end` | no | Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left. |
@@ -357,6 +361,12 @@ Starts an action when pressed.
 | `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
+| `nowrap` | boolean |  | no | Keeps the label on one line and keeps the button its own width, so a button beside a block that grows is not squeezed until its words break. Without it the words wrap when the room is short. |
+| `align` | any | `center`, `start` | no | Where the words sit across the button. Center is the default. Start sets them at the start, as the row of a list does. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `arrowicon` | string (icon) |  | no | The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle. |
 | `variant` | any | `text`, `outlined`, `contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -376,6 +386,9 @@ Starts an action when pressed.
 - `reach: words` needs `emphasis: text`. Only a text button may be that short.
 - `reach: words` cannot go with `density`. Both set how tall the button is.
 - `reach: words` cannot go with `tap`. Both set how large the target is.
+- `paddinginline` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
+- `paddingblock` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
+- `arrowicon` needs `expands`. The arrow is the cue that a button opens a box, so there is no arrow to change without expands.
 
 **Words**
 
@@ -487,6 +500,7 @@ One yes or no.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -735,6 +749,18 @@ Words that open to show more. The browser's own details and summary, so it works
 | `open` | boolean |  | no | Whether it is open. The page can change it at any time, and the person opening or closing it sets it too; that is raised as change. |
 | `group` | string |  | no | Disclosures with the same group open one at a time. It is the browser's own name for a details element. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingend` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `bodyinline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `arrowalign` | any | `center`, `start` | no | Where the arrow sits across the summary: in the middle (the default), or level with the first line (start). |
+| `bodystart` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `look` | any | `rule`, `raised` | no | How a disclosure is drawn. Rule, the default, puts a rule under it. Raised draws a raised surface in the brand's card shadow, joined to the next by a thin rule, with the outer corners round. |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
 
@@ -1313,22 +1339,25 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 | `kind` | any | `bullets`, `numbered`, `bare`, `inline` | no | How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets. |
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `separatortone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `look` | any | `none`, `trail`, `pages` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. Every value is a brand setting. The default is none. |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `look` | any | `none`, `trail`, `pages` | no | A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. Every value is a brand setting. The default is none. |
+| `edges` | any | `words`, `icon-only`, `icon-only-narrow` | no | With the pages look, what a link to the page before or after shows. With icon-only only its symbol is seen, and with icon-only-narrow only below the small screen size. Its words are still required and a screen reader still reads them, so the link keeps its name. Words is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelledby` | string |  | no | A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
-- `look: trail` cannot go with `separator`. The trail look draws the brand's next symbol between its items, so a separator of words would be a second one.
 - `look: pages` cannot go with `separator`. The pages look draws its links apart, each with its own edge, so a separator of words between them would be noise.
-- `separator` needs `kind: inline`. The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another.
+- `separator` cannot go with `kind: bullets` or `kind: numbered` or `kind: bare`. The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another. It is drawn in an inline list and in a trail.
+- `edges` needs `look: pages`. Previous and next are only drawn by the pages look, so there is nothing to hide the words of in any other list.
 - `separatortone` needs `separator`. The separator tone colours the separator between the items, so it does nothing in a list with no separator.
 
 **Words**
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `separator` | plain | no | With kind inline, what is shown between two items, such as a middle dot or a slash. It is never shown after the last item, and a screen reader does not say it: the list says how many items it has. |
+| `separator` | plain | no | With kind inline or the trail look, what is shown between two items, such as a middle dot or a slash. With the trail look it takes the place of the brand's next symbol. It is never shown after the last item, and a screen reader does not say it: the list says how many items it has. |
 
 **Slots:** `items`
 
@@ -1720,6 +1749,7 @@ One choice out of a few. Radios with the same name work as a set.
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `drawn` | boolean |  | no | Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's. |
 | `variant` | any | `labelled` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
@@ -1843,7 +1873,7 @@ Places blocks side by side when there is room, and stacks them when there is not
 | `narrow` | any | `stack`, `wrap`, `keep` | no | What the row does when it is narrow. With stack every item takes a full line. With wrap items keep their own width and share lines. With keep they stay on one line however narrow, and the growing item shrinks to fit, as the words beside a message's symbol do. Left out, a row with grow set to first stacks and any other row wraps. |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
 | `fit` | boolean |  | no | Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container. |
-| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
+| `look` | any | `none`, `brand`, `segments`, `tabs`, `pills`, `track`, `bar` | no | A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; anything else placed in it is not shown, and the row's own layout settings do nothing. With tabs or pills it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none. |
 | `overflow` | any | `wrap`, `scroll` | no | With a tabs look, what the row does when its tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways, and select-one brings the chosen tab into view. The default is wrap. |
 | `numbers` | boolean |  | no | With a tabs look, each tab shows its place, 01, 02, 03, before its words, in the muted colour or the numbertone step. The number is part of the tab's name, so a screen reader says what is shown. |
 | `tabpadding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, or one per screen such as `"5 lg:6"` | no |  |
@@ -2112,6 +2142,7 @@ Something that is on or off, and takes effect at once. Space and Enter both flip
 | `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `track` | any | `none`, `faint`, `strong` | no |  |
@@ -2150,6 +2181,13 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `captionplace` | any | `above`, `below` | no | Where a drawn caption sits. Above is the default. Below puts it under the rows, in the middle, in the muted colour, as a note about the whole table. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. |
+| `look` | any | `plain`, `grid` | no | How the table is drawn. Plain is the default. Grid draws a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, a thin mark at the end of each header cell, and a rule under every row. |
+| `minheight` | any | `short`, `regular`, `tall` | no |  |
+| `firstweight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `widths` | string |  | no | The width of each column from the first, written with spaces as steps of the column scale, such as "narrow wide wide regular". A grid with columns is drawn in fixed columns, and the rest of the width is left empty. |
+| `numbers` | any | `tabular`, `proportional` | no | Whether the digits of the number columns are all one width, so they line up (tabular, the default), or drawn at their own widths (proportional). |
+| `nowrap` | boolean |  | no | Keeps the words of every cell on one line. The table then scrolls sideways inside its box on a narrow screen, as it does when it is wider than its room. |
+| `minwidth` | any | `narrow`, `regular`, `wide`, `wider` | no |  |
 
 **Words**
 
@@ -2188,6 +2226,8 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 | `tap` | any | `compact`, `roomy` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
 | `outline` | any | `none`, `faint`, `strong` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `variant` | any | `filled`, `outlined` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
@@ -2326,6 +2366,9 @@ One line of typed input. Its label is read aloud by screen readers.
 | `labelsize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
 | `labelweight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
 | `labelleading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 | `labelplace` | any | `above`, `inside` | no | Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. |
 | `variant` | any | `tight` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 

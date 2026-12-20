@@ -395,7 +395,8 @@ export function scaleRules(definition: Definition): string {
         const own = stepSetting(scale, step);
         // A string is one or more properties that read the step's setting. An object says what each property reads.
         const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', own))}`);
-        rules.push(`.ir-${setting}-${step}{${declarations.join(';')}}`);
+        // The letter spacing names its class twice, as the case does (see styles.css), so a row of tabs that draws its buttons with the brand's normal spacing does not beat the use's own step.
+        rules.push(`${setting === 'tracking' ? `.ir-${setting}-${step}` : ''}.ir-${setting}-${step}{${declarations.join(';')}}`);
         // A setting some card takes per screen (0040) gets a class for each screen size too: `ir:md:ir-padding-6`, from md up.
         if (perScreen.has(setting)) for (const size of BREAKPOINT_NAMES) screens[size]?.push(`.ir\\:${size}\\:ir-${setting}-${step}{${declarations.join(';')}}`);
       }

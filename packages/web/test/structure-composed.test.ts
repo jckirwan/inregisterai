@@ -24,7 +24,7 @@ describe('the structure group is composed (0055)', () => {
     expect(Object.keys(card('alert')?.props?.properties ?? {}).sort()).toEqual(['announce', 'tone']);
     expect(Object.keys(card('alert')?.text ?? {}).sort()).toEqual(['headline', 'toneword']);
     expect(card('alert')?.slots).toEqual(['body', 'actions']);
-    expect(Object.keys(card('breadcrumb')?.text ?? {})).toEqual(['label']);
+    expect(Object.keys(card('breadcrumb')?.text ?? {})).toEqual(['separator', 'label']);
     expect(card('breadcrumb')?.slots).toEqual(['items']);
     expect(Object.keys(card('navbar')?.props?.properties ?? {})).toEqual(['toggletap']);
     expect(Object.keys(card('navbar')?.text ?? {}).sort()).toEqual(['label', 'togglelabel']);

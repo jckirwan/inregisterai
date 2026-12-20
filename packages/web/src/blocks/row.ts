@@ -31,7 +31,15 @@ const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   stretch: 'ir:items-stretch',
 };
 
-const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track'] as const;
+const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'bar'] as const;
+
+/**
+ * The `bar` look: a bar of menus side by side, as an editor's File, Edit and View, held in one edge. The bar's own room is
+ * `--bar-padding` and the gap between two menus `--bar-gap`; its corners are `--bar-radius`. The button of each menu is as tall
+ * as `--bar-item-height`, with `--bar-item-padding-inline` of room, corners of `--bar-item-radius` and words of `--bar-item-weight`.
+ */
+const BAR =
+  'ir:items-center ir:rounded-(--bar-radius) ir:border-(length:--rule-width) ir:border-solid ir:border-ir-line ir:p-(--bar-padding) ir:[&>ir-button>button]:min-h-(--bar-item-height) ir:[&>ir-button>button]:rounded-(--bar-item-radius) ir:[&>ir-button>button]:px-(--bar-item-padding-inline) ir:[&>ir-button>button]:py-0 ir:[&>ir-button>button]:font-(weight:--bar-item-weight)';
 
 /**
  * A look for what is placed in the row (0055). With brand it holds a site's name and mark: the words in the heading face,
@@ -45,6 +53,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   tabs: '',
   pills: '',
   track: '',
+  bar: BAR,
 };
 
 /**
@@ -54,11 +63,11 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
  * The chosen tab (`aria-selected`, set by `select-one`) is darker and heavier (the brand's `--tab-weight-selected`), so it never rests on colour.
  */
 const TAB =
-  'ir:[&_button]:normal-case ir:[&_button]:tracking-normal ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--tab-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-ir-1 ir:[&_button]:px-[var(--ir-tab-padding,var(--space-3))] ir:[&_button]:font-(weight:--tab-weight) ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected) ir:[&_button[aria-selected=true]]:text-(--tab-selected-text)';
+  'ir:[&_button]:normal-case ir:[&_button]:tracking-normal ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--tab-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-(--tab-padding-block) ir:[&_button]:leading-(--tab-leading) ir:[&_button]:px-[var(--ir-tab-padding,var(--tab-padding-inline))] ir:[&_button]:font-(weight:--tab-weight) ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected) ir:[&_button[aria-selected=true]]:text-(--tab-selected-text)';
 
 /** Tabs: one row on a thin rule, the chosen one with a bar in the action colour over the rule. */
 const TABS_UNDERLINE =
-  "ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-[calc(var(--rule-width)*-1)] ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
+  "ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
 
 /** Pills: no rule. Each tab is a rounded shape in the control radius, the chosen one filled with the highlight surface. */
 const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[&_button[aria-selected=true]]:bg-ir-highlight';
@@ -119,7 +128,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * The row is a size container, so it takes the width its parent gives it (`w-full`). Without that it would measure zero inside another row or a centred stack.
  * With `fit` it is as wide as what it holds instead, and is no size container (0055): a group inside a row, such
  * as a bar's actions beside its menu button. `look` gives a look to what is placed in it (0055): `brand`, a site's name and mark;
- * `segments`, radios as joined segments. `tap` and `density` are steps for every control in it: the least size a person
+ * `segments`, radios as joined segments; `bar`, a bar of menus held in one edge. `tap` and `density` are steps for every control in it: the least size a person
  * presses, and how tall a control is drawn.
  * Below Tailwind's `sm` container size (24rem) a row with `narrow` set to `stack` gives every item a full line. With `wrap` the items keep
  * their own width and wrap onto as few lines as they fit. With `keep` they stay on one line, the growing one shrinking. Left out, a row with `grow` set to `first` stacks and any other row wraps. At or above it the items sit on
@@ -190,7 +199,7 @@ export class IrRow extends IrBlock {
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.
     const box = this.flag('fit') ? 'ir:flex-none ir:w-fit ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
     this.paint(
-      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]}`,
+      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]}`,
     );
   }
 }
