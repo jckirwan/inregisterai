@@ -840,12 +840,12 @@
     "default": "var(--card-shadow)"
   },
   "--body-leading": {
-    "purpose": "How far apart the lines of plain words are, as a number such as 1.43, when a page names no leading step. The default is 1.5.",
-    "default": "1.5"
+    "purpose": "How far apart the lines of plain words are, as a number such as 1.43, when a page names no leading step. The default is what the page gives, as before.",
+    "default": "inherit"
   },
   "--body-tracking": {
-    "purpose": "The space added between the letters of plain words, such as 0.01em, when a page names no tracking step. The default is none.",
-    "default": "normal"
+    "purpose": "The space added between the letters of plain words, such as 0.01em, when a page names no tracking step. The default is what the page gives, as before.",
+    "default": "inherit"
   },
   "--notice-inset": {
     "purpose": "How far a toast stands from the corner of the screen it comes up in, such as 24px. The default is the fourth space step.",
