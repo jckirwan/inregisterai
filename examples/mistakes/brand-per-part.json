@@ -47,6 +47,7 @@
       "--motion-rise": "4px",
       "--motion-wait": "150ms",
       "--tip-wait": "300ms",
+      "--menu-hold-page": "hold",
       "--notice-time": "6s",
       "--icon-set": "lucide",
       "--ratio-cap": "100vh",
