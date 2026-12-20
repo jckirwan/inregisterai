@@ -20,7 +20,7 @@ describe('the rest of the selection group is composed (#174)', () => {
       ['pagination', 'composition', 'molecule', '../recipes/pagination/blocks/pagination.json'],
       ['segmented', 'composition', 'molecule', '../recipes/segmented/blocks/segmented.json'],
     ]);
-    expect(Object.keys(card('pagination')?.props?.properties ?? {}).sort()).toEqual(['current', 'size', 'tap']);
+    expect(Object.keys(card('pagination')?.props?.properties ?? {}).sort()).toEqual(['arrows', 'current', 'size', 'tap', 'tracking']);
     expect(Object.keys(card('pagination')?.text ?? {})).toEqual(['label']);
     expect(card('pagination')?.slots).toEqual(['items']);
     expect(Object.keys(card('segmented')?.props?.properties ?? {}).sort()).toEqual(['density', 'tap']);

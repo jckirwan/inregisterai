@@ -92,7 +92,8 @@ describe('settings that need another (IR136)', () => {
   test('a list refuses a separator unless it is inline, and a bound kind is not held against it', () => {
     const separator = { separator: { $word: 'nav.pricing' } };
     expect(on([{ use: 'list', props: { kind: 'bare' }, text: separator, slots: { items: [DIV] } }])).toEqual(['IR136']);
-    expect(on([{ use: 'list', text: separator, slots: { items: [DIV] } }])).toEqual(['IR136']);
+    // A list with no kind may be a trail, which draws the words too, so only a kind that stacks the items is refused.
+    expect(on([{ use: 'list', text: separator, slots: { items: [DIV] } }])).toEqual([]);
     expect(on([{ use: 'list', props: { kind: 'inline' }, text: separator, slots: { items: [DIV] } }])).toEqual([]);
   });
 });

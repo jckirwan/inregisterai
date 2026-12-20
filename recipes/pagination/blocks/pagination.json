@@ -9,8 +9,13 @@
       "type": "number",
       "description": "The place of the page being shown among the links, counted from 1. That link is marked as the current page."
     },
+    "arrows?": {
+      "enum": ["words", "icon-only", "icon-only-narrow"],
+      "description": "What the first and last links show when they are previous and next. With icon-only only their symbols are seen, and with icon-only-narrow only below the small screen size; their words are still required and a screen reader still reads them. Words is the default."
+    },
     "tap?": "scale:tap",
-    "size?": "scale:size"
+    "size?": "scale:size",
+    "tracking?": "scale:tracking"
   },
   "text": {
     "label": {
@@ -30,8 +35,10 @@
           {
             "list": {
               "look": "pages",
+              "edges": "@props.arrows",
               "tap": "@props.tap",
               "size": "@props.size",
+              "tracking": "@props.tracking",
               "behaviours": [{ "mark-current": { "current": "@props.current" } }],
               "children": [{ "outlet": "items" }]
             }

@@ -107,6 +107,11 @@ export const HELPERS = {
         return current > 1 ? [{ key: 'previous', to: `${base}${current - 1}` }] : [];
       case 'next':
         return current > 0 && current < count ? [{ key: 'next', to: `${base}${current + 1}` }] : [];
+      // At an end the way on is not there, but its place can be: the previous before page 1 and the next after the last page.
+      case 'previous-off':
+        return current === 1 ? [{ key: 'previous-off' }] : [];
+      case 'next-off':
+        return current > 0 && current === count ? [{ key: 'next-off' }] : [];
       default:
         return [];
     }
