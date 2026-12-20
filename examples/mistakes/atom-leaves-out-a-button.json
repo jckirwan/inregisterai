@@ -1,0 +1,20 @@
+{
+  "story": "An AI tool registered a small coded atom, a stamp, drew its own button inside it, and tried to get past IR706 by writing the button into alsoMakes with a reason. Only the product's own atoms may do that, so the hole that atom-rolls-a-button closes stays closed.",
+  "entries": [
+    {
+      "name": "stamp",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "A small stamp.",
+      "targets": { "web": "stamp.ts" },
+      "control": "span",
+      "alsoMakes": { "button": "The stamp has a press part of its own." },
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "What the stamp says." } }
+    }
+  ],
+  "sources": {
+    "stamp": {
+      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrStamp extends IrBlock {\n  static readonly observedAttributes = ['label'] as const;\n\n  protected override update(): void {\n    const box = this.inner('span');\n    const press = document.createElement('button');\n    press.textContent = this.getAttribute('label') ?? '';\n    box.replaceChildren(press);\n  }\n}\n\nreflect(IrStamp);\n"
+    }
+  }
+}

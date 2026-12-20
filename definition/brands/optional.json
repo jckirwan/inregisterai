@@ -47,6 +47,10 @@
     "purpose": "How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge.",
     "default": "0px"
   },
+  "--button-secondary-border-width": {
+    "purpose": "How thick the edge of a second button is, drawn in --button-secondary-border-color. The default is the button's own edge, so a brand whose main button has no edge (a filled one) can still draw an outlined second button. 0px draws no edge. The edge keeps its contrast floor.",
+    "default": "var(--button-border-width)"
+  },
   "--text-small": {
     "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030), and it may not be larger than body text.",
     "default": "13px"
@@ -200,8 +204,28 @@
     "default": "1.5rem"
   },
   "--switch-thumb": {
-    "purpose": "How big a switch's knob is. The default fits inside the track with 2px round it. A smaller knob leaves more track round it. Keep it within the track: the browser does not draw past the switch's own box, so a knob larger than the track is cut off.",
+    "purpose": "How big a switch's knob is. The default fits inside the track with 2px round it. A knob larger than the track hangs over it: the switch grows by the part that hangs over, so nothing is cut off.",
     "default": "calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px)"
+  },
+  "--switch-thumb-shadow": {
+    "purpose": "The shadow under a switch's knob, as a box-shadow value. The default is no shadow.",
+    "default": "var(--shadow-none)"
+  },
+  "--switch-thumb-on": {
+    "purpose": "The colour of a switch's knob when the switch is on. The default is the surface colour of a tick box.",
+    "default": "var(--pick-surface)"
+  },
+  "--switch-track-on-mix": {
+    "purpose": "How much of the action colour an on switch's track is drawn in, as a percentage. 100% is the full colour; a lower share is a tint of it. The knob still shows where the switch is.",
+    "default": "100%"
+  },
+  "--halo-size": {
+    "purpose": "How far a circle drawn round a drawn checkbox or radio, and round a switch's knob, reaches past it on hover and keyboard focus. 0px draws none. The focus ring is drawn as well, so focus stays as clear as it is.",
+    "default": "0px"
+  },
+  "--halo-tint": {
+    "purpose": "The colour of that halo. Use a faint tint of the action colour; it is drawn behind the box and never carries a word.",
+    "default": "transparent"
   },
   "--slider-track": {
     "purpose": "How thick a slider's track is.",
@@ -726,5 +750,73 @@
   "--tick-radius": {
     "purpose": "The corner radius of a drawn checkbox (a variant that asks the box to be drawn from the brand, not by the browser). A radio is always round.",
     "default": "0.25rem"
+  },
+  "--tip-arrow-size": {
+    "purpose": "How wide the arrow of a tooltip's note is, drawn on the side that faces the part it describes, in the note's own surface so it keeps the same contrast. 0px draws no arrow.",
+    "default": "0px"
+  },
+  "--icon-size": {
+    "purpose": "How big a symbol is when its use names no size: the regular step of the icon scale. A brand that draws its symbols at 16px or 24px sets its own.",
+    "default": "20px"
+  },
+  "--row-height": {
+    "purpose": "The least height of a row of links or choices: a menu item, a nav link, a crumb, a page number. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029).",
+    "default": "2.25rem"
+  },
+  "--tab-height": {
+    "purpose": "The least height of a tab, apart from the rows of a menu, so a brand can draw 32px tabs beside 36px menu rows. It may not be under 24px (IR512). The default is the row height.",
+    "default": "var(--row-height)"
+  },
+  "--tab-weight": {
+    "purpose": "How heavy the words of a tab are, as a font weight. The default is 500.",
+    "default": "500"
+  },
+  "--tab-weight-selected": {
+    "purpose": "How heavy the words of the chosen tab are. Keep it heavier than --tab-weight when the chosen tab is marked by more than colour. The default is 600.",
+    "default": "600"
+  },
+  "--tip-radius": {
+    "purpose": "The corner radius of a tooltip's note. The default is the control radius.",
+    "default": "var(--radius-control)"
+  },
+  "--tip-padding-inline": {
+    "purpose": "The room to each side of a tooltip's words. The default is the second space step.",
+    "default": "var(--space-2)"
+  },
+  "--tip-padding-block": {
+    "purpose": "The room above and below a tooltip's words. The default is the first space step.",
+    "default": "var(--space-1)"
+  },
+  "--slider-rail": {
+    "purpose": "The colour of the part of a slider's track past its thumb. The default is the brand's line colour. A tint of the action colour suits a brand that draws the track in one hue. The thumb carries the contrast, not the track.",
+    "default": "var(--color-line)"
+  },
+  "--slider-thumb-surface": {
+    "purpose": "The fill of a slider's thumb. The default is the surface of a tick box. The thumb's edge is the action colour.",
+    "default": "var(--pick-surface)"
+  },
+  "--slider-thumb-hover": {
+    "purpose": "The fill of a slider's thumb under a pointer. The default is the highlight surface.",
+    "default": "var(--highlight-surface)"
+  },
+  "--tip-size": {
+    "purpose": "The size of the words in a tooltip's note. It may not be under 12px (record 0030). The default is the body size.",
+    "default": "var(--text-body)"
+  },
+  "--tab-selected-text": {
+    "purpose": "The colour of the chosen tab's words. The default is the page's text colour. A brand that marks the chosen tab in its action colour sets that. It is held readable (4.5) on the page surface, on the highlight surface and on the track of tabs.",
+    "default": "var(--color-text)"
+  },
+  "--table-head-weight": {
+    "purpose": "How heavy the words of a table's column headers are. The default is 600.",
+    "default": "600"
+  },
+  "--table-row-head-weight": {
+    "purpose": "How heavy the words of a table's row headers (the first cell of each row, with rowheader) are. The default is 600.",
+    "default": "600"
+  },
+  "--table-head-line": {
+    "purpose": "The colour of the rule under a table's column headers. The default is the page's text colour. A quieter brand sets its line colour. It is a mark beside the headers' words, and the words are what say it is a header.",
+    "default": "var(--color-text)"
   }
 }

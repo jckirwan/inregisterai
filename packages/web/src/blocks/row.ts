@@ -51,10 +51,10 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
  * The `tabs` and `pills` looks (0055, issue 174): the row of a set of tabs, its buttons drawn as quiet tabs, muted until hovered,
  * whatever their own emphasis. The room to each side of a tab's words is the brand's third space, or the `tabpadding` step
  * (`--ir-tab-padding`). A tab takes no case or letter spacing from the brand's buttons, only from its own `case` and `tracking`, whose step classes are outside the layers and so win.
- * The chosen tab (`aria-selected`, set by `select-one`) is darker and semibold, so it never rests on colour.
+ * The chosen tab (`aria-selected`, set by `select-one`) is darker and heavier (the brand's `--tab-weight-selected`), so it never rests on colour.
  */
 const TAB =
-  'ir:[&_button]:normal-case ir:[&_button]:tracking-normal ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--row-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-ir-1 ir:[&_button]:px-[var(--ir-tab-padding,var(--space-3))] ir:[&_button]:font-medium ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-semibold ir:[&_button[aria-selected=true]]:text-ir-ink';
+  'ir:[&_button]:normal-case ir:[&_button]:tracking-normal ir:[&_button]:inline-flex ir:[&_button]:w-auto ir:[&_button]:min-h-(--tab-height) ir:[&_button]:cursor-pointer ir:[&_button]:items-center ir:[&_button]:justify-center ir:[&_button]:gap-ir-2 ir:[&_button]:border-0 ir:[&_button]:bg-transparent ir:[&_button]:shadow-none ir:[&_button]:py-ir-1 ir:[&_button]:px-[var(--ir-tab-padding,var(--space-3))] ir:[&_button]:font-(weight:--tab-weight) ir:[&_button]:text-ir-muted ir:[&_button]:no-underline ir:[&_button]:ir-focus-inset ir:[&_button]:ir-motion-colour ir:[&_button:hover]:text-ir-ink ir:[&_button:focus-visible]:text-ir-ink ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected) ir:[&_button[aria-selected=true]]:text-(--tab-selected-text)';
 
 /** Tabs: one row on a thin rule, the chosen one with a bar in the action colour over the rule. */
 const TABS_UNDERLINE =
@@ -188,7 +188,7 @@ export class IrRow extends IrBlock {
       return;
     }
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.
-    const box = this.flag('fit') ? 'ir:flex-none ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
+    const box = this.flag('fit') ? 'ir:flex-none ir:w-fit ir:max-w-full' : 'ir:@container ir:w-full ir:max-w-full';
     this.paint(
       `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread]} ${align === undefined ? growing.align : ALIGN_CLASSES[align]} ${growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock'])} ${LOOK_CLASSES[look]}`,
     );

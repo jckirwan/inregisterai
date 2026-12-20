@@ -9,8 +9,13 @@ import type { KnownCall, SharedEntry } from './types.ts';
 export const CONFIG_FILE = 'drift-scan.config.json';
 
 export type Messages = 'inregister' | 'generic';
-export type Role = 'button' | 'text-field' | 'heading' | 'card';
-export const ROLES: readonly Role[] = ['button', 'text-field', 'heading', 'card'];
+export type Role =
+  | 'button' | 'text-field' | 'heading' | 'card'
+  | 'select' | 'text-area' | 'checkbox' | 'radio' | 'slider' | 'file-field' | 'colour-field' | 'date-field' | 'time-field';
+export const ROLES: readonly Role[] = [
+  'button', 'text-field', 'heading', 'card',
+  'select', 'text-area', 'checkbox', 'radio', 'slider', 'file-field', 'colour-field', 'date-field', 'time-field',
+];
 
 export const DEFAULT_WORD_ATTRIBUTES: readonly string[] = ['placeholder', 'title', 'alt', 'aria-label', 'aria-placeholder', 'label'];
 

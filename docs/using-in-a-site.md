@@ -9,10 +9,10 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.7.0 to dist/release/ with 84 blocks.
+Wrote InRegisterAi 0.7.0 to dist/release/ with 71 blocks.
 ```
 
-It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/release/src/library.ts`.
+The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/release/src/library.ts`.
 
 What `dist/release/` holds:
 
@@ -28,11 +28,12 @@ What `dist/release/` holds:
 | `web/core.d.cts`, `web/index.d.cts`, `web/server.d.cts`, `web/react.d.cts`, `web/types-cjs/` | The same declarations for a CommonJS file under `node16` or `nodenext`, which imports the `.cjs` files |
 | `web/blocks.css` | The blocks' stylesheet as plain CSS, in its own cascade layer, with its own reset. It holds no brand, needs no CSS framework, and touches only the blocks' own elements (see "Beside a site's own styles"). The build parses it, so a site's CSS tools can too |
 | `web/tailwind.css` | The same look as a Tailwind v4 preset, for a site's own coded blocks. See below |
-| `cli.mjs` | The tool, for plain Node 18 or later: `check`, `generate`, `find`, `format`, `serve` |
+| `cli.mjs` | The tool, for plain Node 20 or later: `check`, `generate`, `find`, `format`, `serve` |
+| `recipes/<name>/` | Every recipe (0062): its card, `recipe.json` and blocks, as plain files a site registers from with `registerFrom`. Pictures are left out |
 | `library/` | The blocks' cards (locked), the settings every brand must set, the optional ones, the floors, the helpers, the shared list |
 | `package.json`, `README.md` | The package. The README is a short guide, written by `packages/release/src/readme.ts` |
 
-`serve` needs Node 20 or later. The other commands work on Node 18.
+The release needs Node 20 or later, and its `package.json` says so in `engines`. The `sqlite:` store of a served registry needs Node 22.5 or later (see [the registry service](registry.md#storage)).
 
 A site can keep the release in its own folder (say `vendor/inregister`) or install it as a package. In its own folder, a framework's compiler reads every file again. The build names no private class member `#_`, because Next.js's compiler refuses one in a class with a static field. The release test holds that, and a Next.js 15 build of a page that imports `web/core.js` from such a folder passes. Load the blocks in the browser only (for example with `import()` inside an effect), since they extend `HTMLElement`.
 
@@ -368,6 +369,10 @@ INREGISTER_URL=https://registry.example.com bun run demo:react
 **A site never goes blank because of its registry** (issue 247). Before it swaps to a definition from the registry, the React demo asks `whyNotDrawable(value)` from `@inregister/web`: the parts a drawing reads must be there, and every block or composition a card uses must have a card in the shared list. A definition that fails, or a message that is not JSON, is not drawn. The site keeps drawing the last good definition, which it keeps in `localStorage` per registry address and project (`keep`, `kept`, `keptKey` and `take` in `@inregister/web`; nothing over 3,000,000 characters is kept, and a copy that is corrupt or no longer drawable is ignored). If nothing was kept, the site draws the one built into it. The same happens when the registry is down at first load. Each bad definition is reported with one `console.error` that names the cause, such as `the shared list has no entry named "navbar"`. A later good definition is taken as normal. `bun run live-site` has a scenario for this: it hands the page a definition with a composition missing, then a message that is not JSON, and checks that the page stays drawn and each error is logged once.
 
 A site that follows a registry still loads only the blocks it was built with. A change that needs a new block needs a new build. Set `INREGISTER_BUILD_HOOK` on the registry and each accepted change asks the host to build again. See [the registry service](registry.md#the-build-hook).
+
+## Sign-in and the gateway on a server
+
+A site with sign-in, or with a secret key of its own, mounts the gateway on its own server. A release carries it: `import { createGateway } from '@inregister/release/gateway'` (`web/gateway.js`, or `web/gateway.cjs`, with types). It is Node only and sits in no browser entry, so a token or a visitor's session never reaches a page. The whole guide, and the options it asks for, are in [sign-in and the gateway](sign-in.md#mount-the-gateway-on-your-server).
 
 ## Drawing on a server
 

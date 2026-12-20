@@ -169,6 +169,52 @@ describe('the registry: a coded block above atom level', () => {
     expect(codes(checkRegistered(`    this.wrap('form');`))).toEqual(['IR706']);
   });
 
+  describe('an atom may draw its own element, but not a control another block already is (#254)', () => {
+    const atom = (body: string, card: Record<string, unknown> = {}): ReturnType<typeof checkWith> => checkRegistered(body, { level: 'atom', control: 'span', ...card } as Partial<Omit<BlockCard, 'file'>>);
+    const make = (tag: string): string => `    this.append(document.createElement('${tag}'));`;
+
+    test('IR706 for a button, with the fix saying how to leave it out with a reason', () => {
+      const problems = atom(make('button'));
+      expect(codes(problems)).toEqual(['IR706']);
+      expect(problems[0]?.message).toContain('atom "notice"');
+      expect(problems[0]?.fix).toContain('alsoMakes');
+    });
+
+    test('its own control and plain wrappers pass, and so does an element the atom itself covers', () => {
+      expect(atom(make('input'), { control: 'input' })).toEqual([]);
+      expect(atom(make('div'))).toEqual([]);
+      const problems = checkWith(definition => {
+        register(definition, make('li'), { level: 'atom', control: 'span' } as Partial<Omit<BlockCard, 'file'>>, 'list');
+      });
+      expect(codes(problems).includes('IR706')).toBe(false);
+    });
+
+    test('a left-out with a reason passes, without a reason or when the code never makes it it does not', () => {
+      expect(atom(make('button'), { alsoMakes: { button: 'The remove part of this atom.' }, file: 'blocks/notice.json' })).toEqual([]);
+      expect(codes(atom(make('button'), { alsoMakes: { button: '' }, file: 'blocks/notice.json' }))).toEqual(['IR706']);
+      expect(codes(atom(make('div'), { alsoMakes: { button: 'Not used.' }, file: 'blocks/notice.json' }))).toEqual(['IR706']);
+    });
+
+    test('an atom a company registered may not leave out a control, but may leave out a structural element', () => {
+      for (const tag of ['button', 'a', 'input', 'select', 'textarea', 'summary', 'details']) {
+        const problems = atom(make(tag), { alsoMakes: { [tag]: 'The atom needs it.' } });
+        expect(codes(problems)).toEqual(['IR715']);
+        expect(problems[0]?.message).toContain(`<${tag}>`);
+        expect(problems[0]?.message).toContain("product's own atoms");
+      }
+      for (const tag of ['p', 'li', 'code', 'figcaption', 'option', 'label']) {
+        expect(atom(make(tag), { alsoMakes: { [tag]: 'Its own part.' } }).filter(problem => problem.message.includes('alsoMakes'))).toEqual([]);
+      }
+    });
+
+    test('a card in the product base may leave out a control with a reason', () => {
+      const problems = checkWith(definition => {
+        register(definition, make('button'), { level: 'atom', control: 'span', alsoMakes: { button: 'The remove part.' }, file: 'blocks/notice.json' } as Partial<Omit<BlockCard, 'file'>>);
+      });
+      expect(codes(problems)).toEqual([]);
+    });
+  });
+
   test('IR707 when its code makes an element its card does not declare', () => {
     const problems = checkRegistered(`    this.append(document.createElement('dialog'));`);
     expect(codes(problems)).toEqual(['IR707']);

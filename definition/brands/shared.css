@@ -3,7 +3,6 @@
 --font-code: "JetBrains Mono", ui-monospace, monospace;
 
 /* Sizes the atoms share. */
---icon-size: 20px;
 --icon-line: 2px;
 --avatar-size: 40px;
 --dot-size: 10px;
@@ -11,7 +10,6 @@
 --scroll-max: 240px;
 
 /* Sizes the controls share. The tap size and the small and body type sizes are brand settings with floors (0029, 0030); these stay the same in every brand. */
---row-height: 2.25rem;
 --group-label-height: 2rem;
 --badge-height: 1.375rem;
 --tag-height: 1.375rem;

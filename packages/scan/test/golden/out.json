@@ -918,7 +918,7 @@
       "file": "src/components/TeamTable.tsx",
       "line": 43,
       "what": "A <select> built by hand.",
-      "instead": "No block in the shared list does this yet. Add one to the definition, then use it here.",
+      "instead": "Use the select block.",
       "key": "4b08ac01bfe8021e",
       "folder": "src"
     },
@@ -1242,7 +1242,7 @@
       "file": "src/pages/SettingsPage.tsx",
       "line": 36,
       "what": "A <textarea> built by hand.",
-      "instead": "No block in the shared list does this yet. Add one to the definition, then use it here.",
+      "instead": "Use the text-area block.",
       "key": "ef8cdb45ec48bacf",
       "folder": "src"
     },
@@ -1278,7 +1278,7 @@
       "file": "src/pages/SettingsPage.tsx",
       "line": 41,
       "what": "A <select> built by hand.",
-      "instead": "No block in the shared list does this yet. Add one to the definition, then use it here.",
+      "instead": "Use the select block.",
       "key": "d1b345e0a41edf35",
       "folder": "src"
     },

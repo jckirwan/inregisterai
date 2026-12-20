@@ -35,6 +35,10 @@ An unknown option stops it with `Unknown option --x.` and exit code 2.
 
 **`--public`.** A hosted service. No standard input. Listens on every address (`0.0.0.0`), over plain HTTP (put HTTPS in front of it, as the Caddy proxy in `deploy/` does). Anyone may read. Changes need a sign-in or the write key. Database and sign-in settings are read from the environment only in this mode.
 
+### It is a long-lived process
+
+The registry is one process that stays up. It keeps every subscriber's socket open, holds the current definition and its version in memory, and starts a drawing child (`draw-worker`) that it talks to for as long as it runs. That is why it cannot live in a serverless route or function, where each request may run on a fresh instance that is gone a moment later: a socket would drop, a second instance would not see the first one's changes, and the drawing child would start again each time. Run it where a process can stay up (a small server, a container, a host such as Render), and run one replica. A site on a serverless host is fine: the site follows the registry over `/live`, and only the registry needs a place to stay running.
+
 ## Environment variables
 
 All are read in `packages/service/src/serve.ts`, and only with `--public`.
@@ -66,7 +70,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 
 | Route | Method | What it does |
 |---|---|---|
-| `/health` | GET | `{"ok":true,"version":1,"release":"0.7.0","saved":false}`. When the definition fails the check it answers `503` with `ok: false`, `problems` (how many errors) and `reason` (the first one, with its code), so a host's health check and the deploy workflow stop before the site follows it. `version` is the registry's version, `release` is the product release (`0.0.0` from source), `saved` says whether changes are kept somewhere that outlasts the process. `commit` is the commit the service was built from, when the host gives it (`RENDER_GIT_COMMIT` on Render, or `INREGISTER_COMMIT`); the deploy workflow waits for it before it deploys the site. Answered before the host is checked, so a host's own health check works |
+| `/health` | GET | `{"ok":true,"version":1,"release":"0.0.0","saved":false}`. When the definition fails the check it answers `503` with `ok: false`, `problems` (how many errors) and `reason` (the first one, with its code), so a host's health check and the deploy workflow stop before the site follows it. `version` is the registry's version, `release` is the product release (`0.0.0` when run from source, as in this example, and the release's own version, such as `0.7.0`, when run from a release), `saved` says whether changes are kept somewhere that outlasts the process. `commit` is the commit the service was built from, when the host gives it (`RENDER_GIT_COMMIT` on Render, or `INREGISTER_COMMIT`); the deploy workflow waits for it before it deploys the site. Answered before the host is checked, so a host's own health check works |
 | `/` | GET | An index of every page, linked |
 | `/pages/<name>` | GET | One page as a whole HTML5 document, with its stylesheet. `?lang=es` picks a language, `?brand=b` a brand (an unknown brand is `404`), `?live=0` leaves out the script that follows changes. The `<title>` is the page's first rank 1 heading and the site's name |
 | `/stylesheet.css` | GET | The `stylesheet` key as CSS |

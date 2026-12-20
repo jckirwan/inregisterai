@@ -10,9 +10,23 @@
         "variant=filled": "tag variant: filled",
         "variant=outlined": "tag variant: outlined"
       },
-      "parity": null
+      "parity": {
+        "visual": 23.24,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G020",
+          "G166"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/mui-chip-reference.webp",
+        "inregisterai": "shots/mui-chip-inregisterai.webp"
+      }
     }
   ],
-  "parity": null,
+  "parity": {
+    "visual": 23.24,
+    "behaviourDiffs": 0
+  },
   "notes": "A variant set for the tag atom. A brand sets --badge-height, --wash-muted, --wash-clear and the edge steps, or takes the defaults."
 }

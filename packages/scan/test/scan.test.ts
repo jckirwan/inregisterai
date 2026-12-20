@@ -362,3 +362,41 @@ describe('the messy app', () => {
     expect(renderReport(detail, { generatedOn: 'today' })).not.toContain('own check');
   });
 });
+
+describe('native fields and delegating containers', () => {
+  const FIELDS: readonly SharedEntry[] = [
+    ...SHARED,
+    { name: 'select', purpose: 'Picks one value from a list.', level: 'atom' },
+    { name: 'text-area', purpose: 'Several lines of typed input.', level: 'atom' },
+    { name: 'checkbox', purpose: 'A box that is ticked or not.', level: 'atom' },
+  ];
+  const run = (source: string): Finding[] => {
+    const folder = mkdtempSync(join(tmpdir(), 'inregister-scan-'));
+    made.push(folder);
+    writeFileSync(join(folder, 'Form.tsx'), source);
+    return ofKind(scan(folder, FIELDS, {}), 'hand-rolled-control');
+  };
+
+  test('a hand-built select, textarea and checkbox are told to use the block that exists', () => {
+    const found = run(`export const F = () => (<div><select aria-label="a" /><textarea aria-label="b" /><input type="checkbox" aria-label="c" /></div>);`);
+    expect(found.map(finding => finding.instead)).toEqual([
+      'Use the select block.',
+      'Use the text-area block.',
+      'Use the checkbox block.',
+    ]);
+  });
+
+  test('with no block for the role, the advice still says none exists', () => {
+    const found = run(`export const F = () => (<input type="week" aria-label="w" />);`);
+    expect(found.map(finding => finding.instead)).toEqual([expect.stringContaining('No block')]);
+  });
+
+  test('an empty, unstyled container that only catches clicks is not a button', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'inregister-scan-'));
+    made.push(folder);
+    writeFileSync(join(folder, 'View.tsx'), `export const V = () => <div ref={target} onClick={follow} />;\nexport const W = () => <div className="backdrop" onClick={close} />;\n`);
+    const result = scan(folder, FIELDS, {});
+    const lines = result.findings.filter(finding => finding.kind === 'hand-rolled-control' || finding.kind === 'accessibility-gap').map(finding => finding.line);
+    expect(new Set(lines)).toEqual(new Set([2]));
+  });
+});

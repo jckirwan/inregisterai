@@ -1,0 +1,19 @@
+{
+  "story": "An AI tool registered a small coded atom, a stamp, and drew its own button inside it with document.createElement. The shared list already has a button. The check used to look only above atom level, so this passed.",
+  "entries": [
+    {
+      "name": "stamp",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "A small stamp.",
+      "targets": { "web": "stamp.ts" },
+      "control": "span",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "What the stamp says." } }
+    }
+  ],
+  "sources": {
+    "stamp": {
+      "web": "import { IrBlock, reflect } from '@inregister/web/block';\n\nexport class IrStamp extends IrBlock {\n  static readonly observedAttributes = ['label'] as const;\n\n  protected override update(): void {\n    const box = this.inner('span');\n    const press = document.createElement('button');\n    press.textContent = this.getAttribute('label') ?? '';\n    box.replaceChildren(press);\n  }\n}\n\nreflect(IrStamp);\n"
+    }
+  }
+}

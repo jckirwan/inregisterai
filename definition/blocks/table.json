@@ -11,6 +11,15 @@
       "type": "string",
       "description": "The columns that hold numbers, counted from 1 and written with spaces, such as \"2 3\". Their words sit at the end of the cell."
     },
+    "captionunseen?": {
+      "type": "boolean",
+      "description": "The caption is read aloud and not drawn, for a table whose place already says what it shows. It still names the scrolling box for a screen reader."
+    },
+    "captionplace?": {
+      "enum": ["above", "below"],
+      "description": "Where a drawn caption sits. Above is the default. Below puts it under the rows, in the middle, in the muted colour, as a note about the whole table."
+    },
+    "padding?": "scale:space",
     "rowheader?": {
       "type": "boolean",
       "description": "Makes the first cell of every row its header, so a screen reader names the row."

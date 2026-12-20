@@ -8,6 +8,7 @@
  *   web/manifest.json the script and the stylesheet as a matched pair, each with its hash and a copy named by it
  *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
  *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `useName`), with React left to the site
+ *   web/gateway.js   the gateway a site's own server mounts (0060), for Node only: ES module, CommonJS and types. In no browser entry
  *   cli.mjs          check, generate and find, for plain Node
  *   library/         the cards and settings a definition built on the release reads
  *   package.json, README.md
@@ -151,12 +152,12 @@ const web = await Bun.build({
 if (!web.success) throw new AggregateError(web.logs, 'The web runtime did not build.');
 
 // 2b. Drawing on the server: web/server.js, for Node. It draws a page with the same blocks and the same drawer into a
-//     server-side document, and gives its HTML. The document comes first, because blocks extend HTMLElement.
+//     server-side document, and gives its HTML. The document is global only while blocks are defined (they extend HTMLElement) and while a page is drawn.
 writeFileSync(
   join(entryDir, 'server.ts'),
   [
     NOTE,
-    `import '${from(entryDir, join(WEB_SOURCE, 'server', 'dom.ts'))}';`,
+    `import '${from(entryDir, join(WEB_SOURCE, 'server', 'scope-open.ts'))}';`,
     "import './index.ts';",
     `export { renderPageToHtml } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
     `export type { ServerPageOptions } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
@@ -164,11 +165,34 @@ writeFileSync(
     `export { ownerHeadTags } from '${from(entryDir, join(WEB_SOURCE, 'server', 'owner-links.ts'))}';`,
     `export { fromContentfulAsset, fromContentfulRichText } from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'contentful.ts'))}';`,
     `export { contentProblems } from '${from(entryDir, join(WEB_SOURCE, 'render', 'render-page.ts'))}';`,
+    // Last: once every block is defined, the server document leaves globalThis. Drawing brings it back for its own time.
+    `import '${from(entryDir, join(WEB_SOURCE, 'server', 'scope-close.ts'))}';`,
     '',
   ].join('\n'),
 );
 const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true });
 if (!server.success) throw new AggregateError(server.logs, 'The server drawer did not build.');
+
+// 2a0. The gateway's entry file (0060), built below in 2c2 and given types with the others. The registry's own mode (`only`: every
+//      origin allowed, no cookie checks, one shared limit) is not for a site, so the release's `createGateway` has no such option
+//      and throws if one is given. Everything else the gateway exports is passed on as it is.
+const GATEWAY_SRC = from(entryDir, join(ROOT, 'packages', 'gateway', 'src', 'index.ts'));
+writeFileSync(
+  join(entryDir, 'gateway.ts'),
+  [
+    NOTE,
+    `import { createGateway as createAnyGateway } from '${GATEWAY_SRC}';`,
+    `import type { Gateway, GatewayOptions as AnyGatewayOptions } from '${GATEWAY_SRC}';`,
+    `export * from '${GATEWAY_SRC}';`,
+    '/** What a site gives its gateway. The registry mode, `only`, is not a site option. */',
+    "export type GatewayOptions = Omit<AnyGatewayOptions, 'only'>;",
+    'export function createGateway(options: GatewayOptions): Gateway {',
+    "  if ('only' in options) throw new Error('The release gateway has no only option. That mode belongs to the registry; a site gateway checks every origin and cookie.');",
+    '  return createAnyGateway(options);',
+    '}',
+    '',
+  ].join('\n'),
+);
 
 // 2a. The React adapter, on its own so a site without React never loads it. React is the site's own: it is left out of
 //     the build, so the site's one copy of React is the one the hooks use. The adapter only reads the layer it is given.
@@ -191,7 +215,7 @@ for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], 
 const DEFINITION_SRC = join(ROOT, 'packages', 'definition', 'src');
 writeFileSync(
   join(entryDir, 'definition-types.ts'),
-  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
+  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export { isAllowedHeader } from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
 );
 writeFileSync(
   join(entryDir, 'tsconfig.types.json'),
@@ -207,7 +231,7 @@ writeFileSync(
       baseUrl: '.',
       paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'], react: [relative(entryDir, join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react'))] },
     },
-    files: ['core.ts', 'server.ts', 'react.ts'],
+    files: ['core.ts', 'server.ts', 'react.ts', 'gateway.ts'],
   }),
 );
 const tsc = Bun.spawnSync([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(entryDir, 'tsconfig.types.json')], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
@@ -243,6 +267,8 @@ write('web/server.d.ts', `${note}\nexport * from './types/${typeEntry}/server.js
 write('web/core.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/core.cjs';\n`);
 write('web/index.d.cts', `${note}\nexport * from './core.cjs';\n`);
 write('web/server.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/server.cjs';\n`);
+write('web/gateway.d.ts', `${note}\nexport * from './types/${typeEntry}/gateway.js';\n`);
+write('web/gateway.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/gateway.cjs';\n`);
 write('web/react.d.ts', `${note}\nexport * from './types/${typeEntry}/react.js';\n`);
 write('web/react.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/react.cjs';\n`);
 
@@ -261,6 +287,17 @@ writeFileSync(
 );
 const drawWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-worker.ts')], outdir: join(out, 'web'), naming: 'draw-worker.js', target: 'node', format: 'esm', minify: true });
 if (!drawWorker.success) throw new AggregateError(drawWorker.logs, 'The drawing process did not build.');
+
+// 2c2. The gateway (0060), for a site's own server: `web/gateway.js` and `web/gateway.cjs`, for Node only. It holds a visitor's
+//      session and every token on the server, so it is its own entry and nothing else imports it: no browser entry, no block
+//      and no drawer reaches it, and a test checks that. Building it for Node does not stop a bundler by itself. The guard is the
+//      package's `browser: null` condition on `./gateway`, and it does not apply when a site's bundler sets its own conditions, when
+//      server output that holds the gateway is shipped to a page, or when a file is imported by its deep path. A site imports the
+//      gateway only from server code.
+for (const [format, naming] of [['esm', 'gateway.js'], ['cjs', 'gateway.cjs']] as const) {
+  const built = await Bun.build({ entrypoints: [join(entryDir, 'gateway.ts')], outdir: join(out, 'web'), naming, target: 'node', format, minify: true });
+  if (!built.success) throw new AggregateError(built.logs, `The gateway (${naming}) did not build.`);
+}
 
 // 2d. A site that keeps the release in its own folder compiles every file again with its own compiler. Next.js's
 //     compiler refuses a private member the minifier named `#_`, so each one gets another name (see private-names.ts).
@@ -346,6 +383,8 @@ write(
             require: { types: `./web/${name}.d.cts`, default: `./web/${name}.cjs` },
           },
         ]),
+        // The gateway holds tokens and sessions, so it is for Node only: a bundler building for a browser is told there is no such entry (`browser: null`, first).
+        ['./gateway', { browser: null, import: { types: './web/gateway.d.ts', default: './web/gateway.js' }, require: { types: './web/gateway.d.cts', default: './web/gateway.cjs' } }],
         // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
         ['./blocks/*', './web/blocks/*.js'],
         ['./blocks.css', './web/blocks.css'],
@@ -353,12 +392,12 @@ write(
         ['./tailwind.css', './web/tailwind.css'],
         ['./package.json', './package.json'],
       ]),
-      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'] } },
+      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'], gateway: ['./web/gateway.d.ts'] } },
       bin: { inregister: './cli.mjs' },
       // Only `./react` needs it, and it uses the site's own copy.
       peerDependencies: { react: '>=18' },
       peerDependenciesMeta: { react: { optional: true } },
-      engines: { node: '>=18' },
+      engines: { node: '>=20' },
       license: 'Apache-2.0',
     },
     null,

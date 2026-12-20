@@ -475,13 +475,48 @@
 }
 
 /*
+ * The arrow of a tip: a square turned a quarter, half of it hidden behind the note, in the note's own surface, so it points at the
+ * part the note describes. The anchor-position behaviour says which side the note sits on and where the part's middle falls.
+ * The brand's --tip-arrow-size is its width; 0 draws none. The note may not clip it, so it lets what it draws spill out.
+ */
+@utility ir-tip-arrow {
+  overflow: visible;
+  &::after {
+    content: "";
+    position: absolute;
+    inline-size: var(--tip-arrow-size);
+    block-size: var(--tip-arrow-size);
+    background: var(--tip-surface);
+    border-radius: calc(var(--radius-control) / 5);
+    rotate: 45deg;
+  }
+  &[data-ir-side="above"]::after {
+    inset-block-end: calc(var(--tip-arrow-size) / -2);
+    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+  }
+  &[data-ir-side="below"]::after {
+    inset-block-start: calc(var(--tip-arrow-size) / -2);
+    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+  }
+  &[data-ir-side="start"]::after {
+    inset-inline-end: calc(var(--tip-arrow-size) / -2);
+    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+  }
+  &[data-ir-side="end"]::after {
+    inset-inline-start: calc(var(--tip-arrow-size) / -2);
+    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+  }
+}
+
+/*
  * A switch is a real checkbox drawn as a track with a knob. Off, the track is the box colour and the knob is the
  * brand's line colour. On, the track fills with the action colour and the knob goes to the other end, so on is
  * shown by where the knob sits as well as by colour. Where the brand rounds its controls the track is a pill,
  * and where it does not the track is square. The knob travels the track's width less its height, whatever the border width.
  * The knob is the brand's --switch-thumb, centred on the track, so it always travels the width less the height. By default it
- * fits inside with 2px round it. Browsers cut off what a field's ::before draws past its own box, so a knob larger than the
- * track is cut off: a knob that hangs over its track needs the track drawn inside a larger box (#228).
+ * fits inside with 2px round it. A knob larger than the track hangs over it: the box grows to hold the knob, and the track is
+ * drawn inside it, so nothing is cut off (#244). The knob takes a shadow, a colour when on, and a halo on hover and focus from the
+ * brand; the on track may be a share of the action colour. All are brand settings with plain defaults.
  */
 /* A checkbox or a radio drawn from the brand's settings instead of the browser's own (the `drawn` setting). */
 @utility ir-tick-drawn {
@@ -529,57 +564,104 @@
     border-radius: 50%;
     background: var(--button-text);
   }
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
-@utility ir-switch {
-  appearance: none;
-  position: relative;
-  flex: none;
-  inline-size: var(--switch-width);
-  block-size: var(--switch-height);
-  box-sizing: border-box;
-  border: var(--tier-border-width) solid var(--ir-track, var(--pick-line));
-  border-radius: calc(var(--radius-control) * 99);
-  background: var(--ir-track, var(--pick-surface));
-  cursor: pointer;
+  /* The halo round the box on hover and focus: a circle in the brand's halo size and tint, none by default. */
+  isolation: isolate;
   &::before {
     content: "";
     position: absolute;
-    inset-block-start: calc((var(--switch-height) - var(--tier-border-width) * 2 - var(--switch-thumb)) / 2);
-    inset-inline-start: calc((var(--switch-height) - var(--tier-border-width) * 2 - var(--switch-thumb)) / 2);
-    inline-size: var(--switch-thumb);
-    block-size: var(--switch-thumb);
-    border-radius: calc(var(--radius-control) * 99);
-    background: var(--ir-thumb, var(--pick-line));
+    z-index: -1;
+    inset: calc(var(--halo-size) * -1);
+    border-radius: 50%;
+    background: var(--halo-tint);
+    opacity: 0;
   }
-  &:hover:not(:disabled):not(:checked) {
-    background: var(--highlight-surface);
-  }
-  &:checked {
-    background: var(--color-action);
-  }
-  &:checked:hover:not(:disabled) {
-    background: var(--color-action-hover);
-  }
-  &:checked::before {
-    translate: calc(var(--switch-width) - var(--switch-height)) 0;
-    background: var(--pick-surface);
-  }
-  &:checked:dir(rtl)::before {
-    translate: calc(var(--switch-height) - var(--switch-width)) 0;
+  &:hover:not(:disabled)::before,
+  &:focus-visible::before {
+    opacity: 1;
   }
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
   @media (prefers-reduced-motion: no-preference) {
-    transition: background-color var(--motion-quick) var(--motion-ease);
     &::before {
-      transition: translate var(--motion-quick) var(--motion-ease), background-color var(--motion-quick) var(--motion-ease);
+      transition: opacity var(--motion-quick) var(--motion-ease);
+    }
+  }
+}
+
+@utility ir-switch {
+  appearance: none;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  /* The box holds the track and the knob. A knob taller than the track makes the box taller and wider by the part that hangs over. */
+  --ir-over: max(0px, calc((var(--switch-thumb) - var(--switch-height)) / 2));
+  --ir-inset: max(0px, calc((var(--switch-height) - var(--switch-thumb)) / 2));
+  --ir-lift: max(var(--switch-height), var(--switch-thumb));
+  --ir-on: color-mix(in srgb, var(--color-action) var(--switch-track-on-mix), transparent);
+  inline-size: calc(var(--switch-width) + var(--ir-over) * 2);
+  block-size: var(--ir-lift);
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  &::before {
+    content: "";
+    position: absolute;
+    box-sizing: border-box;
+    inset-inline: var(--ir-over);
+    inset-block-start: calc((var(--ir-lift) - var(--switch-height)) / 2);
+    block-size: var(--switch-height);
+    border: var(--tier-border-width) solid var(--ir-track, var(--pick-line));
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--ir-track, var(--pick-surface));
+    background-clip: padding-box;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block-start: calc((var(--ir-lift) - var(--switch-thumb)) / 2);
+    inset-inline-start: var(--ir-inset);
+    inline-size: var(--switch-thumb);
+    block-size: var(--switch-thumb);
+    border-radius: calc(var(--radius-control) * 99);
+    background: var(--ir-thumb, var(--pick-line));
+    box-shadow: var(--switch-thumb-shadow), 0 0 0 0 transparent;
+  }
+  &:hover:not(:disabled):not(:checked)::before {
+    background: var(--highlight-surface);
+  }
+  &:checked::before {
+    background: var(--ir-on);
+    border-color: var(--ir-on);
+  }
+  &:checked:hover:not(:disabled)::before {
+    background: color-mix(in srgb, var(--color-action-hover) var(--switch-track-on-mix), transparent);
+    border-color: color-mix(in srgb, var(--color-action-hover) var(--switch-track-on-mix), transparent);
+  }
+  &:checked::after {
+    translate: calc(var(--switch-width) - var(--switch-height)) 0;
+    background: var(--switch-thumb-on);
+  }
+  &:checked:dir(rtl)::after {
+    translate: calc(var(--switch-height) - var(--switch-width)) 0;
+  }
+  /* The halo round the knob, in the brand's halo size and tint (none by default). */
+  &:hover:not(:disabled)::after,
+  &:focus-visible::after {
+    box-shadow: var(--switch-thumb-shadow), 0 0 0 var(--halo-size) var(--halo-tint);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &::before {
+      transition: background-color var(--motion-quick) var(--motion-ease), border-color var(--motion-quick) var(--motion-ease);
+    }
+    &::after {
+      transition: translate var(--motion-quick) var(--motion-ease), background-color var(--motion-quick) var(--motion-ease), box-shadow var(--motion-quick) var(--motion-ease);
     }
   }
 }
@@ -601,15 +683,15 @@
   &::-webkit-slider-runnable-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: linear-gradient(to right, var(--color-action) var(--ir-fill, 0%), var(--color-line) var(--ir-fill, 0%));
+    background: linear-gradient(to right, var(--color-action) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
   }
   &:dir(rtl)::-webkit-slider-runnable-track {
-    background: linear-gradient(to left, var(--color-action) var(--ir-fill, 0%), var(--color-line) var(--ir-fill, 0%));
+    background: linear-gradient(to left, var(--color-action) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
   }
   &::-moz-range-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--color-line);
+    background: var(--slider-rail);
   }
   &::-moz-range-progress {
     block-size: var(--slider-track);
@@ -624,7 +706,7 @@
     margin-block-start: calc((var(--slider-track) - var(--slider-thumb)) / 2);
     border: var(--tier-border-width) solid var(--color-action);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--pick-surface);
+    background: var(--slider-thumb-surface);
   }
   &::-moz-range-thumb {
     box-sizing: border-box;
@@ -632,13 +714,13 @@
     block-size: var(--slider-thumb);
     border: var(--tier-border-width) solid var(--color-action);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--pick-surface);
+    background: var(--slider-thumb-surface);
   }
   &:hover:not(:disabled)::-webkit-slider-thumb {
-    background: var(--highlight-surface);
+    background: var(--slider-thumb-hover);
   }
   &:hover:not(:disabled)::-moz-range-thumb {
-    background: var(--highlight-surface);
+    background: var(--slider-thumb-hover);
   }
   &:focus-visible::-webkit-slider-thumb {
     outline: var(--tier-border-width) solid var(--color-text);
@@ -909,20 +991,25 @@
   border-width: var(--button-quiet-border-width);
 }
 
+/* The second button's edge is as thick as the brand's secondary edge, which is the button's own edge unless the brand sets it. */
+.ir-secondary-edge {
+  border-width: var(--button-secondary-border-width);
+}
+
 /*
  * The case of the letters on one use of a block: a fixed list, not a look. The words in the content stay as written, so a
- * screen reader reads them as written. These are not in a layer, so they beat a heading's or a button's own case.
+ * screen reader reads them as written. These are not in a layer, so they beat a heading's or a button's own case. Each names its class twice, so a row of tabs that draws its buttons without a case does not beat them: the release puts every rule in one layer, where a longer selector wins.
  */
-.ir-case-none {
+.ir-case-none.ir-case-none {
   text-transform: none;
 }
-.ir-case-upper {
+.ir-case-upper.ir-case-upper {
   text-transform: uppercase;
 }
-.ir-case-lower {
+.ir-case-lower.ir-case-lower {
   text-transform: lowercase;
 }
-.ir-case-title {
+.ir-case-title.ir-case-title {
   text-transform: capitalize;
 }
 

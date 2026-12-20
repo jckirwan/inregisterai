@@ -4,7 +4,7 @@ import { RELEASE } from './library.ts';
 export function readme(blockCount: number): string {
   return `# ${RELEASE.name} ${RELEASE.version}
 
-A release of InRegisterAi: the web runtime, ${blockCount} blocks, and the check. It needs no product source, no Tailwind setup and no bun. Node 18 or later runs the tool.
+A release of InRegisterAi: the web runtime, ${blockCount} blocks, and the check. It needs no product source, no Tailwind setup and no bun. Node 20 or later runs the tool.
 
 ## What is here
 
@@ -15,7 +15,8 @@ A release of InRegisterAi: the web runtime, ${blockCount} blocks, and the check.
 | \`web/index.js\` | The runtime and every block, for a site that does not use \`generate\`'s list. |
 | \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same blocks and drawer. Also gives \`fromContentfulRichText\` and \`fontHeadTags\`. |
 | \`web/react.js\` | The React adapter, as \`@inregister/release/react\`: \`ContractProvider\`, \`useQuery\`, \`useQueries\` and \`useName\`. It uses your own React. |
-| \`web/core.cjs\`, \`web/index.cjs\`, \`web/server.cjs\`, \`web/react.cjs\` | The same as CommonJS, for Jest and other tools that cannot load an ES module. |
+| \`web/gateway.js\` | The gateway a site's own server mounts for sign-in and calls by name (record 0060), as \`@inregister/release/gateway\`. Node only, on your server, never in a page. |
+| \`web/core.cjs\`, \`web/index.cjs\`, \`web/server.cjs\`, \`web/react.cjs\`, \`web/gateway.cjs\` | The same as CommonJS, for Jest and other tools that cannot load an ES module. |
 | \`web/*.d.ts\`, \`web/types/\` | Type declarations. \`package.json\` points at them. |
 | \`web/blocks.css\` | The blocks' stylesheet, as plain CSS. It holds no brand. Your brand comes from your own \`generate\`. |
 | \`web/tailwind.css\` | The same look as a Tailwind v4 preset, for a site's own coded blocks: \`@import "${RELEASE.package}/tailwind.css";\`. Every class reads a brand setting. |

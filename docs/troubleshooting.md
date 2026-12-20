@@ -26,7 +26,8 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR113 | What is handed to an action does not fit what it takes | Make the args match the action's `takes` |
 | IR114 | A link points at a route no page has | Fix the route, or add the page. When a page's route changes, the check names every link that still uses the old one |
 | IR115 | A setting with format `brand` names a brand that does not exist | Use a brand in `inregister.json` |
-| IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field` or `columns`, on a string |
+| IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field`, `columns` or `path`, on a string |
+| IR137 | A setting with format `path` (such as the address `pagination-pages` puts page numbers after) is not a path on this site: it holds a scheme such as `javascript:` or `data:`, starts `//`, or has a backslash, space or control character | Start it with one `/`, such as `/results?page=`. An address on another site belongs in an outside-link |
 | IR117 | A `field-label`, `field-hint` or `field-error` points at a field that is not in the same card | Make `for` match a field's `field` setting |
 | IR118 | A field with no label of its own has no `field-label` pointing at it | Add a `field-label` for it |
 | IR119 | Another name is already a name or another name of something else | Keep it on the one block people mean by it |
@@ -289,7 +290,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 ### The registry (IR7xx)
 
-See [the blocks guide](blocks-guide.md#what-the-check-reads). Most common: IR706, a block's code makes its own `<button>`, `<a>`, `<input>` or `<h1>`. Make the atom's element instead. IR702: export the element as `IrName`. IR708 and IR709: no words or colours in code. IR713: the code sits beside a file with the same name, usually its card (`tooltip.json` and `tooltip.ts`). A bundler asked for `tooltip` without an extension can pick the card. Move the code into a folder of its own and point the card at it: `{ "web": "tooltip/web.ts" }`. IR714: `"star-rating" is an atom, but its card does not name the control it makes.` Add `"control"` to the card: the tag of the one element the atom makes once and keeps, such as `"button"`, or `"self"` when it draws on its own element. Only atoms name one ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)).
+See [the blocks guide](blocks-guide.md#what-the-check-reads). Most common: IR706, a block's code makes its own `<button>`, `<a>`, `<input>` or `<h1>`. Make the atom's element instead. An atom may make its own control, and an element only it covers; for a structural element (`<p>`, `<li>`, `<code>`) the card says why in `"alsoMakes": { "code": "why" }`, or the check refuses it. IR715: `"stamp" lists <button> in "alsoMakes", but only the product's own atoms may draw a <button> themselves.` A company's atom may not list a control (`button`, `a`, `input`, `select`, `textarea`, `summary`, `details`). Make it from the block that already is one, and name that block in `madeFrom` ([0064](decisions/0064-also-makes-and-the-two-controls-it-allows.md)). IR702: export the element as `IrName`. IR708 and IR709: no words or colours in code. IR713: the code sits beside a file with the same name, usually its card (`tooltip.json` and `tooltip.ts`). A bundler asked for `tooltip` without an extension can pick the card. Move the code into a folder of its own and point the card at it: `{ "web": "tooltip/web.ts" }`. IR714: `"star-rating" is an atom, but its card does not name the control it makes.` Add `"control"` to the card: the tag of the one element the atom makes once and keeps, such as `"button"`, or `"self"` when it draws on its own element. Only atoms name one ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)).
 
 ### IR900
 
@@ -321,7 +322,7 @@ The runtime says these in the browser console (record [0051](decisions/0051-seve
 | `Say what to look for.` | `find` with no words | `bun run find modal` |
 | `generated/registry/shared-list.json is missing. Run generate first.` | `find` before `generate` | `bun run generate` |
 | `No release was made: the definition does not pass the check.` | `bun run release` refuses a failing sample | Fix the check first |
-| `serve needs Node 20 or later. This is Node 18...` | A release's `serve` on an old Node | Use Node 20 or later. The other commands work on 18 |
+| `serve needs Node 20 or later. This is Node 18...` | A release's `serve` on an old Node | Use Node 20 or later |
 | `nothing is written` after `Refused` | Working as meant | Read the problems, fix, send again |
 | `A card needs a name.`, `"x" is not a page or a composite. Only those can be registered here.` | `register` cannot take a coded block | A block with its own code is registered from a folder named in `inregister.json` |
 | `Nothing was rewritten. Fix these first.` | `format` found a file it cannot read | Fix what it printed above |

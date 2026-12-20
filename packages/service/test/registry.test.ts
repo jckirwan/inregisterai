@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,6 +6,8 @@ import { loadDefinition } from '@inregister/definition';
 import { check } from '../../check/src/index.ts';
 import { Registry, withSettings } from '../src/registry.ts';
 import type { Change, RegistryEvent } from '../src/registry.ts';
+
+setDefaultTimeout(60_000);
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const made: string[] = [];

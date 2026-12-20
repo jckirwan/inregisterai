@@ -6,6 +6,10 @@
   "aliases": ["blockquote"],
   "targets": { "web": "../../packages/web/src/blocks/quote.ts" },
   "control": "figure",
+  "alsoMakes": {
+    "p": "A quotation is a figure with its words and its source as one unit. The text atom brings its own sizes and spacing that a quotation sets differently.",
+    "figcaption": "The source of a quotation is the caption of its own figure. The figure atom holds a picture or a chart, not words."
+  },
   "text": {
     "text": { "shape": "plain", "required": true, "purpose": "The words quoted." },
     "source": { "shape": "plain", "required": false, "purpose": "Who said it, or where it is from." }

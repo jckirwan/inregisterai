@@ -2,5 +2,6 @@
   "name": "lightbox",
   "matches": [],
   "parity": null,
+  "reason": "shadcn/ui and MUI have no lightbox, so there is no pair to measure",
   "notes": "No shadcn/ui or MUI component does this, so there is nothing to measure it against."
 }

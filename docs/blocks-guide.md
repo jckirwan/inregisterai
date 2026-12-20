@@ -149,7 +149,7 @@ For a coded block above atom level, the check reads the card and the code, with 
 | IR703 | A coded block above atom level with no `madeFrom` |
 | IR704 | `madeFrom` names something not on the list, or not at a lower level |
 | IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
-| IR706 | The code makes a browser element that an atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`...). The message names the atom to use |
+| IR706 | The code makes a browser element that another atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`...). The message names the atom to use. An atom may make its own control (`control`) and the elements it covers itself; any other it must name in `alsoMakes` with the reason, such as `"alsoMakes": { "button": "why" }` |
 | IR707 | The code makes an element the card does not declare, or in a way the check cannot read (a name worked out while it runs, or markup written as text) |
 | IR708 | The code has words typed in. This holds for atoms too |
 | IR709 | The code has a colour typed in. This holds for atoms too |
@@ -157,6 +157,7 @@ For a coded block above atom level, the check reads the card and the code, with 
 | IR711 | `madeFrom` names a block the code never uses |
 | IR712 | Warning. A page uses an entry that a target in `inregister.json` cannot draw |
 | IR713 | Web code that sits beside a file of the same name (its card), where an import without an extension could reach the wrong one |
+| IR715 | An atom outside the product's base that lists a control (`button`, `a`, `input`, `select`, `textarea`, `summary`, `details`) in `alsoMakes` ([0064](decisions/0064-also-makes-and-the-two-controls-it-allows.md)) |
 | IR714 | An atom whose card names no `control`, or names one that is not an element name or `self`, or a `remakes` that names no setting of the card; or a block above atom level that names a control |
 
 So the code may make its `builtOn` element, plain wrappers (`div`, `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`. Write each element name out in full so it can be read.

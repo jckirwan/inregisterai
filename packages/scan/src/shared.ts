@@ -150,6 +150,15 @@ const ROLE_NAMES: Readonly<Record<Role, readonly string[]>> = {
   'text-field': ['TextField', 'TextInput', 'Input'],
   heading: ['Heading'],
   card: ['Card'],
+  select: ['Select'],
+  'text-area': ['TextArea', 'Textarea'],
+  checkbox: ['Checkbox'],
+  radio: ['Radio'],
+  slider: ['Slider'],
+  'file-field': ['FileField', 'FileInput'],
+  'colour-field': ['ColourField', 'ColorField', 'ColorInput'],
+  'date-field': ['DateField', 'DatePicker', 'DateInput'],
+  'time-field': ['TimeField', 'TimePicker', 'TimeInput'],
 };
 
 /** The shared entry that plays a role. A role set in the settings wins. Without one, the usual names are tried in order. */

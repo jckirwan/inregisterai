@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { Definition } from '@inregister/definition';
 import { contractFiles } from './contract.ts';
@@ -55,10 +55,49 @@ export function generate(definition: Definition, outDir: string = resolve(defini
   return everything(definition, outDir, options).filter(file => wanted(definition, file.path));
 }
 
+/** The folders the generator wrote to this run: the first folder of every path it wrote. */
+function ownedFolders(files: readonly OutputFile[]): string[] {
+  return [...new Set(files.filter(file => file.path.includes('/')).map(file => file.path.split('/')[0] ?? ''))].filter(name => name !== '');
+}
+
+/** Every file under a folder, as paths relative to `base`, with `/` between parts. */
+function filesUnder(base: string, folder: string): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(join(base, folder), { withFileTypes: true })) {
+    const path = `${folder}/${entry.name}`;
+    if (entry.isDirectory()) found.push(...filesUnder(base, path));
+    else found.push(path);
+  }
+  return found;
+}
+
+/**
+ * Removes the named paths, and every file in the owned folders that is not in `written`, with the folders they leave
+ * empty. Nothing else in `outDir` is touched: not the top of it, and not a folder the generator did not write to.
+ */
+function removeStale(outDir: string, named: readonly string[], owned: readonly string[], written: ReadonlySet<string> = new Set()): void {
+  const root = resolve(outDir);
+  const stale = [...named, ...owned.filter(folder => existsSync(join(root, folder))).flatMap(folder => filesUnder(root, folder).filter(path => !written.has(path)))];
+  for (const path of stale) {
+    const file = join(root, path);
+    if (!existsSync(file)) continue;
+    rmSync(file);
+    // Take the folders away too, innermost first, and only while they are empty.
+    for (let up = dirname(file); up !== root && up.startsWith(root); up = dirname(up)) {
+      try {
+        rmdirSync(up);
+      } catch {
+        break;
+      }
+    }
+  }
+}
+
 /**
  * Writes the generated files under `outDir`. Returns the paths written.
- * A file an earlier run wrote for a target the manifest no longer names is removed. Only a path this generator would
- * write is ever removed, so nothing else in `outDir` is touched.
+ * A file an earlier run wrote for a target the manifest no longer names is removed, and so is any file this run did not
+ * write inside a folder it wrote to, such as one the generator has retired. A folder it wrote nothing to is left alone,
+ * so nothing else in `outDir` is touched.
  */
 export function writeGenerated(definition: Definition, outDir: string, options: GenerateOptions = {}): string[] {
   const all = everything(definition, outDir, options);
@@ -74,19 +113,11 @@ export function writeGenerated(definition: Definition, outDir: string, options: 
       writeFileSync(served, file.content);
     }
   }
-  for (const file of all) {
-    if (wanted(definition, file.path)) continue;
-    const stale = join(outDir, file.path);
-    if (!existsSync(stale)) continue;
-    rmSync(stale);
-    // Take the folders away too, innermost first, and only while they are empty.
-    for (let folder = dirname(stale); folder !== resolve(outDir) && folder.startsWith(resolve(outDir)); folder = dirname(folder)) {
-      try {
-        rmdirSync(folder);
-      } catch {
-        break;
-      }
-    }
-  }
+  const written = new Set(files.map(file => file.path));
+  // A file of a target the manifest no longer names: only a path this generator would write is removed.
+  const unnamed = all.filter(file => !written.has(file.path) && !wanted(definition, file.path));
+  removeStale(outDir, unnamed.map(file => file.path), []);
+  // A file in a folder this run wrote to that it did not write itself: retired by the generator.
+  removeStale(outDir, [], ownedFolders(files), written);
   return files.map(file => file.path);
 }

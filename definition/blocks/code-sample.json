@@ -6,6 +6,9 @@
   "aliases": ["code-block", "pre"],
   "targets": { "web": "../../packages/web/src/blocks/code-sample.ts" },
   "control": "pre",
+  "alsoMakes": {
+    "code": "A code sample keeps its lines as one <pre><code> pair, which is how a browser and a screen reader tell code from text. The inline-code atom is made for a word inside a sentence and does not hold lines."
+  },
   "text": {
     "code": { "shape": "plain", "required": true, "purpose": "The code to show. Line breaks and spaces are kept." }
   }

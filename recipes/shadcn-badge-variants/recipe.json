@@ -12,9 +12,22 @@
         "variant=destructive": "badge variant: destructive",
         "variant=outline": "badge variant: outline"
       },
-      "parity": null
+      "parity": {
+        "visual": 4.24,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G021"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-badge-reference.webp",
+        "inregisterai": "shots/shadcn-badge-inregisterai.webp"
+      }
     }
   ],
-  "parity": null,
+  "parity": {
+    "visual": 4.24,
+    "behaviourDiffs": 0
+  },
   "notes": "A variant set, not a composition: register it with the badge and use it as \"variant\": \"secondary\". Needs the brand to set --wash-muted, --wash-danger, --wash-clear and the edge steps, or take the defaults."
 }

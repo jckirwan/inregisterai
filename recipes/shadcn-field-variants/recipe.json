@@ -9,9 +9,23 @@
       "props": {
         "Label + Input": "text-field variant: tight"
       },
-      "parity": null
+      "parity": {
+        "visual": 43.81,
+        "behaviourDiffs": 0,
+        "gaps": [
+          "G027",
+          "G042"
+        ]
+      },
+      "screenshots": {
+        "reference": "shots/shadcn-input-reference.webp",
+        "inregisterai": "shots/shadcn-input-inregisterai.webp"
+      }
     }
   ],
-  "parity": null,
+  "parity": {
+    "visual": 43.81,
+    "behaviourDiffs": 0
+  },
   "notes": "A variant set for the text-field atom."
 }

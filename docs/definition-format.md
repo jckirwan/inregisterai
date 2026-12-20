@@ -245,13 +245,14 @@ A coded group must be made from the blocks on the list. The check reads its card
 | IR703 | A coded entry above atom level with no `madeFrom` |
 | IR704 | `madeFrom` names something that is not on the list, or not at a lower level |
 | IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
-| IR706 | The code makes a browser element that an atom covers, such as `button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img` or `label`. The message names the atom to use |
+| IR706 | The code makes a browser element that another atom covers (this holds for atoms too: an atom may make its own `control`, and any other it lists in `alsoMakes` with a reason), such as `button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img` or `label`. The message names the atom to use |
 | IR707 | The code makes an element the card does not declare, or makes one in a way the check cannot read (a name worked out while the page runs, or markup written as text) |
 | IR708 | The code has words typed in. This holds for atoms too |
 | IR709 | The code has a colour typed in. This holds for atoms too |
 | IR710 | The code uses a block that is not in `madeFrom` |
 | IR711 | `madeFrom` names a block the code never uses |
 | IR712 | A warning. A page uses an entry that a target named in `inregister.json` cannot draw |
+| IR715 | An atom outside the product's base that lists a control in `alsoMakes` ([0064](decisions/0064-also-makes-and-the-two-controls-it-allows.md)) |
 | IR714 | An atom whose card names no `control`, or one that is not an element name or `self`, or a `remakes` naming no setting of the card; or a block above atom level that names a control |
 
 So the code of a coded group may make its `builtOn` element, plain wrappers (`div` and `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`.
@@ -689,6 +690,7 @@ A string setting on a card may also have `format`. It says the text must name so
 | `"route"` | The `route` of a page in `pages/` | `link`, for its `to` | IR114 |
 | `"brand"` | One of the `brands` in `inregister.json` | `brand-section`, for its `brand` | IR115 |
 | `"field"` | The `field` setting of a field placed in the same card | `field-label`, `field-hint` and `field-error`, for their `for` | IR117 |
+| `"path"` | A path on this site: one `/` first, not `//`, and no scheme, backslash, space or control character | `pagination-pages`, for its `to` | IR137 |
 | `"columns"` | A number of columns from 1 to 6 that may change at Tailwind's breakpoints, written the Tailwind way: `"1 md:2 xl:3"` | `masonry` and `columns`, for their `columns` | IR122 |
 
 ```json
@@ -745,6 +747,11 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `tokens/tokens.json` | Every setting's final value, per brand |
 | `registry/shared-list.json` | The shared list on its own, for looking things up. See below |
 | `web/registered.ts` | The web target's list of registrations: `registerOwnBlocks()`, with one `register` call for each coded card |
+| `web/plan.json` | What each owner of state provides, which slices it holds, whether it has code, and how long to wait for it. The loader reads it |
+| `web/owners.ts` | Where each owner's code is served from (`chunks`), to warm it and to load it |
+| `web/owners/<name>.js` | The code of an owner of state that has some, loaded when the owner activates |
+| `web/jsx.d.ts` | Types so every coded block's element, `<ir-button>` and the rest, type-checks in a React app |
+| `web/assets/files/` | The picture and font files the registry holds, named by their hash, so a site that serves a folder as it stands serves them at the same address |
 | `web/release.ts` | Only when the definition is built on a released library: the release re-exported from inside the output folder, so the definition's own code can import it from here |
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |

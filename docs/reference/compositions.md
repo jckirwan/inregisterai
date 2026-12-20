@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 43 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
+A composition is described as data: a list of placed blocks, with no code of its own. A page is a composition with a route. This definition has 44 compositions and 7 pages. The coded blocks they use are in [blocks](blocks.md).
 
 ## Compositions
 
@@ -29,6 +29,7 @@ A composition is described as data: a list of placed blocks, with no code of its
 | [navbar](#navbar) | organism | The bar across the top of a site: a brand, the links and the actions, such as sign in. On a bar too narrow for the links they fold away behind a menu button, and the same links open under it. The bar's own width decides, not the screen's, and a page a server drew is folded before any script runs. Its menu button is drawn at the compact tap step, or at its own tap size, a step of the tap scale, without changing the links and actions the page puts in it. |
 | [page-shell](#page-shell) | template | The frame every page of the product's own site sits in. A bar across the top names the product and links the site's pages, then, after a line, the demo app built from the registry and an example health report. It marks the main area as a region and lets a keyboard user skip to it. |
 | [pagination](#pagination) | molecule | Links to the other pages of a long list, with the page being shown marked. Its items are links, not buttons, because each page has its own address: a link works without script, opens in a new tab, can be shared, and keeps the Back button honest. A navigation holding a list with the pages look, and mark-current on the link in the current place. Give the links in order: previous, the pages, next. |
+| [pagination-pages](#pagination-pages) | molecule | Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current. |
 | [person-row](#person-row) | molecule | One person in a team, with their role. |
 | [plan-card](#plan-card) | molecule | Shows one plan and lets the person choose it. |
 | [popover](#popover) | molecule | A panel tied to a button that opens beside it, and holds anything, including things to press. It is not a window: the page behind it stays reachable. Its panel is a dialog named by the button. Opening it moves focus into the panel, and Escape or a press away closes it, and focus goes back to the button. Its button may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. It is made of a button and a card, with the disclose, dialog-role, dismiss, focus-restore and anchor-position behaviours, and the panel sits in the browser's top layer, so nothing clips it. Use a tooltip for a short note, and a dialog for something that must be dealt with first. Its button may take its own tap size, a step of the tap scale, without changing what the panel holds. |
@@ -497,6 +498,13 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
+| `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `outline` | any | `none`, `faint`, `strong` | no |  |
+| `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `case` | any | `none`, `upper`, `lower`, `title` | no | How the letters on the button are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader. |
 | `value` | string |  | no | The value of the option chosen to start with. After a person picks, their choice is kept. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelunseen` | boolean |  | no | The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does. |
@@ -682,6 +690,35 @@ Links to the other pages of a long list, with the page being shown marked. Its i
 
 **Slots:** `items`
 
+### pagination-pages
+
+Page links made from a number of pages and the page being shown, with previous and next, the first and last pages, the ones beside the current page, and a gap where pages are left out. Give it count, current and the address a page number goes after (to). It keeps seven places once there are more than seven pages, so it does not change width as a person moves. A gap is words, not a link, and is not reached by the keyboard. Use pagination when the links are written out one by one. Its page link is marked as the current page. It is made of the page-window helper, links and text in a list with the pages look, and mark-current.
+
+- **Level:** molecule
+- **Other names:** `page-numbers`, `numbered-pagination`, `pagination-with-ellipsis`
+- **Drawn by:** web
+- **Made from:** [region](blocks.md#region), [list](blocks.md#list), [link](blocks.md#link), [text](blocks.md#text)
+- **Defined in:** `recipes/pagination/blocks/pagination-pages.json`
+
+**Settings**
+
+| Name | Type | Choices | Needed | What it does |
+|---|---|---|---|---|
+| `count` | number |  | yes | How many pages there are. |
+| `current` | number |  | yes | The page being shown, counted from 1. That link is marked as the current page. |
+| `to` | string (path) |  | yes | The path of a page on this site with its number put after it, such as /list?page=. It must start with one /; anything else (a script, another site) is refused by the check and draws no links. |
+| `tap` | any | `compact`, `roomy` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+
+**Words**
+
+| Name | Shape | Needed | What it is for |
+|---|---|---|---|
+| `label` | plain | yes | What a screen reader calls the navigation, such as "Pages". Required, because a page can hold more than one navigation. |
+| `previous` | plain | yes | What the link to the page before says, such as "Previous". |
+| `next` | plain | yes | What the link to the page after says, such as "Next". |
+| `gap` | plain | yes | What stands where pages are left out, such as an ellipsis. It is words, never a link. |
+
 ### person-row
 
 One person in a team, with their role.
@@ -737,6 +774,7 @@ A panel tied to a button that opens beside it, and holds anything, including thi
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `buttontap` | any | `compact`, `roomy` | no |  |
+| `arrow` | any | `show`, `none` | no | Whether the button draws the small arrow after its words. Show is the default. |
 
 **Words**
 

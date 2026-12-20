@@ -1,32 +1,10 @@
 /**
- * A browser-like document for drawing pages on a server, so the same blocks and the same drawer make the page's HTML
- * before any script runs in the browser. Import this before anything that defines a block: blocks extend `HTMLElement`.
+ * Puts the server document on `globalThis` for good. For a process that only draws, such as the drawing worker, and for
+ * tests. A library that shares its process with a site must not use this: import `./scope-open.ts` first and `./scope-close.ts`
+ * last instead, so the document is global only while blocks are defined and while a page is drawn.
  */
 import { Window } from 'happy-dom';
+import { enterServerDom, provideServerWindow } from './scope.ts';
 
-const window = new Window({ url: 'http://localhost/' });
-
-const NAMES = [
-  'window',
-  'document',
-  'navigator',
-  'customElements',
-  'HTMLElement',
-  'HTMLInputElement',
-  'HTMLSelectElement',
-  'HTMLTextAreaElement',
-  'Element',
-  'Node',
-  'Comment',
-  'Event',
-  'CustomEvent',
-  'getComputedStyle',
-  'matchMedia',
-  'requestAnimationFrame',
-  'ResizeObserver',
-] as const;
-
-for (const name of NAMES) {
-  // A name the server already has, such as `Event` in Node, is replaced too: blocks must use the document's own.
-  Reflect.set(globalThis, name, name === 'window' ? window : Reflect.get(window, name));
-}
+provideServerWindow(new Window({ url: 'http://localhost/' }));
+enterServerDom(true);

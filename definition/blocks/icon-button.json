@@ -11,6 +11,8 @@
       "enum": ["up", "down"],
       "description": "Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. Give icon or move, not both."
     },
+    "iconsize?": "scale:icon",
+    "tone?": "scale:tone",
     "density?": "scale:density",
     "emphasis?": "scale:emphasis",
     "disabled?": {
@@ -29,6 +31,11 @@
       "if": "move",
       "refuses": "icon",
       "why": "Both say which symbol the button shows. Use move for the product's own up or down symbol, or icon for a symbol named from the brand's set."
+    },
+    {
+      "if": "tone",
+      "needs": { "emphasis": ["secondary", "quiet", "text"] },
+      "why": "A tone is held readable on the page's surfaces, not on a fill, so a filled button keeps its own colour."
     }
   ],
   "text": {
