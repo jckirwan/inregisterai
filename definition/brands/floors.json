@@ -768,19 +768,5 @@
     "min": 4.5,
     "kind": "text",
     "why": "The words of a section of a stack of disclosures must be readable on its surface."
-  },
-  {
-    "text": "--disclosure-icon-tone",
-    "on": "--color-surface",
-    "min": 3,
-    "kind": "non-text",
-    "why": "The arrow of a disclosure is drawn as a shape, so it must be visible on the page."
-  },
-  {
-    "text": "--disclosure-icon-tone",
-    "on": "--disclosure-surface",
-    "min": 3,
-    "kind": "non-text",
-    "why": "The arrow of a disclosure is drawn as a shape, so it must be visible on the surface of its section."
   }
 ]

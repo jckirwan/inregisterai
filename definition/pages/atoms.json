@@ -714,6 +714,7 @@
                                     "children": [
                                       {
                                         "table": {
+                                          "widths": "narrow",
                                           "numeric": "2 3",
                                           "rowheader": true,
                                           "caption": "@content.samples.tableCaption",

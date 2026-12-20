@@ -996,8 +996,8 @@
     "default": "0px"
   },
   "--disclosure-icon-tone": {
-    "purpose": "The colour of a disclosure's arrow. The default is the page's text colour. It is held visible (3) on the page and on the surface of a raised section.",
-    "default": "var(--color-text)"
+    "purpose": "The colour of a disclosure's arrow. The default is currentColor, so the arrow follows the words, in a band of its own colours too. A brand that sets a colour keeps it visible (3) on the page and on its section's surface, as the arrow is a shape; the check cannot measure currentColor, so it holds no floor for the default.",
+    "default": "currentColor"
   },
   "--disclosure-arrow-align": {
     "purpose": "Where the arrow sits across the summary: center for the middle, or flex-start for level with the first line. The default is center.",

@@ -402,7 +402,7 @@
       "--disclosure-padding-end": "var(--space-3)",
       "--disclosure-body-start": "0px",
       "--disclosure-body-inline": "0px",
-      "--disclosure-icon-tone": "var(--color-text)",
+      "--disclosure-icon-tone": "currentColor",
       "--disclosure-arrow-align": "center",
       "--disclosure-surface": "transparent",
       "--disclosure-shadow": "none",

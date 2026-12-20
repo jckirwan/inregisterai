@@ -467,7 +467,7 @@
     "newWindow": "s'ouvre dans une nouvelle fenêtre",
     "tableCaption": "Offres, places et prix",
     "tableHeads": [
-      "Offre",
+      "Offre et ce qu'elle comprend",
       "Places",
       "Prix"
     ],
@@ -478,7 +478,7 @@
       "Équipe",
       "10",
       "49 €",
-      "Entreprise",
+      "Entreprise, pour les grandes équipes",
       "50",
       "199 €"
     ],

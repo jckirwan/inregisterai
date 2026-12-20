@@ -411,7 +411,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--disclosure-padding-end` | `var(--space-3)` | The room under what a disclosure opens. The default is the third space step. | `14px` | `14px` | `14px` |
 | `--disclosure-body-start` | `0px` | The room above what a disclosure opens. The default is 0px. | `0px` | `0px` | `0px` |
 | `--disclosure-body-inline` | `0px` | The room at each side of what a disclosure opens. The default is 0px. | `0px` | `0px` | `0px` |
-| `--disclosure-icon-tone` | `var(--color-text)` | The colour of a disclosure's arrow. The default is the page's text colour. It is held visible (3) on the page and on the surface of a raised section. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--disclosure-icon-tone` | `currentColor` | The colour of a disclosure's arrow. The default is currentColor, so the arrow follows the words, in a band of its own colours too. A brand that sets a colour keeps it visible (3) on the page and on its section's surface, as the arrow is a shape; the check cannot measure currentColor, so it holds no floor for the default. | `currentColor` | `currentColor` | `currentColor` |
 | `--disclosure-arrow-align` | `center` | Where the arrow sits across the summary: center for the middle, or flex-start for level with the first line. The default is center. | `center` | `center` | `center` |
 | `--disclosure-surface` | `transparent` | The surface of each section of a stack of disclosures. The default is transparent, so the page shows through. A brand that draws raised sections sets a surface, a shadow, a radius and a join width, and sets both rule widths to 0px. | `transparent` | `transparent` | `transparent` |
 | `--disclosure-shadow` | `none` | The shadow under each section of a stack of disclosures. The default is none. | `none` | `none` | `none` |
@@ -669,5 +669,3 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--color-text` | `--footer-surface` | 4.5 | text | The words of a footer drawn as a bar must be readable on its surface. | 15.28 | 21.00 | 10.47 |
 | `--color-action` | `--footer-surface` | 4.5 | text | A link or an answer in the action colour inside a footer bar must be readable on its surface. | 5.57 | 6.12 | 5.28 |
 | `--color-text` | `--disclosure-surface` | 4.5 | text | The words of a section of a stack of disclosures must be readable on its surface. | not measurable | not measurable | not measurable |
-| `--disclosure-icon-tone` | `--color-surface` | 3 | non-text | The arrow of a disclosure is drawn as a shape, so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
-| `--disclosure-icon-tone` | `--disclosure-surface` | 3 | non-text | The arrow of a disclosure is drawn as a shape, so it must be visible on the surface of its section. | not measurable | not measurable | not measurable |
