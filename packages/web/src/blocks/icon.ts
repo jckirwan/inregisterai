@@ -1,6 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
-import { drawIcon } from './icons.ts';
+import { drawIcon, stepIcon } from './icons.ts';
 
 const TONES = ['none', 'info', 'success', 'warning', 'danger'] as const;
 
@@ -16,18 +16,21 @@ const TONE_LOOK: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, { read
 };
 
 /**
- * `ir-icon`: a small symbol. Props: `name`, `tone`, `framed`, `cardhover`. Text slot: `label`, for an icon that carries meaning.
+ * `ir-icon`: a small symbol. Props: `name`, `tone`, `iconsize`, `icontone`, `framed`, `cardhover`. Text slot: `label`, for an icon that carries meaning.
  *
  * With a label, a screen reader says the label. Without one the icon is decoration and is hidden from screen readers.
  * The symbol is drawn in the colour of the text around it. With `framed`, it sits in a soft square or circle.
  * With `tone` it is drawn in that tone's colour, and with no `name` it draws the tone's own symbol, as an alert leads with one.
+ * `iconsize` and `icontone` are steps of the icon and tone scales for this one use: a smaller symbol, or one in a quieter colour such as the muted tone. A step of the tone scale is held readable on the brand's surfaces.
  */
 export class IrIcon extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'tone', 'framed', 'cardhover'] as const;
+  static readonly observedAttributes = ['label', 'name', 'tone', 'iconsize', 'icontone', 'framed', 'cardhover'] as const;
 
   declare label: string;
   declare name: string;
   declare tone: string;
+  declare iconsize: string;
+  declare icontone: string;
   declare framed: string;
   declare cardhover: string;
 
@@ -42,7 +45,7 @@ export class IrIcon extends IrBlock {
     const label = this.getAttribute('label') ?? '';
     this.pass(box, 'role', label === '' ? null : 'img');
     this.pass(box, 'aria-label', label);
-    box.replaceChildren(drawIcon(this.getAttribute('name') || look?.icon || 'info'));
+    box.replaceChildren(stepIcon(drawIcon(this.getAttribute('name') || look?.icon || 'info'), this.scaleStep('iconsize', ''), this.scaleStep('icontone', '')));
   }
 }
 

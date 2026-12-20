@@ -227,7 +227,7 @@ export abstract class IrBlock extends HTMLElement {
    */
   protected emphasisClass(): string {
     const step = this.scaleStep('emphasis', '');
-    return step === '' ? '' : `ir-emphasis-${step}${step === 'text' ? ' ir-quiet' : step === 'quiet' ? ' ir-quiet-edge' : ''}`;
+    return step === '' ? '' : `ir-emphasis-${step}${step === 'text' ? ' ir-quiet' : step === 'quiet' ? ' ir-quiet-edge' : step === 'secondary' ? ' ir-secondary-edge' : ''}`;
   }
 
   /**

@@ -12,9 +12,9 @@ export const BUTTON_FRAME =
 export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
 
 /**
- * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `face`, `tracking`, `case`, `icon`, `iconplace`, `iconsize`, `icontone`, `cardhover`, `reach`, `submits`, `disabled`. Text slots: `label`, `reason`. Event: `press`.
+ * `ir-button`: starts an action when pressed. Props: `density`, `emphasis`, `size`, `weight`, `tone`, `wash`, `outline`, `face`, `tracking`, `case`, `icon`, `iconplace`, `iconsize`, `icontone`, `cardhover`, `reach`, `fieldheight`, `arrow`, `submits`, `disabled`. Text slots: `label`, `reason`. Event: `press`.
  *
- * `size` and `face` are steps of the brand's size and face scales. Without them the words take the brand's button size and face.
+ * `size`, `weight`, `tone` and `face` are steps of the brand's size, weight, tone and face scales. Without them the words take the brand's button size, weight and face, and the colour of their emphasis. A `tone` is held readable on the page's surfaces, so it is not drawn on a filled button; it replaces the words' colour in every state, so use it for a button drawn as a field, such as a select's.
  * A `text` button has no padding to its sides. At the compact density it has none above and below either, so it is the
  * brand's compact height and no taller; at the regular density, and with none, it keeps the tap height.
  * With `reach: words` a text button is only as tall as its words, which may be under 24px. WCAG 2.2 allows that only by its
@@ -22,6 +22,9 @@ export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
  * no density and no tap step, and the WCAG gate measures the spacing on every page (0029, 0048).
  * `iconsize` and `icontone` are steps of the icon and tone scales for the icon alone. A tone is held readable on the brand's
  * surfaces, so it is not drawn on a filled button (primary, danger, or no emphasis).
+ * `wash` and `outline` are steps of the wash and edge scales: a soft fill with its own words, and the colour of the edge. With an outline and a second button, a button is drawn as a field, as a select's trigger is.
+ * With `arrow` set to `none`, a button that opens a box draws no arrow after its words.
+ * With `fieldheight` the button stands at the brand's field height, not its button height: a button drawn as a field, such as a select's trigger.
  * With `iconalone` and an icon, only the icon shows: the label stays as the name a screen reader says, and a button that opens
  * something draws no arrow.
  * With `cardhover` set to `nudge`, its icon slides toward the reading end when its card is hovered or has focus inside it.
@@ -38,12 +41,16 @@ export const BUTTON_LOOK = `${BUTTON_FRAME} ir:text-ir-size-button`;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow'] as const;
+  static readonly observedAttributes = ['label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow'] as const;
 
   declare label: string;
   declare density: string;
   declare emphasis: string;
   declare size: string;
+  declare weight: string;
+  declare tone: string;
+  declare wash: string;
+  declare outline: string;
   declare face: string;
   declare tracking: string;
   declare case: string;
@@ -108,8 +115,9 @@ export class IrButton extends IrBlock {
     // A button's height and padding are the brand's (issue 228): with no density step it is the brand's button height, and a
     // density step sets the height itself, so the button adds none of its own.
     const stepped = this.scaleStep('density', '') !== '';
-    const room = bare ? (compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2') : compact ? 'ir:px-ir-button-x-compact ir:py-ir-button-y' : stepped ? 'ir:px-ir-button-x ir:py-ir-button-y' : 'ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y';
-    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['face', 'tracking', 'shadow'])} ${this.letterCase()}`;
+    const field = this.flag('fieldheight') && !bare;
+    const room = field ? 'ir:min-h-ir-field ir:px-ir-button-x ir:py-ir-button-y' : bare ? (compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2') : compact ? 'ir:px-ir-button-x-compact ir:py-ir-button-y' : stepped ? 'ir:px-ir-button-x ir:py-ir-button-y' : 'ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y';
+    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow'])} ${this.letterCase()}`;
     this.#button.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${sized ? BUTTON_FRAME : BUTTON_LOOK} ir:relative ${wide || !(opens || bare) ? 'ir:w-full' : ''} ${room} ${this.emphasisClass()} ${look}`;
     // The words sit in a span of their own, so the spinner can take their place to the eye while they stay for a screen reader.
     const said = this.#words ?? document.createElement('span');
@@ -130,7 +138,7 @@ export class IrButton extends IrBlock {
     said.classList.toggle('ir:sr-only', alone);
     if (alone) this.#button.className = `${this.#button.className.replace(/\bir:px-ir-[34]\b/g, '')} ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     const label: Node[] = icon === undefined ? [said] : this.choice('iconplace', ['start', 'end'] as const, 'start') === 'end' ? [said, icon] : [icon, said];
-    if (opens && !alone) {
+    if (opens && !alone && this.choice('arrow', ['show', 'none'] as const, 'show') === 'show') {
       const arrow = drawIcon('down');
       arrow.classList.add('ir:ir-motion-turn');
       // Given a width, the arrow rests at the far end and the words at the start.

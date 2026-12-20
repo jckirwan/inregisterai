@@ -174,6 +174,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--media-height-regular` | `25rem` | The most a picture given the regular step of the mediaheight scale may be tall before it is cut, such as a screenshot in a card. | `25rem` | `25rem` | `25rem` |
 | `--media-height-tall` | `40rem` | The most a picture given the tall step of the mediaheight scale may be tall before it is cut. It may not be shorter than the regular step. | `40rem` | `40rem` | `40rem` |
 | `--button-quiet-border-width` | `0px` | How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge. | `0px` | `0px` | `0px` |
+| `--button-secondary-border-width` | `var(--button-border-width)` | How thick the edge of a second button is, drawn in --button-secondary-border-color. The default is the button's own edge, so a brand whose main button has no edge (a filled one) can still draw an outlined second button. 0px draws no edge. The edge keeps its contrast floor. | `0px` | `3px` | `1px` |
 | `--text-small` | `13px` | The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030), and it may not be larger than body text. | `13px` | `13px` | `13px` |
 | `--text-body` | `15px` | The size of body text, the body step of the size scale, read by text, rich-text, list and every block that holds running words. It may not be under 14px (record 0030). | `15px` | `15px` | `15px` |
 | `--text-lede` | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text. | `clamp(1.1rem, 1.6vw, 1.4rem)` | `calc(15px * 1.35)` | `calc(15px * 1.35)` |
@@ -350,6 +351,22 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--edge-strong` | `var(--color-line-strong)` | The edge colour for the strong step of the edge scale. The brand's stronger line colour. | `#111A33` | `#000000` | `#F3EBDD` |
 | `--tick-radius` | `0.25rem` | The corner radius of a drawn checkbox (a variant that asks the box to be drawn from the brand, not by the browser). A radio is always round. | `0.25rem` | `0.25rem` | `0.25rem` |
 | `--tip-arrow-size` | `0px` | How wide the arrow of a tooltip's note is, drawn on the side that faces the part it describes, in the note's own surface so it keeps the same contrast. 0px draws no arrow. | `0px` | `0px` | `0px` |
+| `--icon-size` | `20px` | How big a symbol is when its use names no size: the regular step of the icon scale. A brand that draws its symbols at 16px or 24px sets its own. | `20px` | `20px` | `20px` |
+| `--row-height` | `2.25rem` | The least height of a row of links or choices: a menu item, a nav link, a crumb, a page number. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). | `2.25rem` | `2.25rem` | `2.25rem` |
+| `--tab-height` | `var(--row-height)` | The least height of a tab, apart from the rows of a menu, so a brand can draw 32px tabs beside 36px menu rows. It may not be under 24px (IR512). The default is the row height. | `2.25rem` | `2.25rem` | `2.25rem` |
+| `--tab-weight` | `500` | How heavy the words of a tab are, as a font weight. The default is 500. | `500` | `500` | `500` |
+| `--tab-weight-selected` | `600` | How heavy the words of the chosen tab are. Keep it heavier than --tab-weight when the chosen tab is marked by more than colour. The default is 600. | `600` | `600` | `600` |
+| `--tip-radius` | `var(--radius-control)` | The corner radius of a tooltip's note. The default is the control radius. | `4px` | `0px` | `0px` |
+| `--tip-padding-inline` | `var(--space-2)` | The room to each side of a tooltip's words. The default is the second space step. | `8px` | `8px` | `8px` |
+| `--tip-padding-block` | `var(--space-1)` | The room above and below a tooltip's words. The default is the first space step. | `4px` | `4px` | `4px` |
+| `--slider-rail` | `var(--color-line)` | The colour of the part of a slider's track past its thumb. The default is the brand's line colour. A tint of the action colour suits a brand that draws the track in one hue. The thumb carries the contrast, not the track. | `#C5CEE6` | `#000000` | `#635F3A` |
+| `--slider-thumb-surface` | `var(--pick-surface)` | The fill of a slider's thumb. The default is the surface of a tick box. The thumb's edge is the action colour. | `#FFFFFF` | `#FFFFFF` | `#10261E` |
+| `--slider-thumb-hover` | `var(--highlight-surface)` | The fill of a slider's thumb under a pointer. The default is the highlight surface. | `#EEF1FD` | `#FFFFFF` | `#1C3A2E` |
+| `--tip-size` | `var(--text-body)` | The size of the words in a tooltip's note. It may not be under 12px (record 0030). The default is the body size. | `15px` | `15px` | `15px` |
+| `--tab-selected-text` | `var(--color-text)` | The colour of the chosen tab's words. The default is the page's text colour. A brand that marks the chosen tab in its action colour sets that. It is held readable (4.5) on the page surface, on the highlight surface and on the track of tabs. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--table-head-weight` | `600` | How heavy the words of a table's column headers are. The default is 600. | `600` | `600` | `600` |
+| `--table-row-head-weight` | `600` | How heavy the words of a table's row headers (the first cell of each row, with rowheader) are. The default is 600. | `600` | `600` | `600` |
+| `--table-head-line` | `var(--color-text)` | The colour of the rule under a table's column headers. The default is the page's text colour. A quieter brand sets its line colour. It is a mark beside the headers' words, and the words are what say it is a header. | `#111A33` | `#000000` | `#F3EBDD` |
 
 ## Palette
 
@@ -388,13 +405,11 @@ The same in every brand. They live in `brands/shared.css`.
 |---|---|
 | `--space-0` | `0px` |
 | `--font-code` | `"JetBrains Mono", ui-monospace, monospace` |
-| `--icon-size` | `20px` |
 | `--icon-line` | `2px` |
 | `--avatar-size` | `40px` |
 | `--dot-size` | `10px` |
 | `--text-area-min` | `96px` |
 | `--scroll-max` | `240px` |
-| `--row-height` | `2.25rem` |
 | `--group-label-height` | `2rem` |
 | `--badge-height` | `1.375rem` |
 | `--tag-height` | `1.375rem` |
@@ -555,3 +570,5 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--wash-danger-text` | `--wash-danger` | 4.5 | text | The words on the danger wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-clear-text` | `--wash-clear` | 4.5 | text | The words on the clear wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--edge-strong` | `--color-surface` | 3 | non-text | The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
+| `--tab-selected-text` | `--color-surface` | 4.5 | text | The chosen tab's words must be readable on the page. | 17.22 | 16.57 | 13.46 |
+| `--tab-selected-text` | `--highlight-surface` | 4.5 | text | The chosen tab's words must be readable on the highlight a pill or a track draws. | 15.28 | 21.00 | 10.47 |

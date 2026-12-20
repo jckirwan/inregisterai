@@ -12,18 +12,17 @@
         "SelectGroup + SelectLabel": "option-group with word `label`",
         "SelectItem value": "option value + word `label`",
         "defaultValue/value": "value",
-        "SelectSeparator": "gap: no separator inside a select"
+        "SelectSeparator": "gap: no separator inside a select",
+        "SelectTrigger look": "emphasis: secondary, outline: faint, weight: regular, tone: muted (the placeholder), shadow: none, labelunseen, fieldheight"
       },
       "events": {
         "onValueChange": "on change -> @event.value"
       },
       "parity": {
-        "visual": 65.95,
+        "visual": 41.3,
         "behaviourDiffs": 2,
         "gaps": [
-          "G047",
-          "G048",
-          "G049"
+          "G047"
         ]
       },
       "screenshots": {
@@ -37,22 +36,21 @@
       "importFrom": "@mui/material",
       "page": "mui-select",
       "props": {
-        "InputLabel / label": "field-label tied by handle (gap: not floating)",
+        "InputLabel / label": "the label above the button (gap: not floating on the edge)",
         "value": "value",
         "MenuItem value": "option value + word `label`",
         "multiple": "gap: one value only",
-        "native": "select is always native"
+        "native": "select is always native",
+        "Select look": "emphasis: secondary, outline: faint, weight: regular, tone: text, shadow: none, case: none, size: body, maxwidth: full, fieldheight"
       },
       "events": {
         "onChange": "on change"
       },
       "parity": {
-        "visual": 85.6,
+        "visual": 92.83,
         "behaviourDiffs": 2,
         "gaps": [
-          "G056",
-          "G057",
-          "G058"
+          "G059"
         ]
       },
       "screenshots": {
@@ -62,7 +60,7 @@
     }
   ],
   "parity": {
-    "visual": 85.6,
+    "visual": 92.83,
     "behaviourDiffs": 2
   },
   "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."

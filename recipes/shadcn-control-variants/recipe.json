@@ -11,10 +11,7 @@
       },
       "parity": {
         "visual": 3.46,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G043"
-        ]
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/shadcn-checkbox-reference.webp",
@@ -31,10 +28,7 @@
       },
       "parity": {
         "visual": 4.39,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G044"
-        ]
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/shadcn-radio-group-reference.webp",

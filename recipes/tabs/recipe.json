@@ -12,19 +12,20 @@
         "TabsTrigger value + text": "tabs: [{key, label}] from content",
         "TabsList look": "look: pill",
         "orientation=vertical": "gap",
-        "className w-[400px]": "gap: no width"
+        "className w-[400px]": "gap: no width",
+        "TabsTrigger look": "tabpadding: 2; the brand's --tab-height, --tab-weight and --tab-weight-selected"
       },
       "events": {
         "onValueChange": "on change -> @event.key"
       },
       "parity": {
-        "visual": 23.32,
+        "visual": 24.02,
         "behaviourDiffs": 1,
         "gaps": [
           "G001",
           "G002",
-          "G101",
-          "G102"
+          "G100",
+          "G101"
         ]
       },
       "screenshots": {
@@ -43,18 +44,19 @@
         "indicator underline": "look: underline",
         "uppercase labels": "case: upper",
         "variant=scrollable": "overflow: scroll",
-        "centered": "gap"
+        "centered": "gap",
+        "Tab look": "case: upper, tracking: wide, size: small, tabpadding: 4; the brand's --tab-height and --tab-selected-text"
       },
       "events": {
         "onChange": "on change"
       },
       "parity": {
-        "visual": 73.02,
+        "visual": 65.82,
         "behaviourDiffs": 2,
         "gaps": [
+          "G114",
           "G115",
-          "G116",
-          "G117"
+          "G116"
         ]
       },
       "screenshots": {
@@ -64,7 +66,7 @@
     }
   ],
   "parity": {
-    "visual": 73.02,
+    "visual": 65.82,
     "behaviourDiffs": 2
   },
   "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."

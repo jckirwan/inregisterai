@@ -683,15 +683,15 @@
   &::-webkit-slider-runnable-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: linear-gradient(to right, var(--color-action) var(--ir-fill, 0%), var(--color-line) var(--ir-fill, 0%));
+    background: linear-gradient(to right, var(--color-action) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
   }
   &:dir(rtl)::-webkit-slider-runnable-track {
-    background: linear-gradient(to left, var(--color-action) var(--ir-fill, 0%), var(--color-line) var(--ir-fill, 0%));
+    background: linear-gradient(to left, var(--color-action) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
   }
   &::-moz-range-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--color-line);
+    background: var(--slider-rail);
   }
   &::-moz-range-progress {
     block-size: var(--slider-track);
@@ -706,7 +706,7 @@
     margin-block-start: calc((var(--slider-track) - var(--slider-thumb)) / 2);
     border: var(--tier-border-width) solid var(--color-action);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--pick-surface);
+    background: var(--slider-thumb-surface);
   }
   &::-moz-range-thumb {
     box-sizing: border-box;
@@ -714,13 +714,13 @@
     block-size: var(--slider-thumb);
     border: var(--tier-border-width) solid var(--color-action);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--pick-surface);
+    background: var(--slider-thumb-surface);
   }
   &:hover:not(:disabled)::-webkit-slider-thumb {
-    background: var(--highlight-surface);
+    background: var(--slider-thumb-hover);
   }
   &:hover:not(:disabled)::-moz-range-thumb {
-    background: var(--highlight-surface);
+    background: var(--slider-thumb-hover);
   }
   &:focus-visible::-webkit-slider-thumb {
     outline: var(--tier-border-width) solid var(--color-text);
@@ -991,20 +991,25 @@
   border-width: var(--button-quiet-border-width);
 }
 
+/* The second button's edge is as thick as the brand's secondary edge, which is the button's own edge unless the brand sets it. */
+.ir-secondary-edge {
+  border-width: var(--button-secondary-border-width);
+}
+
 /*
  * The case of the letters on one use of a block: a fixed list, not a look. The words in the content stay as written, so a
- * screen reader reads them as written. These are not in a layer, so they beat a heading's or a button's own case.
+ * screen reader reads them as written. These are not in a layer, so they beat a heading's or a button's own case. Each names its class twice, so a row of tabs that draws its buttons without a case does not beat them: the release puts every rule in one layer, where a longer selector wins.
  */
-.ir-case-none {
+.ir-case-none.ir-case-none {
   text-transform: none;
 }
-.ir-case-upper {
+.ir-case-upper.ir-case-upper {
   text-transform: uppercase;
 }
-.ir-case-lower {
+.ir-case-lower.ir-case-lower {
   text-transform: lowercase;
 }
-.ir-case-title {
+.ir-case-title.ir-case-title {
   text-transform: capitalize;
 }
 
