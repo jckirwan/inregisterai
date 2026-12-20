@@ -142,6 +142,13 @@ describe('brands', () => {
     expect(problems.map(p => [p.code, p.where])).toEqual([['IR502', 'brands/c.css']]);
   });
 
+  test('an optional setting with no default may be set by one brand, and none is missing it', () => {
+    const problems = checkWith(d => {
+      brand(d, 'c')['--body-leading'] = '1.5';
+    });
+    expect(problems).toEqual([]);
+  });
+
   test('a brand may have its own palette names', () => {
     const problems = checkWith(d => {
       brand(d, 'c')['--palette-gold'] = '#FFD700';

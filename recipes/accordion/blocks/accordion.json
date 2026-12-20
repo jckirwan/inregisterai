@@ -19,19 +19,7 @@
       },
       "description": "The sections, in order, each with a key, the words that open it and, if it has any, what it says when open. Blocks placed in panels with a section's key are drawn in that section, after its words. A section with open true is open at the start."
     },
-    "many?": { "type": "boolean", "description": "Lets any number be open at once." },
-    "size?": "scale:size",
-    "weight?": "scale:weight",
-    "leading?": "scale:leading",
-    "paddingblock?": "scale:space",
-    "paddinginline?": "scale:space",
-    "paddingend?": "scale:space",
-    "bodyinline?": "scale:space",
-    "icontone?": "scale:tone",
-    "arrowalign?": "center | start",
-    "bodystart?": "scale:space",
-    "look?": "rule | raised",
-    "tracking?": "scale:tracking"
+    "many?": { "type": "boolean", "description": "Lets any number be open at once." }
   },
   "slots": ["panels"],
   "composition": [
@@ -42,19 +30,7 @@
         "children": [
           {
             "disclosure": {
-              "size": "@props.size",
-              "weight": "@props.weight",
-              "leading": "@props.leading",
-              "paddingblock": "@props.paddingblock",
-              "paddinginline": "@props.paddinginline",
-              "paddingend": "@props.paddingend",
               "open": "@section.open",
-              "bodyinline": "@props.bodyinline",
-              "icontone": "@props.icontone",
-              "arrowalign": "@props.arrowalign",
-              "bodystart": "@props.bodystart",
-              "look": "@props.look",
-              "tracking": "@props.tracking",
               "summary": "@section.summary",
               "each": "@props.sections as section",
               "key": "@section.key",
@@ -63,19 +39,7 @@
                 {
                   "disclosure": {
                     "group": "@handle.list",
-                    "size": "@props.size",
-                    "weight": "@props.weight",
-                    "leading": "@props.leading",
-                    "paddingblock": "@props.paddingblock",
-                    "paddinginline": "@props.paddinginline",
-                    "paddingend": "@props.paddingend",
                     "open": "@section.open",
-                    "bodyinline": "@props.bodyinline",
-                    "icontone": "@props.icontone",
-                    "arrowalign": "@props.arrowalign",
-                    "bodystart": "@props.bodystart",
-                    "look": "@props.look",
-                    "tracking": "@props.tracking",
                     "summary": "@section.summary",
                     "children": [
                       { "text": { "text": "@section.body", "when": "@section.body" } },

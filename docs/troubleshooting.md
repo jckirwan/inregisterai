@@ -26,7 +26,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR113 | What is handed to an action does not fit what it takes | Make the args match the action's `takes` |
 | IR114 | A link points at a route no page has | Fix the route, or add the page. When a page's route changes, the check names every link that still uses the old one |
 | IR115 | A setting with format `brand` names a brand that does not exist | Use a brand in `inregister.json` |
-| IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field`, `columns` or `path`, on a string |
+| IR116 | A card gives a setting a format the check does not know, or on something that is not a string | Use `route`, `brand`, `field`, `columns`, `path` or `column-steps`, on a string |
 | IR137 | A setting with format `path` (such as the address `pagination-pages` puts page numbers after) is not a path on this site: it holds a scheme such as `javascript:` or `data:`, starts `//`, or has a backslash, space or control character | Start it with one `/`, such as `/results?page=`. An address on another site belongs in an outside-link |
 | IR117 | A `field-label`, `field-hint` or `field-error` points at a field that is not in the same card | Make `for` match a field's `field` setting |
 | IR118 | A field with no label of its own has no `field-label` pointing at it | Add a `field-label` for it |
@@ -70,6 +70,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR171 | `"mark-current" on "list" in "trail-marked-twice" is given both "current" and "last", so two things say which item is current.` Or neither | Give it `current`, the key of the current item, or `"last": true` when the last item is current, as in a trail. See [0055](decisions/0055-looks-for-slotted-content-on-atoms.md) |
 | IR172 | `"fold-when-narrow" on "row" in "folded-links" folds within a container, but nothing around it in "folded-links" is marked as one.` | Mark a node around it with `"container": true`, such as the composition's root, so the fold measures that width. Or fold within the screen. See [0055](decisions/0055-looks-for-slotted-content-on-atoms.md) |
 | IR173 | `An "icon" in "bare-symbol" is given neither a "name" nor a "tone", so nothing says which symbol to draw.` | Give it a `name` from the brand's icon set, or a `tone` (`info`, `success`, `warning` or `danger`), which draws that tone's own symbol. See [0055](decisions/0055-looks-for-slotted-content-on-atoms.md) |
+| IR176 | A `table`'s `widths` (format `column-steps`) has a word that is not a step of the column scale, such as a bare number (`"40 wide"`) | Write each column as a step of the column scale, such as `"narrow wide wide regular"`. A width is a step, never a number |
 | IR174 | `The variant set "x" is for "y", which is not a block in this registry.` (or a setting the block does not take, a bad variant name, or a variant two sets both give) | Name a registered block, use a setting the block accepts, and give each variant one set. See [0063](decisions/0063-a-variant-is-a-named-look-for-one-block.md). |
 | IR175 | `The variant "x" of "y" gives "z" the typed-in value "...". A variant points at a brand setting or a step, never a value.` | Use a step of the scale the setting takes. The brand owns every value. |
 

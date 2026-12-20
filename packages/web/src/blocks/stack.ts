@@ -28,15 +28,15 @@ const NOTICES = 'ir:fixed ir:ir-layer-toast ir:end-(--notice-inset) ir:bottom-[c
 
 /**
  * The menu look (0055): every button placed in the stack is drawn as a row of a list, as a menu's items are, not as a brand button.
- * Full width, words at the start in the body face at the body size, a soft fill under it when hovered or focused, and the keyboard
+ * Full width, words at the start in the body face at the brand's menu row size (the small size unless it sets one), a soft fill under it when hovered or focused, and the keyboard
  * ring drawn inside it so a list that scrolls never clips it. Each rule is marked important, so it wins over the button's own look
- * and its emphasis. The menu card holds it at least as wide as the brand's --menu-width-min, and it scrolls when longer than --list-height-max.
+ * and its emphasis. The stack is at least as wide as the brand's --menu-list-width-min, the menu width unless it says another (marked important too, so the stack's own min-w-0 does not undo it, issue 151), and scrolls when longer than --list-height-max.
  * Every value is a brand setting.
  */
 const MENU_ROWS = [
-  'ir:max-h-(--list-height-max) ir:overflow-y-auto ir:text-start',
+  'ir:min-w-(--menu-list-width-min)! ir:max-h-(--list-height-max) ir:overflow-y-auto ir:text-start',
   'ir:[&_ir-button]:block! ir:[&_button]:ir-focus-inset ir:[&_button]:flex! ir:[&_button]:min-h-(--row-height)! ir:[&_button]:w-full! ir:[&_button]:cursor-pointer! ir:[&_button]:items-center! ir:[&_button]:justify-start! ir:[&_button]:gap-ir-2!',
-  'ir:[&_button]:rounded-ir-control! ir:[&_button]:border-0! ir:[&_button]:bg-transparent! ir:[&_button]:px-(--row-padding-inline)! ir:[&_button]:py-ir-1! ir:[&_button]:text-start! ir:[&_button]:font-ir-body! ir:[&_button]:text-ir-size-body! ir:[&_button]:leading-(--body-leading)!',
+  'ir:[&_button]:rounded-ir-control! ir:[&_button]:border-0! ir:[&_button]:bg-transparent! ir:[&_button]:px-(--row-padding-inline)! ir:[&_button]:py-ir-1! ir:[&_button]:text-start! ir:[&_button]:font-ir-body! ir:[&_button]:text-(length:--menu-row-size)! ir:[&_button]:leading-(--body-leading,inherit)!',
   'ir:[&_button]:font-normal! ir:[&_button]:normal-case! ir:[&_button]:tracking-normal! ir:[&_button]:text-ir-ink! ir:[&_button]:no-underline! ir:[&_button]:shadow-none!',
   'ir:[&_button:hover]:bg-ir-highlight! ir:[&_button:focus-visible]:bg-ir-highlight!',
 ].join(' ');

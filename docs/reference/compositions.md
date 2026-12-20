@@ -84,18 +84,6 @@ A stack of disclosures where only one is open at a time, made of disclosure atom
 |---|---|---|---|---|
 | `sections` | list of { key: string, summary: string, body?: string, open?: boolean } |  | yes | The sections, in order, each with a key, the words that open it and, if it has any, what it says when open. Blocks placed in panels with a section's key are drawn in that section, after its words. A section with open true is open at the start. |
 | `many` | boolean |  | no | Lets any number be open at once. |
-| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
-| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
-| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
-| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
-| `paddingend` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
-| `bodyinline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
-| `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
-| `arrowalign` | any | `center`, `start` | no |  |
-| `bodystart` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
-| `look` | any | `rule`, `raised` | no |  |
-| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Slots:** `panels`
 
@@ -304,7 +292,7 @@ A window over the page that must be dealt with before going on. It has a title, 
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
 | `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleleading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
-| `titleweight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `titleweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
 | `titlecase` | any | `none`, `upper`, `lower`, `title` | no | How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader. |
 | `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
@@ -359,7 +347,7 @@ A panel that slides in from one edge of the screen and must be dealt with before
 | `backdropblur` | any | `none`, `soft`, `strong` | no |  |
 | `titlesize` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure`, or one per screen such as `"5 lg:6"` | no |  |
 | `titleleading` | any | `tight`, `snug`, `normal`, `loose`, or one per screen such as `"5 lg:6"` | no |  |
-| `titleweight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `titleweight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `titleface` | any | `body`, `heading`, `code`, `display` | no |  |
 | `titlecase` | any | `none`, `upper`, `lower`, `title` | no | How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader. |
 | `titletracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
@@ -517,7 +505,7 @@ Pick one option from a short fixed list, drawn by the page in the brand's look i
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
 | `emphasis` | any | `primary`, `secondary`, `quiet`, `danger`, `text` | no |  |
-| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `weight` | any | `regular`, `medium`, `semibold`, `bold`, `heavy` | no |  |
 | `tone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `outline` | any | `none`, `faint`, `strong` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |

@@ -7,6 +7,7 @@ import type { Problem } from './problem.ts';
  * check knows such rules, and IR136 is the one code they raise.
  *
  * A card lists them in `together`. Each rule says: when `if` is given, `needs` must be given too, and `refuses` must not be.
+ * `needs` may be a list, and then any one of them is enough.
  * A setting is named alone (`"icon"`, given any value), with one value (`{ "look": "button" }`), or with a list of values,
  * any one of which meets it (`{ "grow": ["first", "last"] }`). A word of the card counts as a setting here. A setting left out
  * has no value, so `{ "look": "button" }` is not met by a use that leaves `look` to its default.
@@ -63,6 +64,23 @@ function meets(read: Read, given: SettingGiven, maybe: (value: unknown) => boole
   return values.map(String).includes(String(set));
 }
 
+/** A rule's `needs` as a list: one setting, or several of which any one is enough. */
+function alternatives(needs: SettingGiven | readonly SettingGiven[]): readonly SettingGiven[] {
+  return Array.isArray(needs) ? (needs as readonly SettingGiven[]) : [needs as SettingGiven];
+}
+
+/** How a need is written in a message: one setting, or "a or b" for a list of them. */
+function saidNeed(needs: SettingGiven | readonly SettingGiven[]): string {
+  return alternatives(needs).map(said).join(' or ');
+}
+
+/** Whether a use meets a need: yes when any one setting is met, no when none is, unknown when one is unknown and none is met. */
+function needMet(read: Read, needs: SettingGiven | readonly SettingGiven[], maybe?: (value: unknown) => boolean): boolean | undefined {
+  const all = alternatives(needs).map(one => meets(read, one, maybe));
+  if (all.includes(true)) return true;
+  return all.includes(undefined) ? undefined : false;
+}
+
 /** One rule broken by one use. */
 interface Broken {
   readonly rule: Together;
@@ -73,7 +91,7 @@ function broken(rules: readonly Together[], read: Read, maybe?: (value: unknown)
   const out: Broken[] = [];
   for (const rule of rules) {
     if (meets(read, rule.if, maybe) !== true) continue;
-    if (rule.needs !== undefined && meets(read, rule.needs, maybe) === false) out.push({ rule, kind: 'needs' });
+    if (rule.needs !== undefined && needMet(read, rule.needs, maybe) === false) out.push({ rule, kind: 'needs' });
     if (rule.refuses !== undefined && meets(read, rule.refuses, maybe) === true) out.push({ rule, kind: 'refuses' });
   }
   return out;
@@ -91,7 +109,7 @@ export function togetherProblems(used: BlockCard, node: CompositionNode, where: 
     const at = `${where}.${name in props || used.text?.[name] === undefined ? 'props' : 'text'}.${name}`;
     const first = saidAsGiven(rule.if, read);
     if (kind === 'needs') {
-      const other = said(rule.needs as SettingGiven);
+      const other = saidNeed(rule.needs as SettingGiven | readonly SettingGiven[]);
       return error('IR136', `"${card}" gives "${used.name}" ${first} without ${other}. ${rule.why}`, at, `Give "${used.name}" ${other} as well, or take ${first} off.`);
     }
     const other = saidAsGiven(rule.refuses as SettingGiven, read);
@@ -117,7 +135,7 @@ export function nodeTogetherProblems(node: CompositionNode, where: string, card:
     const name = parts(rule.if).name;
     const first = saidAsGiven(rule.if, read);
     if (kind === 'needs') {
-      const other = said(rule.needs as SettingGiven);
+      const other = saidNeed(rule.needs as SettingGiven | readonly SettingGiven[]);
       return error('IR136', `A node in "${card}" has ${first} without ${other}. ${rule.why}`, `${where}.${name}`, `Add ${other} to the node, or take ${first} off.`);
     }
     const other = said(rule.refuses as SettingGiven);
@@ -141,7 +159,8 @@ export function checkTogetherRules(card: BlockCard, out: Problem[]): void {
     const at = `${card.file}: together[${index}]`;
     if (typeof rule.why !== 'string' || rule.why.trim() === '') out.push(error('IR136', `Rule ${index + 1} of "together" on "${card.name}" does not say why.`, at, 'Give the rule a "why": one plain sentence a person reads when the check refuses a use.'));
     if (rule.needs === undefined && rule.refuses === undefined) out.push(error('IR136', `Rule ${index + 1} of "together" on "${card.name}" has no "needs" and no "refuses", so it holds nothing.`, at, 'Add "needs" or "refuses", or take the rule out.'));
-    for (const given of [rule.if, rule.needs, rule.refuses]) {
+    const named = [rule.if, ...(rule.needs === undefined ? [] : alternatives(rule.needs)), rule.refuses];
+    for (const given of named) {
       if (given === undefined) continue;
       const { name, values } = parts(given);
       const isWord = !(name in props) && name in words;

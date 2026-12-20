@@ -14,6 +14,7 @@ import type { Card, Visit } from './walk.ts';
  * IR116 a card gives a setting a format the check does not know, or puts a format on a setting that is not a string
  * IR122 a setting with the format "columns" is given a count of columns that cannot be read
  * IR137 a setting with the format "path" is given something that is not a path on this site
+ * IR176 a setting with the format "column-steps" has a word that is not a step of the column scale, such as a bare number
  * IR124 a count of columns follows a named container that no page or composite names
  *
  * The format "field" (IR117) is checked in fields.ts, because it looks at a whole card at once.
@@ -47,6 +48,18 @@ function pathProblem(visit: Visit, used: Card, name: string, value: string, at: 
     `"${visit.card.name}" gives "${used.name}" the address "${value}" as "${name}", but it is not a path on this site. An address such as "javascript:", "data:" or "//other.example" would send a person, or run a script, somewhere this site does not own.`,
     at,
     'Use a path that starts with one "/", such as "/results?page=". Words that make an address on another site belong in an outside-link.',
+  );
+}
+
+function columnStepsProblem(visit: Visit, used: Card, name: string, value: string, at: string): Problem | undefined {
+  const steps = visit.definition.scales['column']?.steps ?? [];
+  const wrong = value.split(/\s+/).filter(word => word !== '' && !steps.map(String).includes(word));
+  if (wrong.length === 0) return undefined;
+  return error(
+    'IR176',
+    `"${visit.card.name}" gives "${used.name}" ${quoteList(wrong)} as "${name}", which ${wrong.length === 1 ? 'is' : 'are'} not ${wrong.length === 1 ? 'a step' : 'steps'} of the column scale.`,
+    at,
+    `Write each column as one of the steps of the column scale: ${quoteList(steps.map(String))}, separated by spaces. A width is a step, never a number.`,
   );
 }
 
@@ -117,8 +130,10 @@ export function checkLiteralFormat(visit: Visit, used: Card, name: string, value
         : wanted.format === 'path'
           ? pathProblem(visit, used, name, value, at)
           : wanted.format === 'columns'
-          ? columnsProblem(visit, used, name, value, at)
-          : undefined;
+            ? columnsProblem(visit, used, name, value, at)
+            : wanted.format === 'column-steps'
+              ? columnStepsProblem(visit, used, name, value, at)
+              : undefined;
   if (problem !== undefined) out.push(problem);
 }
 

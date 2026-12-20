@@ -147,6 +147,10 @@
     "purpose": "The weight of the medium step of the weight scale.",
     "default": "500"
   },
+  "--weight-semibold": {
+    "purpose": "The weight of the semibold step of the weight scale, between medium and bold. The font must have a face at this weight.",
+    "default": "600"
+  },
   "--weight-bold": {
     "purpose": "The weight of the bold step of the weight scale.",
     "default": "700"
@@ -406,6 +410,14 @@
   "--menu-width-min": {
     "purpose": "The least width of a menu of actions, such as 12rem. A menu grows to fit its longest item.",
     "default": "12rem"
+  },
+  "--menu-list-width-min": {
+    "purpose": "The least width of a list of menu rows drawn on its own, a stack with the menu look. The default is the menu width. A brand whose menu card holds its own least width, and whose bare list should not widen it, sets 0px.",
+    "default": "var(--menu-width-min)"
+  },
+  "--menu-row-size": {
+    "purpose": "The size of the words of a menu's rows. The default is the small text size.",
+    "default": "var(--text-small)"
   },
   "--drawer-width": {
     "purpose": "How wide a drawer that slides in from the start or the end is, such as 24rem. It is never wider than the screen.",
@@ -832,7 +844,7 @@
     "default": "var(--space-4)"
   },
   "--dialog-shadow": {
-    "purpose": "The shadow under a dialog, a window in the middle of the screen, when its page names no shadow step. The default is the card shadow.",
+    "purpose": "The shadow under a dialog, a window in the middle of the screen, when its page names no shadow step. The default is the card shadow. It is not folded into the drawer's: a library draws a dialog higher than a drawer (MUI's is elevation 24 against 16).",
     "default": "var(--card-shadow)"
   },
   "--drawer-shadow": {
@@ -840,12 +852,10 @@
     "default": "var(--card-shadow)"
   },
   "--body-leading": {
-    "purpose": "How far apart the lines of plain words are, as a number such as 1.43, when a page names no leading step. The default is what the page gives, as before.",
-    "default": "inherit"
+    "purpose": "How far apart the lines of plain words are, as a number such as 1.43, when a page names no leading step. Unset, the words keep what the page gives."
   },
   "--body-tracking": {
-    "purpose": "The space added between the letters of plain words, such as 0.01em, when a page names no tracking step. The default is what the page gives, as before.",
-    "default": "inherit"
+    "purpose": "The space added between the letters of plain words, such as 0.01em, when a page names no tracking step. Unset, the words keep what the page gives."
   },
   "--notice-inset": {
     "purpose": "How far a toast stands from the corner of the screen it comes up in, such as 24px. The default is the fourth space step.",
@@ -895,6 +905,18 @@
     "purpose": "The colour of the rule under a table's column headers. The default is the page's text colour. A quieter brand sets its line colour. It is a mark beside the headers' words, and the words are what say it is a header.",
     "default": "var(--color-text)"
   },
+  "--table-head-align": {
+    "purpose": "Where the words of a table's column headers sit across the height of their cell: bottom, middle or top. The default is bottom. A grid always keeps them in the middle.",
+    "default": "bottom"
+  },
+  "--table-body-align": {
+    "purpose": "Where the words of a table's cells sit across the height of their row: top, middle or bottom. The default is top. A grid always keeps them in the middle.",
+    "default": "top"
+  },
+  "--table-numbers": {
+    "purpose": "How the digits of a table's number columns are drawn: tabular-nums puts every digit at one width so a column lines up (the default), and normal draws each at its own width.",
+    "default": "tabular-nums"
+  },
   "--avatar-border-width": {
     "purpose": "How thick the edge of an avatar is, drawn in the edge colour a use picks (outline). The default is 0px, no edge. A faint edge is a mark, not the only cue: the initials or the picture say what it is.",
     "default": "0px"
@@ -923,6 +945,10 @@
     "purpose": "The height of each row of a table drawn as a grid, with its rule. The default is 3.25rem.",
     "default": "3.25rem"
   },
+  "--grid-head-mark-height": {
+    "purpose": "How tall the thin mark at the end of each header cell of a grid is. The default is 1.5rem.",
+    "default": "1.5rem"
+  },
   "--disclosure-last-rule-width": {
     "purpose": "How thick the rule under the last of a stack of disclosures, such as an accordion, is. The default is the brand's rule width. 0px draws none, for a brand whose stack ends with its last section.",
     "default": "var(--rule-width)"
@@ -930,6 +956,67 @@
   "--disclosure-summary-height": {
     "purpose": "The least height of the summary of a disclosure, the part that is pressed to open it. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the brand's tap size.",
     "default": "var(--tap-min)"
+  },
+  "--disclosure-size": {
+    "purpose": "The size of the words of a disclosure, its summary and what opens. The default is the body text size.",
+    "default": "var(--text-body)"
+  },
+  "--disclosure-weight": {
+    "purpose": "How heavy the words of a disclosure's summary are. Unset, they keep the weight of the words round them."
+  },
+  "--disclosure-leading": {
+    "purpose": "The line height of the words of a disclosure, its summary and what opens, as a number such as 1.5. Unset, they keep the line height of the words round them."
+  },
+  "--disclosure-tracking": {
+    "purpose": "The space added between the letters of a disclosure's words, such as 0.01em. Unset, they keep what the words round them have."
+  },
+  "--disclosure-padding-block": {
+    "purpose": "The room above and below a disclosure's summary. The default is the second space step.",
+    "default": "var(--space-2)"
+  },
+  "--disclosure-padding-inline": {
+    "purpose": "The room at each side of a disclosure's summary. The default is 0px, so the words sit at the edge.",
+    "default": "0px"
+  },
+  "--disclosure-padding-end": {
+    "purpose": "The room under what a disclosure opens. The default is the third space step.",
+    "default": "var(--space-3)"
+  },
+  "--disclosure-body-start": {
+    "purpose": "The room above what a disclosure opens. The default is 0px.",
+    "default": "0px"
+  },
+  "--disclosure-body-inline": {
+    "purpose": "The room at each side of what a disclosure opens. The default is 0px.",
+    "default": "0px"
+  },
+  "--disclosure-icon-tone": {
+    "purpose": "The colour of a disclosure's arrow. The default is the page's text colour. It is held visible (3) on the page and on the surface of a raised section.",
+    "default": "var(--color-text)"
+  },
+  "--disclosure-arrow-align": {
+    "purpose": "Where the arrow sits across the summary: center for the middle, or flex-start for level with the first line. The default is center.",
+    "default": "center"
+  },
+  "--disclosure-surface": {
+    "purpose": "The surface of each section of a stack of disclosures. The default is transparent, so the page shows through. A brand that draws raised sections sets a surface, a shadow, a radius and a join width, and sets both rule widths to 0px.",
+    "default": "transparent"
+  },
+  "--disclosure-shadow": {
+    "purpose": "The shadow under each section of a stack of disclosures. The default is none.",
+    "default": "none"
+  },
+  "--disclosure-radius": {
+    "purpose": "How round the outer corners of a stack of disclosures are: the top of the first and the bottom of the last. The default is 0px.",
+    "default": "0px"
+  },
+  "--disclosure-join-width": {
+    "purpose": "How thick the thin rule between two joined sections is, drawn in the line colour at the top of every section but the first. The default is 0px, none. A raised look sets 1px.",
+    "default": "0px"
+  },
+  "--disclosure-rule-width": {
+    "purpose": "How thick the rule under each section of a stack of disclosures is. The default is the brand's rule width. 0px draws none, for raised sections.",
+    "default": "var(--rule-width)"
   },
   "--text-tag": {
     "purpose": "The size of the words of a tag (a chip, a skill label). The default is the size of a badge's words. It may not be under 12px (record 0030).",
@@ -959,17 +1046,17 @@
     "purpose": "How much room a typed field has at each side of its words, edge not counted. The default is the third space step, so a brand whose fields sit closer to or further from their words can say so.",
     "default": "var(--space-3)"
   },
-  "--checkbox-gap": {
-    "purpose": "The room between a checkbox and its words. A page may still name a step of the space scale for one use. The default is the second space step.",
+  "--control-gap": {
+    "purpose": "The room between a checkbox and its words. A radio and a switch follow it unless the brand sets their own. The default is the second space step.",
     "default": "var(--space-2)"
   },
   "--radio-gap": {
-    "purpose": "The room between a radio and its words. A page may still name a step of the space scale for one use. The default is the second space step.",
-    "default": "var(--space-2)"
+    "purpose": "The room between a radio and its words. The default is the control gap. A library sets its own when its radio is drawn larger than its checkbox and its words must start at the same place (MUI's radio is 20px against the checkbox's 18px, so its gap is 1px less).",
+    "default": "var(--control-gap)"
   },
   "--switch-gap": {
-    "purpose": "The room between a switch and its words. A page may still name a step of the space scale for one use. The default is the second space step.",
-    "default": "var(--space-2)"
+    "purpose": "The room between a switch and its words. The default is the control gap. A library sets its own because its track is wider than a box and its words start from the edge of the track (shadcn's is 8px where its boxes keep 12px, MUI's is 9px).",
+    "default": "var(--control-gap)"
   },
   "--radio-size": {
     "purpose": "The width and height of a radio. The default is the tick size, so a brand whose radio is drawn larger than its checkbox (MUI's is 20px against 18px) can say so.",
@@ -1016,8 +1103,8 @@
     "default": "var(--weight-medium)"
   },
   "--pages-current-weight": {
-    "purpose": "How heavy the words of the page being shown are, in pagination, as a font weight. The page is also marked by an edge in the text colour, so it never rests on colour. The default is 600.",
-    "default": "600"
+    "purpose": "How heavy the words of the page being shown are, in pagination, as a step of the weight scale. The page is also marked by an edge in the text colour, so it never rests on colour. The default is the semibold step.",
+    "default": "var(--weight-semibold)"
   },
   "--pages-padding-inline": {
     "purpose": "The room to each side of the words of a pagination link that is wider than a number, such as previous and next. The default is the second space step.",
@@ -1036,8 +1123,7 @@
     "default": "var(--icon-size)"
   },
   "--tab-leading": {
-    "purpose": "The line height of the words of a tab, such as 1.25. The default, inherit, takes the line height of the words round the tabs.",
-    "default": "inherit"
+    "purpose": "The line height of the words of a tab, such as 1.25. Unset, a tab takes the line height of the words round the tabs."
   },
   "--tab-bar-offset": {
     "purpose": "How far below the bottom of a tab the bar that marks the chosen tab is drawn, in a row of tabs that sits on a thin rule. A negative length such as -1px lays the bar over the rule; 0px sits it just above. The default lays it over the rule.",
