@@ -181,6 +181,9 @@ A person's picture, or their initials.
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `outline` | any | `none`, `faint`, `strong` | no |  |
 
 **Words**
 
@@ -358,6 +361,11 @@ Starts an action when pressed.
 | `arrow` | any | `show`, `none` | no | Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open. |
 | `maxwidth` | any | `narrow`, `regular`, `wide`, `full` | no |  |
 | `shadow` | any | `none`, `low`, `raised`, `floating`, `top` | no |  |
+| `nowrap` | boolean |  | no | Keeps the label on one line and keeps the button its own width, so a button beside a block that grows is not squeezed until its words break. Without it the words wrap when the room is short. |
+| `align` | any | `center`, `start` | no | Where the words sit across the button. Center is the default. Start sets them at the start, as the row of a list does. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `arrowicon` | string (icon) |  | no | The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle. |
 | `variant` | any | `text`, `outlined`, `contained` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
@@ -378,6 +386,8 @@ Starts an action when pressed.
 - `reach: words` needs `emphasis: text`. Only a text button may be that short.
 - `reach: words` cannot go with `density`. Both set how tall the button is.
 - `reach: words` cannot go with `tap`. Both set how large the target is.
+- `paddinginline` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
+- `paddingblock` needs `emphasis: text`. Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some.
 - `arrowicon` needs `expands`. The arrow is the cue that a button opens a box, so there is no arrow to change without expands.
 
 **Words**
@@ -739,6 +749,18 @@ Words that open to show more. The browser's own details and summary, so it works
 | `open` | boolean |  | no | Whether it is open. The page can change it at any time, and the person opening or closing it sets it too; that is raised as change. |
 | `group` | string |  | no | Disclosures with the same group open one at a time. It is the browser's own name for a details element. |
 | `tap` | any | `compact`, `roomy` | no |  |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingend` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `bodyinline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `arrowalign` | any | `center`, `start` | no | Where the arrow sits across the summary: in the middle (the default), or level with the first line (start). |
+| `bodystart` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `look` | any | `rule`, `raised` | no | How a disclosure is drawn. Rule, the default, puts a rule under it. Raised draws a raised surface in the brand's card shadow, joined to the next by a thin rule, with the outer corners round. |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Words**
 
@@ -1322,6 +1344,7 @@ A list of items: bulleted, numbered, bare, or inline, where the items run on in 
 | `edges` | any | `words`, `icon-only`, `icon-only-narrow` | no | With the pages look, what a link to the page before or after shows. With icon-only only its symbol is seen, and with icon-only-narrow only below the small screen size. Its words are still required and a screen reader still reads them, so the link keeps its name. Words is the default. |
 | `tap` | any | `compact`, `roomy` | no |  |
 | `labelledby` | string |  | no | A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list. |
+| `gap` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)
 
@@ -2157,6 +2180,13 @@ Facts in rows and columns. It has a caption and a header for every column. It sc
 | `captionplace` | any | `above`, `below` | no | Where a drawn caption sits. Above is the default. Below puts it under the rows, in the middle, in the muted colour, as a note about the whole table. |
 | `padding` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
 | `rowheader` | boolean |  | no | Makes the first cell of every row its header, so a screen reader names the row. |
+| `look` | any | `plain`, `grid` | no | How the table is drawn. Plain is the default. Grid draws a data grid: a frame with the corners of a control, a header and rows of the brand's grid heights, the room at the sides of a cell the brand's grid room, a thin mark at the end of each header cell, and a rule under every row. |
+| `minheight` | any | `short`, `regular`, `tall` | no |  |
+| `firstweight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `widths` | string |  | no | The width of each column from the first, written with spaces as steps of the column scale, such as "narrow wide wide regular". A grid with columns is drawn in fixed columns, and the rest of the width is left empty. |
+| `numbers` | any | `tabular`, `proportional` | no | Whether the digits of the number columns are all one width, so they line up (tabular, the default), or drawn at their own widths (proportional). |
+| `nowrap` | boolean |  | no | Keeps the words of every cell on one line. The table then scrolls sideways inside its box on a narrow screen, as it does when it is wider than its room. |
+| `minwidth` | any | `narrow`, `regular`, `wide`, `wider` | no |  |
 
 **Words**
 
@@ -2195,6 +2225,8 @@ A label, which may be removed. Without a remove action it is a plain filled chip
 | `tap` | any | `compact`, `roomy` | no |  |
 | `wash` | any | `muted`, `danger`, `clear` | no |  |
 | `outline` | any | `none`, `faint`, `strong` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
 | `variant` | any | `filled`, `outlined` | no | A named look for this block, from a variant set (0063): a bundle of its own settings. Settings a use gives itself win over the variant's. |
 
 **Settings that go together** (the check refuses a use that breaks one, IR136)

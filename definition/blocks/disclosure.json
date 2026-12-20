@@ -15,7 +15,25 @@
       "type": "string",
       "description": "Disclosures with the same group open one at a time. It is the browser's own name for a details element."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "leading?": "scale:leading",
+    "paddingblock?": "scale:space",
+    "paddinginline?": "scale:space",
+    "paddingend?": "scale:space",
+    "bodyinline?": "scale:space",
+    "icontone?": "scale:tone",
+    "arrowalign?": {
+      "enum": ["center", "start"],
+      "description": "Where the arrow sits across the summary: in the middle (the default), or level with the first line (start)."
+    },
+    "bodystart?": "scale:space",
+    "look?": {
+      "enum": ["rule", "raised"],
+      "description": "How a disclosure is drawn. Rule, the default, puts a rule under it. Raised draws a raised surface in the brand's card shadow, joined to the next by a thin rule, with the outer corners round."
+    },
+    "tracking?": "scale:tracking"
   },
   "text": {
     "summary": {

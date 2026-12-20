@@ -367,6 +367,17 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--table-head-weight` | `600` | How heavy the words of a table's column headers are. The default is 600. | `600` | `600` | `600` |
 | `--table-row-head-weight` | `600` | How heavy the words of a table's row headers (the first cell of each row, with rowheader) are. The default is 600. | `600` | `600` | `600` |
 | `--table-head-line` | `var(--color-text)` | The colour of the rule under a table's column headers. The default is the page's text colour. A quieter brand sets its line colour. It is a mark beside the headers' words, and the words are what say it is a header. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--avatar-border-width` | `0px` | How thick the edge of an avatar is, drawn in the edge colour a use picks (outline). The default is 0px, no edge. A faint edge is a mark, not the only cue: the initials or the picture say what it is. | `0px` | `0px` | `0px` |
+| `--table-head-height` | `0px` | The least height of a table's column headers, with their rule. The default is 0px, as tall as the words and the room round them. The words sit in the middle of it. | `0px` | `0px` | `0px` |
+| `--table-leading` | `var(--leading-normal)` | The line height of the words in a table's cells, a plain number such as 1.43 (IR516). The default is the brand's normal line height. | `1.5` | `1.5` | `1.6` |
+| `--table-last-rule-width` | `var(--rule-width)` | How thick the rule under the last row of a table is. The default is the brand's rule width. 0px draws none, for a brand whose table ends with its last row. | `1px` | `3px` | `1px` |
+| `--grid-padding-inline` | `var(--space-3)` | The room at each side of a cell of a table drawn as a grid (look: grid). The default is the third space step. | `14px` | `14px` | `14px` |
+| `--grid-head-height` | `3.5rem` | The height of the header of a table drawn as a grid, with its rule. The default is 3.5rem. | `3.5rem` | `3.5rem` | `3.5rem` |
+| `--grid-row-height` | `3.25rem` | The height of each row of a table drawn as a grid, with its rule. The default is 3.25rem. | `3.25rem` | `3.25rem` | `3.25rem` |
+| `--disclosure-last-rule-width` | `var(--rule-width)` | How thick the rule under the last of a stack of disclosures, such as an accordion, is. The default is the brand's rule width. 0px draws none, for a brand whose stack ends with its last section. | `1px` | `3px` | `1px` |
+| `--disclosure-summary-height` | `var(--tap-min)` | The least height of the summary of a disclosure, the part that is pressed to open it. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the brand's tap size. | `44px` | `44px` | `44px` |
+| `--text-tag` | `var(--text-badge)` | The size of the words of a tag (a chip, a skill label). The default is the size of a badge's words. It may not be under 12px (record 0030). | `0.75rem` | `0.75rem` | `0.75rem` |
+| `--button-size-compact` | `var(--button-size)` | The size of the words of a button at the compact density. The default is the button's own word size. It may not be under 12px (record 0030). | `15px` | `15px` | `12px` |
 | `--button-quiet-padding-inline` | `var(--button-padding-inline)` | How much room a quiet button has at each side of its words. The default is the button's own side room, so a brand whose text buttons sit closer to their words than its filled ones (MUI's) can say so. A text button, drawn as words alone, has none. | `20px` | `20px` | `20px` |
 | `--button-secondary-padding-inline` | `var(--button-padding-inline)` | How much room a second button has at each side of its words. The default is the button's own side room. | `20px` | `20px` | `20px` |
 | `--button-secondary-padding-block` | `var(--button-padding-block)` | How much room a second button has above and below its words. The default is the button's own, so a brand whose outlined button takes the edge out of its padding (MUI's) can say so. | `8px` | `8px` | `8px` |
@@ -472,6 +483,9 @@ The same in every brand. They live in `brands/shared.css`.
 | `--measure-regular` | `70ch` |
 | `--measure-wide` | `90ch` |
 | `--measure-none` | `none` |
+| `--column-narrow` | `6rem` |
+| `--column-regular` | `9rem` |
+| `--column-wide` | `14rem` |
 | `--stagger-short` | `40ms` |
 | `--stagger-regular` | `80ms` |
 | `--stagger-long` | `140ms` |

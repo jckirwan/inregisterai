@@ -26,7 +26,8 @@
     "labelledby?": {
       "type": "string",
       "description": "A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list."
-    }
+    },
+    "gap?": "scale:space"
   },
   "together": [
     {

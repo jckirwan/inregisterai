@@ -819,6 +819,50 @@
     "purpose": "The colour of the rule under a table's column headers. The default is the page's text colour. A quieter brand sets its line colour. It is a mark beside the headers' words, and the words are what say it is a header.",
     "default": "var(--color-text)"
   },
+  "--avatar-border-width": {
+    "purpose": "How thick the edge of an avatar is, drawn in the edge colour a use picks (outline). The default is 0px, no edge. A faint edge is a mark, not the only cue: the initials or the picture say what it is.",
+    "default": "0px"
+  },
+  "--table-head-height": {
+    "purpose": "The least height of a table's column headers, with their rule. The default is 0px, as tall as the words and the room round them. The words sit in the middle of it.",
+    "default": "0px"
+  },
+  "--table-leading": {
+    "purpose": "The line height of the words in a table's cells, a plain number such as 1.43 (IR516). The default is the brand's normal line height.",
+    "default": "var(--leading-normal)"
+  },
+  "--table-last-rule-width": {
+    "purpose": "How thick the rule under the last row of a table is. The default is the brand's rule width. 0px draws none, for a brand whose table ends with its last row.",
+    "default": "var(--rule-width)"
+  },
+  "--grid-padding-inline": {
+    "purpose": "The room at each side of a cell of a table drawn as a grid (look: grid). The default is the third space step.",
+    "default": "var(--space-3)"
+  },
+  "--grid-head-height": {
+    "purpose": "The height of the header of a table drawn as a grid, with its rule. The default is 3.5rem.",
+    "default": "3.5rem"
+  },
+  "--grid-row-height": {
+    "purpose": "The height of each row of a table drawn as a grid, with its rule. The default is 3.25rem.",
+    "default": "3.25rem"
+  },
+  "--disclosure-last-rule-width": {
+    "purpose": "How thick the rule under the last of a stack of disclosures, such as an accordion, is. The default is the brand's rule width. 0px draws none, for a brand whose stack ends with its last section.",
+    "default": "var(--rule-width)"
+  },
+  "--disclosure-summary-height": {
+    "purpose": "The least height of the summary of a disclosure, the part that is pressed to open it. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the brand's tap size.",
+    "default": "var(--tap-min)"
+  },
+  "--text-tag": {
+    "purpose": "The size of the words of a tag (a chip, a skill label). The default is the size of a badge's words. It may not be under 12px (record 0030).",
+    "default": "var(--text-badge)"
+  },
+  "--button-size-compact": {
+    "purpose": "The size of the words of a button at the compact density. The default is the button's own word size. It may not be under 12px (record 0030).",
+    "default": "var(--button-size)"
+  },
   "--button-quiet-padding-inline": {
     "purpose": "How much room a quiet button has at each side of its words. The default is the button's own side room, so a brand whose text buttons sit closer to their words than its filled ones (MUI's) can say so. A text button, drawn as words alone, has none.",
     "default": "var(--button-padding-inline)"

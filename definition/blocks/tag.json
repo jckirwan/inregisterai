@@ -34,7 +34,9 @@
     "paddingblock?": "scale:space",
     "tap?": "scale:tap",
     "wash?": "scale:wash",
-    "outline?": "scale:edge"
+    "outline?": "scale:edge",
+    "tracking?": "scale:tracking",
+    "leading?": "scale:leading"
   },
   "together": [
     {
