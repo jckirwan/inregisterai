@@ -344,7 +344,7 @@
 
 /* A floating panel: a popover, a menu or the list of a combobox. Its edge and its shadow are brand settings. */
 @utility ir-frame-overlay {
-  border: var(--rule-width) solid var(--color-line);
+  border: var(--overlay-border-width) solid var(--color-line);
   box-shadow: var(--ir-shadow, var(--overlay-shadow));
 }
 

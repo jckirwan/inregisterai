@@ -3,6 +3,13 @@ import { partAt, text, type Behaviour } from './behaviour.ts';
 const SIDES = ['below', 'above', 'start', 'end'] as const;
 type Side = (typeof SIDES)[number];
 
+/** Where it lines up along the part: with its reading start, its middle, or its reading end. */
+const ALIGNS = ['start', 'center', 'end'] as const;
+type Align = (typeof ALIGNS)[number];
+
+/** The distance between it and the part, by the brand setting that names it. Anything else is the second space step. */
+const DISTANCES: Readonly<Record<string, string>> = { tip: '--tip-offset', panel: '--panel-offset' };
+
 /** The other side, for when the side asked for has no room. */
 const OTHER: Readonly<Record<Side, Side>> = { below: 'above', above: 'below', start: 'end', end: 'start' };
 
@@ -17,8 +24,9 @@ function pixels(element: Element, setting: string): number {
 
 /**
  * `anchor-position`: places the atom beside the part `anchor` points at, on `side` (below unless said), and keeps it on the
- * screen: with no room on that side it takes the other, and along the edge it slides back in. The gap between them is the
- * brand's `space-2`. With `samewidth` it is as wide as the part. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
+ * screen: with no room on that side it takes the other, and along the edge it slides back in. It lines up with the part's start
+ * unless `align` says its middle or its end. The gap between them is the brand's `space-2`, or its `--tip-offset` with `gap` tip and
+ * its `--panel-offset` with `gap` panel. With `samewidth` it is as wide as the part. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
  */
 export const behaviour: Behaviour = {
   name: 'anchor-position',
@@ -29,6 +37,8 @@ export const behaviour: Behaviour = {
     let side: Side = 'below';
     let active = true;
     let sameWidth = false;
+    let align: Align = 'start';
+    let distance = '';
     /**
      * While placed, the atom is in the browser's top layer where the browser has one (`popover="manual"`), so nothing on the
      * page clips it or draws over it, whatever it sits inside. Putting it away stays with the behaviours beside it.
@@ -72,16 +82,23 @@ export const behaviour: Behaviour = {
       const room = { width: view.innerWidth, height: view.innerHeight };
       const at = anchor.getBoundingClientRect();
       const own = element.getBoundingClientRect();
-      const gap = pixels(element, '--space-2');
+      const gap = pixels(element, DISTANCES[distance] ?? '--space-2');
       const backwards = context.rightToLeft();
       // Start and end are the reading sides: in a language read right to left, start is on the right.
       const physical = (wanted: Side): Side => (wanted === 'start' || wanted === 'end') && backwards ? OTHER[wanted] : wanted;
+      // Along the part: its start, its middle or its end, the start being the right in a language read right to left.
+      const along = (from: number, size: number, length: number): number => {
+        if (align === 'center') return from + size / 2 - length / 2;
+        return (align === 'end') === backwards ? from : from + size - length;
+      };
       const spot = (wanted: Side): { top: number; left: number } => {
         const on = physical(wanted);
-        if (on === 'below') return { top: at.bottom + gap, left: backwards ? at.right - own.width : at.left };
-        if (on === 'above') return { top: at.top - gap - own.height, left: backwards ? at.right - own.width : at.left };
-        if (on === 'start') return { top: at.top, left: at.left - gap - own.width };
-        return { top: at.top, left: at.right + gap };
+        const flatLeft = along(at.left, at.width, own.width);
+        const sideTop = align === 'center' ? at.top + at.height / 2 - own.height / 2 : align === 'end' ? at.top + at.height - own.height : at.top;
+        if (on === 'below') return { top: at.bottom + gap, left: flatLeft };
+        if (on === 'above') return { top: at.top - gap - own.height, left: flatLeft };
+        if (on === 'start') return { top: sideTop, left: at.left - gap - own.width };
+        return { top: sideTop, left: at.right + gap };
       };
       const fits = (where: { top: number; left: number }): boolean => where.top >= 0 && where.left >= 0 && where.top + own.height <= room.height && where.left + own.width <= room.width;
       let where = spot(side);
@@ -113,6 +130,9 @@ export const behaviour: Behaviour = {
         side = (SIDES as readonly string[]).includes(wanted) ? (wanted as Side) : 'below';
         active = reads['active'] !== false;
         sameWidth = reads['samewidth'] === true;
+        const lined = text(reads['align']);
+        align = (ALIGNS as readonly string[]).includes(lined) ? (lined as Align) : 'start';
+        distance = text(reads['gap']);
         place();
       },
       detach() {

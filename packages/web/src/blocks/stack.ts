@@ -24,20 +24,19 @@ const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options', 'notices'] as
  * screen less room on each side, and above a bar at the bottom. It takes no presses itself, so the page under its empty room stays
  * reachable; what is placed in it does. Every value is a brand setting.
  */
-const NOTICES = 'ir:fixed ir:ir-layer-toast ir:end-ir-4 ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--space-4))] ir:w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&>*]:w-full ir:[&>*]:max-w-none';
+const NOTICES = 'ir:fixed ir:ir-layer-toast ir:end-(--notice-inset) ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))] ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&>*]:w-full ir:[&>*]:max-w-none';
 
 /**
  * The menu look (0055): every button placed in the stack is drawn as a row of a list, as a menu's items are, not as a brand button.
- * Full width, words at the start in the body face at the small size, a soft fill under it when hovered or focused, and the keyboard
+ * Full width, words at the start in the body face at the body size, a soft fill under it when hovered or focused, and the keyboard
  * ring drawn inside it so a list that scrolls never clips it. Each rule is marked important, so it wins over the button's own look
- * and its emphasis. The stack is at least as wide as the brand's --menu-width-min (marked important too, so the stack's own
- * min-w-0 does not undo it, issue 151), and scrolls when longer than --list-height-max.
+ * and its emphasis. The menu card holds it at least as wide as the brand's --menu-width-min, and it scrolls when longer than --list-height-max.
  * Every value is a brand setting.
  */
 const MENU_ROWS = [
-  'ir:min-w-(--menu-width-min)! ir:max-h-(--list-height-max) ir:overflow-y-auto ir:text-start',
+  'ir:max-h-(--list-height-max) ir:overflow-y-auto ir:text-start',
   'ir:[&_ir-button]:block! ir:[&_button]:ir-focus-inset ir:[&_button]:flex! ir:[&_button]:min-h-(--row-height)! ir:[&_button]:w-full! ir:[&_button]:cursor-pointer! ir:[&_button]:items-center! ir:[&_button]:justify-start! ir:[&_button]:gap-ir-2!',
-  'ir:[&_button]:rounded-ir-control! ir:[&_button]:border-0! ir:[&_button]:bg-transparent! ir:[&_button]:px-ir-2! ir:[&_button]:py-ir-1! ir:[&_button]:text-start! ir:[&_button]:font-ir-body! ir:[&_button]:text-ir-size-small!',
+  'ir:[&_button]:rounded-ir-control! ir:[&_button]:border-0! ir:[&_button]:bg-transparent! ir:[&_button]:px-(--row-padding-inline)! ir:[&_button]:py-ir-1! ir:[&_button]:text-start! ir:[&_button]:font-ir-body! ir:[&_button]:text-ir-size-body! ir:[&_button]:leading-(--body-leading)!',
   'ir:[&_button]:font-normal! ir:[&_button]:normal-case! ir:[&_button]:tracking-normal! ir:[&_button]:text-ir-ink! ir:[&_button]:no-underline! ir:[&_button]:shadow-none!',
   'ir:[&_button:hover]:bg-ir-highlight! ir:[&_button:focus-visible]:bg-ir-highlight!',
 ].join(' ');

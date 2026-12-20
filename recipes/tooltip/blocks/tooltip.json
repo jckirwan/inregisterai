@@ -2,7 +2,7 @@
   "name": "tooltip",
   "level": "molecule",
   "kind": "composition",
-  "purpose": "A short note that shows while the thing it describes is pointed at or has keyboard focus, such as what an icon button does. It holds words only, never something to press: use a popover for that. Focus shows it at once, and a resting pointer after the brand's --tip-wait. It stays while the pointer moves onto it, and Escape puts it away. A screen reader reads it after the control's own name. It is drawn on the brand's --tip-surface with --tip-text, in the browser's top layer above what it describes, or below when there is no room. It is made of a row holding what it describes and a card with the tip look, with the hover-tip and anchor-position behaviours.",
+  "purpose": "A short note that shows while the thing it describes is pointed at or has keyboard focus, such as what an icon button does. It holds words only, never something to press: use a popover for that. Focus shows it at once, and a resting pointer after the brand's --tip-wait. It stays while the pointer moves onto it, and Escape puts it away. A screen reader reads it after the control's own name. It is drawn on the brand's --tip-surface with --tip-text, in the browser's top layer above what it describes, in the middle of it and the brand's --tip-offset away, or below when there is no room. It is made of a row holding what it describes and a card with the tip look, with the hover-tip and anchor-position behaviours.",
   "aliases": ["tip", "hover-text", "hint-bubble"],
   "text": {
     "text": {
@@ -21,7 +21,15 @@
         "handle": "note",
         "behaviours": [
           { "hover-tip": { "open": "@local.open", "trigger": "@handle.trigger" } },
-          { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open", "side": "above" } }
+          {
+            "anchor-position": {
+              "anchor": "@handle.trigger",
+              "active": "@local.open",
+              "side": "above",
+              "align": "center",
+              "gap": "tip"
+            }
+          }
         ],
         "on show": { "set": { "local.open": "@event.open" } },
         "children": [{ "text": { "size": "small", "text": "@text.text" } }]
