@@ -332,7 +332,9 @@ export const CASES: readonly Case[] = [
       const said: string[] = [];
       if (narrow) await page.setViewportSize({ width: 320, height: 240 });
       if (setting === 'free') await page.evaluate(() => document.querySelector<HTMLElement>('[data-brand]')?.style.setProperty('--menu-hold-page', 'free'));
-      const width = (): Promise<number> => page.evaluate(() => document.documentElement.clientWidth);
+      // Where the page is drawn, not the root's clientWidth: while the root is held, Chromium on Linux and Windows reports the
+      // whole window as its clientWidth even though the scrollbar's room is still kept, so only the drawn box shows a real shift.
+      const width = (): Promise<string> => page.evaluate(() => { const at = document.body.getBoundingClientRect(); return `${Math.round(at.left)}+${Math.round(at.width)}`; });
       const scrolled = (): Promise<number> => page.evaluate(() => Math.round(window.scrollY));
       const before = await width();
       await page.mouse.move(5, 5);
