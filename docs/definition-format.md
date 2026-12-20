@@ -252,6 +252,7 @@ A coded group must be made from the blocks on the list. The check reads its card
 | IR710 | The code uses a block that is not in `madeFrom` |
 | IR711 | `madeFrom` names a block the code never uses |
 | IR712 | A warning. A page uses an entry that a target named in `inregister.json` cannot draw |
+| IR715 | An atom outside the product's base that lists a control in `alsoMakes` ([0064](decisions/0064-also-makes-and-the-two-controls-it-allows.md)) |
 | IR714 | An atom whose card names no `control`, or one that is not an element name or `self`, or a `remakes` naming no setting of the card; or a block above atom level that names a control |
 
 So the code of a coded group may make its `builtOn` element, plain wrappers (`div` and `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`.
