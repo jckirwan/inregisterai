@@ -81,3 +81,16 @@ export function judge(trace: Trace, within = 1.5): string[] {
   for (const shift of trace.shifts) if (shift.value > 0) said.push(`layout shift ${shift.value.toFixed(4)} at ${shift.at}ms`);
   return said;
 }
+
+/** What went wrong as a box goes away: any frame in which it is drawn off the place it was open in. */
+export function judgeLeaving(trace: Trace, was: readonly { left: number; top: number }[], within = 1.5): string[] {
+  const said: string[] = [];
+  for (const one of trace.samples) {
+    if (!was.some(box => Math.abs(one.left - box.left) <= within && Math.abs(one.top - box.top) <= within)) {
+      said.push(`leaving, frame ${one.frame} (${one.at}ms): box ${one.id} drawn at ${Math.round(one.left)},${Math.round(one.top)}, not where it was open`);
+      break;
+    }
+  }
+  for (const shift of trace.shifts) if (shift.value > 0) said.push(`layout shift ${shift.value.toFixed(4)} on the way out, at ${shift.at}ms`);
+  return said;
+}

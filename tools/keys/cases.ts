@@ -1,5 +1,5 @@
 import type { Page } from 'playwright';
-import { judge, stop, watch } from './frames.ts';
+import { judge, judgeLeaving, stop, watch } from './frames.ts';
 
 export interface Case {
   readonly name: string;
@@ -294,7 +294,13 @@ export const CASES: readonly Case[] = [
       await open();
       await page.waitForTimeout(900);
       const trace = await stop(page);
-      return judge(trace);
+      const said = judge(trace);
+      // And on the way out: the box fades where it stands, and does not jump to a corner of the screen as it goes.
+      await watch(page);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(900);
+      const leaving = await stop(page);
+      return [...said, ...judgeLeaving(leaving, Object.values(trace.final))];
     };
     const target = (page: Page): ReturnType<Page['getByRole']> => (name === 'tooltip' ? page.getByRole('button', { name: /Save the whole/ }) : name === 'select list' ? page.getByRole('combobox') : page.getByRole('button', { name: new RegExp(trigger) }));
     return [
