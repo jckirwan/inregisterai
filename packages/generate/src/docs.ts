@@ -308,7 +308,7 @@ function brandSettingsPage(definition: Definition): OutputFile {
     '',
     'A brand may leave these out. It is then given the default, so every brand still ends up with the same list.',
     '',
-    ...table(['Setting', 'Default', 'What it does', ...heads], optional.map(name => [code(name), optionalSettings[name]?.default === undefined ? 'unset' : code(optionalSettings[name]?.default ?? ''), optionalSettings[name]?.purpose ?? '', ...ids.map(id => valueIn(id, name))])),
+    ...table(['Setting', 'Default', 'What it does', ...heads], optional.map(name => [code(name), code(optionalSettings[name]?.default ?? ''), optionalSettings[name]?.purpose ?? '', ...ids.map(id => valueIn(id, name))])),
     '',
     '## Palette',
     '',

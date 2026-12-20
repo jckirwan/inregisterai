@@ -229,22 +229,20 @@ function checkSynthesis(id: string, tokens: Tokens, out: Problem[]): void {
   out.push(error('IR517', `In brand "${id}", "--font-synthesis" is "${value}", which is not a font-synthesis value.`, `brands/${id}.css: --font-synthesis`, 'Write auto to leave it to the site, none to stop the browser inventing a bold or an italic, or a list of weight, style, small-caps and position.'));
 }
 
-/** A brand's own settings. An optional setting with no default is left out: a brand may set it or not, and none is missing it. */
-function ownSettings(tokens: Tokens, unset: ReadonlySet<string> = new Set()): string[] {
-  return Object.keys(tokens).filter(name => !name.startsWith('--palette-') && !unset.has(name));
+function ownSettings(tokens: Tokens): string[] {
+  return Object.keys(tokens).filter(name => !name.startsWith('--palette-'));
 }
 
 /** A setting most brands have is "missing" from the rest. A setting only a few have is "extra" in those. */
 function checkSameList(definition: Definition, out: Problem[]): void {
   const brands = Object.entries(definition.brands);
-  const unset = new Set(Object.entries(definition.optionalSettings).filter(([, setting]) => setting.default === undefined).map(([name]) => name));
   const setBy = new Map<string, string[]>();
   for (const [id, tokens] of brands) {
-    for (const name of ownSettings(tokens, unset)) setBy.set(name, [...(setBy.get(name) ?? []), id]);
+    for (const name of ownSettings(tokens)) setBy.set(name, [...(setBy.get(name) ?? []), id]);
   }
   for (const [id, tokens] of brands) {
     const missing = [...setBy].filter(([name, ids]) => !(name in tokens) && ids.length * 2 >= brands.length).map(([name]) => name);
-    const extra = ownSettings(tokens, unset).filter(name => (setBy.get(name)?.length ?? 0) * 2 < brands.length);
+    const extra = ownSettings(tokens).filter(name => (setBy.get(name)?.length ?? 0) * 2 < brands.length);
     const file = `brands/${id}.css`;
     if (missing.length > 0) {
       out.push(error('IR501', `Brand "${id}" does not set ${quoteList(missing)}, which other brands set.`, file, `Add ${quoteList(missing)} to ${file}. Every brand must set the same list.`));

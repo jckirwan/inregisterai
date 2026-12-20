@@ -26,7 +26,7 @@ export function productBlocks(definition: Definition): (BlockCard | PageCard)[] 
  */
 export function requiredSettings(definition: Definition, styles: string): string[] {
   // An optional setting's default may read another setting (a rank's heading case follows `--heading-case`), so a brand must set that one too.
-  const defaults = Object.values(definition.optionalSettings).flatMap(setting => (setting.default === undefined ? [] : [setting.default]));
+  const defaults = Object.values(definition.optionalSettings).map(setting => setting.default);
   const code = [styles, ...productBlocks(definition).map(card => definition.sources[card.name]?.['web'] ?? ''), ...defaults].join('\n');
   // The stylesheet writes a class for each step of each scale, and each step reads a setting (and the text that goes on it), so a brand must set those too.
   const steps = Object.values(definition.scales).flatMap(scale =>

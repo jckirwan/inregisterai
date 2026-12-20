@@ -852,10 +852,12 @@
     "default": "var(--card-shadow)"
   },
   "--body-leading": {
-    "purpose": "How far apart the lines of plain words are, as a number such as 1.43, when a page names no leading step. Unset, the words keep what the page gives."
+    "purpose": "How far apart the lines of plain words are, as a number such as 1.43, when a page names no leading step. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and the words keep what the page gives.",
+    "default": "initial"
   },
   "--body-tracking": {
-    "purpose": "The space added between the letters of plain words, such as 0.01em, when a page names no tracking step. Unset, the words keep what the page gives."
+    "purpose": "The space added between the letters of plain words, such as 0.01em, when a page names no tracking step. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and the words keep what the page gives.",
+    "default": "initial"
   },
   "--notice-inset": {
     "purpose": "How far a toast stands from the corner of the screen it comes up in, such as 24px. The default is the fourth space step.",
@@ -962,13 +964,16 @@
     "default": "var(--text-body)"
   },
   "--disclosure-weight": {
-    "purpose": "How heavy the words of a disclosure's summary are. Unset, they keep the weight of the words round them."
+    "purpose": "How heavy the words of a disclosure's summary are. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and they keep the weight of the words round them.",
+    "default": "initial"
   },
   "--disclosure-leading": {
-    "purpose": "The line height of the words of a disclosure, its summary and what opens, as a number such as 1.5. Unset, they keep the line height of the words round them."
+    "purpose": "The line height of the words of a disclosure, its summary and what opens, as a number such as 1.5. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and they keep the line height of the words round them.",
+    "default": "initial"
   },
   "--disclosure-tracking": {
-    "purpose": "The space added between the letters of a disclosure's words, such as 0.01em. Unset, they keep what the words round them have."
+    "purpose": "The space added between the letters of a disclosure's words, such as 0.01em. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and they keep what the words round them have.",
+    "default": "initial"
   },
   "--disclosure-padding-block": {
     "purpose": "The room above and below a disclosure's summary. The default is the second space step.",
@@ -1123,7 +1128,8 @@
     "default": "var(--icon-size)"
   },
   "--tab-leading": {
-    "purpose": "The line height of the words of a tab, such as 1.25. Unset, a tab takes the line height of the words round the tabs."
+    "purpose": "The line height of the words of a tab, such as 1.25. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and a tab takes the line height of the words round the tabs.",
+    "default": "initial"
   },
   "--tab-bar-offset": {
     "purpose": "How far below the bottom of a tab the bar that marks the chosen tab is drawn, in a row of tabs that sits on a thin rule. A negative length such as -1px lays the bar over the rule; 0px sits it just above. The default lays it over the rule.",

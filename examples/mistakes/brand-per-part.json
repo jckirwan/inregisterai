@@ -410,7 +410,10 @@
       "--disclosure-join-width": "0px",
       "--disclosure-rule-width": "var(--rule-width)",
       "--radio-gap": "var(--control-gap)",
-      "--menu-list-width-min": "var(--menu-width-min)"
+      "--menu-list-width-min": "var(--menu-width-min)",
+      "--disclosure-weight": "initial",
+      "--disclosure-leading": "initial",
+      "--disclosure-tracking": "initial"
     }
   },
   "entries": [

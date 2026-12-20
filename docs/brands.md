@@ -195,7 +195,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 
 ### Optional settings
 
-`brands/optional.json` lists settings a brand may leave out. Each has a purpose and, with a few exceptions, a default, and a brand that leaves one out is given the default, so every brand still ends up with the same list. A setting with no default (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) is left unset, so the words keep what the page gives, and the block that reads it carries its own fallback. A brand may set it or not, and no brand is missing it.
+`brands/optional.json` lists settings a brand may leave out. Each has a purpose and a default, and a brand that leaves one out is given the default, so every brand still ends up with the same list. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).
 
 | Setting | Default | What it does |
 |---|---|---|

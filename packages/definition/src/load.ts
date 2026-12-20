@@ -92,7 +92,7 @@ export function loadDefinition(root: string): Definition {
   const scaleFile = mergeScales(libraryScales, ownScales, loadProblems);
   // With a library, the steps the definition's own file adds are the site's. With none, the definition is the product's own.
   const siteSteps = libraryRoot === undefined ? {} : addedSteps(libraryScales, ownScales);
-  const defaults = Object.fromEntries(Object.entries(optionalSettings).flatMap(([name, setting]) => (setting.default === undefined ? [] : [[name, setting.default]])));
+  const defaults = Object.fromEntries(Object.entries(optionalSettings).map(([name, setting]) => [name, setting.default]));
   const brands: Record<string, Tokens> = {};
   // A brand that leaves an optional setting out is given its default, so every brand ends up with the same list.
   for (const id of manifest.brands) brands[id] = { ...defaults, ...readBrand(join(root, 'brands', `${id}.css`)) };

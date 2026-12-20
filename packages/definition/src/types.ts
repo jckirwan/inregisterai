@@ -581,8 +581,7 @@ export interface LibraryNote {
 /** A brand setting a brand may leave out. `default` is used for a brand that does not set it. */
 export interface OptionalSetting {
   readonly purpose: string;
-  /** What a brand that leaves it out is given. A setting with none is left unset, and the block that reads it carries its own fallback. */
-  readonly default?: string;
+  readonly default: string;
 }
 
 /** A brand scale: an ordered list of step names, the same in every brand (0024). */
