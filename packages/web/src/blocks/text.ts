@@ -39,7 +39,7 @@ export class IrText extends IrBlock {
     const named = OLD_TONES[tone] ?? tone;
     // A leading step takes the place of the lede's own line height, so the two never meet on one paragraph.
     // With no leading or tracking step, the lines stand the brand's body leading apart and the letters the brand's body tracking.
-    const own = `${sized === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? `${this.space(['leading']) === '' ? 'ir:leading-snug' : ''} ir:text-pretty` : this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading)'} ${this.hasAttribute('tracking') ? '' : 'ir:tracking-(--body-tracking)'}`;
+    const own = `${sized === '' ? DEFAULTS.size : ''} ${named === '' ? DEFAULTS.tone : ''} ${size === 'lede' ? `${this.space(['leading']) === '' ? 'ir:leading-snug' : ''} ir:text-pretty` : this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.hasAttribute('tracking') ? '' : 'ir:tracking-(--body-tracking,inherit)'}`;
     const looks = [sized, this.looks(['weight', 'face', 'leading', 'tracking']), this.letterCase(), named === '' ? '' : `ir-tone-${named}`].join(' ');
     paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks} ${this.behave()}`;
     this.setText(paragraph, this.getAttribute('text') ?? '');

@@ -467,7 +467,7 @@
     "newWindow": "se abre en una ventana nueva",
     "tableCaption": "Planes, puestos y precio",
     "tableHeads": [
-      "Plan",
+      "Plan y lo que incluye",
       "Puestos",
       "Precio"
     ],
@@ -478,7 +478,7 @@
       "Equipo",
       "10",
       "49 €",
-      "Empresa",
+      "Empresa, para equipos grandes",
       "50",
       "199 €"
     ],

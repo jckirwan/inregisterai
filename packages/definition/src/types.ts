@@ -29,7 +29,7 @@ export interface Schema {
 }
 
 /** The things a string setting can be required to name. */
-export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path'] as const;
+export const FORMATS = ['route', 'brand', 'field', 'columns', 'icon', 'image', 'path', 'column-steps'] as const;
 export type Format = (typeof FORMATS)[number];
 
 /** The sizes a building block can be, smallest first. */
@@ -477,7 +477,8 @@ export type SettingGiven = string | Readonly<Record<string, SettingValue | reado
 /** One rule of a card's `together`: when `if` is met, `needs` must be met and `refuses` must not be. `why` says it in plain words. */
 export interface Together {
   readonly if: SettingGiven;
-  readonly needs?: SettingGiven;
+  /** One setting, or a list of them of which any one is enough. */
+  readonly needs?: SettingGiven | readonly SettingGiven[];
   readonly refuses?: SettingGiven;
   readonly why: string;
 }

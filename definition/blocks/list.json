@@ -37,7 +37,7 @@
     },
     {
       "if": "separator",
-      "refuses": { "kind": ["bullets", "numbered", "bare"] },
+      "needs": [{ "kind": "inline" }, { "look": "trail" }],
       "why": "The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another. It is drawn in an inline list and in a trail."
     },
     {

@@ -118,7 +118,7 @@ function cardSection(definition: Definition, card: Card, base: string, from: 'bl
   if (together.length > 0) {
     const said = (given: SettingGiven): string =>
       typeof given === 'string' ? code(given) : Object.entries(given).map(([name, value]) => (Array.isArray(value) ? value : [value]).map(one => code(`${name}: ${String(one)}`)).join(' or ')).join(', ');
-    const rule = (one: Together): string => [one.needs === undefined ? '' : `needs ${said(one.needs)}`, one.refuses === undefined ? '' : `cannot go with ${said(one.refuses)}`].filter(part => part !== '').join(', and ');
+    const rule = (one: Together): string => [one.needs === undefined ? '' : `needs ${(Array.isArray(one.needs) ? (one.needs as readonly SettingGiven[]) : [one.needs as SettingGiven]).map(said).join(' or ')}`, one.refuses === undefined ? '' : `cannot go with ${said(one.refuses)}`].filter(part => part !== '').join(', and ');
     lines.push('**Settings that go together** (the check refuses a use that breaks one, IR136)', '', ...together.map(one => `- ${said(one.if)} ${rule(one)}. ${one.why}`), '');
   }
   const words = Object.entries(card.text ?? {});

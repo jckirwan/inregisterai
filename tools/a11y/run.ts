@@ -152,7 +152,7 @@ function otherValue(value: string): string | undefined {
 }
 
 /** Values of many kinds, tried in turn after the first two when a setting changes nothing: one of them is of its kind. */
-const ANY_KIND = ['#7a1fa2', 'linear-gradient(#7a1fa2, #1fa27a)', '37% 63%', '33px', '13pt', 'uppercase', 'serif', '0.37em', '2'];
+const ANY_KIND = ['#7a1fa2', 'linear-gradient(#7a1fa2, #1fa27a)', '37% 63%', '33px', '13pt', 'uppercase', 'serif', '0.37em', '2', '0 4px 12px #7a1fa2'];
 
 /**
  * The list the `live` section reads (#151): for each brand, every setting it has (its own and the shared ones) that a page

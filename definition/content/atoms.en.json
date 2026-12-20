@@ -467,7 +467,7 @@
     "newWindow": "opens in a new window",
     "tableCaption": "Plans, seats and price",
     "tableHeads": [
-      "Plan",
+      "Plan and what it includes",
       "Seats",
       "Price"
     ],
@@ -478,7 +478,7 @@
       "Team",
       "10",
       "$49",
-      "Company",
+      "Company, for large teams",
       "50",
       "$199"
     ],

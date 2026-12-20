@@ -32,11 +32,8 @@
     "firstweight?": "scale:weight",
     "widths?": {
       "type": "string",
+      "format": "column-steps",
       "description": "The width of each column from the first, written with spaces as steps of the column scale, such as \"narrow wide wide regular\". A grid with columns is drawn in fixed columns, and the rest of the width is left empty."
-    },
-    "numbers?": {
-      "enum": ["tabular", "proportional"],
-      "description": "Whether the digits of the number columns are all one width, so they line up (tabular, the default), or drawn at their own widths (proportional)."
     },
     "nowrap?": {
       "type": "boolean",

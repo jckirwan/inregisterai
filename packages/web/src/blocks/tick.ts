@@ -3,7 +3,7 @@ import { wireControl } from './field.ts';
 
 /** The room between a box and its words, from the brand's own setting for each kind. Written out whole for the stylesheet builder. */
 const KIND_GAP: Readonly<Record<string, string>> = {
-  'ir-checkbox': 'ir:gap-[var(--checkbox-gap)]',
+  'ir-checkbox': 'ir:gap-[var(--control-gap)]',
   'ir-radio': 'ir:gap-[var(--radio-gap)]',
   'ir-switch': 'ir:gap-[var(--switch-gap)]',
 };

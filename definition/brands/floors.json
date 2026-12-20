@@ -747,5 +747,26 @@
     "min": 4.5,
     "kind": "text",
     "why": "The words of the page being shown must be readable on the fill behind them."
+  },
+  {
+    "text": "--color-text",
+    "on": "--footer-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of a footer drawn as a bar must be readable on its surface."
+  },
+  {
+    "text": "--color-action",
+    "on": "--footer-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or an answer in the action colour inside a footer bar must be readable on its surface."
+  },
+  {
+    "text": "--color-text",
+    "on": "--disclosure-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of a section of a stack of disclosures must be readable on its surface."
   }
 ]
