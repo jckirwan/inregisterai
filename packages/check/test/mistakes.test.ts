@@ -49,6 +49,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'asks-for-a-hover-card.json': ['IR120'],
   'registered-block-rolls-a-button.json': ['IR706'],
   'atom-rolls-a-button.json': ['IR706'],
+  // alsoMakes is no way round it: only the product's own atoms may list a control (0064).
+  'atom-leaves-out-a-button.json': ['IR715'],
   'icon-brand-b-lacks.json': ['IR803'],
   'icon-set-with-script.json': ['IR801'],
   'icon-set-wrong-name-and-shape.json': ['IR808', 'IR809'],

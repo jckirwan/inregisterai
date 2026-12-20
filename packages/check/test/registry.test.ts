@@ -190,9 +190,28 @@ describe('the registry: a coded block above atom level', () => {
     });
 
     test('a left-out with a reason passes, without a reason or when the code never makes it it does not', () => {
-      expect(atom(make('button'), { alsoMakes: { button: 'The remove part of this atom.' } })).toEqual([]);
-      expect(codes(atom(make('button'), { alsoMakes: { button: '' } }))).toEqual(['IR706']);
-      expect(codes(atom(make('div'), { alsoMakes: { button: 'Not used.' } }))).toEqual(['IR706']);
+      expect(atom(make('button'), { alsoMakes: { button: 'The remove part of this atom.' }, file: 'blocks/notice.json' })).toEqual([]);
+      expect(codes(atom(make('button'), { alsoMakes: { button: '' }, file: 'blocks/notice.json' }))).toEqual(['IR706']);
+      expect(codes(atom(make('div'), { alsoMakes: { button: 'Not used.' }, file: 'blocks/notice.json' }))).toEqual(['IR706']);
+    });
+
+    test('an atom a company registered may not leave out a control, but may leave out a structural element', () => {
+      for (const tag of ['button', 'a', 'input', 'select', 'textarea', 'summary', 'details']) {
+        const problems = atom(make(tag), { alsoMakes: { [tag]: 'The atom needs it.' } });
+        expect(codes(problems)).toEqual(['IR715']);
+        expect(problems[0]?.message).toContain(`<${tag}>`);
+        expect(problems[0]?.message).toContain("product's own atoms");
+      }
+      for (const tag of ['p', 'li', 'code', 'figcaption', 'option', 'label']) {
+        expect(atom(make(tag), { alsoMakes: { [tag]: 'Its own part.' } }).filter(problem => problem.message.includes('alsoMakes'))).toEqual([]);
+      }
+    });
+
+    test('a card in the product base may leave out a control with a reason', () => {
+      const problems = checkWith(definition => {
+        register(definition, make('button'), { level: 'atom', control: 'span', alsoMakes: { button: 'The remove part.' }, file: 'blocks/notice.json' } as Partial<Omit<BlockCard, 'file'>>);
+      });
+      expect(codes(problems)).toEqual([]);
     });
   });
 

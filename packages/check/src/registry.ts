@@ -29,6 +29,7 @@ import type { Card } from './walk.ts';
  * IR711 `madeFrom` names a block the code never uses
  * IR713 the code of a coded block sits beside a file with the same name (its card), so an import without an extension can reach the wrong one
  * IR712 a page uses something that a target named in inregister.json cannot draw (a warning)
+ * IR715 an atom outside the product's base lists a control in "alsoMakes" (0064)
  * IR714 an atom does not name the control it makes once and keeps, or names it badly, or a block above atom level names one (0053)
  *
  * IR101 and IR120 (a name that is another name, and a name left out on purpose) are raised in structure.ts.
@@ -434,6 +435,9 @@ function checkMadeFrom(definition: Definition, card: Card, out: Problem[]): void
  * (a heading makes <h2>) and the control its card names. It may not invent a control that another block already is:
  * a card that must do so says which element and why in `alsoMakes`, as the left-out list does elsewhere.
  */
+/** Elements a person operates. A company's atom may not leave one out of the shared list's reach: see 0064. */
+const CONTROLS: readonly string[] = ['button', 'a', 'input', 'select', 'textarea', 'summary', 'details'];
+
 function checkAtomElements(definition: Definition, card: Card, out: Problem[]): void {
   const source = definition.sources[card.name]?.['web'];
   if (source === undefined) return;
@@ -456,6 +460,15 @@ function checkAtomElements(definition: Definition, card: Card, out: Problem[]): 
   for (const [tag, why] of Object.entries(card.alsoMakes ?? {})) {
     if (typeof why !== 'string' || why.trim() === '') {
       out.push(error('IR706', `"${card.name}" lists <${tag}> in "alsoMakes" without a reason.`, `${card.file}.alsoMakes`, 'Say in one sentence why this atom must draw the element itself.'));
+    } else if (CONTROLS.includes(tag) && !card.file.startsWith('blocks/')) {
+      out.push(
+        error(
+          'IR715',
+          `"${card.name}" lists <${tag}> in "alsoMakes", but only the product's own atoms may draw a <${tag}> themselves.`,
+          `${card.file}.alsoMakes`,
+          `Make it from the block that already is a ${tag}, and name that block in "madeFrom". "alsoMakes" is for structural elements such as <p>, <li> or <code>.`,
+        ),
+      );
     } else if (!made.elements.includes(tag)) {
       out.push(error('IR706', `"${card.name}" lists <${tag}> in "alsoMakes", but its web code never makes one.`, `${card.file}.alsoMakes`, `Take <${tag}> out of "alsoMakes".`));
     }
