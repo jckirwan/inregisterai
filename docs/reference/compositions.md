@@ -82,8 +82,20 @@ A stack of disclosures where only one is open at a time, made of disclosure atom
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `sections` | list of { key: string, summary: string, body?: string } |  | yes | The sections, in order, each with a key, the words that open it and, if it has any, what it says when open. Blocks placed in panels with a section's key are drawn in that section, after its words. |
+| `sections` | list of { key: string, summary: string, body?: string, open?: boolean } |  | yes | The sections, in order, each with a key, the words that open it and, if it has any, what it says when open. Blocks placed in panels with a section's key are drawn in that section, after its words. A section with open true is open at the start. |
 | `many` | boolean |  | no | Lets any number be open at once. |
+| `size` | any | `small`, `body`, `lede`, `title`, `heading`, `display`, `figure` | no |  |
+| `weight` | any | `regular`, `medium`, `bold`, `heavy` | no |  |
+| `leading` | any | `tight`, `snug`, `normal`, `loose` | no |  |
+| `paddingblock` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddinginline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `paddingend` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `bodyinline` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `icontone` | any | `text`, `muted`, `secondary`, `action`, `accent`, `danger`, `success`, `warning`, `disabled`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
+| `arrowalign` | any | `center`, `start` | no |  |
+| `bodystart` | any | `0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8` | no |  |
+| `look` | any | `rule`, `raised` | no |  |
+| `tracking` | any | `tight`, `normal`, `wide`, `wider` | no |  |
 
 **Slots:** `panels`
 

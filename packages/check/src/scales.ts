@@ -229,6 +229,9 @@ export const LEAST_SETTINGS: Readonly<Record<string, { readonly pixels: number; 
   '--field-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
   '--tip-size': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--row-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
+  '--disclosure-summary-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
+  '--text-tag': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
+  '--button-size-compact': { pixels: 12, why: 'the smallest any text may be (record 0030)' },
   '--tab-height': { pixels: 24, why: 'the smallest a target may be (WCAG 2.2 AA 2.5.8, record 0029)' },
 };
 

@@ -5,13 +5,13 @@ import { drawIcon } from './icons.ts';
 const FRAME = 'ir:shrink-0';
 
 /**
- * `ir-avatar`: a person's picture, or their initials. Props: `src`, `fill`, `round`, `width`. Text slots: `name` (required), `initials`.
+ * `ir-avatar`: a person's picture, or their initials. Props: `src`, `fill`, `round`, `width`, `size`, `weight`, `outline`. Text slots: `name` (required), `initials`.
  *
  * The name is what a screen reader says. With no name nothing is drawn. With no picture, or a picture that
  * does not load, the initials are shown. With no initials either, a person symbol is shown.
  */
 export class IrAvatar extends IrBlock {
-  static readonly observedAttributes = ['name', 'initials', 'src', 'fill', 'round', 'width'] as const;
+  static readonly observedAttributes = ['name', 'initials', 'src', 'fill', 'round', 'width', 'size', 'weight', 'outline'] as const;
 
   declare name: string;
   declare initials: string;
@@ -19,6 +19,9 @@ export class IrAvatar extends IrBlock {
   declare fill: string;
   declare round: string;
   declare width: string;
+  declare size: string;
+  declare weight: string;
+  declare outline: string;
 
   /** The size and corner of the picture: the brand's avatar, unless a step of `width` or `round` is given. */
   #frame(): string {
@@ -30,7 +33,7 @@ export class IrAvatar extends IrBlock {
 
   /** Fills the box with the initials, or a person symbol when there are none, on the brand's avatar colours. */
   #standIn(box: HTMLSpanElement): void {
-    box.className = `${this.#frame()} ir:inline-flex ir:items-center ir:justify-center ir:select-none ir:bg-ir-avatar-surface ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:leading-none ir:text-ir-avatar-ink ${this.looks(['fill'])}`;
+    box.className = `${this.#frame()} ir:inline-flex ir:items-center ir:justify-center ir:select-none ir:border-solid ir:border-(length:--avatar-border-width) ir:border-transparent ir:bg-ir-avatar-surface ir:font-ir-body ${this.hasAttribute('size') ? '' : 'ir:text-ir-size-small'} ${this.hasAttribute('weight') ? '' : 'ir:font-medium'} ir:leading-none ir:text-ir-avatar-ink ${this.looks(['fill', 'size', 'weight', 'outline'])}`;
     const initials = this.getAttribute('initials') ?? '';
     if (initials === '') box.replaceChildren(drawIcon('person'));
     else box.textContent = initials;

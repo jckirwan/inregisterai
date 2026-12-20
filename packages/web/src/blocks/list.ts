@@ -39,7 +39,7 @@ const NUMBER = /^\d+$/;
 const SEPARATOR = 'irSeparator';
 
 /**
- * `ir-list`: a list of items: bulleted, numbered, bare or inline. Props: `kind`, `size` (a step of the brand's size scale,
+ * `ir-list`: a list of items: bulleted, numbered, bare or inline. Props: `gap` (a step of the space scale for the room between items, one step by default), `kind`, `size` (a step of the brand's size scale,
  * body when left out), `separatortone` (a step of the brand's tones, for the separator of an inline list) and `look`. `labelledby` (a part that names it, as `@handle.name`). Text slot: `separator`, shown between the items of an inline list. Slot: `items` (its children).
  * Children: `free`.
  *
@@ -54,7 +54,7 @@ const SEPARATOR = 'irSeparator';
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'tap', 'labelledby'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'tap', 'labelledby', 'gap'] as const;
 
   declare kind: string;
   declare size: string;
@@ -62,6 +62,7 @@ export class IrList extends IrBlock {
   declare separatortone: string;
   declare look: string;
   declare tap: string;
+  declare gap: string;
   declare labelledby: string;
 
   /** The items the page gave, in order: every child but the list's own symbols. */
@@ -146,7 +147,7 @@ export class IrList extends IrBlock {
     const marks = trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ir:marker:text-ir-muted ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
     const size = this.scaleStep('size', '');
     const separatorTone = kind === 'inline' && look === 'none' ? this.space(['separatortone']) : '';
-    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages ? '' : 'ir:gap-ir-1'} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:leading-[1.6] ir:text-ir-ink ${marks} ${separatorTone}`.trim());
+    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages ? '' : this.hasAttribute('gap') ? this.looks(['gap']) : 'ir:gap-ir-1'} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ir:leading-[1.6] ir:text-ir-ink ${marks} ${separatorTone}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' && look === 'none' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');

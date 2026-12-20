@@ -31,13 +31,21 @@
         },
         "inset": {
           "--ir-inset": "{setting}"
+        },
+        "paddingend": "padding-block-end",
+        "paddingstart": "padding-block-start",
+        "tagpadding": {
+          "--ir-tag-padding": "{setting}"
         }
       },
       "owns": [
         "gap",
         "padding",
         "paddinginline",
-        "paddingblock"
+        "paddingblock",
+        "paddingend",
+        "paddingstart",
+        "tagpadding"
       ]
     },
     "size": {
@@ -348,7 +356,7 @@
       }
     },
     "frame": {
-      "purpose": "How wide a frame (a container) or a set of columns grows at its widest, so a page's column can be the width a design measures. Each step reads its own brand setting, so a brand sets how wide each one is. A frame is never wider than the room it is given. The steps must not shrink as they go up.",
+      "purpose": "How wide a frame (a container) or a set of columns grows at its widest, so a page's column can be the width a design measures. Each step reads its own brand setting, so a brand sets how wide each one is. A frame is never wider than the room it is given. The steps must not shrink as they go up. A table takes a step as the least width of its rows, so it scrolls sideways before its columns get narrower.",
       "steps": [
         "narrow",
         "regular",
@@ -358,10 +366,12 @@
       "reads": "--frame-{step}",
       "ramp": true,
       "owns": [
-        "frame"
+        "frame",
+        "minwidth"
       ],
       "css": {
-        "frame": "max-inline-size"
+        "frame": "max-inline-size",
+        "minwidth": "min-inline-size"
       }
     },
     "maxwidth": {
@@ -395,6 +405,22 @@
       ],
       "css": {
         "measure": "max-inline-size"
+      }
+    },
+    "column": {
+      "purpose": "How wide one column of a table is, so a table can draw a narrow first column or a set of fixed columns. Each step reads its own brand setting. The steps must not shrink as they go up. A table lists a step for each of its columns in widths.",
+      "steps": [
+        "narrow",
+        "regular",
+        "wide"
+      ],
+      "reads": "--column-{step}",
+      "ramp": true,
+      "owns": [
+        "colwidth"
+      ],
+      "css": {
+        "colwidth": "inline-size"
       }
     },
     "icon": {
@@ -728,7 +754,7 @@
       }
     },
     "mediaheight": {
-      "purpose": "How tall a picture may be before it is cut, such as a tall screenshot in a card. Each step reads its own brand setting. The picture keeps its width, and fit and place say how it sits in the room it is given. The steps must not shrink as they go up.",
+      "purpose": "How tall a picture may be before it is cut, such as a tall screenshot in a card. Each step reads its own brand setting. The picture keeps its width, and fit and place say how it sits in the room it is given. The steps must not shrink as they go up. A table takes a step as the least height of its box.",
       "steps": [
         "short",
         "regular",
@@ -737,10 +763,12 @@
       "reads": "--media-height-{step}",
       "ramp": true,
       "owns": [
-        "maxheight"
+        "maxheight",
+        "minheight"
       ],
       "css": {
-        "maxheight": "max-block-size"
+        "maxheight": "max-block-size",
+        "minheight": "min-block-size"
       }
     },
     "wash": {
