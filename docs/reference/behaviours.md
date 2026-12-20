@@ -90,6 +90,8 @@ Places the atom beside another part of the page, such as a list of choices under
 | `anchor` | handle | yes | The part it sits beside, as @handle.name. |
 | `active` | boolean | no | Whether it is placed now. Left out, always. |
 | `side` | `below`, `above`, `start`, `end` | no | The side of the part it sits on first. Left out, below. Start and end turn round in a language read right to left. |
+| `align` | `start`, `center`, `end` | no | Where it lines up along the part: with its reading start, its middle or its reading end. Left out, start. A tooltip lines up in the middle. |
+| `gap` | `tip`, `panel` | no | Which brand distance sits between it and the part: the brand's --tip-offset for a tooltip, or its --panel-offset for a popover or a menu. Left out, the second space step. |
 | `samewidth` | boolean | no | Whether it is as wide as the part it sits beside, such as a list of choices under its field. Left out, it is as wide as what it holds. |
 
 **WCAG 2.2**

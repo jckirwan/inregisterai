@@ -27,10 +27,10 @@ const FIRST_FOCUS = ['start', 'body', 'footer', 'window'] as const;
  * Centred, as wide as its step of the panel scale (`--ir-panel`, set by `ir-panel-<step>`, the regular step when none is named),
  * and never wider or taller than the screen less the brand's fifth space on each side.
  */
-const PANEL = 'ir:m-auto ir:max-h-[calc(100dvh-var(--space-5)*2)] ir:w-[calc(100%-var(--space-5)*2)] ir:max-w-[var(--ir-panel,var(--panel-regular))]';
+const PANEL = 'ir:m-auto ir:max-h-[calc(100dvh-var(--panel-margin)*2)] ir:w-[calc(100%-var(--panel-margin)*2)] ir:max-w-[var(--ir-panel,var(--panel-regular))]';
 
 /** With `hug` it is as wide as what it holds, centred, and never wider or taller than the screen less the brand's fifth space on each side. */
-const HUG = 'ir:m-auto ir:max-h-[calc(100dvh-var(--space-5)*2)] ir:max-w-[calc(100vw-var(--space-5)*2)]';
+const HUG = 'ir:m-auto ir:max-h-[calc(100dvh-var(--panel-margin)*2)] ir:max-w-[calc(100vw-var(--panel-margin)*2)]';
 
 /** At the full step it fills the whole screen, edge to edge. */
 const FULL = 'ir:m-0 ir:h-dvh ir:max-h-none ir:w-full ir:max-w-none';
@@ -39,7 +39,7 @@ const FULL = 'ir:m-0 ir:h-dvh ir:max-h-none ir:w-full ir:max-w-none';
  * On a step of the panel height scale it is that tall (`--ir-panel-height`, set by `ir-height-<step>`), never taller than the
  * screen less the room round it. Its parts stand in a column, so the footer stays at the bottom when the body is short.
  */
-const TALL = 'ir:h-[min(var(--ir-panel-height),calc(100dvh-var(--space-5)*2))] ir:open:flex ir:open:flex-col';
+const TALL = 'ir:h-[min(var(--ir-panel-height),calc(100dvh-var(--panel-margin)*2))] ir:open:flex ir:open:flex-col';
 
 /** When only the body scrolls, the overlay stands its parts in a column and the body takes the room the others leave. */
 const STILL = 'ir:overflow-hidden ir:open:flex ir:open:flex-col';
@@ -68,8 +68,8 @@ const FROM_LOOK: Readonly<Record<Side, string>> = {
  * named), and never wider than the screen. From the top or the bottom it fills the width and grows only as tall as `--sheet-max`.
  */
 const SIDE_SIZE: Readonly<Record<Side, string>> = {
-  end: 'ir:h-dvh ir:w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
-  start: 'ir:h-dvh ir:w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
+  end: 'ir:h-dvh ir:max-h-none ir:w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
+  start: 'ir:h-dvh ir:max-h-none ir:w-[min(var(--ir-panel,var(--drawer-width)),100%)]',
   bottom: 'ir:h-auto ir:max-h-(--sheet-max) ir:w-full',
   top: 'ir:h-auto ir:max-h-(--sheet-max) ir:w-full',
 };
@@ -175,7 +175,7 @@ export class IrOverlay extends IrBlock {
   protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar'] as const;
 
   declare open: string;
   declare width: string;
@@ -196,6 +196,7 @@ export class IrOverlay extends IrBlock {
   declare alert: string;
   declare describedby: string;
   declare firstfocus: string;
+  declare footerbar: string;
 
   /** The dialog the close listener is on. */
   #heard: HTMLDialogElement | undefined;
@@ -321,7 +322,9 @@ export class IrOverlay extends IrBlock {
     // A body that scrolls on its own holds its own fade, so an empty footer is not drawn. When the overlay scrolls as one, an empty
     // footer stays, taking no room, to hold the fade.
     parts.footer.hidden = footerEmpty && scrollsBody;
-    parts.footer.className = `${FOOTER} ${scrollsBody ? '' : STICKY_FOOTER} ${footerEmpty ? EMPTY_FOOTER : `${room} ${FOOTER_MEETS}`}`.replace(/\s+/g, ' ').trim();
+    // With footerbar the footer is a bar of its own: the brand's footer surface under a thin line, with the room all round.
+    const bar = this.flag('footerbar') ? 'ir:border-t-(length:--rule-width) ir:border-solid ir:border-ir-line ir:bg-(--footer-surface)!' : FOOTER_MEETS;
+    parts.footer.className = `${FOOTER} ${scrollsBody ? '' : STICKY_FOOTER} ${footerEmpty ? EMPTY_FOOTER : `${room} ${bar}`}`.replace(/\s+/g, ' ').trim();
     this.#atEnd();
   }
 
@@ -377,6 +380,12 @@ export class IrOverlay extends IrBlock {
     if (part !== undefined) tabbable(part)[0]?.focus();
   }
 
+  /** The shadow under it when a page names no step: the brand's drawer shadow on a side, its dialog shadow otherwise. A named edge draws its own. */
+  #ownShadow(): string {
+    if (this.choice('edge', EDGES, 'card') !== 'card') return '';
+    return SIDES.some(one => one === this.getAttribute('side')) ? 'ir:[--ir-shadow:var(--drawer-shadow)]' : 'ir:[--ir-shadow:var(--dialog-shadow)]';
+  }
+
   protected override update(): void {
     // The block takes no room in the page. Only the dialog shows, and only while it is open.
     this.paint('ir:contents');
@@ -388,7 +397,7 @@ export class IrOverlay extends IrBlock {
 
     const scrollsBody = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
     const fill = paintSurface(this, dialog, this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
-    dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', this.space(['shadow']), blurClasses(this.scaleStep('backdropblur', ''))]
+    dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', this.space(['shadow']) || this.#ownShadow(), blurClasses(this.scaleStep('backdropblur', ''))]
       .join(' ')
       .replace(/\s+/g, ' ')
       .trim();

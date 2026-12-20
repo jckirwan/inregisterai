@@ -42,6 +42,10 @@
       "type": "boolean",
       "description": "With true it is as wide as what it holds, such as a picture shown full size, and never wider or taller than the screen less the brand's fifth space on each side."
     },
+    "footerbar?": {
+      "type": "boolean",
+      "description": "With true the footer is a bar of its own: the brand's --footer-surface under a thin line, with the room all round it, as a row of answers at the foot of a window. Without it the footer has the surface of the window."
+    },
     "stacking?": {
       "type": "boolean",
       "description": "Whether it may open on top of another open overlay, such as a confirm on top of an edit dialog. Left out, the overlay stack refuses it while another is open."

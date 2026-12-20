@@ -2,10 +2,14 @@
   "name": "menu",
   "level": "molecule",
   "kind": "composition",
-  "purpose": "A button that opens a list of actions, such as \"Edit\", \"Duplicate\" and \"Delete\". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. An item may be a checkbox, which ticks, or radios with one name, of which one is picked: these keep the menu open, and Enter ticks them as Space does. A divider between items is a separator, and an option-group holds items under a name. A menu placed among the items is a submenu: give it side end, and the Right arrow on its button opens it beside the item, and the Left arrow or Escape puts it away and goes back. Words placed among its items, such as a group's label, are not items: the keyboard passes over them. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, roving-focus, type-ahead and menu-role behaviours. Its button may take its own tap size, a step of the tap scale, and may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name.",
+  "purpose": "A button that opens a list of actions, such as \"Edit\", \"Duplicate\" and \"Delete\". Each item is a button with its own action, the same as any button, drawn as a row of the list. It is for actions, not for going to pages (use links in a navigation) and not for picking a value (use a select). The Down arrow on the button opens it at the first item and the Up arrow at the last. Inside, the arrow keys, Home, End and typing a letter move between items, Escape closes it and puts focus back on the button, and Tab closes it and carries on. Pressing an item does its action and closes the menu. An item may be a checkbox, which ticks, or radios with one name, of which one is picked: these keep the menu open, and Enter ticks them as Space does. A divider between items is a separator, and an option-group holds items under a name. A menu placed among the items is a submenu: give it side end, and the Right arrow on its button opens it beside the item, and the Left arrow or Escape puts it away and goes back. Words placed among its items, such as a group's label, are not items: the keyboard passes over them. It is made of a button, a card and a stack with the menu look, with the disclose, open-at-last, anchor-position, dismiss, focus-restore, roving-focus, type-ahead and menu-role behaviours. Its button may take its own tap size, a step of the tap scale, and may show only an icon, with trigger.icon and trigger.iconalone, its words kept as its name. The list may line up with the start, the middle or the end of its button, and stands the brand's --panel-offset from it.",
   "aliases": ["action-menu", "dropdown-menu", "context-menu", "kebab-menu"],
   "props": {
     "tap?": "scale:tap",
+    "align?": {
+      "enum": ["start", "center", "end"],
+      "description": "Where the list lines up along its button: with its start, its middle or its end. The default is start."
+    },
     "side?": {
       "enum": ["below", "end"],
       "description": "Where the list opens. Below, under its button, as a menu does. End, beside its button, as a submenu placed among another menu's items does: the arrow toward the end opens it and the arrow toward the start puts it away. The default is below."
@@ -37,11 +41,18 @@
     },
     {
       "card": {
-        "emphasis": "overlay",
-        "padding": 1,
+        "emphasis": "menu",
         "handle": "panel",
         "behaviours": [
-          { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open", "side": "@props.side" } },
+          {
+            "anchor-position": {
+              "anchor": "@handle.trigger",
+              "active": "@local.open",
+              "side": "@props.side",
+              "align": "@props.align",
+              "gap": "panel"
+            }
+          },
           { "dismiss": { "active": "@local.open", "besides": "@handle.trigger", "side": "@props.side" } },
           { "focus-restore": { "active": "@local.open" } }
         ],
