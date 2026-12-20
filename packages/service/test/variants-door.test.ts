@@ -146,7 +146,8 @@ describe('what the door refuses, with nothing written and the version unmoved', 
     }
     expect(existsSync(join(root, 'variants'))).toBe(false);
     expect(Object.keys(registry.definition.variants ?? {}).some(name => name.includes('probe'))).toBe(false);
-  });
+    // Fifteen registrations, each checked against the whole definition: over the default five seconds on a CI runner.
+  }, 30_000);
 });
 
 describe('review round 1: looks only, removal, names, caps, order, prototypes', () => {
