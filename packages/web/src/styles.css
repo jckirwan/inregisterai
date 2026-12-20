@@ -1160,6 +1160,9 @@
       transition-timing-function: var(--motion-ease);
       transition-behavior: allow-discrete;
       &:popover-open {
+        /* Only on the way out does the box stay in the top layer (overlay) and keep its display while it fades. On the way in those two
+           would hold the box out of its place for its first frames, drawn in the page flow before it is placed (#276). */
+        transition-property: opacity, translate;
         opacity: 1;
         translate: 0 0;
         @starting-style {

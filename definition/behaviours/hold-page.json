@@ -1,0 +1,18 @@
+{
+  "name": "hold-page",
+  "kind": "behaviour",
+  "purpose": "While active, the page behind the atom does not scroll, as when a modal window is open, as a menu in shadcn/ui or MUI does. The page keeps its place, and the room its scrollbar took stays reserved, so nothing on it shifts when the bar goes. The atom is not made modal: the rest of the page is not put out of reach of the keyboard or a screen reader. The brand turns it off with --menu-hold-page set to free. The atom must fit the window and scroll inside itself when it is taller, as anchor-position makes the atom it places do, so nothing is out of reach. Several open atoms hold the page once, and it is freed when the last one closes or goes.",
+  "aliases": ["scroll-lock", "lock-scroll", "freeze-page"],
+  "targets": { "web": "../../packages/web/src/behaviours/hold-page.ts" },
+  "reads": { "active": { "type": "boolean", "required": true, "description": "Whether the atom is open and holds the page." } },
+  "focus": "None: it moves no focus, and focus return stays with focus-restore.",
+  "wcag": [
+    {
+      "criterion": "1.4.10",
+      "name": "Reflow",
+      "how": "The atom fits the window and scrolls inside itself when it is taller, at 400% zoom or 320 pixels wide, so what the held page hides is never needed.",
+      "alternative": "A brand that turns the hold off with --menu-hold-page free leaves the page scrollable."
+    },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Escape closes the atom beside it and frees the page; the page was never put out of reach of the keyboard." }
+  ]
+}

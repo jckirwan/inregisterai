@@ -87,6 +87,10 @@
     "purpose": "How long a tooltip waits under a resting pointer before it shows, and after the pointer leaves before it goes, so a pointer passing over does not flash it and can cross onto it. Focus shows it at once. A time such as 300ms.",
     "default": "300ms"
   },
+  "--menu-hold-page": {
+    "purpose": "Whether an open menu holds the page still, as a shadcn/ui or MUI menu does, so scrolling goes to the menu and the page keeps its place. Hold, or free to leave the page scrollable. The menu fits the window and scrolls inside itself when it is taller, and the room the page's scrollbar took stays reserved so nothing shifts.",
+    "default": "hold"
+  },
   "--notice-time": {
     "purpose": "How long a toast stays before it goes by itself, while no pointer is over it and no focus is in it. A time such as 6s. It may not be under 5s, the product's least (IR524), so a person has time to read it.",
     "default": "6s"

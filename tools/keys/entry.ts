@@ -6,6 +6,9 @@ import { drawPage } from '../../packages/web/src/render/render-page.ts';
 defineBlocks();
 Reflect.set(window, 'mountPage', (page: { name: string }) => {
   const host = document.createElement('div');
+  // The first sample brand, so the page has the looks a person sees: without them a placed box has no size or place of its own.
+  host.dataset['brand'] = 'a';
+  host.dataset['irCanvas'] = '';
   document.body.replaceChildren(host);
   drawPage(host, { definition: { ...definition, entries: { ...definition.entries, [page.name]: page } } as never, page: page.name });
 });
