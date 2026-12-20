@@ -34,7 +34,7 @@ describe('tabs: a tone for the number, room as steps per screen, and a size (#14
   });
 
   test('left out, the row keeps the brand gap and padding', () => {
-    has(seen['tabLooks'].plain, 'ir:gap-ir-1', 'ir:[&_button]:px-[var(--ir-tab-padding,var(--space-3))]');
+    has(seen['tabLooks'].plain, 'ir:gap-ir-1', 'ir:[&_button]:px-[var(--ir-tab-padding,var(--tab-padding-inline))]');
   });
 
   test('a number tone on tabs that show no numbers draws nothing (the check refuses it)', () => {

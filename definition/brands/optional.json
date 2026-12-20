@@ -862,5 +862,105 @@
   "--arrow-outset": {
     "purpose": "How far the arrow of a button that opens a box sits toward the button's edge, past its side room. 0px keeps it at the side room. A brand whose select draws its arrow close to the edge sets it.",
     "default": "0px"
+  },
+  "--link-underline-offset": {
+    "purpose": "How far below its words the line under a link is drawn. A length such as 2px, or auto to leave it to the typeface. The default is the first space step.",
+    "default": "var(--space-1)"
+  },
+  "--trail-gap": {
+    "purpose": "The room between a crumb and the mark after it, and between that mark and the next crumb, in a trail such as a breadcrumb. The default is the second space step.",
+    "default": "var(--space-2)"
+  },
+  "--trail-current-weight": {
+    "purpose": "How heavy the words of the crumb that is the page being shown are, as a font weight. It is darker than the others as well, so it never rests on weight alone. The default is the medium weight.",
+    "default": "var(--weight-medium)"
+  },
+  "--tab-padding-block": {
+    "purpose": "The room above and below a tab's words. The default is the first space step.",
+    "default": "var(--space-1)"
+  },
+  "--pages-size": {
+    "purpose": "The least width and height of a link to a page in pagination: a number, previous or next. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the row height.",
+    "default": "var(--row-height)"
+  },
+  "--pages-gap": {
+    "purpose": "The room between two links in pagination. The default is the first space step.",
+    "default": "var(--space-1)"
+  },
+  "--pages-radius": {
+    "purpose": "The corner radius of a link in pagination. A radius of half the size draws a circle. The default is the control radius.",
+    "default": "var(--radius-control)"
+  },
+  "--pages-weight": {
+    "purpose": "How heavy the words of a pagination link are, as a font weight. The default is the medium weight.",
+    "default": "var(--weight-medium)"
+  },
+  "--pages-current-weight": {
+    "purpose": "How heavy the words of the page being shown are, in pagination, as a font weight. The page is also marked by an edge in the text colour, so it never rests on colour. The default is 600.",
+    "default": "600"
+  },
+  "--pages-padding-inline": {
+    "purpose": "The room to each side of the words of a pagination link that is wider than a number, such as previous and next. The default is the second space step.",
+    "default": "var(--space-2)"
+  },
+  "--pages-icon-padding": {
+    "purpose": "The room between the edge of previous or next and its symbol, and between that symbol and its words. The default is the first space step.",
+    "default": "var(--space-1)"
+  },
+  "--pages-icon-size": {
+    "purpose": "How big the symbol of previous or next is in pagination. The default is the icon size.",
+    "default": "var(--icon-size)"
+  },
+  "--trail-mark-size": {
+    "purpose": "How big the symbol between two crumbs is. It does not change words given as the separator. The default is the icon size.",
+    "default": "var(--icon-size)"
+  },
+  "--tab-leading": {
+    "purpose": "The line height of the words of a tab, such as 1.25. The default, inherit, takes the line height of the words round the tabs.",
+    "default": "inherit"
+  },
+  "--tab-bar-offset": {
+    "purpose": "How far below the bottom of a tab the bar that marks the chosen tab is drawn, in a row of tabs that sits on a thin rule. A negative length such as -1px lays the bar over the rule; 0px sits it just above. The default lays it over the rule.",
+    "default": "calc(var(--rule-width) * -1)"
+  },
+  "--tab-padding-inline": {
+    "purpose": "The room to each side of a tab's words, when the use names no step of its own. The default is the third space step.",
+    "default": "var(--space-3)"
+  },
+  "--pages-current-edge": {
+    "purpose": "The colour of the edge round the page being shown in pagination. It is one of the marks that keep the page from resting on colour alone, so it has a contrast floor against the page. The default is the text colour.",
+    "default": "var(--color-text)"
+  },
+  "--pages-current-surface": {
+    "purpose": "The fill behind the page being shown in pagination. The words keep their contrast on it. The default is none.",
+    "default": "transparent"
+  },
+  "--bar-padding": {
+    "purpose": "The room between the edge of a bar of menus and its menus. The default is the first space step.",
+    "default": "var(--space-1)"
+  },
+  "--bar-gap": {
+    "purpose": "The room between two menus in a bar of menus. The default is the first space step.",
+    "default": "var(--space-1)"
+  },
+  "--bar-radius": {
+    "purpose": "The corner radius of a bar of menus. The default is the control radius.",
+    "default": "var(--radius-control)"
+  },
+  "--bar-item-height": {
+    "purpose": "The least height of the button of a menu in a bar of menus. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the row height.",
+    "default": "var(--row-height)"
+  },
+  "--bar-item-padding-inline": {
+    "purpose": "The room to each side of the words of the button of a menu in a bar of menus. The default is the second space step.",
+    "default": "var(--space-2)"
+  },
+  "--bar-item-radius": {
+    "purpose": "The corner radius of the button of a menu in a bar of menus. The default is the control radius.",
+    "default": "var(--radius-control)"
+  },
+  "--bar-item-weight": {
+    "purpose": "How heavy the words of the button of a menu in a bar of menus are, as a font weight. The default is the medium weight.",
+    "default": "var(--weight-medium)"
   }
 }

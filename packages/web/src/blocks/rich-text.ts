@@ -86,7 +86,7 @@ function asRichText(value: unknown, warn: (message: string) => void): RichBlock[
 }
 
 /** The look of a link inside rich text: the same as the `link` atom's. */
-const LINK_LOOK = 'ir:ir-focus ir:text-ir-ink ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--space-1)';
+const LINK_LOOK = 'ir:ir-focus ir:text-ir-ink ir:underline ir:decoration-(length:--rule-width) ir:underline-offset-(--link-underline-offset)';
 
 /** The look of a list inside rich text: the same as the `list` atom's. */
 const LIST_LOOK = 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-1 ir:ps-ir-5 ir:marker:text-ir-muted';
