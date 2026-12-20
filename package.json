@@ -24,7 +24,8 @@
     "a11y": "bun tools/a11y/run.ts",
     "frameworks": "bun tools/frameworks/run.ts",
     "keys": "bun tools/keys/run.ts",
-    "live-site": "bun tools/live-site/run.ts"
+    "live-site": "bun tools/live-site/run.ts",
+    "state-cost": "bun tools/state-cost/run.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
